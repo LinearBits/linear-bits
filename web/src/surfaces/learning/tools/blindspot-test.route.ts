@@ -4,8 +4,8 @@ import { pageTitle } from '@/lib/seo/site';
 export default defineRoute({
   id: 'blindspot-test',
   path: '/blindspot-test',
-  label: 'Blindspot Test',
-  title: 'Algorithm Recall Blindspot Diagnostic',
+  label: 'Algorithm Recall Quiz',
+  title: 'Algorithm Recall Quiz',
   load: () => import('./BlindspotQuiz').then((m) => ({ default: m.BlindspotQuiz })),
   analytics: 'guide',
   chrome: { sidebar: false, tabs: false, marketing: true },
@@ -13,11 +13,10 @@ export default defineRoute({
   seo: {
     index: {
       key: 'blindspot-test',
-      title: pageTitle('Algorithm recall blindspot diagnostic'),
+      title: pageTitle('Algorithm recall quiz'),
       description:
-        'Test your spatial algorithm retention under pressure. Diagnose pattern blindspots across two pointers, sliding window, and monotonic stacks before interview day.',
-      summary:
-        'Interactive diagnostic test measuring algorithm invariant retention and spatial recall decay curves.',
+        'Choose the next step in five coding problems. Get an explanation after each answer and see which topics to review.',
+      summary: 'A short quiz on pointers, sliding windows, stacks, prefix sums and cycles.',
       changefreq: 'monthly',
       priority: 0.8,
       section: 'product',
@@ -26,7 +25,7 @@ export default defineRoute({
   commands: [
     {
       id: 'nav:blindspot-test',
-      title: 'Take Blindspot Diagnostic',
+      title: 'Algorithm Recall Quiz',
       hint: 'action',
       keywords: ['blindspot', 'quiz', 'diagnostic', 'test', 'weakness', 'invariants'],
     },

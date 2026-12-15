@@ -8,7 +8,7 @@ describe('StreakBadgePage', () => {
   it('renders badge preview and responds to input changes', () => {
     render(<StreakBadgePage />);
 
-    expect(screen.getByRole('heading', { name: /spatial memory streak badge/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /streak badge/i })).toBeTruthy();
     expect(screen.getByTestId('badge-svg-container')).toBeTruthy();
 
     const userInput = screen.getByLabelText(/github handle/i);

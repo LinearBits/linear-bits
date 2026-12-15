@@ -5,7 +5,7 @@ export default defineRoute({
   id: 'dojo-duel',
   path: '/dojo/duel',
   label: 'Dojo Duel',
-  title: 'Memory Dojo Duel vs a bot',
+  title: 'Dojo Duel',
   load: () => import('./DojoDuelArena').then((m) => ({ default: m.DojoDuelArena })),
   analytics: 'dojo',
   chrome: { sidebar: 'immersive', tabs: false },
@@ -13,10 +13,10 @@ export default defineRoute({
   seo: {
     index: {
       key: 'dojo-duel',
-      title: pageTitle('Memory Dojo duel — solo drill against a bot'),
+      title: pageTitle('Dojo duel against a practice bot'),
       description:
-        'A 30-second solo drill: pick the right invariant move for each algorithm pattern while a practice bot racks up points at random.',
-      summary: 'Solo algorithm invariant recall drill against a practice bot.',
+        'Play a timed round against a practice bot. Choose the next line of code for each algorithm and compare your scores.',
+      summary: 'A timed coding practice game against a bot.',
       changefreq: 'weekly',
       priority: 0.8,
       section: 'learn',
@@ -25,7 +25,7 @@ export default defineRoute({
   commands: [
     {
       id: 'nav:dojo-duel',
-      title: 'Memory Dojo Duel (vs bot)',
+      title: 'Dojo Duel',
       hint: 'action',
       keywords: ['duel', 'solo', 'bot', 'speed', 'arena', 'dojo duel'],
     },

@@ -5,7 +5,7 @@ export default defineRoute({
   id: 'streak-badge',
   path: '/streak-badge',
   label: 'Streak Badge',
-  title: 'Self-reported streak badge',
+  title: 'Streak Badge',
   load: () => import('./StreakBadgePage').then((m) => ({ default: m.StreakBadgePage })),
   analytics: 'landing',
   chrome: { sidebar: false, tabs: false, marketing: true },
@@ -25,7 +25,7 @@ export default defineRoute({
   commands: [
     {
       id: 'nav:streak-badge',
-      title: 'Self-reported streak badge',
+      title: 'Streak Badge',
       hint: 'action',
       keywords: ['streak', 'badge', 'github', 'readme', 'svg', 'self-reported'],
     },

@@ -8,11 +8,20 @@ import { resetConsentForTests, setConsent } from '@/lib/consent/consentStore';
 import { memoryTopic } from '@/lib/memory/memoryLanguage';
 import { BlindspotQuiz, BLINDSPOT_QUESTIONS } from './BlindspotQuiz';
 
-describe('BlindspotQuiz Diagnostic Tool', () => {
+describe('Algorithm Recall Quiz', () => {
+  it('keeps equal temperatures pending until a warmer day arrives', () => {
+    const question = BLINDSPOT_QUESTIONS.find((q) => q.id === 'monotonic-stack')!;
+    expect(
+      question.options.filter((option) => option.correct).map((option) => option.text),
+    ).toEqual([
+      'When the stack is empty or the temperature at the top is greater than or equal to T[i]',
+    ]);
+    expect(question.explanation).toContain('[70, 70, 71]');
+  });
   it('renders initial question with 4 options and progress indicator', () => {
     render(<BlindspotQuiz />);
 
-    expect(screen.getByText(/Algorithm Recall Blindspot Diagnostic/i)).toBeTruthy();
+    expect(screen.getByText(/Algorithm Recall Quiz/i)).toBeTruthy();
     expect(screen.getByText(/Question 1 of 5/i)).toBeTruthy();
     expect(screen.getByText(BLINDSPOT_QUESTIONS[0]!.question)).toBeTruthy();
 
@@ -56,21 +65,18 @@ describe('BlindspotQuiz Diagnostic Tool', () => {
       if (firstOption) fireEvent.click(firstOption);
 
       const nextBtn = screen.getByRole('button', {
-        name:
-          i + 1 < BLINDSPOT_QUESTIONS.length ? /Next Question/i : /View Recall Diagnostic Report/i,
+        name: i + 1 < BLINDSPOT_QUESTIONS.length ? /Next Question/i : /View results/i,
       });
       fireEvent.click(nextBtn);
     }
 
     // Diagnostic report view
-    expect(screen.getByText(/Retention Score/i)).toBeTruthy();
-    expect(screen.getByText(/Pattern Diagnostic Breakdown/i)).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: /Start 14-Day Sprint with Memory Rooms/i }),
-    ).toBeTruthy();
+    expect(screen.getByText(/Quiz score/i)).toBeTruthy();
+    expect(screen.getByText(/Results by topic/i)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Try the Two Sum room/i })).toBeTruthy();
 
     // Click retake
-    const retakeBtn = screen.getByRole('button', { name: /Retake Diagnostic/i });
+    const retakeBtn = screen.getByRole('button', { name: /Retake quiz/i });
     fireEvent.click(retakeBtn);
 
     // Back to question 1
@@ -81,14 +87,14 @@ describe('BlindspotQuiz Diagnostic Tool', () => {
     render(<BlindspotQuiz />);
     for (let i = 0; i < BLINDSPOT_QUESTIONS.length; i++) {
       fireEvent.click(screen.getAllByRole('button')[0]!);
-      const next = screen.getByRole('button', { name: /next question|view recall/i });
+      const next = screen.getByRole('button', { name: /next question|view results/i });
       expect(document.activeElement).toBe(next);
       fireEvent.click(next);
       if (i + 1 < BLINDSPOT_QUESTIONS.length) {
         expect(document.activeElement).toBe(screen.getAllByRole('button')[0]);
       }
     }
-    expect(document.activeElement?.textContent).toMatch(/Spatial|Decay|Risk/);
+    expect(document.activeElement?.textContent).toMatch(/You got \d of 5 right/);
   });
 
   it('reports each question and the final score to analytics', () => {
@@ -105,7 +111,7 @@ describe('BlindspotQuiz Diagnostic Tool', () => {
         // The correct option on the first question, the first option after it.
         const pick = i === 0 ? question.options.findIndex((option) => option.correct) : 0;
         fireEvent.click(screen.getAllByRole('button')[pick]!);
-        fireEvent.click(screen.getByRole('button', { name: /next question|view recall/i }));
+        fireEvent.click(screen.getByRole('button', { name: /next question|view results/i }));
       }
       const events = (target.dataLayer ?? []).filter((entry) =>
         String(entry.event).startsWith('blindspot_quiz_'),

@@ -55,19 +55,18 @@ export function CodeToPatternTool() {
     <div className="lb-c2p-container" data-testid="code-to-pattern-tool">
       <div className="lb-c2p-wrap">
         <header>
-          <span className="lb-c2p-badge">Pattern Reverse Search</span>
-          <h1 className="lb-c2p-title">Code-to-Pattern Memory Anchor Finder</h1>
+          <span className="lb-c2p-badge">Coding interview practice</span>
+          <h1 className="lb-c2p-title">Code to Pattern</h1>
           <p className="lb-c2p-subtitle">
-            Paste a brute-force or struggling code attempt. A text pattern matcher spots common
-            computational bottlenecks and maps them to the BigO City memory room that fixes them. It
-            does not parse your code, so it can miss or misread a pattern.
+            Paste code to find a pattern to practice in BigO City. Suggestions and complexity
+            estimates come from matching text, so check that they fit your code.
           </p>
         </header>
 
         <section className="lb-c2p-editor-card" aria-label="Code editor">
           <div className="lb-c2p-preset-bar" role="group" aria-labelledby="c2p-preset-label">
             <span id="c2p-preset-label" className="lb-c2p-preset-label">
-              Try sample bottlenecks
+              Try an example
             </span>
             <button
               type="button"

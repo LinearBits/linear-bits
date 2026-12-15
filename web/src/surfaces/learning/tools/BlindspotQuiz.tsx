@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Landmark, X } from 'lucide-react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { track, type BlindspotQuestionId } from '@/lib/analytics/track';
+import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import {
   problemRoom,
@@ -40,7 +41,7 @@ function questionCue(def: QuizQuestionDef): Pick<QuizQuestion, 'roomName' | 'spa
 const BLINDSPOT_QUESTION_DEFS: readonly QuizQuestionDef[] = [
   {
     id: 'two-pointers',
-    category: 'Two Pointers & Binary Invariants',
+    category: 'Two Pointers',
     topicId: 'two-pointers',
     problemRoomId: 'two-sum-sorted',
     question:
@@ -60,7 +61,7 @@ const BLINDSPOT_QUESTION_DEFS: readonly QuizQuestionDef[] = [
   },
   {
     id: 'sliding-window',
-    category: 'Sliding Window & Frame Boundaries',
+    category: 'Sliding Window',
     topicId: 'sliding-window',
     problemRoomId: 'minimum-window-substring-core',
     question:
@@ -73,7 +74,7 @@ const BLINDSPOT_QUESTION_DEFS: readonly QuizQuestionDef[] = [
       },
       {
         label: 'B',
-        text: 'Left pointer contracts to minimize length while preserving the invariant',
+        text: 'Record the window length and move the left pointer right',
         correct: true,
       },
       { label: 'C', text: 'Both pointers reset back to index 0', correct: false },
@@ -88,26 +89,26 @@ const BLINDSPOT_QUESTION_DEFS: readonly QuizQuestionDef[] = [
   },
   {
     id: 'monotonic-stack',
-    category: 'Monotonic Stack & Order Invariants',
+    category: 'Monotonic Stack',
     topicId: 'monotonic-stack',
     question:
-      'In Daily Temperatures, when maintaining a monotonic decreasing stack of indices, when do you stop popping for temperature T[i]?',
+      'In Daily Temperatures, scan from left to right. When should you stop popping earlier days from the stack for today’s temperature T[i]?',
     options: [
       {
         label: 'A',
-        text: 'When the stack is empty or stack top temperature is strictly greater than T[i]',
+        text: 'When the stack is empty or the temperature at the top is greater than or equal to T[i]',
         correct: true,
       },
-      { label: 'B', text: 'When the stack top temperature is equal to T[i]', correct: false },
+      { label: 'B', text: 'When the temperature at the top is lower than T[i]', correct: false },
       { label: 'C', text: 'After popping exactly one element', correct: false },
       { label: 'D', text: 'When stack size drops below 2', correct: false },
     ],
     explanation:
-      'To maintain strict decreasing order, any stack element <= current temperature is popped because the current temperature represents its nearest warmer day.',
+      'Pop only days colder than today. For [70, 70, 71], both 70s stay on the stack until 71 arrives. The first day waits two days and the second waits one.',
   },
   {
     id: 'prefix-sum',
-    category: 'Prefix Sum & Cumulative Maps',
+    category: 'Prefix Sum',
     topicId: 'prefix-sum',
     problemRoomId: 'prep-prefix-sum-subarray-sum-equals-k',
     question:
@@ -123,7 +124,7 @@ const BLINDSPOT_QUESTION_DEFS: readonly QuizQuestionDef[] = [
   },
   {
     id: 'cycle-detection',
-    category: 'Cycle Detection & Fast/Slow Walkers',
+    category: 'Cycle Detection',
     topicId: 'fast-slow-pointers',
     problemRoomId: 'linked-list-cycle',
     question:
@@ -217,10 +218,10 @@ export function BlindspotQuiz() {
     <div className="blindspot-page">
       <header className="blindspot-header">
         <div className="blindspot-header__wrap">
-          <span className="blindspot-badge">Diagnostic Assessment</span>
-          <h1 className="blindspot-title">Algorithm Recall Blindspot Diagnostic</h1>
+          <span className="blindspot-badge">Coding interview practice</span>
+          <h1 className="blindspot-title">Algorithm Recall Quiz</h1>
           <p className="blindspot-subtitle">
-            Evaluate your spatial invariant retention under interview-style pressure.
+            Choose the next step in five coding problems. Each answer comes with an explanation.
           </p>
         </div>
       </header>
@@ -323,7 +324,7 @@ export function BlindspotQuiz() {
                   <span>
                     {currentIndex + 1 < BLINDSPOT_QUESTIONS.length
                       ? 'Next Question'
-                      : 'View Recall Diagnostic Report'}
+                      : 'View results'}
                   </span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden />
                 </button>
@@ -335,24 +336,20 @@ export function BlindspotQuiz() {
             <div className="blindspot-report__hero">
               <div className="blindspot-score-gauge">
                 <span className="blindspot-score-num">{scorePercent}%</span>
-                <span className="blindspot-score-lbl">Retention Score</span>
+                <span className="blindspot-score-lbl">Quiz score</span>
               </div>
               <h2 ref={reportTitleRef} tabIndex={-1} className="blindspot-report__title">
-                {scorePercent >= 80
-                  ? 'Strong Spatial Foundations · Minor Invariant Drift'
-                  : scorePercent >= 60
-                    ? 'Moderate Decay Vulnerability Under Pressure'
-                    : 'High Risk: Critical Invariant Blanking Detected'}
+                You got {correctCount} of {BLINDSPOT_QUESTIONS.length} right
               </h2>
               <p className="blindspot-report__summary">
-                {scorePercent >= 80
-                  ? 'You possess strong structural algorithm intuition. However, cognitive decay curves show an average 40% retention drop within 14 days without spatial memory palace reinforcement.'
-                  : 'Your answers indicate that when syntax and problem context change, core invariant rules (boundary contraction, stack pops, hash offsets) risk being forgotten during live technical interviews.'}
+                {correctCount === BLINDSPOT_QUESTIONS.length
+                  ? 'Try explaining each step without looking at the choices.'
+                  : 'Start with the topics marked for review. Trace each example by hand, then try the quiz again.'}
               </p>
             </div>
 
             <div className="blindspot-breakdown">
-              <h3 className="blindspot-breakdown__heading">Pattern Diagnostic Breakdown</h3>
+              <h3 className="blindspot-breakdown__heading">Results by topic</h3>
               <div className="blindspot-breakdown__grid">
                 {BLINDSPOT_QUESTIONS.map((q, idx) => (
                   <div
@@ -361,7 +358,7 @@ export function BlindspotQuiz() {
                   >
                     <div className="blindspot-item__header">
                       <span className="blindspot-item__status">
-                        {answers[idx] ? '✓ Intact' : '✗ Blindspot'}
+                        {answers[idx] ? '✓ Correct' : '✗ Review'}
                       </span>
                       <span className="blindspot-item__cat">{q.category}</span>
                     </div>
@@ -372,22 +369,22 @@ export function BlindspotQuiz() {
             </div>
 
             <div className="blindspot-cta-card">
-              <h3>Eliminate Algorithmic Blindspots Before Your Interview</h3>
+              <h3>Practice without the answer choices</h3>
               <p>
-                LinearBits gives every pattern a memory room you can walk notes-away, then brings it
-                back on a spaced review schedule.
+                Use the clues in the Two Sum room, then close it and explain how you would find the
+                pair.
               </p>
               <div className="blindspot-cta-actions">
                 <CtaLink
-                  href="/start?pace=sprint&ref=blindspot_test"
+                  href={freeRoomEntryHref({ ref: 'blindspot_test' })}
                   className="blindspot-cta-primary"
-                  ariaLabel="Start 14-Day Sprint with Memory Rooms"
+                  ariaLabel="Try the Two Sum room"
                 >
-                  <span>Start 14-Day Sprint with Memory Rooms</span>
+                  <span>Try the Two Sum room</span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden />
                 </CtaLink>
                 <button type="button" className="blindspot-cta-restart" onClick={handleRestart}>
-                  Retake Diagnostic
+                  Retake quiz
                 </button>
               </div>
             </div>

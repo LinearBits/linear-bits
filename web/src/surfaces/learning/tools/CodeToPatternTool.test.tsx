@@ -8,9 +8,7 @@ describe('CodeToPatternTool', () => {
   it('analyzes code input and displays corresponding BigO City room', () => {
     render(<CodeToPatternTool />);
 
-    expect(
-      screen.getByRole('heading', { name: /code-to-pattern memory anchor finder/i }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /code to pattern/i })).toBeTruthy();
     expect(screen.getByTestId('analysis-results')).toBeTruthy();
 
     const recursionBtn = screen.getByRole('button', { name: /un-memoized recursion/i });

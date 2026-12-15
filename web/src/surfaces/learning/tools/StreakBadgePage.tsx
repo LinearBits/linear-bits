@@ -59,10 +59,10 @@ export function StreakBadgePage() {
       <div className="lb-badge-tool-wrap">
         <header className="lb-badge-tool-header">
           <span className="lb-badge-tool-badge">Self-reported badge</span>
-          <h1 className="lb-badge-tool-title">Spatial Memory Streak Badge</h1>
+          <h1 className="lb-badge-tool-title">Streak Badge</h1>
           <p className="lb-badge-tool-subtitle">
-            Make a README card from numbers you type in. LinearBits does not check them, so the card
-            says it is self-reported. It is not a certification or credential.
+            Enter your practice stats to make a badge for your GitHub README. The badge says
+            “self-reported” because LinearBits does not verify these numbers.
           </p>
         </header>
 

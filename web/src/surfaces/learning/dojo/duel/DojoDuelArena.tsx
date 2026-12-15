@@ -27,7 +27,7 @@ const DUEL_ROUND_DEFS: readonly DuelRoundDef[] = [
     id: 'two-pointers-gt',
     pattern: 'Two Pointers',
     topicId: 'two-pointers',
-    prompt: 'Sorted Array Two Sum: current sum > target. Invariant decision:',
+    prompt: 'Two Sum II uses a sorted array. The sum is too large. Which pointer moves?',
     codeSnippet: 'if (nums[l] + nums[r] > target) { ??? }',
     correctChoice: 'B',
     choiceA: 'left++',
@@ -37,7 +37,8 @@ const DUEL_ROUND_DEFS: readonly DuelRoundDef[] = [
     id: 'sliding-window-valid',
     pattern: 'Sliding Window',
     topicId: 'sliding-window',
-    prompt: 'Minimum Window: current window contains all target chars. To find minimum:',
+    prompt:
+      'Minimum Window Substring already contains the required characters. How do you try a shorter window?',
     codeSnippet: 'while (windowValid) { minLen = min(minLen, r - l + 1); ??? }',
     correctChoice: 'A',
     choiceA: 'left++',
@@ -47,7 +48,8 @@ const DUEL_ROUND_DEFS: readonly DuelRoundDef[] = [
     id: 'mono-stack-greater',
     pattern: 'Monotonic Stack',
     topicId: 'monotonic-stack',
-    prompt: 'Next Greater Element: new arrival val is greater than stack top. Invariant decision:',
+    prompt:
+      'Next Greater Element uses a stack of indices. What happens when val exceeds the value at the top?',
     codeSnippet: 'while (!stack.empty() && nums[stack.peek()] < val) { ??? }',
     correctChoice: 'B',
     choiceA: 'stack.push(val)',
@@ -211,7 +213,7 @@ export function DojoDuelArena() {
         <div className="duel-header__inner">
           <div className="duel-brand">
             <Swords className="w-5 h-5 text-sky-400" />
-            <h1 className="m-0 text-inherit font-inherit">Memory Dojo Duel</h1>
+            <h1 className="m-0 text-inherit font-inherit">Dojo Duel</h1>
           </div>
 
           <div className="duel-timer">
@@ -233,7 +235,7 @@ export function DojoDuelArena() {
         {/* Solo play: the other column is a bot, not another learner. */}
         <div className="duel-scoreboard">
           <div className="duel-fighter duel-fighter--player">
-            <span className="duel-fighter__name">You (Spatial Loci)</span>
+            <span className="duel-fighter__name">You</span>
             <span className="duel-fighter__score">{playerScore} pts</span>
           </div>
 
@@ -290,7 +292,7 @@ export function DojoDuelArena() {
                 aria-live="polite"
                 className={`duel-verdict-flash ${lastVerdict === 'hit' ? 'is-hit' : 'is-miss'}`}
               >
-                {lastVerdict === 'hit' ? '✓ INVARIANT HELD!' : '✗ INVARIANT BROKEN!'}
+                {lastVerdict === 'hit' ? '✓ Correct!' : '✗ Incorrect!'}
               </div>
             )}
 
@@ -333,11 +335,8 @@ export function DojoDuelArena() {
             </div>
 
             <div className="duel-results__cta-card">
-              <h3>Lock In Your Invariants Under True Screen Pressure</h3>
-              <p>
-                Dojo Duels test rapid retrieval. Back up your speed by walking each pattern&apos;s
-                memory room and reviewing it on a spaced schedule.
-              </p>
+              <h3>Try a problem at your own pace</h3>
+              <p>Explore the Two Sum room, then explain the solution without a timer.</p>
 
               <div className="duel-actions">
                 <CtaLink
