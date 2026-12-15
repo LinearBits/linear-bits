@@ -12,6 +12,7 @@ import {
 } from '@/lib/seo/site';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { FIRST_ROOM_PLATE } from '@/surfaces/account/onboarding/rooms/firstRoomPreview';
+import { HERO_COPY } from './heroCopy';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 
 const indexHtml = readFileSync(new URL('../../../../index.html', import.meta.url), 'utf8');
@@ -93,8 +94,10 @@ describe('landing metadata', () => {
     expect(shell!.html.startsWith(hero)).toBe(true);
     expect(shell!.html).toContain(`src="${FIRST_ROOM_PLATE.mobileSrc}"`);
     expect(shell!.html).not.toContain('data-src');
+    const heroCopy = HERO_COPY['problem-first'];
+    expect(heroCopy.subcopy).toBe(DEFAULT_DESCRIPTION);
     expect(text(bootSection('home'))).toContain(
-      `${SITE_TAGLINE} ${SITE_NAME} ${DEFAULT_DESCRIPTION}`,
+      `${heroCopy.eyebrow} ${heroCopy.headlinePrefix} ${heroCopy.headlineEmphasis} ${heroCopy.subcopy}`,
     );
     // '/' has no generated shell: index.html is its head and body.
     expect(routeShells['/']).toBeUndefined();
@@ -115,8 +118,8 @@ describe('landing metadata', () => {
       ([, className, href, label]) => [className, href, text(label ?? '')],
     );
     expect(anchors).toEqual([
-      ['boot-route__cta', pagePath('learn'), 'Start preparing free →'],
-      ['boot-route__link', '/#products', 'Explore tracks'],
+      ['boot-route__cta', pagePath('learn'), 'Start practicing for free →'],
+      ['boot-route__link', '/#products', 'Explore tools'],
     ]);
     for (const [, , label] of anchors) {
       expect(platformHeroSource).toContain(label!.replace(' →', ''));

@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
@@ -126,12 +127,11 @@ export function MemoryHouseShowcasePage() {
     <div className="lb-showcase-container" data-testid="memory-house-showcase-page">
       <div className="lb-showcase-wrap">
         <header className="lb-showcase-header">
-          <span className="lb-showcase-badge">Example Recall Portfolios</span>
-          <h1 className="lb-showcase-title">BigO City Memory House Showcases</h1>
+          <span className="lb-showcase-badge">BigO City</span>
+          <h1 className="lb-showcase-title">Sample Memory House profiles</h1>
           <p className="lb-showcase-subtitle">
-            What a Memory House portfolio records: rooms rebuilt notes-away, recall time, streak and
-            districts. These are illustrative sample profiles, not real candidates or verified
-            interview outcomes.
+            Explore fictional examples of study progress in BigO City. Each profile shows a practice
+            streak, time to recall a solution and a featured room.
           </p>
         </header>
 
@@ -148,24 +148,24 @@ export function MemoryHouseShowcasePage() {
 
               <div className="lb-showcase-metrics">
                 <div className="lb-showcase-metric-item">
-                  <span className="lb-showcase-metric-label">Mastered Rooms</span>
+                  <span className="lb-showcase-metric-label">Problems solved</span>
                   <span className="lb-showcase-metric-val">{candidate.roomsMastered}</span>
                 </div>
                 <div className="lb-showcase-metric-item">
-                  <span className="lb-showcase-metric-label">Notes-Away Time</span>
+                  <span className="lb-showcase-metric-label">Recall time</span>
                   <span className="lb-showcase-metric-val">{candidate.recallTime}</span>
                 </div>
                 <div className="lb-showcase-metric-item">
-                  <span className="lb-showcase-metric-label">Daily Streak</span>
+                  <span className="lb-showcase-metric-label">Practice streak</span>
                   <span className="lb-showcase-metric-val">🔥 {candidate.streak}d</span>
                 </div>
                 <div className="lb-showcase-metric-item">
-                  <span className="lb-showcase-metric-label">Certification</span>
+                  <span className="lb-showcase-metric-label">Sample level</span>
                   <span className="lb-showcase-metric-val">{candidate.certification}</span>
                 </div>
               </div>
 
-              <div className="lb-showcase-districts-label">Mastered BigO City Districts:</div>
+              <div className="lb-showcase-districts-label">Districts practiced</div>
               <div className="lb-showcase-pills">
                 {candidate.districts.map((district) => (
                   <span key={district} className="lb-showcase-pill">
@@ -178,9 +178,9 @@ export function MemoryHouseShowcasePage() {
                 type="button"
                 className="lb-showcase-view-btn"
                 onClick={() => setActiveModalCandidate(candidate)}
-                aria-label={`Inspect ${candidate.name}'s memory room`}
+                aria-label={`View ${candidate.name}'s memory room`}
               >
-                Inspect Featured Memory Room 👁️
+                View featured room
               </button>
             </article>
           ))}
@@ -218,7 +218,7 @@ export function MemoryHouseShowcasePage() {
               onClick={(e) => e.stopPropagation()}
             >
               <h3 id={modalTitleId} style={{ margin: '0 0 0.5rem 0', color: '#38bdf8' }}>
-                {activeModalCandidate.name}&apos;s Mastered Room
+                {activeModalCandidate.name}&apos;s featured room
               </h3>
               <p style={{ margin: '0 0 1rem 0', fontWeight: 700 }}>
                 {activeModalCandidate.featuredRoom.title}
@@ -250,7 +250,7 @@ export function MemoryHouseShowcasePage() {
                     fontWeight: 600,
                   }}
                 >
-                  Close Inspection
+                  Close preview
                 </button>
               </div>
             </div>
@@ -258,14 +258,15 @@ export function MemoryHouseShowcasePage() {
         )}
 
         <section className="lb-showcase-recruiter-card">
-          <h2 className="lb-showcase-recruiter-title">Hiring Software Engineers?</h2>
+          <h2 className="lb-showcase-recruiter-title">Try a Memory Room</h2>
           <p className="lb-showcase-recruiter-desc">
-            A BigO City Memory House records which patterns a candidate rebuilt notes-away and how
-            quickly they recalled them, so the practice behind an answer is visible rather than
-            assumed.
+            Explore the Two Sum scene and use its clues to explain how you would find a pair.
           </p>
-          <a href="/start?utm_source=showcase_page" className="lb-showcase-cta-btn">
-            Build Your Own BigO City Memory House ↗
+          <a
+            href={freeRoomEntryHref({ utm_source: 'showcase_page' })}
+            className="lb-showcase-cta-btn"
+          >
+            Try the Two Sum room
           </a>
         </section>
       </div>

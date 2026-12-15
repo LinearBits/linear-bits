@@ -80,6 +80,7 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => {
     useFeatureFlag: flagMock,
     // Same answers as `useFeatureFlag`, so one mock drives every gate on the page.
     useFeatureFlagReader: () => (key: string) => flagMock(key) as boolean,
+    useFeatureGate: () => (keys: readonly string[]) => keys.every((key) => flagMock(key)),
   };
 });
 
@@ -118,6 +119,7 @@ import { readLastItemId, useWorkspaceAppearance, useWorkspaceNavigation } from '
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { HOME_FAQ } from '@/lib/seo';
+import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { resetConsentForTests, setConsent } from '@/lib/consent/consentStore';
 import { buildFreeTierCopy } from '@/surfaces/commerce/billing/catalog/freeTierCopy';
 import { FALLBACK_PLAN_ALLOWANCES } from '@/surfaces/commerce/billing/catalog/planAllowances';
@@ -269,7 +271,7 @@ describe('LandingPage navigation', () => {
 
   it('renders the FAQ it publishes as FAQPage markup', async () => {
     render(<LandingPage />);
-    const faq = await screen.findByRole('region', { name: /questions, answered/i });
+    const faq = await screen.findByRole('region', { name: /frequently asked questions/i });
     for (const { question } of HOME_FAQ) {
       expect(within(faq).getByText(question)).toBeTruthy();
     }
@@ -288,16 +290,16 @@ describe('LandingPage navigation', () => {
 
   it('keeps the Easy-only FAQ across legacy free-set settings', async () => {
     const { rerender } = render(<LandingPage />);
-    const faq = await screen.findByRole('region', { name: /questions, answered/i });
+    const faq = await screen.findByRole('region', { name: /frequently asked questions/i });
     const answer = liveFaqAnswer();
-    expect(answer).toContain('free Easy problems with lessons and Memory Rooms');
-    expect(answer).toContain('Your learning saves in this browser');
+    expect(answer).toContain('free Easy problems, lessons, and Memory Rooms without an account');
+    expect(answer).toContain('Your progress stays in this browser');
     expect(answer).not.toMatch(/20 (core|free) problems|saved learning/i);
     expect(within(faq).getByText(answer)).toBeTruthy();
 
     freeSetState.enabled = true;
     rerender(<LandingPage />);
-    const enabled = screen.getByRole('region', { name: /questions, answered/i });
+    const enabled = screen.getByRole('region', { name: /frequently asked questions/i });
     expect(within(enabled).getByText(answer)).toBeTruthy();
   });
 
@@ -308,7 +310,7 @@ describe('LandingPage navigation', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'See the move in a room. Write the code from recall.',
+        name: 'See the pattern. Code it from memory.',
       }),
     ).toBeTruthy();
     expect(document.querySelector('.lp-hero')?.hasAttribute('data-hero-settling')).toBe(false);
@@ -316,7 +318,7 @@ describe('LandingPage navigation', () => {
 
   it('sends the hero CTA straight to Two Sum with the welcome dock requested', () => {
     render(<LandingPage />);
-    const cta = screen.getAllByRole('link', { name: 'Try free room' })[0]!;
+    const cta = screen.getAllByRole('link', { name: PRIMARY_CTA })[0]!;
     expect(cta.getAttribute('href')).toBe('/learn/studio?item=prep-arrays-two-sum');
     fireEvent.click(cta);
     expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/studio?item=prep-arrays-two-sum');
@@ -333,7 +335,7 @@ describe('LandingPage navigation', () => {
 
   it('sends the final CTA into the same free room', () => {
     render(<LandingPage />);
-    const ctas = screen.getAllByRole('link', { name: 'Try free room' });
+    const ctas = screen.getAllByRole('link', { name: PRIMARY_CTA });
     fireEvent.click(ctas.at(-1)!);
     expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/studio?item=prep-arrays-two-sum');
     expect(trackMock).toHaveBeenCalledWith(
@@ -345,7 +347,7 @@ describe('LandingPage navigation', () => {
   it('draws the journey with both memory stops marked', () => {
     render(<LandingPage />);
     const journey = screen.getByRole('region', {
-      name: /from first anchor to lasting interview recall/i,
+      name: /from reading a problem to explaining your solution/i,
     });
     const stops = within(journey).getAllByRole('article');
     // Jobs access is off for guests (jobs_customers ships off), so seven stops.
@@ -360,8 +362,8 @@ describe('LandingPage navigation', () => {
     ]);
     const memory = journey.querySelectorAll('.lp-stop[data-memory]');
     expect(Array.from(memory, (node) => node.querySelector('h3')?.textContent)).toEqual([
-      'Picture it once',
-      'Come back before you forget',
+      'Picture the cabinet',
+      'Review the pattern',
     ]);
     const watch = within(journey).getByRole('link', { name: 'Watch Two Sum' });
     expect(watch.getAttribute('href')).toBe(
@@ -371,7 +373,7 @@ describe('LandingPage navigation', () => {
     expect(navigateToAppUrl).toHaveBeenCalledWith(watch.getAttribute('href'));
 
     // The finish line starts the map at stop 01: the free room.
-    fireEvent.click(within(journey).getByRole('link', { name: 'Start at stop 01 with Two Sum' }));
+    fireEvent.click(within(journey).getByRole('link', { name: 'Start with Two Sum' }));
     expect(navigateToAppUrl).toHaveBeenLastCalledWith('/learn/studio?item=prep-arrays-two-sum');
     expect(trackMock).toHaveBeenCalledWith(
       'hero_cta_click',
@@ -379,44 +381,47 @@ describe('LandingPage navigation', () => {
     );
   });
 
-  it('switches sample pattern tabs and retention loop stages inside the interactive hero demo', () => {
+  it('switches sample pattern tabs and practice steps inside the interactive hero demo', () => {
     render(<LandingPage />);
 
     const tablist = screen.getByRole('tablist', { name: 'Sample interview patterns' });
     const tabs = within(tablist).getAllByRole('tab');
     const twoSumTab = tabs[0]!;
-    const bfsTab = within(tablist).getByRole('tab', { name: /Level BFS/ });
+    const bfsTab = within(tablist).getByRole('tab', { name: /Breadth-first search/ });
     expect(twoSumTab.getAttribute('aria-selected')).toBe('true');
 
     // Switch pattern via tab click + switch retention loop stage
     fireEvent.click(bfsTab);
     expect(bfsTab.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByText(/Freeze len\(queue\)/)).toBeTruthy();
+    expect(screen.getByText(/Count the nodes in the queue/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: '2. Watch It Move' }));
-    expect(screen.getByText('Ring 0 · Freeze size 1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '2. Trace the steps' }));
+    expect(screen.getByText('Level 0 · Visit the root')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
-    expect(screen.getByText('Ring 1 · Enqueue kids')).toBeTruthy();
+    expect(screen.getByText('Level 1 · Visit 9 and 20')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+    expect(screen.getByText(/Return \[\[3\], \[9, 20\], \[15\]\]/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: '3. Recall Code' }));
-    expect(screen.getByText(/recall the invariant rule/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '3. Recall the code' }));
+    expect(screen.getByText(/Fill in this line/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Reveal line' }));
-    expect(screen.queryByText(/recall the invariant rule/i)).toBeNull();
+    expect(screen.queryByText(/Fill in this line/i)).toBeNull();
+    expect(screen.getByRole('tabpanel').textContent).toContain('size = len(q)');
   });
 
   it('lists every tool in the atlas and opens each in the app', () => {
     render(<LandingPage />);
     const atlas = screen.getByRole('region', {
-      name: 'Built to make patterns stick under pressure.',
+      name: 'Tools for coding interviews',
     });
-    for (const name of ['Remember & Anchor', 'Learn & Visualize', 'Rebuild & Prove']) {
+    for (const name of ['Picture a pattern', 'Study the code', 'Test your skills']) {
       expect(within(atlas).getByRole('heading', { name })).toBeTruthy();
     }
-    const rooms = within(atlas).getByRole('link', { name: 'Memory rooms' });
+    const rooms = within(atlas).getByRole('link', { name: 'Memory Rooms' });
     expect(rooms.getAttribute('href')).toBe('/learn/memory-rooms');
     fireEvent.click(rooms);
     expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/memory-rooms');
-    expect(within(atlas).getByRole('link', { name: 'Game Dojo' }).getAttribute('href')).toBe(
+    expect(within(atlas).getByRole('link', { name: 'Game Dojos' }).getAttribute('href')).toBe(
       '/learn/dojo',
     );
     // Jobs needs access the guest does not have.
@@ -427,22 +432,24 @@ describe('LandingPage navigation', () => {
     // Shipped flags: `tech` is off, so its tile must not open "… is unavailable".
     const { unmount } = render(<LandingPage />);
     let atlas = screen.getByRole('region', {
-      name: 'Built to make patterns stick under pressure.',
+      name: 'Tools for coding interviews',
     });
-    expect(within(atlas).queryByRole('link', { name: 'Tech encyclopedia' })).toBeNull();
-    expect(within(atlas).getByRole('link', { name: 'Scratch pad' })).toBeTruthy();
-    expect(within(atlas).getByRole('link', { name: 'Progress analytics' })).toBeTruthy();
+    expect(within(atlas).queryByRole('link', { name: 'Full-Stack Hub' })).toBeNull();
+    expect(within(atlas).queryByRole('link', { name: /AI Coach/ })).toBeNull();
+    expect(within(atlas).getByRole('link', { name: 'My Scratch' })).toBeTruthy();
+    expect(within(atlas).getByRole('link', { name: 'Analytics' })).toBeTruthy();
     unmount();
 
-    const off = new Set(['scratch', 'learning_analytics', 'jobs_customers', 'ai_coach']);
+    const off = new Set(['scratch', 'learning_analytics', 'jobs_customers']);
     mockUseFeatureFlag.mockImplementation(
       (flag: Parameters<typeof useFeatureFlag>[0]) => !off.has(flag),
     );
     render(<LandingPage />);
-    atlas = screen.getByRole('region', { name: 'Built to make patterns stick under pressure.' });
-    expect(within(atlas).getByRole('link', { name: 'Tech encyclopedia' })).toBeTruthy();
-    expect(within(atlas).queryByRole('link', { name: 'Scratch pad' })).toBeNull();
-    expect(within(atlas).queryByRole('link', { name: 'Progress analytics' })).toBeNull();
+    atlas = screen.getByRole('region', { name: 'Tools for coding interviews' });
+    expect(within(atlas).getByRole('link', { name: 'Full-Stack Hub' })).toBeTruthy();
+    expect(within(atlas).getByRole('link', { name: 'AI Coach · Pro' })).toBeTruthy();
+    expect(within(atlas).queryByRole('link', { name: 'My Scratch' })).toBeNull();
+    expect(within(atlas).queryByRole('link', { name: 'Analytics' })).toBeNull();
   });
 
   it('hides BigO City and the Learn tools when Learn is off', () => {
@@ -454,15 +461,15 @@ describe('LandingPage navigation', () => {
     expect(screen.queryByRole('link', { name: 'Enter BigO City' })).toBeNull();
     const lede = document.querySelector('.lp-hero__lede')?.textContent ?? '';
     expect(lede).not.toMatch(/replays|code runner/);
-    expect(lede).toMatch(/spatial memory rooms/);
+    expect(lede).toMatch(/Memory Room/);
   });
 
-  it('hints at memory rooms with real scenes instead of headlining them', () => {
+  it('explains Memory Rooms with a real example', () => {
     render(<LandingPage />);
-    const memory = screen.getByRole('region', { name: /every problem gets a memory room/i });
+    const memory = screen.getByRole('region', { name: /inside a Memory Room/i });
     const scenes = within(memory).getByRole('list', { name: 'Memory scenes' });
     expect(within(scenes).getAllByRole('img').length).toBeGreaterThan(0);
-    fireEvent.click(within(memory).getByRole('link', { name: 'Walk a memory room' }));
+    fireEvent.click(within(memory).getByRole('link', { name: 'Browse Memory Rooms' }));
     expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/memory-rooms');
   });
 
@@ -474,7 +481,7 @@ describe('LandingPage navigation', () => {
     expect(screen.queryByRole('search', { name: 'Search tech jobs' })).toBeNull();
     expect(
       screen.queryByRole('region', {
-        name: 'Ready to apply? The Jobs suite waits quietly beside your prep.',
+        name: 'Find your next engineering role',
       }),
     ).toBeNull();
     expect(document.querySelector('.lp-hero')?.getAttribute('data-hero-mode')).toBe('prep');
@@ -493,21 +500,21 @@ describe('LandingPage navigation', () => {
       expect(
         screen.getByRole('heading', {
           level: 1,
-          name: 'Remember every pattern, never blank in an interview',
+          name: 'Practice for coding interviews one pattern at a time.',
         }),
       ).toBeTruthy();
       expect(screen.queryByRole('search', { name: 'Search tech jobs' })).toBeNull();
       expect(screen.getByRole('tablist', { name: 'Sample interview patterns' })).toBeTruthy();
     });
 
-    it('renders the Optional Career & Jobs suite quietly as a secondary companion band before pricing', () => {
+    it('links to Linear Jobs and its job search from the secondary band', () => {
       render(<LandingPage />);
       const companion = screen.getByRole('region', {
-        name: 'Ready to apply? The Jobs suite waits quietly beside your prep.',
+        name: 'Find your next engineering role',
       });
       expect(companion.getAttribute('data-tier')).toBe('secondary');
       const jobsCta = within(companion).getByRole('link', {
-        name: /Explore Career & Jobs suite/i,
+        name: /Open Linear Jobs/i,
       });
       expect(jobsCta.getAttribute('href')).toBe('/jobs');
       fireEvent.click(jobsCta);
@@ -519,25 +526,25 @@ describe('LandingPage navigation', () => {
 
     it('keeps the free room primary in the hero even when Jobs is enabled', () => {
       render(<LandingPage />);
-      const ctas = screen.getAllByRole('link', { name: 'Try free room' });
+      const ctas = screen.getAllByRole('link', { name: PRIMARY_CTA });
       const heroCta = ctas.find((el) => Boolean(el.closest('.lp-hero')))!;
       expect(heroCta).toBeTruthy();
       fireEvent.click(heroCta);
       expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/studio?item=prep-arrays-two-sum');
     });
 
-    it('separates the Jobs tools into the secondary Supporting Module section of the atlas', () => {
+    it('groups Linear Jobs tools separately from Learn', () => {
       render(<LandingPage />);
       const atlas = screen.getByRole('region', {
-        name: 'Built to make patterns stick under pressure.',
+        name: 'Tools for coding interviews',
       });
       const secondary = atlas.querySelector('.lp-atlas-supporting[data-tier="secondary"]')!;
       expect(secondary).toBeTruthy();
       for (const [name, href] of [
-        ['Job search', '/jobs/search'],
-        ['Résumé studio', '/jobs/resumes'],
-        ['Application tracker', '/jobs/pipeline'],
-        ['AI Apply', '/jobs/apply/ai'],
+        ['Find Jobs', '/jobs/search'],
+        ['Résumés', '/jobs/resumes'],
+        ['Pipeline', '/jobs/pipeline'],
+        ['AI Apply · Pro', '/jobs/apply/ai'],
       ] as const) {
         expect(
           within(secondary as HTMLElement)
@@ -552,7 +559,7 @@ describe('LandingPage navigation', () => {
 
     it('answers the Jobs question in the FAQ after the core memory prep questions', () => {
       render(<LandingPage />);
-      const faq = screen.getAllByRole('region', { name: /questions, answered/i }).at(-1)!;
+      const faq = screen.getAllByRole('region', { name: /frequently asked questions/i }).at(-1)!;
       expect(within(faq).getByText('Can I search for tech jobs on LinearBits?')).toBeTruthy();
       const graphs = Array.from(
         document.querySelectorAll('script[type="application/ld+json"]'),
@@ -561,18 +568,16 @@ describe('LandingPage navigation', () => {
       expect(graphs).toContain('Can I search for tech jobs on LinearBits?');
     });
 
-    it('closes on Memory-first readiness while keeping Jobs as a quiet secondary link', () => {
+    it('offers Two Sum, the problem library and Linear Jobs at the end', () => {
       render(<LandingPage />);
       const final = screen.getByRole('region', {
-        name: 'Walk into every interview with the room already built.',
+        name: 'Start with the Two Sum Memory Room',
       });
       expect(
-        within(final).getByRole('link', { name: 'Browse the library' }).getAttribute('href'),
+        within(final).getByRole('link', { name: 'Browse problems' }).getAttribute('href'),
       ).toBe('/learn/studio');
       expect(
-        within(final)
-          .getByRole('link', { name: 'Explore Career & Jobs suite' })
-          .getAttribute('href'),
+        within(final).getByRole('link', { name: 'Open Linear Jobs' }).getAttribute('href'),
       ).toBe('/jobs');
     });
   });

@@ -164,8 +164,8 @@ export function BigOTransitAtlasPage() {
           <span className="atlas-badge">Visual Algorithm Complexity Map</span>
           <h1 className="atlas-title">BigO City Transit Atlas</h1>
           <p className="atlas-subtitle">
-            The Big-O lines are a subway that runs across BigO City&apos;s districts. Every station
-            sits in the district of the data structure it runs on.
+            Choose a line to compare algorithms with the same time complexity. Select a station to
+            see an example and its space requirements.
           </p>
 
           <div className="atlas-lines-legend" role="toolbar" aria-label="Transit line filter">
@@ -343,13 +343,13 @@ export function BigOTransitAtlasPage() {
               className="atlas-walk-btn"
               ariaLabel="Try the free room: Two Sum"
             >
-              Try the free room: Two Sum (3 min) →
+              Try the free room: Two Sum →
             </CtaLink>
           </div>
         </section>
 
         <section className="atlas-stations-list-section">
-          <h3 className="section-title">Stations on this Network ({filteredStations.length})</h3>
+          <h3 className="section-title">Stations on this map ({filteredStations.length})</h3>
           <div className="stations-grid">
             {filteredStations.map((st) => (
               <button

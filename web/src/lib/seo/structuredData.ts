@@ -21,6 +21,7 @@ import {
   PLATFORM_DESCRIPTION,
   PLATFORM_SUMMARY,
   REFERENCE_SITE_OPERATOR,
+  LEARN_NAME,
   SITE_ABSTRACT,
   SITE_AUTHOR,
   SITE_LANGUAGE,
@@ -400,7 +401,7 @@ export function softwareApplicationNode(
   return compact({
     '@type': 'SoftwareApplication',
     '@id': id(origin, '#app'),
-    name: SITE_NAME,
+    name: LEARN_NAME,
     description: SITE_ABSTRACT,
     url: absoluteUrl(origin, LEARN_LANDING_PATH),
     applicationCategory: 'EducationalApplication',
@@ -488,7 +489,7 @@ export function seoGraph(
         if (node['@type'] === 'SoftwareApplication' && node['@id'] === id(origin, '#app')) {
           return {
             ...node,
-            name: operator.productName ?? SITE_NAME,
+            name: operator.productName ?? LEARN_NAME,
             description: operator.description ?? deploymentCopy(SITE_ABSTRACT, operator),
           };
         }

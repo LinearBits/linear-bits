@@ -11,25 +11,26 @@ interface CompanyOverviewApi {
 
 const CompanyOverviewContext = createContext<CompanyOverviewApi | null>(null);
 
-/** API copy wins per-field over the static default; only fields the API actually sends. */
+/** During rolling updates, static server copy can lag the client. Keep live status and CMS overrides. */
 function mergeOverview(api: CompanyOverview | null): CompanyOverviewApi {
+  const copy = api?.source === 'static' && api.name === COMPANY.name ? null : api;
   const services = api?.services?.length
     ? SERVICES.map((s) => {
         const match = api.services.find((a) => a.id === s.id);
         return match
           ? {
               ...s,
-              name: match.name,
-              tagline: match.tagline,
+              name: copy ? match.name : s.name,
+              tagline: copy ? match.tagline : s.tagline,
               status: match.status,
             }
           : s;
       })
     : SERVICES;
   return {
-    name: api?.name || COMPANY.name,
-    tagline: api?.tagline || COMPANY.tagline,
-    mission: api?.mission || COMPANY.mission,
+    name: copy?.name || COMPANY.name,
+    tagline: copy?.tagline || COMPANY.tagline,
+    mission: copy?.mission || COMPANY.mission,
     services,
   };
 }

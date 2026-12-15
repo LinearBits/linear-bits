@@ -19,7 +19,7 @@ export function CityBand({
   const cast = BIGO_CITY_CAST_SUMMARY.slice(0, 8);
   const [first, second] = [cast[2], cast[1]];
   return (
-    <section className="lp-band lp-duo" aria-label="Big O City" data-single="">
+    <section className="lp-band lp-duo" aria-label="BigO City" data-single="">
       <div className="lp-wrap lp-duo__grid">
         <article className="lp-city" id="big-o-city" aria-labelledby="lp-city-title">
           <svg
@@ -36,7 +36,7 @@ export function CityBand({
               <Sparkles className="h-3.5 w-3.5" aria-hidden /> Meet the cast
             </p>
             <h2 id="lp-city-title">
-              Big <span className="lp-city__o">O</span> City
+              Big<span className="lp-city__o">O</span> City
             </h2>
             <p>
               Explore {countLabel(districtCount, 'district')} where each guide introduces a coding
@@ -48,13 +48,13 @@ export function CityBand({
             <CtaLink
               href={HOME_HREFS.city}
               className="lp-btn lp-btn--night"
-              ariaLabel="Enter Big O City"
+              ariaLabel="Enter BigO City"
               onClick={onEnterCity}
             >
-              Enter Big O City <ArrowRight className="h-4 w-4" aria-hidden />
+              Enter BigO City <ArrowRight className="h-4 w-4" aria-hidden />
             </CtaLink>
           </div>
-          <ul className="lp-city__cast" aria-label="Big O City guides">
+          <ul className="lp-city__cast" aria-label="BigO City guides">
             {cast.map((guide, index) => (
               <li key={guide.id} style={{ '--i': index } as CSSProperties}>
                 <img

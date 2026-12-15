@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { LEARNING_ACCESS_CLAIM } from '@/lib/seo/site';
+import { DEFAULT_DESCRIPTION, LEARNING_ACCESS_CLAIM } from '@/lib/seo/site';
 import { AboutMaker } from './AboutMaker';
 import {
   consumePricingCompareRequest,
@@ -43,14 +43,14 @@ describe('AboutMaker', () => {
     expect(screen.getByRole('link', { name: 'Facebook' }).getAttribute('href')).toBe(
       'https://www.facebook.com/linearbits/',
     );
-    expect(screen.getByText(/You solved it once\. Can you still write it/)).toBeTruthy();
+    expect(screen.getByText(DEFAULT_DESCRIPTION)).toBeTruthy();
     expect(screen.getByText('01 · Picture it')).toBeTruthy();
     expect(screen.getByText('02 · Rebuild it')).toBeTruthy();
     expect(screen.getByText('03 · Keep it')).toBeTruthy();
-    expect(screen.getByText('04 · Prove & land it')).toBeTruthy();
+    expect(screen.getByText('04 · Apply it')).toBeTruthy();
     expect(
       screen.getByRole('heading', {
-        name: 'Why LinearBits exists—from spatial encoding to interview proof.',
+        name: 'Why we built LinearBits',
       }),
     ).toBeTruthy();
   });

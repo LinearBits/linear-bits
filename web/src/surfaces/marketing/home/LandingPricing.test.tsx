@@ -255,7 +255,7 @@ describe('LandingPricing', () => {
     expect(free!.textContent).not.toMatch(/included with Pro/);
     // Free keeps learning in this browser; saving it to the account is Pro.
     expect(free!.textContent).toContain(
-      'Your learning saves in this browser. A free account keeps your bookmarks and tags.',
+      'Your progress stays in this browser. A free account keeps your bookmarks and tags.',
     );
     expect(free!.textContent).not.toMatch(/free account saves your notes/i);
   });

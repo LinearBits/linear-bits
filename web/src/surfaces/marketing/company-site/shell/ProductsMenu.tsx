@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { ArrowUpRight, ChevronDown, Layers3 } from 'lucide-react';
+import { useProductApps } from '@/platform/config/useProductApps';
 import { AppGlyph } from '@/lib/products/AppGlyph';
 import { Icon } from '@/surfaces/marketing/company-site/components/Icon';
 import { cn } from '@/lib/utils/cn';
@@ -16,12 +17,13 @@ export function ProductsMenu({
 }) {
   const hrefFor = useSurfaceHref();
   const { services } = useCompanyOverview();
+  const availableApps = useProductApps();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
-  const stacks = useMemo(() => layerStacks(services), [services]);
+  const stacks = useMemo(() => layerStacks(services, availableApps), [services, availableApps]);
 
   useEffect(() => {
     if (!open) return;

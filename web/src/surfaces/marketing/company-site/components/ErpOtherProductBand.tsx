@@ -31,9 +31,7 @@ export function ErpOtherProductBand() {
                   <Boxes className="h-3.5 w-3.5 text-primaryBright" aria-hidden="true" />
                   <span>Business software</span>
                 </div>
-                <h2 className="text-2xl font-bold text-ink sm:text-3xl">
-                  Linear ERP
-                </h2>
+                <h2 className="text-2xl font-bold text-ink sm:text-3xl">Linear ERP</h2>
                 <p className="text-sm leading-relaxed text-ink2 sm:text-base">
                   Record sales, track stock, and manage purchase orders and accounting in one
                   workspace. Sign in with your LinearBits account.

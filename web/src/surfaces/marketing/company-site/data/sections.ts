@@ -34,7 +34,7 @@ export const FAQ: Faq[] = [
   },
   {
     q: 'What does Pro include?',
-    a: 'Pro unlocks Medium and Hard problems, saves progress across devices, and adds AI coaching in LinearBits Learn. It also includes managed AI Apply in Linear Jobs. See Pricing for current rates and usage limits.',
+    a: 'Pro syncs your progress across devices and includes AI coaching and access to Medium and Hard problems in LinearBits Learn. In Linear Jobs, AI Apply lets you review matches first or submit applications automatically within your plan limits.',
   },
   {
     q: 'How do Memory Rooms work?',

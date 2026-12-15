@@ -6,7 +6,10 @@ import { FEATURE_GROUPS, visibleByFlag, type HomeFlags } from './homeContent';
 export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
   const groups = FEATURE_GROUPS.map((group) => ({
     ...group,
-    tiles: visibleByFlag(group.tiles, flags),
+    tiles: visibleByFlag(group.tiles, flags).map((tile) => ({
+      ...tile,
+      label: tile.badge ? `${tile.title} · ${tile.badge}` : tile.title,
+    })),
   })).filter((group) => group.tiles.length > 0);
 
   if (groups.length === 0) return null;
@@ -50,12 +53,12 @@ export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
                   const Icon = tile.icon;
                   return (
                     <li key={tile.id}>
-                      <CtaLink href={tile.href} className="lp-tile" ariaLabel={tile.title}>
+                      <CtaLink href={tile.href} className="lp-tile" ariaLabel={tile.label}>
                         <span className="lp-tile__icon" aria-hidden>
                           <Icon className="h-4 w-4" />
                         </span>
                         <span className="lp-tile__copy">
-                          <b>{tile.title}</b>
+                          <b>{tile.label}</b>
                           <small>{tile.line}</small>
                         </span>
                         <ArrowUpRight className="lp-tile__go h-3.5 w-3.5" aria-hidden />
@@ -92,12 +95,12 @@ export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
                     const Icon = tile.icon;
                     return (
                       <li key={tile.id}>
-                        <CtaLink href={tile.href} className="lp-tile" ariaLabel={tile.title}>
+                        <CtaLink href={tile.href} className="lp-tile" ariaLabel={tile.label}>
                           <span className="lp-tile__icon" aria-hidden>
                             <Icon className="h-4 w-4" />
                           </span>
                           <span className="lp-tile__copy">
-                            <b>{tile.title}</b>
+                            <b>{tile.label}</b>
                             <small>{tile.line}</small>
                           </span>
                           <ArrowUpRight className="lp-tile__go h-3.5 w-3.5" aria-hidden />

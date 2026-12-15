@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ProductHero } from '@/components/shared/product-layers/ProductHero';
+import { useProductApps } from '@/platform/config/useProductApps';
 import { ProductLayers } from '@/components/shared/product-layers/ProductLayers';
 import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
 import { highlightHeroCode } from './heroCodeColor';
@@ -52,7 +53,8 @@ const DEMO_PATTERNS: readonly HeroPatternDemo[] = [
     image: '/assets/landing/two-sum-cabinet-720.webp',
     imageAlt: 'A cabinet with labeled drawers for numbers you have already seen',
     constraintQuestion: 'How can you find a pair in one pass without reusing an index?',
-    invariantRule: 'Think of the cabinet as a hash map. For each x, look up target − x before storing x and its index.',
+    invariantRule:
+      'Think of the cabinet as a hash map. For each x, look up target − x before storing x and its index.',
     traceFrames: [
       {
         label: 'Index 0 · Store 2',
@@ -93,7 +95,8 @@ const DEMO_PATTERNS: readonly HeroPatternDemo[] = [
     image: '/assets/landing/hero-bfs-gigabyte.jpg',
     imageAlt: 'Ripples spread outward, one ring for each level of the tree',
     constraintQuestion: 'How do you visit one level of a tree at a time?',
-    invariantRule: 'Count the nodes in the queue at the start of each level. Process only that many, leaving their children for the next level.',
+    invariantRule:
+      'Count the nodes in the queue at the start of each level. Process only that many, leaving their children for the next level.',
     traceFrames: [
       {
         label: 'Level 0 · Visit the root',
@@ -105,7 +108,8 @@ const DEMO_PATTERNS: readonly HeroPatternDemo[] = [
         label: 'Level 1 · Visit 9 and 20',
         cells: ['3', '[9]', '[20]', '15'],
         activeIdx: 2,
-        stateSummary: 'The queue starts with two nodes. Visit both and leave 15 for the next level.',
+        stateSummary:
+          'The queue starts with two nodes. Visit both and leave 15 for the next level.',
       },
       {
         label: 'Level 2 · Visit 15',
@@ -208,6 +212,7 @@ export function HomeHero({
   onExploreCity,
 }: HomeHeroProps) {
   const copy = HERO_COPY[variant];
+  const availableApps = useProductApps();
   const titleId = useId();
   const onLayerLink = useInAppLinkHandler();
   const [patternIdx, setPatternIdx] = useState(0);
@@ -216,7 +221,8 @@ export function HomeHero({
   const [recallMasked, setRecallMasked] = useState(true);
 
   const activePattern = DEMO_PATTERNS[patternIdx]!;
-  const roomLinkLabel = activePattern.id === 'two-sum' ? 'Open the Two Sum room' : 'Browse Memory Rooms';
+  const roomLinkLabel =
+    activePattern.id === 'two-sum' ? 'Open the Two Sum room' : 'Browse Memory Rooms';
   const activeFrame = activePattern.traceFrames[traceIdx] ?? activePattern.traceFrames[0]!;
   const panelId = 'hero-demo-panel';
   const activeTabId = `hero-demo-tab-${activePattern.id}`;
@@ -276,11 +282,11 @@ export function HomeHero({
               <CtaLink
                 href={HOME_HREFS.city}
                 className="lbx-btn lbx-btn--ghost"
-                ariaLabel="Explore Big O City"
+                ariaLabel="Explore BigO City"
                 onClick={onExploreCity}
               >
                 <Sparkles aria-hidden="true" />
-                <span>Explore Big O City</span>
+                <span>Explore BigO City</span>
               </CtaLink>
             ) : (
               <a className="lbx-btn lbx-btn--ghost" href="#journey">
@@ -300,7 +306,9 @@ export function HomeHero({
           </>
         }
         fine="Try Two Sum for free. No credit card required."
-        layers={<ProductLayers focus="learn" onNavigate={onLayerLink} />}
+        layers={
+          <ProductLayers focus="learn" availableApps={availableApps} onNavigate={onLayerLink} />
+        }
       />
 
       <section className="lp-hero-stage" aria-label="Try a coding pattern">

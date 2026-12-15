@@ -55,7 +55,7 @@ describe('BigOTransitAtlasPage', () => {
     const logChip = screen.getByRole('button', { name: /Logarithmic Line O\(log N\)/i });
     fireEvent.click(logChip);
 
-    expect(screen.getByText(/Stations on this Network \(1\)/i)).toBeTruthy();
+    expect(screen.getByText(/Stations on this map \(1\)/i)).toBeTruthy();
     expect(screen.getAllByRole('option')).toEqual([
       screen.getByRole('option', { name: /Bisection Junction/i, selected: true }),
     ]);
@@ -76,7 +76,7 @@ describe('BigOTransitAtlasPage', () => {
       .getByRole('toolbar', { name: 'Transit line filter' })
       .querySelectorAll('button:not(:first-child)')) {
       fireEvent.click(chip);
-      expect(screen.queryByText(/Stations on this Network \(0\)/i)).toBeNull();
+      expect(screen.queryByText(/Stations on this map \(0\)/i)).toBeNull();
       fireEvent.click(chip);
     }
   });

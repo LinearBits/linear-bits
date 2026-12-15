@@ -9,7 +9,7 @@ export interface CareerCompanionBandProps {
 const HIGHLIGHTS = [
   {
     icon: Briefcase,
-    title: 'Find jobs',
+    title: 'Find Jobs',
     desc: 'Filter engineering roles by title and location.',
   },
   {
@@ -36,9 +36,7 @@ export function CareerCompanionBand({ onEnterJobs }: CareerCompanionBandProps) {
         <div className="lp-companion__shell">
           <div className="lp-companion__copy">
             <span className="lp-companion__badge">Linear Jobs</span>
-            <h2 id="lp-companion-title">
-              Find your next engineering role
-            </h2>
+            <h2 id="lp-companion-title">Find your next engineering role</h2>
             <p className="lp-companion__lead">
               Save a posting, tailor your résumé and track your application through each interview.
             </p>

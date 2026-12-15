@@ -4,7 +4,7 @@ import { pageTitle } from '@/lib/seo/site';
 export default defineRoute({
   id: 'vs-coding-drills',
   path: '/vs-coding-drills',
-  label: 'Problem Drills',
+  label: 'Problem Drills vs. Memory Rooms',
   title: 'Problem Drills vs. Memory Rooms',
   load: () =>
     import('./CompareCodingDrillsPage').then((m) => ({ default: m.CompareCodingDrillsPage })),
@@ -16,8 +16,8 @@ export default defineRoute({
       key: 'vs-coding-drills',
       title: pageTitle('Problem drills vs memory rooms'),
       description:
-        'Compare coding problem drills with tactile memory rooms, visual cues, notes-away rebuilds, and scheduled review.',
-      summary: 'A comparison of problem drills and memory room practice.',
+        'Compare coding drills with visual practice in Memory Rooms. Try a Two Sum example and explain the solution without looking at your notes.',
+      summary: 'When to use coding drills and when to revisit a solution with visual clues.',
       changefreq: 'monthly',
       priority: 0.8,
       section: 'product',

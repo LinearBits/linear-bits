@@ -10,7 +10,7 @@ describe('ModeSwitcher', () => {
     const onSelect = vi.fn();
     render(<ModeSwitcher mode="learn" showJobs onSelect={onSelect} />);
     expect(screen.queryByRole('menu')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Switch mode, current: LinearBits' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch mode, current: LinearBits Learn' }));
     const jobs = await screen.findByRole('menuitem', { name: /Linear Jobs/ });
     expect(screen.queryByRole('menuitem', { name: /LinearBits Admin/ })).toBeNull();
     fireEvent.click(jobs);
@@ -19,7 +19,7 @@ describe('ModeSwitcher', () => {
 
   it('opens from the keyboard and restores focus on Escape', async () => {
     render(<ModeSwitcher mode="learn" onSelect={vi.fn()} />);
-    const label = 'Switch mode, current: LinearBits';
+    const label = 'Switch mode, current: LinearBits Learn';
     screen.getByRole('button', { name: label }).focus();
     fireEvent.keyDown(screen.getByRole('button', { name: label }), { key: 'ArrowDown' });
     const item = await screen.findByRole('menuitem', { name: /LinearBits/ });

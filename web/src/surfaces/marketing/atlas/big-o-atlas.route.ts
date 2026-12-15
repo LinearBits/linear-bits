@@ -4,7 +4,7 @@ import { pageTitle } from '@/lib/seo/site';
 export default defineRoute({
   id: 'big-o-atlas',
   path: '/big-o-atlas',
-  label: 'BigO Atlas',
+  label: 'BigO City Transit Atlas',
   title: 'BigO City Transit Atlas',
   load: () => import('./BigOTransitAtlasPage').then((m) => ({ default: m.BigOTransitAtlasPage })),
   analytics: 'learning_map',
@@ -13,10 +13,10 @@ export default defineRoute({
   seo: {
     index: {
       key: 'big-o-atlas',
-      title: pageTitle('BigO City transit atlas — complexity subway map'),
+      title: pageTitle('BigO City transit atlas'),
       description:
-        'Interactive subway map of Big-O lines running across BigO City districts, with the memory room for each pattern.',
-      summary: 'Visual transit subway map of algorithmic complexities and memory rooms.',
+        'Explore BigO City by time complexity. Choose a station to compare how much time and space different algorithms need.',
+      summary: 'A transit map of algorithm examples grouped by time complexity.',
       changefreq: 'monthly',
       priority: 0.8,
       section: 'product',

@@ -26,8 +26,8 @@ export function statusPageUrl(env?: Record<string, unknown>): string {
 }
 
 const COMPANY = {
-  blurb: 'Remember the pattern on interview day. Built around rooms, retrieval and spaced review.',
-  signOff: 'Made for people who want to still know this on interview day.',
+  blurb: 'Prepare for coding interviews with visual solutions, Memory Rooms and scheduled reviews.',
+  signOff: 'LinearBits Learn · Tech Prep',
 } as const;
 
 function FooterLink({
@@ -181,11 +181,11 @@ export function LandingSiteFooter({
   /** Synchronizes crawlable in-app links with the shell's React route state. */
   onNavigate?: (url: string) => void;
   onOpenMindMaps?: () => void;
-  /** Course map and Dojo are indexable but had no inbound link anywhere. */
+  /** Courses and Dojo are indexable but had no inbound link anywhere. */
   onOpenCourseMap?: () => void;
   onOpenDojo?: () => void;
   onOpenExperiment?: (section: string) => void;
-  /** Featured runnable problem in the code studio (Product → "Code studio"). */
+  /** Featured runnable problem in the code studio (Product → "Code Studio"). */
   codeStudioHref?: string;
   onOpenCodeStudio?: () => void;
   /** Phone-first review deck, only when the `mobile` flag is on. */
@@ -196,7 +196,7 @@ export function LandingSiteFooter({
   onOpenPatternVerse?: () => void;
   /** Memory House — walkable rooms (`/learn/memory-rooms`). */
   onOpenMemoryRooms?: () => void;
-  /** Memory alphabet — one picture per digit and letter (`/learn/memory-alphabet`). */
+  /** Memory Alphabet — one picture per digit and letter (`/learn/memory-alphabet`). */
   onOpenMemoryAlphabet?: () => void;
   /** Scene Book — every published room scene (`/learn/scenes`, listed in the sitemap). */
   onOpenSceneBook?: () => void;
@@ -261,7 +261,7 @@ export function LandingSiteFooter({
           {showLearn && codeStudioHref && onOpenCodeStudio ? (
             <li>
               <FooterLink href={codeStudioHref} onClick={onOpenCodeStudio}>
-                Code studio
+                Code Studio
               </FooterLink>
             </li>
           ) : null}
@@ -283,7 +283,7 @@ export function LandingSiteFooter({
           ) : null}
           {showInterview ? (
             <li>
-              <FooterLink onClick={onOpenCanvas}>Interview</FooterLink>
+              <FooterLink onClick={onOpenCanvas}>Interview board</FooterLink>
             </li>
           ) : null}
           {onOpenDojo ? (
@@ -302,27 +302,27 @@ export function LandingSiteFooter({
           ) : null}
           <li>
             <FooterGuideLink href={pagePath('blindspot-test')} onNavigate={onNavigate}>
-              Blindspot test
+              Algorithm Recall Quiz
             </FooterGuideLink>
           </li>
           <li>
             <FooterGuideLink href={pagePath('company-prep')} onNavigate={onNavigate}>
-              Company prep
+              Company Prep
             </FooterGuideLink>
           </li>
           <li>
             <FooterGuideLink href={pagePath('big-o-atlas')} onNavigate={onNavigate}>
-              BigO transit atlas
+              BigO City Transit Atlas
             </FooterGuideLink>
           </li>
           <li>
             <FooterGuideLink href={pagePath('code-to-pattern')} onNavigate={onNavigate}>
-              Code to pattern
+              Code to Pattern
             </FooterGuideLink>
           </li>
           <li>
             <FooterGuideLink href={pagePath('dojo-duel')} onNavigate={onNavigate}>
-              Memory duels
+              Dojo Duel
             </FooterGuideLink>
           </li>
         </FooterColumn>
@@ -343,7 +343,7 @@ export function LandingSiteFooter({
           {showLearn && onOpenPatternVerse ? (
             <li>
               <FooterLink href={pagePath('pattern-verse')} onClick={onOpenPatternVerse}>
-                City cast
+                City Cast
               </FooterLink>
             </li>
           ) : null}
@@ -357,7 +357,7 @@ export function LandingSiteFooter({
           {showLearn && onOpenMemoryAlphabet ? (
             <li>
               <FooterLink href={pagePath('memory-alphabet')} onClick={onOpenMemoryAlphabet}>
-                Memory alphabet
+                Memory Alphabet
               </FooterLink>
             </li>
           ) : null}
@@ -371,14 +371,14 @@ export function LandingSiteFooter({
           {showLearn && onOpenCourseMap ? (
             <li>
               <FooterLink href={pagePath('course')} onClick={onOpenCourseMap}>
-                Course map
+                Courses
               </FooterLink>
             </li>
           ) : null}
           {showLearn && onOpenMindMaps ? (
             <li>
               <FooterLink href={pagePath('mind-maps')} onClick={onOpenMindMaps}>
-                Mind maps
+                Mind Maps
               </FooterLink>
             </li>
           ) : null}
@@ -408,7 +408,7 @@ export function LandingSiteFooter({
           </li>
           <li>
             <FooterGuideLink href={pagePath('anki-vs-memory-room')} onNavigate={onNavigate}>
-              Anki vs a room
+              Anki vs. Memory Rooms
             </FooterGuideLink>
           </li>
           <li>
@@ -418,12 +418,12 @@ export function LandingSiteFooter({
           </li>
           <li>
             <FooterGuideLink href={pagePath('vs-coding-drills')} onNavigate={onNavigate}>
-              Problem Drills vs Memory Rooms
+              Problem drills vs. Memory Rooms
             </FooterGuideLink>
           </li>
           <li>
             <FooterGuideLink href={pagePath('streak-badge')} onNavigate={onNavigate}>
-              Streak badge
+              Streak Badge
             </FooterGuideLink>
           </li>
           <li>
@@ -433,7 +433,7 @@ export function LandingSiteFooter({
           </li>
           <li>
             <FooterGuideLink href={pagePath('showcase')} onNavigate={onNavigate}>
-              Memory showcase
+              Sample Memory House profiles
             </FooterGuideLink>
           </li>
           {onOpenExperiment ? (
@@ -450,7 +450,7 @@ export function LandingSiteFooter({
             </FooterLink>
           </li>
           <li>
-            <FooterAnchor href={`${pagePath('about')}#mission`}>Purpose &amp; Mission</FooterAnchor>
+            <FooterAnchor href={`${pagePath('about')}#mission`}>Our mission</FooterAnchor>
           </li>
           <li>
             <FooterAnchor href={`${pagePath('about')}#contact`}>Contact</FooterAnchor>

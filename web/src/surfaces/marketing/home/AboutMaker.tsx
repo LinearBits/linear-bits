@@ -34,39 +34,33 @@ export const PRODUCT_PILLARS = [
   {
     icon: Map,
     label: '01 · Picture it',
-    title: 'A city and room you can picture',
-    body: 'Memory Rooms and BigO City give every pattern a spatial room, a guide, and a causal story that is easier to retrieve than an isolated solution.',
+    title: 'See the pattern',
+    body: 'Explore BigO City and step into a Memory Room to see how an algorithm works.',
   },
   {
     icon: Code2,
     label: '02 · Rebuild it',
-    title: 'A studio that tests recall',
-    body: 'Rebuild solutions from memory in the editor with reference solutions, visual walkthroughs, and Recall Dojos.',
+    title: 'Write the solution',
+    body: 'Try the problem in Code Studio, trace your code, and compare it with a reference solution.',
   },
   {
     icon: RefreshCcw,
     label: '03 · Keep it',
-    title: 'Review at the right moment',
-    body: 'An FSRS-6 spaced review loop and confidence calibration bring concepts back before they fade, turning one study session into knowledge that lasts.',
+    title: 'Revisit earlier problems',
+    body: 'Use spaced reviews to practice solving a problem again after a break.',
   },
   {
     icon: Award,
-    label: '04 · Prove & land it',
-    title: 'Credentials, live rooms & career readiness',
-    body: 'Earn verifiable public certifications, practice in real-time collaborative interview rooms, and tailor ATS-ready engineering resumes in Resume Studio.',
+    label: '04 · Apply it',
+    title: 'Prepare for interviews',
+    body: 'Practice with a partner in an interview room. Use Linear Jobs to tailor your résumé and track applications.',
   },
 ] as const;
 
 export const PRINCIPLES = [
-  ['Clarity over noise', 'Complex ideas should feel navigable, focused, and concrete.'],
-  [
-    'Recall over recognition',
-    'Real progress means rebuilding the idea without the answer in view.',
-  ],
-  [
-    'Evidence without hype',
-    'Research informs the product, and its limits are stated as carefully as its promise.',
-  ],
+  ['Concrete examples', 'Show how a value changes or why a pointer moves.'],
+  ['Independent practice', 'Give learners a chance to try the problem before showing the answer.'],
+  ['Evidence', 'Explain what the research supports and where the evidence is limited.'],
 ] as const;
 
 /** Company profile for the About page. */
@@ -221,11 +215,11 @@ export function AboutMaker({
               id="about-product-title"
               className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
             >
-              A complete loop for remembering algorithms.
+              From a worked example to a solution of your own
             </h3>
             <p className="mt-4 text-base leading-7 text-ink3">
-              Encode the idea, retrieve it without notes, rebuild it in code, return before it
-              fades, and prove it when interviews count.
+              Practice each step of a coding interview, from spotting a pattern to explaining why
+              your code works.
             </p>
           </div>
 
@@ -257,17 +251,16 @@ export function AboutMaker({
           className="mt-16 overflow-hidden rounded-[2rem] border border-edge bg-panel/70 p-7 shadow-theme-sm sm:mt-20 sm:p-9 lg:p-10"
         >
           <div className="max-w-3xl">
-            <p className="about-company__eyebrow">Purpose &amp; Mission in 10 Lines</p>
+            <p className="about-company__eyebrow">Our mission</p>
             <h3
               id="about-mission-title"
               className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
             >
-              Why {productName} exists—from spatial encoding to interview proof.
+              Why we built {productName}
             </h3>
             <p className="mt-3 text-sm leading-6 text-ink3">
-              Every surface in the product serves one ten-part charter: replacing brute-force
-              recognition with spatial memory, deliberate code reconstruction, FSRS-6 retention, and
-              verifiable career readiness.
+              A solution can look familiar on the page and still be hard to write from scratch. Our
+              tools give you a way to practice that step.
             </p>
           </div>
 
@@ -302,11 +295,11 @@ export function AboutMaker({
                 id="about-principles-title"
                 className="mt-3 text-3xl font-semibold tracking-tight text-ink"
               >
-                Designed around a higher bar than completion.
+                Can you use the idea again?
               </h3>
               <p className="mt-4 text-sm leading-6 text-ink3">
-                We measure the learning experience by whether an engineer can retrieve and apply an
-                idea later—not by how quickly a checklist is finished.
+                A useful test of progress is whether you can apply a familiar pattern to a new
+                problem weeks later.
               </p>
             </div>
             <ol className="divide-y divide-edge border-t border-edge bg-panel/55 lg:border-l lg:border-t-0">

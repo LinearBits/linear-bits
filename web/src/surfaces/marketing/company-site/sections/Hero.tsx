@@ -46,8 +46,10 @@ export function Hero() {
 
           <Reveal index={2}>
             <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-ink2 lg:mx-0">
-              Practice algorithms and system design in {name} Learn. Use Linear Jobs to find
-              openings, tailor your résumé, and track each interview.
+              Practice algorithms and system design in{' '}
+              <span className="whitespace-nowrap">{name} Learn</span>. Use{' '}
+              <span className="whitespace-nowrap">Linear Jobs</span> to find openings, tailor your
+              résumé, and track each interview.
             </p>
           </Reveal>
 

@@ -14,13 +14,13 @@ describe('CompanyPortalPage', () => {
   it('renders default company (Meta) with a suggested focus and memory rooms', () => {
     render(<CompanyPortalPage />);
 
-    expect(screen.getByText(/Targeted Algorithm Invariants for Top Tech On-Sites/i)).toBeTruthy();
-    expect(screen.getByText('Meta: our suggested focus')).toBeTruthy();
-    expect(screen.getByText(/Two Pointers & Binary Invariants/i)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Suggested Pattern Focus' })).toBeTruthy();
+    expect(screen.getByText(/Coding interview practice by company/i)).toBeTruthy();
+    expect(screen.getByText('Meta study plan')).toBeTruthy();
+    expect(screen.getByText(/Two pointers on sorted arrays/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Topics to practice in order' })).toBeTruthy();
     // A suggested study order, not measured interview data: no shares, timings or rounds.
     expect(screen.queryByText(/% of prep time|of rounds|Historical|15 minutes/i)).toBeNull();
-    expect(screen.getByText(/Our suggested focus for Meta prep/)).toBeTruthy();
+    expect(screen.getByText(/Start with a sorted array/)).toBeTruthy();
 
     // Halls come from the memory-room registry.
     expect(screen.getByText('Two Pointers Hall')).toBeTruthy();
@@ -32,7 +32,7 @@ describe('CompanyPortalPage', () => {
     for (const company of ['constructor', '__proto__', 'toString']) {
       window.history.replaceState({}, '', `/company-prep?company=${company}`);
       const view = render(<CompanyPortalPage />);
-      expect(screen.getByText('Meta: our suggested focus')).toBeTruthy();
+      expect(screen.getByText('Meta study plan')).toBeTruthy();
       view.unmount();
     }
   });
@@ -66,9 +66,11 @@ describe('CompanyPortalPage', () => {
     const googleTab = screen.getByRole('button', { name: /Google/i });
     fireEvent.click(googleTab);
 
-    expect(screen.getByText('Google: our suggested focus')).toBeTruthy();
-    expect(screen.getByText(/Graph Traversal & Topological Ordering/i)).toBeTruthy();
-    expect(screen.getByText(/Start 14-Day Google Sprint →/i)).toBeTruthy();
+    expect(screen.getByText('Google study plan')).toBeTruthy();
+    expect(screen.getByText(/Topological sorting/i)).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Try Two Sum for Google prep' }).getAttribute('href'),
+    ).toBe('/start?company=google&ref=company_portal#room');
   });
 
   it('sends every room card to the free room, keeping the company for attribution', () => {

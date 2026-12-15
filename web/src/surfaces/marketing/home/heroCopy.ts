@@ -12,7 +12,7 @@ export interface HeroCopy {
 export const HERO_COPY: Readonly<Record<HeroVariant, HeroCopy>> = {
   'problem-first': {
     eyebrow: 'LinearBits Learn · Tech Prep',
-    headlinePrefix: 'Practice coding interviews',
+    headlinePrefix: 'Practice for coding interviews',
     headlineEmphasis: 'one pattern at a time.',
     subcopy:
       'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.',

@@ -32,7 +32,7 @@ describe('freeTierCopy', () => {
       );
       expect(copy.proBlurb).toMatch(/AI coaching and solution review/);
       expect(copy.faqAnswer).toContain(
-        'Your learning saves in this browser. A free account keeps your bookmarks and tags.',
+        'Your progress stays in this browser. A free account keeps your bookmarks and tags.',
       );
       expect(copy.faqAnswer).toContain('one live Canvas board');
       expect(copy.heroLede).toMatch(/free Easy problems.*Pro opens every Medium and Hard problem/);

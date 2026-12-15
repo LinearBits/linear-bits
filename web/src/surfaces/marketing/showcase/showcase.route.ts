@@ -4,8 +4,8 @@ import { pageTitle } from '@/lib/seo/site';
 export default defineRoute({
   id: 'showcase',
   path: '/showcase',
-  label: 'Showcase',
-  title: 'BigO City Memory House Showcases',
+  label: 'Sample Memory House profiles',
+  title: 'Sample Memory House profiles',
   load: () =>
     import('./MemoryHouseShowcasePage').then((m) => ({ default: m.MemoryHouseShowcasePage })),
   analytics: 'landing',
@@ -14,11 +14,10 @@ export default defineRoute({
   seo: {
     index: {
       key: 'showcase',
-      title: pageTitle('BigO City memory showcases'),
+      title: pageTitle('Sample memory house profiles'),
       description:
-        'Example Memory House portfolios: rooms rebuilt notes-away, recall time, streak and districts. Illustrative sample profiles, not real candidates.',
-      summary:
-        'What a BigO City recall portfolio records, shown with illustrative sample profiles rather than real candidates or verified interview outcomes.',
+        'Explore fictional study profiles in BigO City. Compare practice streaks, recall times and examples of how learners use Memory Rooms.',
+      summary: 'Illustrative sample profiles with practice stats and featured rooms.',
       changefreq: 'weekly',
       priority: 0.8,
       section: 'product',

@@ -10,6 +10,7 @@ export interface CompanyServiceSummary {
 }
 
 export interface CompanyOverview {
+  source?: string;
   name: string;
   tagline: string;
   mission: string;

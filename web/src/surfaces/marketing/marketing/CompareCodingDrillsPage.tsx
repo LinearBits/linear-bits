@@ -1,3 +1,4 @@
+import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import './compareCodingDrills.css';
 
@@ -10,8 +11,8 @@ export function CompareCodingDrillsPage() {
           <span className="lb-compare-badge">Ways to practice</span>
           <h1 className="lb-compare-title">Problem Drills vs. Memory Rooms</h1>
           <p className="lb-compare-subtitle">
-            Practice problems build fluency. Memory rooms add visual cues, notes-away rebuilds, and
-            scheduled review so you can revisit what you learned.
+            Try a new problem to practice choosing a solution. Use a Memory Room to revisit a step
+            you keep forgetting.
           </p>
         </header>
 
@@ -20,8 +21,7 @@ export function CompareCodingDrillsPage() {
             <header className="lb-compare-side-header">
               <h2>Problem Drills</h2>
               <p className="lb-compare-side-desc">
-                Solve problems and check answers. Build a separate review plan to practice recall
-                later.
+                Read the prompt, write a solution and test it against different inputs.
               </p>
             </header>
 
@@ -30,8 +30,10 @@ export function CompareCodingDrillsPage() {
               <span className="lb-compare-stat-val bad">Repeat problems on your schedule</span>
             </div>
             <div className="lb-compare-stat-row">
-              <span className="lb-compare-stat-label">Time commitment:</span>
-              <span className="lb-compare-stat-val bad">Set by your practice plan</span>
+              <span className="lb-compare-stat-label">Example:</span>
+              <span className="lb-compare-stat-val bad">
+                Find two numbers that add up to a target
+              </span>
             </div>
             <div className="lb-compare-stat-row">
               <span className="lb-compare-stat-label">Recall check:</span>
@@ -49,11 +51,11 @@ export function CompareCodingDrillsPage() {
               </li>
               <li className="lb-compare-feature-item">
                 <span className="icon">•</span>
-                <span>Keep your own notes on the invariant behind each solution.</span>
+                <span>Write down why your approach works.</span>
               </li>
               <li className="lb-compare-feature-item">
                 <span className="icon">•</span>
-                <span>Return to earlier problems to check unassisted recall.</span>
+                <span>Retry an earlier problem without hints.</span>
               </li>
             </ul>
           </article>
@@ -61,34 +63,38 @@ export function CompareCodingDrillsPage() {
           <article className="lb-compare-side linearbits">
             <span className="lb-compare-popular-tag">Guided recall</span>
             <header className="lb-compare-side-header">
-              <h2>LinearBits Spatial Memory Palace</h2>
+              <h2>Memory Rooms</h2>
               <p className="lb-compare-side-desc">
-                Tactile miniature rooms pair algorithmic invariants with visual cues and structured
-                review.
+                Connect a step in the algorithm to an object in a scene. Hide the scene and explain
+                the step.
               </p>
             </header>
 
             <div className="lb-compare-stat-row">
               <span className="lb-compare-stat-label">Recall practice:</span>
-              <span className="lb-compare-stat-val good">Scheduled notes-away rebuilds</span>
+              <span className="lb-compare-stat-val good">Revisit a room and solve from memory</span>
             </div>
             <div className="lb-compare-stat-row">
-              <span className="lb-compare-stat-label">Time commitment:</span>
-              <span className="lb-compare-stat-val good">Choose a plan that fits</span>
+              <span className="lb-compare-stat-label">Example:</span>
+              <span className="lb-compare-stat-val good">
+                Use the key cabinet to remember the lookup
+              </span>
             </div>
             <div className="lb-compare-stat-row">
               <span className="lb-compare-stat-label">Recall check:</span>
-              <span className="lb-compare-stat-val good">Visual cue plus invariant</span>
+              <span className="lb-compare-stat-val good">Explain what each clue means in code</span>
             </div>
             <div className="lb-compare-stat-row">
               <span className="lb-compare-stat-label">Feedback:</span>
-              <span className="lb-compare-stat-val good">Game Dojo practice</span>
+              <span className="lb-compare-stat-val good">
+                Check your reasoning against the lesson
+              </span>
             </div>
 
             <ul className="lb-compare-feature-list">
               <li className="lb-compare-feature-item">
                 <span className="icon">✅</span>
-                <span>Group related problems by pattern and invariant.</span>
+                <span>Compare problems that use the same pattern.</span>
               </li>
               <li className="lb-compare-feature-item">
                 <span className="icon">✅</span>
@@ -105,13 +111,13 @@ export function CompareCodingDrillsPage() {
         <section className="lb-compare-cta-block">
           <h2 className="lb-compare-cta-title">Try a Memory Room</h2>
           <p className="lb-compare-cta-desc">
-            Explore a visual cue, then rebuild the algorithm from memory.
+            Can you explain why the lookup comes before the insertion?
           </p>
           <a
-            href="/start?pace=sprint&utm_source=comparison_page"
+            href={freeRoomEntryHref({ utm_source: 'comparison_page' })}
             className="lb-compare-btn-primary"
           >
-            Explore a Practice Plan ↗
+            Try the Two Sum room
           </a>
         </section>
       </div>

@@ -13,22 +13,22 @@ describe('MemoryHouseShowcasePage', () => {
   it('renders showcase candidates and allows inspecting a featured room', () => {
     render(<MemoryHouseShowcasePage />);
 
-    expect(screen.getByRole('heading', { name: /bigo city memory house showcases/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /sample memory house profiles/i })).toBeTruthy();
     expect(screen.getByText('Sarah Chen')).toBeTruthy();
     expect(screen.getByText('David Lin')).toBeTruthy();
     // Sample profiles are labelled as samples: no "verified" portfolio or landed offer.
-    expect(screen.getByText(/illustrative sample profiles, not real candidates/i)).toBeTruthy();
+    expect(screen.getByText(/fictional examples of study progress/i)).toBeTruthy();
     expect(screen.queryByText(/verified recall portfolios/i)).toBeNull();
     expect(screen.queryByText(/^Landed /)).toBeNull();
 
-    const inspectBtn = screen.getByRole('button', { name: /inspect sarah chen's memory room/i });
+    const inspectBtn = screen.getByRole('button', { name: /view sarah chen's memory room/i });
     fireEvent.click(inspectBtn);
 
     expect(screen.getByTestId('showcase-modal')).toBeTruthy();
     // The featured room is described as drawn: Two Sum II is Leo with the rod rack.
     expect(screen.getByText(/Leo, sorted rod rack \+ brass caliper/)).toBeTruthy();
 
-    const closeBtn = screen.getByRole('button', { name: /close inspection/i });
+    const closeBtn = screen.getByRole('button', { name: /close preview/i });
     fireEvent.click(closeBtn);
 
     expect(screen.queryByTestId('showcase-modal')).toBeNull();

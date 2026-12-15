@@ -458,7 +458,7 @@ type ShellBlock = Readonly<{
 /** Rows whose title leads with the brand instead of naming the page. */
 const NAV_LABELS: Partial<Record<SeoRoute['key'], string>> = {
   home: 'Home',
-  'learn-landing': 'Linear Learn',
+  'learn-landing': 'LinearBits Learn',
 };
 
 /** The hubs every shell links to, so a crawler landing anywhere can reach the rest. */
@@ -868,7 +868,7 @@ const ROUTE_BLOCKS: Partial<Record<SeoRoute['key'], () => readonly ShellBlock[]>
       heading: 'Start free',
       items: [
         { label: 'Read every problem', href: seoRoute('learn-problems').path },
-        { label: 'Try a Recall Dojo', href: seoRoute('learn-dojo').path },
+        { label: 'Explore Game Dojos', href: seoRoute('learn-dojo').path },
         { label: 'Refund policy', href: seoRoute('refunds').path },
       ],
     },
@@ -884,7 +884,7 @@ const ROUTE_BLOCKS: Partial<Record<SeoRoute['key'], () => readonly ShellBlock[]>
   ],
   'learn-dojo': () => [
     {
-      heading: 'Recall Dojos for deliberate pattern practice',
+      heading: 'Practice coding patterns in Game Dojos',
       items: DOJO_GAMES.map((game) => ({
         label: game.title,
         note: game.tagline,
@@ -939,7 +939,7 @@ const ROUTE_EXTRA_NODES: Partial<Record<SeoRoute['key'], () => readonly JsonLdNo
       path: seoRoute('learn-scenes').path,
       name: 'Scene Book',
       description: seoRoute('learn-scenes').description,
-      teaches: 'Data structure and algorithm memory scenes, invariant contracts, and cost pegs',
+      teaches: 'How algorithms work and how to estimate their time and space complexity',
       accessibleForFree: true,
     }),
   ],
@@ -948,8 +948,7 @@ const ROUTE_EXTRA_NODES: Partial<Record<SeoRoute['key'], () => readonly JsonLdNo
       path: seoRoute('learn-memory-rooms').path,
       name: 'Memory House',
       description: seoRoute('learn-memory-rooms').description,
-      teaches:
-        'Spatial memory palace method for data structures and algorithms, memory rooms, invariant contracts, and cost pegs',
+      teaches: 'Using scenes to remember algorithm steps and their time and space complexity',
       accessibleForFree: true,
     }),
   ],
@@ -975,16 +974,15 @@ const ROUTE_EXTRA_NODES: Partial<Record<SeoRoute['key'], () => readonly JsonLdNo
   'learn-dojo': () => [
     learningResourceNode(origin, {
       path: seoRoute('learn-dojo').path,
-      name: 'Recall Dojos',
+      name: 'Game Dojos',
       description: seoRoute('learn-dojo').description,
-      teaches:
-        'Speed recall and deliberate practice drills for algorithm patterns and problem invariants',
+      teaches: 'Recognizing coding patterns and choosing the next step under time pressure',
       accessibleForFree: true,
     }),
     itemListNode(
       origin,
       seoRoute('learn-dojo').path,
-      'Algorithm Recall Dojos',
+      'Game Dojos',
       DOJO_GAMES.map((game) => ({
         name: game.title,
         description: game.tagline,

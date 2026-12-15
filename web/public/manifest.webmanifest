@@ -4,7 +4,7 @@
   "dir": "ltr",
   "name": "LinearBits",
   "short_name": "LinearBits",
-  "description": "You solved it once. Can you still write it? Walk a memory room, rebuild the code notes-away, and review on a schedule so interview day isn’t blank.",
+  "description": "Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.",
   "categories": ["education", "productivity", "developer"],
   "start_url": "/learn",
   "scope": "/",
@@ -18,9 +18,9 @@
   },
   "shortcuts": [
     {
-      "name": "Library",
-      "short_name": "Library",
-      "description": "Browse every problem. Walk the ones that stick.",
+      "name": "Studio",
+      "short_name": "Studio",
+      "description": "Practice a coding problem and step through the solution.",
       "url": "/learn/studio",
       "icons": [
         {

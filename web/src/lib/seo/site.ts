@@ -14,17 +14,18 @@ export const SITE_NAME = 'LinearBits';
 /** Suffix appended to every route title. Kept short — search engines truncate ~60 chars. */
 export const TITLE_SUFFIX = `· ${SITE_NAME}`;
 
-export const SITE_TAGLINE = 'Remember the pattern on interview day';
+export const LEARN_NAME = `${SITE_NAME} Learn`;
+export const SITE_TAGLINE = 'Coding interview practice with Memory Rooms';
 
 /**
  * Learn's `document.title`: the `/home` landing's title and the head every Learn
  * route falls back to. The site root is the company platform — see PLATFORM_TITLE.
  */
-export const DEFAULT_TITLE = `${SITE_NAME} — ${SITE_TAGLINE}`;
+export const DEFAULT_TITLE = `${LEARN_NAME} — ${SITE_TAGLINE}`;
 
 /** Learn's meta description: the `/home` landing and the Learn fallback. */
 export const DEFAULT_DESCRIPTION =
-  'You solved it once. Can you still write it? Walk a memory room, rebuild the code notes-away, and review on a schedule so interview day isn’t blank.';
+  'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.';
 
 /** Learn's landing page. The site root (`/`) is the company platform. */
 export const LEARN_LANDING_PATH = '/home';
@@ -34,17 +35,17 @@ export const LEARN_LANDING_PATH = '/home';
  * description and summary are index.html's static head (mirrored by hand and
  * pinned by indexHtml.test.ts), the `home` route row, and the site-wide
  * Organization/WebSite JSON-LD. Copy follows the platform hero in
- * src/apps/erp/shell/public/PublicSitePages.tsx.
+ * src/surfaces/marketing/company-site/sections/Hero.tsx.
  */
-export const PLATFORM_TITLE = `${SITE_NAME} — Tech Interview Preparation and Career Platform`;
+export const PLATFORM_TITLE = `${SITE_NAME} — Technical interview prep and job search`;
 
 export const PLATFORM_DESCRIPTION =
-  'Master Data Structures, System Design, Full-Stack prep, and Company Loops in one platform — with Jobs, Resumes, and Pipeline built in, plus Linear ERP.';
+  'Practice coding and system design, find engineering roles, tailor your résumé, and track applications from your first interview to an offer.';
 
 export const PLATFORM_SUMMARY =
-  `${SITE_NAME} is a tech interview preparation and career platform. One account covers ` +
-  'DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and ' +
-  'Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.';
+  `${LEARN_NAME} helps you practice coding and system design for technical interviews. ` +
+  'Linear Jobs helps you find roles, tailor your résumé, and track applications. ' +
+  'Linear ERP is a separate workspace for sales, inventory, purchasing, finance, and HR.';
 
 /**
  * One paragraph an answer engine can quote verbatim when asked "what is
@@ -54,11 +55,8 @@ export const PLATFORM_SUMMARY =
 // No problem count here: llms.txt states the exact figure from the catalog, and
 // a second hand-maintained number would only drift away from it.
 export const SITE_ABSTRACT =
-  'LinearBits is a memory system for data structures and algorithms, built for the gap between ' +
-  'solving a problem and still being able to write it months later. Every pattern gets a place — ' +
-  'a guide and a district in BigO City — and every problem an illustrated room. LinearBits takes ' +
-  'the notes away, checks whether the move can be rebuilt in an in-browser code studio, and ' +
-  'returns each concept on a spaced-repetition schedule so it can be recalled on interview day.';
+  `${LEARN_NAME} helps you prepare for coding interviews. Memory Rooms illustrate how algorithms work. ` +
+  'You can trace each step, write your solution in Code Studio, and revisit the pattern on a spaced review schedule.';
 
 /**
  * Public access policy used by crawler-facing copy.
@@ -256,6 +254,7 @@ export function siteOperator(origin: string, setting?: string): SiteOperator {
 }
 
 export function deploymentTitle(title: string, operator: SiteOperator): string {
+  if (title === DEFAULT_TITLE && !operator.productName && !operator.tagline) return title;
   if (title === DEFAULT_TITLE || (title === PLATFORM_TITLE && operator.tagline)) {
     return `${operator.productName ?? SITE_NAME} — ${operator.tagline ?? SITE_TAGLINE}`;
   }

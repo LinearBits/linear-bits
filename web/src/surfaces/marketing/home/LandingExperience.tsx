@@ -169,7 +169,7 @@ function useOffscreenBands(root: RefObject<HTMLElement | null>): void {
 }
 
 export interface LandingExperienceProps {
-  /** Big O City guides (one per district). */
+  /** BigO City guides (one per district). */
   districtCount: number;
   /** Feature flags; a station or tile whose flag is off is not rendered. */
   flags: HomeFlags;
