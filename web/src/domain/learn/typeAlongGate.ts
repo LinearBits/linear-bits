@@ -1,6 +1,10 @@
 import type { Item } from '@/content/types';
 import { meaningfulLength } from '@linearbits/typealong/typeAlongEngine';
 
+export function hasTypeAlongCode(code: string, lang?: string): boolean {
+  return code.trim().length > 0 && meaningfulLength(code, lang) > 0;
+}
+
 /**
  * Readings re-parse their whole lesson body (and build a comment mask per code
  * block) to answer this, and the learning-state resolver asks again on every
@@ -45,10 +49,7 @@ export function itemHasTypeAlongContent(
     const block = raw as { kind?: unknown; code?: unknown; lang?: unknown };
     if (block.kind !== 'code' || block.code == null) return false;
     const code = String(block.code);
-    return (
-      code.trim().length > 0 &&
-      meaningfulLength(code, block.lang == null ? '' : String(block.lang)) > 0
-    );
+    return hasTypeAlongCode(code, block.lang == null ? '' : String(block.lang));
   });
   typeAlongContentCache.set(item, result);
   return result;
