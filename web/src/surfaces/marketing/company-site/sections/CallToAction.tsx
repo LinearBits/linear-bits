@@ -7,7 +7,7 @@ import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvi
 export function CallToAction() {
   const { signedIn, appUrl } = useSession();
   const learnHref = appUrl('/learn');
-  const techHref = appUrl('/learn/tech');
+  const coursesHref = appUrl('/learn/map');
 
   return (
     <section className="relative py-12">
@@ -18,19 +18,19 @@ export function CallToAction() {
             className="blueprint overflow-hidden rounded-panel px-6 py-14 text-center sm:px-12"
           >
             <h2 className="mx-auto max-w-2xl text-balance text-3xl font-bold leading-tight sm:text-4xl">
-              Start free. Walk in ready.
+              Start with one coding problem
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-ink2">
-              Begin with free DSA rooms, the Full-Stack Tech Hub, and Company Loops — and take your
-              job hunt all the way to an offer on one LinearBits account.
+              Choose an Easy problem, walk through its Memory Room, then try writing the
+              solution without looking at your notes.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a href={learnHref} {...newTabProps(learnHref)} className="btn btn-primary">
-                {signedIn ? 'Open Tech Prep Dashboard' : 'Start preparing free'}
+                {signedIn ? 'Open My Learning' : 'Start practicing for free'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
-              <a href={techHref} {...newTabProps(techHref)} className="btn btn-ghost">
-                Explore Full-Stack Hub
+              <a href={coursesHref} {...newTabProps(coursesHref)} className="btn btn-ghost">
+                Browse courses
               </a>
             </div>
           </GlassCard>

@@ -20,32 +20,6 @@ const defaultAIDailyLimit = 20
 // limit, so an entitlement outage cannot hand out free-tier quota to everyone.
 var ErrAIQuotaUnavailable = errors.New("ai quota unavailable")
 
-// grantAIDailyAllowance tops the ai_requests meter up to limit for now's
-// period — the meter's reset_period, which the admin Usage limits matrix edits
-// (day unless an operator chose otherwise; day refs are byte-identical to the
-// historical "day:2006-01-02:<limit>" claims). Only a raise tops up: a limit at or below one
-// already claimed this period (a same-period downgrade after spending the
-// larger allowance) would otherwise claim its own ref and mint the smaller
-// allowance on top. A legacy prefix-only claim, at an unknown limit, holds for
-// the rest of its period. Same rule as billing's grantBillingCycleMeter.
-func grantAIDailyAllowance(ctx context.Context, e *entitlement.Engine, ownerID string, limit int, now time.Time) error {
-	ref, _ := entitlement.AllowancePeriodRef(aiAllowancePeriod(ctx, e), now)
-	return e.ClaimAllowance(ctx, ownerID, entitlementkit.MeterAIRequests, ref, limit)
-}
-
-// aiAllowancePeriod is the ai_requests meter's configured period; day when
-// the catalog cannot say, as the meter always ran.
-func aiAllowancePeriod(ctx context.Context, e *entitlement.Engine) string {
-	if e == nil || e.Registry == nil {
-		return "day"
-	}
-	def, ok := e.Registry.Entitlement(ctx, entitlementkit.MeterAIRequests)
-	if !ok || def.ResetPeriod == "" {
-		return "day"
-	}
-	return entitlement.NormalizeAllowancePeriod(def.ResetPeriod)
-}
-
 // SetEntitlementEngine wires AI daily quota to the ai_requests meter.
 func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 	h.engine = e
@@ -65,12 +39,6 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 		h.aiGateway.SetMeterRemaining(nil)
 		return
 	}
-	grantForToday := func(ctx context.Context, ownerID string, limit int) error {
-		if err := grantAIDailyAllowance(ctx, e, ownerID, limit, time.Now()); err != nil {
-			return fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
-		}
-		return nil
-	}
 	h.aiGateway.SetLimitResolver(func(ctx context.Context, req LearningAIRequest) (int, error) {
 		return h.aiLimitForRequest(ctx, req)
 	})
@@ -85,10 +53,8 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 		if limit <= 0 {
 			return 0, nil
 		}
-		if err := grantForToday(ctx, req.OwnerID, limit); err != nil {
-			return 0, err
-		}
-		remaining, err := e.Balance(ctx, req.OwnerID, entitlementkit.MeterAIRequests, 0)
+		meter := e.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now())
+		remaining, err := meter.Balance(ctx, req.OwnerID, limit)
 		if err != nil {
 			return 0, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}
@@ -101,20 +67,12 @@ func (h *Handler) SetEntitlementEngine(e *entitlement.Engine) {
 		if limit <= 0 {
 			return 0, false, nil
 		}
-		// A dropped error here reads as "no grant for today", which Spend then
-		// reports as a spent-out meter: a database blip became a bogus "daily AI
-		// quota exceeded" for every learner.
-		if err := grantForToday(ctx, ownerID, limit); err != nil {
-			return 0, false, err
-		}
-		res, err := e.Spend(ctx, ownerID, entitlementkit.MeterAIRequests, 1, "learning_ai", meterRef)
+		meter := e.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, time.Now())
+		res, err := meter.Spend(ctx, ownerID, limit, "learning_ai", meterRef)
 		if err != nil {
 			return 0, false, fmt.Errorf("%w: %w", ErrAIQuotaUnavailable, err)
 		}
-		if !res.OK {
-			return res.Balance, false, nil
-		}
-		return res.Balance, true, nil
+		return res.Balance, res.OK, nil
 	})
 	h.aiGateway.SetMeterRefunder(func(ctx context.Context, ownerID, meterRef string) error {
 		_, err := e.Refund(ctx, ownerID, entitlementkit.MeterAIRequests, 1, "learning_ai_refund", meterRef)

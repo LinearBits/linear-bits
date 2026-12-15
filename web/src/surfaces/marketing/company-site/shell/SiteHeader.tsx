@@ -28,7 +28,7 @@ const NAV = [
 ];
 
 const MOBILE_NAV = [
-  { href: '#products', label: 'Tracks', icon: Layers3 },
+  { href: '#products', label: 'Products', icon: Layers3 },
   ...NAV.slice(0, 2),
   { href: '#erp-product', label: 'Linear ERP', icon: Boxes },
   ...NAV.slice(2),
@@ -136,7 +136,7 @@ export function SiteHeader() {
               {...newTabProps(ctaHref)}
               className="company-masthead__cta btn btn-primary whitespace-nowrap"
             >
-              {signedIn ? 'Open Dashboard' : 'Get started free'}
+              {signedIn ? 'Open My Learning' : 'Get started free'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>

@@ -23,10 +23,10 @@ export function Pricing() {
       <div className="flex flex-col justify-between rounded-card border border-edge bg-bg/50 p-5">
         <div>
           <p className="text-base font-bold text-ink">Free</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink">$0</p>
+          <p className="mt-1 text-2xl font-extrabold text-ink">Start practicing</p>
           <p className="mt-2 text-sm text-ink2">
-            All Easy coding problems, core lessons, interactive Memory Rooms, and starter Job
-            Search &amp; résumé tools.
+            Solve Easy problems, explore Memory Rooms, and track job applications. Learning
+            progress stays in this browser.
           </p>
         </div>
         <a
@@ -34,27 +34,25 @@ export function Pricing() {
           {...newTabProps(learnHref)}
           className="btn btn-ghost mt-5 justify-center"
         >
-          Start preparing free
+          {signedIn ? 'Open My Learning' : 'Start practicing for free'}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
       </div>
       <div className="flex flex-col justify-between rounded-card border border-accent/50 bg-bg/50 p-5 shadow-co-glow">
         <div>
           <p className="text-base font-bold text-ink">Pro</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink">
-            Unified Tech Prep Pro
-          </p>
+          <p className="mt-1 text-2xl font-extrabold text-ink">Practice across devices</p>
           <p className="mt-2 text-sm text-ink2">
-            Full coding problem library, Full-Stack practice sets, cloud progress sync,
-            collaboration boards, and AI career tools across Learn and Jobs.
+            Unlock Medium and Hard problems, sync progress across devices, and use AI coaching
+            and managed AI Apply.
           </p>
         </div>
         <a
-          href={learnHref}
-          {...newTabProps(learnHref)}
+          href={appUrl('/pricing')}
+          {...newTabProps(appUrl('/pricing'))}
           className="btn btn-primary mt-5 justify-center"
         >
-          {signedIn ? 'Open Tech Prep billing' : 'Sign in to upgrade'}
+          Compare Free and Pro
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
       </div>
@@ -66,18 +64,18 @@ export function Pricing() {
       <div className="shell">
         <SectionHeading
           eyebrow="Pricing"
-          title="Simple pricing for Tech Prep"
-          subtitle="Start free on Easy problems, lessons, and Memory Rooms. One Pro plan covers interview prep across Learn and Career tools (Resumes, AI Apply, and Pipeline)."
+          title="One Pro plan for Learn and Jobs"
+          subtitle="Start for free. Upgrade for more coding problems, progress across devices, and managed AI Apply."
         />
 
         <div className="mt-10 rounded-panel border border-edge bg-surface p-6 shadow-glass sm:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-ink">
-                LinearBits Tech Prep — Free &amp; Pro
+                Compare Free and Pro
               </h3>
               <span className="font-brand text-xs text-ink2">
-                Weekly, monthly, or annual billing · cancel anytime
+                Cancel your Pro subscription at any time.
               </span>
             </div>
             <a
@@ -85,7 +83,7 @@ export function Pricing() {
               {...newTabProps(learnHref)}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
             >
-              {signedIn ? 'Open workspace' : 'Start preparing free'}
+              {signedIn ? 'Open My Learning' : 'Start practicing for free'}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
@@ -117,11 +115,10 @@ export function Pricing() {
           >
             <div>
               <p className="text-sm font-semibold text-ink">
-                Looking for Linear ERP business pricing?
+                Linear ERP plans
               </p>
               <p className="text-xs text-ink2">
-                Starter starts at $5/mo for a single company, with Growth and Enterprise plans
-                tailored to teams and POS locations.
+                Linear ERP is billed separately. Compare plans for your team and store locations.
               </p>
             </div>
             <a

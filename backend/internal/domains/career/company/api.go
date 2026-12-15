@@ -50,13 +50,13 @@ func (h *Handler) Register(mux httproute.Router) {
 // cleanly separated at /erp.
 var overview = Overview{
 	Name:    "LinearBits",
-	Tagline: "Learn, land the offer, or run ops.",
-	Mission: "Simplify technical interview prep and career momentum — while keeping business ERP cleanly separated on the same account.",
+	Tagline: "Technical interview prep and job search.",
+	Mission: "Use one account for LinearBits Learn and Linear Jobs. Linear ERP gives your business a separate workspace.",
 	Source:  "static",
 	Services: []Service{
-		{ID: "learn", Name: "LinearBits Learn", Tagline: "Get interview-ready, move by move.", Status: StatusFree},
-		{ID: "job", Name: "Linear Jobs", Tagline: "Turn technical prep directly into offers.", Status: StatusFree},
-		{ID: "erp", Name: "Linear ERP", Tagline: "Separate business suite at /erp.", Status: StatusLive},
+		{ID: "learn", Name: "LinearBits Learn", Tagline: "Practice coding and system design.", Status: StatusFree},
+		{ID: "job", Name: "Linear Jobs", Tagline: "Find jobs and track applications.", Status: StatusFree},
+		{ID: "erp", Name: "Linear ERP", Tagline: "Manage sales, inventory, and finances.", Status: StatusLive},
 	},
 }
 

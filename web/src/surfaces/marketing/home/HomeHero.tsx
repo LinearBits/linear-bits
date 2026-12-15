@@ -47,30 +47,30 @@ const DEMO_PATTERNS: readonly HeroPatternDemo[] = [
   {
     id: 'two-sum',
     tabLabel: 'Two Sum',
-    patternTag: 'Hash Ledger',
+    patternTag: 'Hash map',
     roomTitle: 'The Shared Cabinet',
     image: '/assets/landing/two-sum-cabinet-720.webp',
-    imageAlt: 'Memory room illustrating Two Sum as a labeled brass ledger cabinet',
-    constraintQuestion: 'How do you spot a complement in one pass without scanning back?',
-    invariantRule: 'Stamp target - x in the ledger at step i before moving forward.',
+    imageAlt: 'A cabinet with labeled drawers for numbers you have already seen',
+    constraintQuestion: 'How can you find a pair in one pass without reusing an index?',
+    invariantRule: 'Think of the cabinet as a hash map. For each x, look up target − x before storing x and its index.',
     traceFrames: [
       {
-        label: 'i = 0 · Stamp 2',
+        label: 'Index 0 · Store 2',
         cells: ['[2]', '7', '11', '15'],
         activeIdx: 0,
-        stateSummary: 'need = 9 - 2 = 7 (unseen) · ledger = { 2: 0 }',
+        stateSummary: '9 − 2 = 7. We haven’t seen 7 yet, so store 2 at index 0.',
       },
       {
-        label: 'i = 1 · Check 7',
+        label: 'Index 1 · Check 7',
         cells: ['2', '[7]', '11', '15'],
         activeIdx: 1,
-        stateSummary: 'need = 9 - 7 = 2 -> Found in ledger at idx 0',
+        stateSummary: '9 − 7 = 2. The map gives us index 0 for 2.',
       },
       {
-        label: 'Return Pair',
+        label: 'Return the two indices',
         cells: ['[2]', '[7]', '11', '15'],
         activeIdx: 1,
-        stateSummary: 'return [0, 1] in O(n) single pass',
+        stateSummary: '2 + 7 = 9. Return [0, 1].',
       },
     ],
     codeLines: [
@@ -87,86 +87,93 @@ const DEMO_PATTERNS: readonly HeroPatternDemo[] = [
   },
   {
     id: 'bfs',
-    tabLabel: 'Level BFS',
-    patternTag: 'Queue Ripples',
-    roomTitle: "Gigabyte's Ripples",
+    tabLabel: 'Level order',
+    patternTag: 'Breadth-first search',
+    roomTitle: 'Gigabyte’s Ripples',
     image: '/assets/landing/hero-bfs-gigabyte.jpg',
-    imageAlt: 'Memory room showing BFS wave levels expanding across rings',
-    constraintQuestion: 'How do you lock an entire depth ring before reading the next depth?',
-    invariantRule: 'Freeze len(queue) at ring start and pop exactly that count.',
+    imageAlt: 'Ripples spread outward, one ring for each level of the tree',
+    constraintQuestion: 'How do you visit one level of a tree at a time?',
+    invariantRule: 'Count the nodes in the queue at the start of each level. Process only that many, leaving their children for the next level.',
     traceFrames: [
       {
-        label: 'Ring 0 · Freeze size 1',
-        cells: ['(3)', '9', '20', '15'],
+        label: 'Level 0 · Visit the root',
+        cells: ['[3]', '9', '20', '15'],
         activeIdx: 0,
-        stateSummary: 'q = [3] · depth_len = 1 · emit [3]',
+        stateSummary: 'Visit 3. Add its children, 9 and 20, to the queue.',
       },
       {
-        label: 'Ring 1 · Enqueue kids',
+        label: 'Level 1 · Visit 9 and 20',
         cells: ['3', '[9]', '[20]', '15'],
         activeIdx: 2,
-        stateSummary: 'q = [9, 20] · depth_len = 2 · emit [9, 20]',
+        stateSummary: 'The queue starts with two nodes. Visit both and leave 15 for the next level.',
       },
       {
-        label: 'Ring 2 · Complete',
+        label: 'Level 2 · Visit 15',
         cells: ['3', '9', '20', '[15]'],
         activeIdx: 3,
-        stateSummary: 'result = [[3], [9, 20], [15, 7]]',
+        stateSummary: 'The queue is empty. Return [[3], [9, 20], [15]].',
       },
     ],
     codeLines: [
+      'from collections import deque',
+      '',
       'def level_order(root):',
       '    if not root: return []',
       '    q, levels = deque([root]), []',
       '    while q:',
-      '        ring = len(q)',
-      '        levels.append([pop_children(q) for _ in range(ring)])',
+      '        size = len(q)',
+      '        level = []',
+      '        for _ in range(size):',
+      '            node = q.popleft()',
+      '            level.append(node.val)',
+      '            if node.left: q.append(node.left)',
+      '            if node.right: q.append(node.right)',
+      '        levels.append(level)',
       '    return levels',
     ],
-    invariantLineIndex: 4,
+    invariantLineIndex: 6,
     roomHref: HOME_HREFS.rooms,
   },
   {
     id: 'two-ptr',
     tabLabel: 'Two Sum II',
-    patternTag: 'Twin Calipers',
+    patternTag: 'Two pointers',
     roomTitle: 'The Caliper Bench',
     image: '/assets/landing/two-sum-sorted-room-800.webp',
-    imageAlt: 'Sorted two pointers bench showing left and right calipers converging',
-    constraintQuestion:
-      'Sorted order guarantees monotonicity — which caliper moves when the sum is low?',
+    imageAlt: 'Two calipers move inward from opposite ends of a sorted row',
+    constraintQuestion: 'Which pointer should move when the sum is too small?',
     invariantRule:
-      'If nums[l] + nums[r] < target, advance l rightward; if > target, step r inward.',
+      'The numbers are sorted. Move the left pointer right to increase the sum, or the right pointer left to decrease it.',
     traceFrames: [
       {
-        label: 'Start · l=0, r=3',
+        label: 'Start at indices 0 and 3',
         cells: ['L:2', '7', '11', 'R:15'],
         activeIdx: 0,
-        stateSummary: '2 + 15 = 17 > 9 -> shrink R inward',
+        stateSummary: '2 + 15 = 17. That’s above 9, so move the right pointer left.',
       },
       {
-        label: 'Step · l=0, r=2',
+        label: 'Check indices 0 and 2',
         cells: ['L:2', '7', 'R:11', '15'],
         activeIdx: 2,
-        stateSummary: '2 + 11 = 13 > 9 -> shrink R inward',
+        stateSummary: '2 + 11 = 13. Move the right pointer left again.',
       },
       {
-        label: 'Lock · l=0, r=1',
+        label: 'Match at indices 0 and 1',
         cells: ['L:2', 'R:7', '11', '15'],
         activeIdx: 1,
-        stateSummary: '2 + 7 == 9 -> return [1, 2] in O(1) extra space',
+        stateSummary: '2 + 7 = 9. Two Sum II counts positions from 1, so return [1, 2].',
       },
     ],
     codeLines: [
       'def two_sum_sorted(nums: list[int], target: int) -> list[int]:',
-      '    l, r = 0, len(nums) - 1',
-      '    while l < r:',
-      '        cur = nums[l] + nums[r]',
-      '        if cur == target: return [l + 1, r + 1]',
-      '        if cur < target: l += 1',
-      '        else: r -= 1',
+      '    left, right = 0, len(nums) - 1',
+      '    while left < right:',
+      '        total = nums[left] + nums[right]',
+      '        if total == target: return [left + 1, right + 1]',
+      '        if total < target: left += 1',
+      '        else: right -= 1',
     ],
-    invariantLineIndex: 3,
+    invariantLineIndex: 5,
     roomHref: HOME_HREFS.rooms,
   },
 ];
@@ -209,6 +216,7 @@ export function HomeHero({
   const [recallMasked, setRecallMasked] = useState(true);
 
   const activePattern = DEMO_PATTERNS[patternIdx]!;
+  const roomLinkLabel = activePattern.id === 'two-sum' ? 'Open the Two Sum room' : 'Browse Memory Rooms';
   const activeFrame = activePattern.traceFrames[traceIdx] ?? activePattern.traceFrames[0]!;
   const panelId = 'hero-demo-panel';
   const activeTabId = `hero-demo-tab-${activePattern.id}`;
@@ -268,15 +276,15 @@ export function HomeHero({
               <CtaLink
                 href={HOME_HREFS.city}
                 className="lbx-btn lbx-btn--ghost"
-                ariaLabel="Explore Memory Language"
+                ariaLabel="Explore Big O City"
                 onClick={onExploreCity}
               >
                 <Sparkles aria-hidden="true" />
-                <span>Explore Memory Language</span>
+                <span>Explore Big O City</span>
               </CtaLink>
             ) : (
               <a className="lbx-btn lbx-btn--ghost" href="#journey">
-                How retention works
+                How it works
               </a>
             )}
 
@@ -286,18 +294,18 @@ export function HomeHero({
               </button>
             ) : learnEnabled ? (
               <button type="button" className="lbx-btn lbx-btn--link" onClick={onBrowse}>
-                Browse library
+                Browse problems
               </button>
             ) : null}
           </>
         }
-        fine="Free rooms included · No card needed to test your recall"
+        fine="Try Two Sum for free. No credit card required."
         layers={<ProductLayers focus="learn" onNavigate={onLayerLink} />}
       />
 
-      <section className="lp-hero-stage" aria-label="Try the Memory Language">
+      <section className="lp-hero-stage" aria-label="Try a coding pattern">
         <div className="lp-wrap">
-          <div className="lp-hero-demo" aria-label="Interactive Memory Language demo">
+          <div className="lp-hero-demo">
             <div className="lp-hero-demo__top">
               <div
                 className="lp-hero-demo__tabs"
@@ -327,12 +335,12 @@ export function HomeHero({
                 })}
               </div>
 
-              <div className="lp-hero-demo__loop" role="group" aria-label="Retention loop stage">
+              <div className="lp-hero-demo__loop" role="group" aria-label="Practice steps">
                 {(
                   [
-                    { id: 'anchor', label: '1. Memory Anchor', icon: Brain },
-                    { id: 'trace', label: '2. Watch It Move', icon: Play },
-                    { id: 'recall', label: '3. Recall Code', icon: Code2 },
+                    { id: 'anchor', label: '1. See the room', icon: Brain },
+                    { id: 'trace', label: '2. Trace the steps', icon: Play },
+                    { id: 'recall', label: '3. Recall the code', icon: Code2 },
                   ] as const
                 ).map((step) => {
                   const StepIcon = step.icon;
@@ -373,11 +381,11 @@ export function HomeHero({
                   </div>
                   <div className="lp-hero-demo__cue">
                     <div className="lp-hero-demo__cue-q">
-                      <span>Constraint question</span>
+                      <span>The challenge</span>
                       <p>{activePattern.constraintQuestion}</p>
                     </div>
                     <div className="lp-hero-demo__cue-rule">
-                      <span>Invariant rule</span>
+                      <span>What to remember</span>
                       <p>{activePattern.invariantRule}</p>
                     </div>
                   </div>
@@ -443,7 +451,7 @@ export function HomeHero({
               {stageStep === 'recall' && (
                 <div className="lp-hero-demo__recall">
                   <div className="lp-hero-demo__recall-bar">
-                    <span>Blind-recall check: complete the invariant line</span>
+                    <span>Can you fill in the missing line?</span>
                     <button
                       type="button"
                       className="lp-hero-demo__mini-btn"
@@ -458,7 +466,7 @@ export function HomeHero({
                       ) : (
                         <>
                           <EyeOff className="h-3 w-3" aria-hidden="true" />
-                          <span>Mask invariant</span>
+                          <span>Hide line</span>
                         </>
                       )}
                     </button>
@@ -475,7 +483,7 @@ export function HomeHero({
                             data-invariant={isInvariant ? '' : undefined}
                           >
                             {isInvariant && recallMasked
-                              ? '        ???  # recall the invariant rule from the room above'
+                              ? '        # Fill in this line'
                               : highlightHeroCode(line, 'python').map((token, tokIdx) => (
                                   <span key={tokIdx} className={`lp-code__tok--${token.kind}`}>
                                     {token.text}
@@ -493,14 +501,14 @@ export function HomeHero({
             <div className="lp-hero-demo__foot">
               <span className="lp-hero-demo__foot-note">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Recall stays yours even without notes on screen</span>
+                <span>Try each step, then check your answer.</span>
               </span>
               <CtaLink
                 href={activePattern.roomHref}
                 className="lp-hero-demo__foot-link"
-                ariaLabel={`Open ${activePattern.roomTitle} memory room`}
+                ariaLabel={roomLinkLabel}
               >
-                <span>Open room</span>
+                <span>{roomLinkLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </CtaLink>
             </div>

@@ -11,7 +11,7 @@ describe('ModeSwitcher', () => {
     render(<ModeSwitcher mode="learn" showJobs onSelect={onSelect} />);
     expect(screen.queryByRole('menu')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Switch mode, current: LinearBits' }));
-    const jobs = await screen.findByRole('menuitem', { name: /LinearJob/ });
+    const jobs = await screen.findByRole('menuitem', { name: /Linear Jobs/ });
     expect(screen.queryByRole('menuitem', { name: /LinearBits Admin/ })).toBeNull();
     fireEvent.click(jobs);
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('jobs');

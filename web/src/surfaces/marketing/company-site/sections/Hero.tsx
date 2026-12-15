@@ -33,33 +33,32 @@ export function Hero() {
           <Reveal>
             <span className="chip">
               <Sparkles className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-              Tech Interview Prep · Career and Offer Flow
+              Technical interview prep
             </span>
           </Reveal>
 
           <Reveal index={1}>
             <h1 className="mt-6 text-balance text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl md:text-6xl">
-              Prepare every round.{' '}
-              <span className="text-gradient underline-dash">Land the offer</span>.
+              Solve coding problems.{' '}
+              <span className="text-gradient underline-dash">Explain your approach</span>.
             </h1>
           </Reveal>
 
           <Reveal index={2}>
             <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-ink2 lg:mx-0">
-              {name} unites Data Structures, System Design, a 160-skill Full-Stack Tech Hub, Company
-              Loops, and Career Tracking in one uncluttered flow. Also running a business? Linear
-              ERP lives separately at /erp.
+              Practice algorithms and system design in {name} Learn. Use Linear Jobs to find
+              openings, tailor your résumé, and track each interview.
             </p>
           </Reveal>
 
           <Reveal index={3}>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
               <a href={ctaHref} {...newTabProps(ctaHref)} className="btn btn-primary">
-                {signedIn ? 'Open Tech Prep Dashboard' : 'Start preparing free'}
+                {signedIn ? 'Open My Learning' : 'Start practicing for free'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a href="#products" className="btn btn-ghost">
-                Explore tracks
+                Explore tools
               </a>
               <a
                 href={erpHref}

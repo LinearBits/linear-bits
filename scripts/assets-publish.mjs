@@ -18,6 +18,7 @@
  */
 
 import { createHash } from 'node:crypto';
+import { mapPool, verifyInventory, verifyRemoteBytes } from './portable/catalog-inventory.mjs';
 import { createRequire } from 'node:module';
 import {
   existsSync,
@@ -1242,19 +1243,16 @@ function runWrangler(invocation, opts) {
 }
 
 export async function verifyR2OriginInventory(assets, options = {}) {
-  const entries = Object.entries(assets || {}).sort(([a], [b]) => a.localeCompare(b));
-  const results = new Array(entries.length);
   const scratch = mkdtempSync(path.join(tmpdir(), 'linearbits-r2-proof-'));
   const requestedRetries = Number(options.retries ?? 2);
   const retries = Number.isInteger(requestedRetries)
     ? Math.max(0, Math.min(2, requestedRetries))
     : 2;
-  let completed = 0;
   try {
-    await mapPool(
-      entries,
-      Math.max(1, Number(options.concurrency || 4)),
-      async ([logical, entry], index) => {
+    return await verifyInventory(
+      assets,
+      { ...options, concurrency: options.concurrency || 4 },
+      async (entry, index) => {
         const outputPath = path.join(scratch, `${index}.bin`);
         try {
           for (let attempt = 0; ; attempt += 1) {
@@ -1271,59 +1269,15 @@ export async function verifyR2OriginInventory(assets, options = {}) {
             }
           }
           const bytes = readFileSync(outputPath);
-          if (bytes.length !== entry.bytes) {
-            throw new Error(`byte mismatch: expected ${entry.bytes}, got ${bytes.length}`);
-          }
-          const digest = sha256Hex(bytes);
-          if (digest !== entry.sha256) {
-            throw new Error(`sha256 mismatch: expected ${entry.sha256}, got ${digest}`);
-          }
-          results[index] = {
-            logical,
-            key: entry.key,
-            ok: true,
-            bytes: bytes.length,
-            sha256: digest,
-          };
-        } catch (error) {
-          results[index] = { logical, key: entry?.key ?? null, ok: false, error: String(error) };
+          return verifyRemoteBytes(bytes, entry, { strictCase: true });
         } finally {
           rmSync(outputPath, { force: true });
-          completed += 1;
-          options.onProgress?.(completed, entries.length);
         }
       },
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
-  const failures = results.filter((result) => !result.ok);
-  return {
-    ok: failures.length === 0,
-    count: results.length,
-    verified: results.length - failures.length,
-    results,
-    failures,
-  };
-}
-
-/**
- * Run async work with a fixed concurrency pool.
- * @template T
- * @param {T[]} items
- * @param {number} concurrency
- * @param {(item: T, index: number) => Promise<unknown>} worker
- */
-async function mapPool(items, concurrency, worker) {
-  let next = 0;
-  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (next < items.length) {
-      const i = next;
-      next += 1;
-      await worker(items[i], i);
-    }
-  });
-  await Promise.all(runners);
 }
 
 /**

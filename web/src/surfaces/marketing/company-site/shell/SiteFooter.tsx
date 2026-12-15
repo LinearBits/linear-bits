@@ -1,30 +1,30 @@
 import { reopenConsent } from '@/lib/consent/consentStore';
 import { legalPageHref } from '@/lib/navigation/legalPages';
 import { BrandMark } from '@/surfaces/marketing/company-site/components/BrandMark';
-import { COMPANY } from '@/surfaces/marketing/company-site/data/company';
 import { newTabProps } from '@/surfaces/marketing/company-site/lib/serviceHref';
 import { useCompanyOverview } from '@/surfaces/marketing/company-site/shell/CompanyOverviewProvider';
 import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
 
 export function SiteFooter() {
-  const { signedIn, appUrl } = useSession();
-  const { name, tagline } = useCompanyOverview();
+  const { appUrl } = useSession();
+  const { name, tagline, mission } = useCompanyOverview();
   const year = new Date().getFullYear();
 
   const links = [
-    { href: '#products', label: 'Tracks' },
+    { href: '#products', label: 'Products' },
     { href: '#how', label: 'How it works' },
     { href: '#pricing', label: 'Pricing' },
     { href: '#faq', label: 'FAQ' },
-    { href: appUrl('/learn'), label: signedIn ? 'Tech Prep Dashboard' : 'Open Tech Prep' },
-    { href: appUrl('/learn/tech'), label: 'Full-Stack Hub' },
-    { href: appUrl('/learn/memory'), label: 'Memory System' },
-    { href: appUrl('/jobs'), label: 'Career & Pipeline' },
+    { href: '#contact', label: 'Contact' },
+    { href: appUrl('/learn'), label: 'LinearBits Learn' },
+    { href: appUrl('/jobs'), label: 'Linear Jobs' },
     { href: appUrl('/erp'), label: 'Linear ERP' },
-    { href: appUrl('/reset-password'), label: 'Forgot password?' },
+    { href: appUrl('/learn/map'), label: 'Courses' },
+    { href: appUrl('/learn/memory'), label: 'Memory System' },
   ];
 
   const legalLinks = [
+    { href: appUrl('/reset-password'), label: 'Forgot password?' },
     { href: legalPageHref('terms'), label: 'Terms' },
     { href: legalPageHref('privacy'), label: 'Privacy' },
     { href: legalPageHref('cookies'), label: 'Cookie policy' },
@@ -36,22 +36,15 @@ export function SiteFooter() {
       <div className="shell grid gap-10 md:grid-cols-[1.2fr_1fr_1fr_1fr]">
         <div>
           <BrandMark />
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink2">{COMPANY.mission}</p>
-          <p className="mt-3 text-xs text-ink3">
-            One account for technical interview prep and career workflow — plus Linear ERP at{' '}
-            <a href={appUrl('/erp')} {...newTabProps(appUrl('/erp'))} className="text-ink2 underline-offset-2 hover:text-ink hover:underline">
-              /erp
-            </a>
-            .
-          </p>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink2">{mission}</p>
         </div>
 
         <div>
           <h3 className="font-brand text-co-2xs uppercase tracking-widest text-ink3">
-            Tech Prep
+            Explore
           </h3>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-ink2">
-            {links.slice(0, 6).map((item) => (
+            {links.slice(0, 5).map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
@@ -67,10 +60,10 @@ export function SiteFooter() {
 
         <div>
           <h3 className="font-brand text-co-2xs uppercase tracking-widest text-ink3">
-            Career &amp; Products
+            Products and tools
           </h3>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-ink2">
-            {links.slice(6).map((item) => (
+            {links.slice(5).map((item) => (
               <li key={item.href}>
                 <a
                   href={item.href}
@@ -86,7 +79,7 @@ export function SiteFooter() {
 
         <div>
           <h3 className="font-brand text-co-2xs uppercase tracking-widest text-ink3">
-            Legal &amp; Company
+            Account and policies
           </h3>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-ink2">
             {legalLinks.map((item) => (

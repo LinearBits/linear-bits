@@ -20,11 +20,10 @@ export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
     <section className="lp-band lp-atlas" id="features" aria-labelledby="lp-atlas-title">
       <div className="lp-wrap">
         <header className="lp-sechead">
-          <p className="lp-kick">Core Interview Prep Platform</p>
-          <h2 id="lp-atlas-title">Built to make patterns stick under pressure.</h2>
+          <p className="lp-kick">LinearBits Learn</p>
+          <h2 id="lp-atlas-title">Tools for coding interviews</h2>
           <p className="lp-sechead__lede">
-            Spatial memory rooms, algorithm animations, spaced retrieval, and mock rehearsal in one
-            unified study workspace.
+            Choose a topic to study, review a problem you solved earlier or practice with a partner.
           </p>
         </header>
 
@@ -72,10 +71,9 @@ export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
         {supportingGroups.length > 0 && (
           <div className="lp-atlas-supporting" data-tier="secondary">
             <div className="lp-atlas-supporting__head">
-              <span className="lp-atlas-supporting__badge">Supporting Module</span>
+              <span className="lp-atlas-supporting__badge">Linear Jobs</span>
               <p className="lp-atlas-supporting__note">
-                Optional career &amp; job tools included alongside prep whenever you decide to
-                apply.
+                Use the same account to find roles and manage your applications.
               </p>
             </div>
             {supportingGroups.map((group) => (

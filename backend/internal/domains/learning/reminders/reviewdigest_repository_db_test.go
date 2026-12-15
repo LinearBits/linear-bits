@@ -10,6 +10,8 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
+	"github.com/LinearBits/linear-bits/shared/planaccess"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -221,4 +223,56 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		t.Fatalf("recipient selection: unverified=%t verified=%t test=%t", seen[unverifiedID], seen[verifiedID], seen[testAccountID])
 	}
 
+}
+
+func TestReviewDigestLibraryAccessMatchesPlanAccess(t *testing.T) {
+	dbURL := os.Getenv("TEST_DATABASE_URL")
+	if dbURL == "" {
+		t.Skip("TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dbURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	past, future := now.Add(-time.Second), now.Add(time.Second)
+	query := `select ` + reviewDigestLibraryAccess + `
+		from (values ($1::text, $3::text, $4::timestamptz, $5::boolean))
+		as p(plan_id, subscription_status, current_period_end, is_admin)`
+	for _, profile := range []struct {
+		plan       string
+		admin, pro bool
+	}{
+		{" Pro ", false, true}, {"starter", false, false}, {"free", false, false},
+		{"free", true, false}, {"pro", true, true},
+	} {
+		for _, tc := range []struct {
+			status  string
+			allowed [4]bool
+		}{
+			{"active", [4]bool{true, true, true, true}},
+			{" TRIALING ", [4]bool{true, true, true, true}},
+			{"comp", [4]bool{true, false, false, true}},
+			{"past_due", [4]bool{false, false, false, true}},
+			{"unpaid", [4]bool{false, false, false, true}},
+			{"canceled", [4]bool{}},
+			{"unknown", [4]bool{}},
+		} {
+			for i, end := range []*time.Time{nil, &past, &now, &future} {
+				want := profile.admin || (profile.pro && tc.allowed[i])
+				resolved := planaccess.EffectivePlanIDAt(profile.plan, tc.status, end, now)
+				learn := profile.admin || resolved == planaccess.PlanPro
+				var digest bool
+				if err := conn.QueryRow(ctx, query, profile.plan, now, tc.status, end, profile.admin).Scan(&digest); err != nil {
+					t.Fatal(err)
+				}
+				if learn != want || digest != want {
+					t.Errorf("profile=%+v status=%q end=%v Learn=%t digest=%t want=%t", profile, tc.status, end, learn, digest, want)
+				}
+			}
+		}
+	}
 }

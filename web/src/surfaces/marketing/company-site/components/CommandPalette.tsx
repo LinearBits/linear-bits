@@ -36,12 +36,12 @@ const KIND_LABEL: Record<CommandKind, string> = {
 };
 
 const SECTIONS: { id: string; label: string; hint: string }[] = [
-  { id: 'products', label: 'Products', hint: 'Tech Prep tracks, Career & Linear ERP' },
-  { id: 'erp-product', label: 'Linear ERP (Other product)', hint: 'Business operations suite at /erp' },
-  { id: 'how', label: 'How it works', hint: 'Prepare, drill recall & track offers' },
-  { id: 'pricing', label: 'Pricing', hint: 'Tech Prep Free & Pro · ERP separate' },
+  { id: 'products', label: 'Products', hint: 'Interview prep and job search' },
+  { id: 'erp-product', label: 'Business software', hint: 'Explore Linear ERP modules' },
+  { id: 'how', label: 'How it works', hint: 'Choose a role and practice for interviews' },
+  { id: 'pricing', label: 'Pricing', hint: 'Compare Free and Pro' },
   { id: 'faq', label: 'FAQ', hint: 'Common questions' },
-  { id: 'contact', label: 'Contact', hint: 'Say hello' },
+  { id: 'contact', label: 'Contact', hint: 'Ask a question' },
 ];
 
 export function CommandPalette() {
@@ -63,10 +63,10 @@ export function CommandPalette() {
     const actions: Command[] = [
       {
         id: 'act-app',
-        label: signedIn ? 'Open Tech Prep Dashboard' : 'Start preparing free',
+        label: signedIn ? 'Open My Learning' : 'Start practicing for free',
         hint: signedIn
-          ? 'Jump back into your LinearBits Tech Prep workspace'
-          : 'Open LinearBits Tech Prep and create a free account',
+          ? 'Continue practicing in LinearBits Learn'
+          : 'Try LinearBits Learn without an account',
         kind: 'action',
         href: appUrl('/learn'),
         icon: 'bolt',

@@ -35,21 +35,21 @@ export const PRODUCT_LAYERS: readonly ProductLayer[] = [
   {
     id: 'learn',
     label: 'Learn',
-    blurb: 'Get interview-ready, move by move.',
+    blurb: 'Practice coding and system design.',
     product: 'LinearBits Learn',
     landingPath: '/home',
   },
   {
     id: 'jobs',
     label: 'Jobs',
-    blurb: 'Your whole job hunt on rails.',
-    product: 'Linear Job',
+    blurb: 'Find jobs and track applications.',
+    product: 'Linear Jobs',
     landingPath: '/jobs',
   },
   {
     id: 'erp',
     label: 'ERP',
-    blurb: 'Run the business from one system.',
+    blurb: 'Manage sales, inventory, and finances.',
     product: 'Linear ERP',
     landingPath: '/erp',
   },
@@ -60,7 +60,7 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
   {
     id: 'studio',
     layer: 'learn',
-    name: 'Interview Studio',
+    name: 'Studio',
     surface: 'app',
     appPath: '/learn/studio',
   },
@@ -71,7 +71,7 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
     surface: 'app',
     appPath: '/learn/tech',
   },
-  { id: 'plans', layer: 'learn', name: 'Company & Prep Plans', surface: 'app', appPath: '/learn/plans' },
+  { id: 'plans', layer: 'learn', name: 'Practice', surface: 'app', appPath: '/learn/plans' },
   {
     id: 'memory-rooms',
     layer: 'learn',
@@ -80,9 +80,9 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
     appPath: '/learn/memory',
   },
 
-  { id: 'job-search', layer: 'jobs', name: 'Job Search', surface: 'job', appPath: '/search' },
+  { id: 'job-search', layer: 'jobs', name: 'Find Jobs', surface: 'job', appPath: '/search' },
   { id: 'pipeline', layer: 'jobs', name: 'Pipeline', surface: 'job', appPath: '/pipeline' },
-  { id: 'resumes', layer: 'jobs', name: 'Resumes', surface: 'job', appPath: '/resumes' },
+  { id: 'resumes', layer: 'jobs', name: 'Résumés', surface: 'job', appPath: '/resumes' },
   { id: 'interviews', layer: 'jobs', name: 'Interviews', surface: 'job', appPath: '/pipeline/interviews' },
   {
     id: 'cover-letters',
@@ -110,7 +110,7 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
     appPath: '/product/purchasing',
   },
   { id: 'finance', layer: 'erp', name: 'Finance', surface: 'erp', appPath: '/product/finance' },
-  { id: 'people', layer: 'erp', name: 'People', surface: 'erp', appPath: '/product/hr' },
+  { id: 'people', layer: 'erp', name: 'HR', surface: 'erp', appPath: '/product/hr' },
 ];
 
 /** Same-origin path for a surface-relative path: Jobs under `/jobs`, ERP under `/erp`. */

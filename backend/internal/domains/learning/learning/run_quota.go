@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
@@ -101,40 +100,13 @@ func (h *Handler) SetRunQuotaMeter(m runQuotaMeter) {
 
 type engineRunQuotaMeter struct{ e *entitlement.Engine }
 
-// runQuotaPeriodFor is the sandbox_runs reset period from the catalog. The
-// admin Billing Catalog edits it, so "5 a day" can become "30 a week" without
-// a deploy. Day when the catalog does not say.
-func runQuotaPeriodFor(ctx context.Context, e *entitlement.Engine) string {
-	if e == nil || e.Registry == nil {
-		return "day"
-	}
-	def, ok := e.Registry.Entitlement(ctx, entitlementkit.MeterSandboxRuns)
-	if !ok || strings.TrimSpace(def.ResetPeriod) == "" {
-		return "day"
-	}
-	return entitlement.NormalizeAllowancePeriod(def.ResetPeriod)
-}
-
-// grantRunAllowance tops the sandbox_runs meter up to limit for now's period,
-// once; a limit change inside the period moves it by the difference only.
-// Day refs are the historical "day:2006-01-02[:limit]" claims.
-func grantRunAllowance(ctx context.Context, e *entitlement.Engine, ownerID string, limit int, now time.Time) error {
-	ref, _ := entitlement.AllowancePeriodRef(runQuotaPeriodFor(ctx, e), now)
-	return e.ClaimAllowance(ctx, ownerID, entitlementkit.MeterSandboxRuns, ref, limit)
-}
-
 func (m engineRunQuotaMeter) remaining(ctx context.Context, ownerID string, limit int, now time.Time) (int, error) {
-	if err := grantRunAllowance(ctx, m.e, ownerID, limit, now); err != nil {
-		return 0, err
-	}
-	return m.e.Balance(ctx, ownerID, entitlementkit.MeterSandboxRuns, 0)
+	return m.e.MeteredAllowance(ctx, entitlementkit.MeterSandboxRuns, now).Balance(ctx, ownerID, limit)
 }
 
 func (m engineRunQuotaMeter) spend(ctx context.Context, ownerID string, limit int, now time.Time, ref string) (runQuotaSpend, error) {
-	if err := grantRunAllowance(ctx, m.e, ownerID, limit, now); err != nil {
-		return runQuotaSpend{}, err
-	}
-	res, err := m.e.SpendWithReceipt(ctx, ownerID, entitlementkit.MeterSandboxRuns, 1, reasonSandboxRun, ref)
+	meter := m.e.MeteredAllowance(ctx, entitlementkit.MeterSandboxRuns, now)
+	res, err := meter.SpendWithReceipt(ctx, ownerID, limit, reasonSandboxRun, ref)
 	if err != nil {
 		return runQuotaSpend{}, err
 	}
@@ -143,12 +115,8 @@ func (m engineRunQuotaMeter) spend(ctx context.Context, ownerID string, limit in
 
 // runQuotaWindow is the period and its reset instant for now.
 func (h *Handler) runQuotaWindow(ctx context.Context, now time.Time) (string, time.Time) {
-	period := runQuotaPeriodFor(ctx, h.engine)
-	_, resetsAt := entitlement.AllowancePeriodRef(period, now)
-	if resetsAt == nil {
-		return period, time.Time{}
-	}
-	return period, *resetsAt
+	meter := h.engine.MeteredAllowance(ctx, entitlementkit.MeterSandboxRuns, now)
+	return meter.Period, meter.ResetsAt
 }
 
 // runLimitFor resolves this viewer's daily run allowance. known is false when

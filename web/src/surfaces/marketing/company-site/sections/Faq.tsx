@@ -34,8 +34,7 @@ export function Faq() {
     <section id="faq" className="relative py-24">
       <SectionHeading
         eyebrow="FAQ"
-        title={<>Questions, answered</>}
-        subtitle="The things people ask most about pricing, privacy, and how the three layers fit together."
+        title="Plans, accounts, and privacy"
       />
 
       <div className="shell mt-12 max-w-3xl">

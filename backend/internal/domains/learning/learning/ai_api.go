@@ -292,7 +292,7 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 	// Saving learning and spending on a hosted AI reply are separate grants.
 	if body.OptIn && request.DailyLimitSet && request.DailyLimit == 0 {
 		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine,
-			entitlementkit.Allowance{Key: entitlementkit.MeterAIRequests, Period: aiAllowancePeriod(r.Context(), h.engine)},
+			entitlementkit.Allowance{Key: entitlementkit.MeterAIRequests, Period: h.engine.MeterAllowancePeriod(r.Context(), entitlementkit.MeterAIRequests)},
 			""))
 		return
 	}
