@@ -75,13 +75,14 @@ func ProfileSubscriptionSQL(nowParam int) string {
 	terms := make([]string, 0, len(subscriptionRules))
 	for _, rule := range subscriptionRules {
 		match := "lower(btrim(coalesce(p.subscription_status, ''))) in ('" + strings.Join(rule.statuses, "', '") + "')"
+		expiry := ""
 		switch rule.expiry {
 		case optionalExpiry:
-			match += " and (p.current_period_end is null or " + future + ")"
+			expiry = " and (p.current_period_end is null or " + future + ")"
 		case requiredExpiry:
-			match += " and p.current_period_end is not null and " + future
+			expiry = " and p.current_period_end is not null and " + future
 		}
-		terms = append(terms, "("+match+")")
+		terms = append(terms, "("+match+expiry+")")
 	}
 	return "(" + strings.Join(terms, " or ") + ")"
 }

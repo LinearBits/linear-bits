@@ -27,6 +27,8 @@ jobs:
       - name: Test the release gate runner
         run: node --test scripts/gates/run.test.mjs
       - name: Check docs, OSS proof, scaffolds, and migrations
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
           npm run check:docs
