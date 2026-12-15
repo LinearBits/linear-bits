@@ -4,14 +4,14 @@
   "description": "Pooled-WebGL React Three Fiber 3D diorama and Memory Palace room engine with 12 furniture kits, lighting, placement helpers, and Big O City scenes.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/rooms-3d#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/rooms-3d#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/rooms-3d"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

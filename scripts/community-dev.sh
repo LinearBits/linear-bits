@@ -117,13 +117,13 @@ pack_catalog="$state/extension-catalog.json"
 "${clean[@]}" python3 backend/scripts/prepare-zen-native.py
 build_tags="no_erp ext_study_journal"
 erp_enabled="false"
-if [[ -f "../linear-erp-oss/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-erp' backend/go.mod; then
-  "${clean[@]}" python3 backend/scripts/prepare-zen-native.py ../linear-erp-oss/backend
+if [[ -f "../linear-erp/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-erp' backend/go.mod; then
+  "${clean[@]}" python3 backend/scripts/prepare-zen-native.py ../linear-erp/backend
   build_tags="erp_embedded ext_study_journal"
   erp_enabled="true"
 fi
 printf '%s\n' "$erp_enabled" >"$state/erp-enabled"
-if [[ -f "../linear-job-oss/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-job' backend/go.mod; then
+if [[ -f "../linear-job/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-job' backend/go.mod; then
   build_tags="$build_tags jobs_embedded"
 else
   build_tags="$build_tags no_jobs"

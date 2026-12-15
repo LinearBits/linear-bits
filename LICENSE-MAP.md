@@ -19,12 +19,12 @@ The [designated Canvas paths](#canvas) use the [proprietary Canvas license](LICE
 | First-party application software as [defined above](#application-code) | [BUSL-1.1](LICENSE) |
 | First-party software outside that scope, except separately licensed material and Canvas, including `extensions/`, `ml/`, `linear-services/workers/`, `packages/anim-animations/`, `packages/recording-tools/`, documentation tooling and independent tests | [AGPL-3.0-or-later](LICENSE-AGPL) with the applicable [notices](NOTICE) |
 | `packages/anim-runtime/`, `packages/arch-tools/`, `packages/block-editor/`, `packages/code-puzzle/`, `packages/credentials-contracts/`, `packages/design/`, `packages/draft-editor/`, `packages/realtime/`, `packages/rooms-3d/`, `packages/sdk/`, `packages/shared/`, `packages/typealong/` | `MIT`, per each package's `LICENSE`, so extension and course authors can build on them freely |
-| Lesson content: `web/src/content/`, `web/content/`, and data built from sibling [LinearBits Courses](https://github.com/LinearBits/linear-courses-oss) & [Tech Encyclopedia](https://github.com/LinearBits/linear-encyclopedia-oss) | [`CC-BY-NC-SA-4.0`](LICENSE-CONTENT.md) |
+| Lesson content: `web/src/content/`, `web/content/`, and data built from sibling [LinearBits Courses](https://github.com/LinearBits/linear-courses) & [Tech Encyclopedia](https://github.com/LinearBits/linear-encyclopedia) | [`CC-BY-NC-SA-4.0`](LICENSE-CONTENT.md) |
 | Artwork: `web/public/assets/` (except its `fonts/`), `web/public/articles/`, `web/public/catalog/`, `web/public/og/`, `web/public/default-images/`, and every image, audio, video or 3D model file (`.png`, `.jpg`, `.jpeg`, `.webp`, `.avif`, `.gif`, `.mp3`, `.mp4`, `.wav`, `.glb`, `.gltf`) outside the third-party paths below | [`CC-BY-NC-ND-4.0`](LICENSE-CONTENT.md) |
 | Brand: `docs/brand/`, `web/public/brand-mark.svg`, `web/public/favicon.*`, `web/public/apple-touch-icon.png`, `web/public/og-image.*` | All rights reserved; see [TRADEMARKS.md](TRADEMARKS.md) |
 | Third-party: `web/public/THIRD-PARTY-NOTICES.txt`, `web/public/logos/`, `web/src/components/shared/company-logos/`, `web/public/product-images/`, `web/public/fonts/`, `web/public/assets/fonts/`, `web/public/erp-apps/price-tags/fonts/`, `web/scripts/data/company-interviews/`, `ml/services/voice/licenses/`, any file recorded in a sources or credits manifest, and all npm, Go and Python dependencies | Their own terms; see [ATTRIBUTIONS.md](ATTRIBUTIONS.md) and the notices beside them |
 
-A file-level SPDX header or notice overrides this table for that file. Files generated from the [Memory Language](https://github.com/LinearBits/linear-memory-language-oss) sources carry that repository's content and artwork licenses.
+A file-level SPDX header or notice overrides this table for that file. Files generated from the [Memory Language](https://github.com/LinearBits/linear-memory-language) sources carry that repository's content and artwork licenses.
 
 ## Canvas
 

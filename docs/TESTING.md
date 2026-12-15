@@ -25,11 +25,11 @@ iteration.
 Run the bounded mobile checks independently of the web release sweep:
 
 ```bash
-npm --prefix ../linear-mobile-oss run typecheck
-npm --prefix ../linear-mobile-oss run lint
-npm --prefix ../linear-mobile-oss test
-npm --prefix ../linear-mobile-oss run parity
-npm --prefix ../linear-mobile-oss run export
+npm --prefix ../linear-mobile run typecheck
+npm --prefix ../linear-mobile run lint
+npm --prefix ../linear-mobile test
+npm --prefix ../linear-mobile run parity
+npm --prefix ../linear-mobile run export
 ```
 
 The app compiles `packages/shared/src` and parts of `web/src` from this checkout (`watchFolders`
@@ -71,7 +71,7 @@ grading, version changes, saved-prefix validation, concurrent replay, and accoun
 `npm --prefix web run check-recall-dojos` after changing its canonical content; see
 [generation commands](BUILD.md#native-learning-app).
 
-For synthetic authenticated UI checks, run `node ../linear-mobile-oss/scripts/native-smoke-server.mjs`.
+For synthetic authenticated UI checks, run `node ../linear-mobile/scripts/native-smoke-server.mjs`.
 It serves `127.0.0.1:8183` and accepts only `smoke@example.invalid` / `native-smoke-test`. It fetches
 public content fixtures at startup, then keeps all writes and sessions in memory; its checkpoint
 grades are deliberately synthetic. Point a simulator build at this URL with `EXPO_PUBLIC_API_URL`.
@@ -94,7 +94,7 @@ The synthetic Recall Dojo for `native-smoke-recall` has five stages and its own 
 separate from the three-token locked-problem fixture. Its HTTP tests exercise withheld answers,
 wrong-answer feedback, saved correct-stage prefixes, idempotent replay, expiry, insufficient funds,
 account isolation, and exclusion of Dojo records from public checkpoint results.
-Run `node --test ../linear-mobile-oss/scripts/native-smoke-server.test.mjs` for
+Run `node --test ../linear-mobile/scripts/native-smoke-server.test.mjs` for
 this isolated fixture suite; it does not establish deployed entitlement or grading acceptance.
 
 Before distributing an app, verify both actual platforms with an explicitly authorized test account
@@ -272,7 +272,7 @@ make docs-check                   # canonical docs and local links, plus the gat
 `make check` and `make test-all` include the animation tests; `typecheck:all` covers their package
 configs. Learn's own Vitest include is limited to `web/src`, so it does not run tests under
 `packages/anim-*`. The animations package runs both Vitest and its `.test.mjs` Node contracts.
-The workspace extension modules (`study-journal`, `course-workbench`, `animation-hub`) and `@linearbits/recording-tools` live in-tree under `extensions/` and `packages/recording-tools/`, while the three Chrome browser extensions live in the sibling `../linear-browser-extension-oss/` repository (`npm --prefix ../linear-browser-extension-oss test`).
+The workspace extension modules (`study-journal`, `course-workbench`, `animation-hub`) and `@linearbits/recording-tools` live in-tree under `extensions/` and `packages/recording-tools/`, while the three Chrome browser extensions live in the sibling `../linear-browser-extension/` repository (`npm --prefix ../linear-browser-extension test`).
 The service lane installs the AI Apply worker's pinned Chromium and runs it against loopback
 fixtures. It requires OpenSSL and, on Linux, the Chromium system dependencies described in
 [BUILD.md](BUILD.md).
@@ -283,7 +283,7 @@ machine needs a smaller worker pool; the strict functional-audit Vitest lane hon
 `npm --prefix web run test:audit:vitest` requires every selected test to execute, with no
 skipped, pending, todo, or disabled tests. It reports its scope before running: the opt-in
 Scribble draft authoring aid is excluded, and native image-quiz and Recall Dojo parity are selected only when
-the optional sibling `linear-mobile-oss` checkout exists. An audit without that checkout
+the optional sibling `linear-mobile` checkout exists. An audit without that checkout
 explicitly provides no native parity evidence. Set `LINEARBITS_MOBILE_LEARN_ROOT` to require
 a native checkout elsewhere; an invalid configured path fails, and a present checkout with
 missing or stale generated data still fails its parity tests. The backend Recall Dojo content
@@ -296,12 +296,12 @@ timestamped migration pattern. `scripts/check-backend-sqlc.py` requires those in
 every canonical migration exactly once, in version order, including ERP migrations. It rejects
 missing, extra, duplicate, or out-of-order inputs, then expands the validated paths into a temporary
 configuration for sqlc. The ERP generates its separate `dbgen` package from its own queries and
-schema inputs in `../linear-erp-oss/backend/sqlc.yaml`.
+schema inputs in `../linear-erp/backend/sqlc.yaml`.
 Regenerate Pad's code with `make backend-sqlc-generate` (sqlc v1.31.1). The script uses a local binary
 at that exact version when available and otherwise runs the pinned Go module. `backend/sqlc.yaml`
 sets `omit_unused_structs`, so `models.go` holds a struct only for a table some query returns as a
 whole row, and a schema-only migration leaves the generated package unchanged. `make backend-check` also runs `make erp-arch`, which verifies suite boundaries, table ownership,
-plugin capabilities, import coverage, and seed-page/route parity against `../linear-erp-oss/packages/erp-shared`
+plugin capabilities, import coverage, and seed-page/route parity against `../linear-erp/packages/erp-shared`
 alongside this repository. `go test ./internal/archtest/` enforces the backend import layers: it
 fails on an unclassified package, a new domain-to-domain import, or a stale allowlist entry, and
 the same shrink-only rule holds environment reads outside `internal/platform/config`. PR CI's
@@ -407,9 +407,9 @@ without running it, `GATE_ARGS='--from <id>'` resumes at a gate, and `GATE_ARGS=
 runs a subset. It includes migration parity, runner attestation, audit, formatting, coverage,
 content/design/generated checks, shared and realtime tests, both SDKs' unit and public API contracts,
 installed-pack discovery, production-shaped Learn build and budgets, the
-in-repo resume NLP checks (`make resume-ml-check`), and backend verification. Workspace typechecks and SDK checks cover `packages/*` and `extensions/*` in-tree alongside `../linear-erp-oss` and `../linear-mobile-oss`.
+in-repo resume NLP checks (`make resume-ml-check`), and backend verification. Workspace typechecks and SDK checks cover `packages/*` and `extensions/*` in-tree alongside `../linear-erp` and `../linear-mobile`.
 The résumé parser UI is the Linear Jobs screen `/jobs/resume-parser`, covered by the
-Jobs tests (`../linear-job-oss/web/apps/jobs/shell/resume-parser`); `make resume-parser-check` installs the NLP runtime and runs `make resume-ml-check`.
+Jobs tests (`../linear-job/web/apps/jobs/shell/resume-parser`); `make resume-parser-check` installs the NLP runtime and runs `make resume-ml-check`.
 
 Record hosted release evidence from local commands and deployed probes. If the
 maintainer defers runner attestation, select the authorized local gates with
@@ -705,7 +705,7 @@ designated release-test account for production persistence checks.
 
 For private résumé-source compaction, use a disposable migrated database with
 `TEST_DATABASE_URL` and run
-`GOWORK=off go -C ../linear-job-oss/backend test -race -tags integration ./resume ./employer -run 'Test(ObjectSourceCompactionPreservesReaders|SubmissionReadsCompactedSource|ResumeOriginalFileIndexRoundTrip)'`
+`GOWORK=off go -C ../linear-job/backend test -race -tags integration ./resume ./employer -run 'Test(ObjectSourceCompactionPreservesReaders|SubmissionReadsCompactedSource|ResumeOriginalFileIndexRoundTrip)'`
 from the repository root. This exercises checksum-conditional release, retained file sizes,
 owner/variant reads, new uploads, backfill, outage rejection, trash restoration, and
 employer submission snapshots. No live database or bucket belongs in this test run.

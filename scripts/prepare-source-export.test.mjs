@@ -106,9 +106,9 @@ test('strips local sibling module replace/require entries from exported backend/
       ')',
       '',
       'replace (',
-      '\tgithub.com/LinearBits/linear-erp => ../../linear-erp-oss/backend',
+      '\tgithub.com/LinearBits/linear-erp => ../../linear-erp/backend',
       '\tgithub.com/LinearBits/linear-extensions/modules/study-journal/backend => ../extensions/study-journal/backend',
-      '\tgithub.com/LinearBits/linear-job => ../../linear-job-oss/backend',
+      '\tgithub.com/LinearBits/linear-job => ../../linear-job/backend',
       '\tgithub.com/LinearBits/linear-bits/shared => ./shared',
       ')',
       '',
@@ -127,9 +127,9 @@ test('strips local sibling module replace/require entries from exported backend/
 
 test('sanitizes single-line directives, tabs, quoted paths and go.work without touching lookalikes', async (t) => {
   const { sandbox, repository } = fixture(t);
-  const input = 'require github.com/LinearBits/linear-job v0.0.0\nreplace other =>\t"../../linear-erp-oss/backend"\nrequire github.com/LinearBits/linear-job-extra v1.0.0\n';
+  const input = 'require github.com/LinearBits/linear-job v0.0.0\nreplace other =>\t"../../linear-erp/backend"\nrequire github.com/LinearBits/linear-job-extra v1.0.0\n';
   assert.equal(sanitizeBackendGoMod(input).toString(), 'require github.com/LinearBits/linear-job-extra v1.0.0\n');
-  writeFileSync(join(repository, 'go.work'), 'go 1.26\nuse ../linear-job-oss/backend\nuse ./backend\nreplace github.com/LinearBits/linear-erp => ../linear-erp-oss/backend\n');
+  writeFileSync(join(repository, 'go.work'), 'go 1.26\nuse ../linear-job/backend\nuse ./backend\nreplace github.com/LinearBits/linear-erp => ../linear-erp/backend\n');
   const directory = join(sandbox, 'workspace');
   await prepareSourceExport({ repository, revision: commit(repository), directory });
   assert.equal(readFileSync(join(directory, 'go.work'), 'utf8'), 'go 1.26\nuse ./backend\n');

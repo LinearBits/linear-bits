@@ -14,9 +14,9 @@ placements.
 - The Pad tables that live in `crm_ops` (scheduling, boards, room bans, feedback replies and
   screenshots, feedback digests) belong to their Pad units, not the ERP.
 
-- `linear_job` belongs to the Jobs vertical (`../linear-job-oss/backend`, `github.com/LinearBits/linear-job`,
+- `linear_job` belongs to the Jobs vertical (`../linear-job/backend`, `github.com/LinearBits/linear-job`,
   injected via `-tags jobs_embedded` through `backend/shared/jobcontract`) serving Learn's
-  `/jobs` surface (`../linear-job-oss/web/apps/jobs`). Its schema is `006_jobs_and_resumes.sql`; later Jobs
+  `/jobs` surface (`../linear-job/web/apps/jobs`). Its schema is `006_jobs_and_resumes.sql`; later Jobs
   changes are ordinary timestamped migrations in `backend/db/migrations/`.
 - The standalone `linear-pad-jobs` service keeps its own database and accounts until it is
   retired. Nothing is copied between the two databases.

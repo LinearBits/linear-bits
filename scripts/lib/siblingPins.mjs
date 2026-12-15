@@ -90,8 +90,8 @@ export function assertContentSiblingsPinned(what, options = {}) {
   assertSiblingsPinned(
     what,
     [
-      { repo: 'linear-courses-oss', dir: resolveSiblingCoursesDir(repoRoot, env) },
-      { repo: 'linear-encyclopedia-oss', dir: resolveSiblingEncyclopediaDir(repoRoot, env) },
+      { repo: 'linear-courses', dir: resolveSiblingCoursesDir(repoRoot, env) },
+      { repo: 'linear-encyclopedia', dir: resolveSiblingEncyclopediaDir(repoRoot, env) },
     ],
     options,
   );

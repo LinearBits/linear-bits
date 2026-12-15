@@ -4,14 +4,14 @@
   "description": "Drag-and-drop code reassembly puzzle engine, piece splitter, recall alignment, and blueprint overlay for React.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/code-puzzle#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/code-puzzle#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/code-puzzle"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

@@ -16,7 +16,7 @@ make hub-serve
 
 With Docker, `make up-hub` starts only the control plane. `make up-workbench`
 starts it with JupyterLab. Application services can be started independently
-with `make up-serving`; the ERP service runs from `linear-erp-oss/ml`. Offline
+with `make up-serving`; the ERP service runs from `linear-erp/ml`. Offline
 services are a normal, explicit UI state rather than a hub startup failure.
 
 ## API

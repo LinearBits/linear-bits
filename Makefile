@@ -9,9 +9,9 @@ NPM_ROOT := npm
 GO := go
 UV := uv
 BACKEND_DIR := backend
-ERP_BACKEND_DIR := ../linear-erp-oss/backend
+ERP_BACKEND_DIR := ../linear-erp/backend
 ERP_GO_PACKAGE := github.com/LinearBits/linear-erp
-JOBS_BACKEND_DIR := ../linear-job-oss/backend
+JOBS_BACKEND_DIR := ../linear-job/backend
 # LINEARBITS_PROFILE says what the API links (docs/BUILD.md#build-profiles):
 #   full: Linear ERP and Linear Jobs embedded. Both sibling checkouts are required.
 #   oss:  the open-source API (no_erp no_jobs). Builds from a clean clone of this repository.
@@ -25,12 +25,12 @@ LINEARBITS_PROFILE := full
 else ifeq ($(ERP_CHECKOUT)$(JOBS_CHECKOUT),)
 LINEARBITS_PROFILE := oss
 else
-$(error Only one of ../linear-erp-oss and ../linear-job-oss is checked out. Check out both (node scripts/workspace/sync-workspace.mjs), or build the open-source API with LINEARBITS_PROFILE=oss)
+$(error Only one of ../linear-erp and ../linear-job is checked out. Check out both (node scripts/workspace/sync-workspace.mjs), or build the open-source API with LINEARBITS_PROFILE=oss)
 endif
 endif
 ifeq ($(LINEARBITS_PROFILE),full)
 ifneq ($(ERP_CHECKOUT)$(JOBS_CHECKOUT),erpjobs)
-$(error LINEARBITS_PROFILE=full needs ../linear-erp-oss and ../linear-job-oss checked out beside this repository (node scripts/workspace/sync-workspace.mjs))
+$(error LINEARBITS_PROFILE=full needs ../linear-erp and ../linear-job checked out beside this repository (node scripts/workspace/sync-workspace.mjs))
 endif
 ERP_BACKEND_PRESENT := yes
 JOBS_BACKEND_PRESENT := yes
@@ -50,7 +50,7 @@ RESUME_PARSER_HUB_DIR := ml
 RESUME_PARSER_BACKEND_DIR := $(RESUME_PARSER_HUB_DIR)/services/resume
 PAD_ML_ROOT := ml
 PAD_ML_PORT := 8092
-BACKEND_MODULES := . realtime shared $(if $(ERP_BACKEND_PRESENT),../../linear-erp-oss/backend,) ../extensions/study-journal/backend $(if $(JOBS_BACKEND_PRESENT),../../linear-job-oss/backend,)
+BACKEND_MODULES := . realtime shared $(if $(ERP_BACKEND_PRESENT),../../linear-erp/backend,) ../extensions/study-journal/backend $(if $(JOBS_BACKEND_PRESENT),../../linear-job/backend,)
 # Extra arguments for the gate runner behind `make check`, e.g.
 # GATE_ARGS=--list or GATE_ARGS='--from typecheck-all'. Taken from the command
 # line only, so an inherited environment variable cannot shrink the gate.
@@ -286,13 +286,13 @@ jobs-db-up: _require-docker ## Start the Jobs Postgres via Docker (detached, :54
 jobs-db-down: _require-docker ## Stop the Jobs Postgres Docker container
 	cd $(JOBS_BACKEND_DIR) && $(DOCKER_COMPOSE) down
 
-jobs-backend-dev: _require-go ## Standalone Jobs API on :8084 (../linear-job-oss/backend; own DB + accounts; loads .env if present)
+jobs-backend-dev: _require-go ## Standalone Jobs API on :8084 (../linear-job/backend; own DB + accounts; loads .env if present)
 	@test -d $(JOBS_BACKEND_DIR) || { \
 		printf '$(YELLOW)Jobs backend not found at $(JOBS_BACKEND_DIR).$(RESET)\n' >&2; \
 		exit 1; \
 	}
 	@$(MAKE) --no-print-directory _free-port PORT=$(JOBS_API_PORT) NAME="Jobs API"
-	@printf '$(BOLD)Jobs API$(RESET) → http://localhost:$(JOBS_API_PORT)  $(DIM)(../linear-job-oss/backend — own DB + accounts)$(RESET)\n'
+	@printf '$(BOLD)Jobs API$(RESET) → http://localhost:$(JOBS_API_PORT)  $(DIM)(../linear-job/backend — own DB + accounts)$(RESET)\n'
 	cd $(JOBS_BACKEND_DIR) && set -a && [ -f .env ] && . ./.env; set +a; PORT=$(JOBS_API_PORT) $(GO) run ./cmd/jobserver
 
 ##@ Internal services (linear-services/)
@@ -375,7 +375,7 @@ test-all: _require-shipping-node _require-go _require-uv _require-deps ## Learn,
 	$(NPM_ROOT) run test:edge-workers
 	$(MAKE) --no-print-directory resume-parser-check
 
-resume-parser-check: _require-uv resume-parser-install resume-ml-check ## Resume parser NLP gate (the UI is covered by Jobs tests under ../linear-job-oss/web/apps/jobs/shell/resume-parser)
+resume-parser-check: _require-uv resume-parser-install resume-ml-check ## Resume parser NLP gate (the UI is covered by Jobs tests under ../linear-job/web/apps/jobs/shell/resume-parser)
 
 resume-ml-check: _require-uv resume-parser-install ## Lock, format, lint, and test the in-repo resume NLP service (ml/services/resume)
 	cd $(RESUME_PARSER_BACKEND_DIR) && $(UV) lock --check

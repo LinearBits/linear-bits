@@ -6,7 +6,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-runtime-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-runtime.git",
     "directory": "packages/anim-runtime"
   },
   "publishConfig": {

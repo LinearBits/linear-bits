@@ -30,11 +30,11 @@ test_postgres_select
 # The tags the production server is built with (Dockerfile), falling back to
 # no_erp / no_jobs when a sibling checkout is absent or stripped.
 erp_tag="no_erp"
-if [[ -f "$ROOT/../linear-erp-oss/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-erp' "$ROOT/backend/go.mod"; then
+if [[ -f "$ROOT/../linear-erp/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-erp' "$ROOT/backend/go.mod"; then
   erp_tag="erp_embedded"
 fi
 jobs_tag="no_jobs"
-if [[ -f "$ROOT/../linear-job-oss/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-job' "$ROOT/backend/go.mod"; then
+if [[ -f "$ROOT/../linear-job/backend/go.mod" ]] && grep -q 'github\.com/LinearBits/linear-job' "$ROOT/backend/go.mod"; then
   jobs_tag="jobs_embedded"
 fi
 go_tags="$erp_tag ext_study_journal $jobs_tag"

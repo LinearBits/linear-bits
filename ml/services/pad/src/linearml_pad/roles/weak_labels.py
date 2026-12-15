@@ -1,6 +1,6 @@
-"""Weak role labels — Python port of the linear-job-oss title cascade.
+"""Weak role labels — Python port of the linear-job title cascade.
 
-Faithful mirror of ``linear-job-oss/src/shell/jobs/data/roleTaxonomy.ts``
+Faithful mirror of ``linear-job/src/shell/jobs/data/roleTaxonomy.ts``
 (``classifyRole``): same 11 bucket ids, same rule ordering, same regex
 semantics. Title is authoritative; department only refines an already
 software-generic title and never promotes a non-engineering title.

@@ -10,7 +10,7 @@ function workspace(t, { sibling }) {
   const parent = mkdtempSync(join(tmpdir(), 'native-learn-app-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const padRoot = join(parent, 'linear-bits');
-  const learn = join(parent, 'linear-mobile-oss');
+  const learn = join(parent, 'linear-mobile');
   mkdirSync(padRoot);
   if (sibling) {
     mkdirSync(learn, { recursive: true });

@@ -14,7 +14,7 @@ with their original animated anchors, and Algorithms Quest reuses those anchors.
 Structures Cabin rooms also have isolated folders with their original animated anchors. Both Graph
 Manor rooms also have isolated anchors. All sixteen Big O City districts own their original anchor
 code and its cast within `packages/rooms-3d/src/big-o-city/`; the standalone city in
-`../linear-memory-language-oss/city` builds the same scenes from that source. All twelve original furniture
+`../linear-memory-language/city` builds the same scenes from that source. All twelve original furniture
 kits, reusable scene primitives, palace-derived placement helpers, and shell live under
 `packages/rooms-3d/src/shared/`. Every room renders its original anchor inside its original
 archetype kit. One `RoomScene` (`packages/rooms-3d/src/RoomScene.tsx`) draws the rooms for both

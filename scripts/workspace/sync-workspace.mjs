@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Workspace synchronization tool rooted at `linear-bits-oss`.
+ * Workspace synchronization tool rooted at `linear-bits`.
  *
  * Modes:
  *   node scripts/workspace/sync-workspace.mjs              # pack siblings, sync SDK mirror, reinstall, regenerate derived artifacts
  *   node scripts/workspace/sync-workspace.mjs --check      # fail if any tarball, consumer pin, dev-pack, CI SHA, or SDK mirror has drifted
- *   node scripts/workspace/sync-workspace.mjs --check --only linear-runtime-oss
+ *   node scripts/workspace/sync-workspace.mjs --check --only linear-runtime
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -43,7 +43,7 @@ const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 function run(cmd, args, cwd, extraEnv = {}) {
   console.log(
-    `\n$ (${cwd === REPO_ROOT ? 'linear-bits-oss' : cwd.split('/').pop()}) ${cmd} ${args.join(' ')}`,
+    `\n$ (${cwd === REPO_ROOT ? 'linear-bits' : cwd.split('/').pop()}) ${cmd} ${args.join(' ')}`,
   );
   execFileSync(cmd, args, {
     cwd,
@@ -165,7 +165,7 @@ function checkMode(manifest, onlySet) {
     entries.filter((e) =>
       e.consumers.some((c) => c === '.' || c === 'web' || c.startsWith('packages/')),
     ),
-    'linear-bits-oss',
+    'linear-bits',
   );
 
   const mirror = manifest.repositories.find((repo) => repo.role === 'sdk-mirror');
@@ -400,7 +400,7 @@ function syncMode(manifest, { onlySet, skipInstall, skipDerived, skipSdkMirror, 
     if (!skipDerived) {
       run(process.execPath, ['scripts/ensure-content-sync.mjs'], REPO_ROOT);
       run(npmBin, ['--prefix', 'web', 'run', 'sync:capture-extension'], REPO_ROOT);
-      const erpPacks = join(REPO_ROOT, '../linear-erp-oss/scripts/generators/build-erp-packs.mjs');
+      const erpPacks = join(REPO_ROOT, '../linear-erp/scripts/generators/build-erp-packs.mjs');
       if (existsSync(erpPacks)) run(process.execPath, [erpPacks], REPO_ROOT);
       run(npmBin, ['--prefix', 'web', 'run', 'build-pack-catalog'], REPO_ROOT);
       run(npmBin, ['--prefix', 'web', 'run', 'build-plugin-meta'], REPO_ROOT);

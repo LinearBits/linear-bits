@@ -17,7 +17,7 @@
 # fails loudly instead of stealing the next port.
 #
 # Unified runtime: `learn` (:4321) serves /, /admin, /jobs, /erp/*, and /collab;
-# `pad-api` (:8070) embeds Go ERP from ../linear-erp-oss and Go Jobs from ../linear-job-oss;
+# `pad-api` (:8070) embeds Go ERP from ../linear-erp and Go Jobs from ../linear-job;
 # `ml-gateway` :8088 mounts the Pad and Resume Python services by default.
 # Legacy satellite apps live outside linearbits/ under ../../archived/.
 
@@ -51,8 +51,8 @@ processes:
       if [ -n "$$insecure" ]; then export HOCUSPOCUS_ALLOW_INSECURE="$$insecure"; fi;
       if [ -z "$${PAD_EXTENSION_CATALOG:-}" ]; then if [ -f packs/catalog.json ]; then export PAD_EXTENSION_CATALOG="$$(pwd)/packs/catalog.json"; elif [ -f course-packs/catalog.json ]; then export PAD_EXTENSION_CATALOG="$$(pwd)/course-packs/catalog.json"; fi; fi;
       tags="ext_study_journal";
-      if [ -f ../../linear-erp-oss/backend/go.mod ] && grep -q "github\.com/LinearBits/linear-erp" go.mod; then tags="erp_embedded $$tags"; else tags="no_erp $$tags"; fi;
-      if [ -f ../../linear-job-oss/backend/go.mod ] && grep -q "github\.com/LinearBits/linear-job" go.mod; then tags="$$tags jobs_embedded"; else tags="$$tags no_jobs"; fi;
+      if [ -f ../../linear-erp/backend/go.mod ] && grep -q "github\.com/LinearBits/linear-erp" go.mod; then tags="erp_embedded $$tags"; else tags="no_erp $$tags"; fi;
+      if [ -f ../../linear-job/backend/go.mod ] && grep -q "github\.com/LinearBits/linear-job" go.mod; then tags="$$tags jobs_embedded"; else tags="$$tags no_jobs"; fi;
       exec env PORT=8070 ALLOWED_ORIGINS="$${ALLOWED_ORIGINS:+$${ALLOWED_ORIGINS},}http://localhost:4325,http://127.0.0.1:4325,http://localhost:4336,http://127.0.0.1:4336,http://localhost:5174,http://127.0.0.1:5174,http://admin.localhost:5174"
       go run -tags "$$tags" ./cmd/server'
     working_dir: backend
@@ -93,8 +93,8 @@ processes:
       restart: on_failure
       backoff_seconds: 2
 
-  # ERP UI (/erp/*), Jobs UI (/jobs/*), and Go ERP/Jobs APIs (from ../linear-erp-oss
-  # via -tags erp_embedded and ../linear-job-oss via -tags jobs_embedded) run inside
+  # ERP UI (/erp/*), Jobs UI (/jobs/*), and Go ERP/Jobs APIs (from ../linear-erp
+  # via -tags erp_embedded and ../linear-job via -tags jobs_embedded) run inside
   # the unified `pad-api` (:8070) and `learn` (:4321) processes.
   # Media routes mount on `pad-api` when LINEAR_ASSET_SERVICE_TOKEN and SIGNING_SECRET are set.
 

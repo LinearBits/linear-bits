@@ -20,7 +20,7 @@ import (
 // turn, code, facts and probes they lay over their scene, plus the standalone
 // solutions. web/scripts/generators/export-depth-rooms.mts writes it from the
 // authoring modules as a production build reads them, joined to each room's
-// v3.1 spec in linear-memory-language-oss: the spec's causal-inference chain,
+// v3.1 spec in linear-memory-language: the spec's causal-inference chain,
 // and its publication state (only a `published` spec is served as verified; a
 // `test` spec is served as unreviewed; a room without a spec fails the export).
 // `npm --prefix web run check-depth-rooms` reports drift; check:generated runs

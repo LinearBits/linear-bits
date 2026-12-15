@@ -60,9 +60,9 @@ function hasCompleteBigOBound(value: string | undefined): boolean {
   return false;
 }
 
-// The problem catalog lives in the ../linear-memory-language-oss checkout beside linear-bits.
+// The problem catalog lives in the ../linear-memory-language checkout beside linear-bits.
 const designedProblems = new URL(
-  '../../../../linear-memory-language-oss/catalog/designed/problems/problems.json',
+  '../../../../linear-memory-language/catalog/designed/problems/problems.json',
   import.meta.url,
 );
 

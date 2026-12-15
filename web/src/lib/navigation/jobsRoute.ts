@@ -3,8 +3,8 @@ import { JOBS_SCHEDULER_SUBPATH, pagePath } from './appRoute';
 /**
  * Root-relative links from Learn surfaces into the Jobs module. Learn may not
  * import `@jobs` (it is sealed), so the paths it links to live here; the Jobs
- * router's own table (`../linear-job-oss/web/apps/jobs/jobsPaths.ts`) is pinned to these by
- * `../linear-job-oss/web/apps/jobs/jobsPaths.test.ts`.
+ * router's own table (`../linear-job/web/apps/jobs/jobsPaths.ts`) is pinned to these by
+ * `../linear-job/web/apps/jobs/jobsPaths.test.ts`.
  */
 export const JOBS_LINK_PATHS = {
   home: '/',

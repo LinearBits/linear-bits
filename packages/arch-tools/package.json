@@ -4,14 +4,14 @@
   "description": "Zero-dependency architecture boundary gates, layer-order cycle detector, module-isolation validator, and open-source export proof toolkit.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/arch-tools#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/arch-tools#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/arch-tools"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "linearbits": {
     "kind": "lib",

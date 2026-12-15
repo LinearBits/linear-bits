@@ -1,7 +1,7 @@
 /**
  * Canonical tech-role taxonomy shared by Learn site config, Admin console
- * defaults, and the sibling `../linear-job-oss` suite. Mirrors
- * `../linear-job-oss/backend/internal/roles` on the Go server and `../linear-job-oss/web/apps/jobs/shell/jobs/data/roleTaxonomy.ts`.
+ * defaults, and the sibling `../linear-job` suite. Mirrors
+ * `../linear-job/backend/internal/roles` on the Go server and `../linear-job/web/apps/jobs/shell/jobs/data/roleTaxonomy.ts`.
  */
 export const ROLE_CATEGORIES = [
   'software',

@@ -52,7 +52,7 @@ function releasePaths(entry) {
 }
 
 const creatorInputs = {
-  name: 'linear-browser-extension-oss',
+  name: 'linear-browser-extension',
   paths: [
     ...creatorNotices,
     'package.json',
@@ -79,12 +79,12 @@ const creatorInputs = {
 const layouts = {
   learn: [
     {
-      name: 'linear-erp-oss',
+      name: 'linear-erp',
       paths: ['web', 'packages', 'addons'],
       required: ['web/apps/erp/shell/moduleRegistry.ts'],
     },
     {
-      name: 'linear-job-oss',
+      name: 'linear-job',
       paths: ['web'],
       required: [
         'web/apps/jobs/JobsApp.tsx',
@@ -94,7 +94,7 @@ const layouts = {
     },
     {
       // The Memory Language UI only: the repository's art and catalog stay out.
-      name: 'linear-memory-language-oss',
+      name: 'linear-memory-language',
       paths: ['web'],
       required: [
         'web/apps/memory-language/reader/MemoryLanguagePage.tsx',
@@ -104,7 +104,7 @@ const layouts = {
     },
     creatorInputs,
     {
-      name: 'linear-courses-oss',
+      name: 'linear-courses',
       paths: ['package.json', 'tsconfig.base.json', 'courses', 'scripts', ...contentNotices],
       required: [
         'package.json',
@@ -115,26 +115,26 @@ const layouts = {
       ],
     },
     {
-      name: 'linear-encyclopedia-oss',
+      name: 'linear-encyclopedia',
       paths: ['package.json', 'tsconfig.json', 'src', 'scripts', ...contentNotices],
       required: ['package.json', 'src/index.ts', 'scripts/build-catalog.mjs', ...contentNotices],
     },
   ],
   backend: [
     {
-      name: 'linear-erp-oss',
+      name: 'linear-erp',
       paths: ['backend'],
       required: ['backend/go.mod', 'backend/cmd/migrate/main.go'],
     },
     {
-      name: 'linear-job-oss',
+      name: 'linear-job',
       paths: ['backend'],
       required: ['backend/go.mod'],
     },
   ],
   all: [
     {
-      name: 'linear-erp-oss',
+      name: 'linear-erp',
       paths: ['backend', 'web', 'packages', 'addons'],
       required: [
         'backend/go.mod',
@@ -143,7 +143,7 @@ const layouts = {
       ],
     },
     {
-      name: 'linear-job-oss',
+      name: 'linear-job',
       paths: ['backend', 'web'],
       required: [
         'backend/go.mod',
@@ -154,7 +154,7 @@ const layouts = {
     },
     {
       // The Memory Language UI only: the repository's art and catalog stay out.
-      name: 'linear-memory-language-oss',
+      name: 'linear-memory-language',
       paths: ['web'],
       required: [
         'web/apps/memory-language/reader/MemoryLanguagePage.tsx',
@@ -164,7 +164,7 @@ const layouts = {
     },
     creatorInputs,
     {
-      name: 'linear-courses-oss',
+      name: 'linear-courses',
       paths: ['package.json', 'tsconfig.base.json', 'courses', 'scripts', ...contentNotices],
       required: [
         'package.json',
@@ -175,14 +175,14 @@ const layouts = {
       ],
     },
     {
-      name: 'linear-encyclopedia-oss',
+      name: 'linear-encyclopedia',
       paths: ['package.json', 'tsconfig.json', 'src', 'scripts', ...contentNotices],
       required: ['package.json', 'src/index.ts', 'scripts/build-catalog.mjs', ...contentNotices],
     },
   ],
   worker: [
     {
-      name: 'linear-browser-extension-oss',
+      name: 'linear-browser-extension',
       paths: ['extensions/job-companion'],
       required: [
         'extensions/job-companion/ai-apply.js',
@@ -252,22 +252,22 @@ function archivedLayout(sourceRoot, workspaceRef, target) {
       (match) => match[1],
     ),
   );
-  if (!repositories.has('linear-erp-oss') && !repositories.has('linear-erp')) {
+  if (!repositories.has('linear-erp') && !repositories.has('linear-erp')) {
     throw new Error(`Pad ${workspaceRef} does not declare hosted ERP source in its Dockerfile`);
   }
   const supported = new Set([
-    'linear-erp-oss',
-    'linear-job-oss',
-    'linear-memory-language-oss',
-    'linear-browser-extension-oss',
-    'linear-courses-oss',
-    'linear-encyclopedia-oss',
     'linear-erp',
     'linear-job',
     'linear-memory-language',
     'linear-browser-extension',
     'linear-courses',
     'linear-encyclopedia',
+    'linear-erp-oss',
+    'linear-job-oss',
+    'linear-memory-language-oss',
+    'linear-browser-extension-oss',
+    'linear-courses-oss',
+    'linear-encyclopedia-oss',
     'linear-ext-study-journal',
   ]);
   for (const name of repositories) {
@@ -275,7 +275,7 @@ function archivedLayout(sourceRoot, workspaceRef, target) {
   }
   const entries = layout(target)
     .flatMap((entry) => {
-      const legacyName = entry.name.replace(/-oss$/, '');
+      const legacyName = alternateName(entry.name);
       if (repositories.has(entry.name)) return [entry];
       if (repositories.has(legacyName)) return [{ ...entry, name: legacyName }];
       return [];

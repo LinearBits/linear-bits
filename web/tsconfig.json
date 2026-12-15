@@ -17,22 +17,22 @@
     "baseUrl": ".",
     "paths": {
       "@admin/*": ["src/surfaces/platform/admin/*"],
-      "@jobs/*": ["../../linear-job-oss/web/apps/jobs/*", "src/lib/jobsPlatform/unavailableJobs/*"],
+      "@jobs/*": ["../../linear-job/web/apps/jobs/*", "src/lib/jobsPlatform/unavailableJobs/*"],
       "@jobs-platform/*": [
-        "../../linear-job-oss/web/jobsPlatform/*",
+        "../../linear-job/web/jobsPlatform/*",
         "src/lib/jobsPlatform/unavailableJobs/*"
       ],
       "@memory/*": [
-        "../../linear-memory-language-oss/web/apps/memory-language/*",
+        "../../linear-memory-language/web/apps/memory-language/*",
         "src/lib/memory/unavailableMemoryLanguage/*"
       ],
       "@memory-platform/*": [
-        "../../linear-memory-language-oss/web/memoryPlatform/*",
+        "../../linear-memory-language/web/memoryPlatform/*",
         "src/lib/memory/unavailableMemoryLanguage/*"
       ],
-      "@erp/*": ["../../linear-erp-oss/web/apps/erp/*", "src/lib/erpPlatform/unavailableErp/*"],
+      "@erp/*": ["../../linear-erp/web/apps/erp/*", "src/lib/erpPlatform/unavailableErp/*"],
       "@erp-platform/*": [
-        "../../linear-erp-oss/web/erpPlatform/*",
+        "../../linear-erp/web/erpPlatform/*",
         "src/lib/erpPlatform/unavailableErp/*"
       ],
       "@linearbits/ext-animation-hub": [
@@ -128,13 +128,13 @@
         "node_modules/@linearbits/rooms-3d/dist/*",
         "../node_modules/@linearbits/rooms-3d/dist/*"
       ],
-      "@linearbits/erp-shared/*": ["../../linear-erp-oss/packages/erp-shared/*"],
-      "@linearbits/industry-packs": ["../../linear-erp-oss/addons/industry-packs/src/index.ts"],
-      "@linearbits/industry-packs/*": ["../../linear-erp-oss/addons/industry-packs/src/*"],
-      "@linearbits/label-templates": ["../../linear-erp-oss/addons/label-templates/src/index.ts"],
-      "@linearbits/label-templates/*": ["../../linear-erp-oss/addons/label-templates/src/*"],
-      "@linearbits/locale-egypt": ["../../linear-erp-oss/addons/locale-egypt/src/index.ts"],
-      "@linearbits/locale-egypt/*": ["../../linear-erp-oss/addons/locale-egypt/src/*"],
+      "@linearbits/erp-shared/*": ["../../linear-erp/packages/erp-shared/*"],
+      "@linearbits/industry-packs": ["../../linear-erp/addons/industry-packs/src/index.ts"],
+      "@linearbits/industry-packs/*": ["../../linear-erp/addons/industry-packs/src/*"],
+      "@linearbits/label-templates": ["../../linear-erp/addons/label-templates/src/index.ts"],
+      "@linearbits/label-templates/*": ["../../linear-erp/addons/label-templates/src/*"],
+      "@linearbits/locale-egypt": ["../../linear-erp/addons/locale-egypt/src/index.ts"],
+      "@linearbits/locale-egypt/*": ["../../linear-erp/addons/locale-egypt/src/*"],
       "@linear-anim/runtime/core/types": [
         "node_modules/@linear-anim/runtime/src/core/types.ts",
         "../node_modules/@linear-anim/runtime/src/core/types.ts"

@@ -81,7 +81,7 @@ export function softwareLicenses(root: string, suites: readonly ResolvedSiblingS
     }
   }
 
-  include(root, 'linear-bits-oss', [
+  include(root, 'linear-bits', [
     ...common,
     ...application,
     'LICENSE-AGPL',
@@ -97,7 +97,7 @@ export function softwareLicenses(root: string, suites: readonly ResolvedSiblingS
       if (manifest.license === 'AGPL-3.0-or-later' || existsSync(join(root, folder, 'NOTICE'))) {
         files.push(`${folder}/NOTICE`);
       }
-      include(root, 'linear-bits-oss', files);
+      include(root, 'linear-bits', files);
     }
   }
   for (const suite of suites) {
@@ -124,15 +124,15 @@ export function softwareLicenses(root: string, suites: readonly ResolvedSiblingS
   }
   const courses = resolveSiblingCoursesDir(root);
   const encyclopedia = resolveSiblingEncyclopediaDir(root);
-  if (courses) include(courses, 'linear-courses-oss', [...common, 'LICENSE-CONTENT.md']);
+  if (courses) include(courses, 'linear-courses', [...common, 'LICENSE-CONTENT.md']);
   if (encyclopedia)
-    include(encyclopedia, 'linear-encyclopedia-oss', [...common, 'LICENSE-CONTENT.md']);
+    include(encyclopedia, 'linear-encyclopedia', [...common, 'LICENSE-CONTENT.md']);
 
   const sections = [
     'LinearBits software licenses and attributions',
     'Generated Memory Language and Big O City material retains its source terms.\n' +
-      'https://github.com/LinearBits/linear-memory-language-oss/blob/main/LICENSE-MAP.md\n' +
-      'https://github.com/LinearBits/linear-memory-language-oss/blob/main/city/LICENSE-MAP.md',
+      'https://github.com/LinearBits/linear-memory-language/blob/main/LICENSE-MAP.md\n' +
+      'https://github.com/LinearBits/linear-memory-language/blob/main/city/LICENSE-MAP.md',
   ];
   documents.forEach((labels, text) => sections.push(`${labels.join('\n')}\n\n${text}`));
   return sections.join('\n\n' + '='.repeat(76) + '\n\n');

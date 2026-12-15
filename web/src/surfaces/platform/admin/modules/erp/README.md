@@ -7,7 +7,7 @@ home, the ERP Workspaces pack, System, Audit) links here through `platformAdminU
 `src/lib/adminUrl.ts`; inside the console the links use the console router.
 
 - **Who opens it:** the platform owner and delegated admins with the `erp-platform` grant (`view`
-  read-only, `manage` read-write), enforced in `../linear-erp-oss/backend/erp/session_auth.go` and
+  read-only, `manage` read-write), enforced in `../linear-erp/backend/erp/session_auth.go` and
   `/api/erp/admin/overview`. Platform admins are granted only there, in **Admin Access**; the Users
   tab explains this and links to Access instead of assigning an ERP "super admin" role. Its
   `platform_admin` filter reads **LinearBits platform admin (linked)**: those rows are the ERP side
@@ -16,12 +16,12 @@ home, the ERP Workspaces pack, System, Audit) links here through `platformAdminU
   (`/api/platform/*`, `/api/v1/platform/*`, `Platform*` entities and `platform*` functions) and on the
   console's own operator calls. Saving plans, deleting a workspace, and browsing or exporting a
   workspace's records across tenants stay with the platform owner; the console shows those controls
-  disabled for delegates (`ownerControl` in `../linear-erp-oss/web/erpPlatform/access.tsx`).
+  disabled for delegates (`ownerControl` in `../linear-erp/web/erpPlatform/access.tsx`).
 - **Users:** the account panel in Users shows the ERP workspaces, companies and roles a LinearBits
   account belongs to, plus its pending invitations (`GET /api/erp/admin/users/{id}/workspaces`). The
   card and the endpoint need the same `erp-platform` grant (or owner) as the console.
 - **View-only:** the console takes `canManage` from the grant and shares it with every tab
-  (`ErpPlatformAccessContext` in `../linear-erp-oss/web/erpPlatform/access.tsx`, read-only by default). For a
+  (`ErpPlatformAccessContext` in `../linear-erp/web/erpPlatform/access.tsx`, read-only by default). For a
   `view` grant every write control (provision, suspend, archive, grant tenant admin, user status,
   MFA reset, delete, plans, flag revisions, templates, platform export, log level) is disabled with
   the tooltip "Requires ERP Platform Ops manage access".

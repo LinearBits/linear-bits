@@ -18,7 +18,7 @@ const reviewsPath = memoryLanguagePath('catalog/designed/problems/visual-cue-rev
 const reviews = existsSync(reviewsPath)
   ? JSON.parse(readFileSync(reviewsPath, 'utf8')).reviews
   : {};
-const skip = !existsSync(reviewsPath) && '../linear-memory-language-oss is not checked out';
+const skip = !existsSync(reviewsPath) && '../linear-memory-language is not checked out';
 const itemId = 'lru-cache-core';
 const published = manifest.rooms.find((room) => room.itemId === itemId);
 const selected = selections.selections.find((room) => room.itemId === itemId);

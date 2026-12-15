@@ -1,6 +1,6 @@
 # Articles Studio: writing and visual story contract
 
-This is the canonical contract for articles at `/learn/articles`. It extends the [Memory Room Grammar](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar.md) for narrative teaching. The Learn problem illustrations set the visual finish: cinematic, rounded 3D characters in human-scale interiors with expressive body language, readable materials, and one clear physical action. Article art must use the same character canon and inference-first language, while the prose supplies the technical detail and evidence that a silent picture cannot.
+This is the canonical contract for articles at `/learn/articles`. It extends the [Memory Room Grammar](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar.md) for narrative teaching. The Learn problem illustrations set the visual finish: cinematic, rounded 3D characters in human-scale interiors with expressive body language, readable materials, and one clear physical action. Article art must use the same character canon and inference-first language, while the prose supplies the technical detail and evidence that a silent picture cannot.
 
 ## The article is one recoverable argument
 
@@ -21,7 +21,7 @@ Write as a careful teacher: direct verbs, accurate terms, specific examples, and
 
 ## Visual language for article rooms
 
-The [prime rules](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar.md#1-prime-rules) remain binding: walkable, one idea per glance, no explanatory language inside art, universal objects, action over decoration, calm density, and an inferable relationship. At most three distinct characters and seven salient elements normally fit in a room. The existing cast may be lead, helper, challenger, recipient, or witness; identity and costume do not encode the answer.
+The [prime rules](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar.md#1-prime-rules) remain binding: walkable, one idea per glance, no explanatory language inside art, universal objects, action over decoration, calm density, and an inferable relationship. At most three distinct characters and seven salient elements normally fit in a room. The existing cast may be lead, helper, challenger, recipient, or witness; identity and costume do not encode the answer.
 
 Every article has at least one interior room with a **causal pair or trio**: one actor changes a physical object, another actor supplies a constraint, receives the consequence, or tests the result. Record `supportCast` and `interaction` on that room in the scene manifest. Other stops may stay solo when a second actor would merely watch. Their hands, gaze, and body positions should make the relationship legible. Do not add duplicate actors solely to raise the cast count. A “minion” is a small supporting performer of the same action, never an anonymous icon or a second vocabulary; follow the base grammar's count and identity rules when literal matching minions appear.
 

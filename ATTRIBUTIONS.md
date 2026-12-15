@@ -14,7 +14,7 @@ The [SDK](packages/sdk/LICENSE) (`@linearbits/sdk`) and
 [Animation Runtime](packages/anim-runtime/LICENSE) (`@linear-anim/runtime`) are
 licensed under the MIT License so community and third-party authors can publish
 extension and curriculum packs under permissive or custom terms without
-copyleft friction. The [credential reference contract](https://github.com/LinearBits/linear-bits-oss/tree/main/packages/credentials-contracts) (`@linearbits/credentials-contracts`)
+copyleft friction. The [credential reference contract](https://github.com/LinearBits/linear-bits/tree/main/packages/credentials-contracts) (`@linearbits/credentials-contracts`)
 also carries its own MIT license.
 
 ---

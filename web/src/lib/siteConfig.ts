@@ -116,10 +116,10 @@ export const JOBS_BOARD_SORTS: readonly JobsBoardSort[] = [
 /**
  * The 13 role categories the Jobs board files postings under. `src/lib` may not
  * import the sealed Jobs module, so the ids are named here in the order
- * `../linear-job-oss/web/apps/jobs/shell/jobs/data/roleTaxonomy.ts` and
+ * `../linear-job/web/apps/jobs/shell/jobs/data/roleTaxonomy.ts` and
  * `lib/jobsPlatform/roleVocabulary.ts` use; `siteConfig.test.ts` pins them together, and
  * the server validates against the categories linear-job registers through
- * `shared/jobcontract` (`../linear-job-oss/backend/internal/roles`).
+ * `shared/jobcontract` (`../linear-job/backend/internal/roles`).
  */
 export const JOBS_ROLE_CATEGORY_IDS = [
   'software',

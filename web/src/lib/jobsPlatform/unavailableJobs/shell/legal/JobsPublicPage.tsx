@@ -1,5 +1,5 @@
 /**
- * Fallback entry when the sibling `../../linear-job-oss` checkout is not present
+ * Fallback entry when the sibling `../../linear-job` checkout is not present
  * (for standalone OSS Pad builds/typechecks).
  */
 export function JobsPublicPage(props: { subpath: string }) {

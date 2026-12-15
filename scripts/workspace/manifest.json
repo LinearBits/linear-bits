@@ -4,22 +4,22 @@
   "nodeVersion": "24.19.0",
   "repositories": [
     {
-      "id": "linear-bits-oss",
+      "id": "linear-bits",
       "role": "core",
       "path": ".",
       "description": "Core platform monorepo: Web SPA, Go API, packages/, SDK extensions/, linear-services/, and ml/."
     },
     {
-      "id": "linear-courses-oss",
+      "id": "linear-courses",
       "role": "content",
-      "path": "../linear-courses-oss",
+      "path": "../linear-courses",
       "description": "Open-source curriculum monorepo containing all seven @linearbits/course-* packs (Algorithms, Data Structures, System Design, Go, Java, Calculus, and Python; code AGPL-3.0-or-later, content CC-BY-NC-SA-4.0).",
       "verifyCommands": [["npm", "run", "check"]]
     },
     {
-      "id": "linear-encyclopedia-oss",
+      "id": "linear-encyclopedia",
       "role": "content",
-      "path": "../linear-encyclopedia-oss",
+      "path": "../linear-encyclopedia",
       "description": "Tech Encyclopedia (@linearbits/encyclopedia): 160 technical guides, comparisons, stacks, roadmaps, and lesson links (code AGPL-3.0-or-later, content CC-BY-NC-SA-4.0).",
       "verifyCommands": [
         ["npm", "run", "typecheck"],
@@ -27,9 +27,9 @@
       ]
     },
     {
-      "id": "linear-runtime-oss",
+      "id": "linear-runtime",
       "role": "sdk-mirror",
-      "path": "../linear-runtime-oss",
+      "path": "../linear-runtime",
       "description": "Public npm mirror for the LinearBits animation runtime (@linearbits/runtime).",
       "mirrorPackages": ["packages/anim-runtime"],
       "verifyCommands": [
@@ -39,9 +39,9 @@
       ]
     },
     {
-      "id": "linear-erp-oss",
+      "id": "linear-erp",
       "role": "suite",
-      "path": "../linear-erp-oss",
+      "path": "../linear-erp",
       "description": "LinearBits ERP enterprise suite (Go module github.com/LinearBits/linear-erp, erp-shared, data add-ons, web apps/erp & modules, ERP ML; BSL 1.1 application, separate Canvas and package terms).",
       "verifyCommands": [
         ["go", "-C", "backend", "vet", "./..."],
@@ -60,9 +60,9 @@
       ]
     },
     {
-      "id": "linear-job-oss",
+      "id": "linear-job",
       "role": "suite",
-      "path": "../linear-job-oss",
+      "path": "../linear-job",
       "description": "LinearBits Jobs vertical suite (Go module github.com/LinearBits/linear-job implementing jobcontract.Runtime, sqlc queries, web apps/jobs, jobsPlatform admin console, and career-jobs module; BSL 1.1 application, separate Canvas terms).",
       "verifyCommands": [
         ["node", "scripts/check-arch.mjs"],
@@ -72,16 +72,16 @@
       ]
     },
     {
-      "id": "linear-memory-language-oss",
+      "id": "linear-memory-language",
       "role": "content",
-      "path": "../linear-memory-language-oss",
+      "path": "../linear-memory-language",
       "description": "The Memory Language: the Memory Room Grammar, its illustrated book, the room specs, the Designed-Asset catalog workstation, authoring art, and Big O City (city/). Learn reads these sources and keeps the UI and generated files.",
       "verifyCommands": [["make", "check"]]
     },
     {
-      "id": "linear-mobile-oss",
+      "id": "linear-mobile",
       "role": "mobile",
-      "path": "../linear-mobile-oss",
+      "path": "../linear-mobile",
       "description": "Unified Expo/React Native iOS and Android app (Linear Bits: Learn + ERP) compiling shared rules from linear-bits and bundled ERP shared contracts.",
       "verifyCommands": [
         ["npm", "run", "arch"],
@@ -91,9 +91,9 @@
       ]
     },
     {
-      "id": "linear-browser-extension-oss",
+      "id": "linear-browser-extension",
       "role": "extensions",
-      "path": "../linear-browser-extension-oss",
+      "path": "../linear-browser-extension",
       "description": "LinearBits Chrome MV3 browser extensions (Creators, Job Companion, and LeetCode Spatial Memory Rooms) and the self-hosted AI Apply worker (services/ai-apply-worker; AGPL-3.0-or-later).",
       "verifyCommands": [
         ["npm", "run", "check"],

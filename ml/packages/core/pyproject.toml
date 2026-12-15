@@ -24,7 +24,7 @@ dependencies = [
 tracking = ["mlflow>=3.18,<4"]
 # Data/prediction drift monitoring.
 monitoring = ["evidently>=0.4.30", "pandera>=0.20"]
-# Pinned open embedding checkpoints for linear-erp-oss/ml; core stays importable without PyTorch.
+# Pinned open embedding checkpoints for linear-erp/ml; core stays importable without PyTorch.
 embeddings = [
   "huggingface-hub>=0.24,<2",
   "safetensors>=0.4,<1",

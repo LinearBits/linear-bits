@@ -32,8 +32,8 @@ export function resolveBrowserExtensionRoot(env = process.env, { root = repoRoot
   const candidates = env.LINEARBITS_BROWSER_EXTENSION_ROOT?.trim()
     ? [resolve(env.LINEARBITS_BROWSER_EXTENSION_ROOT.trim())]
     : [
-        resolve(root, '../linear-browser-extension-oss'),
-        '/linear-browser-extension-oss',
+        resolve(root, '../linear-browser-extension'),
+        '/linear-browser-extension',
         '/linear-browser-extension',
       ];
 
@@ -61,11 +61,11 @@ export async function syncCaptureExtension({
   if (!browserExtRoot) {
     if (required) {
       throw new Error(
-        'LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=1 requires the sibling ../linear-browser-extension-oss checkout (or /linear-browser-extension-oss in Docker).',
+        'LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=1 requires the sibling ../linear-browser-extension checkout (or /linear-browser-extension in Docker).',
       );
     }
     process.stdout.write(
-      'Skipping Creators extension ZIP sync (../linear-browser-extension-oss checkout not present).\n',
+      'Skipping Creators extension ZIP sync (../linear-browser-extension checkout not present).\n',
     );
     return { skipped: true, outputPath };
   }
@@ -87,11 +87,11 @@ export async function syncCaptureExtension({
     if (!existsSync(join(browserExtRoot, 'node_modules'))) {
       if (required) {
         throw new Error(
-          `Creators extension ZIP is not built at ${sourceZip} and ${browserExtRoot}/node_modules is missing. Run \`npm install\` in ../linear-browser-extension-oss first.`,
+          `Creators extension ZIP is not built at ${sourceZip} and ${browserExtRoot}/node_modules is missing. Run \`npm install\` in ../linear-browser-extension first.`,
         );
       }
       process.stdout.write(
-        'Skipping Creators extension ZIP sync (../linear-browser-extension-oss dependencies not installed).\n',
+        'Skipping Creators extension ZIP sync (../linear-browser-extension dependencies not installed).\n',
       );
       return { skipped: true, outputPath };
     }

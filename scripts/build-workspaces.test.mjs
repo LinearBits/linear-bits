@@ -9,10 +9,10 @@ import { ensureSiblingCourseBuilds } from './build-workspaces.mjs';
 function workspace(t) {
   const parent = mkdtempSync(join(tmpdir(), 'build-workspaces-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const repoRoot = join(parent, 'linear-bits-oss');
+  const repoRoot = join(parent, 'linear-bits');
   mkdirSync(join(repoRoot, 'node_modules/.bin'), { recursive: true });
   writeFileSync(join(repoRoot, 'node_modules/.bin/tsc'), '');
-  const pack = join(parent, 'linear-courses-oss/courses/demo');
+  const pack = join(parent, 'linear-courses/courses/demo');
   mkdirSync(join(pack, 'src'), { recursive: true });
   writeFileSync(join(pack, 'src/index.ts'), 'export const lesson = 1;\n');
   writeFileSync(

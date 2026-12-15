@@ -11,8 +11,8 @@
 - FFmpeg, including `ffprobe`, for the backend audio checks
 - Go, Git, `make`, `curl`, `lsof`, OpenSSL, Perl with POSIX support, `rg`, and `shasum` for the isolated completion audit
 - standard Unix commands: `tee`, `grep`, `sed`, `find`, `sort`, `readlink`, and `awk`
-- Pad ML lives in the checked-in `ml/` uv workspace. Optional sibling checkouts are `../linear-erp-oss` (ERP), `../linear-job-oss` (Jobs), `../linear-browser-extension-oss` (browser extensions), `../linear-memory-language-oss` (Memory Language sources, its reader and room UI, and Big O City) and `../linear-private` (maintainer deploy tooling); see `scripts/workspace/manifest.json`. Games, the company site, the résumé parser, price tags, dev tools, Big O City, palaces and docs are ERP modules inside Learn at `/erp/<id>` on the same dev server (`:4321`); their former repositories are in `../../archived/`
-- Catalog text lives in `../linear-memory-language-oss/catalog/designed/`. Raster, video, and audio stay gitignored and publish through the existing `/catalog` worker
+- Pad ML lives in the checked-in `ml/` uv workspace. Optional sibling checkouts are `../linear-erp` (ERP), `../linear-job` (Jobs), `../linear-browser-extension` (browser extensions), `../linear-memory-language` (Memory Language sources, its reader and room UI, and Big O City) and `../linear-private` (maintainer deploy tooling); see `scripts/workspace/manifest.json`. Games, the company site, the résumé parser, price tags, dev tools, Big O City, palaces and docs are ERP modules inside Learn at `/erp/<id>` on the same dev server (`:4321`); their former repositories are in `../../archived/`
+- Catalog text lives in `../linear-memory-language/catalog/designed/`. Raster, video, and audio stay gitignored and publish through the existing `/catalog` worker
 - Animation packages live in `packages/anim-*`. The Hub is `/learn/animation-hub` on a development build, visible only to admin accounts (the nav entry and the route both check `canOpenAdminConsole`). `make start` sets `AUTHORING_ENABLED=true` on the Pad API so admin saves write `packages/anim-animations` on disk. Production leaves that variable unset
 
 The Animation Hub uses the configured Pad API origin. Restored drafts keep their original save
@@ -23,11 +23,11 @@ revision across reloads so an author can review conflicts with newer edits on di
 To start with a lightweight checkout, set `REPOSITORY_URL` to the Git URL of your fork and run:
 
 ```bash
-git clone --filter=blob:none "$REPOSITORY_URL" linear-bits-oss
-cd linear-bits-oss
+git clone --filter=blob:none "$REPOSITORY_URL" linear-bits
+cd linear-bits
 ```
 
-The local stack uses catalog fixtures. Before installing packages, `make community-dev` and `make install` fetch the courses and encyclopedia repositories into `../linear-courses-oss` and `../linear-encyclopedia-oss`. For a manual `npm ci`, run `node scripts/prepare-courses.mjs` first. Set `LINEARBITS_COURSES_REMOTE` and `LINEARBITS_ENCYCLOPEDIA_REMOTE` to use fork URLs. Existing checkouts stay in place.
+The local stack uses catalog fixtures. Before installing packages, `make community-dev` and `make install` fetch the courses and encyclopedia repositories into `../linear-courses` and `../linear-encyclopedia`. For a manual `npm ci`, run `node scripts/prepare-courses.mjs` first. Set `LINEARBITS_COURSES_REMOTE` and `LINEARBITS_ENCYCLOPEDIA_REMOTE` to use fork URLs. Existing checkouts stay in place.
 
 From a fresh checkout, activate the Node version in `.nvmrc`, start Docker with Compose v2, and install Go (see `backend/go.mod`), `openssl`, `curl`, and `lsof`. Then run:
 
@@ -64,7 +64,7 @@ make learn-stage-check
 
 ## Multi-repository workspace control plane
 
-When developing across this repository and the optional sibling checkouts (`linear-erp-oss`, `linear-mobile-oss`) listed in `../linear-bits.code-workspace`, drive workspace checks from `linear-bits-oss`.
+When developing across this repository and the optional sibling checkouts (`linear-erp`, `linear-mobile`) listed in `../linear-bits.code-workspace`, drive workspace checks from `linear-bits`.
 
 ```bash
 make workspace-list        # list workspace checkouts and presence
@@ -74,7 +74,7 @@ make workspace-verify      # run typecheck, tests, and audits across workspace t
 ```
 
 The workspace registry lives in [`scripts/workspace/manifest.json`](../scripts/workspace/manifest.json).
-Foundational libraries, kits, and extensions live directly in this repository's npm workspaces (`packages/`, `extensions/`) and `go.work`, while `../linear-courses-oss` (the 7 `@linearbits/course-*` packs), `../linear-encyclopedia-oss` (`@linearbits/encyclopedia`), `../linear-erp-oss` (with its data add-ons in `addons/`), and `../linear-job-oss` live as sibling repositories.
+Foundational libraries, kits, and extensions live directly in this repository's npm workspaces (`packages/`, `extensions/`) and `go.work`, while `../linear-courses` (the 7 `@linearbits/course-*` packs), `../linear-encyclopedia` (`@linearbits/encyclopedia`), `../linear-erp` (with its data add-ons in `addons/`), and `../linear-job` live as sibling repositories.
 
 ## Start the application
 
@@ -88,28 +88,28 @@ make backend-stop  # stop the API started with make backend
 ```
 
 To record LinearBits with off-page recording controls and a floating teleprompter, build the
-optional extension from the sibling `../linear-browser-extension-oss` repository (`extensions/creators`):
+optional extension from the sibling `../linear-browser-extension` repository (`extensions/creators`):
 
 ```bash
-npm --prefix ../linear-browser-extension-oss run build:creators
+npm --prefix ../linear-browser-extension run build:creators
 ```
 
 Its background, page-bridge, layout, and import tests run with
-`npm --prefix ../linear-browser-extension-oss run test:creators`. After a build,
-`npm --prefix ../linear-browser-extension-oss run test:browser -w @linearbits/extension-creators` loads
-`../linear-browser-extension-oss/extensions/creators/dist/` into a headless Chrome
+`npm --prefix ../linear-browser-extension run test:creators`. After a build,
+`npm --prefix ../linear-browser-extension run test:browser -w @linearbits/extension-creators` loads
+`../linear-browser-extension/extensions/creators/dist/` into a headless Chrome
 over CDP and drives the dock, the page, and the prompter (it skips when Chrome is not installed).
 An unpacked install keeps running the build Chrome loaded until the extension reloads; the
 extension's Settings page shows the running and on-disk build and reloads to the new one.
 The release ZIP (store submission) and the site download carry the store manifest. Drawing tools
 work on ordinary HTTP and HTTPS pages. Script exchange is limited to trusted origins configured
 when packaging the extension. Store listing copy, screenshots and privacy-tab answers live in
-`../linear-browser-extension-oss/extensions/creators/listing/store-listing.md`. The script studio is optional: with no
+`../linear-browser-extension/extensions/creators/listing/store-listing.md`. The script studio is optional: with no
 studio URL in Settings, the prompter takes pasted or written scripts and no Studio links show.
 
-The build writes the unpacked extension to `../linear-browser-extension-oss/extensions/creators/dist/` and a
-versioned ZIP to `../linear-browser-extension-oss/extensions/creators/release/`, and `npm --prefix web run sync:capture-extension`
-copies and customizes the site download from `../linear-browser-extension-oss` to
+The build writes the unpacked extension to `../linear-browser-extension/extensions/creators/dist/` and a
+versioned ZIP to `../linear-browser-extension/extensions/creators/release/`, and `npm --prefix web run sync:capture-extension`
+copies and customizes the site download from `../linear-browser-extension` to
 `web/public/downloads/linearbits-capture-extension.zip` (skipping cleanly when the sibling repo is absent unless `LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=1`). In `chrome://extensions`, enable
 Developer mode and load unpacked from `dist/` or the extracted ZIP, then reload already-open
 recording tabs. The app's `/capture-extension.html` page has the download, installation steps, and
@@ -178,17 +178,17 @@ existing database.
 
 ## Native iOS and Android app
 
-The unified app (Learn + ERP) lives at the root of the separate [`linear-mobile-oss`](https://github.com/LinearBits/linear-mobile-oss) repository, which is not part of this
+The unified app (Learn + ERP) lives at the root of the separate [`linear-mobile`](https://github.com/LinearBits/linear-mobile) repository, which is not part of this
 repository or its source export. The commands below need that checkout beside this one
-(`../linear-mobile-oss`) so its imports of `web/` and `packages/shared/` resolve. Use Node
-`24.19.0` (`nvm use` inside `../linear-mobile-oss/` reads its version pin), then run from this
+(`../linear-mobile`) so its imports of `web/` and `packages/shared/` resolve. Use Node
+`24.19.0` (`nvm use` inside `../linear-mobile/` reads its version pin), then run from this
 repository's root:
 
 ```bash
-npm --prefix ../linear-mobile-oss install
-npm --prefix ../linear-mobile-oss start
-npm --prefix ../linear-mobile-oss run ios
-npm --prefix ../linear-mobile-oss run android
+npm --prefix ../linear-mobile install
+npm --prefix ../linear-mobile start
+npm --prefix ../linear-mobile run ios
+npm --prefix ../linear-mobile run android
 ```
 
 The `start` script opens Metro for an installed native development build.
@@ -196,13 +196,13 @@ The `ios` and `android` scripts build the native development client and launch i
 simulator or emulator. iOS needs Xcode, CocoaPods, and an installed simulator runtime. Android needs
 an Android SDK and a connected device or emulator. Expo generates the ignored native projects from
 `app.json` and `app.config.js`.
-Run `npx expo start --dev-client` from `../linear-mobile-oss/` to reopen an installed development build.
+Run `npx expo start --dev-client` from `../linear-mobile/` to reopen an installed development build.
 For a simulator-only loopback server on this Mac, use
 `NODE_OPTIONS=--dns-result-order=ipv4first npx expo start --dev-client --localhost --port 8185`.
 This avoids a Node 24 localhost mismatch where Metro listens on IPv6 but advertises IPv4 bundle URLs.
 
 The default API and web ports match the loopback contributor stack. Copy
-`../linear-mobile-oss/.env.example` to `../linear-mobile-oss/.env.local` to use a
+`../linear-mobile/.env.example` to `../linear-mobile/.env.local` to use a
 different host. `EXPO_PUBLIC_API_ORIGIN` must match an Origin allowed by the API. Set
 `EXPO_PUBLIC_WEB_URL` when the public website has a separate origin for links and catalog artwork.
 Physical devices need a host they can reach, and the Android emulator can use `10.0.2.2` for a host API.
@@ -247,7 +247,7 @@ Account Settings includes JSON export through the iOS/Android share sheet and de
 deletion for eligible accounts; web preview cannot verify the native file/share interaction.
 
 After adding or updating native modules, rebuild the development client with `npm run ios` or
-`npm run android` inside `../linear-mobile-oss/`; a Metro restart or Fast Refresh only updates JavaScript.
+`npm run android` inside `../linear-mobile/`; a Metro restart or Fast Refresh only updates JavaScript.
 In particular, account export uses `expo-file-system` and `expo-sharing`, which must be compiled
 into the installed native client before the file/share flow can be accepted on a device.
 
@@ -348,7 +348,7 @@ it is set to; list any further models it may name in `AI_ALLOWED_MODELS` (comma-
 
 The ERP's Assistant page (`/erp/assistant`, `POST /api/v1/ai/assistant`) always answers with Claude,
 whatever `AI_PROVIDER` says, and is unavailable without `ANTHROPIC_API_KEY`. It reads the ERP through
-the read-only functions listed in `../linear-erp-oss/backend/internal/modules/ai/service/assistant_tools.go`, as the
+the read-only functions listed in `../linear-erp/backend/internal/modules/ai/service/assistant_tools.go`, as the
 signed-in user; add a lookup there and `TestAssistantLookupsMatchTheFunctionsTheyRun` checks it
 against the function it names.
 
@@ -357,7 +357,7 @@ Two more ERP features need `ANTHROPIC_API_KEY` and say so on their pages when it
 - **Reports in words** (`/erp/assistant/report`, `POST /api/v1/ai/report`): Claude writes a report
   specification and the dashboard function `runReport` checks and runs it as the signed-in user, so
   every figure comes from the database. The datasets a report can read are listed in
-  `../linear-erp-oss/backend/internal/modules/dashboard/service/report_catalog.go`; a field added there must be a
+  `../linear-erp/backend/internal/modules/dashboard/service/report_catalog.go`; a field added there must be a
   real column, which `TestReports_OnPostgres` (integration) checks for every field.
 - **Read a supplier bill** (`/erp/finance/read-bill`, `POST /api/v1/ai/bill`): the document is
   uploaded through `POST /api/v1/files`, read by Claude from the server's file storage, and its
@@ -365,7 +365,7 @@ Two more ERP features need `ANTHROPIC_API_KEY` and say so on their pages when it
   is posted.
 
 The workflow steps `ai-write-text`, `ai-classify-text` and `ai-extract-fields`
-(`../linear-erp-oss/backend/internal/modules/workflow/nodes/ai`) run on the default provider, whichever it is, and
+(`../linear-erp/backend/internal/modules/workflow/nodes/ai`) run on the default provider, whichever it is, and
 count against the workspace's monthly AI budget like any other AI call.
 
 The Claude features have live checks that call the real API (a question, a lookup, a report in
@@ -374,7 +374,7 @@ makes them, and each run spends tokens:
 
 ```bash
 ANTHROPIC_API_KEY="$(cat ~/.config/linearbits/anthropic-api-key)" \
-  go -C ../linear-erp-oss/backend test -tags=live -run TestLive -v ./internal/modules/ai/service/
+  go -C ../linear-erp/backend test -tags=live -run TestLive -v ./internal/modules/ai/service/
 ```
 
 For trusted code execution, keep `CODE_RUNNER_URL`, `CODE_RUNNER_AUTH_TOKEN`, and the local-only

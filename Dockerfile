@@ -5,7 +5,7 @@
 # ==============================================================================
 # Builds and runs the entire platform as one deployable unit owned by Node
 # (`productionServer.mjs` on $PORT), supervising `serve`, Go `server`,
-# embedded Linear ERP (../linear-erp-oss), embedded Linear Jobs (../linear-job-oss),
+# embedded Linear ERP (../linear-erp), embedded Linear Jobs (../linear-job),
 # and the embedded Yjs Hocuspocus relay.
 # Optional external compute services (Piston code sandbox, Python ML) connect
 # seamlessly when configured and degrade cleanly when omitted.
@@ -22,16 +22,16 @@ COPY backend/go.* ./
 COPY backend/realtime/go.* ./realtime/
 COPY backend/shared/go.* ./shared/
 COPY extensions/study-journal/backend/go.* /src/extensions/study-journal/backend/
-COPY .release-deps/linear-job-oss/backend/go.* /linear-job-oss/backend/
-COPY .release-deps/linear-erp-oss/backend/go.* /linear-erp-oss/backend/
+COPY .release-deps/linear-job/backend/go.* /linear-job/backend/
+COPY .release-deps/linear-erp/backend/go.* /linear-erp/backend/
 COPY backend/scripts/prepare-zen-native.py ./scripts/prepare-zen-native.py
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/go/pkg/mod,target=/go/pkg/mod,sharing=locked \
     python3 scripts/prepare-zen-native.py && go mod download
 
 COPY backend/ ./
 COPY extensions/study-journal/backend/ /src/extensions/study-journal/backend/
-COPY .release-deps/linear-job-oss/backend/ /linear-job-oss/backend/
-COPY .release-deps/linear-erp-oss/backend/ /linear-erp-oss/backend/
+COPY .release-deps/linear-job/backend/ /linear-job/backend/
+COPY .release-deps/linear-erp/backend/ /linear-erp/backend/
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/go/pkg/mod,target=/go/pkg/mod,sharing=locked \
     --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.cache/go-build,target=/root/.cache/go-build,sharing=locked \
     mkdir -p /out/bin \
@@ -97,11 +97,11 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,targ
 
 # --- Stage 3b: Browser extension (Creators) build ---
 FROM node:24.19.0-bookworm-slim AS creators-build
-WORKDIR /linear-browser-extension-oss
-COPY .release-deps/linear-browser-extension-oss/package.json .release-deps/linear-browser-extension-oss/package-lock.json ./
-COPY .release-deps/linear-browser-extension-oss/extensions/creators/package.json extensions/creators/
-COPY .release-deps/linear-browser-extension-oss/extensions/job-companion/package.json extensions/job-companion/
-COPY .release-deps/linear-browser-extension-oss/extensions/leetcode/package.json extensions/leetcode/
+WORKDIR /linear-browser-extension
+COPY .release-deps/linear-browser-extension/package.json .release-deps/linear-browser-extension/package-lock.json ./
+COPY .release-deps/linear-browser-extension/extensions/creators/package.json extensions/creators/
+COPY .release-deps/linear-browser-extension/extensions/job-companion/package.json extensions/job-companion/
+COPY .release-deps/linear-browser-extension/extensions/leetcode/package.json extensions/leetcode/
 ARG TARGETARCH
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
     npm ci --no-audit --no-fund \
@@ -116,10 +116,10 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,targ
       "$(pin rolldown "@rolldown/binding-linux-${native_arch}-gnu")" \
       "$(pin lightningcss "lightningcss-linux-${native_arch}-gnu")" \
       "$(pin @tailwindcss/oxide "@tailwindcss/oxide-linux-${native_arch}-gnu")"
-COPY .release-deps/linear-browser-extension-oss/extensions/tsconfig.base.json extensions/
-COPY .release-deps/linear-browser-extension-oss/extensions/creators extensions/creators
-COPY .release-deps/linear-browser-extension-oss/scripts scripts
-COPY .release-deps/linear-browser-extension-oss/LICENSE .release-deps/linear-browser-extension-oss/NOTICE .release-deps/linear-browser-extension-oss/LICENSE-MAP.md .release-deps/linear-browser-extension-oss/ATTRIBUTIONS.md .release-deps/linear-browser-extension-oss/TRADEMARKS.md .release-deps/linear-browser-extension-oss/COMMERCIAL-LICENSE.md .release-deps/linear-browser-extension-oss/CLA.md ./
+COPY .release-deps/linear-browser-extension/extensions/tsconfig.base.json extensions/
+COPY .release-deps/linear-browser-extension/extensions/creators extensions/creators
+COPY .release-deps/linear-browser-extension/scripts scripts
+COPY .release-deps/linear-browser-extension/LICENSE .release-deps/linear-browser-extension/NOTICE .release-deps/linear-browser-extension/LICENSE-MAP.md .release-deps/linear-browser-extension/ATTRIBUTIONS.md .release-deps/linear-browser-extension/TRADEMARKS.md .release-deps/linear-browser-extension/COMMERCIAL-LICENSE.md .release-deps/linear-browser-extension/CLA.md ./
 COPY extensions/tsconfig.base.json .sources/linear-bits/extensions/tsconfig.base.json
 COPY packages/recording-tools .sources/linear-bits/packages/recording-tools
 RUN npm run build -w @linearbits/extension-creators
@@ -135,12 +135,12 @@ ENV LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE=1
 COPY LICENSE LICENSE-AGPL NOTICE LICENSE-MAP.md LICENSE-CANVAS.md LICENSE-CONTENT.md ATTRIBUTIONS.md TRADEMARKS.md COMMERCIAL-LICENSE.md CLA.md ./
 COPY packages packages
 COPY extensions extensions
-COPY .release-deps/linear-courses-oss /linear-courses-oss
-COPY .release-deps/linear-encyclopedia-oss /linear-encyclopedia-oss
-COPY .release-deps/linear-job-oss /linear-job-oss
-COPY .release-deps/linear-erp-oss /linear-erp-oss
-COPY .release-deps/linear-memory-language-oss /linear-memory-language-oss
-COPY --from=creators-build /linear-browser-extension-oss /linear-browser-extension-oss
+COPY .release-deps/linear-courses /linear-courses
+COPY .release-deps/linear-encyclopedia /linear-encyclopedia
+COPY .release-deps/linear-job /linear-job
+COPY .release-deps/linear-erp /linear-erp
+COPY .release-deps/linear-memory-language /linear-memory-language
+COPY --from=creators-build /linear-browser-extension /linear-browser-extension
 COPY web web
 # The hidden judge corpus is private: release staging copies
 # linear-private/linear-bits/judge/hidden-cases.json to .release-private/judge/
@@ -273,9 +273,9 @@ COPY --from=learn-build --chown=node:node /app/web/scripts/serve.static.json ./s
 COPY --from=go-build --chown=node:node /out/bin/ ./bin/
 COPY --from=go-build --chown=node:node /out/private/ ./private/
 COPY --from=go-build --chown=node:node /src/backend/db/migrations/ ./db/migrations/
-COPY --from=go-build --chown=node:node /linear-erp-oss/backend/db/seed/ ./erp/db/seed/
-COPY --from=go-build --chown=node:node /linear-erp-oss/backend/docs/swagger/ ./erp/docs/swagger/
-COPY --from=go-build --chown=node:node /linear-erp-oss/backend/docs/api/ ./erp/docs/api/
+COPY --from=go-build --chown=node:node /linear-erp/backend/db/seed/ ./erp/db/seed/
+COPY --from=go-build --chown=node:node /linear-erp/backend/docs/swagger/ ./erp/docs/swagger/
+COPY --from=go-build --chown=node:node /linear-erp/backend/docs/api/ ./erp/docs/api/
 COPY --from=go-build --chown=node:node /src/backend/packs/catalog.json ./packs/catalog.json
 COPY --from=relay-deps --chown=node:node /out/hocuspocus ./hocuspocus
 

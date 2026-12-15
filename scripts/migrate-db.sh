@@ -5,7 +5,7 @@
 # Migrations go through the one Go engine (backend/shared/migrate) via ./cmd/migrate
 # in backend/: the unified tree (001-009 and later timestamped files) in
 # public.schema_migrations, plus optional ERP suite schema reconciliation when
-# ../linear-erp-oss is present (-tags erp_embedded). The seeds below are still
+# ../linear-erp is present (-tags erp_embedded). The seeds below are still
 # applied with psql.
 set -euo pipefail
 
@@ -139,7 +139,7 @@ echo "==> Applying pending schema migrations (backend/shared/migrate)..."
 (
   cd "$BACKEND_ROOT"
   migrate_tags=()
-  if [[ -f "$BACKEND_ROOT/../../linear-erp-oss/backend/go.mod" ]]; then
+  if [[ -f "$BACKEND_ROOT/../../linear-erp/backend/go.mod" ]]; then
     migrate_tags=(-tags erp_embedded)
   fi
   GOWORK=off \

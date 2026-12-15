@@ -20,7 +20,7 @@ export function memoryLanguageGrammarSource(learnRoot: string) {
     };
     const digest = createHash('sha256').update(markdown).digest('hex');
     if (
-      pin.repository !== 'LinearBits/linear-memory-language-oss' ||
+      pin.repository !== 'LinearBits/linear-memory-language' ||
       !/^[a-f0-9]{40}$/.test(pin.commit) ||
       digest !== pin.grammarSha256
     ) {

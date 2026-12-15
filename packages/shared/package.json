@@ -4,14 +4,14 @@
   "description": "Shared TypeScript API contracts, catalog asset URLs, block document schema, billing/entitlement helpers, and pure UI primitives for LinearBits.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/shared#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/shared#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/shared"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

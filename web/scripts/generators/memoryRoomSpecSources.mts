@@ -1,5 +1,5 @@
 /**
- * The Memory Room specs in `linear-memory-language-oss/docs/memory-room-specs`,
+ * The Memory Room specs in `linear-memory-language/docs/memory-room-specs`,
  * read once for the v3.1 linter and the depth-room spec index. A spec is
  * identified by its YAML `room.grammar` and `room.publication_state`, never by
  * its filename.

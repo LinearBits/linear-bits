@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** The unified native app (sibling linear-mobile checkout) compiles this checkout's sources. */
-const nativeLearnApp = join(repoRoot, '..', 'linear-mobile-oss');
+const nativeLearnApp = join(repoRoot, '..', 'linear-mobile');
 
 /**
  * Paths where contributions extend Linear Pad without changing its core. Keep
@@ -209,8 +209,8 @@ export function planContributorChecks(
   // there can break a build this repository no longer holds.
   if (nativeLearnAppInstalled && (has('packages/shared/src/') || has('web/src/'))) {
     commands.push(
-      { label: 'Native app typecheck', cmd: 'npm', args: ['--prefix', '../linear-mobile-oss', 'run', 'typecheck'] },
-      { label: 'Native app tests', cmd: 'npm', args: ['--prefix', '../linear-mobile-oss', 'test'] },
+      { label: 'Native app typecheck', cmd: 'npm', args: ['--prefix', '../linear-mobile', 'run', 'typecheck'] },
+      { label: 'Native app tests', cmd: 'npm', args: ['--prefix', '../linear-mobile', 'test'] },
     );
   }
 

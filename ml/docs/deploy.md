@@ -1,6 +1,6 @@
 # Python gateway deployment
 
-From the root of `linear-bits-oss`, test and build the gateway image.
+From the root of `linear-bits`, test and build the gateway image.
 
 ```bash
 make -C ml test

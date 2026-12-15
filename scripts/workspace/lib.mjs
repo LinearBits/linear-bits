@@ -115,8 +115,8 @@ function listFilesRecursive(dir, { ignoreDist = true } = {}, base = dir) {
 }
 
 /**
- * Compares `linear-bits-oss/packages/anim-runtime` against the sibling
- * `linear-runtime-oss` mirror after applying the public package-name rewrite.
+ * Compares `linear-bits/packages/anim-runtime` against the sibling
+ * `linear-runtime` mirror after applying the public package-name rewrite.
  */
 export function checkSdkMirrorDrift(repoRoot, mirrorRepo) {
   const mirrorDir = resolveRepoDir(repoRoot, mirrorRepo);

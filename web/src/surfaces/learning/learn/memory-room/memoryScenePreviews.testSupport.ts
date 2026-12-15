@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 export const MEMORY_SCENE_PREVIEW_PREFIX = '/assets/memory-scene-previews/';
 
 const previewRoot = resolve(
-  process.env.MEMORY_LANGUAGE_DIR ?? resolve(process.cwd(), '../../linear-memory-language-oss'),
+  process.env.MEMORY_LANGUAGE_DIR ?? resolve(process.cwd(), '../../linear-memory-language'),
   'assets/memory-scene-previews',
 );
 

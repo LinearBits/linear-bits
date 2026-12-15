@@ -17,7 +17,7 @@ import book_diagrams
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MEMORY_LANGUAGE = Path(os.environ.get("MEMORY_LANGUAGE_DIR") or ROOT.parents[1] / "linear-memory-language-oss")
+MEMORY_LANGUAGE = Path(os.environ.get("MEMORY_LANGUAGE_DIR") or ROOT.parents[1] / "linear-memory-language")
 EXAMPLES = {
     example["id"]: example
     for example in json.loads(

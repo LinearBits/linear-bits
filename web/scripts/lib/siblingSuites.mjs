@@ -30,7 +30,7 @@ export const SIBLING_SUITES = Object.freeze([
   {
     id: 'erp',
     title: 'ERP',
-    repo: 'linear-erp-oss',
+    repo: 'linear-erp',
     inRepoDir: null,
     requireEnv: 'LINEARBITS_REQUIRE_ERP_SOURCE',
     stubDir: 'src/lib/erpPlatform/unavailableErp',
@@ -66,7 +66,7 @@ export const SIBLING_SUITES = Object.freeze([
   {
     id: 'jobs',
     title: 'Jobs',
-    repo: 'linear-job-oss',
+    repo: 'linear-job',
     inRepoDir: null,
     requireEnv: 'LINEARBITS_REQUIRE_JOBS_SOURCE',
     stubDir: 'src/lib/jobsPlatform/unavailableJobs',
@@ -86,7 +86,7 @@ export const SIBLING_SUITES = Object.freeze([
     // generators and the files they write.
     id: 'memory-language',
     title: 'Memory Language',
-    repo: 'linear-memory-language-oss',
+    repo: 'linear-memory-language',
     inRepoDir: null,
     requireEnv: 'LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE',
     stubDir: 'src/lib/memory/unavailableMemoryLanguage',

@@ -27,7 +27,7 @@ credentials.
   service and preserve the documented health/readiness contract.
 - Add or update tests with behavior changes; `make test` runs every package's
   tests. A change to `packages/core` can break the ERP service in
-  `linear-erp-oss/ml`, which installs this package from source, so run its tests too.
+  `linear-erp/ml`, which installs this package from source, so run its tests too.
 - Update public contracts and deployment documentation in the same pull request.
 - Report security-sensitive findings through [SECURITY.md](SECURITY.md), not a
   public issue.

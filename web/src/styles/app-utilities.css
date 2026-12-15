@@ -28,15 +28,15 @@
 @source '../../node_modules/@linearbits/ext-study-journal/dist';
 @source '../../../node_modules/@linearbits/ext-study-journal/dist';
 @source '../../../extensions/animation-hub/src';
-@source '../../../../linear-erp-oss/web/apps/erp';
-@source '../../../../linear-erp-oss/web/erpPlatform';
-@source '../../../../linear-erp-oss/web/modules';
-@source '../../../../linear-job-oss/web/apps/jobs';
-@source '../../../../linear-job-oss/web/jobsPlatform';
-@source '../../../../linear-job-oss/web/modules';
-@source '../../../../linear-memory-language-oss/web/apps/memory-language';
-@source '../../../../linear-memory-language-oss/web/memoryPlatform';
-@source '../../../../linear-memory-language-oss/web/modules';
+@source '../../../../linear-erp/web/apps/erp';
+@source '../../../../linear-erp/web/erpPlatform';
+@source '../../../../linear-erp/web/modules';
+@source '../../../../linear-job/web/apps/jobs';
+@source '../../../../linear-job/web/jobsPlatform';
+@source '../../../../linear-job/web/modules';
+@source '../../../../linear-memory-language/web/apps/memory-language';
+@source '../../../../linear-memory-language/web/memoryPlatform';
+@source '../../../../linear-memory-language/web/modules';
 /* Animation boards ship as source in the @linear-anim/* packages. The image
    build installs them from the registry and has no sibling checkout, so the
    installed paths (nested and hoisted) keep board-only utilities in the

@@ -2,7 +2,7 @@
 
 Console access rules are in [docs/ADMIN-CONSOLE.md](../../../../../../../docs/ADMIN-CONSOLE.md).
 
-`/admin/jobs` ([`JobsWorkbench.tsx`](JobsWorkbench.tsx), mounting `@jobs-platform` from `../linear-job-oss/web/jobsPlatform/` behind [`JobsAdminHost`](../../../../../lib/jobsPlatform/adminHost.tsx)) runs the Jobs board Learn serves at `/jobs`. Every
+`/admin/jobs` ([`JobsWorkbench.tsx`](JobsWorkbench.tsx), mounting `@jobs-platform` from `../linear-job/web/jobsPlatform/` behind [`JobsAdminHost`](../../../../../lib/jobsPlatform/adminHost.tsx)) runs the Jobs board Learn serves at `/jobs`. Every
 route it calls (`/api/jobs/admin/*`, `/api/jobs/companies`, `/api/jobs/sources`, the email-apply
 resolve and the employer manual-verification approve) is gated on `CanManageJobSources`, which is
 Site Config **manage**, reads included. The registry entry therefore rides the `config` grant with

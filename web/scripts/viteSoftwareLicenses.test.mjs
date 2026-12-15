@@ -18,7 +18,7 @@ test('the release context carries the first-party grants needed by the browser',
     .filter((line) => line.startsWith('COPY ') && line.endsWith(' ./'))
     .flatMap((line) => line.split(/\s+/));
   const output = softwareLicenses(root, []);
-  for (const label of output.matchAll(/^linear-bits-oss\/([^/\s]+)$/gm)) {
+  for (const label of output.matchAll(/^linear-bits\/([^/\s]+)$/gm)) {
     assert.ok(context.files.includes(label[1]), label[1]);
     assert.ok(copied.includes(label[1]), label[1]);
     assert.ok(output.includes(readFileSync(join(root, label[1]), 'utf8')), label[1]);
@@ -31,7 +31,7 @@ test('the release context carries the first-party grants needed by the browser',
     'extensions/study-journal/NOTICE',
     'web/public/THIRD-PARTY-NOTICES.txt',
   ]) {
-    assert.ok(output.includes('linear-bits-oss/' + path), path);
+    assert.ok(output.includes('linear-bits/' + path), path);
   }
   assert.equal(output.split('GNU AFFERO GENERAL PUBLIC LICENSE\n').length, 2);
   assert.ok(!output.includes(root));
@@ -42,7 +42,7 @@ test('a mounted suite must carry real, nonempty terms', (t) => {
   t.after(() => rmSync(repoRoot, { recursive: true, force: true }));
   const suite = {
     id: 'memory-language',
-    repo: 'linear-memory-language-oss',
+    repo: 'linear-memory-language',
     repoRoot,
     mounts: [{ root: 'mounted', sourceDir: 'mounted' }],
   };

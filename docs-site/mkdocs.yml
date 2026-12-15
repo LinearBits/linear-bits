@@ -2,8 +2,8 @@ site_name: Linear Pad Documentation
 site_description: Developer guides, source maps, and reference documentation for Linear Pad.
 site_author: Ahmed Abdelmaaboud
 site_url: !ENV [LINEAR_DOCS_SITE_URL, 'http://127.0.0.1:8124/']
-repo_url: https://github.com/LinearBits/linear-bits-oss
-repo_name: LinearBits/linear-bits-oss
+repo_url: https://github.com/LinearBits/linear-bits
+repo_name: LinearBits/linear-bits
 copyright: Created by Ahmed Abdelmaaboud
 
 docs_dir: content

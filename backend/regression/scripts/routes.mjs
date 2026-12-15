@@ -18,9 +18,9 @@ export function serverBuildTags(root = serviceRoot) {
   const sibling = (repo, modulePath, embedded, absent) =>
     fs.existsSync(path.join(root, "..", "..", repo, "backend", "go.mod")) && hostModule.includes(modulePath) ? embedded : absent;
   return [
-    sibling("linear-erp-oss", "github.com/LinearBits/linear-erp", "erp_embedded", "no_erp"),
+    sibling("linear-erp", "github.com/LinearBits/linear-erp", "erp_embedded", "no_erp"),
     "ext_study_journal",
-    sibling("linear-job-oss", "github.com/LinearBits/linear-job", "jobs_embedded", "no_jobs")
+    sibling("linear-job", "github.com/LinearBits/linear-job", "jobs_embedded", "no_jobs")
   ].join(" ");
 }
 

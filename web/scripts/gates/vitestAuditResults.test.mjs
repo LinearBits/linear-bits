@@ -11,7 +11,7 @@ function workspace(t) {
   const parent = mkdtempSync(join(tmpdir(), 'vitest-audit-scope-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
   const padRoot = join(parent, 'linear-bits');
-  const nativeRoot = join(parent, 'linear-mobile-oss');
+  const nativeRoot = join(parent, 'linear-mobile');
   mkdirSync(padRoot);
   return { parent, padRoot, nativeRoot };
 }

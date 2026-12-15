@@ -11,7 +11,7 @@ import { seedGoAlternates } from './seedAlternates.testSupport';
    other solution such a problem ships gets its own explainer too. */
 
 const problemsUrl = new URL(
-  '../../../../../../../../../../linear-memory-language-oss/catalog/designed/problems/problems.json',
+  '../../../../../../../../../../linear-memory-language/catalog/designed/problems/problems.json',
   import.meta.url,
 );
 const hasCatalog = existsSync(problemsUrl);

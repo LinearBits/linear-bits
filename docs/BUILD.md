@@ -24,39 +24,39 @@ that support and its attestation.
 The PWA precaches the mobile AVIF and desktop WebP landing hero; the 800px WebP fallback is cached
 on request by the public-media runtime rule, keeping the first-install shell within its size budget.
 The Learn build also syncs the Creators Chrome extension download from the sibling
-`../linear-browser-extension-oss` repository (`extensions/creators`, staged into `.release-deps/linear-browser-extension-oss` for Docker builds)
+`../linear-browser-extension` repository (`extensions/creators`, staged into `.release-deps/linear-browser-extension` for Docker builds)
 to `web/dist/downloads/linearbits-capture-extension.zip` via `npm --prefix web run sync:capture-extension`.
-The extension source and versioned store-submission ZIP builds live in `../linear-browser-extension-oss/extensions/creators/`. The ZIP
+The extension source and versioned store-submission ZIP builds live in `../linear-browser-extension/extensions/creators/`. The ZIP
 contains only the extension's built files, with `manifest.json` at its root.
 
 ## Browser extensions
 
-The Chrome MV3 browser extensions live in the sibling `../linear-browser-extension-oss/` repository (`extensions/creators`, `extensions/job-companion`, and `extensions/leetcode`), pinned for CI and hosted Docker builds in `.github/workspace-revisions.json`.
+The Chrome MV3 browser extensions live in the sibling `../linear-browser-extension/` repository (`extensions/creators`, `extensions/job-companion`, and `extensions/leetcode`), pinned for CI and hosted Docker builds in `.github/workspace-revisions.json`.
 Learn packages its Creators download during `web`'s production build (`npm --prefix web run sync:capture-extension`); set `LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=1` to require it rather than degrading gracefully in standalone checkouts.
 The download uses the build's public Learn origin. Set `CAPTURE_TRUSTED_ORIGINS` to the full
 comma-separated list of trusted studio origins for script transfer, including the exact port for each
 HTTP loopback origin used during development. Set it to `none` to disable script exchange. The
 reference build also supports local studios.
 
-Build and package Job Companion from `../linear-browser-extension-oss/extensions/job-companion/` with `npm run build`
-and `npm run package` (or `npm --prefix ../linear-browser-extension-oss run build:job-companion`). Set `JOB_COMPANION_WORKSPACE_ORIGIN` to the installation's workspace origin
+Build and package Job Companion from `../linear-browser-extension/extensions/job-companion/` with `npm run build`
+and `npm run package` (or `npm --prefix ../linear-browser-extension run build:job-companion`). Set `JOB_COMPANION_WORKSPACE_ORIGIN` to the installation's workspace origin
 and `JOB_COMPANION_PACKAGE_DIR` to write the release ZIP and checksums to a separate directory.
-See `../linear-browser-extension-oss/extensions/job-companion/README.md` for pairing and connection
+See `../linear-browser-extension/extensions/job-companion/README.md` for pairing and connection
 settings.
 
 Build the LeetCode practice extension with
-`npm --prefix ../linear-browser-extension-oss run build:leetcode`.
+`npm --prefix ../linear-browser-extension run build:leetcode`.
 Set `LEETCODE_LEARN_ORIGIN` to the deployment that serves the room walkthroughs.
 Set `LEETCODE_PACKAGE_OUT` to write the ZIP to a different path.
-Edit `../linear-browser-extension-oss/extensions/leetcode/src/roomCatalog.js` to change shipped mappings.
-The single-account self-hosted AI Apply worker lives in the sibling `../linear-browser-extension-oss/services/ai-apply-worker/`.
-Install with `npm ci --prefix ../linear-browser-extension-oss/services/ai-apply-worker` and
-`npm --prefix ../linear-browser-extension-oss/services/ai-apply-worker run browser:install` (Linux hosts also need
+Edit `../linear-browser-extension/extensions/leetcode/src/roomCatalog.js` to change shipped mappings.
+The single-account self-hosted AI Apply worker lives in the sibling `../linear-browser-extension/services/ai-apply-worker/`.
+Install with `npm ci --prefix ../linear-browser-extension/services/ai-apply-worker` and
+`npm --prefix ../linear-browser-extension/services/ai-apply-worker run browser:install` (Linux hosts also need
 Playwright's Chromium system dependencies). It loads the same source runner and page routines
-from its own repository's `extensions/job-companion/` (or staged `.release-deps/linear-browser-extension-oss/extensions/job-companion/`) into a private
+from its own repository's `extensions/job-companion/` (or staged `.release-deps/linear-browser-extension/extensions/job-companion/`) into a private
 Chromium extension; there is no separate form-filling implementation.
-Run `npm --prefix ../linear-browser-extension-oss/services/ai-apply-worker test` for configuration/account-isolation checks
-and `npm --prefix ../linear-browser-extension-oss/services/ai-apply-worker run test:browser` for a real Chromium flow against
+Run `npm --prefix ../linear-browser-extension/services/ai-apply-worker test` for configuration/account-isolation checks
+and `npm --prefix ../linear-browser-extension/services/ai-apply-worker run test:browser` for a real Chromium flow against
 local synthetic API and HTTPS employer fixtures (requires `openssl`). The browser test verifies
 confirmed submission, one claim per tick, CAPTCHA handoff, and a pause that survives restart;
 it does not submit to real employers.
@@ -97,7 +97,7 @@ make build-all
 make typecheck-all
 ```
 
-The build covers `web` (`src/shell/`, `src/surfaces/`, `src/modules/`) plus `@linear-anim/*`. The typecheck covers `web`, the in-tree `packages/*` libraries/SDKs, and the three animation packages. Games, the company site, Admin, the résumé parser, and the other integrated surfaces build inside `web/` (`web/src/surfaces/` and `web/src/modules/`), Linear Jobs comes from `../linear-job-oss`, and Enterprise/ERP modules come from `../linear-erp-oss`.
+The build covers `web` (`src/shell/`, `src/surfaces/`, `src/modules/`) plus `@linear-anim/*`. The typecheck covers `web`, the in-tree `packages/*` libraries/SDKs, and the three animation packages. Games, the company site, Admin, the résumé parser, and the other integrated surfaces build inside `web/` (`web/src/surfaces/` and `web/src/modules/`), Linear Jobs comes from `../linear-job`, and Enterprise/ERP modules come from `../linear-erp`.
 
 ## Required build context
 
@@ -135,7 +135,7 @@ make app-stage-check
 The staged image includes the root `tsconfig.base.json` for `build:judge`, the SDK workspace,
 and `scripts/ensure-content-sync.mjs` to generate the curriculum registry during the build.
 
-Hosted enterprise images also stage the sibling `linear-erp-oss` and `linear-job-oss` sources at their pinned Git revisions; `extensions/study-journal/backend` lives in-tree. For a committed
+Hosted enterprise images also stage the sibling `linear-erp` and `linear-job` sources at their pinned Git revisions; `extensions/study-journal/backend` lives in-tree. For a committed
 all-in-one image, create a fresh context and stage the release dependency sets:
 
 ```bash
@@ -193,7 +193,7 @@ When the array or DP memorize data, or a graph memory card, changes, run
 `npm --prefix web run build:typealong-memory-profiles` and commit
 `broadMemoryProfiles.ts`; `check:typealong-memory-profiles` in `check:generated` verifies it.
 
-When a depth room or its room spec in `../linear-memory-language-oss/docs/memory-room-specs`
+When a depth room or its room spec in `../linear-memory-language/docs/memory-room-specs`
 changes, run `npm --prefix web run build:depth-room-summaries` and
 `npm --prefix web run export-depth-rooms`, and commit
 `memory-room/depthRoomSummaries.generated.ts`, `memory-room/localDepthRoomSpecs.generated.ts` and
@@ -227,7 +227,7 @@ When Memory Language cipher art or its crop settings change, run
 files. Room signs use the generated 224×168 tile variant; detail views use the larger art.
 `npm --prefix web run check-memory-language-cipher-art` checks the generated files.
 
-The Memory Language sources live in the sibling `../linear-memory-language-oss` checkout: the grammar and
+The Memory Language sources live in the sibling `../linear-memory-language` checkout: the grammar and
 book docs, room specs, the Designed-Asset catalog workstation (`catalog/`), and the authoring
 art (`assets/`). Learn's generators read them through `web/scripts/lib/memoryLanguage.mjs`
 (`MEMORY_LANGUAGE_DIR` overrides the location); their source checks skip with a notice when the
@@ -256,21 +256,21 @@ node scripts/sync-designed-memory-rooms.mjs --additive-visual-cues --refresh-roo
 node scripts/assets-publish.mjs --manifest-only
 ```
 
-Update the matching `../linear-memory-language-oss/catalog/designed/problems/room-extensions.json` source hashes and review notes
+Update the matching `../linear-memory-language/catalog/designed/problems/room-extensions.json` source hashes and review notes
 before syncing. The targeted refresh keeps unrelated room WebPs untouched; the source images and
 review registry must be staged with Pad for asset publication.
 
 For the corrected Graphs intro and String catalog art, render the tracked images in
-`../linear-memory-language-oss/catalog/source-corrections` before refreshing the manifest. The command recreates their WebP,
+`../linear-memory-language/catalog/source-corrections` before refreshing the manifest. The command recreates their WebP,
 GIF, and MP4 variants plus the String character and city-room images in ignored
-`../linear-memory-language-oss/catalog/generated`; it requires `ffmpeg`:
+`../linear-memory-language/catalog/generated`; it requires `ffmpeg`:
 
 ```bash
 npm run assets:render-corrections
 npm run assets:manifest
 ```
 
-Problem Memory Room art comes from `../linear-memory-language-oss/catalog/designed`. Rendered images stay gitignored and
+Problem Memory Room art comes from `../linear-memory-language/catalog/designed`. Rendered images stay gitignored and
 publish to the catalog worker. Run
 `node scripts/sync-designed-memory-rooms.mjs --strict`
 to include every approved source image. Local alternate PNGs absent from the published selection
@@ -279,7 +279,7 @@ policy remain drafts; after visual review, add an exact source with
 The pinned Big O City release remains the baseline for its published room keys. A newer Learn
 selection passes `npm run check:big-o-city-release` only when its primary painting matches an
 approved review and its unchanged historical rooms retain their pinned keys.
-`npm run big-o-city:import` pins `../linear-memory-language-oss` at HEAD (`-- --commit <sha>` pins another
+`npm run big-o-city:import` pins `../linear-memory-language` at HEAD (`-- --commit <sha>` pins another
 commit) and also writes the grammar the Big O City module serves,
 `web/public/erp-apps/big-o-city/content/memory-language/grammar.md`; the check rejects a served
 grammar that differs from the pin. The city's room index, `web/public/erp-apps/big-o-city/data/rooms.json`,
@@ -287,16 +287,16 @@ is Learn's own: after the problem-room selection changes, run
 `node web/scripts/generators/build-big-o-city-rooms.mjs` and commit it. Its `--check` fails when the
 index drifts from the selection or names a painting `catalog-manifest.json` does not hold.
 The authored depth rooms use the exact PNG selection in
-`../linear-memory-language-oss/catalog/designed/depth-room-preview-sources.json`. `npm run assets:publish -- --dry-run`
+`../linear-memory-language/catalog/designed/depth-room-preview-sources.json`. `npm run assets:publish -- --dry-run`
 checks their source hashes and CDN inventory; `npm run assets:publish` uploads those selected
 paintings under `/catalog/memory-room-previews/`. Unlisted concept candidates stay local.
-The source PNGs live in `../linear-memory-language-oss/assets/memory-scene-previews/`, outside the Learn
+The source PNGs live in `../linear-memory-language/assets/memory-scene-previews/`, outside the Learn
 deploy context, so shipped rooms load the hashed CDN objects while the local Vite server serves
 the same selected PNGs from the sibling.
 The catalog manifest retains other R2-only assets, but removes superseded preview paths when
 the hash-locked selection changes.
 Intentional room deletions belong in
-`../linear-memory-language-oss/catalog/designed/problems/retired-room-images.json`; remove the matching source image and review
+`../linear-memory-language/catalog/designed/problems/retired-room-images.json`; remove the matching source image and review
 metadata, then sync and verify that each problem still has a published room. Run `node scripts/assets-publish.mjs`
 to upload and verify the catalog objects before deploying Learn. Run
 `npm --prefix web run export-memory-room-book` to refresh the backend's embedded room catalog,
@@ -304,13 +304,13 @@ then `npm --prefix web run export-memory-room-specs-sql` to bind each image to i
 Check both generated outputs before deploying the backend.
 The sync checks that every problem image has exactly one gallery entry. Railway's Learn build
 also checks that every published room object is available through the catalog worker.
-For the 29 reviewed Arrays scene-texture paintings, `../linear-memory-language-oss/catalog/designed/problems/scene-texture-promotions.json`
+For the 29 reviewed Arrays scene-texture paintings, `../linear-memory-language/catalog/designed/problems/scene-texture-promotions.json`
 locks each selected room to its reviewed source PNG. Run `npm run assets:promote-reviewed-room-images`,
 then `npm run assets:manifest` and `npm run check:reviewed-room-images` before publishing.
 The promotion retains each room ID and logical path while updating the selected painting's
 content hash; source PNGs must be staged with the manifest.
 For the 30 approved Design paintings, the `v2.15` entries in
-`../linear-memory-language-oss/catalog/designed/problems/visual-cue-reviews.json` select the reviewed PNG and prompt
+`../linear-memory-language/catalog/designed/problems/visual-cue-reviews.json` select the reviewed PNG and prompt
 under each problem's `variants/` directory. Run `npm run assets:sync-designed-rooms`,
 then `npm run assets:manifest` and `npm run check:designed-rooms` before publishing.
 The selected visual-cue room IDs and logical paths remain stable while their content hashes change.
@@ -320,7 +320,7 @@ For targeted reference-code checks without rewriting runner cases, use
 `vite-node scripts/generators/generate-runner-cases.mts -- --verify-go <ids>` from `web`;
 `--verify <ids>` and `--verify-java <ids>` check the other ports.
 Optional room motion uses an MP4 beside its published WebP at the same logical stem under
-`../linear-memory-language-oss/catalog/generated/memory-scenes`; the catalog publisher keeps motion only for published rooms.
+`../linear-memory-language/catalog/generated/memory-scenes`; the catalog publisher keeps motion only for published rooms.
 Keep the reference image, generation prompt, and result with the designed source in
 `variants/video/`. The learner sees the still until pressing Play, including after changing rooms.
 Unsorted Two Sum's catalog room is its reviewed scene-texture parent; optional motion shares that
@@ -330,7 +330,7 @@ linked Two Sum family problems (`web/src/content/memoryRooms/sceneBookMemoryRoom
 the default and has two additional video rooms. The added plates use the same worked
 examples and retain their own asset keys and measured decode placements.
 The eight Graph Workshop Scene Book plates are hash-locked in
-`../linear-memory-language-oss/catalog/designed/graph-workshop-scene-book-sources.json`. Run
+`../linear-memory-language/catalog/designed/graph-workshop-scene-book-sources.json`. Run
 `npm run assets:publish -- --only-prefix=scene-book/` after refreshing the manifest
 before deploying Learn; their selected URLs resolve through the same-origin
 `/catalog/scene-book/` CDN route. Keep the source WebPs in `public/assets/scene-book/`
@@ -351,7 +351,7 @@ Local-only art is updated at its source path with a backup in Video Studio's ign
 
 ## Memory Language historical book and private authoring review
 
-The retained v2.18 book uses the [historical authored chapters](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-language-book.md),
+The retained v2.18 book uses the [historical authored chapters](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-language-book.md),
 [12 tested Go examples](../web/scripts/book/examples.go), the generated grammar and the
 same illustrated cipher catalog as the website. The
 [book exporter](../web/scripts/generators/build-memory-language-book.mts) produces the PDF,
@@ -361,13 +361,13 @@ Its former public download is blocked and excluded from Learn's production `dist
 authoring revisions use dated files and keep prior artifacts intact.
 
 The complete rules reference renders every section of the canonical
-[grammar](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar.md), with short orientation summaries from
-[rule summaries](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-language-rule-summaries.json). Generation validates
+[grammar](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar.md), with short orientation summaries from
+[rule summaries](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-language-rule-summaries.json). Generation validates
 every source text leaf against the extracted PDF, including nested lists, table cells, templates
 and QA checks. The manifest records the grammar digest, section and leaf counts, and reference page
 range; the normal drift check rejects stale or incomplete reference metadata.
 
-The current authoring rulebook is the [v3.1 causal grammar](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar-v3-human-inference.md).
+The current authoring rulebook is the [v3.1 causal grammar](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar-v3-human-inference.md).
 `node scripts/sync-memory-language-review-2026-10-24.mjs` packages that source, the retained
 v2.19 grammar, historical book manuscript, three dated test specs, and the review galleries under
 `../linear-private/linear-bits/backend/private/memory-language/review-2026-10-24/`. The API serves those files only after a
@@ -418,19 +418,19 @@ gzip -n -9 -c output/pdf/problem-memory-rooms-ahmed-abdelmaaboud.pdf > ../linear
 
 ## Native learning app
 
-The unified mobile project lives at the root of the sibling `linear-mobile-oss` repository. Its Expo config
+The unified mobile project lives at the root of the sibling `linear-mobile` repository. Its Expo config
 declares both iOS and Android identifiers and reuses the website's brand icon; change identifiers
 before registering store apps if the developer accounts already reserve different ones.
 
 ```bash
-npm --prefix ../linear-mobile-oss run export
+npm --prefix ../linear-mobile run export
 ```
 
-This exports platform JavaScript/Hermes bundles into ignored `../linear-mobile-oss/dist/`; it is not an
-installable APK, AAB, or IPA. The build profiles in `../linear-mobile-oss/eas.json` define a
+This exports platform JavaScript/Hermes bundles into ignored `../linear-mobile/dist/`; it is not an
+installable APK, AAB, or IPA. The build profiles in `../linear-mobile/eas.json` define a
 development client, internal preview APK, and production builds. Set the matching Expo environment's
 `EXPO_PUBLIC_API_URL` and any [native app overrides](DEVELOPMENT.md#native-ios-and-android-app).
-After connecting the intended Expo project and developer signing accounts, run from `../linear-mobile-oss/`.
+After connecting the intended Expo project and developer signing accounts, run from `../linear-mobile/`.
 
 ```bash
 npx eas-cli@latest build --profile preview --platform android
@@ -440,7 +440,7 @@ npx eas-cli@latest build --profile production --platform all
 The mobile repository's Expo pre-install hook prepares a pinned sparse checkout of the shared Learn and ERP
 sources for isolated builds. The source repository is private, so a cloud build needs a read-only GitHub
 credential in its `LINEARBITS_SOURCE_TOKEN` secret. See "Device and store builds" in
-`../linear-mobile-oss/README.md` for the local build path.
+`../linear-mobile/README.md` for the local build path.
 
 Cloud build, account/project registration, signing, store submission, and distribution are separate
 release actions. Building this client does not deploy or change the Learn website.
@@ -468,11 +468,11 @@ access, the independent Dojo grant, server grading, and saved stages against tha
 real-account acceptance.
 
 The generators that write native data (`export-recall-dojos`, `export-native-image-quizzes`,
-`export-tech-skills`) write into `../linear-mobile-oss` only when that checkout sits beside this
+`export-tech-skills`) write into `../linear-mobile` only when that checkout sits beside this
 one. From a worktree or any other location, set `LINEARBITS_MOBILE_LEARN_ROOT` to its root folder;
 a value that does not point at the app is an error. Without a checkout the native file is skipped, the
 command says so, and the check covers only the outputs in this repository.
-`make -C ../linear-mobile-oss check-generated` runs the same checks from the app's side.
+`make -C ../linear-mobile check-generated` runs the same checks from the app's side.
 
 Regenerate both Recall Dojo outputs from the existing canonical web seeds and builder:
 
@@ -482,8 +482,8 @@ npm --prefix web run check-recall-dojos
 ```
 
 Commit the server-only [`recall_dojos.json`](../backend/internal/domains/learning/learning/recall_dojos.json) with its
-sources here, and commit the regenerated `../linear-mobile-oss/src/data/recallDojoPluginIds.ts`
-in the `linear-mobile-oss` repository.
+sources here, and commit the regenerated `../linear-mobile/src/data/recallDojoPluginIds.ts`
+in the `linear-mobile` repository.
 The native output contains only eligibility IDs; never copy the server definition/answer payload
 into the app. The deterministic check is also registered in `check:generated`. This feature adds no
 native dependency, but it still requires compatible API deployment and installed-device acceptance.
@@ -496,8 +496,8 @@ npm --prefix web run export-native-image-quizzes
 npm --prefix web run check-native-image-quizzes
 ```
 
-Commit the regenerated `../linear-mobile-oss/src/data/dataStructureImageQuizzes.ts` in the
-`linear-mobile-oss` repository alongside the source change here. These public recognition questions
+Commit the regenerated `../linear-mobile/src/data/dataStructureImageQuizzes.ts` in the
+`linear-mobile` repository alongside the source change here. These public recognition questions
 include their local feedback and use hashed catalog artwork paths. The native client resolves them
 against its public web origin.
 The check participates in `check:generated`. The native app needs a new bundle after the generated
@@ -510,7 +510,7 @@ builds with its tags:
 
 | Profile | Go tags | Needs |
 |---|---|---|
-| `full` | `erp_embedded ext_study_journal jobs_embedded` | `../linear-erp-oss` and `../linear-job-oss` at their pins (`node scripts/workspace/sync-workspace.mjs`) |
+| `full` | `erp_embedded ext_study_journal jobs_embedded` | `../linear-erp` and `../linear-job` at their pins (`node scripts/workspace/sync-workspace.mjs`) |
 | `oss` | `no_erp ext_study_journal no_jobs` | this repository alone |
 
 Unset, the profile is `full` when both siblings are checked out and `oss` when
@@ -525,7 +525,7 @@ LINEARBITS_PROFILE=oss make backend-build backend-vet backend-test
 
 ## Unified backend image
 
-The root `Dockerfile` compiles the unified Pad + embedded Linear ERP + embedded Linear Jobs server (`/app/server`) and migration binary (`/app/migrate` from `backend/cmd/migrate`). It also copies `../linear-erp-oss/backend/db/seed`, `../linear-erp-oss/backend/docs/swagger`, and `../linear-erp-oss/backend/docs/api` under `/app/erp/`, and the migration tree (`backend/db/migrations`) to `/app/db/migrations` with `MIGRATIONS_DIR=/app/db/migrations` for `/app/migrate` (`backend/shared/migrate`). Locally, build the binaries with `make backend-build` or `go -C backend build -tags "erp_embedded ext_study_journal jobs_embedded" ./cmd/server ./cmd/migrate`.
+The root `Dockerfile` compiles the unified Pad + embedded Linear ERP + embedded Linear Jobs server (`/app/server`) and migration binary (`/app/migrate` from `backend/cmd/migrate`). It also copies `../linear-erp/backend/db/seed`, `../linear-erp/backend/docs/swagger`, and `../linear-erp/backend/docs/api` under `/app/erp/`, and the migration tree (`backend/db/migrations`) to `/app/db/migrations` with `MIGRATIONS_DIR=/app/db/migrations` for `/app/migrate` (`backend/shared/migrate`). Locally, build the binaries with `make backend-build` or `go -C backend build -tags "erp_embedded ext_study_journal jobs_embedded" ./cmd/server ./cmd/migrate`.
 
 ## Preview
 

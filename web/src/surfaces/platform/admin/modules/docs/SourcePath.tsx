@@ -1,6 +1,6 @@
 import { ExternalLink, FileCode2 } from 'lucide-react';
 
-const REPO_SOURCE = 'https://github.com/LinearBits/linear-bits-oss/blob/main/';
+const REPO_SOURCE = 'https://github.com/LinearBits/linear-bits/blob/main/';
 
 export function SourcePath({ path }: { path: string }) {
   return (

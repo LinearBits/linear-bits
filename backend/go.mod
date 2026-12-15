@@ -140,9 +140,9 @@ require (
 // published; replace makes `go mod tidy` and Docker builds (GOWORK=off) resolve
 // them locally.
 replace (
-	github.com/LinearBits/linear-erp => ../../linear-erp-oss/backend
+	github.com/LinearBits/linear-erp => ../../linear-erp/backend
 	github.com/LinearBits/linear-extensions/modules/study-journal/backend => ../extensions/study-journal/backend
-	github.com/LinearBits/linear-job => ../../linear-job-oss/backend
+	github.com/LinearBits/linear-job => ../../linear-job/backend
 	github.com/LinearBits/linear-bits/realtime => ./realtime
 	github.com/LinearBits/linear-bits/shared => ./shared
 	github.com/gorules/zen-go => ./bin/zen-go

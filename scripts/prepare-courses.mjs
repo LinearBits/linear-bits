@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Ensures the sibling `linear-courses-oss` and `linear-encyclopedia-oss` checkouts
- * exist beside `linear-bits-oss` when running standalone contributor or CI flows
+ * Ensures the sibling `linear-courses` and `linear-encyclopedia` checkouts
+ * exist beside `linear-bits` when running standalone contributor or CI flows
  * (using `.github/workspace-revisions.json` when available).
  */
 import { execFileSync } from 'node:child_process';
@@ -14,17 +14,17 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SIBLING_SPECS = [
   {
-    name: 'linear-courses-oss',
+    name: 'linear-courses',
     legacyKey: 'linear-courses',
     remoteEnv: 'LINEARBITS_COURSES_REMOTE',
-    defaultRemote: 'https://github.com/LinearBits/linear-courses-oss.git',
+    defaultRemote: 'https://github.com/LinearBits/linear-courses.git',
     resolveExisting: resolveSiblingCoursesDir,
   },
   {
-    name: 'linear-encyclopedia-oss',
+    name: 'linear-encyclopedia',
     legacyKey: 'linear-encyclopedia',
     remoteEnv: 'LINEARBITS_ENCYCLOPEDIA_REMOTE',
-    defaultRemote: 'https://github.com/LinearBits/linear-encyclopedia-oss.git',
+    defaultRemote: 'https://github.com/LinearBits/linear-encyclopedia.git',
     resolveExisting: resolveSiblingEncyclopediaDir,
   },
 ];

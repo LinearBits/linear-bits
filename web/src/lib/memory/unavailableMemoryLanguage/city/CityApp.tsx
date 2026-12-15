@@ -1,5 +1,5 @@
 /**
- * Fallback when `../../linear-memory-language-oss` is absent (detached builds).
+ * Fallback when `../../linear-memory-language` is absent (detached builds).
  */
 export function CityApp() {
   return (

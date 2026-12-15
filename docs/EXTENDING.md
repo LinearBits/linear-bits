@@ -21,13 +21,13 @@ credentials, and smoke checks.
 | --- | --- | --- |
 | A platform module (ERP suite screens, CRUD entity pages, pages, sidebar items, `⌘K` commands/search, notifications, studio drawers, shortcuts, panels, settings, admin tools, scratch languages, hooks) | [In-tree platform module](#in-tree-platform-modules) under `web/src/modules/<domain>/<id>/module.ts` | None |
 | A full-stack CRUD module (UI `EntityTablePage` + Go `/api/ext` routes, search, notifications, tables) | [`new-extension -- <id> --entity <slug> "Label" --backend`](#modules-switches-dependencies-and-categories) | None |
-| A standalone course pack or workspace extension | [External pack](#6-install-and-author-external-packs) (`../linear-courses-oss/courses/*`, `extensions/*`) or npm package in `web/package.json` | None (auto-discovered) |
+| A standalone course pack or workspace extension | [External pack](#6-install-and-author-external-packs) (`../linear-courses/courses/*`, `extensions/*`) or npm package in `web/package.json` | None (auto-discovered) |
 | A top-level app page (`/learn/<x>`, `/<x>`) with its flags, plan wall, nav gate, chrome, SEO row, robots rule, redirects, and `⌘K` command | [One route declaration](#add-a-top-level-page), `<id>.route.ts` next to the screen | None (the route tables are generated) |
 | A problem, animation, article, or Memory Room | Sections 1 and 3 | None |
 | An API endpoint, background worker, health probe, or GDPR-covered table | [Backend module and migration](#5-add-a-backend-api-module--database-migration) | None |
 | A change to how existing behavior works | A core pull request | Reviewed by maintainers |
 
-Everything builds on one SDK, `@linearbits/sdk` (`packages/sdk/`). In-tree platform modules use `.`, `./addon`, `./ui`, and `./testing`. Sibling course packs (`../linear-courses-oss/courses/*`), extensions (`extensions/`), and shared libraries (`packages/`) also use the pack contract at `./plugin` (with `./plugin/testing`), the course tooling at `./course-*` and `./micro-coding-authoring`, and `@linear-anim/runtime`. `@linearbits/sdk` (`packages/sdk/LICENSE`) and `@linear-anim/runtime` (`packages/anim-runtime/LICENSE`) retain MIT terms. The [application](../LICENSE-MAP.md#application-code) uses [BSL 1.1](../LICENSE). Check the separate license of each extension and library. The SDK's public declarations are versioned and locked (see [Stability](#stability)), so core can be refactored without breaking modules, and any module can be removed without breaking core or sibling modules.
+Everything builds on one SDK, `@linearbits/sdk` (`packages/sdk/`). In-tree platform modules use `.`, `./addon`, `./ui`, and `./testing`. Sibling course packs (`../linear-courses/courses/*`), extensions (`extensions/`), and shared libraries (`packages/`) also use the pack contract at `./plugin` (with `./plugin/testing`), the course tooling at `./course-*` and `./micro-coding-authoring`, and `@linear-anim/runtime`. `@linearbits/sdk` (`packages/sdk/LICENSE`) and `@linear-anim/runtime` (`packages/anim-runtime/LICENSE`) retain MIT terms. The [application](../LICENSE-MAP.md#application-code) uses [BSL 1.1](../LICENSE). Check the separate license of each extension and library. The SDK's public declarations are versioned and locked (see [Stability](#stability)), so core can be refactored without breaking modules, and any module can be removed without breaking core or sibling modules.
 
 ---
 
@@ -252,7 +252,7 @@ templates, `starterTemplates` for 1-click setup galleries, and field-level `defa
 one with `npm --prefix web run new-extension -- <id> --erp <suite>`.
 `VITE_ERP_SUITES` filters included suites at build time, and per-tenant
 enablement overrides live in `Admin → ERP Platform Ops → Tenant Modules`. See
-[the ERP module contract](https://github.com/LinearBits/linear-erp-oss/tree/main/web/apps/erp/README.md) for entity
+[the ERP module contract](https://github.com/LinearBits/linear-erp/tree/main/web/apps/erp/README.md) for entity
 surface options and backend schema sync checks.
 
 ---
@@ -466,7 +466,7 @@ npm exec --workspace web -- vitest run src/components/rooms-3d src/surfaces/lear
 
 For Memory Room grammar and article authoring rules, see
 [the article authoring guide](../web/content/articles/AUTHORING.md) and
-[Memory Room Grammar v3.1](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar-v3-human-inference.md).
+[Memory Room Grammar v3.1](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar-v3-human-inference.md).
 
 ---
 
@@ -648,23 +648,23 @@ To scaffold a new standalone ("from-scratch") course pack with the unified
 `PackCurriculum` + `PackLessonBook` contract, standard package exports (`.`,
 `./curriculum`, `./navigation`, `./review`), `linearPad.pack` metadata, and
 runnable lab verification, run inside the sibling
-[LinearBits Courses](https://github.com/LinearBits/linear-courses-oss) checkout (`../linear-courses-oss`):
+[LinearBits Courses](https://github.com/LinearBits/linear-courses) checkout (`../linear-courses`):
 
 ```bash
-npm --prefix ../linear-courses-oss run new-course-pack -- <pack-id> "Display Name" --lang python
+npm --prefix ../linear-courses run new-course-pack -- <pack-id> "Display Name" --lang python
 ```
 
 Use `--dry-run` to preview the generated files, `--section "<Track Section>"`
 to set the sidebar/catalog track section, `--lang <go|java|python>` for the
 starter runnable lab language, and `--out <dir>` to override the default
-output directory (`../linear-courses-oss/courses/<pack-id>`).
+output directory (`../linear-courses/courses/<pack-id>`).
 
 Packs build against `@linearbits/sdk` (the pack contract at `./plugin` and the
 course tooling at `./course-*`) and the animation runtime. The SDK is a
 repository workspace and is not published to npm; the former
 `@linearbits/plugin-sdk` npm package is retired. Sibling packs under
-`../linear-courses-oss/courses/` resolve `@linearbits/sdk` to `packages/sdk`
-(`../linear-courses-oss/scripts/prepare-linear-bits.mjs`, `web/vite.config.ts`,
+`../linear-courses/courses/` resolve `@linearbits/sdk` to `packages/sdk`
+(`../linear-courses/scripts/prepare-linear-bits.mjs`, `web/vite.config.ts`,
 `web/tsconfig.json`, and the `node_modules` links created by
 `scripts/ensure-content-sync.mjs`), and `scripts/sync-installed-packs.mjs`
 discovers both sibling courses and packs installed in `web/package.json`.
@@ -682,13 +682,13 @@ to `packages/anim-runtime/src`.
 npm publishes `@linear-anim/runtime` as `@linearbits/runtime`.
 `packages/anim-runtime/` in this repository is the source of truth for the
 public
-[LinearBits/linear-runtime](https://github.com/LinearBits/linear-runtime-oss)
+[LinearBits/linear-runtime](https://github.com/LinearBits/linear-runtime)
 mirror. Verify runtime changes with `npm run build --workspace @linear-anim/runtime` and the runtime tests. The npm package remains independent of the other workspaces. Package publication is a separate maintainer operation.
 
 Course packs ship only by sibling pin: Linear Pad builds the
-`../linear-courses-oss` commit named in `.github/workspace-revisions.json`, and
-`linear-courses-oss` pins the `linear-bits-oss` commit whose SDK its packs
-build against (`../linear-courses-oss/scripts/source-revisions.json`, updated with
+`../linear-courses` commit named in `.github/workspace-revisions.json`, and
+`linear-courses` pins the `linear-bits` commit whose SDK its packs
+build against (`../linear-courses/scripts/source-revisions.json`, updated with
 `npm run pin:linear-bits`). Neither side publishes packs or the SDK to npm or
 installs tarballs, and each pack's `@linearbits/sdk` peer range stays within
 the SDK's current major. To try an unreleased SDK change against the packs,
@@ -804,7 +804,7 @@ holes, secant and tangent lines, Riemann bars, and shaded areas for math
 courses. The catalog build checks every lesson against this standard and every
 doodle step against the engine's layout limits. The API files `book` into the
 lesson body as `notebookContent`, `notebookComic`, and `lessonBook`. The
-Mathematics pack (`../linear-courses-oss/courses/math`, `@linearbits/course-math`) is the reference implementation.
+Mathematics pack (`../linear-courses/courses/math`, `@linearbits/course-math`) is the reference implementation.
 
 Lessons, problems, and checkpoints can list `prereqs`: IDs of other items in the
 same pack that a learner finishes first. An item can require one declared later
@@ -839,14 +839,14 @@ catalog archives all pack-owned content and retains learner progress.
 
 ### Ship a first-party course pack
 
-First-party course packs live in the sibling [LinearBits Courses](https://github.com/LinearBits/linear-courses-oss)
-repository (`../linear-courses-oss/courses/*`) and are linked into `node_modules` by
+First-party course packs live in the sibling [LinearBits Courses](https://github.com/LinearBits/linear-courses)
+repository (`../linear-courses/courses/*`) and are linked into `node_modules` by
 `scripts/ensure-content-sync.mjs` for `web` and `backend/packs/catalog.json`. To add a pack or
-update an existing course in `../linear-courses-oss`:
+update an existing course in `../linear-courses`:
 
-1. Update or add the workspace under `../linear-courses-oss/courses/<slug>/` and verify it with `npm run check` in `../linear-courses-oss`.
-2. Pin the updated `linear-courses-oss` commit in `.github/workspace-revisions.json`, run `node scripts/ensure-content-sync.mjs --force`, and regenerate `backend/packs/catalog.json` via `npm --prefix web run build-pack-catalog`.
-3. Commit the updated `../linear-courses-oss` changes, and in `linear-bits-oss` commit `.github/workspace-revisions.json`, `backend/packs/catalog.json` and `backend/packs/released-ids.json`.
+1. Update or add the workspace under `../linear-courses/courses/<slug>/` and verify it with `npm run check` in `../linear-courses`.
+2. Pin the updated `linear-courses` commit in `.github/workspace-revisions.json`, run `node scripts/ensure-content-sync.mjs --force`, and regenerate `backend/packs/catalog.json` via `npm --prefix web run build-pack-catalog`.
+3. Commit the updated `../linear-courses` changes, and in `linear-bits` commit `.github/workspace-revisions.json`, `backend/packs/catalog.json` and `backend/packs/released-ids.json`.
 
 `ensure-content-sync` rebuilds a sibling pack when a digest of its `src`,
 `scripts`, `package.json` and `tsconfig.json` changes, and `--force` rebuilds
@@ -857,7 +857,7 @@ changes, so committed artifacts always come from the pinned sources. Set
 `LINEARBITS_ALLOW_UNPINNED_SIBLINGS=1` to turn that into a warning while you
 draft a change, and regenerate from the pinned commit before committing.
 
-For third-party registry packs outside `../linear-courses-oss`:
+For third-party registry packs outside `../linear-courses`:
 
 ```bash
 npm install @linearbits/<package>@<version> --workspace web
@@ -881,14 +881,14 @@ the catalog: the next API start archives the pack's content and keeps learner
 progress.
 
 Go, Java, Python, and Mathematics are all auto-discovered from
-`../linear-courses-oss/courses/*` (and `web/package.json` for external registry packs) by
+`../linear-courses/courses/*` (and `web/package.json` for external registry packs) by
 `scripts/sync-installed-packs.mjs`. All four
 packages expose `.`, `./curriculum`, `./navigation`, and `./review`, own their
 lessons, `PackLessonBook` study figures, practice problems, replay diagrams,
 doodles, related items, reference fixtures, and checkpoint banks, and are seeded
 solely through `backend/packs/catalog.json`.
 
-Each course in `../linear-courses-oss` builds its README syllabus, study exports
+Each course in `../linear-courses` builds its README syllabus, study exports
 (`./cheatsheet`, `./flashcards`, `./glossary`, and domain `./toolkit` authored
 with `@linearbits/sdk/course-toolkit`; Linear Pad's Course Workbench
 renders all four, with the Tech Encyclopedia deck, through `host.courseStudy`),
@@ -901,7 +901,7 @@ them on loopback. Set `LINEAR_COURSE_APP_ORIGIN` for the pages' Learn links.
 Use `npm test` to execute the course's reference programs and check its pages.
 
 Data Structures, Algorithms, and Design live alongside them in
-`../linear-courses-oss/courses/`. They declare
+`../linear-courses/courses/`. They declare
 their tracks, topics, lessons, quizzes and course presentation in separate
 package entries. The Algorithms repository also owns Algorithm Patterns and
 the Two-Pointer Memory Class, plus the tool for authoring new Pattern lessons.
@@ -926,7 +926,7 @@ composed in Linear Pad. If a lesson links a practice problem in a `problemRef`
 block, that authored link also appears in the notebook Similar menu unless
 the course supplies a separate Similar list.
 
-Pin their `linear-courses-oss` commit as above. Run `npm --prefix web run export-content-sql`,
+Pin their `linear-courses` commit as above. Run `npm --prefix web run export-content-sql`,
 `npm --prefix web run export-browse-taxonomy` and the offline snapshot
 checks when the underlying course data changes. These sources keep the existing
 course, topic, item and assessment identities and continue through the normal
@@ -940,7 +940,7 @@ The repositories provide `npm run pages:build` for offline review.
 
 The Tech Encyclopedia uses the pinned `@linearbits/encyclopedia` package.
 After updating it, run `npm --prefix web run export-tech-skills` to
-sync the Go API catalog and, when the sibling `linear-mobile-oss` checkout is
+sync the Go API catalog and, when the sibling `linear-mobile` checkout is
 present, the native offline snapshot, which is committed there. Its repository
 builds standalone category and entry pages from the same content. Its
 `./course-links` table (`LESSON_LINKS`) adds "Learn it in a course" lesson links
@@ -948,11 +948,11 @@ to each entry and a chip row of entries to each linked lesson;
 `web/src/content/encyclopediaLessonLinks.test.ts` fails when a link names an
 entry or a lesson that the installed packs do not have.
 
-The ERP's first-party add-ons (`@linearbits/label-templates`, `@linearbits/locale-egypt`, and `@linearbits/industry-packs`, declared with `defineAddon` and `linearbits.kind = "addon"`) live in `../linear-erp-oss/addons/*`. The ERP suite mounts each one's `src/` by package name (`web/scripts/lib/siblingSuites.mjs`), and `../linear-erp-oss/scripts/generators/build-erp-packs.mjs` embeds the locale and industry packs in the ERP's Go build (`npm run workspace:sync` runs it). An npm add-on installed in `web/package.json` is discovered into `DISCOVERED_ADDON_PACKS`. Scaffold one with `npm --prefix web run new-addon -- <addon-id> "Display Title" --target <module-id> --kind <templates|locale|industry-preset> --out <dir>`.
+The ERP's first-party add-ons (`@linearbits/label-templates`, `@linearbits/locale-egypt`, and `@linearbits/industry-packs`, declared with `defineAddon` and `linearbits.kind = "addon"`) live in `../linear-erp/addons/*`. The ERP suite mounts each one's `src/` by package name (`web/scripts/lib/siblingSuites.mjs`), and `../linear-erp/scripts/generators/build-erp-packs.mjs` embeds the locale and industry packs in the ERP's Go build (`npm run workspace:sync` runs it). An npm add-on installed in `web/package.json` is discovered into `DISCOVERED_ADDON_PACKS`. Scaffold one with `npm --prefix web run new-addon -- <addon-id> "Display Title" --target <module-id> --kind <templates|locale|industry-preset> --out <dir>`.
 
-PriceTag Studio's built-in label templates use the `@linearbits/label-templates` package (`../linear-erp-oss/addons/label-templates`). That package owns the template
+PriceTag Studio's built-in label templates use the `@linearbits/label-templates` package (`../linear-erp/addons/label-templates`). That package owns the template
 catalogs, the label schema they are written in (re-exported by
-`../linear-erp-oss/web/modules/sales/price-tags/types.ts`) and their layout tests. Custom
+`../linear-erp/web/modules/sales/price-tags/types.ts`) and their layout tests. Custom
 templates, gallery preferences, rendering and the stock size catalog stay in
 the module. After updating the package, run the module's tests:
 `templates/catalogContract.test.ts` fails when the package's `STOCK_SIZES`

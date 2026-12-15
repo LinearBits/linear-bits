@@ -170,9 +170,9 @@ When Railway records a successful deployment's source SHA, affected tests span
 every commit since that deployment. Older deployments without a source SHA fall
 back to the newest commit; run `make check` for a normal production release.
 
-Hosted app releases also require the sibling `linear-erp-oss` and `linear-job-oss` checkouts;
+Hosted app releases also require the sibling `linear-erp` and `linear-job` checkouts;
 `extensions/study-journal/backend` builds directly from this repository's `go.work`. Commit and push
-`linear-bits-oss`, `linear-erp-oss`, and `linear-job-oss` before shipping. `scripts/stage-release-dependencies.mjs` copies only Git
+`linear-bits`, `linear-erp`, and `linear-job` before shipping. `scripts/stage-release-dependencies.mjs` copies only Git
 source inputs into the upload, records every file hash and repository revision, and
 rejects dirty or unpushed dependencies during shipping. Shipping also passes `--require-pinned`: a
 sibling checkout must sit at its pin in `.github/workspace-revisions.json`, the revision CI tested, so
@@ -221,7 +221,7 @@ baked into its bundle (`org.linearbits.public-build-args`). The script refuses a
 label does not match Railway's current `VITE_*` and `CAPTURE_TRUSTED_ORIGINS` values, so a
 configuration change means updating the variable and rerunning the workflow.
 
-The workflow needs one-time setup in the `linear-bits-oss` repository, and Railway needs one too:
+The workflow needs one-time setup in the `linear-bits` repository, and Railway needs one too:
 
 - a `PRIVATE_SOURCE_READ_KEY` secret: a read-only deploy key for `linear-private`
 - the `ERP`, `JOBS`, `BROWSER_EXTENSION` and `MEMORY_LANGUAGE` `*_SOURCE_READ_KEY` secrets that PR checks use
@@ -290,7 +290,7 @@ The `linearbits` Railway project runs a single `production` environment. The dep
 | --- | --- | --- |
 | `linearbits-app` | Root `Dockerfile`; `make ship-prod` | Web, Go API, ERP and embedded Hocuspocus in one supervised container; one replica |
 | `linearbits-ml` | `ml/`; `make ship-ml` | Python gateway for Pad utilities and resume parsing (`LINEAR_ML_GATEWAY_SERVICES=pad,resume`) |
-| `ai-apply-worker` | `../linear-browser-extension-oss/services/ai-apply-worker/` at the pinned `linear-browser-extension-oss` revision; `make ship-worker` | Optional; disabled in `../linear-private/linear-bits/.railway/railway.ts` unless explicitly enabled |
+| `ai-apply-worker` | `../linear-browser-extension/services/ai-apply-worker/` at the pinned `linear-browser-extension` revision; `make ship-worker` | Optional; disabled in `../linear-private/linear-bits/.railway/railway.ts` unless explicitly enabled |
 | `db-backup` | `linear-services/db-backup/`; `../linear-private/linear-bits/scripts/ship.sh db-backup --env production` | Encrypted backups and retention. The recurring production schedule is paused. |
 | `Postgres` | Existing Railway database service | Owner credentials reserved for migrations, seeds and backup operations |
 
@@ -320,7 +320,7 @@ mounts and résumés stay in the database only. Animation packages ship inside t
 bundle. The separate media service and the `linear-pad-animations-*` services are
 not upload targets.
 
-Course packs, such as Mathematics, live in the sibling [`linear-courses-oss`](https://github.com/LinearBits/linear-courses-oss) repository (`../linear-courses-oss/courses/*`).
+Course packs, such as Mathematics, live in the sibling [`linear-courses`](https://github.com/LinearBits/linear-courses) repository (`../linear-courses/courses/*`).
 The app build stages those sibling checkouts into `/linear-courses` and `/linear-encyclopedia`, and the API image applies the
 committed `backend/packs/catalog.json` through `PAD_EXTENSION_CATALOG`.
 A pack release reaches learners when the app image deploys. See
@@ -449,7 +449,7 @@ cannot write animation source.
 
 ## Embedded ERP on the Pad API
 
-The ERP runs inside the Pad API process (`../linear-erp-oss/backend`, compiled with `-tags erp_embedded` and
+The ERP runs inside the Pad API process (`../linear-erp/backend`, compiled with `-tags erp_embedded` and
 registered through the `backend/shared/erpcontract` plugin seam via
 `backend/internal/app/subsystem_erp_embedded.go`; build with `-tags no_erp` to
 compile the standalone Pad API with zero ERP code linked, see
@@ -656,11 +656,11 @@ For a read-only inventory check, `npm run assets:publish -- --dry-run` uses
 `ASSETS_PROOF_BASE` to point directly to the Worker serving the target bucket.
 A static mirror or hub response cannot verify deletion from R2.
 For authored depth rooms, the publisher includes only the hash-locked PNGs in
-`../linear-memory-language-oss/catalog/designed/depth-room-preview-sources.json`. Publish them before a
+`../linear-memory-language/catalog/designed/depth-room-preview-sources.json`. Publish them before a
 deploy, then verify a selected `/catalog/memory-room-previews/` object through
 the CDN and the same-origin proxy.
 For Graph Workshop Memory Rooms, the publisher similarly includes only the eight
-selected WebPs in `../linear-memory-language-oss/catalog/designed/graph-workshop-scene-book-sources.json`. Verify a
+selected WebPs in `../linear-memory-language/catalog/designed/graph-workshop-scene-book-sources.json`. Verify a
 selected `/catalog/scene-book/` object through the CDN and the same-origin proxy.
 The browser maps legacy asset URLs to same-origin catalog paths.
 
@@ -846,7 +846,7 @@ scripts exclude any stray `railway.toml` so Config as Code stays clear.
 ### Prebuilt memory-room image sizes
 
 `node scripts/build-catalog-image-variants.mjs` creates 320/800/1280px and full-width WebP copies of
-SHA-verified selected depth-room PNGs under ignored `../linear-memory-language-oss/catalog/generated/image-variants/`
+SHA-verified selected depth-room PNGs under ignored `../linear-memory-language/catalog/generated/image-variants/`
 and writes the compact runtime index. Originals remain unchanged and immersive zoom
 requests the original. Generation requires the pinned workspace dependencies and local
 selected source PNGs; it performs no uploads or live transformations.
@@ -882,7 +882,7 @@ reader path during rollback. Monitor database fallback volume, verification fail
 
 ## Self-hosted AI Apply worker
 
-`../linear-browser-extension-oss/services/ai-apply-worker/` is an opt-in, single-account worker with one active
+`../linear-browser-extension/services/ai-apply-worker/` is an opt-in, single-account worker with one active
 application at a time. Install it using [BUILD.md](BUILD.md). The existing server remains
 responsible for account entitlement, queue claims, pacing, answers and submission evidence.
 Use a dedicated unprivileged OS account and a separate private browser profile for each
@@ -898,7 +898,7 @@ the worker with the token file and dedicated profile.
 AI_APPLY_TOKEN_FILE=/absolute/private/connection-token \
 AI_APPLY_PROFILE_DIR=/absolute/private/apply-worker \
 AI_APPLY_API_URL=https://learn.example.com \
-npm --prefix ../linear-browser-extension-oss/services/ai-apply-worker start
+npm --prefix ../linear-browser-extension/services/ai-apply-worker start
 ```
 
 Starting the worker authorizes processing this account's already-enabled AI Apply queue.

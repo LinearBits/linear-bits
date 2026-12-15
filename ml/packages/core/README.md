@@ -20,7 +20,7 @@ package under `packages/` — service-specific code lives in `services/*`.
 | `tracking` | Best-effort MLflow catalog (filesystem still serves) |
 | `monitoring` | Evidently / Pandera helpers (`linear-ml-monitor`) |
 | `hpo` | Optuna study helpers |
-| `model_zoo` | CPU-first classical variations (source only, used by `linear-erp-oss/ml`) |
+| `model_zoo` | CPU-first classical variations (source only, used by `linear-erp/ml`) |
 
 ## Install
 
