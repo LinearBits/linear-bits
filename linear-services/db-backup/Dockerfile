@@ -7,7 +7,7 @@ RUN apk add --no-cache bash curl age aws-cli
 
 WORKDIR /app
 COPY backup.sh /app/backup.sh
-RUN chmod +x /app/backup.sh
+RUN chmod 0555 /app/backup.sh
 
 # The job holds the production database URL and bucket keys; it needs no root.
 # The image's postgres user (uid 70) owns its home, /var/lib/postgresql.
