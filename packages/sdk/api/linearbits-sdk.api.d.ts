@@ -2963,6 +2963,7 @@ export type { PackLesson, PackLessonBlock } from './packCurriculum.js';
 export type { PackProblem } from './packCurriculum.js';
 export type { PackCourseMigration } from './packCurriculum.js';
 export * from './courseAuthoring.js';
+export * from './languageCurriculum.js';
 export * from './courseToolkit.js';
 export * from './microCodingAuthoring.js';
 export type * from './lessonBook.js';
@@ -2975,6 +2976,30 @@ export declare function defineProblemVariant(spec: ProblemVariantSpec): ProblemV
 export declare function defineLanguageAdapter(spec: LanguageAdapterSpec): LanguageAdapterSpec;
 export declare function definePluginPack(pack: LinearPadPluginPack): LinearPadPluginPack;
 //# sourceMappingURL=index.d.ts.map
+
+// --- plugin/languageCurriculum.d.ts ---
+import { buildAuthoredCourseCurriculum, withChapterCheckpoints } from './courseAuthoring.js';
+import { withCourseLessonStudy, withCoursePractice } from './course-practice.js';
+import type { PackCurriculum } from './packCurriculum.js';
+type PracticeArgs = Parameters<typeof withCoursePractice>;
+type Source = Omit<Parameters<typeof buildAuthoredCourseCurriculum>[0], 'packId' | 'version'>;
+export interface LanguageCurriculumOptions {
+    packId: string;
+    version: string;
+    source: Source & {
+        notebooks: NonNullable<PracticeArgs[4]>;
+    };
+    migrations: NonNullable<PackCurriculum['migrations']>;
+    language: PracticeArgs[3];
+    chapterCheckpoints: Parameters<typeof withChapterCheckpoints>[1];
+    chapterOptions?: Parameters<typeof withChapterCheckpoints>[2];
+    practice: PracticeArgs[1];
+    practiceReferences: PracticeArgs[2];
+    lessonStudy: Parameters<typeof withCourseLessonStudy>[1];
+}
+export declare function buildLanguageCurriculum(options: LanguageCurriculumOptions): PackCurriculum;
+export {};
+//# sourceMappingURL=languageCurriculum.d.ts.map
 
 // --- plugin/lessonBook.d.ts ---
 /**

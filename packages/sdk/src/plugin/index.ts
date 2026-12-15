@@ -11,6 +11,7 @@ export type { PackLesson, PackLessonBlock } from './packCurriculum.js';
 export type { PackProblem } from './packCurriculum.js';
 export type { PackCourseMigration } from './packCurriculum.js';
 export * from './courseAuthoring.js';
+export * from './languageCurriculum.js';
 export * from './courseToolkit.js';
 export * from './microCodingAuthoring.js';
 export type * from './lessonBook.js';

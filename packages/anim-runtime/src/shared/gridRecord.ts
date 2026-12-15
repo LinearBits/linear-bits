@@ -1,4 +1,5 @@
 import type { Frame, Tone } from '../core/types';
+import { traverseBreadthFirst } from './breadthFirst';
 import { createRecorder } from './createRecorder';
 
 export interface GridRecordState {
@@ -56,7 +57,7 @@ export function recordGridBfs(
   const cols = grid[0]?.length ?? 0;
   const [sr, sc] = start;
   if (rows === 0 || cols === 0 || sr < 0 || sc < 0 || sr >= rows || sc >= cols) return [];
-  const cloneMatrix = <T,>(matrix: T[][]) => matrix.map((row) => row.slice());
+  const cloneMatrix = <T>(matrix: T[][]) => matrix.map((row) => row.slice());
   const visited = Array.from({ length: rows }, () => new Array(cols).fill(false));
   const dist = Array.from({ length: rows }, () => new Array(cols).fill(-1));
   const queue: [number, number][] = [[sr, sc]];
@@ -82,31 +83,38 @@ export function recordGridBfs(
     [-1, 0],
   ] as const;
 
-  while (queue.length > 0) {
-    const [r, c] = queue.shift()!;
-    emit('VISIT', `(${r},${c})`, `Process cell (${r}, ${c}) with value ${grid[r]?.[c] ?? '?'}.`, {
-      cur: [r, c],
-    });
-    if (options.onCell?.(r, c, emit, { visited, dist, queue })) break;
-    for (const [dr, dc] of dirs) {
-      const nr = r + dr;
-      const nc = c + dc;
-      const visitedRow = visited[nr];
-      const gridRow = grid[nr];
-      if (nr < 0 || nc < 0 || nr >= rows || nc >= cols || !visitedRow || visitedRow[nc]) continue;
-      const cellVal = gridRow?.[nc];
-      if (cellVal === undefined || !options.passable(nr, nc, cellVal)) continue;
-      visitedRow[nc] = true;
+  traverseBreadthFirst(queue, {
+    onDequeue([r, c]) {
+      emit('VISIT', `(${r},${c})`, `Process cell (${r}, ${c}) with value ${grid[r]?.[c] ?? '?'}.`, {
+        cur: [r, c],
+      });
+      return options.onCell?.(r, c, emit, { visited, dist, queue });
+    },
+    *neighbors([r, c]): IterableIterator<[number, number]> {
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nc >= 0 && nr < rows && nc < cols && visited[nr]) yield [nr, nc];
+      }
+    },
+    visited: ([r, c]) => visited[r]![c]!,
+    passable([r, c]) {
+      const value = grid[r]?.[c];
+      return value !== undefined && options.passable(r, c, value);
+    },
+    discover([r, c], [nr, nc]) {
+      visited[nr]![nc] = true;
       const distRow = dist[nr];
       const srcDist = dist[r]?.[c];
       if (distRow && srcDist !== undefined) distRow[nc] = srcDist + 1;
-      queue.push([nr, nc]);
-      const newDist = distRow?.[nc];
+    },
+    onEnqueue(_, [nr, nc]) {
+      const newDist = dist[nr]?.[nc];
       emit('ENQUEUE', `→(${nr},${nc})`, `Move to (${nr}, ${nc}), dist=${newDist ?? '?'}.`, {
         cur: [nr, nc],
       });
-    }
-  }
+    },
+  });
 
   options.onFinish?.(emit);
   return frames;
