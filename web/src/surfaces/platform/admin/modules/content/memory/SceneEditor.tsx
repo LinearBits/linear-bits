@@ -147,7 +147,9 @@ export function SceneEditor({
 }) {
   const creating = !target.scene;
   const defaultArtSrc = creating ? (uploads[0]?.src ?? assets[0]?.src ?? '') : '';
-  const { draft, setDraft, dirty, commit } = useDraft(() => sceneDraft(target.scene, defaultArtSrc));
+  const { draft, setDraft, dirty, commit } = useDraft(() =>
+    sceneDraft(target.scene, defaultArtSrc),
+  );
   // Read after the conflict reload resolves: the operator may type meanwhile.
   const draftRef = useRef(draft);
   draftRef.current = draft;

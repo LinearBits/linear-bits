@@ -1,16 +1,6 @@
-import {
-  ArrowUpRight,
-  Blocks,
-  BookOpen,
-  Briefcase,
-  LayoutGrid,
-  X,
-} from 'lucide-react';
+import { ArrowUpRight, Blocks, BookOpen, Briefcase, LayoutGrid, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  SidebarControlMenu,
-  useHoverExpandSidebar,
-} from '@linearbits/design/ui/SidebarControl';
+import { SidebarControlMenu, useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { useAnchoredPopover } from '@linearbits/design/ui/useAnchoredPopover';
 import { moduleHomePath, isPersonalReady, type PlatformModule } from '@linearbits/sdk';
 import { setUnifiedRailCollapsed } from '@/lib/chrome/unifiedRail';

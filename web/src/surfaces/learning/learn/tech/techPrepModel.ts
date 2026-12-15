@@ -1,19 +1,10 @@
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
 import type { TechPrepMastery, TechPrepSkillState } from '@/platform/api/techPrepApi';
-export {
-  buildTechStudyPackMarkdown,
-  buildTechStudyPackPrintHtml,
-} from './techStudyPackPrint';
+export { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techStudyPackPrint';
 
 export type TechDomainPresetId =
-  | 'all'
-  | 'full-stack'
-  | 'frontend'
-  | 'backend'
-  | 'data'
-  | 'infra'
-  | 'ai-ml';
+  'all' | 'full-stack' | 'frontend' | 'backend' | 'data' | 'infra' | 'ai-ml';
 
 export interface TechDomainPreset {
   readonly id: TechDomainPresetId;
@@ -32,7 +23,8 @@ export const TECH_DOMAIN_PRESETS: readonly TechDomainPreset[] = [
   {
     id: 'full-stack',
     label: 'Full-Stack Core',
-    description: 'Languages, frontend UI, backend runtimes, APIs, databases, testing, and security.',
+    description:
+      'Languages, frontend UI, backend runtimes, APIs, databases, testing, and security.',
     categoryIds: ['language', 'frontend', 'backend', 'api', 'database', 'testing', 'security'],
   },
   {
@@ -91,7 +83,8 @@ export function masteryPercent(
   state: Pick<TechPrepSkillState, 'mastery'> | undefined,
   bestScorePct?: number,
 ): number {
-  if (!state) return bestScorePct && bestScorePct > 0 ? Math.min(85, Math.max(20, bestScorePct)) : 0;
+  if (!state)
+    return bestScorePct && bestScorePct > 0 ? Math.min(85, Math.max(20, bestScorePct)) : 0;
   if (state.mastery === 'mastered') return 100;
   if (state.mastery === 'studying') {
     return bestScorePct && bestScorePct > 0 ? Math.min(90, Math.max(40, bestScorePct)) : 50;
@@ -351,12 +344,7 @@ export function buildSkillQuizQuestions(
     ...donorPool.flatMap((d) => (d.cheatSheet ?? []).map((t) => t.meaning)),
   ];
   terms.slice(0, 3).forEach((entry, idx) => {
-    const distractors = pickDistractors(
-      `${skill.id}:term:${idx}`,
-      entry.meaning,
-      otherMeanings,
-      3,
-    );
+    const distractors = pickDistractors(`${skill.id}:term:${idx}`, entry.meaning, otherMeanings, 3);
     const built = buildShuffledOptions(`${skill.id}:term:${idx}`, entry.meaning, distractors);
     if (built) {
       questions.push({

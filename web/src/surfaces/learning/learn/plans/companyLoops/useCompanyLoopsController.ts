@@ -68,8 +68,7 @@ export function useCompanyLoopsController(options?: { enabled?: boolean }): Comp
   const auth = useAuthOptional();
   const { can } = useEntitlements();
 
-  const accountId =
-    auth && !auth.isAnonymous ? (auth.profile?.id ?? auth.userId ?? null) : null;
+  const accountId = auth && !auth.isAnonymous ? (auth.profile?.id ?? auth.userId ?? null) : null;
   const signedIn = Boolean(accountId);
   const viewerKey = accountId ? `account:${accountId}` : 'guest';
   const viewerScope = `${viewerKey}:${auth?.identityEpoch ?? 0}`;
@@ -86,8 +85,7 @@ export function useCompanyLoopsController(options?: { enabled?: boolean }): Comp
     viewerKey,
     map: readLocalLoops(viewerKey),
   }));
-  const localMap =
-    localState.viewerKey === viewerKey ? localState.map : readLocalLoops(viewerKey);
+  const localMap = localState.viewerKey === viewerKey ? localState.map : readLocalLoops(viewerKey);
 
   // Authoritative server entitlement wins once the payload has loaded.
   const hasProLoops =

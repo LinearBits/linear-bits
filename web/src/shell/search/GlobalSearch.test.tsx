@@ -402,7 +402,7 @@ describe('GlobalSearchDialog', () => {
     expect(hub.querySelector('[data-pro-lock]')).not.toBeNull();
 
     await typeQuery('duel');
-    const duel = screen.getByText('Memory Dojo Duel (vs bot)').closest('button')!;
+    const duel = screen.getByText('Dojo Duel').closest('button')!;
     expect(duel.querySelector('[data-pro-lock]')).toBeNull();
   });
 
@@ -977,7 +977,7 @@ describe('GlobalSearchDialog', () => {
 
       setPendingRecordingRisk('interview-audio', false);
       await typeQuery('blindspot');
-      fireEvent.click(screen.getByText('Take Blindspot Diagnostic').closest('button')!);
+      fireEvent.click(screen.getByText('Algorithm Recall Quiz').closest('button')!);
       expect(workspaceNav.navigateToAppUrl).toHaveBeenCalledWith('/blindspot-test');
       expect(mocks.onClose).toHaveBeenCalledOnce();
     } finally {

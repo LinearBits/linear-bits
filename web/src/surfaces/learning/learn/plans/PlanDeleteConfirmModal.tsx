@@ -34,8 +34,8 @@ export function PlanDeleteConfirmModal({
           Delete session?
         </h3>
         <p id="delete-plan-description" className={cn('mb-5 text-ink3', chromeText.sm)}>
-          This permanently deletes the session and its progress. The problems themselves stay in
-          the library.
+          This permanently deletes the session and its progress. The problems themselves stay in the
+          library.
         </p>
         <div className="product-confirm-modal__actions flex justify-end gap-2">
           <button

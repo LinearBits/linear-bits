@@ -73,7 +73,11 @@ describe('techPrepModel', () => {
       { category: { id: 'backend', title: 'Backend', summary: '', icon: '' }, items: [] },
       { category: { id: 'database', title: 'Databases', summary: '', icon: '' }, items: [] },
     ];
-    const reorderedIds = reorderCategoryIds(['frontend', 'backend', 'database'], 'database', 'frontend');
+    const reorderedIds = reorderCategoryIds(
+      ['frontend', 'backend', 'database'],
+      'database',
+      'frontend',
+    );
     expect(reorderedIds).toEqual(['database', 'frontend', 'backend']);
     expect(applyCategoryOrder(groups, reorderedIds).map((g) => g.category?.id)).toEqual([
       'database',
@@ -92,15 +96,31 @@ describe('techPrepModel', () => {
   it('builds escaped printable HTML and Markdown for Study Pack items', () => {
     // Use un-enriched skill in map to prove Study Pack enriches authored incidents too.
     const rawSkill =
-      TECH_SKILLS.find((s) => (enrichTechSkillWithAuthoredExtras(s).incidentPlaybooks?.length ?? 0) > 0) ??
-      TECH_SKILLS[0]!;
+      TECH_SKILLS.find(
+        (s) => (enrichTechSkillWithAuthoredExtras(s).incidentPlaybooks?.length ?? 0) > 0,
+      ) ?? TECH_SKILLS[0]!;
     const enriched = enrichTechSkillWithAuthoredExtras(rawSkill);
     const firstIncident = enriched.incidentPlaybooks![0]!;
     const map = new Map([[rawSkill.id, rawSkill]]);
     const items = [
-      { id: `skill:${rawSkill.id}`, skillId: rawSkill.id, kind: 'skill' as const, label: rawSkill.name },
-      { id: `incident:${rawSkill.id}:0`, skillId: rawSkill.id, kind: 'incident' as const, label: firstIncident.symptom },
-      { id: 'skill:unknown-removed', skillId: 'unknown-removed', kind: 'skill' as const, label: '<script>xss</script>' },
+      {
+        id: `skill:${rawSkill.id}`,
+        skillId: rawSkill.id,
+        kind: 'skill' as const,
+        label: rawSkill.name,
+      },
+      {
+        id: `incident:${rawSkill.id}:0`,
+        skillId: rawSkill.id,
+        kind: 'incident' as const,
+        label: firstIncident.symptom,
+      },
+      {
+        id: 'skill:unknown-removed',
+        skillId: 'unknown-removed',
+        kind: 'skill' as const,
+        label: '<script>xss</script>',
+      },
     ];
     const md = buildTechStudyPackMarkdown(items, map);
     expect(md).toContain('Curated items: 2');

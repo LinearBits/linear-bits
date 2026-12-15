@@ -9,8 +9,7 @@ export default defineModule({
   id: 'rooms-studio',
   suite: 'kernel',
   title: '3D Rooms Studio',
-  description:
-    'Explore and author 3D miniature diorama memory rooms with spatial anchors and recall cues.',
+  description: 'Build interactive 3D rooms that illustrate how an algorithm works.',
   icon: Box,
   category: 'Learning',
   order: 86,

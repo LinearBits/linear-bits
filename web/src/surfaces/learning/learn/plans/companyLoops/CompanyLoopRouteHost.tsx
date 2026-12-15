@@ -21,8 +21,7 @@ export function readCompanyLoopRoute(): CompanyLoopRouteState | null {
   const rawCompany = (params.get('company') ?? '').trim().toLowerCase();
   if (!rawCompany) return null;
   const rawLevel = (params.get('level') ?? '').trim().toLowerCase();
-  const level: CompanyLoopLevel =
-    rawLevel === 'mid' || rawLevel === 'senior' ? rawLevel : 'junior';
+  const level: CompanyLoopLevel = rawLevel === 'mid' || rawLevel === 'senior' ? rawLevel : 'junior';
   return { companyId: rawCompany, level };
 }
 

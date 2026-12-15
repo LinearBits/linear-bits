@@ -5,7 +5,7 @@ export default defineModule({
   id: 'learn-editorial',
   suite: 'kernel',
   title: 'Studios & Authoring',
-  description: 'Articles studio, 3D Rooms studio, and Animation Hub for platform staff.',
+  description: 'Create content in Articles Studio, 3D Rooms Studio and Animation Hub.',
   icon: FileEdit,
   category: 'Learning',
   order: 80,

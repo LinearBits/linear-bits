@@ -386,7 +386,10 @@ export function SidebarSection({
             {label}
           </span>
           {count !== undefined && count > 0 && (
-            <span className={cn(chromeText.xs, 'font-mono tabular-nums text-ink3')} aria-hidden="true">
+            <span
+              className={cn(chromeText.xs, 'font-mono tabular-nums text-ink3')}
+              aria-hidden="true"
+            >
               {count}
             </span>
           )}

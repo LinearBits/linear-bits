@@ -163,7 +163,12 @@ export function createEditorialTemplateArticle(
         id: 'what-to-remember',
         paragraphs: [],
         items: [
-          [{ kind: 'text', text: 'Separate fluency right now from retrieval durability tomorrow.' }],
+          [
+            {
+              kind: 'text',
+              text: 'Separate fluency right now from retrieval durability tomorrow.',
+            },
+          ],
         ],
       },
     ];
@@ -172,7 +177,8 @@ export function createEditorialTemplateArticle(
       category: 'Memory science',
       dek: 'What primary research actually shows—and how to turn the evidence into a reliable mental model.',
       question: 'Why does intuitive fluency mislead us, and what retrieval rule holds up instead?',
-      bigIdea: 'Durable skill follows effortful generation under realistic cues, not smooth recognition.',
+      bigIdea:
+        'Durable skill follows effortful generation under realistic cues, not smooth recognition.',
       tags: ['research', 'mental-models', 'retrieval'],
       doc: articleBlocksToDoc(blocks, [
         'Bjork, R. A., & Bjork, E. L. (2011). Making things hard on yourself, but in a good way: Creating desirable difficulties to enhance learning.',
@@ -249,7 +255,8 @@ export function createEditorialTemplateArticle(
     category: 'Systems & mechanisms',
     dek: 'A first-principles trace from observable symptom to the underlying causal mechanism.',
     question: 'What hidden state transition explains the behavior we observe at the surface?',
-    bigIdea: 'Systems become predictable once you anchor each state transition to its conserved constraint.',
+    bigIdea:
+      'Systems become predictable once you anchor each state transition to its conserved constraint.',
     tags: ['mechanisms', 'systems', 'first-principles'],
     doc: articleBlocksToDoc(blocks, [
       'Kleppmann, M. (2017). Designing Data-Intensive Applications. O’Reilly Media.',

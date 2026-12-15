@@ -7,10 +7,7 @@ import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { authorizePremiumLearningOperation } from '@/platform/api/learningApi';
 import { useToast } from '@/shell/ToastProvider';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import {
-  buildTechStudyPackMarkdown,
-  buildTechStudyPackPrintHtml,
-} from './techPrepModel';
+import { buildTechStudyPackMarkdown, buildTechStudyPackPrintHtml } from './techPrepModel';
 import type { TechPrepController } from './useTechPrepController';
 
 export function TechStudyPackDrawer({
@@ -61,10 +58,7 @@ export function TechStudyPackDrawer({
       const authRes = await authorizePremiumLearningOperation('printable-packs', 'tech-study-pack');
       if (!authRes.ok) {
         if (popup && !popup.closed) popup.close();
-        pushToast(
-          authRes.error || 'Printable study packs require an active Pro plan.',
-          'bad',
-        );
+        pushToast(authRes.error || 'Printable study packs require an active Pro plan.', 'bad');
         return;
       }
       const html = buildTechStudyPackPrintHtml(items, skillById);

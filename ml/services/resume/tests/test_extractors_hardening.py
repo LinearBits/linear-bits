@@ -181,8 +181,7 @@ def test_utf16_doctype_and_uppercase_xml_entries_are_rejected() -> None:
     from linearml_resume.extractors.archive import reject_unsafe_xml
 
     utf16_xxe = (
-        '<?xml version="1.0" encoding="UTF-16"?>'
-        '<!DOCTYPE foo [<!ENTITY xxe "boom">]><a/>'
+        '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE foo [<!ENTITY xxe "boom">]><a/>'
     ).encode("utf-16-le")
     _assert_error(CORRUPT_FILE, lambda: reject_unsafe_xml(utf16_xxe, "utf16"))
 

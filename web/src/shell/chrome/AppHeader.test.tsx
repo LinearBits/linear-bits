@@ -159,7 +159,7 @@ vi.mock('@/shell/navRegistryContext', () => ({
       },
       {
         id: 'memory-language',
-        label: 'Memory Language',
+        label: 'BigO City',
         icon: BookOpen,
         skin: 'memory' as const,
         tier: 'core' as const,
@@ -321,7 +321,7 @@ describe('AppHeader', () => {
       expect(brand.querySelector('.brand-wordmark')?.textContent).toBe('LinearBits');
       expect(screen.queryByText('LinearJob')).toBeNull();
       expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Memory Language' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'More Tools' })).toBeTruthy();
       expect(screen.getByRole('button', { name: /Jobs/ })).toBeTruthy();
       expect(brand.getAttribute('href')).toBe('/');
@@ -394,7 +394,7 @@ describe('AppHeader', () => {
     expect(subbar.querySelector('nav')).toBeNull();
   });
 
-  it('renders unified primary nav and Try free room CTA for guests on Landing and SEO routes', () => {
+  it('renders unified primary nav and Try a free room CTA for guests on Landing and SEO routes', () => {
     for (const route of ['home', 'company-prep', 'pricing']) {
       navState.route = route;
       navigateToAppUrl.mockClear();
@@ -403,8 +403,8 @@ describe('AppHeader', () => {
       // Problems is a door in the Courses pill's menu, behind its caret.
       expect(screen.getByRole('button', { name: 'Courses and problems' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Practice' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Memory Language' })).toBeTruthy();
-      const cta = screen.getByRole('button', { name: 'Try free room' });
+      expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
+      const cta = screen.getByRole('button', { name: 'Try a free room' });
       fireEvent.click(cta);
       expect(navigateToAppUrl).toHaveBeenCalledWith('/learn/studio?item=prep-arrays-two-sum');
       unmount();
@@ -433,7 +433,7 @@ describe('AppHeader', () => {
     render(<Harness />);
 
     expect(screen.getByRole('button', { name: 'My Learning' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Try free room' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try a free room' })).toBeNull();
   });
 
   it('uses icon search and keeps readable primary pills from 1024 through 1279', () => {
@@ -443,7 +443,7 @@ describe('AppHeader', () => {
     expect(screen.getByRole('button', { name: 'Search workspace' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Search trigger' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Memory Language' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
 
     const trigger = screen.getByRole('button', { name: 'Search workspace' });
     expect(trigger.getAttribute('aria-keyshortcuts')).toBe('Meta+K Control+K');
@@ -496,7 +496,7 @@ describe('AppHeader', () => {
     fireEvent.click(menuBtn);
 
     const drawer = await screen.findByRole('dialog', { name: 'Global navigation' });
-    expect(within(drawer).getByRole('button', { name: 'Memory Language' })).toBeTruthy();
+    expect(within(drawer).getByRole('button', { name: 'BigO City' })).toBeTruthy();
     expect(within(drawer).getByRole('button', { name: /Jobs/ })).toBeTruthy();
     expect(within(drawer).getByRole('button', { name: 'Dark theme' })).toBeTruthy();
 

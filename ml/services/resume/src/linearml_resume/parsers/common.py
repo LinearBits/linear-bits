@@ -461,9 +461,7 @@ def _project_blocks(lines: list[str]) -> list[list[str]]:
             continue
         is_bullet = _is_bullet(raw_line)
         looks_like_new_title = (
-            not is_bullet
-            and not line.endswith((".", ":", ";"))
-            and len(line.split()) <= 12
+            not is_bullet and not line.endswith((".", ":", ";")) and len(line.split()) <= 12
         )
         if current and has_bullet and looks_like_new_title:
             blocks.append(current)

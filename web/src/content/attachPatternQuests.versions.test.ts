@@ -20,7 +20,9 @@ describe('Pattern Quest content versions', () => {
     expect(bankEntries.length).toBeGreaterThan(0);
     for (const entry of bankEntries) {
       expect(
-        PATTERN_QUEST_CONTENT_VERSIONS[entry.topicId as keyof typeof PATTERN_QUEST_CONTENT_VERSIONS],
+        PATTERN_QUEST_CONTENT_VERSIONS[
+          entry.topicId as keyof typeof PATTERN_QUEST_CONTENT_VERSIONS
+        ],
         entry.topicId,
       ).toBe(entry.contentVersion);
     }

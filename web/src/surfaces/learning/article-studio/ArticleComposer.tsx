@@ -284,8 +284,9 @@ export function ArticleComposer({
     return true;
   };
 
-  const [activeTemplateId, setActiveTemplateId] =
-    useState<ArticleEditorialTemplate['id'] | null>(null);
+  const [activeTemplateId, setActiveTemplateId] = useState<ArticleEditorialTemplate['id'] | null>(
+    null,
+  );
 
   const handleApplyEditorialTemplate = (templateId: ArticleEditorialTemplate['id']) => {
     const starterTitles = new Set([
@@ -295,8 +296,7 @@ export function ArticleComposer({
       'Untitled Research & Mental Model',
     ]);
     const hasCustomEdits =
-      editSnapshot !== savedSnapshot &&
-      (slugTouched || !starterTitles.has(fields.title.trim()));
+      editSnapshot !== savedSnapshot && (slugTouched || !starterTitles.has(fields.title.trim()));
     if (
       hasCustomEdits &&
       !window.confirm('Replace current draft with this starter editorial template?')

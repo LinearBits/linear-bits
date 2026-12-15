@@ -340,7 +340,9 @@ export function PlanTemplatesPanel() {
     return catalogOptions.filter((option) => !chosen.has(option.id));
   }, [catalogOptions, draft.itemIds]);
   const selectedAddID =
-    (addItemID && addableOptions.some((o) => o.id === addItemID) ? addItemID : addableOptions[0]?.id) ?? '';
+    (addItemID && addableOptions.some((o) => o.id === addItemID)
+      ? addItemID
+      : addableOptions[0]?.id) ?? '';
 
   const filteredTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();

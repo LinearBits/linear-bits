@@ -56,10 +56,7 @@ const ERP_PUBLIC_OR_GUEST_PREFIXES = [
 ] as const;
 
 /** Dense ERP canvas / studio builders where the sidebar hides to 0px + header slide-over drawer. */
-const ERP_HIDDEN_SIDEBAR_PREFIXES = [
-  '/erp/workflow/canvas',
-  '/erp/workflow/logic-studio',
-] as const;
+const ERP_HIDDEN_SIDEBAR_PREFIXES = ['/erp/workflow/canvas', '/erp/workflow/logic-studio'] as const;
 
 function isErpPublicOrGuestPath(pathname: string, search = ''): boolean {
   const clean = pathname.replace(/\/+$/, '') || '/';

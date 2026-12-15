@@ -6,7 +6,7 @@ export default defineModule({
   suite: 'kernel',
   title: 'Memory House',
   description:
-    'Walkable memory rooms, visual scene book, memory alphabet, mind maps, and city cast.',
+    'Explore Memory Rooms, review illustrated solutions in Scene Book and connect patterns with Mind Maps.',
   icon: DoorOpen,
   category: 'Learning',
   order: 30,

@@ -125,8 +125,7 @@ export function softwareLicenses(root: string, suites: readonly ResolvedSiblingS
   const courses = resolveSiblingCoursesDir(root);
   const encyclopedia = resolveSiblingEncyclopediaDir(root);
   if (courses) include(courses, 'linear-courses', [...common, 'LICENSE-CONTENT.md']);
-  if (encyclopedia)
-    include(encyclopedia, 'linear-encyclopedia', [...common, 'LICENSE-CONTENT.md']);
+  if (encyclopedia) include(encyclopedia, 'linear-encyclopedia', [...common, 'LICENSE-CONTENT.md']);
 
   const sections = [
     'LinearBits software licenses and attributions',

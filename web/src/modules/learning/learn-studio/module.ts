@@ -4,9 +4,8 @@ import { defineModule } from '@linearbits/sdk';
 export default defineModule({
   id: 'learn-studio',
   suite: 'kernel',
-  title: 'Learn Studio',
-  description:
-    'Coding studio, learning dashboard, curriculum map, scratch notes, analytics, and certifications.',
+  title: 'LinearBits Learn',
+  description: 'Open Code Studio, browse courses and track your progress in My Learning.',
   icon: Code2,
   category: 'Learning',
   order: 10,
@@ -14,12 +13,12 @@ export default defineModule({
   featureFlag: 'learn',
   backendModules: [],
   pages: [
-    { path: '', href: '/learn/studio', title: 'Coding Studio', icon: Code2 },
+    { path: '', href: '/learn/studio', title: 'Code Studio', icon: Code2 },
     { path: 'dashboard', href: '/learn', title: 'My Learning', icon: BookOpen },
     {
       path: 'map',
       href: '/learn/map',
-      title: 'Course Map',
+      title: 'Courses',
       icon: Compass,
       featureFlag: 'learn',
     },

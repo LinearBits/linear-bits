@@ -34,9 +34,7 @@ export function seededItemIds(previousSql) {
 export function retiredBuiltInItems(previousSql, currentIds, alreadyRetired = []) {
   const current = new Set(currentIds);
   const skip = new Set(alreadyRetired);
-  return [...seededItemIds(previousSql)]
-    .filter((id) => !current.has(id) && !skip.has(id))
-    .sort();
+  return [...seededItemIds(previousSql)].filter((id) => !current.has(id) && !skip.has(id)).sort();
 }
 
 /** SQL archiving `ids`, carrying them forward for the next generation. */

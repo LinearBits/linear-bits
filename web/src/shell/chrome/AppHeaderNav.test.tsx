@@ -33,7 +33,7 @@ describe('AppHeaderNav primary pills', () => {
           item('my-learning', 'My Learning', { tier: 'core', active: true }),
           item('library', 'Problems', { tier: 'core' }),
           item('plans', 'Practice', { tier: 'core' }),
-          item('memory-language', 'Memory Language', { tier: 'core', skin: 'memory' }),
+          item('memory-language', 'BigO City', { tier: 'core', skin: 'memory' }),
           item('tools', 'More Tools', {
             tier: 'secondary',
             skin: 'tools',
@@ -56,7 +56,7 @@ describe('AppHeaderNav primary pills', () => {
     const divider = container.querySelector('.app-header-nav__divider')!;
     const learning = screen.getByRole('button', { name: 'My Learning' });
     const problems = screen.getByRole('button', { name: 'Problems' });
-    const memory = screen.getByRole('button', { name: 'Memory Language' });
+    const memory = screen.getByRole('button', { name: 'BigO City' });
     const moreTools = screen.getByRole('button', { name: 'More Tools' });
     const jobs = screen.getByRole('button', { name: 'Jobs' });
 
@@ -120,22 +120,22 @@ describe('AppHeaderNav primary pills', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('renders Memory Language split pill with companion pages in its caret menu', () => {
+  it('renders BigO City split pill with companion pages in its caret menu', () => {
     render(
       <AppHeaderNav
         primary={[
-          item('memory-language', 'Memory Language', {
+          item('memory-language', 'BigO City', {
             skin: 'memory',
-            menu: [item('memory-rooms', 'Memory Rooms'), item('rooms-studio', '3D Rooms')],
+            menu: [item('memory-rooms', 'Memory Rooms'), item('rooms-studio', '3D Rooms Studio')],
           }),
         ]}
         groups={[]}
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Memory Language' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '3D Rooms' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'More Memory Language pages' }));
+    expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '3D Rooms Studio' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More BigO City pages' }));
     expect(screen.getByRole('menuitem', { name: /Memory Rooms/ })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /3D Rooms/ })).toBeTruthy();
   });

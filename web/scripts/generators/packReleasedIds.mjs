@@ -8,7 +8,12 @@
 
 export const RELEASED_KINDS = ['courses', 'lessons', 'problems', 'checkpoints'];
 const RENAMABLE = new Set(['lessons', 'checkpoints']);
-const singular = { courses: 'course', lessons: 'lesson', problems: 'problem', checkpoints: 'checkpoint' };
+const singular = {
+  courses: 'course',
+  lessons: 'lesson',
+  problems: 'problem',
+  checkpoints: 'checkpoint',
+};
 
 /** The IDs each pack publishes, by kind. */
 export function catalogIds(packs) {
@@ -38,8 +43,7 @@ export function releasedIdLedger(ledger, packs) {
   );
   for (const [packId, ids] of catalogIds(packs)) {
     const entry =
-      merged.get(packId) ??
-      Object.fromEntries(RELEASED_KINDS.map((kind) => [kind, new Set()]));
+      merged.get(packId) ?? Object.fromEntries(RELEASED_KINDS.map((kind) => [kind, new Set()]));
     for (const kind of RELEASED_KINDS) for (const id of ids[kind]) entry[kind].add(id);
     merged.set(packId, entry);
   }

@@ -887,7 +887,9 @@ export function GlobalSearchDialog({
             <KeyboardShortcut keys={['ArrowUp', 'ArrowDown']} variant="keycaps" />
             <span>navigate</span>
             {visibleHits.length > 0 ? (
-              <span className="ml-1.5 text-ink3/80">· {countLabel(visibleHits.length, 'result')}</span>
+              <span className="ml-1.5 text-ink3/80">
+                · {countLabel(visibleHits.length, 'result')}
+              </span>
             ) : null}
           </span>
           <span className="flex items-center gap-2.5">
