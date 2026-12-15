@@ -183,7 +183,7 @@ describe('route-specific SEO shell', () => {
     // 391 authored problems less the 18 retired twins (src/lib/content/catalogTwins.ts),
     // whose URLs answer 301 to their primary and get no shell of their own.
     // Includes /home, Learn's landing (the site root is the platform).
-    assert.equal(paths.length, 470);
+    assert.equal(paths.length, 473);
     assert.equal(problemPaths.length, 373);
     assert.equal(chapterPaths.length, 15);
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
@@ -265,7 +265,10 @@ describe('route-specific SEO shell', () => {
 
   it('serves Learn’s landing at /home with its own head, hero and graph', () => {
     const html = applySeoRouteShell(shell, '/home', routes);
-    assert.match(html, /<title>LinearBits — Remember the pattern on interview day<\/title>/);
+    assert.match(
+      html,
+      /<title>LinearBits Learn — Coding interview practice with Memory Rooms<\/title>/,
+    );
     assert.match(html, /rel="canonical" href="https:\/\/linearbits\.com\/home"/);
     assert.match(html, /property="og:url" content="https:\/\/linearbits\.com\/home"/);
     assert.match(html, /<section class="boot-route boot-route--home">/);
@@ -1389,12 +1392,12 @@ describe('SPA transport status', () => {
     );
     // SEO surface is the shipped indexable set (map courses + core pages).
     // Flag-dark routes such as /learn/tech are intentionally absent.
-    // 471: every public problem page except the 18 retired twins (373), Memory
+    // 474: every public problem page except the 18 retired twins (373), Memory
     // Language chapter (15), every mind map, map courses including Pointer Memory, guides, Help,
     // Sub-processors, core hubs, the platform root and Learn's landing at /home.
     // Articles stay in admin preview.
     // The exact count catches an unreviewed route leaking into the sitemap.
-    assert.equal(paths.length, 471);
+    assert.equal(paths.length, 474);
     assert.ok(paths.includes('/home'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
     for (const guide of ['/why-you-forget', '/spaced-repetition', '/anki-vs-memory-room']) {

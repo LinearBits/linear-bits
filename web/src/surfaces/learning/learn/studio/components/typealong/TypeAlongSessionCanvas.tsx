@@ -11,7 +11,7 @@ import { PanelRightOpen, X } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useCanvasStatic } from '@/surfaces/collaboration/canvas';
-import { meaningfulLength } from '@linearbits/typealong/typeAlongEngine';
+import { hasTypeAlongCode } from '@/domain/learn/typeAlongGate';
 import { useCodeStudioContent } from '../../hooks/useCodeStudio';
 import {
   patchPrefs,
@@ -109,7 +109,7 @@ function TypeAlongSessionCanvasReady({
   const guideVisible = prefs.guideOpen && !prefs.zen;
   const statsVisible = prefs.hudRailExpanded && !prefs.zen;
 
-  if (!reference.trim() || meaningfulLength(reference, code?.lang) === 0) {
+  if (!hasTypeAlongCode(reference, code?.lang)) {
     return (
       <div className={cn('tal-canvas tal-canvas--empty grid place-items-center p-6', className)}>
         <p className="text-ink3 text-[length:var(--fs-sm)]">

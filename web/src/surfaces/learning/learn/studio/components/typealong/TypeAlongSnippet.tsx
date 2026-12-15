@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils/cn';
 import { PROGRAMMING_LANGUAGES } from '@/lib/programmingLanguage';
 import { resolveLanguageMeta } from '@/lib/editor/languageCatalog';
 import { DEFAULT_FREE_SOLUTION_LANGUAGES } from '@/lib/siteConfig';
-import { meaningfulLength } from '@linearbits/typealong/typeAlongEngine';
+import { hasTypeAlongCode } from '@/domain/learn/typeAlongGate';
 import { ensureTypeAlongCssLoaded } from '@/styles/ensureWorkspaceCss';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
@@ -389,7 +389,7 @@ export function TypeAlongSnippet({
     ],
   );
 
-  const empty = !code.trim() || meaningfulLength(code, lang) === 0;
+  const empty = !hasTypeAlongCode(code, lang);
   // Same drill as TypeAlongPane, embedded on reading surfaces — so it needs the
   // same gate. Without it a locked viewer types along on the problem's own
   // book AND banks recordTypeAlongProgress against the real catalog item, which
