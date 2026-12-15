@@ -428,7 +428,7 @@ export function LandingSiteFooter({
           </li>
           <li>
             <FooterGuideLink href={pagePath('discord-bot')} onNavigate={onNavigate}>
-              Daily BigO Paradox post
+              Discord coding riddles
             </FooterGuideLink>
           </li>
           <li>

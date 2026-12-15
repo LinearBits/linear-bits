@@ -99,11 +99,11 @@ export const MEMORY_HOUSE_PROMISE =
 
 /** Scene Book pitch — landing, the live masthead, and SEO stay one sentence. */
 export const SCENE_BOOK_PROMISE =
-  'The room contract: anchor, invariant, cost. Browse every published scene free.';
+  'Explore illustrated algorithms, the rules they follow and their time and space costs. Browse every published scene for free.';
 
 /** Memory alphabet pitch — guests can try; an account keeps the board. */
 export const MEMORY_ALPHABET_PROMISE =
-  'One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.';
+  'Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.';
 
 /** Public name for `/learn/dojo` while problem Recall sessions stay retired. */
 export const DOJO_HUB_LABEL = 'Game Dojos';

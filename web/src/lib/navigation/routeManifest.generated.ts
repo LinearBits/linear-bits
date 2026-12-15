@@ -27,8 +27,8 @@ export const ROUTE_DEFS = {
   'big-o-atlas': { segment: 'big-o-atlas', label: 'BigO City Transit Atlas' },
   'big-o-city': {
     segment: 'learn/memory/city',
-    label: 'Big O City 3D',
-    flags: { keys: ['learn', 'memory_language'], feature: 'Big O City' },
+    label: 'BigO City',
+    flags: { keys: ['learn', 'memory_language'], feature: 'BigO City' },
   },
   'blindspot-test': { segment: 'blindspot-test', label: 'Algorithm Recall Quiz' },
   book: { segment: 'book', label: 'Booking', flags: { keys: ['interview'], feature: 'Booking' } },
@@ -47,7 +47,7 @@ export const ROUTE_DEFS = {
   company: { segment: 'company', label: 'Company' },
   'company-prep': { segment: 'company-prep', label: 'Company Prep' },
   course: { segment: 'learn/map', label: 'Map', flags: { keys: ['learn'], feature: 'Learn' } },
-  'discord-bot': { segment: 'integrations/discord', label: 'Discord daily post' },
+  'discord-bot': { segment: 'integrations/discord', label: 'Discord coding riddles' },
   dojo: {
     segment: 'learn/dojo',
     label: 'Game Dojos',

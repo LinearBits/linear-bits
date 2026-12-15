@@ -374,7 +374,7 @@ describe('LandingSiteFooter', () => {
     fireEvent.click(scenes);
     expect(onOpenSceneBook).toHaveBeenCalledOnce();
     // LinearBits does not run a bot; the page is a webhook payload template.
-    const discord = screen.getByRole('link', { name: 'Daily BigO Paradox post' });
+    const discord = screen.getByRole('link', { name: 'Discord coding riddles' });
     expect(discord.getAttribute('href')).toBe('/integrations/discord');
     expect(screen.queryByText(/Discord bot/i)).toBeNull();
   });

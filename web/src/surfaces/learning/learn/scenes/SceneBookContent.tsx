@@ -363,7 +363,7 @@ export function SceneBookContent() {
             <span className="scene-book__kicker">
               <Sparkles aria-hidden="true" /> Scene Book
             </span>
-            <h1>The room contract, on the page.</h1>
+            <h1>Coding problems in pictures</h1>
             <p className="scene-book__access">{accessLine}</p>
             <p>{topic.blurb}</p>
             {SCENE_BOOK_TOPIC_META.length > 1 ? (
@@ -398,14 +398,14 @@ export function SceneBookContent() {
                     ? 'Unavailable'
                     : 'Loading…'}
             </strong>
-            <small>Facing pages share a family</small>
+            <small>Related problems appear side by side</small>
             <SharePageButton
               surface="memory_scenes"
               title={left ? `${left.problem.title} — Scene Book` : 'Scene Book — LinearBits'}
               text={
                 left
-                  ? `${left.problem.title}: the memory scene, on the page. Scene Book on LinearBits.`
-                  : 'The room contract, on the page. Scene Book on LinearBits.'
+                  ? `Explore ${left.problem.title} in Scene Book on LinearBits Learn.`
+                  : 'Explore illustrated coding problems in Scene Book on LinearBits Learn.'
               }
             />
           </div>

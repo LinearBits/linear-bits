@@ -4,8 +4,8 @@ import { pageTitle } from '@/lib/seo/site';
 export default defineRoute({
   id: 'discord-bot',
   path: '/integrations/discord',
-  label: 'Discord daily post',
-  title: 'Daily BigO Paradox post',
+  label: 'Discord coding riddles',
+  title: 'Discord coding riddles',
   load: () =>
     import('./DiscordIntegrationPage').then((m) => ({ default: m.DiscordIntegrationPage })),
   analytics: 'landing',
@@ -14,10 +14,10 @@ export default defineRoute({
   seo: {
     index: {
       key: 'discord-bot',
-      title: pageTitle('Daily BigO paradox post'),
+      title: pageTitle('Discord coding riddles'),
       description:
-        'A daily algorithm riddle as a Discord or Slack webhook payload for study groups and CS clubs. Paste it into a webhook you schedule; LinearBits does not send it.',
-      summary: 'Daily algorithm riddle webhook template for Discord and Slack study communities.',
+        'Choose a coding riddle for your Discord study group. Copy the JSON and use your own scheduler to post it through a Discord webhook.',
+      summary: 'A Discord webhook template for sharing coding riddles with a study group.',
       changefreq: 'monthly',
       priority: 0.7,
       section: 'product',

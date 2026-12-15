@@ -5,7 +5,7 @@ export default defineRoute({
   id: 'learn-memory',
   path: '/learn/memory',
   label: 'Memory System',
-  title: 'Memory System — Big O City, Memory Palaces & Mind Maps',
+  title: 'Memory System',
   load: () => import('./MemorySystemPage').then((m) => ({ default: m.MemorySystemPage })),
   flags: { keys: ['learn', 'memory_language'], feature: 'Memory System' },
   core: 'memory-language',
@@ -16,7 +16,7 @@ export default defineRoute({
       key: 'learn-memory',
       title: pageTitle('Memory system'),
       description:
-        'Explore Big O City, build memory palaces, and connect algorithm ideas with mind maps and illustrated rooms.',
+        'Explore BigO City, revisit problems in illustrated rooms and use mind maps to connect coding patterns.',
       summary: 'Choose a city district, a memory palace, a room, or a mind map to practice recall.',
       changefreq: 'weekly',
       priority: 0.8,

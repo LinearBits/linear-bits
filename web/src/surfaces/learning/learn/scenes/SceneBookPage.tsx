@@ -35,7 +35,7 @@ export function SceneBookPage() {
       path: route.path,
       name: 'Scene Book',
       description: route.description,
-      teaches: 'Data structure and algorithm memory scenes, invariant contracts, and cost pegs',
+      teaches: 'How algorithms work and how to estimate their time and space complexity',
       accessibleForFree: true,
     }),
   ]);

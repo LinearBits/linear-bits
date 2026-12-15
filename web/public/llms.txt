@@ -24,7 +24,7 @@ Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall 
 - [Problem drills vs memory rooms](https://linearbits.com/vs-coding-drills): When to use coding drills and when to revisit a solution with visual clues.
 - [Why you blank on coding problems](https://linearbits.com/why-you-blank): Common mistakes and ways to remember the next step in a coding interview.
 - [Anki vs memory rooms for coding interviews](https://linearbits.com/anki-vs-memory-room): How to combine flashcards, visual clues and coding practice.
-- [Daily BigO paradox post](https://linearbits.com/integrations/discord): Daily algorithm riddle webhook template for Discord and Slack study communities.
+- [Discord coding riddles](https://linearbits.com/integrations/discord): A Discord webhook template for sharing coding riddles with a study group.
 - [Spaced repetition for interviews](https://linearbits.com/spaced-repetition): A flexible review schedule for coding problems you have already solved.
 - [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
 - [Why you forget solved problems](https://linearbits.com/why-you-forget): A practical way to move from recognizing a solution to writing it from memory.
@@ -36,12 +36,12 @@ Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall 
 - [Memory system](https://linearbits.com/learn/memory): Choose a city district, a memory palace, a room, or a mind map to practice recall.
 - [Memory language](https://linearbits.com/learn/memory-language): Memory language: Read the signs of BigO City through picture quizzes, then use the pattern in a practice room.
 - [Memory House](https://linearbits.com/learn/memory-rooms): The Memory House: explore algorithm patterns in illustrated rooms that are free to visit.
-- [BigO City](https://linearbits.com/learn/memory/city): Visit Big O City to connect algorithms with familiar places and visual cues.
+- [BigO City](https://linearbits.com/learn/memory/city): Visit BigO City to connect algorithms with familiar places and visual cues.
 - [Memory palaces](https://linearbits.com/learn/memory/palaces): Practice recall by revisiting the places where you stored each idea.
 - [Memory gallery](https://linearbits.com/learn/problems): Practice interview problems across patterns with reference solutions, visual explanations, and Memory Rooms.
 - [Game Dojos](https://linearbits.com/learn/dojo): Hands-on pattern games for recognizing algorithm moves under time pressure. Play published sessions free with results saved in this browser, or save them to your account with Pro.
 - [Course map](https://linearbits.com/learn/map): The Course map: Browse lessons, practice problems and checkpoints without signing in.
-- [Memory alphabet](https://linearbits.com/learn/memory-alphabet): Memory alphabet: One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.
+- [Memory alphabet](https://linearbits.com/learn/memory-alphabet): Memory alphabet: Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.
 - [Mind maps](https://linearbits.com/learn/mind-maps): Mind maps: See the whole chapter as one picture — the moves, the traps, which room sits where. Every map is free to explore.
 - [City cast](https://linearbits.com/learn/pattern-verse): City cast: Meet a guide. See their world. Remember the pattern. Free to explore without an account.
 - [Scene Book](https://linearbits.com/learn/scenes): The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.

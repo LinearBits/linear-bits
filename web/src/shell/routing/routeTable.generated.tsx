@@ -226,10 +226,7 @@ export const GENERATED_ROUTES = {
   },
   articles: { Component: ArticleStudio, label: 'Articles', adminTierOnly: true },
   'big-o-atlas': { Component: BigOTransitAtlasPage, label: 'BigO City Transit Atlas' },
-  'big-o-city': {
-    Component: CityApp,
-    label: 'Big O City 3D — interactive algorithm districts & room library',
-  },
+  'big-o-city': { Component: CityApp, label: 'BigO City' },
   'blindspot-test': { Component: BlindspotQuiz, label: 'Algorithm Recall Quiz' },
   book: { Component: PublicBookingPage, label: 'Book a meeting', chrome: 'none' },
   calendly: {
@@ -243,7 +240,7 @@ export const GENERATED_ROUTES = {
   company: { Component: CompanySitePage, label: 'LinearBits company site', chrome: 'none' },
   'company-prep': { Component: CompanyPortalPage, label: 'Company Prep' },
   course: { Component: LearnMapPage, label: 'Course map', sync: true },
-  'discord-bot': { Component: DiscordIntegrationPage, label: 'Daily BigO Paradox post' },
+  'discord-bot': { Component: DiscordIntegrationPage, label: 'Discord coding riddles' },
   dojo: { Component: DojoRouteRoot, label: 'Game Dojos — algorithm arcade', sync: true },
   'dojo-duel': { Component: DojoDuelArena, label: 'Dojo Duel' },
   'embed-room': { Component: EmbedRoomPage, label: 'Embed Memory Room', chrome: 'none' },
@@ -266,10 +263,7 @@ export const GENERATED_ROUTES = {
   },
   jobs: { Component: JobsRoute, label: 'Jobs' },
   learn: { Component: LearnStudioRoute, label: 'My Learning', sync: true },
-  'learn-memory': {
-    Component: MemorySystemPage,
-    label: 'Memory System — Big O City, Memory Palaces & Mind Maps',
-  },
+  'learn-memory': { Component: MemorySystemPage, label: 'Memory System' },
   manage: { Component: PublicBookingPage, label: 'Manage your booking', chrome: 'none' },
   'memory-alphabet': {
     Component: MemoryAlphabetPage,

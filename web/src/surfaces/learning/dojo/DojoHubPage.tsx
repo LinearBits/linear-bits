@@ -100,13 +100,13 @@ function DojoHubBrowserPage() {
       path: route.path,
       name: DOJO_HUB_TITLE,
       description: route.description,
-      teaches: 'Hands-on pattern games for algorithm recognition and deliberate practice',
+      teaches: 'Recognizing coding patterns and choosing the next step under time pressure',
       accessibleForFree: true,
     }),
     itemListNode(
       origin,
       route.path,
-      'Algorithm Game Dojos',
+      DOJO_HUB_TITLE,
       DOJO_GAMES.map((game) => ({
         name: game.title,
         description: game.tagline,

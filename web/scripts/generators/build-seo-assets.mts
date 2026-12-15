@@ -91,6 +91,7 @@ import {
   type SeoRoute,
 } from '@/lib/seo';
 import { CERTIFICATION_RULES } from '@/store/persistence/certifications';
+import { DOJO_HUB_LABEL, LEARN_NAME } from '@/lib/seo/site';
 import { replayCmsPages, type CmsBlock, type CmsPage } from '@/lib/seo/cmsPagesFromMigrations';
 import { MISSION_TEN_LINES } from '@/shell/chrome/missionStage';
 import { PRINCIPLES, PRODUCT_PILLARS } from '@/surfaces/marketing/home/AboutMaker';
@@ -458,7 +459,7 @@ type ShellBlock = Readonly<{
 /** Rows whose title leads with the brand instead of naming the page. */
 const NAV_LABELS: Partial<Record<SeoRoute['key'], string>> = {
   home: 'Home',
-  'learn-landing': 'LinearBits Learn',
+  'learn-landing': LEARN_NAME,
 };
 
 /** The hubs every shell links to, so a crawler landing anywhere can reach the rest. */
@@ -974,7 +975,7 @@ const ROUTE_EXTRA_NODES: Partial<Record<SeoRoute['key'], () => readonly JsonLdNo
   'learn-dojo': () => [
     learningResourceNode(origin, {
       path: seoRoute('learn-dojo').path,
-      name: 'Game Dojos',
+      name: DOJO_HUB_LABEL,
       description: seoRoute('learn-dojo').description,
       teaches: 'Recognizing coding patterns and choosing the next step under time pressure',
       accessibleForFree: true,
@@ -982,7 +983,7 @@ const ROUTE_EXTRA_NODES: Partial<Record<SeoRoute['key'], () => readonly JsonLdNo
     itemListNode(
       origin,
       seoRoute('learn-dojo').path,
-      'Game Dojos',
+      DOJO_HUB_LABEL,
       DOJO_GAMES.map((game) => ({
         name: game.title,
         description: game.tagline,

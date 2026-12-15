@@ -126,7 +126,7 @@ export const ROUTE_SEO_ROWS = [
     path: '/learn/memory',
     title: 'Memory system · LinearBits',
     description:
-      'Explore Big O City, build memory palaces, and connect algorithm ideas with mind maps and illustrated rooms.',
+      'Explore BigO City, revisit problems in illustrated rooms and use mind maps to connect coding patterns.',
     summary: 'Choose a city district, a memory palace, a room, or a mind map to practice recall.',
     changefreq: 'weekly',
     priority: 0.8,
@@ -164,7 +164,7 @@ export const ROUTE_SEO_ROWS = [
     title: 'BigO City · LinearBits',
     description:
       'Explore algorithm districts, browse illustrated memory rooms, and read the Memory Language guide.',
-    summary: 'Visit Big O City to connect algorithms with familiar places and visual cues.',
+    summary: 'Visit BigO City to connect algorithms with familiar places and visual cues.',
     changefreq: 'weekly',
     priority: 0.8,
     section: 'learn',
@@ -255,10 +255,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'discord-bot',
     path: '/integrations/discord',
-    title: 'Daily BigO paradox post · LinearBits',
+    title: 'Discord coding riddles · LinearBits',
     description:
-      'A daily algorithm riddle as a Discord or Slack webhook payload for study groups and CS clubs. Paste it into a webhook you schedule; LinearBits does not send it.',
-    summary: 'Daily algorithm riddle webhook template for Discord and Slack study communities.',
+      'Choose a coding riddle for your Discord study group. Copy the JSON and use your own scheduler to post it through a Discord webhook.',
+    summary: 'A Discord webhook template for sharing coding riddles with a study group.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'product',
@@ -307,9 +307,9 @@ export const ROUTE_SEO_ROWS = [
     path: '/learn/memory-alphabet',
     title: 'Memory alphabet · LinearBits',
     description:
-      'One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.',
+      'Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.',
     summary:
-      'Memory alphabet: One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.',
+      'Memory alphabet: Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'learn',
@@ -345,7 +345,8 @@ export const ROUTE_SEO_ROWS = [
     key: 'learn-scenes',
     path: '/learn/scenes',
     title: 'Scene Book · LinearBits',
-    description: 'The room contract: anchor, invariant, cost. Browse every published scene free.',
+    description:
+      'Explore illustrated algorithms, the rules they follow and their time and space costs. Browse every published scene for free.',
     summary:
       'The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.',
     changefreq: 'weekly',

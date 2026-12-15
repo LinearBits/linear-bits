@@ -8,11 +8,11 @@ describe('DiscordIntegrationPage', () => {
   it('renders discord preview and switches daily riddles', () => {
     render(<DiscordIntegrationPage />);
 
-    expect(screen.getByRole('heading', { name: 'Daily BigO Paradox post' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Discord coding riddles' })).toBeTruthy();
     expect(screen.getByTestId('discord-embed-preview')).toBeTruthy();
     // No scheduler sends these: the page must not promise automatic delivery, or call it a bot.
     expect(screen.queryByText(/delivered automatically/i)).toBeNull();
-    expect(screen.getByText(/your own webhook sends it/i)).toBeTruthy();
+    expect(screen.getByText(/use your own scheduler to send it/i)).toBeTruthy();
     expect(screen.queryByText(/\bbot\b/i)).toBeNull();
     // Day 1 describes Two Sum II's room as drawn.
     expect(screen.getByText('Leo, sorted rod rack + brass caliper')).toBeTruthy();
@@ -26,7 +26,7 @@ describe('DiscordIntegrationPage', () => {
 
   it('keeps spoiler hints closed when changing riddles in either direction', () => {
     render(<DiscordIntegrationPage />);
-    const hint = () => screen.getByText('Spatial hint').closest('details')!;
+    const hint = () => screen.getByText('Hint').closest('details')!;
     expect(hint().open).toBe(false);
     hint().open = true;
     fireEvent.change(screen.getByRole('combobox', { name: 'Preview' }), { target: { value: '1' } });
