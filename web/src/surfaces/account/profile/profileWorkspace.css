@@ -49,7 +49,7 @@
 
 [data-surface='profile'] .pf-nav-item[aria-selected='true'] .pf-chip,
 [data-surface='profile'] .pf-head .pf-chip {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 [data-surface='profile'] .pf-stat {

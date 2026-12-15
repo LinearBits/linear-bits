@@ -65,9 +65,7 @@ export function ScrollProgress() {
       <button
         type="button"
         aria-label="Back to top"
-        // Hidden state is visual only — also drop it from the tab order and the
-        // a11y tree so keyboard users don't land on an invisible control.
-        tabIndex={showTop ? 0 : -1}
+        disabled={!showTop}
         aria-hidden={!showTop}
         onClick={() =>
           companyScrollRoot().scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })

@@ -15,6 +15,7 @@ import {
   buildStudySuitePages,
   itemStudyWidget,
   studySuiteBar,
+  studyThemeHead,
 } from './course-study-pages.mjs';
 
 const assetFiles = {
@@ -39,13 +40,14 @@ function pageLink(from, to) {
   return posix.relative(posix.dirname(from), to);
 }
 
-function htmlPage(path, title, body, math) {
+function htmlPage(path, title, body, math, courseId) {
   const asset = (name) => escapeHtml(pageLink(path, `assets/${name}`));
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
+${studyThemeHead(courseId)}
 <link rel="stylesheet" href="${asset('course.css')}">
 ${math ? `<link rel="stylesheet" href="${asset('katex.min.css')}">` : ''}
 <script src="${asset('course-data.js')}" defer></script>
@@ -276,7 +278,7 @@ export function courseTrackPages({
   const text = (value) => (value ? `<p>${inline(value, math)}</p>` : '');
   const add = (path, title, body) => {
     if (pages.has(path)) throw new Error(`Duplicate course page: ${path}`);
-    pages.set(path, htmlPage(path, title, body, math));
+    pages.set(path, htmlPage(path, title, body, math, studyData.courseId));
   };
   const header = (path, title, description, links = [], active = '') =>
     `<header>${studySuiteBar(path, studyData, active)}${links.length ? `<nav>${links.join('')}</nav>` : ''}<h1>${escapeHtml(title)}</h1>${text(description)}</header>`;

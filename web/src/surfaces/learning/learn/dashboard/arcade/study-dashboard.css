@@ -97,7 +97,7 @@
   color: var(--text-2);
 }
 .arcade-launch__icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .arcade-launch__icon svg {
   width: 1.125rem;
@@ -116,7 +116,7 @@
 }
 .learn-arcade button:focus-visible,
 .arcade-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .study-intro,
@@ -137,7 +137,7 @@
 }
 .study-link {
   padding-inline: 0.125rem;
-  color: var(--accent);
+  color: var(--accent-text);
   min-height: 1.875rem;
 }
 
@@ -184,7 +184,7 @@
   height: 2.375rem;
   border-radius: 0.625rem;
   background: color-mix(in srgb, var(--topic-color) 12%, var(--surface));
-  color: color-mix(in srgb, var(--topic-color) 85%, var(--text));
+  color: color-mix(in srgb, var(--topic-color) 30%, var(--text));
 }
 .study-topic__art svg {
   width: 1.1875rem;
@@ -260,7 +260,7 @@
 }
 .study-problems button[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .study-problems button[aria-pressed='true'] :is(.study-problem-index, svg) {
   color: inherit;
@@ -282,12 +282,16 @@
 }
 .study-difficulty {
   margin-inline-start: auto;
-  color: var(--good);
-  background: var(--good-bg);
+  color: var(--good-text);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface));
 }
 .study-difficulty[data-difficulty='Medium'] {
-  color: var(--warn);
-  background: var(--warn-bg);
+  color: var(--warn-text);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+}
+.study-difficulty[data-difficulty='Hard'] {
+  color: var(--bad-text);
+  background: color-mix(in srgb, var(--bad) 14%, var(--surface));
 }
 
 .arcade-puzzle {
@@ -372,7 +376,7 @@
 }
 .arcade-block__verb {
   font-weight: 600;
-  color: color-mix(in srgb, var(--block) 60%, var(--text));
+  color: color-mix(in srgb, var(--block) 20%, var(--text));
 }
 .arcade-block__slot {
   overflow-wrap: anywhere;
@@ -397,7 +401,7 @@
   margin: 0;
 }
 .arcade-puzzle__notes h4 svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .arcade-puzzle__notes p {
   margin: 0.375rem 0 0;
@@ -431,7 +435,7 @@
   padding-inline: 0.5rem;
 }
 .arcade-btn--step {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .arcade-btn:hover:enabled {
   border-color: var(--accent);

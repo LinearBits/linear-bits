@@ -90,6 +90,12 @@ describe('workspace appearance defaults', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
+  it('never assigns an unknown preset during boot', () => {
+    localStorage.setItem(DEFAULTS_KEY, JSON.stringify({ themePreset: 'retired' }));
+    applyStoredAppearanceBeforePaint();
+    expect(document.documentElement.dataset['theme']).toBe('mint-saas');
+  });
+
   it('applies stored dark theme before paint', () => {
     localStorage.setItem(THEME_MIGRATED_LIGHT_KEY, '1');
     patchDefaults({ theme: 'dark', palette: 'cb', themePreset: 'mint-saas' });

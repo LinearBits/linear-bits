@@ -70,8 +70,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'ui-button--primary bg-accent text-[var(--accent-contrast)] hover:opacity-90',
-        good: 'ui-button--good bg-good text-[var(--accent-contrast)] hover:opacity-90',
+        primary: 'ui-button--primary bg-accent text-[var(--accent-contrast)] hover:shadow-md',
+        good: 'ui-button--good bg-good text-good-foreground hover:shadow-md',
         ghost: 'ui-button--ghost bg-panel2/50 text-ink2 hover:bg-panel2 hover:text-ink',
         quiet: 'ui-button--quiet text-ink3 hover:bg-panel2 hover:text-ink',
         danger: 'ui-button--danger text-bad hover:bg-badbg',

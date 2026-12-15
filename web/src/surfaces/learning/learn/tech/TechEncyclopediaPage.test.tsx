@@ -7,7 +7,7 @@ import { pushAppUrl } from '@/lib/navigation/appRoute';
 import { setLiveTechSkills } from '@/content/techSkillsLive';
 import {
   AppHeaderProvider,
-  useAppHeaderModuleNavHostRef,
+  useAppHeaderActionHostRefs,
   useAppHeaderState,
 } from '@/shell/AppHeaderContext';
 
@@ -406,12 +406,12 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
 
   it('hosts the responsive index controls in the app header', () => {
     function HeaderWithPageBar() {
-      const pageBarRef = useAppHeaderModuleNavHostRef();
+      const { setPageBarHost } = useAppHeaderActionHostRefs();
       const { title, onBack } = useAppHeaderState();
       return (
         <header aria-label="App header">
           <span>{onBack ? 'Back' : title}</span>
-          <div ref={pageBarRef} />
+          <div ref={setPageBarHost} />
         </header>
       );
     }
@@ -427,7 +427,8 @@ describe('TechEncyclopediaPage layout and accessibility', () => {
     expect(header.getByText('Full-Stack Hub')).toBeTruthy();
     fireEvent.click(header.getByRole('button', { name: 'Back to home' }));
     expect(goHome).toHaveBeenCalledOnce();
-    expect(header.getByRole('group', { name: 'Encyclopedia panels' })).toBeTruthy();
+    const panels = header.getByRole('group', { name: 'Encyclopedia panels' });
+    expect(panels.querySelectorAll('button > svg[aria-hidden="true"]')).toHaveLength(2);
     expect(header.getByRole('button', { name: 'Wide view' }).getAttribute('aria-expanded')).toBe(
       'true',
     );

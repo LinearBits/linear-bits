@@ -73,7 +73,7 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        'company-masthead fixed inset-x-0 top-0 z-50 border-b border-edge transition-colors duration-200 motion-reduce:transition-none',
+        'company-masthead sticky top-0 z-50 border-b border-edge transition-colors duration-200 motion-reduce:transition-none',
         scrolled ? 'bg-bg' : 'bg-surface',
       )}
       ref={headerRef}
@@ -100,10 +100,7 @@ export function SiteHeader() {
               aria-current={activeSection === href ? 'location' : undefined}
               className="company-masthead__link"
             >
-              <Icon
-                className="company-masthead__glyph company-masthead__section-glyph"
-                aria-hidden="true"
-              />
+              <Icon className="company-masthead__glyph" aria-hidden="true" />
               {label}
             </a>
           ))}

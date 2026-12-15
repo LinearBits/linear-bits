@@ -213,6 +213,17 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
   const pageFace = pages.length > 4 ? 3 : pages.length;
   const visiblePages = pages.filter((page, index) => index < pageFace || page.id === activePage);
   const hiddenPages = pages.filter((page) => !visiblePages.includes(page));
+  function pageIcon(page: IdeaBoardPage) {
+    if (!studyCanvas) return null;
+    const Icon =
+      page.id === SIMILARITY_PAGE
+        ? GitFork
+        : page.id === pages[0]?.id
+          ? BookOpenText
+          : PanelsTopLeft;
+    return <Icon size={13} className="idea-pages__glyph" aria-hidden />;
+  }
+
   const pick = (fn: () => void) => () => {
     fn();
     setMenu(null);
@@ -235,13 +246,6 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
       >
         {visiblePages.map((page) => {
           const active = page.id === activePage;
-          const Icon = studyCanvas
-            ? page.id === SIMILARITY_PAGE
-              ? GitFork
-              : page.id === pages[0]?.id
-                ? BookOpenText
-                : PanelsTopLeft
-            : null;
           const here = peers?.get(page.id) ?? [];
           const count = counts.get(page.id) ?? 0;
           if (renaming === page.id)
@@ -278,7 +282,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
               onContextMenu={(event) => openMenu(event, page.id)}
               onKeyDown={(event) => onTabKey(event, page)}
             >
-              {Icon ? <Icon size={13} className="idea-pages__glyph" aria-hidden /> : null}
+              {pageIcon(page)}
               <span className="idea-pages__title">{page.title}</span>
               {count ? <span className="idea-pages__count">{count}</span> : null}
               {here.length ? (
@@ -316,6 +320,7 @@ export const IdeaBoardPageTabs = memo(function IdeaBoardPageTabs({
                     setPagesOpen(false);
                   }}
                 >
+                  {pageIcon(page)}
                   {page.title}
                 </button>
               ))}

@@ -236,14 +236,10 @@
   background-color: rgba(255, 255, 255, 0.06) !important;
 }
 
-[data-slash-menu] button[aria-selected='true'] {
-  background-color: rgba(59, 130, 246, 0.1) !important;
-  color: var(--accent) !important;
-}
-
+[data-slash-menu] button[aria-selected='true'],
 .dark [data-slash-menu] button[aria-selected='true'] {
-  background-color: rgba(59, 130, 246, 0.2) !important;
-  color: var(--accent) !important;
+  background-color: var(--accent-bg) !important;
+  color: var(--accent-text, var(--accent)) !important;
 }
 
 /* ── 9. Status bar ───────────────────────────────────────────────── */
@@ -305,19 +301,11 @@
 }
 
 .block-editor-context-menu [role='menuitem'].text-red-600 {
-  color: var(--bad) !important;
+  color: var(--bad-text, var(--bad)) !important;
 }
 
-.block-editor-context-menu [role='menuitem'].text-red-600:hover {
-  background-color: rgba(239, 68, 68, 0.08) !important;
-}
-
-.dark .block-editor-context-menu [role='menuitem'].text-red-600 {
-  color: var(--bad) !important;
-}
-
-.dark .block-editor-context-menu [role='menuitem'].text-red-600:hover {
-  background-color: rgba(239, 68, 68, 0.15) !important;
+.block-editor-context-menu [role='menuitem'].text-red-600:is(:hover, :focus) {
+  background-color: var(--bad-bg) !important;
 }
 
 /* ── 11. Dragging state ──────────────────────────────────────────── */

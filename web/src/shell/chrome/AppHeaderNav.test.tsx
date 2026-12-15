@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Briefcase, Compass, Gamepad2, Library } from 'lucide-react';
 import { AppHeaderNav } from './AppHeaderNav';
+import headerNavCss from './appHeaderNav.css?raw';
 import type { NavItem } from './navItems';
 
 const item = (id: string, label: string, overrides: Partial<NavItem> = {}): NavItem => ({
@@ -17,6 +18,12 @@ const item = (id: string, label: string, overrides: Partial<NavItem> = {}): NavI
 describe('AppHeaderNav primary pills', () => {
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('keeps destination icons visible when the header narrows', () => {
+    expect(headerNavCss).not.toMatch(
+      /\.(?:app-header-nav__leading-icon|app-header-memory-pill__mark)\b[^{}]*\{[^{}]*display:\s*none/,
+    );
   });
 
   it('keeps Core pills first, then a subtle divider, then Secondary tools and quiet Jobs', () => {

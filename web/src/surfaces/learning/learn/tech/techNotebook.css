@@ -109,7 +109,7 @@
 .tech-interview-card textarea:focus-visible,
 .tech-answer-practice summary:focus-visible,
 .tech-answer-guide summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -609,11 +609,11 @@
 }
 
 .tech-topic-card__icon-btn.is-active {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tech-topic-card__icon-btn.is-starred {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .tech-command-empty {

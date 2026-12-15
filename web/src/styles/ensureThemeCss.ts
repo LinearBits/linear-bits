@@ -2,13 +2,9 @@
  * Defer the heavy theme pack + studio shell CSS off the HTML-splash boot path.
  * Mint SaaS tokens and landing chrome stay in main.tsx for first paint.
  *
- * The shell's colour aliases live in index.css so the initial menus and
- * notifications have a background. The rest of the token layer stays
- * deferred with the studio rules in theme.css. Promoting all of
- * tokens.css to main.tsx costs 1.9 KiB gzip of render-blocking CSS against the
- * 0.2 KiB of headroom left under check:bundle-budget's 16 KiB cap. It is not
- * imported separately here on purpose — one import means no caller can pick up
- * the shell rules without the tokens they read.
+ * Shell aliases, radii and fonts live in index.css for initial menus and
+ * notifications. The studio stylesheet imports the remaining tokens so
+ * components and the tokens they need arrive together.
  */
 
 import { memoizeCssImport } from './memoizeCssImport';

@@ -1,14 +1,3 @@
-const palette = {
-  pink: '#c54481',
-  blue: '#467be7',
-  orange: '#d67532',
-  green: '#36835e',
-  purple: '#8e65ca',
-  teal: '#2e827f',
-  yellow: '#c48c21',
-  red: '#cf595b',
-};
-
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;',
@@ -147,7 +136,19 @@ window.addEventListener('storage', (event) => {
 
 // --- Theme Switcher (System / Light / Dark / Calm) ---
 const themes = ['', 'light', 'dark', 'calm'];
+const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+function redrawCanvases() {
+  for (const canvas of document.querySelectorAll('canvas[data-scene]')) draw(canvas);
+  for (const canvas of document.querySelectorAll('canvas[data-calc-canvas]')) {
+    canvas.dispatchEvent(new Event('redraw'));
+  }
+}
+systemDark?.addEventListener('change', () => {
+  if (!store.theme) redrawCanvases();
+});
+
 function applyTheme(theme) {
+  if (!themes.includes(theme)) theme = store.theme = '';
   if (theme) document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
   const themeName = theme ? theme[0].toUpperCase() + theme.slice(1) : 'Auto';
@@ -157,9 +158,9 @@ function applyTheme(theme) {
     else btn.textContent = `Theme: ${themeName}`;
     btn.setAttribute('aria-label', `Switch theme, ${themeName}`);
   }
-  for (const canvas of document.querySelectorAll('canvas[data-scene]')) draw(canvas);
+  redrawCanvases();
 }
-if (store.theme) applyTheme(store.theme);
+applyTheme(store.theme);
 for (const btn of document.querySelectorAll('[data-cycle-theme]')) {
   btn.addEventListener('click', () => {
     const next = themes[(themes.indexOf(store.theme) + 1) % themes.length];

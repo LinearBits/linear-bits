@@ -15,6 +15,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline reference {
+  --text-color-accent: var(--accent-text);
+  --text-color-primary: var(--accent-text);
+  --text-color-good: var(--good-text);
+  --text-color-bad: var(--bad-text);
+  --text-color-warn: var(--warn-text);
+  --text-color-danger: var(--bad-text);
+  --text-color-destructive: var(--bad-text);
   --color-bg: var(--bg);
   --color-canvas: var(--bg);
   --color-surface: var(--surface);

@@ -174,7 +174,7 @@ function DojoHubBrowserPage() {
       aria-label={DOJO_HUB_TITLE}
     >
       <header className="shrink-0 border-b border-edge bg-panel px-4 py-3">
-        <p className="text-[length:var(--fs-2xs)] font-semibold uppercase tracking-[0.14em] text-ink3">
+        <p className="text-[length:var(--fs-2xs,0.625rem)] font-semibold uppercase tracking-[0.14em] text-ink3">
           {DOJO_HUB_TITLE}
         </p>
         <h1 className="mt-1 text-lg font-semibold tracking-tight text-ink">

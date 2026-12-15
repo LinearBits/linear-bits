@@ -14,11 +14,12 @@ const PAGES: IdeaBoardPage[] = Array.from({ length: 7 }, (_, index) => ({
   order: index,
 }));
 
-function Tabs() {
+function Tabs({ studyCanvas = false }: { studyCanvas?: boolean }) {
   const [active, setActive] = useState('main');
   return (
     <IdeaBoardPageTabs
       pages={PAGES}
+      studyCanvas={studyCanvas}
       activePage={active}
       counts={new Map()}
       canEdit
@@ -60,6 +61,16 @@ describe('IdeaBoardPageTabs', () => {
       expect(screen.getByRole('tab', { name }).querySelector('svg')).not.toBeNull();
     }
     expect(screen.getByRole('button', { name: 'View switch' })).toBeTruthy();
+  });
+
+  it('keeps study page icons when a tab moves out of the overflow menu', () => {
+    render(<Tabs studyCanvas />);
+    fireEvent.click(screen.getByRole('button', { name: '4 more pages' }));
+    const item = screen.getByRole('menuitem', { name: 'Page 4' });
+    expect(item.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    fireEvent.click(item);
+    const tab = screen.getByRole('tab', { name: 'Page 4', selected: true });
+    expect(tab.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
   });
 
   it('keeps focus on the tab when arrowing onto a page behind the overflow', () => {

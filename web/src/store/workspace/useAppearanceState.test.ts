@@ -1,8 +1,9 @@
 /**
  * @vitest-environment happy-dom
  */
-import { afterEach, describe, expect, it } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import * as themeCss from '@/styles/ensureThemeCss';
 import { useAppearanceState } from './useAppearanceState';
 import {
   readStorageDefaults,
@@ -12,6 +13,8 @@ import {
 } from './workspace';
 import { DEFAULTS_KEY } from './workspaceConstants';
 
+vi.mock('./themeFonts', () => ({ ensureThemeFontsLoaded: vi.fn() }));
+
 function seedSaved(theme: 'light' | 'dark', palette: 'default' | 'cb') {
   saveDefaults(normalizeWorkspaceDefaults({ theme, palette }));
   return readStorageDefaults();
@@ -19,9 +22,44 @@ function seedSaved(theme: 'light' | 'dark', palette: 'default' | 'cb') {
 
 describe('useAppearanceState share-link persistence', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     localStorage.removeItem(DEFAULTS_KEY);
     document.documentElement.classList.remove('dark', 'cb');
     document.documentElement.setAttribute('data-theme', 'mint-saas');
+  });
+
+  it('keeps browser chrome on the app background when the viewer changes mode', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.setAttribute('media', 'all');
+    const sheet = document.createElement('style');
+    sheet.textContent = ':root { --bg: #fcfcfc; } :root.dark { --bg: #171717; }';
+    document.head.append(meta, sheet);
+    try {
+      const { result } = renderHook(() => useAppearanceState(null, { theme: 'light' }));
+      expect(meta.content).toBe('#fcfcfc');
+      act(() => result.current.setTheme('dark'));
+      expect(meta.content).toBe('#171717');
+    } finally {
+      sheet.remove();
+      meta.remove();
+    }
+  });
+
+  it('falls back after a failed stylesheet load and allows the same preset to be retried', async () => {
+    const load = vi
+      .spyOn(themeCss, 'ensureThemePacksCssLoaded')
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(undefined);
+    const saved = normalizeWorkspaceDefaults({ themePreset: 'clay-soft' });
+    saveDefaults(saved);
+    const { result } = renderHook(() => useAppearanceState(null, saved));
+    await waitFor(() => expect(result.current.themePreset).toBe('mint-saas'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('mint-saas');
+    expect(readStorageDefaults().themePreset).toBe('clay-soft');
+    await act(async () => result.current.setThemePreset('clay-soft'));
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('clay-soft');
   });
 
   it('applies URL-seeded theme/palette without persisting over saved defaults', () => {

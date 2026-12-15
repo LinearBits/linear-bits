@@ -106,7 +106,7 @@ function EnvironmentChip({
         <span aria-hidden="true">{environment.short}</span>
       ) : (
         <>
-          <span className="max-[380px]:hidden" aria-hidden="true">
+          <span className="max-[381px]:hidden" aria-hidden="true">
             {environment.label}
           </span>
           <span className="min-[381px]:hidden" aria-hidden="true">
@@ -137,7 +137,11 @@ function AdminSearchButton({
       <span className={cn('min-w-0 truncate', !inDrawer && 'hidden sm:inline')}>
         Search modules and records
       </span>
-      <KeyboardShortcut keys={['Meta', 'K']} variant="pill" className={cn('ml-auto shrink-0', !inDrawer && 'hidden sm:inline-flex')} />
+      <KeyboardShortcut
+        keys={['Meta', 'K']}
+        variant="pill"
+        className={cn('ml-auto shrink-0', !inDrawer && 'hidden sm:inline-flex')}
+      />
     </button>
   );
 }

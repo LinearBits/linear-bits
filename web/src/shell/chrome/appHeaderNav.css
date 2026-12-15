@@ -260,30 +260,36 @@
   }
 }
 
-@container header-nav (max-width: 38rem) {
-  .app-header-nav .app-header-nav__pill {
-    padding-inline: 0.5rem;
+@container header-nav (max-width: 43rem) {
+  .app-header-nav .app-header-nav__pill,
+  .app-header-memory-nav__caret {
+    gap: 0.25rem;
+    padding-inline: 0.375rem;
   }
 }
 
-@container header-nav (max-width: 35rem) {
-  .app-header-nav__pill:not(.app-header-nav__pill--icon) .app-header-nav__leading-icon,
-  .app-header-nav__pill--memory:not(.app-header-nav__pill--icon) .app-header-memory-pill__mark {
-    display: none;
-  }
-}
-
-@container header-nav (max-width: 29rem) {
+@container header-nav (max-width: 40rem) {
   .app-header-nav__pill[data-tier='secondary'] .app-header-nav__label {
     display: none;
   }
+}
 
-  .app-header-nav__pill[data-tier='secondary'] .app-header-nav__leading-icon {
-    display: block;
+@container header-nav (max-width: 34rem) {
+  .app-header-nav .app-header-nav__pill,
+  .app-header-memory-nav__caret {
+    min-inline-size: 2rem;
+    justify-content: center;
+    padding-inline: 0.25rem;
   }
 
-  .app-header-nav .app-header-nav__pill {
-    padding-inline: 0.375rem;
+  .app-header-memory-pill__word {
+    display: none;
+  }
+}
+
+@container header-nav (max-width: 27rem) {
+  .app-header-nav__label {
+    display: none;
   }
 }
 

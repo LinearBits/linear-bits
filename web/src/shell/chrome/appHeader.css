@@ -921,9 +921,18 @@ body:has(.landing-experience-shell[data-header-stuck]) .app-header[data-surface=
     overscroll-behavior: contain;
   }
 
+  .app-header-drawer__head {
+    padding-block: 0.25rem;
+  }
+
   .app-header-drawer__nav {
-    flex: 0 0 auto;
-    overflow: visible;
+    min-block-size: min(4rem, 50dvh);
+    padding-block: 0.5rem;
+  }
+
+  .app-header-drawer__footer {
+    gap: 0.375rem;
+    padding-block: 0.5rem;
   }
 }
 

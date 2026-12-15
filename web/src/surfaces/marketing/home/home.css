@@ -845,7 +845,7 @@
   height: 40px;
   border: 3px solid var(--mk-bg);
   border-radius: 50%;
-  background: var(--mk-violet);
+  background: color-mix(in srgb, var(--mk-violet) 78%, var(--mk-dark));
   color: var(--mk-card-ink);
   font-size: var(--mk-fs-xs);
   font-weight: 800;
@@ -891,7 +891,7 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--mk-violet);
+  color: var(--lp-note);
 }
 
 .lp-stop[data-memory] .lp-stop__verb {

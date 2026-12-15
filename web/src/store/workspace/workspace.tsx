@@ -1,7 +1,7 @@
 import type { CanvasMode } from '@/core/types';
 import {
   DEFAULT_THEME,
-  DEFAULT_THEME_PRESET,
+  isThemePreset,
   normalizeThemePreset,
   type Theme,
   type ThemePreset,
@@ -147,7 +147,7 @@ export function applyStoredAppearanceBeforePaint(): void {
       const urlPreset = params.get('themePreset');
       if (urlTheme === 'dark' || urlTheme === 'light') theme = urlTheme;
       if (urlPalette === 'cb' || urlPalette === 'default') palette = urlPalette;
-      if (urlPreset) themePreset = urlPreset;
+      if (isThemePreset(urlPreset)) themePreset = urlPreset;
     }
   } catch {
     /* ignore URL parse failures */
@@ -155,10 +155,7 @@ export function applyStoredAppearanceBeforePaint(): void {
   const stored = readStorageDefaults();
   theme ??= normalizeTheme(stored.theme);
   palette ??= normalizePalette(stored.palette);
-  themePreset ??=
-    typeof stored.themePreset === 'string' && stored.themePreset
-      ? stored.themePreset
-      : DEFAULT_THEME_PRESET;
+  themePreset ??= normalizeThemePreset(stored.themePreset);
 
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');

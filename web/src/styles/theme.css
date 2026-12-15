@@ -74,11 +74,11 @@ button {
 }
 .verdict.ok {
   background: var(--good-bg);
-  color: var(--good);
+  color: var(--good-text);
 }
 .verdict.bad {
   background: var(--bad-bg);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .board-area {
@@ -224,19 +224,19 @@ button {
   flex: 0 0 auto;
   width: 11px;
   height: 11px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .viz-rail-root-icon--accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .viz-rail-root-icon--good {
-  color: var(--good);
+  color: var(--good-text);
 }
 .viz-rail-root-icon--warn {
   color: var(--warn, var(--accent));
 }
 .viz-rail-root-icon--bad {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .viz-rail-root-icon > svg {
   display: block;
@@ -252,7 +252,7 @@ button {
   opacity: 0.8;
 }
 .viz-rail-edge {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -293,17 +293,17 @@ button {
 .viz-rail-chip--accent {
   border-color: var(--accent);
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .viz-rail-chip--good {
   border-color: var(--good);
   background: var(--good-bg);
-  color: var(--good);
+  color: var(--good-text);
 }
 .viz-rail-chip--bad {
   border-color: var(--bad);
   background: var(--bad-bg);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .viz-rail-chip--warn {
   border-color: color-mix(in srgb, var(--warn, var(--accent)) 60%, var(--edge));
@@ -408,7 +408,7 @@ button {
 }
 .viz-rail-step--current {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .viz-rail-step--current .viz-rail-step-core {
@@ -487,13 +487,13 @@ button {
   line-height: 1.35;
 }
 .viz-rail-stat-v--accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .viz-rail-stat-v--good {
-  color: var(--good);
+  color: var(--good-text);
 }
 .viz-rail-stat-v--bad {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .viz-rail-stat-v--warn {
   color: var(--warn, var(--accent));
@@ -615,7 +615,7 @@ button {
 @keyframes viz-value-flash {
   0% {
     background: var(--accent-bg);
-    color: var(--accent);
+    color: var(--accent-text);
   }
   100% {
     background: transparent;
@@ -755,7 +755,7 @@ button {
   border-radius: calc(var(--radius) - 2px);
   border: 1px solid var(--good);
   background: var(--good-bg);
-  color: var(--good);
+  color: var(--good-text);
 }
 .viz-rail-result-row {
   padding: 4px 6px;
@@ -781,12 +781,12 @@ button {
 .viz-rail-result--accent {
   border-color: var(--accent);
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .viz-rail-result--bad {
   border-color: var(--bad);
   background: var(--bad-bg);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .viz-rail-result--warn {
   border-color: color-mix(in srgb, var(--warn, var(--accent)) 60%, var(--edge));
@@ -1483,16 +1483,16 @@ circle {
     inset 6px 0 0 color-mix(in srgb, var(--bad) 72%, transparent);
 }
 .log-line.cur .nt {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .log-line.bad .nt {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .log-line.bad.cur {
   background: var(--bad-bg);
 }
 .log-line.good .nt {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .chip {
@@ -1536,11 +1536,11 @@ circle {
 }
 .caption.good {
   border-color: var(--good);
-  color: var(--good);
+  color: var(--good-text);
 }
 .caption.bad {
   border-color: var(--bad);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .cm-host {
@@ -1804,7 +1804,7 @@ circle {
   line-height: 1.3;
 }
 
-.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected='true'] {
   background: color-mix(in srgb, var(--accent) 16%, var(--panel2, var(--surface-2)));
   color: var(--ink, var(--text));
   box-shadow: inset 2px 0 0 var(--accent);
@@ -1814,23 +1814,22 @@ circle {
   flex-shrink: 0;
   width: 1.05rem;
   padding-right: 0;
-  opacity: 0.85;
   font-weight: 600;
 }
 
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-function,
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-method {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-keyword {
-  color: var(--warn, #d97706);
+  color: var(--warn-text);
 }
 
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-type,
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-class,
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-namespace {
-  color: var(--good, #10b981);
+  color: var(--good-text);
 }
 
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionLabel {
@@ -1844,17 +1843,20 @@ circle {
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionDetail {
   margin-left: auto;
   padding-left: 0.65rem;
-  color: var(--ink3, var(--text-3));
+  color: var(--text-2);
   font-size: 0.68rem;
   font-style: normal;
-  opacity: 0.86;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.cm-tooltip.cm-tooltip-autocomplete li[aria-selected='true'] .cm-completionDetail {
+  color: var(--text);
+}
+
 .cm-tooltip.cm-tooltip-autocomplete .cm-completionMatchedText {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
   font-weight: 700;
 }
@@ -1887,11 +1889,11 @@ circle {
 }
 .ret.ok {
   background: var(--good-bg);
-  color: var(--good);
+  color: var(--good-text);
 }
 .ret.bad {
   background: var(--bad-bg);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .case-a {
   margin: 4px 0;
@@ -1912,7 +1914,7 @@ circle {
   border-radius: 8px;
   padding: 7px 14px;
   font-size: var(--fs-sm, 13px);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .practice .ghost {
   background: transparent;
@@ -2051,7 +2053,7 @@ circle {
 }
 
 .cheat-card__signal span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.12em;
@@ -2113,7 +2115,7 @@ circle {
 }
 
 .mistake-card__label {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .mistake-card__prompt {
@@ -2215,7 +2217,7 @@ circle {
 
 .badge-course-card.is-complete .badge-course-card__icon {
   border-color: color-mix(in srgb, var(--good) 45%, var(--border));
-  color: var(--good);
+  color: var(--good-text);
   background: color-mix(in srgb, var(--good-bg) 60%, transparent);
 }
 
@@ -2317,12 +2319,12 @@ circle {
 
 .learning-path-row.is-current .learning-path-row__index {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .learning-path-row.is-mastered .learning-path-row__index {
   border-color: color-mix(in srgb, var(--good) 40%, var(--border));
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .learning-path-row__title {
@@ -2626,7 +2628,7 @@ circle {
 .code-studio-reassemble .assembled-done {
   width: fit-content;
   font-size: var(--node-fs-tight, 11px);
-  color: var(--good);
+  color: var(--good-text);
   padding: var(--space-2) var(--space-3);
   border: 1px solid color-mix(in srgb, var(--good) 34%, var(--border));
   border-radius: 999px;
@@ -2828,7 +2830,7 @@ circle {
 }
 .code-studio-reassemble .hint-line {
   font-size: var(--node-fs-tight, 11px);
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent-bg) 72%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
   border-radius: 999px;
@@ -2933,7 +2935,7 @@ circle {
   padding: 2px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--accent-bg) 70%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   box-sizing: content-box;
 }
 .code-blueprint-title {
@@ -3193,7 +3195,7 @@ circle {
 }
 .chip-btn.on {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-bg);
 }
 
@@ -3342,14 +3344,14 @@ circle {
   font-size: var(--fs-2xs, 9px);
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--accent);
+  color: var(--accent-text);
   transition: color 0.15s ease;
 }
 .arow-ptr.ptr-good {
-  color: var(--good);
+  color: var(--good-text);
 }
 .arow-ptr.ptr-bad {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .arow-ptr.ptr-warn {
   color: var(--edge-active);
@@ -3408,7 +3410,7 @@ circle {
 .grid-cell.path {
   background: var(--accent-bg);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .grid-cell.fill {
   background: var(--team2-bg);
@@ -3419,12 +3421,12 @@ circle {
   background: var(--found-bg, var(--good-bg));
   border-color: var(--good);
   box-shadow: var(--found-ring, none);
-  color: var(--good);
+  color: var(--good-text);
 }
 .grid-cell.bad {
   background: var(--bad-bg);
   border-color: var(--bad);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 /* ---- React Flow canvas (algo-canvas) ---- */
@@ -3710,7 +3712,7 @@ circle {
 }
 .edge-delete:hover {
   background: var(--bad-bg);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .edge-delete:focus-visible {
   outline: 2px solid var(--ring);
@@ -4086,7 +4088,7 @@ circle {
 .project-action-btn:hover {
   border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
   background: color-mix(in srgb, var(--accent-bg) 54%, var(--panel));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .project-popover,
@@ -4620,7 +4622,7 @@ circle {
 
 .canvas-segmented__button--active {
   background: color-mix(in srgb, var(--accent-bg) 58%, var(--panel));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .theme-picker__trigger,
@@ -5039,7 +5041,7 @@ h1.panel-node-header__title-main {
 
 .mini-tabs__button--active {
   background: color-mix(in srgb, var(--accent-bg) 58%, var(--panel));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .design-chip,
@@ -5556,7 +5558,7 @@ h1.panel-node-header__title-main {
 
 .saved-canvases__delete:hover {
   border-color: color-mix(in srgb, var(--bad) 34%, var(--border));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .solo-fallback-banner {
@@ -6342,7 +6344,7 @@ h1.panel-node-header__title-main {
 .panel-node--console .panel-header-action--danger:hover {
   border-color: color-mix(in srgb, var(--bad) 28%, transparent);
   background: color-mix(in srgb, var(--bad) 9%, transparent);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .panel-node--console .panel-node__body {
@@ -6985,7 +6987,7 @@ h1.panel-node-header__title-main {
   border: 1px solid color-mix(in srgb, var(--bad) 34%, var(--border));
   border-radius: 16px;
   background: color-mix(in srgb, var(--bad-bg) 62%, var(--panel));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .product-confirm-modal__actions {
@@ -8458,7 +8460,7 @@ h1.panel-node-header__title-main {
 }
 
 .aside-widget-manage__toggle--pinned {
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: default;
   pointer-events: none;
 }
@@ -8962,7 +8964,7 @@ h1.panel-node-header__title-main {
 
 .problem-learning-meta__chip--pattern .studio-status-chip__label {
   background: color-mix(in srgb, var(--accent-bg) 28%, var(--muted));
-  color: color-mix(in srgb, var(--accent) 72%, var(--ink3));
+  color: var(--accent-text);
 }
 
 .problem-learning-meta__chip-pattern-name {
@@ -9207,7 +9209,7 @@ h1.panel-node-header__title-main {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .problem-learning-meta__reference-approach p {
@@ -9260,7 +9262,7 @@ h1.panel-node-header__title-main {
 .problem-learning-meta__pattern-chip:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
   background: color-mix(in srgb, var(--accent-bg) 42%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .problem-learning-meta__pattern-chip--static {
@@ -9271,7 +9273,7 @@ h1.panel-node-header__title-main {
 .problem-learning-meta__pattern-chip--active {
   border-color: color-mix(in srgb, var(--accent) 62%, var(--edge));
   background: color-mix(in srgb, var(--accent-bg) 48%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .problem-brief-timeline__label {
@@ -9867,7 +9869,7 @@ h1.panel-node-header__title-main {
   place-items: center;
   border-radius: 8px;
   background: color-mix(in srgb, var(--accent-bg) 60%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-guide__metric svg {
@@ -9941,7 +9943,7 @@ h1.panel-node-header__title-main {
 
 .pattern-guide__pager-actions button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent-bg) 62%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-guide__pager-actions button:disabled {
@@ -10002,7 +10004,7 @@ h1.panel-node-header__title-main {
   place-items: center;
   border-radius: 8px;
   background: color-mix(in srgb, var(--accent-bg) 62%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: 0.56rem;
   font-weight: 760;
@@ -10224,7 +10226,7 @@ h1.panel-node-header__title-main {
 }
 
 .pattern-guide__invariants > span > span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: 0.58rem;
   font-weight: 720;
@@ -10392,7 +10394,7 @@ h1.panel-node-header__title-main {
   place-items: center;
   border-radius: 8px;
   background: color-mix(in srgb, var(--panel) 74%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-guide__insight-icon svg {
@@ -10487,7 +10489,7 @@ h1.panel-node-header__title-main {
   place-items: center;
   border-radius: 8px;
   background: color-mix(in srgb, var(--panel2) 74%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-guide__resource-mark svg,
@@ -10721,7 +10723,7 @@ h1.panel-node-header__title-main {
   border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--edge));
   border-radius: 9px;
   background: color-mix(in srgb, var(--accent-bg) 55%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-focus__section-icon svg {
@@ -10961,7 +10963,7 @@ h1.panel-node-header__title-main {
 .pattern-focus__facts dt svg {
   width: 0.72rem;
   height: 0.72rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-focus__facts dd {
@@ -11026,7 +11028,7 @@ h1.panel-node-header__title-main {
   border-radius: 999px;
   padding: 0.18rem 0.46rem;
   background: color-mix(in srgb, var(--accent-bg) 50%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: 0.55rem;
   font-weight: 740;
@@ -11129,7 +11131,7 @@ h1.panel-node-header__title-main {
 }
 
 .pattern-library__index {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: 0.6rem;
   font-weight: 740;
@@ -11168,7 +11170,7 @@ h1.panel-node-header__title-main {
   border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge));
   border-radius: 9px;
   background: color-mix(in srgb, var(--accent-bg) 46%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   transition:
     transform 140ms ease,
     background 140ms ease;
@@ -11214,7 +11216,7 @@ h1.panel-node-header__title-main {
   width: 0.84rem;
   height: 0.84rem;
   margin: 0.12rem auto 0;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pattern-library__use span {
@@ -13712,7 +13714,7 @@ h1.panel-node-header__title-main {
 
 .problem-tree-chevron--open {
   transform: rotate(90deg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .problem-tree-chevron--spacer {
@@ -14958,7 +14960,7 @@ h1.panel-node-header__title-main {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent-bg) 52%, var(--surface));
   padding: 1px var(--space-2);
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
@@ -15098,7 +15100,7 @@ h1.panel-node-header__title-main {
 
 :where(.panel-header-action--toggle).panel-header-action--active {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 :where(.panel-header-action--primary).panel-header-action--active {
@@ -15108,7 +15110,7 @@ h1.panel-node-header__title-main {
 
 .panel-header-action--danger:hover {
   background: color-mix(in srgb, var(--bad) 12%, transparent);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .panel-header-action__label {
@@ -15332,7 +15334,7 @@ textarea.radius-ctrl {
 
 /* Accent/good/bad tones inherit their colored text; give neutral tones a colored glyph too. */
 .design-chip--default .design-chip__icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .design-chip--muted .design-chip__icon {

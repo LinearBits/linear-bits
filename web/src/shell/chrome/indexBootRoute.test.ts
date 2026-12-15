@@ -55,6 +55,20 @@ describe('index.html boot route', () => {
     }
   });
 
+  it('keeps the shared dark palette when browser storage is unavailable', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      expect(bootAt('/learn?theme=dark&palette=cb').route).toBe('learn');
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(document.documentElement.classList.contains('cb')).toBe(true);
+    } finally {
+      document.documentElement.classList.remove('dark', 'cb');
+      getItem.mockRestore();
+    }
+  });
+
   it('paints Learn’s landing hero and preloads its room on /home whatever the hint says', () => {
     expect(bootAt('/home')).toEqual({ route: 'home', heroPreloaded: true });
     expect(bootAt('/home/')).toEqual({ route: 'home', heroPreloaded: true });

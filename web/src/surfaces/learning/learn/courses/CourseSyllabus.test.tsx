@@ -224,6 +224,10 @@ describe('CourseSyllabus', () => {
 
   it('filters by material and hides finished work', () => {
     renderSyllabus();
+    const material = screen.getByRole('group', { name: 'Material' });
+    for (const filter of within(material).getAllByRole('button')) {
+      expect(filter.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
+    }
     fireEvent.click(screen.getByRole('button', { name: /^Check/ }));
     expect(screen.queryByRole('region', { name: 'Problem bank' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^read,/ })).toBeNull();

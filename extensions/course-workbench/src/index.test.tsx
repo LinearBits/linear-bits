@@ -1017,7 +1017,8 @@ describe('course-workbench platform module', () => {
   it('names each tab panel by its tab and moves between tabs with the arrow keys', async () => {
     renderWorkbench();
     await screen.findByText('Do you append to a shared slice?');
-    expect(screen.getByRole('tablist', { name: 'Workbench views' })).toBeTruthy();
+    const views = screen.getByRole('tablist', { name: 'Workbench views' });
+    expect(views.querySelectorAll('[role="tab"] svg[aria-hidden="true"]')).toHaveLength(4);
     const tools = screen.getByRole('tab', { name: 'Tools' });
     expect(tools.getAttribute('aria-controls')).toBe(
       screen.getByRole('tabpanel', { name: 'Tools' }).id,

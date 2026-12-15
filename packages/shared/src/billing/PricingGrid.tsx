@@ -154,7 +154,9 @@ export function PricingGrid({
             <div translate="no" style={{ ...billingAmount, margin: '8px 0' }}>
               {formatPrice(plan.price_cents ?? 0, plan.interval, plan.currency)}
             </div>
-            <p style={{ fontSize: 13, opacity: 0.8, flex: 1, minHeight: 40 }}>{plan.description}</p>
+            <p style={{ fontSize: 13, color: 'var(--text-2, inherit)', flex: 1, minHeight: 40 }}>
+              {plan.description}
+            </p>
             {plan.id !== 'free' ? (
               <>
                 <button
@@ -191,7 +193,9 @@ export function PricingGrid({
                 ) : null}
               </>
             ) : (
-              <span style={{ fontSize: 13, opacity: 0.7 }}>Included by default</span>
+              <span style={{ fontSize: 13, color: 'var(--text-2, inherit)' }}>
+                Included by default
+              </span>
             )}
           </div>
         );

@@ -13,6 +13,7 @@ import {
   buildStudySuitePages,
   itemStudyWidget,
   studySuiteBar,
+  studyThemeHead,
 } from './course-study-pages.mjs';
 
 export function chapterLink(origin, courseId, chapterId) {
@@ -26,7 +27,7 @@ function pageId(id) {
   return id;
 }
 
-function htmlPage({ title, header, content, depth = 0, accent, math }) {
+function htmlPage({ title, header, content, depth = 0, accent, math, courseId }) {
   const prefix = '../'.repeat(depth);
   const color = /^#[a-f\d]{6}$/i.test(accent ?? '') ? accent : '#526c83';
   return `<!doctype html>
@@ -34,6 +35,7 @@ function htmlPage({ title, header, content, depth = 0, accent, math }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
+${studyThemeHead(courseId)}
 <link rel="stylesheet" href="${prefix}assets/course.css">
 ${math ? `<link rel="stylesheet" href="${prefix}assets/katex.min.css">` : ''}
 <script src="${prefix}assets/course-data.js" defer></script>
@@ -83,7 +85,7 @@ export function reviewPages({
   ]);
   const add = (path, options) => {
     if (pages.has(path)) throw new Error(`Duplicate course page ${path}`);
-    pages.set(path, htmlPage({ ...options, accent: navigation.accent?.c1, math }));
+    pages.set(path, htmlPage({ ...options, courseId: studyData.courseId, accent: navigation.accent?.c1, math }));
   };
   const studio = (id) =>
     escapeHtml(new URL(`/learn/studio?item=${encodeURIComponent(id)}`, appOrigin));

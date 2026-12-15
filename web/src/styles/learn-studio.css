@@ -175,13 +175,13 @@
 }
 
 .concept-read-overview__tags .node-tag-chip[data-tag-kind='pattern'] {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   --tw-ring-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .concept-read-overview__tags .node-tag-chip[data-tag-kind='structure'] {
-  color: var(--good);
+  color: var(--good-text);
   background: color-mix(in srgb, var(--good) 14%, transparent);
   --tw-ring-color: color-mix(in srgb, var(--good) 30%, transparent);
 }
@@ -469,14 +469,14 @@
 /* Studio journey states shared by floating StudioSpineBar. */
 .hub-spine-bar__btn--next,
 .hub-spine-bar__btn[data-state='next'] {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent-bg) 55%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .hub-spine-bar__btn--next:hover,
 .hub-spine-bar__btn[data-state='next']:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent-bg) 72%, transparent);
 }
 
@@ -575,7 +575,7 @@
 
 .studio-top-bar__icon-btn--active {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-top-bar__brand {
@@ -640,7 +640,7 @@
   border-radius: 0.375rem;
   border: 1px solid var(--edge);
   background: var(--panel2);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-top-bar__brand-mark > svg {
@@ -1018,7 +1018,7 @@
   height: 1.55rem;
   border: none;
   border-radius: 0.45rem;
-  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 16%, var(--panel));
   box-shadow: none;
 }
@@ -1026,7 +1026,7 @@
 .overview-book-spread .problem-book-masthead__dojo.open-dojo-button--icon:hover,
 .open-dojo-button.open-dojo-button--icon:hover {
   border: none;
-  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 26%, var(--panel));
 }
 
@@ -1380,7 +1380,7 @@
 }
 
 .overview-book-crumb-bar__scratch svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Scratch + the Canvas split menu: the problem's workspaces, set apart from
@@ -2584,7 +2584,7 @@
   .problem-pattern-action {
   border-color: color-mix(in srgb, var(--accent) 30%, var(--edge));
   background: color-mix(in srgb, var(--accent-bg) 34%, transparent);
-  color: color-mix(in srgb, var(--accent) 78%, var(--ink2));
+  color: var(--accent-text);
 }
 
 .learning-studio-canvas__flow
@@ -2595,7 +2595,7 @@
   .problem-pattern-action[aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
   background: color-mix(in srgb, var(--accent-bg) 72%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .learning-studio-canvas__flow
@@ -2796,7 +2796,7 @@
   border-radius: 0.5rem;
   border: 1px solid var(--edge);
   background: var(--panel2);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-command__brand-mark > svg {
@@ -2958,7 +2958,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.65em;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -3085,7 +3085,7 @@ button.studio-command__pager-folio:focus-visible {
 .studio-command__btn--active {
   border-color: color-mix(in srgb, var(--accent) 34%, var(--edge));
   background: color-mix(in srgb, var(--accent) 12%, var(--panel));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-command__btn > svg {
@@ -3353,7 +3353,7 @@ button.studio-command__pager-folio:focus-visible {
 }
 
 .panel-node-header__actions .board-coach-controls__trigger--pinned {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .board-coach-popover {
@@ -3410,7 +3410,7 @@ button.studio-command__pager-folio:focus-visible {
 }
 
 .board-coach-popover__eyebrow {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--mono);
   font-size: var(--pp-fs-meta);
   font-weight: 700;
@@ -3651,7 +3651,7 @@ button.studio-command__pager-folio:focus-visible {
 .learning-command__plan-window svg {
   width: 0.9rem;
   height: 0.9rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .learning-command__panel,
@@ -3735,7 +3735,7 @@ button.studio-command__pager-folio:focus-visible {
 }
 
 .learning-command__panel--signal > .learning-command__section-title > span svg {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .learning-command__panel--setup {
@@ -3827,7 +3827,7 @@ button.studio-command__pager-folio:focus-visible {
   width: 0.82rem;
   height: 0.82rem;
   flex: 0 0 auto;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .learning-command__coach {
@@ -4193,7 +4193,7 @@ button.studio-command__pager-folio:focus-visible {
 
 .studio-align-bar__btn:hover:not(:disabled) {
   background: var(--panel2);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-align-bar__btn:disabled {
@@ -4257,7 +4257,7 @@ button.studio-command__pager-folio:focus-visible {
 .studio-restore-tray__chip:hover {
   border-style: solid;
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-restore-tray__chip > svg {
@@ -4545,7 +4545,7 @@ button.studio-command__pager-folio:focus-visible {
   height: 1.6rem;
   flex-shrink: 0;
   border-radius: 0.4rem;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-bg);
 }
 
@@ -4631,7 +4631,7 @@ button.studio-command__pager-folio:focus-visible {
 }
 
 .echo-member__link:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .echo-member__name {
@@ -4659,7 +4659,7 @@ button.studio-command__pager-folio:focus-visible {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--fs-2xs);
   font-weight: 600;
   cursor: pointer;
@@ -4677,17 +4677,17 @@ button.studio-command__pager-folio:focus-visible {
 }
 
 .echo-diff--easy {
-  color: var(--good);
+  color: var(--good-text);
   background: var(--good-bg);
 }
 
 .echo-diff--med {
-  color: var(--warn);
+  color: var(--warn-text);
   background: color-mix(in srgb, var(--warn) 16%, transparent);
 }
 
 .echo-diff--hard {
-  color: var(--bad);
+  color: var(--bad-text);
   background: color-mix(in srgb, var(--bad) 16%, transparent);
 }
 
@@ -4732,7 +4732,7 @@ button.studio-command__pager-folio:focus-visible {
 .echo-sim__cell--hot {
   border-color: var(--accent);
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
   animation: echo-pulse 1.6s ease-in-out infinite;
 }
 
@@ -4806,7 +4806,7 @@ button.studio-command__pager-folio:focus-visible {
 .echo-sim__ptr {
   position: absolute;
   bottom: 0.1rem;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.7rem;
   line-height: 1;
 }
@@ -4991,7 +4991,7 @@ button.studio-command__pager-folio:focus-visible {
   padding: 0.05rem 0.35rem;
   border-radius: var(--radius-pill, 999px);
   background: color-mix(in srgb, var(--good) 18%, transparent);
-  color: var(--good);
+  color: var(--good-text);
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -5140,7 +5140,7 @@ button.studio-command__pager-folio:focus-visible {
 .echo-node__label {
   font-size: var(--fs-sm);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   text-align: center;
 }
 

@@ -110,7 +110,7 @@
   overflow: hidden;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 13%, transparent);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   font-size: 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -239,12 +239,11 @@
 
 .algorithm-node.is-bar {
   justify-content: flex-end;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--accent) 18%, transparent),
-      color-mix(in srgb, var(--panel) 94%, var(--bg) 6%)
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    color-mix(in srgb, var(--panel) 94%, var(--bg) 6%)
+  );
 }
 
 .algorithm-node.is-bar .algorithm-node__body {

@@ -173,7 +173,7 @@
 .topic-tag-cloud__tag[data-tone='mastered'] {
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(5, 150, 105, 0.08));
   border-color: rgba(16, 185, 129, 0.4);
-  color: var(--good);
+  color: var(--good-text);
 }
 .topic-tag-cloud__tag[data-tone='mastered']:hover {
   border-color: var(--good);
@@ -183,7 +183,7 @@
 .topic-tag-cloud__tag[data-tone='progress'] {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(217, 119, 6, 0.08));
   border-color: rgba(245, 158, 11, 0.4);
-  color: var(--warn);
+  color: var(--warn-text);
 }
 .topic-tag-cloud__tag[data-tone='progress']:hover {
   border-color: var(--warn);
@@ -193,7 +193,7 @@
 .topic-tag-cloud__tag[data-tone='weak'] {
   background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(225, 29, 72, 0.08));
   border-color: rgba(244, 63, 94, 0.4);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 .topic-tag-cloud__tag[data-tone='weak']:hover {
   border-color: var(--bad);
@@ -203,7 +203,7 @@
 .topic-tag-cloud__tag[data-tone='fresh'] {
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(79, 70, 229, 0.06));
   border-color: rgba(99, 102, 241, 0.3);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .topic-tag-cloud__tag[data-tone='fresh']:hover {
   border-color: var(--accent);

@@ -120,7 +120,7 @@
 }
 
 .tal-copy-code[data-copied] {
-  color: var(--good);
+  color: var(--good-text);
   border-color: color-mix(in srgb, var(--good) 55%, transparent);
   background: color-mix(in srgb, var(--good) 12%, var(--panel));
 }
@@ -580,7 +580,7 @@
 
 .tal-snippet__tog--on,
 .tal-snippet__tog--on:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -711,7 +711,7 @@
 
 .tal-line--active .tal-gutter {
   opacity: 1;
-  color: color-mix(in srgb, var(--accent) 55%, var(--ink3));
+  color: var(--accent-text);
 }
 
 .tal-code {
@@ -1138,7 +1138,7 @@
 }
 
 .tal-header-stats__pace--on {
-  color: var(--good);
+  color: var(--good-text);
   background: color-mix(in srgb, var(--good) 14%, transparent);
 }
 
@@ -1199,7 +1199,7 @@
 
 .tal-rail__mode[aria-pressed='true'] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-rail .tal-xp__note {
@@ -1705,7 +1705,7 @@
 
 .tal-ch--eol {
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   box-shadow: none;
   opacity: 0.75;
   margin-left: 0.15rem;
@@ -1908,7 +1908,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   padding: 0.08rem 0.4rem;
   border-radius: 999px;
@@ -1986,7 +1986,7 @@
 }
 
 .tal-rail__tab--active {
-  color: var(--accent);
+  color: var(--accent-text);
   border-bottom-color: var(--accent);
 }
 
@@ -2312,7 +2312,7 @@
 }
 
 .tal-concept__diff--easy {
-  color: var(--good);
+  color: var(--good-text);
   background: color-mix(in srgb, var(--good) 15%, transparent);
 }
 
@@ -2322,7 +2322,7 @@
 }
 
 .tal-concept__diff--hard {
-  color: var(--bad);
+  color: var(--bad-text);
   background: color-mix(in srgb, var(--bad) 15%, transparent);
 }
 
@@ -2348,7 +2348,7 @@
   height: 1.75rem;
   padding: 0.28rem;
   border-radius: 0.45rem;
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
@@ -2648,7 +2648,7 @@
 }
 
 .tal-build__tab--active .tal-build__tab-icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-build__tab--active::before {
@@ -3006,7 +3006,7 @@
 }
 
 .tal-codemenus__btn--on {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
 }
@@ -3098,7 +3098,7 @@
   height: 2rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-start__key svg {
@@ -3195,7 +3195,7 @@
 }
 
 .tal-ctl--on {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -3262,7 +3262,7 @@
 .tal-help__mode {
   flex: 0 0 3.25rem;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-help__note {
@@ -3494,7 +3494,7 @@
 
 .tal-cz__seg-opt--on {
   background: var(--panel);
-  color: var(--accent);
+  color: var(--accent-text);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
@@ -3521,7 +3521,7 @@
 
 .tal-cz__step-btn:hover:not([aria-disabled='true']) {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-cz__step-btn[aria-disabled='true'] {
@@ -3725,7 +3725,7 @@
 
 .tal-sec__echo:hover {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-bg);
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
@@ -3951,7 +3951,7 @@
 
 .tal-run__problem-info-title-btn:hover,
 .tal-run__problem-info-title-btn:focus-visible {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-run__problem-info-title-btn:focus-visible {
@@ -3970,7 +3970,7 @@
 
 .tal-run__problem-info-title-btn:hover .tal-run__problem-info-statement-icon,
 .tal-run__problem-info-title-btn:focus-visible .tal-run__problem-info-statement-icon {
-  color: var(--accent);
+  color: var(--accent-text);
   opacity: 1;
 }
 
@@ -4676,7 +4676,7 @@
 
 .tal-run__suite-button--stop {
   background: color-mix(in srgb, var(--bad) 10%, var(--panel));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__status {
@@ -4696,7 +4696,7 @@
 .tal-run__status--good {
   border-color: color-mix(in srgb, var(--good) 40%, var(--edge));
   background: color-mix(in srgb, var(--good) 10%, transparent);
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__timer {
@@ -5607,7 +5607,7 @@
 
 .tal-run__case-tab[data-status='passed'] > .tal-run__case-glyph {
   background: color-mix(in srgb, var(--good) 16%, var(--panel2));
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__case-tab[data-status='failed'] {
@@ -5617,7 +5617,7 @@
 
 .tal-run__case-tab[data-status='failed'] > .tal-run__case-glyph {
   background: color-mix(in srgb, var(--bad) 16%, var(--panel2));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__case-tab--active[data-status='passed'] {
@@ -5819,11 +5819,11 @@
 .tal-run__state[data-state='passed'] {
   border-color: color-mix(in srgb, var(--good) 40%, var(--edge));
   background: color-mix(in srgb, var(--good) 6%, var(--panel));
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__state[data-state='passed'] > .tal-run__state-text > strong {
-  color: color-mix(in srgb, var(--good) 80%, var(--ink));
+  color: var(--good-text);
 }
 
 .tal-run__state[data-state='compile-error'],
@@ -5831,19 +5831,19 @@
 .tal-run__state[data-state='wrong-answer'] {
   border-color: color-mix(in srgb, var(--bad) 40%, var(--edge));
   background: color-mix(in srgb, var(--bad) 5%, var(--panel));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__state[data-state='compile-error'] > .tal-run__state-text > strong,
 .tal-run__state[data-state='runtime-error'] > .tal-run__state-text > strong,
 .tal-run__state[data-state='wrong-answer'] > .tal-run__state-text > strong {
-  color: color-mix(in srgb, var(--bad) 82%, var(--ink));
+  color: var(--bad-text);
 }
 
 .tal-run__state[data-state='unavailable'],
 .tal-run__state[data-state='stopped'] {
   border-color: color-mix(in srgb, var(--warn) 40%, var(--edge));
-  color: color-mix(in srgb, var(--warn) 80%, var(--ink));
+  color: var(--warn-text);
 }
 
 /* Suite rows select their case; a derived held-out row reads but never selects. */
@@ -6965,7 +6965,7 @@
 }
 
 .tal-run__suite-summary[data-result='ok'] > span {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__suite-summary[data-result='bad'] {
@@ -6974,7 +6974,7 @@
 }
 
 .tal-run__suite-summary[data-result='bad'] > span {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__suite-results ol {
@@ -7013,11 +7013,11 @@
 }
 
 .tal-run__suite-results li[data-result='ok'] .tal-run__suite-case-row > span:first-child {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__suite-results li[data-result='bad'] .tal-run__suite-case-row > span:first-child {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__suite-failure {
@@ -7117,7 +7117,7 @@
 .tal-run__message--warn {
   border-color: color-mix(in srgb, var(--warn) 48%, var(--edge));
   background: color-mix(in srgb, var(--warn) 7%, transparent);
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .tal-run__workspace[data-runner-open='false'] {
@@ -7323,12 +7323,12 @@
 }
 
 .tal-run__reference-counts > em[data-kind='added'] {
-  color: var(--good);
+  color: var(--good-text);
   font-style: normal;
 }
 
 .tal-run__reference-counts > em[data-kind='removed'] {
-  color: var(--bad);
+  color: var(--bad-text);
   font-style: normal;
 }
 
@@ -7371,7 +7371,7 @@
 }
 
 .tal-run__reference-diff > li[data-mark='added'] > span {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__reference-diff > li[data-mark='removed'] {
@@ -7379,7 +7379,7 @@
 }
 
 .tal-run__reference-diff > li[data-mark='removed'] > span {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__reference-diff code {
@@ -7585,7 +7585,7 @@
 
 .tal-run__hist-clear:hover {
   background: var(--panel2);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__hist-clear > svg {
@@ -7604,7 +7604,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--accent-text);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -7646,13 +7646,13 @@
 
 .tal-run__hist-icon--passed {
   background: color-mix(in srgb, var(--good) 14%, var(--panel2));
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__hist-icon--failed,
 .tal-run__hist-icon--error {
   background: color-mix(in srgb, var(--bad) 12%, var(--panel2));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__hist-case {
@@ -7807,7 +7807,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: var(--bad);
+  color: var(--bad-text);
   font-size: var(--fs-2xs);
   font-weight: 700;
 }
@@ -7841,7 +7841,7 @@
 .tal-run__mismatch-rows mark {
   border-radius: 0.16rem;
   background: color-mix(in srgb, var(--bad) 20%, transparent);
-  color: var(--bad);
+  color: var(--bad-text);
   font-weight: 700;
 }
 
@@ -7919,7 +7919,7 @@
 }
 
 .tal-run__debug-status--bad {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__debug-status--stale {
@@ -8108,7 +8108,7 @@
 }
 
 .tal-run__debug-empty--bad {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__debug-empty--bad > span {
@@ -8167,7 +8167,7 @@
   margin-inline-end: 0.1rem;
   padding: 0.14rem 0.3rem;
   background: color-mix(in srgb, var(--accent) 10%, var(--panel2));
-  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  color: var(--ink);
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 0.56rem;
   font-weight: 700;
@@ -8177,12 +8177,11 @@
 .tal-run__debug-step-line:hover,
 .tal-run__debug-step-line:focus-visible {
   background: color-mix(in srgb, var(--accent) 22%, var(--panel2));
-  outline: none;
 }
 
 .tal-run__debug-step-line[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 80%, var(--ink));
-  color: var(--panel);
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .tal-run__debug-steps code {
@@ -8292,7 +8291,7 @@
 
 .tal-run__debug-output[data-kind='stderr'] > pre {
   border-color: color-mix(in srgb, var(--bad) 30%, var(--edge));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__sub-detail {
@@ -8342,7 +8341,7 @@
 .tal-run__sub-restore:hover,
 .tal-run__sub-copy:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-run__hist-filters {
@@ -8373,7 +8372,7 @@
 .tal-run__hist-filter-btn.is-active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 15%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 
@@ -9078,7 +9077,7 @@
   width: 0.85em;
   height: 0.85em;
   transform: translateY(-40%);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-gutter--start:hover,
@@ -9426,7 +9425,7 @@
 
 .tal-practice__start svg,
 .tal-start__btn svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-practice__kbd {
@@ -9466,7 +9465,7 @@
 }
 
 .tal-scope > svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tal-scope--done {
@@ -9475,7 +9474,7 @@
 }
 
 .tal-scope--done > svg {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-scope__text {
@@ -9533,7 +9532,7 @@
   padding: 0 0.45rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--good) 14%, transparent);
-  color: var(--good);
+  color: var(--good-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -9544,7 +9543,7 @@
 }
 
 .tal-done-card__gain {
-  color: var(--good);
+  color: var(--good-text);
   font-weight: 700;
 }
 
@@ -9904,7 +9903,7 @@
 }
 
 .tal-run__case-dropdown-trigger[data-status='passed'] > .tal-run__case-glyph {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .tal-run__case-dropdown-trigger[data-status='failed'] {
@@ -9912,7 +9911,7 @@
 }
 
 .tal-run__case-dropdown-trigger[data-status='failed'] > .tal-run__case-glyph {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .tal-run__case-dropdown-trigger .tal-run__case-kind {
@@ -10038,7 +10037,7 @@
 }
 
 .tal-run__case-dropdown-check {
-  color: var(--accent);
+  color: var(--accent-text);
   margin-left: 0.1rem;
 }
 

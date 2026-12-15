@@ -1422,11 +1422,13 @@
   }
 
   .dojo-dialog__game-icon {
-    display: none;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
   }
 
   .dojo-dialog__identity {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
   }
 
@@ -1500,8 +1502,7 @@
 }
 
 @media (max-width: 640px) {
-  .dojo-dialog__concept,
-  .dojo-dialog__game-icon {
+  .dojo-dialog__concept {
     display: none;
   }
 

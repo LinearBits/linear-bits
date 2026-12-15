@@ -12,15 +12,8 @@
  * was invisible there and nowhere else. theme.css now carries a shrink-only
  * baseline like any other sheet, and only this file keeps the exemption.
  *
- * NOT on the HTML-splash boot path, and that is a measurement rather than a
- * preference. check:bundle-budget caps render-blocking CSS at 16 KiB gzip and
- * the boot stylesheet already measures 15.8 KiB. Minified into that same file
- * these tokens add 1.9 KiB gzip, landing at 17.7 KiB — a 1.7 KiB overshoot of
- * a hard gate, against 0.2 KiB of headroom. So --panel / --panel2 / --ink /
- * --ink3 / --surface2 / --viz-ease still arrive with the deferred chunk, and
- * the sheets that paint before it keep their `var(--panel, #fff)` fallbacks.
- * Promoting this layer to first paint is a real fix waiting on boot CSS
- * getting ~2 KiB cheaper; it is not worth raising the budget to buy.
+ * First-paint aliases, radii and studio geometry live in index.css.
+ * Keep this larger component palette off the critical rendering path.
  *
  * Reached by `@import` from theme.css rather than by a second JS import, so
  * every consumer of the shell sheet necessarily gets the tokens it reads and
@@ -40,12 +33,11 @@
   --surface-300: color-mix(in srgb, var(--text) 6%, var(--surface-2));
   --border: #e6e6e6;
   --border-muted: color-mix(in srgb, var(--border) 68%, transparent);
-  --border-control: color-mix(in srgb, var(--text) 14%, var(--border));
   --selection: color-mix(in srgb, var(--text) 7%, var(--surface));
   --border-strong: #087550;
   --text: #171717;
   --text-2: #525252;
-  --text-3: color-mix(in srgb, #525252 82%, var(--bg));
+  --text-3: #656565;
   --accent: #06734d;
   --accent-bg: color-mix(in srgb, #06734d 16%, transparent);
   --accent-contrast: #ffffff;
@@ -56,10 +48,10 @@
   --team0-stroke: #e6e6e6;
   --team1-bg: color-mix(in srgb, #168259 22%, transparent);
   --team1-stroke: #168259;
-  --team1-text: color-mix(in srgb, #168259 58%, var(--text));
+  --team1-text: color-mix(in srgb, #168259 28%, var(--text));
   --team2-bg: color-mix(in srgb, oklch(0.6056 0.2189 292.7172) 22%, transparent);
   --team2-stroke: oklch(0.6056 0.2189 292.7172);
-  --team2-text: color-mix(in srgb, oklch(0.6056 0.2189 292.7172) 58%, var(--text));
+  --team2-text: color-mix(in srgb, oklch(0.6056 0.2189 292.7172) 28%, var(--text));
 
   --edge: #e6e6e6;
   --edge-active: #087550;
@@ -141,13 +133,6 @@
   --sidebar-border: #e6e6e6;
 
   --radius: 0.375rem;
-  /* Node radius scale — tightened to Supabase Studio geometry. */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-pill: 999px;
   --border-width: 1px;
   --shadow-sm: 0 1px 1px hsl(0 0% 0% / 0.04);
   --shadow-md: 0 1px 3px hsl(0 0% 0% / 0.06);
@@ -182,11 +167,6 @@
   --mono:
     ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo, Consolas,
     'Liberation Mono', monospace;
-  /* Aliases — several surfaces (SVG depictions, step diagrams) reference the
-     --font-* names; keep them resolvable so type never falls back to serif. */
-  --font-sans: var(--sans);
-  --font-mono: var(--mono);
-
   /* Viz / FLIP motion curve — keep in sync with design/easing.ts VIZ_EASE */
   --viz-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 
@@ -241,12 +221,11 @@
   --surface-300: color-mix(in srgb, var(--text) 7%, var(--surface-2));
   --border: #2e2e2e;
   --border-muted: color-mix(in srgb, var(--border) 68%, transparent);
-  --border-control: color-mix(in srgb, var(--text) 14%, var(--border));
   --selection: color-mix(in srgb, var(--text) 8%, var(--surface));
   --border-strong: #3ecf8e;
   --text: #f2f2f2;
   --text-2: #b4b4b4;
-  --text-3: color-mix(in srgb, #b4b4b4 82%, var(--bg));
+  --text-3: #909090;
   --accent: #3ecf8e;
   --accent-bg: color-mix(in srgb, #3ecf8e 16%, transparent);
   --accent-contrast: #09271a;
@@ -257,10 +236,10 @@
   --team0-stroke: #2e2e2e;
   --team1-bg: color-mix(in srgb, #3ecf8e 22%, transparent);
   --team1-stroke: #3ecf8e;
-  --team1-text: color-mix(in srgb, #3ecf8e 58%, var(--text));
+  --team1-text: color-mix(in srgb, #3ecf8e 28%, var(--text));
   --team2-bg: color-mix(in srgb, oklch(0.709 0.1592 293.5412) 22%, transparent);
   --team2-stroke: oklch(0.709 0.1592 293.5412);
-  --team2-text: color-mix(in srgb, oklch(0.709 0.1592 293.5412) 58%, var(--text));
+  --team2-text: color-mix(in srgb, oklch(0.709 0.1592 293.5412) 28%, var(--text));
 
   --edge: #2e2e2e;
   --edge-active: #3ecf8e;

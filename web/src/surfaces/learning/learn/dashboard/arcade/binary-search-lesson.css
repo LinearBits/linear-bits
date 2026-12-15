@@ -1,18 +1,16 @@
 .search-lesson {
-  --lesson-green: #72efb8;
-  --lesson-line: rgb(181 247 222 / 16%);
+  --lesson-line: var(--border);
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: clamp(1rem, 1.35cqi, 1.125rem) clamp(1rem, 1.75cqi, 1.5rem);
-  border: 1px solid #16473f;
+  border: 1px solid var(--border);
   border-radius: var(--arcade-radius);
   background:
-    radial-gradient(80% 130% at 92% 0%, #135545, transparent 80%),
-    linear-gradient(130deg, #082d29, #071d21 70%);
-  color: #f0fff8;
+    radial-gradient(80% 130% at 92% 0%, var(--accent-bg), transparent 80%), var(--surface);
+  color: var(--text);
   container: search-lesson / inline-size;
 }
 
@@ -22,8 +20,8 @@
   inset: 0;
   z-index: -1;
   background-image:
-    linear-gradient(#a7fae30d 1px, transparent 1px),
-    linear-gradient(90deg, #a7fae30d 1px, transparent 1px);
+    linear-gradient(var(--border-muted) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-muted) 1px, transparent 1px);
   background-size: 36px 36px;
   mask-image: linear-gradient(to left, black, transparent);
   pointer-events: none;
@@ -45,7 +43,7 @@
 }
 
 .search-lesson__kind {
-  color: var(--lesson-green);
+  color: var(--accent-text);
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.095em;
@@ -62,14 +60,14 @@
 
 .search-lesson p {
   margin: 0.35rem 0 0;
-  color: #bcd6ce;
+  color: var(--text-2);
   font-size: 0.9rem;
   line-height: 1.45;
 }
 
 .search-lesson__target {
   position: relative;
-  color: #c7e0d7;
+  color: var(--text-2);
   font-size: 0.8rem;
 }
 
@@ -78,10 +76,10 @@
   height: 2.25rem;
   justify-content: center;
   padding-inline: 0.55rem;
-  background: rgb(255 255 255 / 7%);
-  border: 1px solid var(--lesson-line);
+  background: var(--surface);
+  border: 1px solid var(--border-control);
   border-radius: 0.5rem;
-  color: #fff;
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -89,11 +87,10 @@
   appearance: none;
   font: 600 0.95rem var(--mono);
   padding-inline: 0.8rem 1.9rem;
-  color-scheme: dark;
 }
 
 .search-lesson option {
-  background: #0c332d;
+  background: var(--surface);
 }
 
 .search-lesson__target svg {
@@ -112,7 +109,7 @@
   padding: 0.875rem 0 2.875rem;
   list-style: none;
   font: 500 0.7rem/1.25 var(--mono);
-  color: #9cbbb4;
+  color: var(--text-2);
   text-align: center;
 }
 
@@ -125,24 +122,24 @@
   place-items: center;
   height: clamp(2.375rem, 8cqi, 3.5rem);
   margin-top: 0.35rem;
-  color: #effff8;
+  color: var(--text);
   font-size: clamp(0.875rem, 3.2cqi, 1.25rem);
-  background: linear-gradient(160deg, #ffffff1c, #ffffff0b);
-  border: 1px solid rgb(173 236 220 / 27%);
+  background: var(--surface-2);
+  border: 1px solid var(--border-control);
   border-radius: 0.55rem;
 }
 
 .search-lesson__array [data-state='mid'] strong {
-  background: var(--lesson-green);
-  color: #043627;
-  box-shadow: 0 0 24px #46f7a735;
-  border-color: #cdffe7;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 24px var(--accent-bg);
+  border-color: var(--focus-ring);
 }
 
 .search-lesson__array [data-state='out'] strong {
   border-color: transparent;
-  background: #0002;
-  color: #809c95;
+  background: var(--surface);
+  color: var(--text-3);
   text-decoration: line-through;
 }
 
@@ -172,7 +169,7 @@
 }
 
 [data-state='mid'] .search-lesson__pointer {
-  color: var(--lesson-green);
+  color: var(--accent-text);
 }
 
 .search-lesson__feedback {
@@ -183,8 +180,8 @@
 
 .search-lesson__feedback code {
   flex: none;
-  color: var(--lesson-green);
-  background: #6affbe14;
+  color: var(--accent-text);
+  background: var(--surface-2);
   border-radius: 0.35rem;
   padding: 0.3rem 0.5rem;
   font-size: 0.8rem;
@@ -195,7 +192,7 @@
   border-top: 1px solid var(--lesson-line);
   padding-top: 0.75rem;
   font-size: 0.8125rem;
-  color: #bcd6ce;
+  color: var(--text-2);
 }
 
 .search-lesson__steps {
@@ -212,7 +209,7 @@
 }
 
 .search-lesson__steps i[data-current='true'] {
-  background: var(--lesson-green);
+  background: var(--accent);
 }
 
 .search-lesson button:disabled {
@@ -222,19 +219,18 @@
 
 .search-lesson .search-lesson__next {
   min-width: 7.5rem;
-  background: var(--lesson-green);
-  color: #062f21;
+  background: var(--accent);
+  color: var(--accent-contrast);
   font-weight: 650;
 }
 
 .search-lesson button:hover:enabled,
 .search-lesson select:hover {
-  filter: brightness(1.1);
-  border-color: var(--lesson-green);
+  border-color: var(--focus-ring);
 }
 
 .search-lesson :is(button, select):focus-visible {
-  outline: 2px solid var(--lesson-green);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 

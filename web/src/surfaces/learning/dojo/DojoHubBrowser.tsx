@@ -159,7 +159,7 @@ function DojoGameCard({
         </span>
         <div className="min-w-0 flex-1">
           <p className="wrap-anywhere text-sm font-semibold leading-snug text-ink">{game.title}</p>
-          <p className="wrap-anywhere text-[length:var(--fs-2xs)] leading-snug text-ink3">
+          <p className="wrap-anywhere text-[length:var(--fs-2xs,0.625rem)] leading-snug text-ink3">
             {game.tagline}
           </p>
         </div>
@@ -184,7 +184,7 @@ function DojoGameCard({
         <span className="sr-only">
           {game.concept}. {upNext ? 'Up next.' : stats.mastered ? 'Mastered.' : ''}
         </span>
-        <div className="mb-1 flex items-center justify-between text-[length:var(--fs-2xs)] tabular-nums text-ink3">
+        <div className="mb-1 flex items-center justify-between text-[length:var(--fs-2xs,0.625rem)] tabular-nums text-ink3">
           <span>
             {stats.completed}/{stats.total} levels
           </span>
@@ -427,7 +427,7 @@ export function DojoHubBrowser() {
           </div>
 
           <div
-            className="mb-3 rounded-xl border border-edge bg-panel2/50 px-3 text-[length:var(--fs-2xs)] text-ink2"
+            className="mb-3 rounded-xl border border-edge bg-panel2/50 px-3 text-[length:var(--fs-2xs,0.625rem)] text-ink2"
             role="note"
             {...tourAnchor(TOUR_ANCHORS.dojoProgress)}
           >

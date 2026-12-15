@@ -137,8 +137,8 @@ button.arcade-card {
   height: 1.75rem;
   place-items: center;
   border-radius: 0.55rem;
-  background: linear-gradient(135deg, var(--g1), var(--g2));
-  color: #fff;
+  background: color-mix(in srgb, var(--g1) 12%, var(--surface));
+  color: var(--text);
   box-shadow: 0 6px 18px -8px var(--g1);
 }
 
@@ -241,7 +241,7 @@ button.arcade-card {
 .arcade-game__meta svg {
   width: 0.8rem;
   height: 0.8rem;
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .arcade-game__cta {
@@ -251,12 +251,8 @@ button.arcade-card {
   margin-inline-start: auto;
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--g1) 75%, white),
-    color-mix(in srgb, var(--g2) 75%, white)
-  );
-  color: #081219;
+  background: var(--accent);
+  color: var(--accent-contrast);
   font-size: 0.76rem;
   font-weight: 650;
   transition: gap 160ms ease;
@@ -385,8 +381,9 @@ button.arcade-card {
   height: 2rem;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3b0, var(--g1) 55%, #92400e);
-  color: #3b2300;
+  background: var(--warn);
+  color: var(--warn-contrast);
+  border: 2px solid color-mix(in srgb, var(--warn) 75%, var(--warn-contrast));
   font-family: var(--mono);
   font-size: 0.8rem;
   box-shadow: 0 4px 10px -4px #000;
@@ -420,17 +417,17 @@ button.arcade-card {
   width: min(10cqi, 1.65rem);
   padding: 0.1rem 0 0.2rem;
   place-items: center;
-  border: 1px solid color-mix(in srgb, #fff 14%, transparent);
+  border: 1px solid var(--border-control);
   border-radius: 5px;
-  background: color-mix(in srgb, #000 40%, transparent);
-  color: #fff;
+  background: var(--surface);
+  color: var(--text);
   font-family: var(--mono);
   font-size: 0.85rem;
   font-weight: 650;
 }
 
 .arcade-stage__dp small {
-  color: var(--text-3);
+  color: var(--text);
   font-size: 0.55rem;
   font-weight: 400;
 }
@@ -443,13 +440,13 @@ button.arcade-card {
 @keyframes arcade-cell {
   0%,
   10% {
-    border-color: color-mix(in srgb, #fff 14%, transparent);
-    background: color-mix(in srgb, #000 40%, transparent);
+    border-color: var(--border-control);
+    background: var(--surface);
   }
   20%,
   75% {
     border-color: var(--g1);
-    background: color-mix(in srgb, var(--g1) 30%, transparent);
+    background: color-mix(in srgb, var(--g1) 12%, var(--surface));
   }
 }
 

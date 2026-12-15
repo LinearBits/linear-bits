@@ -248,7 +248,7 @@
 }
 
 .learn-card__eyebrow--accent {
-  color: var(--accent);
+  color: var(--accent-text);
   letter-spacing: normal;
   text-transform: none;
   font-size: 0.7rem;
@@ -644,7 +644,7 @@
 }
 
 .learn-workbench__title > span {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.65rem;
   font-weight: 750;
   letter-spacing: 0.1em;
@@ -782,7 +782,7 @@
 }
 
 .learn-runq__expand:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -877,7 +877,7 @@
 }
 
 .lw-row[data-tone='good'] > em {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 @container learn-widget (max-width: 18rem) {
@@ -1305,7 +1305,7 @@
   .lw-drawer__summary,
   .lw__legend > summary
 ):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-xs, 8px);
 }
