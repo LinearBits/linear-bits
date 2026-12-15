@@ -1,0 +1,23 @@
+meta {
+  name: Delete dynamic draft
+  type: http
+  seq: 20
+  tags: learning, state, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/drafts/two-sum-sorted?language=go
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("owned draft cleanup succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

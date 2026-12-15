@@ -1,0 +1,225 @@
+import { useEffect, useRef, useState } from 'react';
+import { BriefcaseBusiness, CheckCircle2, Loader2 } from 'lucide-react';
+import {
+  listActiveJobApplicationsForDebrief,
+  saveInterviewDebriefToApplication,
+  type ActiveJobApplicationOption,
+  type SavePrepFromSessionInput,
+} from '@/platform/api/interviewDebriefSyncApi';
+import { ConsoleDialog } from './overlays';
+import { cn } from '@/lib/utils/cn';
+import { chromeText } from '@/shell/chromeUi';
+
+/**
+ * Syncs a live `/interviews` debrief or candidate summary directly into a
+ * tracked Jobs application's Interview Prep dossier & checklist (#18).
+ */
+export function SaveDebriefToJobDialog({
+  open,
+  onClose,
+  sessionId,
+  defaultTopic = '',
+  defaultFeedback = '',
+  defaultScore = null,
+  defaultDurationMinutes = 0,
+  boardSummary = '',
+}: {
+  open: boolean;
+  onClose: () => void;
+  sessionId?: string | null;
+  defaultTopic?: string;
+  defaultFeedback?: string;
+  defaultScore?: number | null;
+  defaultDurationMinutes?: number;
+  boardSummary?: string;
+}) {
+  const [apps, setApps] = useState<ActiveJobApplicationOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [applicationId, setApplicationId] = useState('');
+  const [roundName, setRoundName] = useState('System Design Mock');
+  const [roundType, setRoundType] =
+    useState<SavePrepFromSessionInput['roundType']>('system_design');
+  const [feedback, setFeedback] = useState(defaultFeedback);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedAppLabel, setSavedAppLabel] = useState<string | null>(null);
+  // Seeds the notes when the dialog opens. The summary it is built from can
+  // change while the dialog is open, and that must not wipe what was typed.
+  const defaultFeedbackRef = useRef(defaultFeedback);
+  defaultFeedbackRef.current = defaultFeedback;
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setLoading(true);
+    setError(null);
+    setSavedAppLabel(null);
+    setFeedback(defaultFeedbackRef.current);
+    void listActiveJobApplicationsForDebrief().then((res) => {
+      if (!alive) return;
+      setLoading(false);
+      if (!res.ok) {
+        setError(res.error || 'Could not load tracked job applications.');
+        return;
+      }
+      const list = res.data ?? [];
+      setApps(list);
+      // An application picked on an earlier open may since be closed out of the list.
+      setApplicationId((prev) =>
+        list.some((app) => app.id === prev) ? prev : (list[0]?.id ?? ''),
+      );
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  const handleSave = async () => {
+    if (!applicationId || saving) return;
+    setSaving(true);
+    setError(null);
+    const res = await saveInterviewDebriefToApplication(applicationId, {
+      ...(sessionId ? { sessionId } : {}),
+      mode: 'mock_interview',
+      topic: defaultTopic || roundName,
+      roundName: roundName.trim() || 'Interview Round',
+      roundType,
+      ...(typeof defaultScore === 'number' ? { score: defaultScore } : {}),
+      feedback: feedback.trim(),
+      boardSummary,
+      durationMinutes: defaultDurationMinutes,
+    });
+    setSaving(false);
+    if (!res.ok) {
+      setError(res.error || 'Failed to sync debrief to application.');
+      return;
+    }
+    const chosen = apps.find((a) => a.id === applicationId);
+    setSavedAppLabel(chosen ? `${chosen.jobCompany} — ${chosen.jobTitle}` : 'application');
+  };
+
+  return (
+    <ConsoleDialog
+      open={open}
+      onClose={onClose}
+      icon={BriefcaseBusiness}
+      title="Save debrief to Job Tracker"
+      description="Attach this interview debrief, rubric notes, and follow-up checklist to an active application."
+      footer={
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className={cn(
+              'inline-flex h-8 items-center rounded-theme border border-border bg-secondary px-3 font-medium text-ink2',
+              chromeText.xs,
+            )}
+          >
+            {savedAppLabel ? 'Close' : 'Cancel'}
+          </button>
+          {!savedAppLabel ? (
+            <button
+              type="button"
+              disabled={saving || !applicationId || loading}
+              onClick={() => void handleSave()}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 rounded-theme bg-primary px-3.5 font-semibold text-primary-foreground disabled:opacity-60',
+                chromeText.xs,
+              )}
+            >
+              {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
+              Save debrief
+            </button>
+          ) : null}
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {loading ? (
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            Loading your tracked job applications…
+          </p>
+        ) : savedAppLabel ? (
+          <p
+            role="status"
+            className="flex items-center gap-2 rounded-theme bg-good/10 p-3 text-xs font-medium text-good"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+            Saved interview debrief &amp; prep checklist to {savedAppLabel}.
+          </p>
+        ) : apps.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No active job applications found yet. Track a job in Jobs Hub first to attach debriefs.
+          </p>
+        ) : (
+          <>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-ink">Target application</span>
+              <select
+                aria-label="Target job application"
+                value={applicationId}
+                onChange={(e) => setApplicationId(e.target.value)}
+                className="h-8 rounded-theme border border-border bg-panel px-2 text-ink"
+              >
+                {apps.map((app) => (
+                  <option key={app.id} value={app.id}>
+                    {app.jobCompany} — {app.jobTitle} ({app.status})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-ink">Round name</span>
+                <input
+                  type="text"
+                  value={roundName}
+                  onChange={(e) => setRoundName(e.target.value)}
+                  className="h-8 rounded-theme border border-border bg-panel px-2 text-ink"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-ink">Round type</span>
+                <select
+                  aria-label="Round type"
+                  value={roundType}
+                  onChange={(e) =>
+                    setRoundType(e.target.value as SavePrepFromSessionInput['roundType'])
+                  }
+                  className="h-8 rounded-theme border border-border bg-panel px-2 text-ink"
+                >
+                  <option value="system_design">System Design</option>
+                  <option value="technical">Technical / Coding</option>
+                  <option value="behavioral">Behavioral</option>
+                  <option value="hiring_manager">Hiring Manager</option>
+                  <option value="recruiter">Recruiter Screen</option>
+                  <option value="onsite">Onsite</option>
+                  <option value="final">Final Round</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-xs">
+              <span className="font-medium text-ink">Debrief notes &amp; takeaways</span>
+              <textarea
+                rows={3}
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                placeholder="Key rubric takeaways, bottlenecks covered, and follow-up drills..."
+                className="rounded-theme border border-border bg-panel px-2 py-1.5 text-ink"
+              />
+            </label>
+          </>
+        )}
+        {error ? (
+          <p role="alert" className="text-xs text-bad">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    </ConsoleDialog>
+  );
+}

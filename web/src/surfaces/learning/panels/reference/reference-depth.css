@@ -1,0 +1,242 @@
+/* Reference panel · Editorial + Similar problems sections.
+   Scoped to the two new sub-tab bodies so the shared reference-panel rules in
+   styles/theme.css keep owning the frame, spacing and border treatment. */
+
+.editorial-panel,
+.similar-panel {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+}
+
+/* ---- Difficulty calibration strip ---- */
+
+.editorial-panel__calibration {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 48%, transparent);
+}
+
+.editorial-panel__calibration > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Scoped to the provenance word only — a bare `> span` also matches the level
+   Chip and would strip its tone colour and lower-case casing. */
+.editorial-panel__source {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+
+.editorial-panel__calibration > p {
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--ink2);
+}
+
+.editorial-panel__drivers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.editorial-panel__drivers li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 999px;
+  font-size: var(--fs-2xs);
+  color: var(--ink3);
+}
+
+.editorial-panel__drivers strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+/* ---- Editorial body ---- */
+
+.editorial-panel__section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-bottom: var(--space-1);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+
+.editorial-panel__section p,
+.editorial-panel__section li {
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--ink2);
+}
+
+.editorial-panel__section--insight {
+  padding: var(--space-2);
+  border-left: 2px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.editorial-panel__section--insight p {
+  color: var(--ink);
+}
+
+.editorial-panel__section--pitfalls ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.editorial-panel__approach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel) 48%, transparent);
+}
+
+.editorial-panel__eyebrow {
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.editorial-panel__approach h4 {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.editorial-panel__approach p {
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--ink2);
+}
+
+.editorial-panel__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  list-style: decimal;
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: var(--ink2);
+}
+
+.editorial-panel__approach footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* ---- Learning path ---- */
+
+.learning-path-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.learning-path-list > li {
+  min-width: 0;
+}
+
+.learning-path-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---- Similar problems ---- */
+
+.similar-panel__lead {
+  font-size: var(--fs-2xs);
+  line-height: 1.5;
+  color: var(--ink3);
+}
+
+.similar-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.similar-panel__row {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 48%, transparent);
+  text-align: left;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.similar-panel__row:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.similar-panel__row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.similar-panel__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.similar-panel__title {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.similar-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}

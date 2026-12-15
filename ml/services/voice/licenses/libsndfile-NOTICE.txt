@@ -1,0 +1,17 @@
+libsndfile
+Originally developed by Erik de Castro Lopo and now maintained by the
+libsndfile project contributors.
+
+The SoundFile 0.13.1 binary distributions used by this project bundle
+libsndfile 1.2.2. libsndfile is free software; you can redistribute it
+and/or modify it under the terms of the GNU Lesser General Public License
+as published by the Free Software Foundation; either version 2.1 of the
+License, or (at your option) any later version.
+
+libsndfile is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See the GNU Lesser General Public License
+for more details.
+
+Source: https://github.com/libsndfile/libsndfile/tree/1.2.2
+License: https://github.com/libsndfile/libsndfile/blob/1.2.2/COPYING

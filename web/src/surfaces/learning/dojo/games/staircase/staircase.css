@@ -1,0 +1,143 @@
+/*
+ * Stair Descent board (staircase search).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by StaircaseDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.stair-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stair-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.stair-board__key {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.stair-board__note {
+  font-family: var(--mono);
+  color: var(--text-3);
+}
+
+.stair-board__best {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--good) 45%, var(--border));
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.stair-board__tile {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition:
+    fill 0.18s ease,
+    stroke 0.18s ease,
+    opacity 0.18s ease;
+}
+
+/* A 1 on the binary grid, still in play. */
+.stair-board__tile--one {
+  fill: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+}
+
+/* Ruled out by an earlier compare: its whole row or column is gone. */
+.stair-board__tile--retired {
+  fill: color-mix(in srgb, var(--border) 40%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--border) 70%, transparent);
+  opacity: 0.45;
+}
+
+/* The column recorded as the leftmost 1 so far. */
+.stair-board__tile--best {
+  fill: color-mix(in srgb, var(--good) 22%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--good) 60%, var(--border));
+  stroke-dasharray: 4 3;
+  opacity: 1;
+}
+
+.stair-board__tile--cursor {
+  fill: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+  stroke: var(--accent);
+  stroke-width: 3;
+  opacity: 1;
+}
+
+.stair-board__tile--hit {
+  fill: color-mix(in srgb, var(--good) 22%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--good) 65%, var(--border));
+  stroke-width: 3;
+  opacity: 1;
+}
+
+/* Where the cursor stands once it has walked off the grid. */
+.stair-board__tile--ghost {
+  fill: transparent;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+.stair-board__mark {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: fill 0.18s ease;
+}
+
+.stair-board__mark--retired {
+  fill: var(--text-3);
+}
+
+.stair-board__mark--best {
+  fill: var(--text);
+}
+
+.stair-board__mark--cursor {
+  fill: var(--text);
+}
+
+.stair-board__axis {
+  fill: var(--text-3);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}

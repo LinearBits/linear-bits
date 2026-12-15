@@ -1,0 +1,106 @@
+.DS_Store
+.claude/
+**/.claude/
+
+# Railway / agent scaffolding
+.railway-config-pull-*/
+.railway-company-stage/
+**/.release-deps/
+# .railway/ holds the CLI's local link state AND the tracked Infrastructure as
+# Code authoring file. Ignore the directory, then un-ignore what belongs in git —
+# a blanket ignore silently kept the Railway config out of the repository.
+.railway/*
+!.railway/railway.ts
+!.railway/tsconfig.json
+!.railway/README.md
+!.railway/VARIABLES.md
+.agents/
+
+# Node / Vite
+node_modules/
+dist/
+dist-ssr/
+web/chrome-extension/public/icons/
+web/chrome-extension/release/
+web/public/downloads/linearbits-capture-extension.zip
+.vite/
+# Generated course and add-on review sites (`npm run pages:build` / `npm run preview`)
+/courses/*/preview/
+*.local
+.local/
+/.tmp/
+.env
+.env.*
+!.env.example
+tsconfig.tsbuildinfo
+tsconfig.node.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+vite.config.ts.timestamp-*.mjs
+
+# Local JDK / tool runtimes
+.runtime/
+
+# Go backend
+backend/bin/
+backend/backups/
+*.out
+coverage/
+.lighthouseci/
+linear-asset
+
+# Uncompressed author PDF is over GitHub's 100MB limit. The private download
+# ships as the gzip in backend/private/books/.
+output/pdf/problem-memory-rooms-ahmed-abdelmaaboud.pdf
+
+# QA crawl output — screenshots and raw response bodies, regenerated per run.
+# One run was 103 MB of PNGs, which every deploy then had to carry.
+**/reports/linearpad-production-qa-*/
+# Local review renders (author editions, memory-language). Not product books.
+web/tmp/
+playwright-report/
+test-results/
+
+web/public/assets/mind-map-memory/
+web/src/assets/scenes/**/*.webp
+web/src/assets/characters/**/*.webp
+# Legacy Learn public trees (no longer scanned by assets:publish).
+web/public/assets/memory-scenes/
+web/public/assets/pattern-memory/
+
+# Wrangler Miniflare / local R2 state (never commit).
+**/.wrangler/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Local work products (never tracked)
+/Claude outputs/
+/agent-queue/
+/output/
+/TEST_READY.md
+backend/private/youtube-studio/bin/
+
+# Build-time generated animation & plugin metadata registries (auto-synced by
+# postinstall / prebuild / ensure-content-sync.mjs to prevent PR merge conflicts)
+packages/anim-animations/manifest.json
+packages/anim-animations/src/curated.generated.ts
+packages/anim-animations/src/publicCurated.generated.ts
+web/src/plugins/_generated/pluginMeta.ts
+web/src/plugins/_generated/pluginMetaSummary.ts
+web/src/plugins/_generated/discoveredCurricula.ts
+web/src/lib/_generated/discoveredContinuity.ts
+web/src/lib/_generated/discoveredPacks.ts
+web/src/lib/_generated/discoveredPacksPresence.ts
+web/src/lib/_generated/discoveredErpPacks.ts
+web/src/lib/_generated/catalogBoot.ts
+web/src/lib/_generated/packProblemMeta.ts
+web/src/lib/_generated/packLanguages.ts
+web/src/plugins/_generated/courses.ts
+
+# Trusted judge: the hidden suite lives in linear-private/linear-bits/judge/ and
+# build:judge writes its bundle here; neither may enter this repository.
+/web/server/judge/private/
+/web/server/judge/corpus/
+/.release-private/

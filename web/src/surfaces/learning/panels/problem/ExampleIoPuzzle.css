@@ -1,0 +1,410 @@
+/* Test-case Input ⇄ Output as two interlocking jigsaw pieces.
+
+   Latching contract (same shape as the mind-map board): each piece is inset by
+   one bleed — the transparent clearance its tab protrudes into — and the seam
+   between the two is pulled back out with a doubled negative margin, so the
+   facing *content* edges touch and the tab seats inside its socket. `--io-bleed`
+   is written from PUZZLE_BLEED by the component, so it cannot drift.
+
+   Every `.puzzle-piece` rule here is scoped to `.example-io-canvas`: the shared
+   piece chrome otherwise lives in MindMapPuzzleBoard.css, which this surface
+   never loads, and the extra class also keeps it from restyling that board. */
+
+.example-io-canvas {
+  --io-tab: #22d3ee;
+  --io-socket: #8b5cf6;
+  --io-latch-ease: cubic-bezier(0.2, 0.9, 0.24, 1);
+}
+
+.example-io-canvas .example-io-piece {
+  min-width: 0;
+  display: flex;
+  /* No top/bottom joints, so the vertical clearance is dead space. */
+  margin-block: calc(var(--io-bleed) * -1);
+}
+
+/* Cancel both pieces' clearance across the seam they share. */
+.example-io-canvas .example-io-piece + .example-io-piece {
+  margin-left: calc(var(--io-bleed) * -2);
+}
+
+.example-io-canvas .example-io-piece--input {
+  z-index: 2;
+  flex: 1.35 1 0;
+}
+
+.example-io-canvas .example-io-piece--output {
+  z-index: 1;
+  flex: 1 1 0;
+}
+
+.example-io-canvas :is(.puzzle-piece, .puzzle-piece__content) {
+  min-width: 0;
+  display: flex;
+  flex: 1;
+}
+
+.example-io-canvas .puzzle-piece {
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* Below this the joint fraction clamps away from centre and the two seams
+   would stop lining up. */
+.example-io-canvas .puzzle-piece__content {
+  position: relative;
+  min-height: 76px;
+}
+
+.example-io-canvas .puzzle-piece__chrome {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.example-io-canvas .puzzle-piece__fill-start {
+  stop-color: var(--panel);
+}
+
+.example-io-canvas .puzzle-piece__fill-end {
+  stop-color: var(--panel);
+}
+
+.example-io-canvas .puzzle-piece__stroke {
+  fill: none;
+  stroke: color-mix(in srgb, var(--edge) 82%, transparent);
+  stroke-width: 1.1;
+  transition: stroke 180ms ease;
+}
+
+.example-io-canvas .example-io-piece--input .puzzle-piece__stroke {
+  stroke: color-mix(in srgb, var(--io-tab) 30%, var(--edge));
+}
+
+.example-io-canvas .example-io-piece--output .puzzle-piece__stroke {
+  stroke: color-mix(in srgb, var(--io-socket) 32%, var(--edge));
+}
+
+/* The seam itself, lit so the joint reads as a connection rather than a notch. */
+.example-io-canvas .puzzle-piece__rim {
+  fill: none;
+  stroke: var(--io-tab);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition:
+    opacity 220ms ease,
+    stroke-width 220ms ease;
+}
+
+.example-io-canvas .example-io-piece--output .puzzle-piece__rim {
+  stroke: var(--io-socket);
+}
+
+.example-io-canvas .puzzle-piece__rim.is-locked {
+  opacity: 0.55;
+}
+
+/* The walkthrough changed: the seam it seats into flares once, then settles. */
+.example-io-canvas .puzzle-piece__rim.is-hot {
+  opacity: 1;
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 6px currentcolor);
+  animation: example-io-lock-in 540ms var(--io-latch-ease);
+}
+
+@keyframes example-io-lock-in {
+  0% {
+    opacity: 0.35;
+    stroke-width: 1.8;
+  }
+
+  32% {
+    opacity: 1;
+    stroke-width: 5;
+  }
+
+  100% {
+    opacity: 1;
+    stroke-width: 2.8;
+  }
+}
+
+/* Lock-in flash overlay. Invisible at rest; only the entrance drives it.
+   It rides its own path so a joint going hot can never restart it. */
+.example-io-canvas .puzzle-piece__seam {
+  fill: none;
+  stroke: color-mix(in srgb, var(--io-tab) 35%, white);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  filter: drop-shadow(0 0 7px var(--io-tab));
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ latch */
+
+/* Each piece flies in along the seam axis, overshoots by a hair, and settles —
+   the seam flash lands on the frame the tab bottoms out in its socket. */
+@keyframes example-io-latch-in {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--latch-dir, -1) * 34px));
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  78% {
+    transform: translateX(calc(var(--latch-dir, -1) * -2.5px));
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes example-io-seam-lock {
+  0%,
+  58% {
+    opacity: 0;
+    stroke-width: 2;
+  }
+
+  72% {
+    opacity: 1;
+    stroke-width: 4.5;
+  }
+
+  100% {
+    opacity: 0;
+    stroke-width: 2;
+  }
+}
+
+.example-io-canvas .example-io-piece[data-latched='true'] {
+  animation: example-io-latch-in 560ms var(--io-latch-ease) backwards;
+  animation-delay: calc(var(--latch-order, 0) * 90ms);
+}
+
+.example-io-canvas .example-io-piece--input {
+  --latch-dir: -1;
+}
+
+.example-io-canvas .example-io-piece--output {
+  --latch-dir: 1;
+}
+
+.example-io-canvas .example-io-piece[data-latched='true'] .puzzle-piece__seam {
+  animation: example-io-seam-lock 560ms ease-out backwards;
+  animation-delay: calc(var(--latch-order, 0) * 90ms);
+}
+
+/* ------------------------------------------------------------------ cards */
+
+/* The SVG outline is the card's edge now, so the node drops its own chrome. */
+.example-io-canvas .example-io-node {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.example-io-canvas .example-io-node:has(.example-io-node__strip) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.example-io-canvas .example-io-node:has(.example-io-node__strip) .example-io-node__head {
+  grid-column: 1 / -1;
+}
+
+.example-io-canvas .example-io-node__strip {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: start;
+  z-index: 1;
+  padding: 0 0 0.2rem 0.35rem;
+}
+
+.example-io-canvas .example-io-node:has(.example-io-node__strip) .example-io-node__body {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  padding: 0 0.4rem 0.35rem 0;
+}
+
+/* The value each case tab opens, framed so the open tab meets a box. */
+.example-io-canvas:has(.example-io-node__strip) .example-io-node__swap {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid color-mix(in srgb, var(--edge) 82%, transparent);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  padding: 0.32rem 0.48rem;
+}
+
+.example-io-canvas:has(.example-io-node__strip) .example-io-piece--input .example-io-node__swap {
+  border-radius: 0.16rem 0.4rem 0.4rem 0.16rem;
+}
+
+.example-io-canvas .example-io-node__head,
+.example-io-canvas .example-io-node__body {
+  border-radius: 0;
+  padding-inline: 0.7rem;
+}
+
+.example-io-canvas .example-io-node__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Clear the socket: it is cut *into* this card, so copy would otherwise run
+   under the notch. One joint depth plus the usual gutter. */
+.example-io-canvas .example-io-piece--output :is(.example-io-node__head, .example-io-node__body) {
+  padding-inline-start: calc(var(--io-joint-depth) + 0.35rem);
+}
+
+.example-io-canvas .example-io-node--output .example-io-node__body {
+  overflow: visible;
+}
+
+/* Plain-language description of the answer, under the value it explains. */
+.example-io-node__note {
+  margin: 0.3rem 0 0;
+  padding-top: 0.3rem;
+  border-top: 1px dashed color-mix(in srgb, var(--edge) 70%, transparent);
+  color: var(--ink2);
+  font-family: var(--sans, ui-sans-serif, system-ui, sans-serif);
+  font-size: 0.66rem;
+  font-weight: 450;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* --------------------------------------------------------------- stacked */
+
+/* Too narrow to read two cards side by side: the seam moves to the horizontal
+   edge and the tab seats downward instead. The notch lands in the empty middle
+   of the Output header, so no content needs clearing here. */
+
+.example-io-canvas[data-layout='stacked'] .example-io-canvas__flow {
+  flex-direction: column;
+  overflow-x: clip;
+}
+
+.example-io-canvas[data-layout='stacked'] .example-io-piece {
+  flex: 0 0 auto;
+  /* Joints are on the block edges now, so the inline clearance is dead space. */
+  margin-block: 0;
+  margin-inline: calc(var(--io-bleed) * -1);
+}
+
+.example-io-canvas[data-layout='stacked'] .example-io-piece + .example-io-piece {
+  margin-left: calc(var(--io-bleed) * -1);
+  margin-top: calc(var(--io-bleed) * -2);
+}
+
+.example-io-canvas[data-layout='stacked']
+  .example-io-piece--output
+  :is(.example-io-node__head, .example-io-node__body) {
+  padding-inline-start: 0.7rem;
+}
+
+.example-io-canvas[data-layout='stacked'] .example-io-piece[data-latched='true'] {
+  animation-name: example-io-stack-in;
+}
+
+@keyframes example-io-stack-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  78% {
+    transform: translateY(2px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --------------------------------------------------------- notebook skin */
+
+.nb-problem-skin .example-io-canvas .puzzle-piece__fill-start,
+.nb-problem-skin .example-io-canvas .puzzle-piece__fill-end {
+  stop-color: color-mix(in srgb, var(--nb-paper) 55%, transparent);
+}
+
+.nb-problem-skin .example-io-canvas .puzzle-piece__stroke {
+  stroke: color-mix(in srgb, var(--nb-ink) 72%, transparent);
+  stroke-width: 2;
+}
+
+.nb-problem-skin .example-io-canvas .example-io-piece--input .puzzle-piece__rim {
+  stroke: var(--nb-blue-text);
+}
+
+.nb-problem-skin .example-io-canvas .example-io-piece--output .puzzle-piece__rim {
+  stroke: var(--nb-green-text);
+}
+
+.nb-problem-skin .example-io-canvas .puzzle-piece__seam {
+  stroke: color-mix(in srgb, var(--nb-ink) 25%, white);
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--nb-tab) 80%, transparent));
+}
+
+.nb-problem-skin .example-io-node__note {
+  font-family: var(--notebook-hand);
+  font-size: 0.74rem;
+  border-top-color: color-mix(in srgb, var(--nb-ink) 32%, transparent);
+}
+
+/* Stationery inks for the value syntax, ink-mixed like --nb-blue-text so they
+   hold contrast on both the day and night papers. */
+.nb-problem-skin .example-io-canvas {
+  --io-tok-num: color-mix(in srgb, var(--nb-orange) 76%, var(--nb-ink));
+  --io-tok-str: color-mix(in srgb, var(--nb-green) 72%, var(--nb-ink));
+  --io-tok-key: color-mix(in srgb, var(--nb-blue) 74%, var(--nb-ink));
+  --io-tok-ident: color-mix(in srgb, var(--nb-blue) 60%, var(--nb-ink));
+  --io-tok-lit: color-mix(in srgb, var(--nb-purple) 76%, var(--nb-ink));
+  --io-tok-op: color-mix(in srgb, var(--nb-pink) 78%, var(--nb-ink));
+  --io-tok-punct: color-mix(in srgb, var(--nb-ink) 55%, transparent);
+  --io-bracket-0: var(--nb-ink);
+  --io-bracket-1: color-mix(in srgb, var(--nb-blue) 78%, var(--nb-ink));
+  --io-bracket-2: color-mix(in srgb, var(--nb-green) 76%, var(--nb-ink));
+}
+
+.nb-problem-skin .example-io-code--block {
+  background: color-mix(in srgb, var(--nb-paper) 70%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--nb-ink) 22%, transparent);
+}
+
+/* --------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .example-io-canvas .example-io-piece[data-latched='true'],
+  .example-io-canvas .example-io-piece[data-latched='true'] .puzzle-piece__seam,
+  .example-io-canvas .puzzle-piece__rim,
+  .example-io-canvas .puzzle-piece__rim.is-hot {
+    animation: none;
+  }
+
+  .example-io-canvas .puzzle-piece__seam {
+    display: none;
+  }
+}

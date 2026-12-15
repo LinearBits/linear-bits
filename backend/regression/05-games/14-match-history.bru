@@ -1,0 +1,26 @@
+meta {
+  name: Read match history
+  type: http
+  seq: 14
+  tags: games, match, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/matches/me
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("submitted match appears in learner history", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().some((match) => match.id === bru.getVar('matchId') || match.match_id === bru.getVar('matchId'))).to.equal(true);
+  });
+}
+

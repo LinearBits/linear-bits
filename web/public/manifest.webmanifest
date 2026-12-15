@@ -1,0 +1,67 @@
+{
+  "id": "/",
+  "lang": "en",
+  "dir": "ltr",
+  "name": "LinearBits",
+  "short_name": "LinearBits",
+  "description": "You solved it once. Can you still write it? Walk a memory room, rebuild the code notes-away, and review on a schedule so interview day isn’t blank.",
+  "categories": ["education", "productivity", "developer"],
+  "start_url": "/learn",
+  "scope": "/",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "display": "standalone",
+  "background_color": "#f7faf9",
+  "theme_color": "#3d9a8f",
+  "orientation": "any",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "shortcuts": [
+    {
+      "name": "Library",
+      "short_name": "Library",
+      "description": "Browse every problem. Walk the ones that stick.",
+      "url": "/learn/studio",
+      "icons": [
+        {
+          "src": "/assets/favicon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "My Learning",
+      "short_name": "Learn",
+      "description": "Open My Learning and Practice.",
+      "url": "/learn",
+      "icons": [
+        {
+          "src": "/assets/favicon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/assets/favicon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

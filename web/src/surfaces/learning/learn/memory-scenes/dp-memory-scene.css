@@ -1,0 +1,149 @@
+/* DP memory-scene line art.
+   Split out of MemorizeDpPage.css and imported by DpMemorySceneSvg itself: the
+   scene renders on the problem studio's aside widget and on the locked-problem
+   wall, neither of which loads the hub page's stylesheet, so every path used to
+   paint with the browser's default black fill there. The scene inherits its hue
+   from `color`, and each hub token carries a fallback for hosts that define
+   none.
+
+   The lift under the art is a named local token rather than a literal in the
+   property value. It is deliberately theme-independent — the sheet's own
+   `--shadow-*` tokens are neutral black in both themes, and a shadow that
+   inverted with the theme would glow around dark line art instead of seating
+   it — but naming it keeps a theme or the colourblind layer able to reach it,
+   which a bare hex buried in a `drop-shadow()` is not. */
+
+.dp-memory-scene {
+  --dp-scene-shade: #020711;
+
+  display: block;
+  width: 100%;
+  max-width: 15.5rem;
+  margin: 0 auto;
+  filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--dp-scene-shade) 28%, transparent));
+}
+.dp-memory-scene__backdrop {
+  fill: color-mix(in srgb, var(--panel, #101b2c) 45%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.28;
+}
+.dp-memory-scene text {
+  fill: color-mix(in srgb, var(--ink2, #b4c0d0) 88%, currentColor);
+  font: 600 8px/1 var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.03em;
+}
+.dp-memory-scene__ground,
+.dp-memory-scene__weave,
+.dp-memory-scene__tick {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.3;
+  stroke-width: 1.4;
+}
+.dp-memory-scene__stairs {
+  fill: color-mix(in srgb, currentColor 8%, transparent);
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.dp-memory-scene__route {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dp-memory-scene__dot {
+  fill: currentColor;
+  stroke: var(--panel, #101b2c);
+  stroke-width: 2;
+}
+.dp-memory-scene__frame {
+  fill: color-mix(in srgb, currentColor 7%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.45;
+  stroke-width: 1.5;
+}
+.dp-memory-scene__capacity {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.22;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.dp-memory-scene__capacity-fill {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.dp-memory-scene__coin {
+  fill: color-mix(in srgb, currentColor 32%, transparent);
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.dp-memory-scene__coin--alt {
+  /* Hub token; outside the hub it resolves to the warm theme accent rather
+     than to an invalid color-mix that paints nothing. */
+  fill: color-mix(in srgb, var(--dp-amber, var(--warn)) 54%, transparent);
+  stroke: var(--dp-amber, var(--warn));
+}
+.dp-memory-scene__arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dp-memory-scene__cell {
+  fill: color-mix(in srgb, currentColor 5%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.26;
+}
+.dp-memory-scene__cell--active {
+  fill: color-mix(in srgb, currentColor 44%, transparent);
+  stroke-opacity: 0.9;
+}
+.dp-memory-scene__bracket {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.dp-memory-scene__bracket--inner {
+  stroke-opacity: 0.48;
+}
+.dp-memory-scene__orb {
+  fill: color-mix(in srgb, currentColor 12%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+}
+.dp-memory-scene__orb--focus {
+  fill: color-mix(in srgb, currentColor 42%, transparent);
+  stroke-opacity: 1;
+}
+.dp-memory-scene__stem {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.dp-memory-scene__leaf {
+  fill: color-mix(in srgb, currentColor 39%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.dp-memory-scene__mode {
+  fill: color-mix(in srgb, currentColor 8%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.47;
+  stroke-width: 1.6;
+}
+.dp-memory-scene__mode--focus {
+  fill: color-mix(in srgb, currentColor 38%, transparent);
+  stroke-opacity: 1;
+}
+.dp-memory-scene__mode-label {
+  font-size: 8px !important;
+}

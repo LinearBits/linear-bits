@@ -1,0 +1,23 @@
+meta {
+  name: WebSocket HTTP guard
+  type: http
+  seq: 4
+  tags: smoke, transport
+}
+
+get {
+  url: {{baseUrl}}/ws?room={{roomCode}}&name=Bruno
+  body: none
+  auth: none
+}
+
+headers {
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.1.4
+}
+
+tests {
+  test("plain HTTP cannot bypass the WebSocket upgrade", function () {
+    expect(res.getStatus()).to.equal(426);
+  });
+}

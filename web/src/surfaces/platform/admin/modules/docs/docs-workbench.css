@@ -1,0 +1,118 @@
+.admin-workbench-shell[data-admin-workbench='docs'] {
+  --docs-accent-ink: color-mix(in srgb, #0284c7 74%, var(--text));
+}
+
+.docs-accent-text {
+  color: var(--docs-accent-ink);
+}
+
+.docs-hero {
+  background:
+    radial-gradient(
+      circle at 88% 10%,
+      color-mix(in srgb, #38bdf8 17%, transparent),
+      transparent 46%
+    ),
+    linear-gradient(125deg, var(--surface), var(--surface-2));
+}
+
+.docs-hero__mark {
+  position: absolute;
+  right: -1rem;
+  bottom: -4.5rem;
+  color: color-mix(in srgb, #38bdf8 10%, transparent);
+  transform: rotate(-12deg);
+}
+
+.docs-hero__mark svg {
+  width: 13rem;
+  height: 13rem;
+  stroke-width: 0.7;
+}
+
+.docs-flow {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 32%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 32%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.docs-flow__node rect {
+  fill: var(--surface);
+  stroke: color-mix(in srgb, #38bdf8 35%, var(--border));
+  stroke-width: 1.5;
+}
+
+.docs-flow__label {
+  fill: var(--text, #e5e7eb);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.docs-flow__sub {
+  fill: var(--text-3, #94a3b8);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.docs-flow__caption {
+  fill: var(--docs-accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.docs-model-card__summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.docs-search-result {
+  display: block;
+  width: 100%;
+  border-radius: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+}
+
+.docs-search-result:hover,
+.docs-search-result:focus-visible {
+  background: var(--surface-2);
+  outline: 2px solid color-mix(in srgb, #38bdf8 55%, transparent);
+  outline-offset: 1px;
+}
+
+.docs-inline-link,
+.docs-text-link {
+  color: var(--docs-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.docs-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.docs-inline-link:hover,
+.docs-text-link:hover {
+  color: var(--text, #fff);
+}
+
+@media print {
+  .docs-chrome,
+  .docs-header-link,
+  .admin-module-header {
+    display: none;
+  }
+
+  .docs-article {
+    overflow: visible;
+  }
+}

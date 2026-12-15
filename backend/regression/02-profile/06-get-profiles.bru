@@ -1,0 +1,28 @@
+meta {
+  name: Batch-read captured profiles
+  type: http
+  seq: 6
+  tags: profile, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/profiles?ids={{learnerProfileId}},{{educatorProfileId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("batch lookup returns both dynamic users", function () {
+    expect(res.getStatus()).to.equal(200);
+    const ids = res.getBody().map((profile) => profile.id);
+    expect(ids).to.include(bru.getVar('learnerProfileId'));
+    expect(ids).to.include(bru.getVar('educatorProfileId'));
+  });
+}
+

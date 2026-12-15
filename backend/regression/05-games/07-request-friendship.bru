@@ -1,0 +1,29 @@
+meta {
+  name: Request educator friendship
+  type: http
+  seq: 7
+  tags: games, friends, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/friends
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"friend_profile_id": "{{educatorProfileId}}"}
+}
+
+tests {
+  test("learner creates a pending friendship", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+

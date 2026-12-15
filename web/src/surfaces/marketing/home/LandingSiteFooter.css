@@ -1,0 +1,130 @@
+.lp-footer {
+  padding: 56px 0 26px;
+  border-top: 1px solid var(--lp-card-edge);
+  background: var(--mk-dark);
+  color: var(--mk-cite-ink);
+  font-size: var(--mk-fs-sm);
+}
+
+.lp-footer .lp-wrap {
+  max-width: var(--mk-wrap);
+  margin: 0 auto;
+  padding: 0 var(--mk-gutter);
+}
+
+.lp-footer__grid {
+  display: grid;
+  grid-template-columns: 1.5fr repeat(4, 1fr);
+  gap: 32px 28px;
+}
+
+.lp-footer__grid > * {
+  min-width: 0;
+}
+
+.lp-footer__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lp-footer__mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.lp-footer__name {
+  color: var(--mk-card-ink);
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.lp-footer__blurb {
+  max-width: 30ch;
+  margin-top: 14px;
+  color: var(--mk-cite-ink);
+  line-height: 1.55;
+}
+
+.lp-footer__h {
+  color: var(--mk-cite-ink-2);
+  font-size: var(--mk-fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.lp-footer :where(p, h3, ul) {
+  margin: 0;
+}
+
+.lp-footer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.lp-footer .lp-footer__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: none;
+  color: var(--mk-cite-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--mk-fast) var(--mk-ease);
+}
+
+.lp-footer .lp-footer__link:hover {
+  color: var(--mk-mint);
+}
+
+.lp-footer .lp-footer__bot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-top: 44px;
+  padding-top: 20px;
+  border-top: 1px solid var(--mk-cite-rule);
+  color: var(--mk-cite-ink-2);
+  font-size: var(--mk-fs-xs);
+}
+
+.lp-footer__signoff {
+  color: var(--mk-cite-ink);
+  font-family: var(--mk-hand);
+  font-size: 0.95rem;
+}
+
+.lp-footer__bot .lp-footer__link {
+  color: var(--mk-cite-ink-2);
+}
+
+@media (max-width: 900px) {
+  .lp-footer__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lp-footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .lp-footer .lp-wrap {
+    padding: 0 20px;
+  }
+}

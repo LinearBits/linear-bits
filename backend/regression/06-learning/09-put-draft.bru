@@ -1,0 +1,30 @@
+meta {
+  name: Store dynamic draft
+  type: http
+  seq: 9
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/drafts
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"drafts": [{"itemId": "two-sum-sorted", "language": "go", "code": "package main // {{runId}}", "updatedAt": "{{now}}"}]}
+}
+
+tests {
+  test("draft is stored by item and language", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().drafts.some((draft) => draft.itemId === 'two-sum-sorted')).to.equal(true);
+  });
+}

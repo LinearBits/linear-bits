@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "linearml-voice"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Ahmed Abdelmaaboud" }]
+description = "Voice API compatibility and deterministic audio fixtures."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.139,<0.140",
+  "linearml-core",
+  "numpy>=1.26,<3",
+  "uvicorn[standard]>=0.35,<1",
+]
+
+[project.scripts]
+linearml-voice-api = "linearml_voice.main:run"
+linear-ml-voice = "linearml_voice.main:run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/linearml_voice"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"licenses" = "linearml_voice/licenses"
+"THIRD_PARTY_MODELS.md" = "linearml_voice/THIRD_PARTY_MODELS.md"
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

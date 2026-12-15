@@ -1,0 +1,26 @@
+meta {
+  name: Read published dynamic problem
+  type: http
+  seq: 19
+  tags: content, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/content/problems/{{problemId}}?itemId={{itemId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("linked problem is learner-readable", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('problemId'));
+  });
+}
+

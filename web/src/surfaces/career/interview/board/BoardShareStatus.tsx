@@ -1,0 +1,69 @@
+/**
+ * Banners for this screen's share modes (audience preview, screen-share safe),
+ * each with its way out, and — for a guest who may not edit — what they may
+ * do. Also applies the host's saved share settings to a room that starts
+ * without any.
+ */
+import { Eye, MessageSquare, MonitorUp, X } from 'lucide-react';
+import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
+import { GUEST_ACCESS_SELF, boardLockedFor, boardSharePolicyOf } from './boardSharePolicy';
+import { setAudiencePreview, setScreenSafe, useBoardShareView } from './boardShareView';
+import { useApplyShareDefaults } from './IdeaBoardLiveSharePanel';
+import './idea-board-share.css';
+
+export function BoardShareStatus() {
+  useApplyShareDefaults();
+  const collab = useCanvasCollabOptional();
+  const { audiencePreview, screenSafe } = useBoardShareView();
+  const guest = !!collab?.isCollaborating && !collab.isHost;
+  const access = !guest
+    ? null
+    : collab?.role === 'spectator'
+      ? 'view'
+      : boardSharePolicyOf(collab?.session).guestAccess;
+  // Editing is the plain case; a guest who can only comment, or a spectator who
+  // only watches, is told so (a lock is announced by the board's own lock banner).
+  const limited =
+    (access === 'comment' || access === 'view') && !boardLockedFor(collab?.session) ? access : null;
+  if (!audiencePreview && !screenSafe && !limited) return null;
+  return (
+    <div className="idea-share-status" role="status" aria-live="polite">
+      {limited ? (
+        <span className="idea-share-status__pill" data-mode="access" data-access={limited}>
+          {limited === 'comment' ? (
+            <MessageSquare size={13} aria-hidden />
+          ) : (
+            <Eye size={13} aria-hidden />
+          )}
+          {GUEST_ACCESS_SELF[limited]}
+        </span>
+      ) : null}
+      {audiencePreview ? (
+        <span className="idea-share-status__pill" data-mode="audience">
+          <Eye size={13} aria-hidden />
+          Audience view — what guests see
+          <button
+            type="button"
+            aria-label="Leave audience view"
+            onClick={() => setAudiencePreview(false)}
+          >
+            <X size={12} aria-hidden />
+          </button>
+        </span>
+      ) : null}
+      {screenSafe ? (
+        <span className="idea-share-status__pill" data-mode="safe">
+          <MonitorUp size={13} aria-hidden />
+          Screen-share safe
+          <button
+            type="button"
+            aria-label="Turn off screen-share safe"
+            onClick={() => setScreenSafe(false)}
+          >
+            <X size={12} aria-hidden />
+          </button>
+        </span>
+      ) : null}
+    </div>
+  );
+}

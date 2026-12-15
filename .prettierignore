@@ -1,0 +1,27 @@
+node_modules
+dist
+build
+coverage
+.cache
+.turbo
+.vite
+
+web/dist
+web/coverage
+web/public/assets/*.png
+web/src/generated
+
+linear-services/hocuspocus/node_modules
+
+# Authored prose the article importer reads structurally: `proseWrap: always`
+# rewraps its front matter across lines. The modules generated FROM it are
+# written verbatim by the importer and kept out of Prettier too, so
+# `articles:check` compares the same bytes everywhere — including the Docker
+# build, which has neither Prettier nor this config and failed every deploy.
+linear-memory/content/articles
+linear-memory/src/articles/generated
+web/content/articles
+web/src/modules/learning/article-studio/generated
+
+# Generated SDK API report; the API lock compares it byte for byte.
+packages/sdk/api/

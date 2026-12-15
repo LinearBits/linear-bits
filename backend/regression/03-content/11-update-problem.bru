@@ -1,0 +1,30 @@
+meta {
+  name: Update dynamic problem
+  type: http
+  seq: 11
+  tags: content, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/content/problems/{{problemId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"description": "Updated problem {{runId}}"}
+}
+
+tests {
+  test("problem update succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

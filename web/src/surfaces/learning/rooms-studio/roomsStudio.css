@@ -1,0 +1,13 @@
+/*
+ * 3D Rooms Studio chrome, scoped under .rooms-studio. The diorama palette is a local
+ * token layer (--rs-*, light and dark in base.css); the sheets below follow the page
+ * from top to bottom and are imported in cascade order.
+ */
+@import './styles/base.css';
+@import './styles/header.css';
+@import './styles/stage.css';
+@import './styles/workspace.css';
+@import './styles/controls.css';
+@import './styles/guide.css';
+@import './styles/quest.css';
+@import './styles/responsive.css';

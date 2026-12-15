@@ -1,0 +1,1037 @@
+{
+  "auditedIds": [
+    "prep-streams-io-binary-tree-in-order-iterator",
+    "prep-streams-io-count-words-in-file",
+    "prep-streams-io-reverse-content-of-file-in-place",
+    "prep-streams-io-add-spaces-around-parentheses-in",
+    "prep-streams-io-check-palindrome-in-stream",
+    "prep-streams-io-clean-directories-recursively",
+    "prep-streams-io-file-line-iterator",
+    "prep-streams-io-find-files-size-larger-than-5m",
+    "prep-streams-io-rate-limiter-iterator",
+    "prep-streams-io-find-kth-largest-in-stream",
+    "prep-streams-io-find-median-in-stream",
+    "prep-streams-io-merge-k-sorted-streams-in-one",
+    "prep-strings-custom-sort-string",
+    "prep-strings-find-first-unique-character",
+    "prep-strings-is-anagram",
+    "prep-strings-longest-substring-with-unique",
+    "prep-strings-minimum-add-to-make-parentheses-valid",
+    "prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation",
+    "prep-strings-ransom-note",
+    "prep-strings-reverse-words-in-a-string",
+    "prep-strings-swap-even-odd",
+    "prep-strings-count-words-obtained-after-adding-a-letter",
+    "prep-strings-find-all-subset-words",
+    "prep-strings-find-anagram-substring-indices",
+    "prep-strings-find-and-replace-in-string",
+    "prep-strings-find-repeated-substrings-size-k",
+    "prep-strings-group-anagrams",
+    "prep-strings-group-shifted-strings",
+    "prep-strings-is-isomorphic",
+    "prep-strings-is-palindrome",
+    "prep-strings-longest-common-prefix",
+    "prep-strings-longest-happy-string",
+    "prep-strings-longest-palindromic-substring",
+    "prep-strings-min-window-substring",
+    "prep-strings-min-insertions-to-form-palin",
+    "prep-strings-minimum-remove-to-make-valid-parentheses",
+    "prep-strings-minimum-time-difference",
+    "prep-strings-minimum-time-to-make-rope-colorful",
+    "prep-strings-number-of-matching-subsequences",
+    "prep-strings-reverse-words",
+    "prep-strings-rotate-string",
+    "prep-strings-run-length-encoding",
+    "prep-strings-shortest-subarray-contains-all",
+    "prep-strings-shortest-way-to-form-string",
+    "prep-strings-strings-differ-by-one-character",
+    "prep-strings-sum-of-prefix-scores-of-strings",
+    "prep-strings-swap-adjacent-in-lr-string",
+    "prep-strings-valid-number",
+    "prep-strings-word-break",
+    "prep-strings-text-justification",
+    "prep-strings-word-wrap",
+    "prep-trees-binary-search-tree-iterator",
+    "prep-trees-flip-tree",
+    "prep-trees-get-height",
+    "prep-trees-is-symmetric",
+    "prep-trees-sum-of-nodes",
+    "tree-traversals",
+    "prep-trees-binary-tree-maximum-path-sum",
+    "prep-trees-binary-tree-right-side-view",
+    "prep-trees-binary-tree-traversal-iteratively",
+    "prep-trees-binary-tree-vertical-order-traversal",
+    "prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list",
+    "prep-trees-convert-binary-tree-to-doubly",
+    "prep-trees-convert-sorted-array-to-bst",
+    "prep-trees-convert-sorted-linked-list-to-bst",
+    "prep-trees-count-good-nodes-in-binary-tree",
+    "prep-trees-find-distance-of-two-nodes",
+    "prep-trees-find-kth-largest-in-bst",
+    "prep-trees-find-leaves-of-binary-tree",
+    "prep-trees-nary-tree-lowest-common-ancestor",
+    "prep-trees-get-diameter",
+    "prep-trees-inorder-successor-in-bst",
+    "prep-trees-is-balanced",
+    "prep-trees-is-bst",
+    "prep-trees-is-complete",
+    "prep-trees-is-subtree",
+    "prep-trees-level-order",
+    "prep-trees-lowest-common-ancestor-of-a-binary-tree",
+    "prep-trees-lowest-common-ancestor-of-a-binary-tree-iii",
+    "prep-trees-nary-tree-diameter",
+    "prep-trees-nary-tree-height",
+    "prep-trees-nary-tree-level-order",
+    "prep-trees-nary-tree-traversal-iteratively",
+    "prep-trees-path-sum-to-k",
+    "prep-trees-populate-next-pointers-to-right",
+    "prep-trees-print-all-root-to-leaf-paths",
+    "prep-trees-print-leaves",
+    "prep-trees-print-side-view",
+    "prep-trees-print-vertical",
+    "prep-trees-recover-binary-search-tree",
+    "prep-trees-serialize-and-deserialize-binary-tree",
+    "prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another",
+    "prep-trees-binary-tree-zigzag-level-order-traversal",
+    "prep-trees-longest-path-with-different-adjacent-characters",
+    "prep-trees-nary-tree-monarchy-succession",
+    "prep-trees-nary-tree-distance-of-two-nodes",
+    "prep-trees-serialize-and-deserialize",
+    "prep-trees-vertical-order-traversal-of-a-binary-tree",
+    "prep-tries-implement-trie-methods",
+    "prep-tries-longest-repeated-substring",
+    "trie",
+    "prep-tries-find-distinct-palindromic-sub"
+  ],
+  "findings": [
+    {
+      "id": "prep-streams-io-binary-tree-in-order-iterator",
+      "kind": "book-editorial",
+      "fields": [
+        "time"
+      ],
+      "detail": "O(h) setup; O(1) amortized per next"
+    },
+    {
+      "id": "prep-streams-io-count-words-in-file",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "count equals the number of complete whitespace-delimited tokens successfully returned by Scanner."
+    },
+    {
+      "id": "prep-streams-io-reverse-content-of-file-in-place",
+      "kind": "book-editorial",
+      "fields": [
+        "pattern",
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Bytes outside the two cursors are already in their final reversed positions; each swap settles the next pair."
+    },
+    {
+      "id": "prep-streams-io-check-palindrome-in-stream",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time"
+      ],
+      "detail": "The buffer contains every byte received so far; during a query, all pairs outside the two cursors have matched."
+    },
+    {
+      "id": "prep-streams-io-clean-directories-recursively",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Child directories are processed before their parent; a directory is removed only if a fresh listing finds no remaining entries."
+    },
+    {
+      "id": "prep-streams-io-file-line-iterator",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail"
+      ],
+      "detail": "Repeated hasNext calls must preserve the parked line; after false, inspect err to distinguish EOF from the default 64 KiB Scanner limit or an I/O failure."
+    },
+    {
+      "id": "prep-streams-io-find-files-size-larger-than-5m",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "matches contains exactly the visited non-directory paths whose reported size exceeds 5*1024*1024 bytes."
+    },
+    {
+      "id": "prep-streams-io-rate-limiter-iterator",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time"
+      ],
+      "detail": "tokens is the refilled credit capped at burst; each returned item consumes one token and advances the source index exactly once."
+    },
+    {
+      "id": "prep-streams-io-find-kth-largest-in-stream",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail",
+        "time"
+      ],
+      "detail": "Require k>=1; keep only the k largest arrivals, and interpret the heap root as the kth largest only after at least k values have arrived."
+    },
+    {
+      "id": "prep-streams-io-find-median-in-stream",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail"
+      ],
+      "detail": "The lower max-heap has the extra value when the count is odd; for an even count, this code requires the two middle integers to have a representable sum."
+    },
+    {
+      "id": "prep-streams-io-merge-k-sorted-streams-in-one",
+      "kind": "book-editorial",
+      "fields": [
+        "space"
+      ],
+      "detail": "O(k) auxiliary; O(total) returned values"
+    },
+    {
+      "id": "prep-strings-custom-sort-string",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "cnt holds exactly the un-emitted letters of s; emitted ordered letters already follow order."
+    },
+    {
+      "id": "prep-strings-find-first-unique-character",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "After counting, cnt contains each letter's total frequency; the second pass visits possible answers in original order."
+    },
+    {
+      "id": "prep-strings-longest-substring-with-unique",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "s[l:r+1] contains no repeated byte, and last[c] is the most recent index of c anywhere in the scanned prefix."
+    },
+    {
+      "id": "prep-strings-minimum-add-to-make-parentheses-valid",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "open counts unmatched opening parentheses; close counts earlier closing parentheses that required a new opening."
+    },
+    {
+      "id": "prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "carry records the effect of additions from the processed suffix; steps has already paid to eliminate those lower bits."
+    },
+    {
+      "id": "prep-strings-reverse-words-in-a-string",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "nextMove"
+      ],
+      "detail": "strings.Fields yields the words without empty whitespace tokens; each swap places two words in their final reversed positions."
+    },
+    {
+      "id": "prep-strings-swap-even-odd",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "Every completed pair has exchanged its two bytes; the unvisited suffix is unchanged."
+    },
+    {
+      "id": "prep-strings-count-words-obtained-after-adding-a-letter",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "Each start mask identifies its letter set; removing one present target bit tests exactly one possible added letter."
+    },
+    {
+      "id": "prep-strings-find-all-subset-words",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "Keep the text ledger unchanged; start a fresh demand counter for each word and reject only that word when demand exceeds supply."
+    },
+    {
+      "id": "prep-strings-find-anagram-substring-indices",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "diff equals pattern frequencies minus frequencies in the current length-|p| window; all zeros mean an anagram."
+    },
+    {
+      "id": "prep-strings-find-and-replace-in-string",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "Every mapped replacement matched the original s; output contains the resolved original prefix before scan index i."
+    },
+    {
+      "id": "prep-strings-find-repeated-substrings-size-k",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "seen[sub] counts that substring among windows visited so far; output records each substring exactly when its count first reaches two."
+    },
+    {
+      "id": "prep-strings-group-anagrams",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "A 26-count signature should identify the full letter multiset of each word, independent of letter order."
+    },
+    {
+      "id": "prep-strings-group-shifted-strings",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The difference sequence preserves every adjacent letter gap modulo 26; equal keys have equal length and differ only by one global shift."
+    },
+    {
+      "id": "prep-strings-is-isomorphic",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "The two maps are inverse assignments for every processed pair, so each source byte maps to exactly one distinct target byte."
+    },
+    {
+      "id": "prep-strings-is-palindrome",
+      "kind": "book-editorial",
+      "fields": [
+        "roomNote"
+      ],
+      "detail": "Retain ASCII digits as well as letters. The helper recognizes only A-Z, a-z, and 0-9; it does not implement Unicode alphanumeric rules."
+    },
+    {
+      "id": "prep-strings-longest-common-prefix",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "Every byte before column i matches in every string; the first short string or mismatch ends the common prefix."
+    },
+    {
+      "id": "prep-strings-longest-happy-string",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "The output has no triple, and the three counters contain exactly the unused supply of each letter."
+    },
+    {
+      "id": "prep-strings-longest-palindromic-substring",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "Before each successful expansion, the current span is a palindrome; the best saved span is the longest found across earlier centers."
+    },
+    {
+      "id": "prep-strings-min-window-substring",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time"
+      ],
+      "detail": "have counts the current window; formed counts required byte types whose multiplicity has reached need."
+    },
+    {
+      "id": "prep-strings-min-insertions-to-form-palin",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "pattern"
+      ],
+      "detail": "dp[l][r] is the longest palindromic subsequence length inside s[l:r+1], not the number of insertions."
+    },
+    {
+      "id": "prep-strings-minimum-remove-to-make-valid-parentheses",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The stack contains exactly the opening indices not yet paired; marked closing positions could not match any earlier opening."
+    },
+    {
+      "id": "prep-strings-minimum-time-difference",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "A closest pair on the clock must be adjacent after sorting minute values, including the last-to-first circular gap."
+    },
+    {
+      "id": "prep-strings-minimum-time-to-make-rope-colorful",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sum and mx describe the current equal-color run; cost is optimal for every completed run."
+    },
+    {
+      "id": "prep-strings-number-of-matching-subsequences",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every unfinished word entry is bucketed under its next needed byte; its index equals the prefix already matched."
+    },
+    {
+      "id": "prep-strings-reverse-words",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Reversing all bytes reverses word order; reversing each word span again restores the letters within every word."
+    },
+    {
+      "id": "prep-strings-rotate-string",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every rotation of s appears as a length-|s| substring of s+s; equal input lengths rule out shorter accidental matches."
+    },
+    {
+      "id": "prep-strings-run-length-encoding",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "c and run describe the current unfinished run; the buffer already encodes every earlier maximal run."
+    },
+    {
+      "id": "prep-strings-shortest-subarray-contains-all",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sum is exactly nums[l:r+1]; best is the shortest qualifying window encountered so far."
+    },
+    {
+      "id": "prep-strings-strings-differ-by-one-character",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "For one fixed column, seen stores strings with only that column erased; a repeated key matches every other position."
+    },
+    {
+      "id": "prep-strings-sum-of-prefix-scores-of-strings",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each trie node count is the number of inserted words sharing that nonempty prefix, including repeated words."
+    },
+    {
+      "id": "prep-strings-valid-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "The flags describe the parsed mantissa/exponent prefix; seenDigit is reset at e so the exponent must supply its own digits."
+    },
+    {
+      "id": "prep-strings-word-break",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "dp[i] is true exactly when the prefix s[:i] can be segmented into dictionary words; dp[0] seeds the empty prefix."
+    },
+    {
+      "id": "prep-strings-text-justification",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "Each packed line contains the longest next prefix of words that fits with single minimum gaps."
+    },
+    {
+      "id": "prep-strings-word-wrap",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space",
+        "roomNote"
+      ],
+      "detail": "dp[i] is the minimum future penalty from word i onward, and next[i] records the first word after its chosen line."
+    },
+    {
+      "id": "prep-trees-binary-search-tree-iterator",
+      "kind": "book-editorial",
+      "fields": [
+        "time"
+      ],
+      "detail": "O(h) setup; O(1) amortized per Next"
+    },
+    {
+      "id": "prep-trees-flip-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each recursive call returns the same subtree with all left and right children exchanged."
+    },
+    {
+      "id": "prep-trees-get-height",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each call returns the number of nodes on its longest downward path: one plus the larger child height."
+    },
+    {
+      "id": "prep-trees-is-symmetric",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "mirror(a,b) succeeds exactly when the two subtrees have equal values and opposite child structure."
+    },
+    {
+      "id": "prep-trees-sum-of-nodes",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each return value is the sum of exactly the nodes in that subtree, including its root."
+    },
+    {
+      "id": "prep-trees-binary-tree-maximum-path-sum",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail"
+      ],
+      "detail": "Return only one child branch upward; this snippet also assumes a nonempty tree, node values at least -2^31, and path sums that fit Go int."
+    },
+    {
+      "id": "prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant"
+      ],
+      "detail": "first and last bound the linked inorder prefix; every completed neighbor pair is connected in both directions."
+    },
+    {
+      "id": "prep-trees-convert-binary-tree-to-doubly",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "space"
+      ],
+      "detail": "The newly allocated list contains exactly the tree nodes already visited in inorder, with prev at its current tail."
+    },
+    {
+      "id": "prep-trees-convert-sorted-array-to-bst",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "space"
+      ],
+      "detail": "build(l,r) returns a balanced BST containing exactly nums[l:r+1], with the middle element as its root."
+    },
+    {
+      "id": "prep-trees-convert-sorted-linked-list-to-bst",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "space"
+      ],
+      "detail": "cur is the next unconsumed list node; building a subtree consumes its values in inorder, so the left subtree is built before taking the root."
+    },
+    {
+      "id": "prep-trees-count-good-nodes-in-binary-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "maxVal is the largest value on the root-to-parent path; the current node is good exactly when its value meets or exceeds that maximum."
+    },
+    {
+      "id": "prep-trees-find-distance-of-two-nodes",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The route between two present nodes passes through their LCA; its edge count is the sum of the two downward depths from that ancestor."
+    },
+    {
+      "id": "prep-trees-find-kth-largest-in-bst",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Reverse inorder visits BST values from largest to smallest; k counts how many more nodes must be visited before the answer."
+    },
+    {
+      "id": "prep-trees-find-leaves-of-binary-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "A node is assigned to group 1+max(child heights), which is the round when it becomes a leaf after earlier groups are removed."
+    },
+    {
+      "id": "prep-trees-nary-tree-lowest-common-ancestor",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "A subtree returns nil if it has no target, one target if only that target is found, or the ancestor where target-bearing child branches first meet."
+    },
+    {
+      "id": "prep-trees-get-diameter",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The helper returns downward height in nodes, while best records the largest leftHeight+rightHeight path through any visited node."
+    },
+    {
+      "id": "prep-trees-inorder-successor-in-bst",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "res is the smallest greater-valued ancestor found so far; the remaining BST branch may contain a closer successor."
+    },
+    {
+      "id": "prep-trees-is-balanced",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "check returns the subtree height when balanced and -1 as soon as any descendant violates the height-difference limit."
+    },
+    {
+      "id": "prep-trees-is-bst",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every node must lie strictly between the ancestor bounds lo and hi, and recursion passes the narrowed interval to each child."
+    },
+    {
+      "id": "prep-trees-is-complete",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before the first nil slot, BFS has seen a left-packed prefix of nodes; after that slot, every remaining slot must be nil."
+    },
+    {
+      "id": "prep-trees-is-subtree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sameTree compares the entire value-and-shape match at one candidate root; isSubtree tries every possible root in the larger tree."
+    },
+    {
+      "id": "prep-trees-level-order",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The first sz queued nodes belong to the current level; children appended during that pass belong only to the next level."
+    },
+    {
+      "id": "prep-trees-lowest-common-ancestor-of-a-binary-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each call returns a found target or the LCA already discovered below; two nonnil child results make the current node the LCA."
+    },
+    {
+      "id": "prep-trees-lowest-common-ancestor-of-a-binary-tree-iii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "After switching starts at nil, both walkers traverse the same combined parent-chain length and meet at their first shared ancestor."
+    },
+    {
+      "id": "prep-trees-nary-tree-diameter",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "At each node, the two largest child heights determine the best path through that node; child diameters cover paths entirely below it."
+    },
+    {
+      "id": "prep-trees-nary-tree-height",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each call returns one plus the greatest child height, counting nodes on the longest downward path."
+    },
+    {
+      "id": "prep-trees-nary-tree-level-order",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "level contains exactly one depth in child order; next collects all of those nodes' children for the following depth."
+    },
+    {
+      "id": "prep-trees-nary-tree-traversal-iteratively",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time"
+      ],
+      "detail": "The preorder stack defers siblings in reverse order; the postorder helper visits root-right-to-left and prepends values to reverse that visit order."
+    },
+    {
+      "id": "prep-trees-path-sum-to-k",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "cnt counts prefix sums on the current ancestor path only; each occurrence of sum-k identifies one downward path ending at this node."
+    },
+    {
+      "id": "prep-trees-populate-next-pointers-to-right",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Current-level Next links are already complete and let the loop connect both siblings and adjacent parents' children without a queue."
+    },
+    {
+      "id": "prep-trees-print-all-root-to-leaf-paths",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "path contains exactly the current root-to-node route; each leaf receives a separate copy of that complete route."
+    },
+    {
+      "id": "prep-trees-print-leaves",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The output contains exactly the leaves already reached by left-first DFS, in left-to-right order."
+    },
+    {
+      "id": "prep-trees-print-side-view",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "BFS processes each level left-to-right, so the final node among the saved sz nodes is that level's visible rightmost node."
+    },
+    {
+      "id": "prep-trees-print-vertical",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each column stores values in BFS discovery order, preserving depth first and left-to-right order within equal depth."
+    },
+    {
+      "id": "prep-trees-recover-binary-search-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "prev is the prior inorder node; first is the larger node at the first inversion and second is the smaller node at the latest inversion."
+    },
+    {
+      "id": "prep-trees-serialize-and-deserialize-binary-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Preorder writes each node before its two child encodings; the shared deserialize index consumes that same recursive structure exactly once."
+    },
+    {
+      "id": "prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The common root-path prefix ends at the LCA; the remaining start-path length determines U moves and the destination suffix supplies L/R moves."
+    },
+    {
+      "id": "prep-trees-longest-path-with-different-adjacent-characters",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "DFS returns the longest valid downward chain from a node; the two best differently labeled child chains can form a full path through it."
+    },
+    {
+      "id": "prep-trees-nary-tree-monarchy-succession",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time",
+        "space"
+      ],
+      "detail": "Each stack pop emits one family member before all descendants; pushing children in reverse preserves their recorded birth order."
+    },
+    {
+      "id": "prep-trees-nary-tree-distance-of-two-nodes",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The LCA divides the unique route into two downward paths; levelDistance returns the number of edges in each path."
+    },
+    {
+      "id": "prep-trees-serialize-and-deserialize",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Serialization emits BFS node slots including missing children; deserialization consumes two child tokens for each queued real parent."
+    },
+    {
+      "id": "prep-trees-vertical-order-traversal-of-a-binary-tree",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each recorded value carries its row and column; sorting by row then value enforces the required ordering inside a column."
+    },
+    {
+      "id": "prep-tries-longest-repeated-substring",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Equal-prefix suffixes are adjacent in lexicographic order, so the longest common prefix of adjacent suffixes identifies a longest repeated substring."
+    },
+    {
+      "id": "prep-tries-find-distinct-palindromic-sub",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every non-root suffix-trie node represents one distinct nonempty substring; testing its root-to-node string counts each palindrome once."
+    },
+    {
+      "id": "prep-strings-group-anagrams",
+      "kind": "canonical-code-boundary",
+      "detail": "The signature stores counts as bytes. A count of 256 wraps to zero and merges non-anagrams; the rendered statement supplies no frequency bound.",
+      "example": "[\"b\", strings.Repeat(\"a\",256)+\"b\"]",
+      "expected": "Two anagram groups, or an explicit per-letter count below 256.",
+      "verification": "Static byte-counter trace, audited by book_contract_review; Go unchanged."
+    },
+    {
+      "id": "prep-streams-io-count-words-in-file",
+      "kind": "canonical-code-limit",
+      "detail": "The default Scanner buffer stops at an oversized token; the returned count can be partial with ErrTooLong rather than covering every word in an arbitrary text file.",
+      "example": "A file containing one 70000-byte non-whitespace word.",
+      "expected": "Read the returned error; larger-token support requires a larger Scanner buffer.",
+      "verification": "Canonical snippet and local Go 1.26.2 bufio/scan.go MaxScanTokenSize=64*1024."
+    },
+    {
+      "id": "prep-streams-io-file-line-iterator",
+      "kind": "canonical-code-limit",
+      "detail": "A long line exceeds the default Scanner limit; hasNext returns false with the error stored in it.err, which must be distinguished from ordinary EOF.",
+      "example": "A file containing one 70000-byte line.",
+      "expected": "Inspect the stored error instead of treating every false hasNext as complete successful draining.",
+      "verification": "Canonical snippet and local Go 1.26.2 Scanner limit; Go unchanged."
+    },
+    {
+      "id": "prep-streams-io-rate-limiter-iterator",
+      "kind": "contract-precondition",
+      "detail": "Positive refill rate and capacity at least one are required for eventual delivery after the initial tokens; capacity below one can never accumulate the one token an item costs.",
+      "example": "A nonempty source with rate=1 and burst=0.5.",
+      "expected": "next never returns for that configuration; the book states the progress precondition explicitly.",
+      "verification": "Static token cap and consumption conditions."
+    },
+    {
+      "id": "prep-streams-io-find-median-in-stream",
+      "kind": "canonical-code-boundary",
+      "detail": "The two middle integers are added before float64 conversion, so their sum can overflow even when the median is representable.",
+      "example": "Two successive MaxInt arrivals.",
+      "expected": "Median approximately MaxInt; the displayed code yields -1 after integer addition wraps to -2.",
+      "verification": "Static fixed-width Go integer analysis; guardrail states the supported sum range."
+    },
+    {
+      "id": "prep-trees-binary-tree-maximum-path-sum",
+      "kind": "canonical-code-boundary",
+      "detail": "The global result starts at -2^31, not the smallest Go int; on 64-bit Go a lower singleton value never updates it.",
+      "example": "A singleton node with Val=-2147483649.",
+      "expected": "-2147483649; the snippet returns -2147483648.",
+      "verification": "Static singleton trace; rendered statement has no node-value lower bound."
+    },
+    {
+      "id": "prep-trees-nary-tree-monarchy-succession",
+      "kind": "canonical-code-boundary",
+      "detail": "The parser skips every line with fewer than two names, including a sole monarch with no children.",
+      "example": "lines=[\"king\"]",
+      "expected": "[\"king\"] under the rendered general succession statement; the code returns nil.",
+      "verification": "Static len(parts)<2 branch; book notes the required first effective line."
+    },
+    {
+      "id": "prep-trees-populate-next-pointers-to-right",
+      "kind": "contract-precondition",
+      "detail": "The algorithm never resets root.Next or the rightmost child links and therefore relies on the standard initial nil Next condition, omitted from the rendered statement.",
+      "example": "A singleton perfect tree whose Next already points to another node.",
+      "expected": "The stated rightmost-null result requires initially nil links; the snippet preserves that stale link.",
+      "verification": "Static outer-loop trace; book guardrail makes the initialization assumption explicit."
+    },
+    {
+      "id": "prep-streams-io-find-kth-largest-in-stream",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant"
+      ],
+      "detail": "Once k values have arrived, the min-heap holds the k largest seen. Its root is the kth largest; values outside the heap may tie that root.",
+      "reason": "Reviewed current source note drift against canonical Go; preserve general invariants and explicit boundary rules for the book."
+    },
+    {
+      "id": "prep-strings-find-all-subset-words",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant"
+      ],
+      "detail": "Find all subset words: the text's ledger is never spent — each word is weighed against the full tally on its own, so a character one word uses is still there for the next.",
+      "reason": "Reviewed current source note drift against canonical Go; preserve general invariants and explicit boundary rules for the book."
+    }
+  ],
+  "sourceRefreshReview": {
+    "sourceDataSha256": "ff851e5018eb47d29fa9a5bfe14c3a4fdcccd7653236ac6fe4c96488b3697207",
+    "snapshotDataSha256": "7319910c805f4c36d46af0c28775ab83e0cd1d6dbf5346162920cc5de69c327e",
+    "reviewedSourceCount": 440,
+    "overriddenIds": [
+      "prep-streams-io-find-kth-largest-in-stream",
+      "prep-strings-find-all-subset-words"
+    ],
+    "overriddenFieldCount": 2,
+    "reportPath": "../output/pdf/problem-memory-rooms-scribble-book.source-drift.json"
+  }
+}

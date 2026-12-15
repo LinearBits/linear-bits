@@ -1,0 +1,35 @@
+meta {
+  name: Create dynamic browse category
+  type: http
+  seq: 7
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/browse/categories
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{categoryId}}",
+    "title": "Regression Category {{runId}}",
+    "sources": [{"courseId": "{{courseId}}", "topicIds": ["{{topicId}}"]}]
+  }
+}
+
+tests {
+  test("browse category is linked to dynamic content", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('categoryId'));
+  });
+}
+

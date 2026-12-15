@@ -1,0 +1,25 @@
+meta {
+  name: Read interview by guest token
+  type: http
+  seq: 10
+  tags: interview, crud, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/interviews/token/{{interviewGuestToken}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+}
+
+tests {
+  test("enabled guest link resolves without owner cookie", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('interviewId'));
+  });
+}
+

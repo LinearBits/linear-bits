@@ -1,0 +1,109 @@
+# Unified Single-Unit Local & Self-Hosted Stack
+#
+# Default (`docker compose up --build`):
+#   Starts PostgreSQL 18 (`postgres`) and the cohesive Single-Unit app container
+#   (`app`: Learn SPA + Go Pad API + embedded Linear ERP + embedded Hocuspocus)
+#   exposed on `http://localhost:8080` (configurable via APP_PORT).
+#
+# Optional compute service:
+#   - Piston code-execution sandbox: `docker compose --profile piston up -d`
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-linear_pad}
+      POSTGRES_USER: ${POSTGRES_USER:-linear_pad}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-linear_pad_local}
+      APP_DB_USER: ${APP_DB_USER:-linear_pad_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-linear_pad_app_local}
+      RLS_BYPASS_DB_USER: ${RLS_BYPASS_DB_USER:-linear_pad_rls_bypass}
+      RLS_BYPASS_DB_PASSWORD: ${RLS_BYPASS_DB_PASSWORD:-linear_pad_rls_bypass_local}
+    ports:
+      - '${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./scripts/docker/postgres-init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-linear_pad} -d ${POSTGRES_DB:-linear_pad}']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_SHA: ${BUILD_SHA:-0000000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080'
+    environment:
+      SINGLE_UNIT: 'true'
+      NODE_ENV: production
+      APP_ENV: production
+      PORT: 8080
+      DATABASE_URL: ${DATABASE_URL:-postgres://${APP_DB_USER:-linear_pad_app}:${APP_DB_PASSWORD:-linear_pad_app_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
+      OWNER_DATABASE_URL: ${OWNER_DATABASE_URL:-postgres://${POSTGRES_USER:-linear_pad}:${POSTGRES_PASSWORD:-linear_pad_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
+      RLS_BYPASS_DATABASE_URL: ${RLS_BYPASS_DATABASE_URL:-postgres://${RLS_BYPASS_DB_USER:-linear_pad_rls_bypass}:${RLS_BYPASS_DB_PASSWORD:-linear_pad_rls_bypass_local}@postgres:5432/${POSTGRES_DB:-linear_pad}?sslmode=disable}
+      PUBLIC_CANONICAL_ORIGIN: ${PUBLIC_CANONICAL_ORIGIN:-http://localhost:${APP_PORT:-8080}}
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-8080}}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${APP_PORT:-8080}}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${APP_PORT:-8080},http://127.0.0.1:${APP_PORT:-8080}}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-true}
+      MIGRATIONS_APPROVED_THROUGH: ${MIGRATIONS_APPROVED_THROUGH:-}
+      FREE_PRACTICE_ALLOW_CUSTOM_POLICY: ${FREE_PRACTICE_ALLOW_CUSTOM_POLICY:-false}
+      PLATFORM_ADMIN_DOMAIN: ${PLATFORM_ADMIN_DOMAIN:-linearbits.local}
+      PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-admin@linearbits.local}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
+      # Required persistent secrets: with APP_ENV=production the app refuses to
+      # start while any is empty (see docs/DEPLOYMENT.md#self-hosted-production).
+      JWT_SECRET: ${JWT_SECRET:-}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
+      CREDENTIAL_SIGNING_KEY: ${CREDENTIAL_SIGNING_KEY:-}
+      HOCUSPOCUS_AUTH_SECRET: ${HOCUSPOCUS_AUTH_SECRET:-}
+      EDGE_PROXY_SECRET: ${EDGE_PROXY_SECRET:-}
+      RUNNER_SESSION_SECRET: ${RUNNER_SESSION_SECRET:-}
+      RUN_CHALLENGE_SIGNING_KEY: ${RUN_CHALLENGE_SIGNING_KEY:-}
+      RUN_CHALLENGE_SIGNING_KID: ${RUN_CHALLENGE_SIGNING_KID:-}
+      RUN_CHALLENGE_VERIFY_KEYS: ${RUN_CHALLENGE_VERIFY_KEYS:-}
+      RUN_RESULT_SIGNING_KEY: ${RUN_RESULT_SIGNING_KEY:-}
+      RUN_RESULT_SIGNING_KID: ${RUN_RESULT_SIGNING_KID:-}
+      RUN_RESULT_VERIFY_KEYS: ${RUN_RESULT_VERIFY_KEYS:-}
+      # Optional external Piston sandbox & ML services
+      CODE_RUNNER_URL: ${CODE_RUNNER_URL:-}
+      CODE_RUNNER_AUTH_TOKEN: ${CODE_RUNNER_AUTH_TOKEN:-}
+      CODE_RUNNER_DISABLED: ${CODE_RUNNER_DISABLED:-}
+      LINEAR_ML_PAD_BASE_URL: ${LINEAR_ML_PAD_BASE_URL:-}
+      LINEAR_ML_PAD_API_KEY: ${LINEAR_ML_PAD_API_KEY:-}
+      SENTRY_REQUIRED: ${SENTRY_REQUIRED:-false}
+    volumes:
+      - app-uploads:/app/uploads
+
+  # Optional offline code execution sandbox — opt-in via `--profile piston`.
+  piston:
+    profiles: ['piston', 'full']
+    image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+    privileged: true
+    ports:
+      # Unauthenticated code execution in a privileged container: loopback only
+      # unless PISTON_BIND says otherwise.
+      - '${PISTON_BIND:-127.0.0.1}:${PISTON_PORT:-2000}:2000'
+    volumes:
+      - piston-packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  app-uploads:
+  piston-packages:

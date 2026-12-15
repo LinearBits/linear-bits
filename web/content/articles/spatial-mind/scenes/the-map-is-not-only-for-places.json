@@ -1,0 +1,68 @@
+[
+  {
+    "section": "Birds that do not exist",
+    "stop": 1,
+    "room": "Bird-grid study",
+    "setting": "workshop",
+    "cast": "ness",
+    "action": "places a clay bird with a long neck and short legs among models whose floor positions match their body proportions.",
+    "meaning": "The bird experiment found grid-like coding while people learned a conceptual space defined by neck and leg length.",
+    "probe": "What are the two directions on this map?",
+    "supportCast": "leo",
+    "interaction": "Leo places a second clay bird beside the first by comparing their neck and leg proportions."
+  },
+  {
+    "section": "Related maps, different tests",
+    "stop": 2,
+    "room": "Changing-material workshop",
+    "setting": "archive",
+    "cast": "leo",
+    "action": "lifts one relational map and reveals different materials fitted to the same layout.",
+    "meaning": "Relational mapping extends beyond literal geography, though the evidence differs across domains.",
+    "probe": "What stays the same when the material changes?",
+    "supportCast": "ness",
+    "interaction": "Ness fits a new kind of object onto Leo's existing relational grid while Leo lifts a changed surface underneath it."
+  },
+  {
+    "section": "What a spatial cue gives an abstract idea",
+    "stop": 3,
+    "room": "Puzzle-address archive",
+    "setting": "observatory",
+    "cast": "link",
+    "action": "fits an isolated tile into a larger pattern so its neighbors become reachable.",
+    "meaning": "A relation can serve as a cue for recalling an abstract item.",
+    "probe": "What did the loose tile gain?"
+  },
+  {
+    "section": "Build a scene as a cue",
+    "stop": 4,
+    "room": "Unbuilt-beach observatory",
+    "setting": "gallery",
+    "cast": "bruno",
+    "action": "opens a doorway toward a beach that cannot assemble behind it.",
+    "meaning": "Patients with bilateral hippocampal damage in the cited study struggled to construct coherent imagined scenes.",
+    "probe": "What failed beyond remembering a past event?",
+    "supportCast": "ness",
+    "interaction": "Ness tries to fit a horizon and shoreline into the scene beyond Bruno's open beach doorway, but the pieces fail to make a coherent place."
+  },
+  {
+    "section": "The cautionary tale",
+    "stop": 5,
+    "room": "Crowded-threshold gallery",
+    "setting": "hall",
+    "cast": "tya",
+    "action": "piles perfect boxes of remembered detail until the doorway is blocked.",
+    "meaning": "Luria's single case illustrates that high retention can coexist with difficulty selecting or using what is recalled.",
+    "probe": "Why are accurate boxes still a problem?"
+  },
+  {
+    "section": "Where this leaves us",
+    "stop": 6,
+    "room": "Coordinate-lock hall",
+    "setting": "study",
+    "cast": "ness",
+    "action": "locks a drifting page to one location on a relational floor map.",
+    "meaning": "A deliberately chosen place offers another cue to try for a newly learned idea.",
+    "probe": "What does the fixed coordinate provide?"
+  }
+]

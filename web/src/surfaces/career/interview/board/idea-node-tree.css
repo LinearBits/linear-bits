@@ -1,0 +1,288 @@
+/* Similarity tree card: a room, code or problem view, a header switch and one branch point. */
+/* The main problem stands out from the problems that grow from it (selection keeps its own ring). */
+.idea-board__note--problem-tree:not([data-selected='true']):has(.idea-tree[data-root]) {
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--idea-accent) 38%, transparent),
+    0 18px 40px color-mix(in srgb, var(--idea-accent) 16%, transparent);
+}
+.idea-board__note--problem-tree > .idea-node__head {
+  container: tree-head / inline-size;
+}
+
+.idea-tree {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.idea-tree__view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.idea-tree__empty {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Main room and its variants: a pill above the room. */
+.idea-tree__rooms {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+  gap: 2px;
+  max-width: calc(100% - 24px);
+  margin-top: 6px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--idea-accent) 24%, transparent);
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 8%, transparent);
+  font-family: var(--font-sans, inherit);
+  font-size: 11px;
+}
+.idea-tree__rooms > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.idea-tree__rooms strong {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+.idea-tree__rooms em {
+  flex: none;
+  color: var(--text-3);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.idea-tree__rooms button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.idea-tree__rooms button:hover {
+  background: color-mix(in srgb, var(--idea-accent) 14%, transparent);
+}
+.idea-tree__rooms button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Header: main problem or kinship, difficulty, then the card's own view switch. */
+.idea-tree__chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  max-width: 128px;
+  overflow: hidden;
+  padding: 0 7px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--idea-accent) 70%, var(--text));
+  background: color-mix(in srgb, var(--idea-accent) 13%, transparent);
+  font-family: var(--font-sans, inherit);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-tree__chip--root {
+  color: var(--panel);
+  background: var(--idea-accent);
+}
+.idea-tree__level {
+  flex: none;
+  padding: 0 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--nb-hand, var(--font-sans, inherit));
+  font-size: 10.5px;
+  line-height: 15px;
+}
+.idea-tree__level[data-level='easy'] {
+  color: var(--nb-green-text, var(--good));
+}
+.idea-tree__level[data-level='medium'] {
+  color: color-mix(in srgb, var(--nb-orange, var(--warn)) 70%, var(--nb-ink, var(--text)));
+}
+.idea-tree__level[data-level='hard'] {
+  color: color-mix(in srgb, var(--nb-pink, var(--bad)) 75%, var(--nb-ink, var(--text)));
+}
+.idea-tree__switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+  padding: 1px;
+  border: 1px solid color-mix(in srgb, var(--idea-accent) 22%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+.idea-tree__switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-family: var(--font-sans, inherit);
+  font-size: 10.5px;
+  font-weight: 620;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+.idea-tree__switch button:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.idea-tree__switch button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--idea-accent) 50%, transparent);
+}
+.idea-tree__switch button[aria-pressed='true'] svg {
+  color: var(--idea-accent);
+}
+.idea-tree__switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+/* A narrow card keeps the switch's icons, then drops the kinship chip. */
+@container tree-head (max-width: 560px) {
+  .idea-tree__switch button span {
+    display: none;
+  }
+  .idea-tree__switch button {
+    padding: 0 6px;
+  }
+}
+@container tree-head (max-width: 440px) {
+  .idea-tree__chip:not(.idea-tree__chip--root),
+  .idea-tree__level {
+    display: none;
+  }
+}
+
+/* The one branch point, on the card's foot: centred in a horizontal tree, on the spine in a vertical one. */
+.idea-tree__branch {
+  position: absolute;
+  z-index: 6;
+  bottom: -15px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 9px;
+  border: 1.5px solid var(--idea-accent);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--idea-accent) 75%, var(--text));
+  background: var(--panel);
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--text) 14%, transparent);
+  font: inherit;
+  font-family: var(--font-sans, inherit);
+  font-size: 12px;
+  font-weight: 680;
+  white-space: nowrap;
+  translate: -50% 0;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    scale 120ms ease;
+}
+/* TREE_SPINE (ideaBoardGeometry): the pill's centre sits where the links leave. */
+.idea-tree__branch[data-layout='vertical'] {
+  left: 44px;
+}
+.idea-tree__branch[data-open] {
+  color: var(--panel);
+  background: var(--idea-accent);
+}
+.idea-tree__branch[data-spent] {
+  border-style: dashed;
+  color: var(--text-3);
+  box-shadow: none;
+}
+.idea-tree__branch:hover:not(:disabled) {
+  color: var(--panel);
+  background: color-mix(in srgb, var(--idea-accent) 88%, var(--text));
+  scale: 1.06;
+}
+.idea-tree__branch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.idea-tree__branch:disabled {
+  cursor: default;
+}
+.idea-tree__branch[aria-busy='true'] {
+  cursor: progress;
+}
+.idea-tree__count {
+  min-width: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.idea-tree__fold {
+  opacity: 0.8;
+}
+.idea-tree__spin {
+  animation: idea-tree-spin 0.9s linear infinite;
+}
+@keyframes idea-tree-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-tree__spin {
+    animation: none;
+  }
+  .idea-tree__branch,
+  .idea-tree__switch button {
+    transition: none;
+  }
+}
+/* Far out a tree is walked by its branch points: they outlast the zoomed-out card body. */
+.idea-board[data-lod='far'] .idea-board__note > .idea-tree__branch {
+  display: inline-flex !important;
+  scale: clamp(1, calc(0.55 / var(--idea-zoom, 0.5)), 3.5);
+  transform-origin: 50% 0;
+}
+.idea-board[data-lod='far'] .idea-tree__branch:hover:not(:disabled) {
+  scale: clamp(1, calc(0.6 / var(--idea-zoom, 0.5)), 3.8);
+}
+/* Stacked levels leave less room under each card: the pill grows less. */
+.idea-board[data-lod='far'] .idea-board__note > .idea-tree__branch[data-layout='vertical'] {
+  scale: clamp(1, calc(0.36 / var(--idea-zoom, 0.5)), 2);
+}
+.idea-board[data-presenting] .idea-board__note > .idea-tree__branch {
+  display: none !important;
+}

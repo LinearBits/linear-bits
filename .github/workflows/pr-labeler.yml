@@ -1,0 +1,19 @@
+name: Label contributor PRs
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Safe with pull_request_target: reads changed paths via API only, no checkout of fork code.
+      - uses: actions/labeler@v5
+        with:
+          configuration-path: .github/labeler.yml

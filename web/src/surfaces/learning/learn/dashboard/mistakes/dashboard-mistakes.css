@@ -1,0 +1,104 @@
+/* Fix-your-mistakes dashboard panel: cross-problem wrong-answer review. */
+
+.learning-mistakes__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.learning-mistakes__group {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 0.85rem;
+  background: var(--panel);
+}
+
+.learning-mistakes__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.learning-mistakes__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.learning-mistakes__toggle svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  color: var(--ink3);
+}
+
+.learning-mistakes__toggle > span {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.learning-mistakes__count {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.learning-mistakes__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.65rem 0.7rem 0.75rem;
+  border-top: 1px solid var(--edge);
+  list-style: none;
+}
+
+.learning-mistakes__item {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.learning-mistakes__prompt {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.learning-mistakes__answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.learning-mistakes__answers span {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.learning-mistakes__picked {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+.learning-mistakes__right {
+  background: var(--good-bg);
+  color: var(--good);
+}

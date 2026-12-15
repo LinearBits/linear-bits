@@ -1,0 +1,212 @@
+{
+  "memory-scenes/problems/design/lru-cache/alternate/implementation-v3-alt-timestamp-eviction-scan.webp": {
+    "name": "Timestamp eviction scan",
+    "structure": "hash map of keys to value and last-used timestamp.",
+    "data": "Get refreshes an entry clock; a full Put scans every cabinet tag and removes the least recently touched key.",
+    "oddity": "An old entry is evicted without a linked list. The shared cabinet holds key/value/lastUsed tags; at full capacity a sweep finds the oldest timestamp.",
+    "turn": "Every live entry stores its latest access time, and the smallest timestamp is the eviction victim.",
+    "code": "entries[key] stores {value,lastUsed}; scan entries for minimum lastUsed on capacity overflow.",
+    "trap": "Evict the lowest key instead of the oldest timestamp: a recently used item disappears.",
+    "complexity": "Get O(1); full new Put O(n) scan"
+  },
+  "memory-scenes/problems/design/design-in-memory-file-system/alternate/implementation-v3-alt-flat-path-index.webp": {
+    "name": "Flat path index",
+    "structure": "flat directory and file maps keyed by complete path.",
+    "data": "The complete paths /a/b/c and /a/b/z are separate keys; ls(/a/b) gathers immediate children and orders c before z.",
+    "oddity": "A file is found without walking parent-to-child cabinets. Two Sum cabinets hold full directory paths and file-content paths; ls scans matching immediate children and sorts z,c into c,z.",
+    "turn": "Each directory path exists in directories and each file path maps to its content in files; ls filters both key sets to immediate descendants and sorts names.",
+    "code": "directories[path] records folders; files[path] stores file content; ls scans both key sets, filters depth and prefix, and sorts child names.",
+    "trap": "Treat every prefix match as a direct child: a grandchild appears in the wrong ls result.",
+    "complexity": "ls O(n log n) for a full-path scan and sort"
+  },
+  "memory-scenes/problems/design/design-parking-system/alternate/implementation-v3-alt-type-keyed-capacity-map.webp": {
+    "name": "Type-keyed capacity map",
+    "structure": "hash map keyed by parking-space type.",
+    "data": "With capacities {1:0,2:1,3:0}, AddCar(2) returns true and decrements only map[2] to 0.",
+    "oddity": "Three parking types share one cabinet yet never spend one another’s spaces. With the medium gate open, the shared cabinet's hanging tags read map[1]=0, map[2]=0, map[3]=0. Tya holds the removed old 2→1 tag beside the new 2→0 tag, and the type-2 counter shows 1→0; the other gates stay closed.",
+    "turn": "For each type, the map value is remaining capacity for exactly that type and never goes below zero.",
+    "code": "capacity[carType] > 0 permits entry; then capacity[carType]--.",
+    "trap": "Use one global total: an exhausted type appears available because another type still has space.",
+    "complexity": "O(1) per addCar"
+  },
+  "memory-scenes/problems/design/design-tic-tac-toe/alternate/implementation-v3-alt-board-line-scan.webp": {
+    "name": "Board line scan",
+    "structure": "two-dimensional board of played marks.",
+    "data": "After a mark, inspect its row, column, and applicable diagonals for a complete player line.",
+    "oddity": "A player can win without maintaining running row-count dials. The new mark occupies a board cell; the win test visibly scans crossing lines on the actual board.",
+    "turn": "Only lines through the latest cell can become newly complete; their board cells are the source of truth.",
+    "code": "board[row][col] = player; scan row, column, and diagonals for n matching marks.",
+    "trap": "Ignore the newly completed diagonal: the board shows a win while the method returns false.",
+    "complexity": "O(n) per move"
+  },
+  "memory-scenes/problems/design/detect-squares/alternate/implementation-v3-alt-row-indexed-square-counts.webp": {
+    "name": "Row-indexed square counts",
+    "structure": "row-indexed point-frequency maps.",
+    "data": "After adding (0,0), (1,0), and (0,1), query Count(1,1) = 1 without adding the query point; row y=1 supplies x=0, and row y=0 supplies the other two corners.",
+    "oddity": "A query corner absent from both row cabinets still completes one counted square. Nested canonical cabinets hold y0:{x0→1,x1→1} and y1:{x0→1}; the lower-right (1,1) query is a hollow amber ring, distinct from the three stored blue corners, and Count(1,1) yields 1.",
+    "turn": "A square with horizontal side length d requires both points on the row y±d at the query and neighbor columns.",
+    "code": "rowCounts[y][x] tracks multiplicity; count scans same-row x values and multiplies three corner frequencies.",
+    "trap": "Require the query point itself to be stored: Count(1,1) incorrectly returns 0 even though the other three corners are stored.",
+    "complexity": "O(points on the query row) per count"
+  },
+  "memory-scenes/problems/design/dictionary-and-spell/alternate/implementation-v3-alt-sorted-word-index.webp": {
+    "name": "Sorted word index",
+    "structure": "sorted array of dictionary words.",
+    "data": "For sorted [car,card,cat,cats] and query ca, mid 2 is cat > ca, so keep [0,2) and discard [2,4). Later SearchStrings returns lower bound 0; search(ca) is false and suggest(ca,3) returns [car,card,cat].",
+    "oddity": "A prefix can find several words even when the prefix itself is absent. The sorted rail reads car, card, cat, cats at indices 0..3; query ca probes mid index 2 (cat), keeps [0,2) open and discards only [2,4); a later shelf shows lower bound 0, exact search false, and first suggestions car, card, cat.",
+    "turn": "Lexicographic order keeps every word with the same prefix contiguous; exact membership still requires equality.",
+    "code": "addWord inserts at sort.SearchStrings index; search probes the same sorted array; suggest scans from the lower bound while words share the prefix.",
+    "trap": "Stop at exact-search false: prefix suggestions are incorrectly hidden.",
+    "complexity": "add O(n); search O(log n); suggest O(log n + k)"
+  },
+  "memory-scenes/problems/design/dot-product-of-two-sparse-vectors/alternate/implementation-v3-alt-dense-vector-scan.webp": {
+    "name": "Dense vector scan",
+    "structure": "dense positional arrays for both vectors.",
+    "data": "Two equal-length vectors meet at matching indexes; products of zero are still traversed, then summed.",
+    "oddity": "A sparse result is obtained by scanning dense racks. Every index has a slot; even zero positions pass under the paired multiplication rail.",
+    "turn": "Each coordinate contributes nums1[i] × nums2[i], including zeros, so alignment by index is preserved.",
+    "code": "for i in range(length): sum += values[i] * other.values[i].",
+    "trap": "Skip an index after shifting one rack: later nonzero products pair with the wrong coordinate.",
+    "complexity": "O(n) per dot product"
+  },
+  "memory-scenes/problems/design/design-an-expression-tree-with-evaluate-function/alternate/implementation-v3-alt-reverse-postfix-builder.webp": {
+    "name": "Reverse postfix builder",
+    "structure": "expression tree plus explicit evaluation frame stack and node-result map.",
+    "data": "Postfix 3,4,+,2,× becomes a tree (3+4)×2; stack frames expand nodes and map results store +→7 and ×→14.",
+    "oddity": "The same postfix sequence builds correctly when read backward. Reverse tokens ×,2,+,4,3 build the right child before left; frame stack and shared cabinet evaluate the tree to 14.",
+    "turn": "Reading postfix backward sees the operator before its operands, with the right subtree encountered before the left.",
+    "code": "build from final token; recurse right, then left; evaluate with {node,expanded} stack and node result map.",
+    "trap": "Build left first while reading backward: subtraction or division reverses operands.",
+    "complexity": "O(n) build and O(n) evaluation"
+  },
+  "memory-scenes/problems/design/find-median-from-data-stream/alternate/implementation-v3-alt-ordered-stream-insertion.webp": {
+    "name": "Ordered stream insertion",
+    "structure": "always-sorted array of stream values.",
+    "data": "Insert 3 into [1,2,4,5] to obtain [1,2,3,4,5], then read the middle token.",
+    "oddity": "The median is immediately visible at the center, but insertion moves existing values. A new 3 enters the physical sorted rail [1,2,4,5] between 2 and 4; the center then reads 3.",
+    "turn": "The entire value rail remains sorted after each insertion; median is its middle entry or average of the two middle entries.",
+    "code": "binary-search insertion index, shift suffix, insert value; findMedian reads center.",
+    "trap": "Append 3 to the end: the physical center no longer represents the median.",
+    "complexity": "addNum O(n); findMedian O(1)"
+  },
+  "memory-scenes/problems/design/insert-delete-getrandom-o1/alternate/implementation-v3-alt-sorted-values-baseline.webp": {
+    "name": "Sorted values baseline",
+    "structure": "sorted value array.",
+    "data": "Insert 1,2,3; remove 2 by search and shift; getRandom draws one of the two remaining slots.",
+    "oddity": "Membership stays searchable but edits move neighbors. A binary-search probe finds 2 in sorted [1,2,3]; removing it shifts 3 to leave [1,3].",
+    "turn": "The array stays sorted and holds each current value once; deletion shifts the suffix to close its gap.",
+    "code": "binary-search membership; insert/remove while shifting array elements; random index for getRandom.",
+    "trap": "Leave an empty slot after removing 2: random selection can land on a deleted value.",
+    "complexity": "insert/remove O(n); getRandom O(1)"
+  },
+  "memory-scenes/problems/design/load-balancer/alternate/implementation-v3-alt-rotating-server-queue.webp": {
+    "name": "Rotating server queue",
+    "structure": "FIFO queue of servers.",
+    "data": "The front server receives a request and rotates to the tail; the next request reaches the next server.",
+    "oddity": "A server returns to the line after being used. Each assignment takes the front server, then places it at the back of the same queue.",
+    "turn": "After serving, the chosen server is appended at the tail, preserving cyclic order.",
+    "code": "server := popFront(); pushBack(server); return server.",
+    "trap": "Forget to re-enqueue: a server permanently vanishes after one request.",
+    "complexity": "O(1) per assignment"
+  },
+  "memory-scenes/problems/design/log-analyzer/alternate/implementation-v3-alt-lazy-reporting.webp": {
+    "name": "Lazy reporting",
+    "structure": "persistent raw log array and report-time temporary count map.",
+    "data": "Store INFO, WARN, ERROR, INFO raw lines; report builds counts INFO 2, WARN 1, ERROR 1 and total 4.",
+    "oddity": "The report knows counts even though append only saved raw lines. The four raw scrolls remain stored; report() scans them into a temporary shared cabinet and prints 4/2/1/1.",
+    "turn": "The persistent array retains each raw line; each report reconstructs frequency counts from that current array.",
+    "code": "lines = append(lines,line); Report scans lines into temporary counts[level] and prints the tally.",
+    "trap": "Maintain only the previous report map: a newly appended line is absent from the next report.",
+    "complexity": "append O(1); report O(total log characters)"
+  },
+  "memory-scenes/problems/design/logger-rate-limiter/alternate/implementation-v3-alt-expiring-message-queue.webp": {
+    "name": "Expiring message queue",
+    "structure": "FIFO queue of allowed message timestamps plus active-message map.",
+    "data": "At t=11, expire foo@1, preserve bar@5, then allow foo again; the active cabinet holds only unexpired messages.",
+    "oddity": "The same message is blocked and later allowed without scanning all historical messages. Old foo@1 exits the queue at t=11; the shared cabinet still blocks bar@5 but permits foo@11.",
+    "turn": "The queue is in acceptance-time order; only unexpired accepted messages remain in the active map.",
+    "code": "evict queue front while timestamp <= current-10; reject if active[message], else enqueue and mark active.",
+    "trap": "Keep foo@1 active at t=11: foo is rejected one second too long.",
+    "complexity": "amortized O(1) per call"
+  },
+  "memory-scenes/problems/design/phone-directory/alternate/implementation-v3-alt-prefix-bucket-directory.webp": {
+    "name": "Prefix bucket directory",
+    "structure": "number-to-name contact map plus prefix-to-number-list map.",
+    "data": "Add contacts 123 Alice and 124 Bob; a suggestion query for prefix 12 retrieves both numbers and returns their names.",
+    "oddity": "A prefix query returns names without walking a digit trie. Two shared cabinets hold 123→Alice and 124→Bob, and prefix 12→[123,124]; the suggestion tray reads Alice,Bob.",
+    "turn": "Every inserted number is appended to each of its prefix buckets; contacts[number] remains the source of its name.",
+    "code": "prefixes[prefix] stores matching numbers; suggest(prefix) maps those numbers through contacts and returns names.",
+    "trap": "Omit a prefix when adding 124: a query for 12 misses Bob even though direct lookup succeeds.",
+    "complexity": "add O(number length); suggest O(matches)"
+  },
+  "memory-scenes/problems/design/random-pick-index/alternate/implementation-v3-alt-preindexed-target-positions.webp": {
+    "name": "Preindexed target positions",
+    "structure": "hash map from target value to array of its indexes.",
+    "data": "Preindex target value 3 to the position list [2,3,4], then choose uniformly among those positions.",
+    "oddity": "A pick can answer without scanning the full input again. The target 3 pouch in the shared cabinet contains indexes [2,3,4]; the random draw selects index 3.",
+    "turn": "Each value maps to precisely the array indexes where it occurs; a uniform list draw makes each occurrence equally likely.",
+    "code": "positions[value].append(index) in constructor; pick(target) draws from positions[target].",
+    "trap": "Store only the first index: other occurrences can never be selected.",
+    "complexity": "constructor O(n); pick O(1)"
+  },
+  "memory-scenes/problems/design/random-pick-with-weight/alternate/implementation-v3-alt-expanded-weight-tickets.webp": {
+    "name": "Expanded weight tickets",
+    "structure": "expanded ticket array with one ticket per unit weight.",
+    "data": "A weight-1 item contributes one ticket and a weight-3 item contributes three; each item wins in proportion to its tickets.",
+    "oddity": "Uniform physical tickets yield unequal item chances. Weight w becomes w physical tickets; a uniform draw from all tickets realizes the weighted choice.",
+    "turn": "Each item occupies exactly its weight many equally likely ticket positions.",
+    "code": "for each weight append its index w times; choose a uniform ticket index.",
+    "trap": "Give each item one ticket: weights no longer change selection probability.",
+    "complexity": "constructor O(sum of weights); pick O(1)"
+  },
+  "memory-scenes/problems/design/read-n-characters-given-read4-ii-call-multiple-times/alternate/implementation-v3-alt-dynamic-pending-character-queue.webp": {
+    "name": "Dynamic pending-character queue",
+    "structure": "dynamic FIFO queue of unread characters.",
+    "data": "After read4 appends a,b,c, the first call consumes a; a second call consumes remaining b,c and stops at EOF.",
+    "oddity": "The second call returns unread bytes even though the source is exhausted. read4 yields abc; read(1) returns a and leaves pending b,c; read(3) returns bc, two characters, at EOF.",
+    "turn": "The pending queue contains all fetched but not yet delivered characters; reads remove only the requested prefix.",
+    "code": "append read4 chunk to pending; copy up to n from front; retain leftover suffix across calls.",
+    "trap": "Discard pending after call one: the second call incorrectly returns zero characters.",
+    "complexity": "O(n) per read for n returned characters"
+  },
+  "memory-scenes/problems/design/rle-iterator/alternate/implementation-v3-alt-expanded-value-buffer.webp": {
+    "name": "Expanded value buffer",
+    "structure": "fully expanded run values in a linear buffer.",
+    "data": "Encoding `[3,0,2,2,1,1]` expands to `[0,0,0,2,2,1]`; `next(4)` returns 2, then `next(2)` returns 1.",
+    "oddity": "A single count/value pair becomes many physical values before any read. `(3,0),(2,2),(1,1)` expand to six tiles `[0,0,0,2,2,1]`, then the forward cursor consumes four and two.",
+    "turn": "The expanded buffer has one tile per decoded value; the cursor identifies the next unread tile.",
+    "code": "append value count times during construction; next(n) moves the index n slots.",
+    "trap": "Advance only one slot for next(n): the returned tile no longer matches the requested nth value.",
+    "complexity": "constructor O(sum of counts); next O(1)"
+  },
+  "memory-scenes/problems/design/sequentially-ordinal-rank-tracker/alternate/implementation-v3-alt-deferred-full-ranking-sort.webp": {
+    "name": "Deferred full-ranking sort",
+    "structure": "unsorted location list copied and fully sorted on each query.",
+    "data": "With query count 1, fully sort all locations by score descending and name ascending; return ranked item 1.",
+    "oddity": "The answer is ranked even though insertion order was unsorted. Raw order bradford2, branta3, alameda3 becomes ranking alameda3, branta3, bradford2; get1 takes alameda.",
+    "turn": "Every get clones and sorts all current locations, then returns the entry at queryCount-1.",
+    "code": "sort copy of locations; queries++; return sorted[queries-1].name.",
+    "trap": "Sort only once before later Add calls: the new location never enters the ranking.",
+    "complexity": "add O(1); get O(n log n)"
+  },
+  "memory-scenes/problems/design/snapshot-array/alternate/implementation-v3-alt-full-state-snapshots.webp": {
+    "name": "Full-state snapshots",
+    "structure": "array of complete copied states.",
+    "data": "Set index 0 to 5, snap the full [5,0,0] state, then set current index 0 to 6; get(0,snap0) still returns 5.",
+    "oddity": "An old value survives even though the live array has changed. The saved [5,0,0] tray remains intact while the current tray changes to [6,0,0].",
+    "turn": "Each snapshot is a complete copy, so later writes cannot mutate earlier trays.",
+    "code": "snapshots.append(copy(current)); get(index,snapId) reads snapshots[snapId][index].",
+    "trap": "Save a reference instead of a copy: the old snapshot changes from 5 to 6.",
+    "complexity": "snap O(length); get O(1)"
+  },
+  "memory-scenes/problems/design/stock-price-fluctuation/alternate/implementation-v3-alt-sorted-price-ledger.webp": {
+    "name": "Sorted price ledger",
+    "structure": "timestamp-to-price hash map plus sorted price array.",
+    "data": "Update (1,10), (2,5), then overwrite (1,5): binary-search removal deletes 10; insertion index 0 places new 5 before the shifted old 5, leaving ordered=[5,5], current=5, min=5, max=5.",
+    "oddity": "An overwritten price must vanish from both the map and the ordered ledger. The shared cabinet reads 1→5 and 2→5; a contiguous sorted rail holds exactly two 5 tokens at indices 0 and 1, probe 0 points to the left 5, and the one withdrawn 10 is carried away.",
+    "turn": "The map holds each timestamp’s current price, and the sorted ledger holds one matching price per timestamp.",
+    "code": "on update remove old price from sorted slice, insert new price at binary-search index; endpoints give min/max.",
+    "trap": "Leave old 10 on the active rail: maximum incorrectly remains 10.",
+    "complexity": "update O(n); current/minimum/maximum O(1)"
+  }
+}

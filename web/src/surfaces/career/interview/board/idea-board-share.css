@@ -1,0 +1,172 @@
+/* Live-session sharing: the host's panel, status banners, private badges. */
+
+.idea-share-live {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.idea-share-live__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.idea-share-live__head strong {
+  font-size: 12px;
+  font-weight: 750;
+}
+.idea-share-live__head span {
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 600;
+}
+.idea-share-live__head span[data-live] {
+  color: var(--good, #16a34a);
+}
+.idea-share-live__note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.idea-share-live__note svg {
+  flex: none;
+  margin-top: 1px;
+}
+.idea-share-live__sections {
+  display: grid;
+  gap: 4px;
+  max-height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.idea-share-live__sections li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.idea-share-live__sections li > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-share-live__sections .idea-chrome-chip {
+  flex: none;
+}
+
+/* ---- this screen's mode banners ---- */
+.idea-share-status {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  z-index: 35;
+  display: flex;
+  gap: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.idea-share-status__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 4px 0 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  box-shadow: var(--shadow-sm);
+  font-size: 11.5px;
+  font-weight: 650;
+  pointer-events: auto;
+}
+.idea-share-status__pill[data-mode='safe'] {
+  border-color: color-mix(in srgb, var(--good, #16a34a) 45%, var(--border));
+  background: color-mix(in srgb, var(--good, #16a34a) 12%, var(--panel));
+}
+.idea-share-status__pill[data-mode='access'] {
+  padding-right: 10px;
+  border-color: var(--border);
+  color: var(--text-2);
+  background: var(--panel);
+}
+.idea-share-status__pill button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-2);
+  background: transparent;
+  cursor: pointer;
+}
+.idea-share-status__pill button:hover {
+  color: var(--text);
+  background: var(--panel2);
+}
+.idea-share-status__pill button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---- local-layer badges on cards and sections ---- */
+.idea-layer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 999px;
+  color: var(--idea-on-dark, #fff);
+  background: color-mix(in srgb, #7c3aed 88%, #000);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.idea-layer-badge[data-layer='host'] {
+  background: color-mix(in srgb, #0f766e 90%, #000);
+}
+.idea-layer-badge--card {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  z-index: 2;
+}
+[data-board-layer='private'].idea-node,
+[data-board-layer='private'] > .idea-node {
+  outline: 1.5px dashed color-mix(in srgb, #7c3aed 70%, transparent);
+  outline-offset: 2px;
+}
+[data-board-layer='host'].idea-node,
+[data-board-layer='host'] > .idea-node {
+  outline: 1.5px dashed color-mix(in srgb, #0f766e 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* ---- screen-share safe: anything private steps aside on this screen ---- */
+html[data-board-screen-safe] [data-board-layer],
+html[data-board-screen-safe] [data-screen-private],
+html[data-board-screen-safe] .idea-board__notice,
+html[data-board-screen-safe] .tk-people-btn__unread {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .idea-share-status__pill {
+    animation: idea-chrome-in 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}

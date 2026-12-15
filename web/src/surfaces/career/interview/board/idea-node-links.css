@@ -1,0 +1,314 @@
+/*
+ * Ideas board connections: weight badges, relation styling, focus/run
+ * highlighting, Strudel-style hover buttons and the stacked edge toolbar.
+ * Loaded before idea-board.css (imported by IdeaBoardLinkLayer), so every
+ * override of a rule there is written one step more specific.
+ */
+
+/* ---- lines: focus, run highlight ---- */
+.idea-board__link {
+  transition: opacity 160ms ease;
+}
+.idea-board__link[data-focus='out'] {
+  opacity: 0.16;
+}
+.idea-board__link[data-focus='in'] .idea-board__link-halo,
+.idea-board__link[data-hover-chain='true'] .idea-board__link-halo {
+  stroke: color-mix(in srgb, var(--accent) 18%, transparent);
+  stroke-width: 11;
+}
+.idea-board__link[data-focus='in'] .idea-board__link-line,
+.idea-board__link[data-hover-chain='true'] .idea-board__link-line {
+  stroke-width: calc(3.2px + var(--idea-link-boost, 0px));
+}
+.idea-board__link[data-active] .idea-board__link-halo {
+  stroke: color-mix(in srgb, var(--accent) 28%, transparent);
+  stroke-width: 14;
+}
+.idea-board__link-run {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: calc(3px + var(--idea-link-boost, 0px));
+  stroke-linecap: round;
+  stroke-dasharray: 2 14;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 70%, transparent));
+  pointer-events: none;
+}
+.idea-board__link-run--flow {
+  animation: idea-link-run 0.6s linear infinite;
+}
+@keyframes idea-link-run {
+  from {
+    stroke-dashoffset: 32;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- midpoint overlay: label pills, weight badges, hover buttons ---- */
+.idea-link-labels {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.idea-board__link-label {
+  --idea-link-tint: var(--accent);
+  transition: opacity 160ms ease;
+}
+.idea-board__link-label[data-focus='out'] {
+  opacity: 0.28;
+}
+.idea-board__link-label[data-hovered],
+.idea-board__link-label:focus-within {
+  z-index: 5;
+}
+.idea-board__link-label > .idea-link-chip:hover {
+  border-color: color-mix(in srgb, var(--idea-link-tint) 55%, var(--border));
+  color: var(--text);
+}
+.idea-board__link-label > .idea-link-chip[data-step-chip='true'] {
+  padding: 0 5.5px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+}
+.idea-board__link-label[data-active] > .idea-link-chip {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.idea-board__link-label > .idea-link-chip[data-bare] {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.idea-link-chip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.idea-link-chip__text[data-relation-word] {
+  color: color-mix(in srgb, var(--idea-link-tint) 70%, var(--text));
+  font-style: italic;
+  font-weight: 650;
+}
+.idea-link-chip__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--idea-link-tint);
+}
+
+/* Signed weight: green reinforces, red opposes; intensity follows |weight|. */
+.idea-link-weight {
+  --idea-link-tone: var(--text-2);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 16px;
+  margin-right: -5px;
+  padding: 0 6px;
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--idea-link-tone) calc(30% + 50% * var(--idea-link-mag, 0.5)),
+      var(--border)
+    );
+  border-radius: 99px;
+  color: var(--idea-link-tone);
+  background: color-mix(
+    in srgb,
+    var(--idea-link-tone) calc(8% + 20% * var(--idea-link-mag, 0.5)),
+    var(--panel)
+  );
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.idea-link-weight[data-tone='positive'] {
+  --idea-link-tone: var(--good);
+}
+.idea-link-weight[data-tone='negative'] {
+  --idea-link-tone: var(--bad);
+}
+.idea-link-chip[data-bare] > .idea-link-weight {
+  height: 20px;
+  margin: 0;
+  padding: 0 8px;
+  box-shadow: 0 1px 6px color-mix(in srgb, var(--text) 10%, transparent);
+  font-size: 11px;
+}
+
+/* Strudel's button edge: × and + flank the pill (or the bare midpoint). */
+.idea-link-hover__button {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  color: var(--text-2);
+  background: var(--panel);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--text) 14%, transparent);
+  translate: 0 -50%;
+  animation: idea-link-hover-pop 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.idea-link-hover__button[data-action='insert'] {
+  right: calc(100% + 4px);
+}
+.idea-link-hover__button[data-action='delete'] {
+  left: calc(100% + 4px);
+}
+.idea-link-hover__button[data-action='insert']:hover {
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+.idea-link-hover__button[data-action='delete']:hover {
+  border-color: var(--bad);
+  color: var(--panel);
+  background: var(--bad);
+}
+@keyframes idea-link-hover-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* ---- edge toolbar: second row (relation presets + weight) ---- */
+.idea-link-toolbar.idea-link-toolbar--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 14px;
+}
+.idea-link-toolbar__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.idea-link-toolbar[data-properties-open] {
+  max-width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+}
+.idea-link-toolbar[data-properties-open] .idea-link-toolbar__row,
+.idea-link-toolbar[data-properties-open] .idea-link-toolbar__style-controls,
+.idea-link-toolbar[data-properties-open] .idea-link-toolbar__relations {
+  flex-wrap: wrap;
+}
+.idea-link-toolbar button[aria-expanded='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.idea-link-toolbar__row[hidden],
+.idea-link-toolbar__style-controls[hidden] {
+  display: none;
+}
+.idea-link-toolbar__style-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.idea-link-toolbar__row + .idea-link-toolbar__row {
+  padding-top: 3px;
+  border-top: 1px solid var(--border);
+}
+.idea-link-toolbar .idea-link-toolbar__relation {
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+.idea-link-toolbar__relation-dot {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 50%;
+}
+.idea-link-toolbar__relation-dot[style] {
+  border: 0;
+}
+.idea-link-weight-editor {
+  --idea-link-tone: var(--accent);
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.idea-link-weight-editor[data-tone='positive'] {
+  --idea-link-tone: var(--good);
+}
+.idea-link-weight-editor[data-tone='negative'] {
+  --idea-link-tone: var(--bad);
+}
+.idea-link-toolbar .idea-link-weight-editor input[type='range'] {
+  width: 96px;
+  padding: 0;
+  accent-color: var(--idea-link-tone);
+}
+.idea-link-weight-editor[data-empty] input[type='range'] {
+  opacity: 0.55;
+}
+.idea-link-toolbar .idea-link-weight-editor input[type='number'] {
+  width: 56px;
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--idea-link-tone);
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.idea-link-weight-editor[data-empty] input[type='number'] {
+  color: var(--text);
+}
+
+/* ---- Algorithmic flows: recurse, branch, memoize ---- */
+.idea-board__link[data-relation='recurse'] .idea-board__link-line {
+  stroke-dasharray: 6 5;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.idea-board__link[data-relation='recurse'] .idea-board__link-line--animated {
+  animation: idea-link-flow 0.5s linear infinite;
+}
+
+.idea-board__link[data-relation='memoize'] .idea-board__link-line {
+  stroke-dasharray: 2 4;
+}
+.idea-board__link[data-relation='memoize'] .idea-board__link-line--animated {
+  animation: idea-link-flow 1.2s linear infinite;
+}
+
+.idea-board__link[data-relation='branch'] .idea-board__link-line {
+  stroke-width: calc(2.8px + var(--idea-link-boost, 0px));
+}
+
+.idea-board__link-preview[data-valid] {
+  animation: idea-link-flow 0.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-board__link,
+  .idea-board__link-label,
+  .idea-board__link-run--flow,
+  .idea-link-hover__button {
+    transition: none;
+    animation: none;
+  }
+}

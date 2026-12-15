@@ -1,0 +1,38 @@
+meta {
+  name: Create interview session
+  type: http
+  seq: 6
+  tags: interview, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/interviews
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"title": "Regression Interview {{runId}}"}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) bru.setVar('interviewId', body.id);
+  if (body && body.guestToken) bru.setVar('interviewGuestToken', body.guestToken);
+}
+
+tests {
+  test("interview returns dynamic owner credentials", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.be.a('string').and.not.empty;
+    expect(res.getBody().guestToken).to.be.a('string').and.not.empty;
+  });
+}
+

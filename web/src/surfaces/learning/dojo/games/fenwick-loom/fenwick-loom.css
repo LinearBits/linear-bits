@@ -1,0 +1,111 @@
+/*
+ * Fenwick Loom board (Binary Indexed Tree LSB bit jumps).
+ */
+
+.fenwick-board {
+  --fenwick-purple: #c084fc;
+  --fenwick-purple-dim: #a855f7;
+  --fenwick-cyan: #38bdf8;
+  --fenwick-badge-text: #000;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fenwick-board__hud {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.fenwick-board__pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.fenwick-board__pill--op {
+  border-color: color-mix(in srgb, var(--fenwick-purple-dim) 45%, var(--border));
+  color: var(--fenwick-purple);
+}
+
+.fenwick-board__pill--bit {
+  border-color: color-mix(in srgb, var(--fenwick-cyan) 45%, var(--border));
+  color: var(--fenwick-cyan);
+}
+
+.fenwick-board__grid {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 1.25rem 0.75rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+}
+
+.fenwick-board__slot {
+  display: flex;
+  width: 3.2rem;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.5rem 0.2rem;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fenwick-board__slot--cursor {
+  border-color: var(--fenwick-purple);
+  background: color-mix(in srgb, var(--fenwick-purple-dim) 18%, var(--surface-2));
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(168, 85, 247, 0.3);
+}
+
+.fenwick-board__val {
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.fenwick-board__idx {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-3);
+}
+
+.fenwick-board__binary {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--fenwick-cyan);
+  letter-spacing: 0.05em;
+}
+
+.fenwick-board__badge {
+  position: absolute;
+  top: -10px;
+  border-radius: 4px;
+  background: var(--fenwick-purple);
+  color: var(--fenwick-badge-text);
+  font-size: 0.55rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}

@@ -1,0 +1,123 @@
+/* Ideas-board animation node body: the Studio replay stage inside a card. The
+   stage, caption and transport reuse the replay dialog's rules
+   (ProblemAnimationDialog.css); this file only fits them to a card. */
+
+.idea-anim {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: var(--idea-node-pad-y-dense) var(--idea-node-pad-x-dense) var(--idea-node-pad-y);
+}
+
+.idea-anim__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+.idea-anim__input {
+  min-width: 0;
+  max-width: 60%;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--idea-accent) 30%, var(--border));
+  border-radius: 6px;
+  color: var(--text-2);
+  background: var(--panel);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+.idea-anim__subject {
+  overflow: hidden;
+  color: var(--text-2);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-anim__step {
+  margin-left: auto;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.idea-anim__cost {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--idea-accent) 30%, var(--border));
+  border-radius: 999px;
+  color: var(--idea-node-ink);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.idea-anim__replay {
+  flex: 1;
+  min-height: 0;
+}
+.idea-anim__board {
+  gap: 4px;
+}
+/* One row, the stage filling the card. Scoped past the dialog's own rules,
+   whose narrow-screen layout (a second row, a 12rem stage) would otherwise
+   reach the card on any viewport under 900px and collapse its stage. */
+.idea-anim .anim-replay.idea-anim__replay {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.idea-anim .anim-replay .anim-replay__board.idea-anim__board {
+  grid-row: 1;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.35rem 0.55rem 0.5rem;
+}
+.idea-anim__stage {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--idea-node-radius);
+  background: color-mix(in srgb, var(--idea-accent) 5%, var(--panel2, var(--panel)));
+}
+.idea-anim .anim-replay__caption {
+  height: calc(1.4em * 2);
+  padding: 0 2px;
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.idea-anim__transport {
+  flex: none;
+}
+
+.idea-anim__status {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+}
+.idea-anim__status[data-tone='error'] {
+  color: var(--bad);
+}
+.idea-anim__locked {
+  color: var(--text-2);
+}
+
+.idea-anim__type {
+  text-transform: capitalize;
+}
+.idea-anim__lock {
+  padding-inline: 4px;
+}

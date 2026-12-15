@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Download } from 'lucide-react';
+import { useSeoRoute } from '@/hooks/useSeoRoute';
+import {
+  generateProfileStreakSvg,
+  computeMasteryTier,
+  type StreakBadgeOptions,
+} from '@/lib/badges/profileStreakBadge';
+import { appOrigin } from '@/lib/env';
+import { copyText } from '@/platform/clipboard';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
+import './streakBadge.css';
+
+const BADGE_FILE_NAME = 'linearbits-streak.svg';
+
+export function StreakBadgePage() {
+  useSeoRoute('streak-badge');
+  const [username, setUsername] = useState('developer');
+  const [roomsUnlocked, setRoomsUnlocked] = useState(18);
+  const [streakDays, setStreakDays] = useState(9);
+  const [theme, setTheme] = useState<StreakBadgeOptions['theme']>('dark');
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    },
+    [],
+  );
+
+  const cleanUsername = username.trim() || 'developer';
+  const svgContent = generateProfileStreakSvg({
+    username: cleanUsername,
+    roomsUnlocked,
+    streakDays,
+    tier: computeMasteryTier(roomsUnlocked, streakDays),
+    theme,
+  });
+
+  // No server renders badges, so the card is a file the learner commits next to
+  // their README; the link opens this tool, the one page that exists for it.
+  const origin = appOrigin();
+  const markdownSnippet = `[![Self-reported recall streak (not verified by LinearBits)](./${BADGE_FILE_NAME})](${origin}/streak-badge)`;
+
+  const handleDownload = () =>
+    downloadBlob(BADGE_FILE_NAME, new Blob([svgContent], { type: 'image/svg+xml' }));
+
+  const handleCopy = () => {
+    void copyText(markdownSnippet).then((ok) => {
+      if (!ok) return;
+      setCopied(true);
+      if (copiedTimer.current) clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2500);
+    });
+  };
+
+  return (
+    <div className="lb-badge-tool-container" data-testid="streak-badge-page">
+      <div className="lb-badge-tool-wrap">
+        <header className="lb-badge-tool-header">
+          <span className="lb-badge-tool-badge">Self-reported badge</span>
+          <h1 className="lb-badge-tool-title">Spatial Memory Streak Badge</h1>
+          <p className="lb-badge-tool-subtitle">
+            Make a README card from numbers you type in. LinearBits does not check them, so the card
+            says it is self-reported. It is not a certification or credential.
+          </p>
+        </header>
+
+        <section className="lb-badge-preview-card">
+          <div
+            className="lb-badge-svg-render"
+            data-testid="badge-svg-container"
+            role="img"
+            aria-label={`Self-reported streak badge for ${cleanUsername}: ${roomsUnlocked} rooms mastered, ${streakDays} day streak`}
+            dangerouslySetInnerHTML={{ __html: svgContent }}
+          />
+
+          <div className="lb-badge-controls-grid" role="group" aria-label="Badge settings">
+            <div className="lb-badge-field">
+              <label htmlFor="badge-username" className="lb-badge-label">
+                GitHub Handle
+              </label>
+              <input
+                id="badge-username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="lb-badge-input"
+                placeholder="your-username"
+              />
+            </div>
+
+            <div className="lb-badge-field">
+              <label htmlFor="badge-rooms" className="lb-badge-label">
+                Rooms Mastered
+              </label>
+              <input
+                id="badge-rooms"
+                type="number"
+                min="0"
+                max="150"
+                value={roomsUnlocked}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setRoomsUnlocked(
+                    Number.isFinite(n) ? Math.max(0, Math.min(150, Math.trunc(n))) : 0,
+                  );
+                }}
+                className="lb-badge-input"
+              />
+            </div>
+
+            <div className="lb-badge-field">
+              <label htmlFor="badge-streak" className="lb-badge-label">
+                Daily Recall Streak
+              </label>
+              <input
+                id="badge-streak"
+                type="number"
+                min="0"
+                max="365"
+                value={streakDays}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setStreakDays(Number.isFinite(n) ? Math.max(0, Math.min(365, Math.trunc(n))) : 0);
+                }}
+                className="lb-badge-input"
+              />
+            </div>
+
+            <div className="lb-badge-field">
+              <label htmlFor="badge-theme" className="lb-badge-label">
+                Card Theme
+              </label>
+              <select
+                id="badge-theme"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as StreakBadgeOptions['theme'])}
+                className="lb-badge-select"
+              >
+                <option value="dark">Classic Dark</option>
+                <option value="cyber">Cyber Neon</option>
+                <option value="gold">Royal Gold</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="lb-badge-copy-section">
+            <div className="lb-badge-label">
+              Download the card, add {BADGE_FILE_NAME} to your profile repository, then paste this
+              into its README.md:
+            </div>
+            <div className="lb-badge-code-box" data-testid="markdown-code-box">
+              {markdownSnippet}
+            </div>
+            <div className="lb-badge-actions" role="group" aria-label="Badge actions">
+              <button type="button" onClick={handleDownload} className="lb-badge-btn-primary">
+                <Download className="size-4 shrink-0" aria-hidden />
+                Download SVG
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="lb-badge-btn-secondary"
+                aria-label="Copy markdown badge"
+                aria-live="polite"
+              >
+                {copied ? (
+                  <Check className="size-4 shrink-0" aria-hidden />
+                ) : (
+                  <Copy className="size-4 shrink-0" aria-hidden />
+                )}
+                {copied ? 'Copied to Clipboard!' : 'Copy README Markdown'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUsername('developer');
+                  setRoomsUnlocked(18);
+                  setStreakDays(9);
+                  setTheme('dark');
+                }}
+                className="lb-badge-btn-secondary"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

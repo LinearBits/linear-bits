@@ -1,0 +1,29 @@
+meta {
+  name: Unpublish dynamic item
+  type: http
+  seq: 1
+  tags: cleanup, content, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/items/{{itemId}}/unpublish
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("captured item is unpublished before deletion", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('itemId'));
+  });
+}

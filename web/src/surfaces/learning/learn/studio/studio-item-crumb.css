@@ -1,0 +1,115 @@
+/* Compact catalog breadcrumb — Library › Track › Category › Topic. */
+.studio-item-crumb {
+  --crumb-gap: 0.2rem;
+  --crumb-pad: 0.16rem;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  color: color-mix(in srgb, var(--ink3) 88%, var(--ink));
+  font-size: 0.75rem;
+  font-weight: 520;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.studio-item-crumb__list {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-item-crumb__item {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--crumb-gap);
+}
+
+.studio-item-crumb__item--root {
+  flex: 0 0 auto;
+}
+
+.studio-item-crumb__item--current {
+  flex: 0 1 auto;
+  min-width: 2.75rem;
+}
+
+.studio-item-crumb__item:not(.studio-item-crumb__item--root):not(
+    .studio-item-crumb__item--current
+  ) {
+  flex: 0 1 auto;
+}
+
+.studio-item-crumb__sep {
+  width: 0.68rem;
+  height: 0.68rem;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--ink3) 46%, transparent);
+}
+
+.studio-item-crumb__root,
+button.studio-item-crumb__part {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.studio-item-crumb__root {
+  display: grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  place-items: center;
+  padding: 0;
+  border-radius: 0.28rem;
+  color: color-mix(in srgb, var(--ink3) 90%, var(--ink));
+}
+
+.studio-item-crumb__root svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+button.studio-item-crumb__part,
+.studio-item-crumb__current,
+span.studio-item-crumb__part {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0.1rem var(--crumb-pad);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.studio-item-crumb__part {
+  margin-inline: calc(var(--crumb-pad) * -1);
+  border-radius: 0.28rem;
+  text-align: left;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.studio-item-crumb__current {
+  color: var(--ink);
+  font-weight: 620;
+}
+
+.studio-item-crumb__root:hover,
+button.studio-item-crumb__part:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 6.5%, transparent);
+}
+
+.studio-item-crumb__root:focus-visible,
+button.studio-item-crumb__part:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 1px;
+}

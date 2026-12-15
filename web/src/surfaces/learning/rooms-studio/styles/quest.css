@@ -1,0 +1,109 @@
+/* ---------- quest card: recall the pattern, then open the door ---------- */
+.rooms-studio__quest-card {
+  padding: calc(var(--rs-pad) + 4px) calc(var(--rs-pad) + 6px);
+  border: 1px solid var(--rs-line-strong);
+  border-radius: var(--rs-radius);
+  background: linear-gradient(135deg, var(--rs-quest-from), var(--rs-quest-to));
+  box-shadow: 0 8px 22px var(--rs-shadow);
+}
+.rooms-studio__quest-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.rooms-studio__quest-key {
+  display: grid;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--rs-accent);
+  color: var(--rs-accent-ink);
+}
+.rooms-studio__quest-card h3 {
+  margin: 3px 0 4px;
+  font-size: 1.2rem;
+}
+.rooms-studio__quest-card p {
+  margin: 0;
+  color: var(--rs-body);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.rooms-studio__quest-clues {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.rooms-studio__quest-clues p {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--rs-clue);
+}
+.rooms-studio__quest-clues strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--rs-accent);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rooms-studio__quest-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+.rooms-studio__quest-form > div,
+.rooms-studio__quest-result > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rooms-studio__quest-form input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--rs-line-strong);
+  border-radius: 9px;
+  background: var(--rs-surface);
+  color: var(--rs-ink);
+}
+.rooms-studio__quest-form input:focus-visible {
+  outline: 2px solid var(--rs-line-active);
+  outline-offset: 1px;
+}
+.rooms-studio__quest-card button {
+  min-height: 36px;
+  padding: 9px 14px;
+  border: 1px solid var(--rs-accent);
+  border-radius: 9px;
+  background: var(--rs-accent);
+  color: var(--rs-accent-ink);
+  font-size: 0.8rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.rooms-studio__quest-card button:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.rooms-studio__quest-card button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.rooms-studio__quest-result {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.rooms-studio__quest-result p {
+  overflow-wrap: anywhere;
+}
+.rooms-studio__quest-result strong {
+  color: var(--rs-accent);
+}

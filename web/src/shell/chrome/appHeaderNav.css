@@ -1,0 +1,445 @@
+/* Primary horizontal navigation bar */
+.app-header-nav {
+  container: header-nav / inline-size;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.app-header-nav__desktop-items {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 0.1875rem;
+}
+
+.app-header-nav__divider {
+  display: inline-block;
+  inline-size: 1px;
+  block-size: 1.125rem;
+  margin-inline: 0.1875rem;
+  flex-shrink: 0;
+  background: color-mix(in oklab, var(--edge, var(--border)) 95%, transparent);
+}
+
+.app-header-nav__pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-shrink: 0;
+  block-size: var(--studio-control-h);
+  padding-inline: 0.5rem;
+  border-radius: var(--studio-control);
+  font-size: var(--studio-nav-font);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+
+.app-header-nav .app-header-nav__pill {
+  block-size: var(--app-header-control, 2.125rem);
+  background: transparent;
+  color: var(--ink2, var(--text-2));
+  box-shadow: none;
+}
+
+.app-header-nav .app-header-nav__pill:hover,
+.app-header-nav .app-header-nav__pill[aria-expanded='true'] {
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink, var(--text));
+}
+
+.app-header-nav .app-header-nav__pill:focus-visible,
+.app-header-nav .app-header-memory-nav__caret:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.app-header-nav__pill--icon {
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding-inline: 0.4375rem;
+  justify-content: center;
+}
+
+/* Non-color current page indicator (WCAG 1.4.1 shape cue alongside active surface) */
+.app-header-nav .app-header-nav__pill[data-active]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.5rem;
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.app-header-nav .app-header-nav__pill[data-active] {
+  background: var(--studio-selected);
+  color: var(--ink, var(--text));
+}
+
+/* Signature Memory Language split pill */
+.app-header-memory-nav {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  block-size: var(--app-header-control, 2.125rem);
+  border-radius: var(--studio-control);
+  background: transparent;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.app-header-memory-nav[data-family-active],
+.app-header-split-nav[data-family-active] {
+  background: color-mix(in oklab, var(--accent) 12%, var(--panel, var(--surface)));
+}
+
+.app-header-nav__pill--memory {
+  block-size: auto;
+  border: none;
+  border-start-start-radius: 0.4375rem;
+  border-end-start-radius: 0.4375rem;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  background: transparent;
+  color: var(--ink, var(--text));
+}
+
+.app-header-memory-nav__divider {
+  inline-size: 1px;
+  align-self: stretch;
+  margin-block: 0.3125rem;
+  background: color-mix(in oklab, var(--accent) 26%, var(--edge, var(--border)));
+}
+
+.app-header-memory-nav__caret {
+  block-size: auto;
+  border: none;
+  border-start-end-radius: 0.4375rem;
+  border-end-end-radius: 0.4375rem;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  padding-inline: 0.5rem;
+  background: transparent;
+  color: var(--ink2, var(--text-2));
+}
+
+.app-header-memory-nav__caret:hover,
+.app-header-memory-nav__caret[aria-expanded='true'] {
+  color: var(--ink, var(--text));
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+
+.app-header-memory-nav__caret-icon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  transition: transform 140ms ease;
+}
+
+.app-header-memory-nav__caret[aria-expanded='true'] .app-header-memory-nav__caret-icon {
+  transform: rotate(180deg);
+}
+
+.app-header-memory-pill__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.app-header-memory-pill__mark svg {
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+}
+
+.app-header-memory-pill__brain {
+  stroke: currentColor;
+}
+
+.app-header-memory-pill__fold--lit {
+  stroke: var(--accent);
+}
+
+.app-header-memory-pill__word {
+  white-space: nowrap;
+}
+
+/* Split nav (used for menu extensions on core items) */
+.app-header-split-nav {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+}
+
+.app-header-split-nav__main {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.app-header-split-nav__divider {
+  inline-size: 1px;
+  align-self: stretch;
+  margin-block: 0.25rem;
+  background: color-mix(in oklab, var(--edge, var(--border)) 90%, transparent);
+}
+
+.app-header-nav .app-header-split-nav__caret {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  padding-inline: 0.5rem;
+}
+
+.app-header-split-nav__caret-icon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  transition: transform 140ms ease;
+}
+
+.app-header-split-nav__caret[aria-expanded='true'] .app-header-split-nav__caret-icon {
+  transform: rotate(180deg);
+}
+
+/* Shared portalled dropdown surface for Memory menu and More Tools menu */
+.app-header-memory-menu,
+.app-header-tools-pill__menu {
+  position: fixed;
+  z-index: var(--z-menu, 95);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  min-inline-size: 0;
+  max-inline-size: min(23rem, calc(100dvw - 1.5rem));
+  max-block-size: min(74dvh, 34rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--accent) 15%, var(--edge, var(--border)));
+  background: var(--panel, var(--surface));
+  color: var(--ink, var(--text));
+  box-shadow:
+    0 12px 36px -14px color-mix(in oklab, var(--ink, var(--text)) 34%, transparent),
+    0 2px 6px -3px color-mix(in oklab, var(--ink, var(--text)) 18%, transparent);
+  transition:
+    opacity 125ms ease,
+    translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    display 160ms allow-discrete;
+}
+
+.app-header-memory-menu[hidden],
+.app-header-tools-pill__menu[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 -0.25rem;
+  pointer-events: none;
+}
+
+@starting-style {
+  .app-header-memory-menu:not([hidden]),
+  .app-header-tools-pill__menu:not([hidden]) {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+}
+
+@container header-nav (max-width: 38rem) {
+  .app-header-nav .app-header-nav__pill {
+    padding-inline: 0.5rem;
+  }
+}
+
+@container header-nav (max-width: 35rem) {
+  .app-header-nav__pill:not(.app-header-nav__pill--icon) .app-header-nav__leading-icon,
+  .app-header-nav__pill--memory:not(.app-header-nav__pill--icon) .app-header-memory-pill__mark {
+    display: none;
+  }
+}
+
+@container header-nav (max-width: 29rem) {
+  .app-header-nav__pill[data-tier='secondary'] .app-header-nav__label {
+    display: none;
+  }
+
+  .app-header-nav__pill[data-tier='secondary'] .app-header-nav__leading-icon {
+    display: block;
+  }
+
+  .app-header-nav .app-header-nav__pill {
+    padding-inline: 0.375rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header-nav__pill,
+  .app-header-memory-nav,
+  .app-header-memory-nav__caret-icon,
+  .app-header-split-nav__caret-icon,
+  .app-header-tools-pill__chevron,
+  .app-header-memory-menu,
+  .app-header-tools-pill__menu {
+    transition: none;
+  }
+}
+
+.app-header-tools-pill-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.app-header-tools-pill__chevron {
+  transition: transform 140ms ease;
+}
+
+.app-header-tools-pill-wrap[data-open] .app-header-tools-pill__chevron {
+  transform: rotate(180deg);
+}
+
+.app-header-tools-pill__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.app-header-tools-pill__sep {
+  margin-block: 0.375rem;
+  border: 0;
+  border-top: 1px solid color-mix(in oklab, var(--edge, var(--border)) 75%, transparent);
+}
+
+.app-header-tools-pill__group-label {
+  padding-inline: 0.625rem;
+  padding-block: 0.25rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink2, var(--text-2));
+}
+
+.app-header-memory-menu__row,
+.app-header-tools-pill__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  inline-size: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.app-header-memory-menu__row:hover,
+.app-header-memory-menu__row:focus-visible,
+.app-header-tools-pill__item:hover,
+.app-header-tools-pill__item:focus-visible {
+  background: var(--panel2, var(--surface-2));
+  border-color: var(--edge, var(--border));
+  outline: none;
+}
+
+.app-header-memory-menu__row:focus-visible,
+.app-header-tools-pill__item:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.app-header-memory-menu__row[data-active],
+.app-header-tools-pill__item[data-active] {
+  background: color-mix(in oklab, var(--accent) 10%, var(--panel2, var(--surface-2)));
+  border-color: color-mix(in oklab, var(--accent) 36%, var(--edge, var(--border)));
+}
+
+.app-header-memory-menu__icon,
+.app-header-tools-pill__item-icon {
+  box-sizing: content-box;
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+  padding: 0.3125rem;
+  border-radius: 0.4375rem;
+  flex-shrink: 0;
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 9%, var(--surface));
+}
+
+.app-header-menu__current {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.app-header-memory-menu__copy,
+.app-header-tools-pill__item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.app-header-memory-menu__heading,
+.app-header-tools-pill__item-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+}
+
+.app-header-memory-menu__heading {
+  flex-wrap: wrap;
+  row-gap: 0.125rem;
+}
+
+.app-header-memory-menu__label,
+.app-header-tools-pill__item-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink, var(--text));
+}
+
+.app-header-memory-menu__desc,
+.app-header-tools-pill__item-desc {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--ink2, var(--text-2));
+}
+
+.app-header-memory-menu__badge,
+.app-header-tools-pill__item-badge {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--edge, var(--border)) 90%, transparent);
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink2, var(--text-2));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+}

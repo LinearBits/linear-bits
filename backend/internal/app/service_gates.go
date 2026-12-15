@@ -1,0 +1,104 @@
+package app
+
+import (
+	"fmt"
+	"reflect"
+
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+)
+
+// featureGated is implemented by every domain handler that owns a release flag.
+type featureGated interface {
+	SetFeatureGate(featureflags.Gate)
+}
+
+var (
+	featureGatedType = reflect.TypeOf((*featureGated)(nil)).Elem()
+	featureGateType  = reflect.TypeOf((*featureflags.Gate)(nil)).Elem()
+)
+
+// featureGateField is the field every gate-capable handler stores its gate in.
+// verifyFeatureGates reads it by name because the handlers live in other
+// packages and expose no getter.
+const featureGateField = "flags"
+
+// featureGatedHandlers lists the handlers on s that accept the process feature
+// gate: every core module whose handler owns a release flag, the background
+// workers that own one, and every extension module that does. A gate-capable
+// Service field reached by none of these is caught by verifyFeatureGates
+// rather than shipping ungated.
+func (s *Service) featureGatedHandlers() []featureGated {
+	candidates := []featureGated{s.reviewDigest}
+	for _, mod := range s.coreModules() {
+		if !mod.built() {
+			continue
+		}
+		if gated, ok := mod.routes.(featureGated); ok {
+			candidates = append(candidates, gated)
+		}
+	}
+	wired := make([]featureGated, 0, len(candidates)+len(s.modules))
+	for _, handler := range candidates {
+		if handler == nil || reflect.ValueOf(handler).IsNil() {
+			continue
+		}
+		wired = append(wired, handler)
+	}
+	for _, mod := range s.modules {
+		if gated, ok := mod.(featureGated); ok {
+			wired = append(wired, gated)
+		}
+	}
+	return wired
+}
+
+// wireFeatureGates injects gate into every handler on s that owns a release
+// flag, then proves none was missed.
+func (s *Service) wireFeatureGates(gate featureflags.Gate) error {
+	for _, handler := range s.featureGatedHandlers() {
+		handler.SetFeatureGate(gate)
+	}
+	return s.verifyFeatureGates()
+}
+
+// verifyFeatureGates walks the Service's own fields and reports the first
+// handler that can hold a feature gate but holds none.
+func (s *Service) verifyFeatureGates() error {
+	value := reflect.ValueOf(s).Elem()
+	fields := value.Type()
+	for i := 0; i < fields.NumField(); i++ {
+		field := value.Field(i)
+		if field.Kind() != reflect.Pointer || field.IsNil() || !field.Type().Implements(featureGatedType) {
+			continue
+		}
+		name := fields.Field(i).Name
+		gate := field.Elem().FieldByName(featureGateField)
+		if !gate.IsValid() || gate.Type() != featureGateType {
+			return fmt.Errorf(
+				"feature gate wiring: %s (%s) accepts a feature gate but has no %q field of type featureflags.Gate, so the wiring cannot be verified",
+				name, field.Type(), featureGateField)
+		}
+		if gate.IsNil() {
+			return fmt.Errorf(
+				"feature gate wiring: %s (%s) reached the service without a feature gate — it would serve its flag's catalog default forever; add it to coreModules (or featureGatedHandlers for a worker)",
+				name, field.Type())
+		}
+	}
+	for _, mod := range s.modules {
+		if _, ok := mod.(featureGated); !ok {
+			continue
+		}
+		mv := reflect.ValueOf(mod)
+		if mv.Kind() == reflect.Pointer {
+			mv = mv.Elem()
+		}
+		if mv.Kind() != reflect.Struct {
+			continue
+		}
+		gate := mv.FieldByName(featureGateField)
+		if !gate.IsValid() || gate.Type() != featureGateType || gate.IsNil() {
+			return fmt.Errorf("feature gate wiring: module %s reached the service without a wired %q field", mod.Name(), featureGateField)
+		}
+	}
+	return nil
+}

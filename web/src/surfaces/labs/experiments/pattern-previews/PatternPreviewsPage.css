@@ -1,0 +1,188 @@
+.pattern-previews-page {
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: clamp(1rem, 2.8vw, 2.5rem) clamp(0.85rem, 2.5vw, 2rem) 3.75rem;
+  color: var(--ink);
+}
+
+.pattern-previews-page__masthead {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, var(--accent));
+  border-radius: 22px;
+  padding: clamp(1rem, 2.8vw, 1.65rem);
+  background:
+    radial-gradient(
+      circle at 88% 12%,
+      color-mix(in srgb, var(--accent) 16%, transparent),
+      transparent 29%
+    ),
+    radial-gradient(
+      circle at 20% 100%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--panel) 94%, transparent);
+}
+
+.pattern-previews-page__back {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  font: 600 0.72rem/1 var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pattern-previews-page__back:hover {
+  color: var(--accent);
+}
+
+.pattern-previews-page__title-row {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(1.2rem, 2.6vw, 2rem);
+}
+
+.pattern-previews-page__eyebrow {
+  margin: 0;
+  color: var(--ink3);
+  font: 600 0.68rem/1.2 var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pattern-previews-page__title-row h1 {
+  margin: 0.35rem 0 0;
+  font: 700 clamp(1.35rem, 2.4vw, 1.85rem) / 1.15 var(--sans, system-ui, sans-serif);
+  letter-spacing: -0.02em;
+}
+
+.pattern-previews-page__lead {
+  margin: 0.55rem 0 0;
+  max-width: 38rem;
+  color: var(--ink2);
+  font: 450 0.95rem/1.45 var(--sans, system-ui, sans-serif);
+}
+
+.pattern-previews-page__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 1.25rem;
+}
+
+.pattern-previews-page__tab {
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 0.4rem 0.75rem;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  color: var(--ink2);
+  cursor: pointer;
+  font: 600 0.72rem/1 var(--sans, system-ui, sans-serif);
+}
+
+.pattern-previews-page__tab:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  color: var(--ink);
+}
+
+.pattern-previews-page__tab[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+  color: var(--ink);
+}
+
+.pattern-previews-page__stage {
+  margin-top: 1.35rem;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+
+.pattern-previews-page__stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.pattern-previews-page__stage-head h2 {
+  margin: 0;
+  font: 700 1.1rem/1.2 var(--sans, system-ui, sans-serif);
+}
+
+.pattern-previews-page__stage-head p {
+  margin: 0.3rem 0 0;
+  max-width: 34rem;
+  color: var(--ink2);
+  font: 450 0.9rem/1.4 var(--sans, system-ui, sans-serif);
+}
+
+.pattern-previews-page__id {
+  color: var(--accent);
+  font: 600 0.72rem/1 var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+}
+
+.pattern-previews-page__art {
+  display: grid;
+  place-items: center;
+  min-height: 11rem;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.pattern-previews-page__hub {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1.35rem;
+}
+
+.pattern-previews-page__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: 0.85rem;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+
+.pattern-previews-page__card:hover {
+  border-color: color-mix(in srgb, var(--accent) 48%, var(--edge));
+  transform: translateY(-2px);
+}
+
+.pattern-previews-page__card h2 {
+  margin: 0;
+  font: 700 0.95rem/1.2 var(--sans, system-ui, sans-serif);
+}
+
+.pattern-previews-page__card p {
+  margin: 0.25rem 0 0;
+  color: var(--ink2);
+  font: 450 0.8rem/1.35 var(--sans, system-ui, sans-serif);
+}
+
+.pattern-previews-page__card-art {
+  border-radius: 14px;
+  padding: 0.55rem;
+  background: color-mix(in srgb, var(--panel) 70%, var(--accent) 8%);
+}

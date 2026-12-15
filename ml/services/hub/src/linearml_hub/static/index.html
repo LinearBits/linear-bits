@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#07110f">
+    <meta
+      name="description"
+      content="Linear ML Hub is the control plane for models, services, and open-source ML tooling."
+    >
+    <title>Linear ML Hub</title>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#top" aria-label="Linear ML Hub home">
+          <span class="brand-mark" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span class="brand-copy">
+            <strong>Linear ML</strong>
+            <small>Control plane</small>
+          </span>
+        </a>
+
+        <nav class="side-nav" aria-label="Hub sections">
+          <p class="nav-label">Operate</p>
+          <a class="nav-link is-active" href="#fleet">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5.5h6v6H4zM14 5.5h6v6h-6zM4 15.5h6v3H4zM14 15.5h6v3h-6z"></path>
+            </svg>
+            Fleet
+          </a>
+          <a class="nav-link" href="#catalog">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 4.5h14v4H5zM5 11h14v4H5zM5 17.5h14v2H5z"></path>
+            </svg>
+            Models
+          </a>
+
+          <p class="nav-label">Platform</p>
+          <a class="nav-link" href="#toolchain">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.5 20 8v8l-8 4.5L4 16V8zM12 8l4 2.2v3.6L12 16l-4-2.2v-3.6z"></path>
+            </svg>
+            Toolchain
+          </a>
+          <a class="nav-link" href="#developers">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6-6 6 6 6M15 6l6 6-6 6M13.5 4 10 20"></path>
+            </svg>
+            Developers
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="environment-pill">
+            <span class="status-dot status-dot--ready" aria-hidden="true"></span>
+            <span>
+              <small>Environment</small>
+              <strong>Connected</strong>
+            </span>
+          </div>
+          <a class="sidebar-api-link" href="/docs">Open API reference</a>
+        </div>
+      </aside>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <header id="top" class="topbar">
+          <div class="mobile-brand" aria-label="Linear ML Hub">
+            <span class="brand-mark brand-mark--small" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
+            <strong>Linear ML</strong>
+          </div>
+          <div class="topbar-status" aria-live="polite">
+            <span class="status-dot status-dot--ready" id="connection-dot" aria-hidden="true"></span>
+            <span id="freshness-label">Connecting to the control plane</span>
+          </div>
+          <button id="refresh-button" class="button button--secondary button--compact" type="button">
+            <svg class="button-icon refresh-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 6v5h-5M4 18v-5h5M6.1 9a7 7 0 0 1 11.6-2.6L20 9M4 15l2.3 2.6A7 7 0 0 0 17.9 15"></path>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </header>
+
+        <div class="content-wrap">
+          <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-copy">
+              <p class="eyebrow">Unified machine learning control plane</p>
+              <h1 id="hero-title">Monitor the Python services.</h1>
+              <p class="hero-description">
+                Live service health, application capabilities, and operator tools.
+              </p>
+              <div class="hero-actions">
+                <a class="button button--primary" href="#catalog">Explore service capabilities</a>
+              </div>
+            </div>
+            <div class="hero-orbit" aria-hidden="true">
+              <div class="orbit orbit--outer"></div>
+              <div class="orbit orbit--inner"></div>
+              <div class="orbit-core">
+                <span>ML</span>
+                <small>HUB</small>
+              </div>
+              <span class="orbit-node orbit-node--one"></span>
+              <span class="orbit-node orbit-node--two"></span>
+              <span class="orbit-node orbit-node--three"></span>
+            </div>
+          </section>
+
+          <div id="system-message" class="system-message" role="status" aria-live="polite" hidden></div>
+
+          <section class="section" aria-labelledby="fleet-summary-title">
+            <div class="section-heading section-heading--compact">
+              <div>
+                <p class="eyebrow">Live inventory</p>
+                <h2 id="fleet-summary-title">Fleet at a glance</h2>
+              </div>
+            </div>
+            <div id="fleet-kpis" class="kpi-grid" aria-busy="true"></div>
+          </section>
+
+          <section id="fleet" class="section section-anchor" aria-labelledby="fleet-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Applications and services</p>
+                <h2 id="fleet-title">Service fleet</h2>
+                <p>Readiness, reachability, latency, and capability coverage across the hub.</p>
+              </div>
+              <div id="fleet-readiness" class="section-stat" aria-live="polite"></div>
+            </div>
+            <div id="service-grid" class="service-grid" aria-busy="true"></div>
+          </section>
+
+          <section id="catalog" class="section section-anchor" aria-labelledby="catalog-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Unified registry</p>
+                <h2 id="catalog-title">Service catalog</h2>
+                <p>Find application capabilities and inspect their operating state.</p>
+              </div>
+              <div id="catalog-count" class="section-stat" aria-live="polite"></div>
+            </div>
+
+            <div class="catalog-toolbar" role="search" aria-label="Filter model catalog">
+              <label class="search-field" for="catalog-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                  <path d="m15.5 15.5 5 5"></path>
+                </svg>
+                <span class="sr-only">Search models</span>
+                <input id="catalog-search" type="search" placeholder="Search model, service, kind, or version">
+              </label>
+              <label class="select-field" for="application-filter">
+                <span>Application</span>
+                <select id="application-filter">
+                  <option value="all">All applications</option>
+                </select>
+              </label>
+              <label class="select-field" for="status-filter">
+                <span>Status</span>
+                <select id="status-filter">
+                  <option value="all">All statuses</option>
+                </select>
+              </label>
+              <button id="clear-filters" class="button button--ghost button--compact" type="button" hidden>
+                Clear filters
+              </button>
+            </div>
+
+            <div class="table-shell">
+              <table class="model-table">
+                <caption class="sr-only">Models registered across all applications</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Model</th>
+                    <th scope="col">Application</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Metrics</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-body"></tbody>
+              </table>
+              <div id="catalog-empty" class="empty-state" hidden></div>
+            </div>
+          </section>
+
+          <section id="toolchain" class="section section-anchor" aria-labelledby="toolchain-title">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">Open-source foundation</p>
+                <h2 id="toolchain-title">Toolchain launchpad</h2>
+                <p>Move directly into the specialist platforms behind the ML lifecycle.</p>
+              </div>
+              <div id="tool-count" class="section-stat" aria-live="polite"></div>
+            </div>
+            <div id="tool-grid" class="tool-grid" aria-busy="true"></div>
+          </section>
+
+          <section id="developers" class="section section-anchor" aria-labelledby="developer-title">
+            <div class="developer-panel">
+              <div class="developer-copy">
+                <p class="eyebrow">Developer access</p>
+                <h2 id="developer-title">One endpoint to discover the fleet.</h2>
+                <p>
+                  Use the overview contract for service discovery, model inventory, readiness,
+                  and integration links. The OpenAPI schema is always available alongside it.
+                </p>
+                <div class="developer-links">
+                  <a class="text-link" href="/docs">Interactive API docs</a>
+                  <a class="text-link" href="/openapi.json">OpenAPI schema</a>
+                  <a class="text-link" href="/api/v1/overview">Raw overview response</a>
+                </div>
+              </div>
+              <div class="code-card">
+                <div class="code-card-header">
+                  <span>Fleet discovery</span>
+                  <button id="copy-command" class="copy-button" type="button">Copy</button>
+                </div>
+                <pre><code id="quickstart-command">curl -s http://localhost/api/v1/overview</code></pre>
+                <p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </section>
+
+          <footer class="footer">
+            <p>Linear ML Hub</p>
+            <p>Operational context for every application.</p>
+          </footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

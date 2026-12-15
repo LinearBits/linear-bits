@@ -1,0 +1,36 @@
+.experiments-page-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+/* The collapsed rail flyout grows past the 54px slot. Overflow-hidden on this
+   shell would clip it the same way the app sidebar used to clip dock menus. */
+.experiments-page-shell:has([data-flyout='true']) {
+  overflow: visible;
+}
+
+.experiments-page-shell__content {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 719px) {
+  .experiments-page-shell {
+    display: block;
+  }
+
+  .experiments-page-shell__content {
+    width: 100%;
+    height: 100%;
+  }
+}

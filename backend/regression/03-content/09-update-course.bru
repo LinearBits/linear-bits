@@ -1,0 +1,31 @@
+meta {
+  name: Update dynamic course
+  type: http
+  seq: 9
+  tags: content, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/content/courses/{{courseId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"summary": "Updated by Bruno {{runId}}"}
+}
+
+tests {
+  test("course update targets captured ID", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('courseId'));
+  });
+}
+

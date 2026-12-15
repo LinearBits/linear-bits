@@ -1,0 +1,300 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '@/platform/session/authContext';
+import { useEntitlements } from './useEntitlements';
+import { useProgressStats } from '@/store/persistence/progress';
+import { speculateProgressionReads } from '@/platform/api/progression';
+import { canSpeculateSignedInSession } from '@/store/auth/signedInHint';
+import {
+  activateDailyChallengeAudience,
+  dailyChallengeAudienceIsCurrent,
+  dailyChallengeAudienceWillDiscard,
+  dailyChallengeHistory,
+  dailyChallengeDayKey,
+  dailyChallengeStreak,
+  markDailyChallengeComplete,
+  refreshDailyChallenge,
+  setDailyChallengePick,
+  useDailyChallenge,
+  type DailyChallengeDay,
+} from '@/store/persistence/dailyChallenge';
+
+export interface DailyChallengeView {
+  /** Today's challenge — the server's pick when there is one, else the local pick. */
+  itemId: string | undefined;
+  date: string;
+  streak: number;
+  completedToday: boolean;
+  /**
+   * The server checked its own run evidence and did not agree today is done. The
+   * local record stands, but nothing may call it confirmed.
+   */
+  declinedByServer: boolean;
+  /** Newest first, one entry per day including days with no challenge. */
+  history: DailyChallengeDay[];
+}
+
+const HISTORY_SPAN = 14;
+const DAILY_REFRESH_RETRY_DELAYS_MS = [250, 1_000, 4_000] as const;
+
+/**
+ * Account the progression endpoints will answer for, once auth is resolved.
+ *
+ * Daily challenge selection is public, but saved streaks and rewards need Pro.
+ * Free and guest viewers use the local practice view.
+ */
+export function useAccountAudience(): {
+  accountId: string | null;
+  key: string;
+  localFallbackAllowed: boolean;
+} {
+  const { userId, isAnonymous, loading, identityEpoch, authUnavailable } = useAuth();
+  const canSave = useEntitlements().can('personalization');
+  const speculate = canSave && canSpeculateSignedInSession({ loading, authUnavailable });
+  useEffect(() => {
+    if (speculate) speculateProgressionReads();
+  }, [speculate]);
+  const kind = loading
+    ? 'loading'
+    : isAnonymous
+      ? 'guest'
+      : userId
+        ? canSave
+          ? 'account'
+          : 'free'
+        : 'signed-out';
+  return {
+    accountId: !loading && userId && !isAnonymous && canSave ? userId : null,
+    key: JSON.stringify([kind, userId ?? null, identityEpoch]),
+    localFallbackAllowed: !loading && (isAnonymous || !userId || !canSave),
+  };
+}
+
+function useUtcDayKey(): string {
+  const [date, setDate] = useState(() => dailyChallengeDayKey(new Date()));
+
+  useEffect(() => {
+    const now = new Date();
+    const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    const timer = setTimeout(
+      () => setDate(dailyChallengeDayKey(new Date())),
+      Math.max(1, nextMidnight - now.getTime()),
+    );
+    return () => clearTimeout(timer);
+  }, [date]);
+
+  return date;
+}
+
+interface ProgressEvidenceBoundary {
+  audienceKey: string;
+  runPassedAt: Record<string, number>;
+  masteredAt: Record<string, number>;
+}
+
+let dailyProgressBoundary: ProgressEvidenceBoundary | null = null;
+let lastDailyProgressAudience: string | null | undefined;
+
+export function resetDailyProgressBoundaryForTests(): void {
+  dailyProgressBoundary = null;
+  lastDailyProgressAudience = undefined;
+}
+
+function captureProgressEvidence(
+  audienceKey: string,
+  stats: Record<string, { runPassedAt?: number; lastAttemptAt?: number }>,
+): ProgressEvidenceBoundary {
+  const runPassedAt: Record<string, number> = {};
+  const masteredAt: Record<string, number> = {};
+  for (const [id, stat] of Object.entries(stats)) {
+    if (typeof stat.runPassedAt === 'number') runPassedAt[id] = stat.runPassedAt;
+    if (typeof stat.lastAttemptAt === 'number') masteredAt[id] = stat.lastAttemptAt;
+  }
+  return { audienceKey, runPassedAt, masteredAt };
+}
+
+function fellOn(timestamps: Array<number | undefined>, date: string): boolean {
+  return timestamps.some(
+    (at) => typeof at === 'number' && at > 0 && dailyChallengeDayKey(new Date(at)) === date,
+  );
+}
+
+/**
+ * Today's daily challenge, its streak and a short history.
+ *
+ * `fallbackItemId` is the existing per-device deterministic pick; it is used only
+ * until (and unless) the server names one, so a signed-out or offline learner
+ * still gets a stable challenge for the day.
+ */
+export function useDailyChallengeView(
+  fallbackItemId?: string,
+  isUsable?: (itemId: string) => boolean,
+): DailyChallengeView {
+  const daily = useDailyChallenge();
+  const stats = useProgressStats();
+  const date = useUtcDayKey();
+  const { accountId, key: authAudienceKey, localFallbackAllowed } = useAccountAudience();
+  const audienceKey = JSON.stringify([authAudienceKey, date]);
+  const storeAudience = accountId;
+  const progressAudienceKey = accountId ?? 'local';
+  const currentAudience = useRef(audienceKey);
+  currentAudience.current = audienceKey;
+  const progressStats = useRef(stats);
+  progressStats.current = stats;
+  const [confirmedAccountAudience, setConfirmedAccountAudience] = useState<string | null>(null);
+  const [, bumpBoundaryRevision] = useState(0);
+  const refreshRun = useRef<{
+    audienceKey: string;
+    failures: number;
+    promise: Promise<boolean> | null;
+  } | null>(null);
+  const resolvedAudience = accountId !== null || localFallbackAllowed;
+  const crossedFromAnotherAccount =
+    resolvedAudience &&
+    lastDailyProgressAudience !== undefined &&
+    lastDailyProgressAudience !== null &&
+    lastDailyProgressAudience !== accountId;
+
+  useEffect(() => {
+    if (resolvedAudience) lastDailyProgressAudience = accountId;
+    if (crossedFromAnotherAccount) bumpBoundaryRevision((revision) => revision + 1);
+    if (!accountId) {
+      refreshRun.current = null;
+      setConfirmedAccountAudience(null);
+      if (localFallbackAllowed) {
+        if (crossedFromAnotherAccount || dailyChallengeAudienceWillDiscard(null)) {
+          dailyProgressBoundary = captureProgressEvidence('local', progressStats.current);
+        }
+        const transition = activateDailyChallengeAudience(null);
+        if (!transition.discardedAccountData && dailyProgressBoundary?.audienceKey !== 'local') {
+          dailyProgressBoundary = null;
+        }
+      }
+      return;
+    }
+    if (crossedFromAnotherAccount || dailyChallengeAudienceWillDiscard(accountId)) {
+      dailyProgressBoundary = captureProgressEvidence(accountId, progressStats.current);
+    }
+    const transition = activateDailyChallengeAudience(accountId, authAudienceKey);
+    if (transition.migratedLocalData && dailyProgressBoundary?.audienceKey === 'local') {
+      dailyProgressBoundary = { ...dailyProgressBoundary, audienceKey: accountId };
+    }
+    const refreshKey = audienceKey;
+    let live = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const start = (): void => {
+      if (!live || currentAudience.current !== refreshKey) return;
+      activateDailyChallengeAudience(accountId, authAudienceKey);
+      let run = refreshRun.current;
+      if (!run || run.audienceKey !== refreshKey) {
+        run = { audienceKey: refreshKey, failures: 0, promise: null };
+        refreshRun.current = run;
+      }
+      const promise =
+        run.promise ??
+        refreshDailyChallenge(() => currentAudience.current === refreshKey, authAudienceKey);
+      run.promise = promise;
+      void promise.then(
+        (applied) => {
+          if (refreshRun.current === run && run.promise === promise) run.promise = null;
+          if (!live || currentAudience.current !== refreshKey) return;
+          if (applied) {
+            run.failures = 0;
+            setConfirmedAccountAudience(authAudienceKey);
+            return;
+          }
+          const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
+          if (delay === undefined) return;
+          run.failures += 1;
+          retryTimer = setTimeout(start, delay);
+        },
+        () => {
+          if (refreshRun.current === run && run.promise === promise) run.promise = null;
+          if (!live || currentAudience.current !== refreshKey) return;
+          const delay = DAILY_REFRESH_RETRY_DELAYS_MS[run.failures];
+          if (delay === undefined) return;
+          run.failures += 1;
+          retryTimer = setTimeout(start, delay);
+        },
+      );
+    };
+
+    start();
+    return () => {
+      live = false;
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
+    };
+  }, [
+    accountId,
+    audienceKey,
+    authAudienceKey,
+    crossedFromAnotherAccount,
+    localFallbackAllowed,
+    resolvedAudience,
+  ]);
+
+  const audienceSettled =
+    !crossedFromAnotherAccount &&
+    dailyChallengeAudienceIsCurrent(storeAudience) &&
+    (localFallbackAllowed || (accountId !== null && confirmedAccountAudience === authAudienceKey));
+  const recorded = audienceSettled ? daily.days[date]?.itemId : undefined;
+  const itemId = recorded && (!isUsable || isUsable(recorded)) ? recorded : fallbackItemId;
+
+  useEffect(() => {
+    if (audienceSettled && itemId) {
+      setDailyChallengePick(date, itemId, {
+        accountAudience: storeAudience,
+        requestAudience: accountId ? authAudienceKey : null,
+        isCurrent: () =>
+          currentAudience.current === audienceKey && dailyChallengeAudienceIsCurrent(storeAudience),
+      });
+    }
+  }, [accountId, audienceKey, audienceSettled, authAudienceKey, date, itemId, storeAudience]);
+
+  const stat = audienceSettled && itemId ? stats[itemId] : undefined;
+  const boundary =
+    dailyProgressBoundary?.audienceKey === progressAudienceKey ? dailyProgressBoundary : undefined;
+  const solvedToday = Boolean(
+    stat &&
+    ((stat.runPassed === true &&
+      (stat.runPassedAt ?? 0) > (boundary?.runPassedAt[itemId ?? ''] ?? 0) &&
+      fellOn([stat.runPassedAt], date)) ||
+      (stat.mastered &&
+        (stat.lastAttemptAt ?? 0) > (boundary?.masteredAt[itemId ?? ''] ?? 0) &&
+        fellOn([stat.lastAttemptAt], date))),
+  );
+  const today = audienceSettled ? daily.days[date] : undefined;
+  const latched = today?.completed === true;
+
+  useEffect(() => {
+    if (audienceSettled && itemId && solvedToday && !latched) {
+      markDailyChallengeComplete(date, itemId, {
+        accountAudience: storeAudience,
+        requestAudience: accountId ? authAudienceKey : null,
+        isCurrent: () =>
+          currentAudience.current === audienceKey && dailyChallengeAudienceIsCurrent(storeAudience),
+      });
+    }
+  }, [
+    accountId,
+    audienceKey,
+    audienceSettled,
+    authAudienceKey,
+    date,
+    itemId,
+    latched,
+    solvedToday,
+    storeAudience,
+  ]);
+
+  const displayDate = useMemo(() => new Date(`${date}T00:00:00.000Z`), [date]);
+
+  return {
+    itemId,
+    date,
+    streak: audienceSettled ? dailyChallengeStreak(daily, displayDate) : 0,
+    completedToday: latched || solvedToday,
+    declinedByServer: today?.declined === true,
+    history: audienceSettled ? dailyChallengeHistory(daily, HISTORY_SPAN, displayDate) : [],
+  };
+}

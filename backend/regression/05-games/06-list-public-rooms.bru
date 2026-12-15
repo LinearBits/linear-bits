@@ -1,0 +1,25 @@
+meta {
+  name: List public rooms
+  type: http
+  seq: 6
+  tags: games, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/rooms/public
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+}
+
+tests {
+  test("dynamic public room is discoverable", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().some((room) => room.code === bru.getVar('roomCode'))).to.equal(true);
+  });
+}
+

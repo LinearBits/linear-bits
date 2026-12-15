@@ -1,0 +1,30 @@
+meta {
+  name: Update dynamic category
+  type: http
+  seq: 15
+  tags: content, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/content/browse/categories/{{categoryId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"summary": "Updated category {{runId}}"}
+}
+
+tests {
+  test("category update succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

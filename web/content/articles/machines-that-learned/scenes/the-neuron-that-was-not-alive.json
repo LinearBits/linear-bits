@@ -1,0 +1,56 @@
+[
+  {
+    "section": "The unlikely authors",
+    "stop": 1,
+    "room": "Unequal-chair hall",
+    "setting": "hall",
+    "cast": "tya",
+    "action": "draws two very different chairs to the same workbench.",
+    "meaning": "McCulloch and Pitts reached the 1943 logical-neuron paper from different backgrounds; the familiar origin legend is not reliable evidence.",
+    "probe": "What brought the unequal chairs together?"
+  },
+  {
+    "section": "What the paper actually claims",
+    "stop": 2,
+    "room": "Threshold study",
+    "setting": "study",
+    "cast": "ness",
+    "action": "presses a threshold gate that sets a chain of simple switches in motion.",
+    "meaning": "Networks of idealized threshold units can compute logical propositions; the units were mathematical abstractions, not biological neurons.",
+    "probe": "What does the threshold decide?",
+    "supportCast": "tya",
+    "interaction": "Tya pulls a weighted input cord while Ness works the gate that passes the combined signal."
+  },
+  {
+    "section": "Hebb, and the part the 1943 paper was missing",
+    "stop": 3,
+    "room": "Strengthening workshop",
+    "setting": "workshop",
+    "cast": "leo",
+    "action": "tightens one link between two bells that repeatedly ring together.",
+    "meaning": "Hebb proposed an activity-dependent way connections might change, supplying a learning idea absent from the fixed 1943 network.",
+    "probe": "What changed between the two bells?"
+  },
+  {
+    "section": "Turing's redirection",
+    "stop": 4,
+    "room": "Behavioral mirror archive",
+    "setting": "archive",
+    "cast": "link",
+    "action": "turns a mirror away from an invisible inner state toward an observable response.",
+    "meaning": "Turing replaced an ill-defined question about thinking with an operational test of behavior and also considered learning machines.",
+    "probe": "What can the turned mirror actually test?",
+    "supportCast": "tya",
+    "interaction": "Tya presses a test switch that produces an observable response while Link turns the mirror away from an unknowable inner state."
+  },
+  {
+    "section": "The name arrives late",
+    "stop": 5,
+    "room": "Late-named observatory",
+    "setting": "observatory",
+    "cast": "bruno",
+    "action": "opens a workshop door after the machine on the bench is already working.",
+    "meaning": "The 1955 Dartmouth proposal named artificial intelligence after foundational work was underway and set an ambitious research agenda.",
+    "probe": "Which came first, the work or its name?"
+  }
+]

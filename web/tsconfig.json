@@ -1,0 +1,187 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "useDefineForClassFields": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "customConditions": ["linearbits-source"],
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@admin/*": ["src/surfaces/platform/admin/*"],
+      "@jobs/*": ["../../linear-job-oss/web/apps/jobs/*", "src/lib/jobsPlatform/unavailableJobs/*"],
+      "@jobs-platform/*": [
+        "../../linear-job-oss/web/jobsPlatform/*",
+        "src/lib/jobsPlatform/unavailableJobs/*"
+      ],
+      "@memory/*": [
+        "../../linear-memory-language-oss/web/apps/memory-language/*",
+        "src/lib/memory/unavailableMemoryLanguage/*"
+      ],
+      "@memory-platform/*": [
+        "../../linear-memory-language-oss/web/memoryPlatform/*",
+        "src/lib/memory/unavailableMemoryLanguage/*"
+      ],
+      "@erp/*": ["../../linear-erp-oss/web/apps/erp/*", "src/lib/erpPlatform/unavailableErp/*"],
+      "@erp-platform/*": [
+        "../../linear-erp-oss/web/erpPlatform/*",
+        "src/lib/erpPlatform/unavailableErp/*"
+      ],
+      "@linearbits/ext-animation-hub": [
+        "../extensions/animation-hub/src/module.ts",
+        "node_modules/@linearbits/ext-animation-hub/src/module.ts",
+        "../node_modules/@linearbits/ext-animation-hub/src/module.ts"
+      ],
+      "@linearbits/ext-animation-hub/*": [
+        "../extensions/animation-hub/src/*",
+        "node_modules/@linearbits/ext-animation-hub/src/*",
+        "../node_modules/@linearbits/ext-animation-hub/src/*"
+      ],
+      "@/*": ["src/*"],
+      "react": ["../node_modules/@types/react/index.d.ts"],
+      "react/jsx-runtime": ["../node_modules/@types/react/jsx-runtime.d.ts"],
+      "react/jsx-dev-runtime": ["../node_modules/@types/react/jsx-dev-runtime.d.ts"],
+      "react-dom": ["../node_modules/@types/react-dom/index.d.ts"],
+      "react-dom/client": ["../node_modules/@types/react-dom/client.d.ts"],
+      "react-router-dom": ["../node_modules/react-router-dom/dist/index.d.ts"],
+      "lucide-react": ["../node_modules/lucide-react/dist/lucide-react.d.ts"],
+      "clsx": ["../node_modules/clsx/clsx.d.ts"],
+      "tailwind-merge": ["../node_modules/tailwind-merge/dist/types.d.ts"],
+      "@xyflow/react": ["../node_modules/@xyflow/react/dist/esm/index.d.ts"],
+      "@uiw/react-codemirror": ["../node_modules/@uiw/react-codemirror/esm/index.d.ts"],
+      "@codemirror/lang-javascript": ["../node_modules/@codemirror/lang-javascript/dist/index.d.ts"],
+      "@tanstack/react-virtual": ["../node_modules/@tanstack/react-virtual/dist/esm/index.d.ts"],
+      "pdf-lib": ["../node_modules/pdf-lib/cjs/index.d.ts"],
+      "@pdf-lib/fontkit": ["../node_modules/@pdf-lib/fontkit/fontkit.d.ts"],
+      "pdfjs-dist": ["../node_modules/pdfjs-dist/types/src/pdf.d.ts"],
+      "jszip": ["../node_modules/jszip/index.d.ts"],
+      "jspdf": ["../node_modules/jspdf/types/index.d.ts"],
+      "docx": ["../node_modules/docx/dist/index.d.ts"],
+      "csstype": ["../node_modules/csstype"],
+      "@types/react": ["../node_modules/@types/react"],
+      "@linearbits/design": [
+        "../packages/design/src/index.ts",
+        "node_modules/@linearbits/design/dist/index.d.ts",
+        "../node_modules/@linearbits/design/dist/index.d.ts"
+      ],
+      "@linearbits/design/components": [
+        "../packages/design/src/components/index.ts",
+        "node_modules/@linearbits/design/dist/components/index.d.ts",
+        "../node_modules/@linearbits/design/dist/components/index.d.ts"
+      ],
+      "@linearbits/design/*": [
+        "../packages/design/src/*",
+        "node_modules/@linearbits/design/dist/*",
+        "../node_modules/@linearbits/design/dist/*"
+      ],
+      "@linearbits/shared": [
+        "../packages/shared/src/index.ts",
+        "node_modules/@linearbits/shared/dist/index.d.ts",
+        "../node_modules/@linearbits/shared/dist/index.d.ts"
+      ],
+      "@linearbits/shared/*": [
+        "../packages/shared/src/*",
+        "node_modules/@linearbits/shared/dist/*",
+        "../node_modules/@linearbits/shared/dist/*"
+      ],
+      "@linearbits/realtime": [
+        "../packages/realtime/src/index.ts",
+        "node_modules/@linearbits/realtime/dist/index.d.ts",
+        "../node_modules/@linearbits/realtime/dist/index.d.ts"
+      ],
+      "@linearbits/runtime": ["../packages/anim-runtime/src/index.ts"],
+      "@linearbits/runtime/*": ["../packages/anim-runtime/src/*"],
+      "@linearbits/sdk": [
+        "../packages/sdk/src/index.ts",
+        "node_modules/@linearbits/sdk/dist/index.d.ts",
+        "../node_modules/@linearbits/sdk/dist/index.d.ts"
+      ],
+      "@linearbits/sdk/plugin": ["../packages/sdk/src/plugin/index.ts"],
+      "@linearbits/sdk/course-authoring": ["../packages/sdk/src/plugin/courseAuthoring.ts"],
+      "@linearbits/sdk/course-toolkit": ["../packages/sdk/src/plugin/courseToolkit.ts"],
+      "@linearbits/sdk/course-practice": ["../packages/sdk/src/plugin/course-practice.ts"],
+      "@linearbits/sdk/micro-coding-authoring": [
+        "../packages/sdk/src/plugin/microCodingAuthoring.ts"
+      ],
+      "@linearbits/sdk/*": [
+        "../packages/sdk/src/*",
+        "node_modules/@linearbits/sdk/dist/*",
+        "../node_modules/@linearbits/sdk/dist/*"
+      ],
+      "@linearbits/rooms-3d": [
+        "../packages/rooms-3d/src/index.ts",
+        "../packages/rooms-3d/dist/index.d.ts",
+        "node_modules/@linearbits/rooms-3d/dist/index.d.ts",
+        "../node_modules/@linearbits/rooms-3d/dist/index.d.ts"
+      ],
+      "@linearbits/rooms-3d/*": [
+        "../packages/rooms-3d/src/*",
+        "../packages/rooms-3d/dist/*.d.ts",
+        "node_modules/@linearbits/rooms-3d/dist/*",
+        "../node_modules/@linearbits/rooms-3d/dist/*"
+      ],
+      "@linearbits/erp-shared/*": ["../../linear-erp-oss/packages/erp-shared/*"],
+      "@linearbits/industry-packs": ["../../linear-erp-oss/addons/industry-packs/src/index.ts"],
+      "@linearbits/industry-packs/*": ["../../linear-erp-oss/addons/industry-packs/src/*"],
+      "@linearbits/label-templates": ["../../linear-erp-oss/addons/label-templates/src/index.ts"],
+      "@linearbits/label-templates/*": ["../../linear-erp-oss/addons/label-templates/src/*"],
+      "@linearbits/locale-egypt": ["../../linear-erp-oss/addons/locale-egypt/src/index.ts"],
+      "@linearbits/locale-egypt/*": ["../../linear-erp-oss/addons/locale-egypt/src/*"],
+      "@linear-anim/runtime/core/types": [
+        "node_modules/@linear-anim/runtime/src/core/types.ts",
+        "../node_modules/@linear-anim/runtime/src/core/types.ts"
+      ],
+      "@linear-anim/runtime/core/usePlayer": [
+        "node_modules/@linear-anim/runtime/src/core/usePlayer.ts",
+        "../node_modules/@linear-anim/runtime/src/core/usePlayer.ts"
+      ],
+      "@linear-anim/runtime/core/recordFrames": [
+        "../packages/anim-runtime/src/core/recordFrames.ts",
+        "node_modules/@linear-anim/runtime/src/core/recordFrames.ts",
+        "../node_modules/@linear-anim/runtime/src/core/recordFrames.ts"
+      ],
+      "@linear-anim/runtime": [
+        "node_modules/@linear-anim/runtime/src/index.ts",
+        "../node_modules/@linear-anim/runtime/src/index.ts"
+      ],
+      "@linear-anim/animations": [
+        "node_modules/@linear-anim/animations/src/entry.ts",
+        "../node_modules/@linear-anim/animations/src/entry.ts"
+      ],
+      "@linear-anim/animations/manifest.json": [
+        "../packages/anim-animations/manifest.json",
+        "node_modules/@linear-anim/animations/manifest.json",
+        "../node_modules/@linear-anim/animations/manifest.json"
+      ],
+      "@linear-anim/animations/problemVariants.json": [
+        "node_modules/@linear-anim/animations/problemVariants.json",
+        "../node_modules/@linear-anim/animations/problemVariants.json"
+      ],
+      "@linear-anim/animations/src/*": [
+        "node_modules/@linear-anim/animations/src/*",
+        "../node_modules/@linear-anim/animations/src/*"
+      ],
+      "@linear-anim/runtime/loader": [
+        "node_modules/@linear-anim/runtime/src/loader.ts",
+        "../node_modules/@linear-anim/runtime/src/loader.ts"
+      ]
+    },
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src", "node_modules/vite-plugin-pwa/client.d.ts"]
+}

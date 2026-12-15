@@ -1,0 +1,331 @@
+/*
+ * First-run walkthrough. Every colour is a theme token, so the overlay follows
+ * light, dark and the colour-blind layer without a second palette of its own.
+ */
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-tour);
+  /* The layer itself is inert; only the card takes pointer events. */
+  pointer-events: none;
+}
+
+/* Swallows every click that is not on the card. */
+.tour__catch {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+/*
+ * One element is both the dim and the hole in it: the second shadow's spread is
+ * wider than any viewport, so it covers everything outside this box, and the
+ * box itself is never painted. The first shadow is the ring, listed first so it
+ * draws over the dim rather than under it.
+ */
+.tour__spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  border-radius: 14px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 0 0 9999px color-mix(in srgb, var(--bg) 78%, transparent);
+  transition:
+    transform 340ms cubic-bezier(0.4, 0, 0.2, 1),
+    width 340ms cubic-bezier(0.4, 0, 0.2, 1),
+    height 340ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * No cutout yet — a beat with no target, or an anchor still resolving. The dim
+ * covers the whole viewport and the ring is dropped: on a zero-sized box it
+ * would otherwise paint as a stray accent dot in the corner.
+ */
+.tour__spot[data-empty='true'] {
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--bg) 78%, transparent);
+}
+
+.tour__spot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: tour-halo 2.2s ease-out infinite;
+}
+
+.tour__spot[data-empty='true']::after {
+  animation: none;
+}
+
+@keyframes tour-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 13px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* ── the card ─────────────────────────────────────────────────────────── */
+
+.tour__card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(21rem, calc(100vw - 2rem));
+  padding: 1rem 1.0625rem 0.8125rem;
+  pointer-events: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-xl);
+  outline: none;
+  transition: transform 340ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.tour__card:focus-visible {
+  box-shadow:
+    var(--shadow-xl),
+    0 0 0 2px var(--focus-ring);
+}
+
+/*
+ * Any card without a placement rests in the middle: the opening and closing
+ * beats, which have no target, and an anchored card during the navigation to
+ * the screen it belongs to. The second case then glides out to its anchor,
+ * which is why the transform is transitioned rather than swapped.
+ */
+.tour__card--floating {
+  /*
+   * Centred by transform alone, never by `top`/`left`. Those are not
+   * transitioned, so moving the card with them would snap the origin to 0,0
+   * while the transform animated — the card flew in from off-screen. Both
+   * states being one transitionable property is what makes the glide correct.
+   */
+  transform: translate(calc(50vw - 50%), calc(50dvh - 50%));
+}
+
+/* The beats with nothing to point at get room to say more. */
+.tour--centred .tour__card {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.375rem 1rem;
+}
+
+.tour__arrow {
+  position: absolute;
+  width: 0.6875rem;
+  height: 0.6875rem;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+}
+
+.tour__card--bottom .tour__arrow {
+  top: -0.40625rem;
+  left: var(--tour-arrow);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.tour__card--top .tour__arrow {
+  bottom: -0.40625rem;
+  left: var(--tour-arrow);
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.tour__card--right .tour__arrow {
+  left: -0.40625rem;
+  top: var(--tour-arrow);
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+.tour__card--left .tour__arrow {
+  right: -0.40625rem;
+  top: var(--tour-arrow);
+  transform: translateY(-50%) rotate(135deg);
+}
+
+.tour__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 0.4375rem;
+  color: var(--text-3);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.tour__close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.tour__kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.625rem 0.5rem 0;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.tour__count {
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tour__title {
+  margin: 0 0 0.375rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.tour__body {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.tour__body:last-child {
+  margin-bottom: 0;
+}
+
+.tour__foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.9375rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.tour__dots {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+}
+
+.tour__dot {
+  width: 0.25rem;
+  height: 0.25rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--border-strong);
+  opacity: 0.5;
+  transition:
+    width 200ms ease,
+    opacity 200ms ease;
+}
+
+.tour__dot--done {
+  opacity: 0.85;
+}
+
+.tour__dot--on {
+  width: 0.875rem;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.tour__btn {
+  flex: none;
+  padding: 0.375rem 0.8125rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.tour__btn:hover {
+  filter: brightness(1.06);
+}
+
+.tour__btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+  border-color: var(--border);
+}
+
+.tour__btn--ghost:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  filter: none;
+}
+
+.tour__mute {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 0.71875rem;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.1875rem;
+  cursor: pointer;
+}
+
+.tour__mute:hover {
+  color: var(--text);
+}
+
+.tour__btn:focus-visible,
+.tour__mute:focus-visible,
+.tour__close:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour__spot,
+  .tour__card,
+  .tour__dot {
+    transition: none;
+  }
+
+  .tour__spot::after {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px), (max-height: 480px) {
+  .tour__card {
+    max-block-size: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transition: none;
+  }
+
+  .tour__foot {
+    flex-wrap: wrap;
+  }
+}

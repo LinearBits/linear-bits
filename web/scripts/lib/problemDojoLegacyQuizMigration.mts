@@ -1,0 +1,132 @@
+interface ProblemDojoEdgeBrief {
+  statements: readonly string[];
+}
+
+interface ProblemDojoAuthoredEdgeSignal {
+  answer: string;
+  explanation: string;
+  source: 'brief-insight';
+}
+
+// These 106 insights were reviewed during the legacy quiz migration. The old
+// quiz arrays have since been replaced by generated practice questions.
+const REVIEWED_EDGE_IDS = [
+  'prep-arrays-jump-game',
+  'prep-arrays-max-product-of-subarray',
+  'prep-arrays-max-profit-selling-stocks',
+  'prep-arrays-max-rectangle-in-histogram',
+  'prep-arrays-max-sum-of-subarray-size-k',
+  'prep-arrays-merge-two-sorted-arrays',
+  'prep-arrays-move-all-zeros-to-end',
+  'prep-arrays-next-permutation',
+  'prep-arrays-remove-duplicates-in-place',
+  'prep-arrays-reverse-array',
+  'prep-arrays-rotate-array',
+  'prep-arrays-self-exclude-product',
+  'prep-arrays-task-scheduler',
+  'prep-arrays-trap-most-water',
+  'prep-arrays-trap-rain-water',
+  'prep-design-load-balancer',
+  'prep-design-log-analyzer',
+  'prep-design-sequentially-ordinal-rank-tracker',
+  'prep-design-version-control-snapshot',
+  'prep-hash-maps-find-most-popular-cost-books',
+  'prep-hash-maps-find-top-k-frequent-elements',
+  'prep-hash-maps-find-top-k-tweet-words-in-last',
+  'prep-hash-maps-find-x-to-make-array-sum-to-k',
+  'prep-hash-maps-find-year-with-most-population',
+  'prep-hash-maps-object-as-key',
+  'prep-hash-maps-remove-duplicate-contacts',
+  'prep-intervals-insert-interval',
+  'prep-intervals-is-overlapped',
+  'prep-intervals-schedule-meetings',
+  'prep-intervals-weighted-job-scheduler',
+  'prep-linked-lists-find-node',
+  'prep-linked-lists-flatten-doubly-linked-list',
+  'prep-linked-lists-last-men-standing',
+  'prep-linked-lists-merge-k-sorted-lists',
+  'prep-linked-lists-merge-two-sorted-lists',
+  'prep-linked-lists-reverse-linked-list',
+  'prep-linked-lists-sort-linked-list',
+  'prep-math-find-missing-number',
+  'prep-math-find-single-number',
+  'prep-math-fizzbuzz',
+  'prep-math-hamming-distance',
+  'prep-math-is-binary',
+  'prep-math-is-odd-number',
+  'prep-math-is-palindromic-number',
+  'prep-math-is-strobogrammatic-number',
+  'prep-math-log-two',
+  'prep-math-multiply-string-numbers',
+  'prep-math-power-two',
+  'prep-math-power-x-of-y',
+  'prep-math-prime-number',
+  'prep-math-random-number',
+  'prep-math-random-number-not-in-array',
+  'prep-math-reverse-number',
+  'prep-math-square-root',
+  'prep-math-sum-of-digits',
+  'prep-matrices-find-path-between-cells',
+  'prep-matrices-longest-increasing-path',
+  'prep-matrices-max-region',
+  'prep-matrices-min-distance-of-meeting-point',
+  'prep-matrices-nearest-bikes',
+  'prep-matrices-print-matrix-in-spiral-order',
+  'prep-matrices-rotate-matrix-by-90-degrees',
+  'prep-matrices-word-search-on-board',
+  'prep-stacks-queues-find-max-in-sliding-window',
+  'prep-stacks-queues-find-moving-average-in-sliding',
+  'prep-stacks-queues-implement-queue-with-max',
+  'prep-stacks-queues-implement-stack-with-min',
+  'prep-stacks-queues-infix-to-postfix',
+  'prep-stacks-queues-prefix-to-postfix',
+  'prep-streams-io-file-line-iterator',
+  'prep-streams-io-find-median-in-stream',
+  'prep-streams-io-merge-k-sorted-streams-in-one',
+  'prep-streams-io-rate-limiter-iterator',
+  'prep-streams-io-reverse-content-of-file-in-place',
+  'prep-strings-find-repeated-substrings-size-k',
+  'prep-strings-group-anagrams',
+  'prep-strings-longest-common-prefix',
+  'prep-strings-longest-substring-with-unique',
+  'prep-strings-min-insertions-to-form-palin',
+  'prep-strings-min-window-substring',
+  'prep-strings-ransom-note',
+  'prep-strings-reverse-words',
+  'prep-strings-rotate-string',
+  'prep-strings-run-length-encoding',
+  'prep-strings-swap-even-odd',
+  'prep-trees-flip-tree',
+  'prep-trees-get-diameter',
+  'prep-trees-get-height',
+  'prep-trees-is-bst',
+  'prep-trees-is-complete',
+  'prep-trees-is-subtree',
+  'prep-trees-is-symmetric',
+  'prep-trees-level-order',
+  'prep-trees-nary-tree-diameter',
+  'prep-trees-nary-tree-distance-of-two-nodes',
+  'prep-trees-nary-tree-height',
+  'prep-trees-nary-tree-level-order',
+  'prep-trees-nary-tree-traversal-iteratively',
+  'prep-trees-path-sum-to-k',
+  'prep-trees-populate-next-pointers-to-right',
+  'prep-trees-print-all-root-to-leaf-paths',
+  'prep-trees-print-leaves',
+  'prep-trees-print-side-view',
+  'prep-trees-print-vertical',
+  'prep-trees-sum-of-nodes',
+  'prep-tries-longest-repeated-substring',
+] as const;
+
+export function reviewedProblemDojoEdgeSignals(
+  briefs: Readonly<Record<string, ProblemDojoEdgeBrief>>,
+): Readonly<Record<string, ProblemDojoAuthoredEdgeSignal>> {
+  const edges: Record<string, ProblemDojoAuthoredEdgeSignal> = {};
+  for (const id of REVIEWED_EDGE_IDS) {
+    const insight = briefs[id]?.statements[1]?.trim();
+    if (!insight) throw new Error(`Missing reviewed Problem Dojo edge insight: ${id}`);
+    edges[id] = { answer: insight, explanation: insight, source: 'brief-insight' };
+  }
+  return edges;
+}

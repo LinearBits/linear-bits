@@ -1,0 +1,96 @@
+import { CalendarCheck2, ShieldAlert } from 'lucide-react';
+
+function daysUntil(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  return Math.max(0, Math.ceil((ts - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+/**
+ * Concise health & renewal clarity card on `/profile#billing`: billing state,
+ * auto-renew vs scheduled end date, days left, and dunning grace countdown.
+ */
+export function SubscriptionHealthCard({
+  planName,
+  status,
+  periodEnd,
+  scheduledCancel,
+  pastDueGraceRemaining,
+  onOpenUsage,
+}: {
+  planName: string;
+  status: string;
+  periodEnd: string | null | undefined;
+  scheduledCancel: string | null;
+  pastDueGraceRemaining?: number | null;
+  onOpenUsage?: (() => void) | undefined;
+}) {
+  if (!planName || !['active', 'trialing', 'past_due'].includes(status)) return null;
+
+  const daysLeft = daysUntil(periodEnd);
+  const formattedEnd =
+    periodEnd && daysLeft !== null
+      ? new Date(periodEnd).toLocaleDateString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        })
+      : null;
+  const pastDue = status === 'past_due';
+
+  return (
+    <div
+      data-testid="subscription-health-card"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel2/50 px-4 py-3 text-xs"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        {pastDue ? (
+          <ShieldAlert className="h-4 w-4 shrink-0 text-warn" aria-hidden />
+        ) : (
+          <CalendarCheck2 className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+        )}
+        <div>
+          <p className="font-semibold text-ink">
+            {scheduledCancel
+              ? `${planName} ends at period end`
+              : pastDue
+                ? `${planName} payment past due`
+                : status === 'trialing'
+                  ? `${planName} free trial active`
+                  : `${planName} auto-renews`}
+          </p>
+          <p className="text-ink3">
+            {formattedEnd ? (
+              <>
+                {scheduledCancel
+                  ? 'Access runs through '
+                  : status === 'trialing'
+                    ? 'First charge '
+                    : pastDue
+                      ? 'Billing period ends '
+                      : 'Next billing '}
+                <strong className="tabular-nums text-ink2">{formattedEnd}</strong>
+                {daysLeft !== null ? ` (${daysLeft}d remaining)` : ''}
+              </>
+            ) : (
+              'Billing date unavailable'
+            )}
+            {pastDue && typeof pastDueGraceRemaining === 'number'
+              ? ` · ${pastDueGraceRemaining}d grace window left`
+              : ''}
+          </p>
+        </div>
+      </div>
+      {onOpenUsage ? (
+        <button
+          type="button"
+          onClick={onOpenUsage}
+          className="rounded-md border border-edge bg-panel px-2.5 py-1.5 pointer-coarse:min-h-11 font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
+        >
+          View receipts &amp; ledger
+        </button>
+      ) : null}
+    </div>
+  );
+}

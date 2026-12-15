@@ -1,0 +1,76 @@
+/* Board · Tools switch in the interview transport and the study board top bar. */
+
+.board-view-switch {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel2);
+}
+.board-view-switch__compact {
+  display: none;
+}
+.interview-transport .board-view-switch {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+/* The live transport is dense: below 1000px the switch keeps icons only
+   (the label stays as the accessible name and tooltip). */
+@media (max-width: 1000px) {
+  .interview-transport .board-view-switch .board-view-switch__label {
+    display: none;
+  }
+  .interview-transport .board-view-switch button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 760px) {
+  .interview-transport .board-view-switch {
+    padding: 0;
+  }
+  .interview-transport .board-view-switch button {
+    display: none;
+  }
+  .interview-transport .board-view-switch .board-view-switch__compact {
+    display: block;
+    max-width: 110px;
+    min-height: 29px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--panel2);
+    color: var(--ink);
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+}
+.board-view-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 27px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-3);
+  background: transparent;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.board-view-switch button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 1px 5px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.board-view-switch button:hover:not([aria-pressed='true']) {
+  color: var(--text);
+}
+.board-view-switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

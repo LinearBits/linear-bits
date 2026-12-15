@@ -1,0 +1,465 @@
+/* Board settings dialog: vertical tabs on the left, one compact form on the right. */
+.idea-settings {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  height: min(560px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--idea-elevated-border, var(--border));
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow-xl);
+  font-size: 12px;
+  animation: idea-chrome-in 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.idea-settings:focus {
+  outline: none;
+}
+.idea-settings__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 8px 7px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-2);
+}
+.idea-settings__head h2 {
+  margin: 0 auto 0 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.idea-settings__main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 196px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* ---- tab list ---- */
+.idea-settings__nav {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: color-mix(in srgb, var(--panel2) 55%, var(--panel));
+}
+.idea-settings__search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 6px 2px;
+  padding: 0 6px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-3);
+  background: var(--panel);
+}
+.idea-settings__search:focus-within {
+  border-color: var(--accent);
+}
+.idea-settings__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+}
+.idea-settings__tabs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 4px 6px;
+}
+.idea-settings__group + .idea-settings__group {
+  margin-top: 4px;
+}
+.idea-settings__group-label {
+  padding: 5px 6px 2px;
+  color: var(--text-3);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.idea-settings__tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.idea-settings__tab span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-settings__tab small {
+  flex: none;
+  color: var(--text-3);
+  font-size: 10px;
+}
+.idea-settings__tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.idea-settings__tab[aria-selected='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  font-weight: 600;
+}
+.idea-settings__tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.idea-settings__empty {
+  margin: 8px 6px;
+  color: var(--text-3);
+}
+
+/* ---- panel ---- */
+.idea-settings__panel {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 14px 14px;
+}
+.idea-settings__panel-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.idea-settings__panel-title small {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 500;
+}
+.idea-settings__lead {
+  margin: 0 0 6px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.idea-settings__subhead {
+  margin: 10px 0 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.idea-settings__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 3px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+.idea-settings__row-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.idea-settings__row-text span {
+  font-weight: 600;
+}
+.idea-settings__row-text small {
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+.idea-settings__row-control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 64%;
+}
+.idea-settings__value {
+  color: var(--text-2);
+  font-size: 11.5px;
+  text-align: right;
+}
+.idea-settings__inline,
+.idea-settings__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.idea-settings__foot {
+  margin-top: 10px;
+}
+
+/* ---- controls ---- */
+.idea-settings__segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+}
+.idea-settings__segmented button {
+  min-height: 20px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--text-3);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.idea-settings__segmented button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+.idea-settings__segmented button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.idea-settings__switch {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.idea-settings__switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease;
+}
+.idea-settings__switch[aria-checked='true'] {
+  background: var(--accent);
+}
+.idea-settings__switch[aria-checked='true']::after {
+  transform: translateX(12px);
+}
+.idea-settings__switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.idea-settings__switch:focus-visible,
+.idea-settings__swatch:focus-visible,
+.idea-settings__segmented button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.idea-settings__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.idea-settings__swatch {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  color: var(--text-2);
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.idea-settings__swatch--auto {
+  background: var(--panel2);
+}
+.idea-settings__swatch[aria-pressed='true'] {
+  border-color: var(--panel);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.idea-settings__swatch:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.idea-settings__input,
+.idea-settings__select {
+  width: 220px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  font-size: 12px;
+}
+.idea-settings__area {
+  height: auto;
+  min-height: 48px;
+  padding: 4px 7px;
+  line-height: 1.4;
+  resize: vertical;
+}
+.idea-settings__area[data-mono] {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.idea-settings__input--number {
+  width: 84px;
+}
+.idea-settings__input:focus,
+.idea-settings__select:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.idea-settings__input:disabled,
+.idea-settings__select:disabled {
+  opacity: 0.6;
+}
+.idea-settings__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.idea-settings__btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.idea-settings__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.idea-settings__pages {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.idea-settings__pages li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.idea-settings__pages li[data-current] {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.idea-settings__pages .idea-settings__input {
+  flex: 1;
+  width: auto;
+}
+.idea-settings__pages .idea-settings__value {
+  min-width: 52px;
+}
+.idea-settings__icon-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-2);
+  background: var(--panel);
+  cursor: pointer;
+}
+.idea-settings__icon-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.idea-settings__icon-btn[data-danger]:hover:not(:disabled) {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+.idea-settings__icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.idea-settings__kind {
+  margin-top: 2px;
+}
+.idea-settings__keys .idea-chrome-tips {
+  grid-column: 1 / -1;
+}
+.idea-settings__keys h4 {
+  margin: 8px 0 2px;
+  color: var(--text-3);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .idea-settings__main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .idea-settings__nav {
+    max-height: 160px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .idea-settings__row {
+    flex-wrap: wrap;
+  }
+  .idea-settings__row-control {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-settings {
+    animation: none;
+  }
+}

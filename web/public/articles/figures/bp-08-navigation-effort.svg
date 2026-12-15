@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Why following directions teaches you so little" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Why following directions teaches you so little</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Why following directions teaches you so little</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Javadi and colleagues (2017) scanned people navigating London’s Soho, either freely or by following</text>
+<text x="40" y="93" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">instructions. The difference is not in effort — it is in which structures are engaged at all.</text>
+<rect x="40" y="188.475" width="200.5" height="172.05" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="56" y="216.475" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">01</text>
+<text x="56" y="242.475" font-size="15.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Free navigation</text>
+<text x="56" y="274.625" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">You must build and hold a</text>
+<text x="56" y="291.875" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">map to decide where to</text>
+<text x="56" y="309.125" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">go next.</text>
+<line x1="244.5" y1="274.5" x2="262.5" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="266.5" y="188.475" width="200.5" height="172.05" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="282.5" y="216.475" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">02</text>
+<text x="282.5" y="242.475" font-size="15.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Hippocampus</text>
+<text x="282.5" y="262.625" font-size="15.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">engaged</text>
+<text x="282.5" y="294.775" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Activity tracks the</text>
+<text x="282.5" y="312.025" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">number of paths</text>
+<text x="282.5" y="329.275" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">available at each junction.</text>
+<line x1="471" y1="274.5" x2="489" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="493" y="188.475" width="200.5" height="172.05" rx="12" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="509" y="216.475" font-size="12.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1">03</text>
+<text x="509" y="242.475" font-size="15.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Guided navigation</text>
+<text x="509" y="274.625" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Every decision is made</text>
+<text x="509" y="291.875" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">for you. Nothing has to be</text>
+<text x="509" y="309.125" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">represented.</text>
+<line x1="697.5" y1="274.5" x2="715.5" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="719.5" y="188.475" width="200.5" height="172.05" rx="12" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="735.5" y="216.475" font-size="12.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1">04</text>
+<text x="735.5" y="242.475" font-size="15.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">That signal is absent</text>
+<text x="735.5" y="274.625" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">No decision to make, no</text>
+<text x="735.5" y="291.875" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">map to consult, nothing</text>
+<text x="735.5" y="309.125" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">left behind.</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The lesson generalises past navigation.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Any tool that removes the decision also removes the learning that came from making it. That is not an argument</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">against the tool — it is an argument for knowing which one you are using and why.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 4</text>
+</svg>

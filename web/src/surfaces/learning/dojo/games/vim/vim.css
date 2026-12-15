@@ -1,0 +1,169 @@
+/*
+ * Vim Dojo's own board: the canvas, its maze node, the cinematic key HUD, and
+ * the cursor glyph.
+ *
+ * The rest of the `vim-*` namespace is NOT here. It is the shared primitive
+ * layer — `vim-btn`, `vim-kbd`, `vim-badge`, `vim-maze-board`,
+ * `vim-overlay*`, `vim-star*`,
+ * `vim-progress-bar` — which the dojo chrome and up to 58 game boards render,
+ * so it stays in src/surfaces/learning/dojo/dojo-chrome.css. What moved here is only what
+ * nothing outside games/vim/ puts on an element, measured rather than
+ * guessed from the name.
+ *
+ * `.grid-cell` / `.vim-maze-cell` stayed behind for the same reason in
+ * reverse: MazeBoard renders both classes on one element and `.grid-cell`
+ * currently wins `display` and `font-size` by coming later in source order.
+ * Splitting them across two sheets would flip that, so both live in chrome.
+ *
+ * Imported by VimDojoPage, so the catalog page pays for it only when a player
+ * opens the Vim board.
+ */
+
+.vim-dojo-canvas {
+  --vim-elev-shadow:
+    0 1px 0 color-mix(in srgb, white 8%, transparent) inset,
+    0 12px 30px color-mix(in srgb, var(--bg) 42%, transparent),
+    0 28px 72px color-mix(in srgb, var(--bg) 60%, transparent);
+  --vim-elev-shadow-hover:
+    0 1px 0 color-mix(in srgb, white 10%, transparent) inset,
+    0 16px 36px color-mix(in srgb, var(--bg) 46%, transparent),
+    0 34px 88px color-mix(in srgb, var(--bg) 64%, transparent);
+}
+
+.vim-maze-cursor-glyph {
+  color: var(--accent);
+  animation: vimCursorBlink 1.1s step-end infinite;
+}
+
+.vim-dojo-canvas .vim-maze-node {
+  animation: vimNodeIn 0.35s ease both;
+}
+
+.vim-maze-node {
+  pointer-events: auto;
+  border-color: color-mix(in srgb, var(--edge) 74%, var(--accent) 26%) !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 7%, transparent) 0,
+      transparent 38%
+    ),
+    color-mix(in srgb, var(--panel) 92%, transparent) !important;
+  box-shadow: var(--vim-elev-shadow, var(--node-shadow));
+  transition:
+    box-shadow 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s ease;
+}
+
+.vim-maze-node:hover {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--edge)) !important;
+  box-shadow: var(--vim-elev-shadow-hover, var(--node-shadow-hover));
+}
+
+.vim-maze-node:focus-visible {
+  box-shadow: var(--vim-elev-shadow-hover, var(--node-shadow-hover));
+}
+
+.vim-dojo-canvas .vim-kbd {
+  font-size: var(--fs-sm, 0.8125rem);
+  padding: var(--pad) calc(var(--pad) * 1.5);
+}
+
+/* Bottom-right live key display */
+.vim-key-hud {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.75rem 1rem;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--edge) 62%, var(--accent) 38%);
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0,
+      transparent 44%
+    ),
+    var(--panel);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent) inset,
+    0 12px 32px color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+/* Outcome tint for the current keycap: green on a valid motion, red on a block. */
+
+@media (max-width: 640px) {
+  .vim-key-hud {
+    gap: 0.625rem;
+    padding: 0.625rem 0.75rem;
+  }
+}
+
+.vim-key-hud.dojo-key-feedback {
+  gap: 0.55rem;
+}
+
+.vim-key-hud .dojo-key-feedback__cap {
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 0.58rem;
+  padding: 0 0.55rem;
+  font-size: 0.88rem;
+}
+
+.vim-key-hud .dojo-key-feedback__combo--current .dojo-key-feedback__cap,
+.vim-key-hud .dojo-key-feedback__combo--empty:last-child .dojo-key-feedback__cap {
+  min-width: 2.7rem;
+  height: 2.7rem;
+  font-size: 1.3rem;
+}
+
+.vim-key-hud .dojo-key-feedback__arrow {
+  font-size: 0.8rem;
+}
+
+.vim-maze-node__title {
+  margin-bottom: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink2);
+}
+
+.vim-dojo-canvas .vim-badge {
+  font-size: 0.75rem;
+  padding: 0.1875rem 0.5625rem;
+}
+
+.vim-dojo-canvas .vim-btn {
+  font-size: 0.8125rem;
+  padding: 0.3125rem 0.625rem;
+}
+
+@keyframes vimNodeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vimCursorBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vim-maze-cursor-glyph {
+    animation: none;
+  }
+  .vim-dojo-canvas .vim-maze-node {
+    animation: none;
+  }
+}

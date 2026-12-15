@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="What was announced, what was built, what was true" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>What was announced, what was built, what was true</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">What was announced, what was built, what was true</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The perceptron is the field’s first full hype cycle, and the template for every one since.</text>
+<rect x="40" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<rect x="40" y="130" width="274.6666666666667" height="44" rx="12" fill="#e0703f"/>
+<rect x="40" y="162" width="274.6666666666667" height="12" rx="0" fill="#e0703f"/>
+<text x="62" y="158" font-size="12.5" fill="#ffffff" font-weight="700" text-anchor="start" letter-spacing="1.2">WHAT THE PRESS WAS TOLD</text>
+<circle cx="66" cy="198" r="4" fill="#e0703f"/>
+<text x="84" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A brain that would walk,</text>
+<text x="84" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">talk and see</text>
+<circle cx="66" cy="251.575" r="4" fill="#e0703f"/>
+<text x="84" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A machine conscious of</text>
+<text x="84" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">itself</text>
+<circle cx="66" cy="305.15" r="4" fill="#e0703f"/>
+<text x="84" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Self-reproduction, per the</text>
+<text x="84" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">press, 1958</text>
+<circle cx="66" cy="358.72499999999997" r="4" fill="#e0703f"/>
+<text x="84" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Timeline implied: a few</text>
+<text x="84" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">years</text>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="44" rx="12" fill="#3987e5"/>
+<rect x="342.6666666666667" y="162" width="274.6666666666667" height="12" rx="0" fill="#3987e5"/>
+<text x="364.6666666666667" y="158" font-size="12.5" fill="#ffffff" font-weight="700" text-anchor="start" letter-spacing="1.2">WHAT EXISTED</text>
+<circle cx="368.6666666666667" cy="198" r="4" fill="#3987e5"/>
+<text x="386.6666666666667" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Mark I: a 400-pixel camera</text>
+<text x="386.6666666666667" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">input</text>
+<circle cx="368.6666666666667" cy="251.575" r="4" fill="#3987e5"/>
+<text x="386.6666666666667" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Weights in motor-driven</text>
+<text x="386.6666666666667" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">dials</text>
+<circle cx="368.6666666666667" cy="305.15" r="4" fill="#3987e5"/>
+<text x="386.6666666666667" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Sorted simple shapes and</text>
+<text x="386.6666666666667" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">characters</text>
+<circle cx="368.6666666666667" cy="358.72499999999997" r="4" fill="#3987e5"/>
+<text x="386.6666666666667" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A real, physically adaptive</text>
+<text x="386.6666666666667" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">machine</text>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="44" rx="12" fill="#88d7c6"/>
+<rect x="645.3333333333334" y="162" width="274.6666666666667" height="12" rx="0" fill="#88d7c6"/>
+<text x="667.3333333333334" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">WHAT WAS ACTUALLY PROVED</text>
+<circle cx="671.3333333333334" cy="198" r="4" fill="#88d7c6"/>
+<text x="689.3333333333334" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">If a linear cut exists,</text>
+<text x="689.3333333333334" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">training finds it</text>
+<circle cx="671.3333333333334" cy="251.575" r="4" fill="#88d7c6"/>
+<text x="689.3333333333334" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Learning as physics, not as</text>
+<text x="689.3333333333334" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">a program</text>
+<circle cx="671.3333333333334" cy="305.15" r="4" fill="#88d7c6"/>
+<text x="689.3333333333334" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">One layer has hard limits</text>
+<circle cx="671.3333333333334" cy="339.15" r="4" fill="#88d7c6"/>
+<text x="689.3333333333334" y="344.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">All three still hold today</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The real result outlived the announcement by sixty years.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Every gradient-trained model since inherits the same idea: do not specify the answer, specify the error, and let the</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">weights move.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Machines That Learned — Part 2</text>
+</svg>

@@ -1,0 +1,483 @@
+/*
+ * Critical boot sheet: preflight plus the utilities the boot files below use.
+ * Everything else ships in the deferred sheet (src/styles/app-utilities.css).
+ *
+ * Tailwind's parts are imported without `layer(...)` on purpose. v3 emitted
+ * unlayered CSS, and this app's own rules were written to meet utilities on
+ * specificity and order; inside a cascade layer every utility would lose to
+ * every unlayered rule.
+ */
+@import 'tailwindcss/theme.css' theme(inline reference);
+@import './styles/tailwind-theme.css';
+@import 'tailwindcss/preflight.css';
+@import './styles/tailwind-preflight-compat.css';
+@import 'tailwindcss/utilities.css' source(none);
+
+@source '../index.html';
+@source './main.tsx';
+@source './App.tsx';
+@source './shell/consent';
+@source './surfaces/learning/content/CatalogProvider.tsx';
+@source './shell/auth';
+@source './shell/config';
+
+@media (max-width: 639px) {
+  [data-status-rail] > [role='status'] {
+    min-height: 2.25rem;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    white-space: normal;
+    font-size: 0.75rem;
+  }
+
+  [data-status-rail] > [role='status'] > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on form inputs by ensuring at least 16px font-size */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not(
+      [type='submit']
+    ),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Use the dynamic viewport height on mobile so the browser URL bar
+   showing/hiding doesn't clip the chrome or leave a dead gap. */
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
+.app-viewport {
+  /* Keep absolutely positioned screen-reader text inside the clipped viewport. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+
+.page-status-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.page-status-scroll > :first-child {
+  min-width: 0;
+  flex-shrink: 0;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* `text-rendering: optimizeLegibility` was set here and forced kerning and
+     ligature processing for every text node in the document — expensive on the
+     code editors, lesson prose and encyclopedia pages this app is made of.
+     Browsers already apply the kerning that matters by default. */
+}
+
+body {
+  min-width: min(320px, 100%);
+  min-height: 0;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-synthesis: none;
+}
+
+#root {
+  isolation: isolate;
+}
+
+/*
+ * Stacking contract — overlays must pick a named layer instead of minting
+ * another 90 / 1200 / 9999. Chrome sits under feature popovers; true modals
+ * sit above menus; checkout and auth sit above feature modals; escape
+ * hatches (marks, recall, drag ghosts) stay rare.
+ */
+:root {
+  --z-chrome: 40;
+  --z-dropdown: 60;
+  --z-overlay: 80;
+  --z-menu: 95;
+  --z-modal: 100;
+  /* Pay / sign-in sit above feature modals so a house overlay cannot cover
+     Stripe, and so the auth sheet can still open over the plan chooser. */
+  /* The first-run walkthrough explains the page, so it covers feature modals
+     and menus — but never the blocking flows below, which must stay reachable. */
+  --z-tour: 105;
+  --z-checkout: 110;
+  --z-auth: 120;
+  --z-toast: 200;
+  --z-escape: 1200;
+  --z-scrim-escape: 1300;
+  --z-drag: 9999;
+  --z-recording: 10000;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--text);
+}
+
+:root {
+  --studio-header-h: 2.75rem;
+  --studio-control-h: 2rem;
+  --studio-row-h: 1.875rem;
+  --studio-subrow-h: 1.75rem;
+  --studio-target-h: 2.75rem;
+  --studio-rail-w: 13.5rem;
+  --studio-icon-rail-w: 3rem;
+  --studio-nav-font: 0.8125rem;
+  --studio-nav-icon: 1rem;
+  --studio-toolbar-h: 2.375rem;
+  --studio-tabs-h: 2.125rem;
+  --studio-rail: color-mix(in oklab, var(--surface) 68%, var(--surface-2));
+  --studio-selected: color-mix(in oklab, var(--text) 8%, var(--surface));
+  --studio-line: color-mix(in oklab, var(--border) 72%, var(--surface));
+  --studio-ink: color-mix(in oklab, var(--text) 68%, var(--surface));
+  --studio-active: var(--focus-ring);
+  --studio-control: 0.375rem;
+  --studio-card: 0.5rem;
+  --surface-75: color-mix(in srgb, var(--surface-2) 50%, var(--surface));
+  --surface-100: var(--surface);
+  --surface-200: var(--surface-2);
+  --surface-300: color-mix(in srgb, var(--text) 6%, var(--surface-2));
+  --border-muted: color-mix(in srgb, var(--border) 68%, transparent);
+  --border-control: color-mix(in srgb, var(--text) 14%, var(--border));
+  --selection: color-mix(in srgb, var(--text) 7%, var(--surface));
+  --focus-ring: color-mix(in oklab, var(--focus, var(--ring)) 55%, var(--text));
+}
+
+:root.dark {
+  --surface-75: color-mix(in srgb, var(--surface) 45%, var(--bg));
+  --surface-300: color-mix(in srgb, var(--text) 7%, var(--surface-2));
+  --selection: color-mix(in srgb, var(--text) 8%, var(--surface));
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  :root {
+    --studio-header-h: 3rem;
+    --studio-control-h: var(--studio-target-h);
+    --studio-row-h: var(--studio-target-h);
+    --studio-subrow-h: var(--studio-target-h);
+    --studio-toolbar-h: 3rem;
+    --studio-tabs-h: 3rem;
+  }
+}
+
+.studio-path-divider {
+  flex: none;
+  inline-size: 1px;
+  block-size: 1rem;
+  margin-inline: 0.25rem;
+  transform: skewX(-18deg);
+  background: color-mix(in oklab, var(--text-2) 26%, transparent);
+}
+
+:dir(rtl).studio-path-divider {
+  transform: skewX(18deg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* Accent labels sit on tinted surfaces across every preset and palette. */
+.studio-accent-ink {
+  color: color-mix(in oklab, var(--accent) 42%, var(--text));
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+img,
+picture,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+/* Theme/preset switches crossfade the whole surface via the View Transitions API. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  /* Comfortable reading measure for body prose (~60-68 characters). */
+  --measure: 64ch;
+  /* Shell menus and portal layers render before the deferred studio stylesheet. */
+  --ink: var(--text);
+  --ink2: var(--text-2);
+  --ink-3: var(--text-3);
+  --ink3: var(--text-3);
+  --surface2: var(--surface-2);
+  --panel: var(--surface);
+  --panel2: var(--surface-2);
+  --panel-2: var(--surface-2);
+  --accentbg: var(--accent-bg);
+  --goodbg: var(--good-bg);
+  --warnbg: var(--warn-bg);
+  --badbg: var(--bad-bg);
+  --surface-glass: var(--surface);
+  --surface-elevated: color-mix(in srgb, var(--surface) 98%, var(--accent));
+}
+:root.dark {
+  color-scheme: dark;
+}
+
+/* Density scale. In-app surfaces get it from a `[data-density]` host (the
+   workspace root, sidebar, studio panes). Dialogs, popovers and sheets are
+   portaled to <body>, outside every host, so they used to resolve
+   `var(--fs-2xs)` and friends to nothing and fall back to 16px. Portal layers
+   (any <body> child except the app and consent roots) now carry the scale for
+   the viewer's density, mirrored onto <html> as `data-ui-density` by
+   useAppearanceState; compact when unset. `:where()` keeps these at zero
+   specificity, so an explicit `data-density` on a portal still wins, and
+   nothing inside #root changes (pages there keep their own fallbacks). */
+[data-density='compact'],
+:where(body > :not(#root, #consent-root)) {
+  --pad: 0.375rem;
+  --gap: 0.25rem;
+  --fs: 0.875rem;
+  --fs-sm: 0.8125rem;
+  --fs-xs: 0.75rem;
+  --fs-2xs: 0.625rem;
+  --fs-tight: 0.6875rem;
+  --fs-title: 0.9375rem;
+  --lh: 1.4;
+  --lh-tight: 1.25;
+  --lh-snug: 1.35;
+  --row: 1.75rem;
+  --hpad: 0.5rem;
+  --section: 0.3125rem;
+  --node-px: 0.75rem;
+  --node-py: 0.5rem;
+  --node-gap: 0.5rem;
+  --node-icon: 1.125rem;
+  --viz-display: 1.875rem;
+  --viz-expr: 1.5rem;
+  --viz-cell: 0.875rem;
+}
+[data-density='ultra'],
+:where(:root[data-ui-density='ultra'] body > :not(#root, #consent-root)) {
+  --pad: 0.3125rem;
+  --gap: 0.1875rem;
+  --fs: 0.875rem;
+  --fs-sm: 0.8125rem;
+  --fs-xs: 0.75rem;
+  --fs-2xs: 0.5625rem;
+  --fs-tight: 0.6875rem;
+  --fs-title: 1rem;
+  --lh: 1.35;
+  --lh-tight: 1.2;
+  --lh-snug: 1.3;
+  --row: 1.75rem;
+  --hpad: 0.5rem;
+  --section: 0.3125rem;
+  --node-px: 0.75rem;
+  --node-py: 0.5625rem;
+  --node-gap: 0.5rem;
+  --node-icon: 1.125rem;
+  --viz-display: 1.75rem;
+  --viz-expr: 1.375rem;
+  --viz-cell: 0.8125rem;
+}
+[data-density='spacious'],
+:where(:root[data-ui-density='spacious'] body > :not(#root, #consent-root)) {
+  --pad: 1.125rem;
+  --gap: 0.8rem;
+  --fs: 1.125rem;
+  --fs-sm: 1rem;
+  --fs-xs: 0.9375rem;
+  --fs-2xs: 0.75rem;
+  --fs-tight: 0.875rem;
+  --fs-title: 1.1875rem;
+  --lh: 1.5;
+  --lh-tight: 1.3;
+  --lh-snug: 1.45;
+  --row: 3rem;
+  --hpad: 1.125rem;
+  --section: 1.125rem;
+  --node-px: 1.125rem;
+  --node-py: 0.875rem;
+  --node-gap: 0.75rem;
+  --node-icon: 1.375rem;
+  --viz-display: 2.25rem;
+  --viz-expr: 1.875rem;
+  --viz-cell: 1rem;
+}
+
+[data-density],
+:where(body > :not(#root, #consent-root)) {
+  /* Display steps above --fs-title (deck/quest headlines), derived so they
+     track whichever density rung is active. */
+  --fs-lg: calc(var(--fs-title) * 1.0625);
+  --fs-xl: calc(var(--fs-title) * 1.1875);
+  --fs-2xl: calc(var(--fs-title) * 1.375);
+  --node-fs: var(--fs);
+  --node-fs-sm: var(--fs-sm);
+  --node-fs-xs: var(--fs-xs);
+  --node-fs-2xs: var(--fs-2xs);
+  --node-fs-tight: var(--fs-tight);
+  --node-fs-title: var(--fs-title);
+}
+
+/* Layout chrome offsets stay with the in-app hosts; a portal has no rails. */
+[data-density] {
+  --chrome-left: 0px;
+  --chrome-right: 32px; /* SIDEBAR_RAIL_W — pre-hydration default; useChromeState syncs at runtime */
+  --chrome-bottom: 0px;
+  --chrome-top: 0px;
+  --bottom-rail-h: 24px; /* BOTTOM_RAIL_H — transport clearance when visible */
+}
+
+/* Presentation / focus mode — maximizes canvas and learn surfaces */
+.shell-workspace--present [data-sidebar-shell],
+.shell-workspace--present .plan-tray {
+  display: none;
+}
+.canvas-stage--present {
+  background: var(--bg);
+}
+.canvas-stage--present .react-flow__pane {
+  cursor: crosshair;
+}
+
+/* Backend connection notice (shell/config/BackendStatusToast). */
+@keyframes backend-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile overlay drawers — sidebars slide over the canvas on phones. */
+@keyframes mobileDrawerFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mobileDrawerInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes mobileDrawerInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.mobile-drawer-fade {
+  animation: mobileDrawerFade 120ms ease-out;
+}
+.mobile-drawer-left {
+  animation: mobileDrawerInLeft 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mobile-drawer-right {
+  animation: mobileDrawerInRight 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer-fade,
+  .mobile-drawer-left,
+  .mobile-drawer-right {
+    animation: none;
+  }
+  /* Neutralize decorative motion app-wide (Scene reveals, board tile fade-in,
+     pulsing carets, transitions) without breaking layout logic. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Bookings detail sheet slide-in (see calendlyUi.tsx's CalSheet). */
+.cal-sheet--in {
+  animation: console-sheet-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas-console .react-flow__node,
+  .canvas-console--snapping .react-flow__node:not(.dragging),
+  .canvas-console__drop-target,
+  .studio-rack__channel,
+  .studio-record--live,
+  .console-sheet--in,
+  .cal-sheet--in {
+    transition: none;
+    animation: none;
+  }
+}

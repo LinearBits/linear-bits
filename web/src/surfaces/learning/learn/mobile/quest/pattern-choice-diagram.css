@@ -1,0 +1,161 @@
+.pattern-answer {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  color: var(--text);
+}
+
+.pattern-answer__backdrop {
+  fill: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  stroke: color-mix(in srgb, var(--border) 78%, transparent);
+}
+
+.pattern-answer__eyebrow,
+.pattern-answer__label,
+.pattern-answer__steps text,
+.pattern-answer__cue text {
+  fill: var(--text-2);
+  font-family: var(--sans);
+  font-size: 7px;
+  font-weight: 700;
+}
+
+.pattern-answer__eyebrow {
+  fill: var(--text-3);
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.pattern-answer__value {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.pattern-answer__cell,
+.pattern-answer__node,
+.pattern-answer__field {
+  fill: color-mix(in srgb, var(--surface) 84%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--border) 88%, transparent);
+  stroke-width: 1;
+}
+
+.pattern-answer__strategy.is-correct .pattern-answer__cell--active,
+.pattern-answer__strategy.is-correct .pattern-answer__node--active,
+.pattern-answer__strategy.is-correct .pattern-answer__field--active {
+  fill: color-mix(in srgb, var(--good) 18%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--good) 70%, var(--border));
+  stroke-width: 1.5;
+}
+
+.pattern-answer__strategy.is-wrong .pattern-answer__cell--active,
+.pattern-answer__strategy.is-wrong .pattern-answer__node--active,
+.pattern-answer__strategy.is-wrong .pattern-answer__field--active {
+  fill: color-mix(in srgb, var(--bad) 14%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--bad) 64%, var(--border));
+  stroke-width: 1.5;
+}
+
+.pattern-answer__line,
+.pattern-answer__accent-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-3) 64%, var(--border));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pattern-answer__strategy.is-correct .pattern-answer__accent-line,
+.pattern-answer__strategy.is-correct .pattern-answer__arrow,
+.pattern-answer__strategy.is-correct .pattern-answer__pointer {
+  stroke: var(--good);
+  fill: var(--good);
+}
+
+.pattern-answer__strategy.is-wrong .pattern-answer__accent-line,
+.pattern-answer__strategy.is-wrong .pattern-answer__pointer {
+  stroke: var(--bad);
+  fill: var(--bad);
+}
+
+.pattern-answer__arrow.is-correct {
+  fill: var(--good);
+}
+
+.pattern-answer__arrow.is-wrong {
+  fill: var(--bad);
+}
+
+.pattern-answer__cue rect {
+  fill: color-mix(in srgb, var(--accent-bg) 42%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+.pattern-answer__cue text {
+  fill: var(--text-2);
+}
+
+.pattern-answer__steps text {
+  fill: var(--text-3);
+  font-size: 6.5px;
+}
+
+.pattern-answer__steps rect {
+  fill: color-mix(in srgb, var(--surface) 76%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--border) 68%, transparent);
+  stroke-width: 0.8;
+}
+
+.pattern-answer__interval {
+  fill: color-mix(in srgb, var(--text-3) 26%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+.pattern-answer__interval--active {
+  fill: color-mix(in srgb, var(--accent) 32%, var(--surface-2));
+}
+
+.pattern-answer__overlap {
+  fill: color-mix(in srgb, var(--accent) 13%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+  stroke-dasharray: 2 2;
+}
+
+/* Syntax token colors — shared editor palette, same as the reassemble tray. */
+.pattern-choice-code .hl-keyword,
+.pattern-choice-code .hl-sig-kw {
+  color: var(--vscode-hl-keyword);
+  font-weight: 700;
+}
+
+.pattern-choice-code .hl-string {
+  color: var(--vscode-hl-string);
+}
+
+.pattern-choice-code .hl-comment {
+  color: var(--vscode-hl-comment);
+}
+
+.pattern-choice-code .hl-number {
+  color: var(--vscode-hl-number);
+}
+
+.pattern-choice-code .hl-punct {
+  color: var(--vscode-hl-punct);
+}
+
+.pattern-choice-code .hl-name,
+.pattern-choice-code .hl-sig-name-func {
+  color: var(--vscode-hl-func);
+}
+
+.pattern-choice-code .hl-type {
+  color: var(--vscode-hl-type);
+}
+
+.pattern-choice-code .hl-sig-name {
+  color: var(--vscode-hl-entry);
+  font-weight: 700;
+}

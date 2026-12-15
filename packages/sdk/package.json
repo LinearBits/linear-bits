@@ -1,0 +1,118 @@
+{
+  "name": "@linearbits/sdk",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Unified TypeScript SDK for LinearBits modules, suites, tools, apps, and course/content packs.",
+  "license": "MIT",
+  "author": "Ahmed Abdelmaaboud",
+  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/sdk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "sideEffects": false,
+  "linearPad": {
+    "pack": false
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist",
+    "course",
+    "!course/*.test.mjs",
+    "scripts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./addon": {
+      "types": "./dist/addon.d.ts",
+      "import": "./dist/addon.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "import": "./dist/plugin/index.js"
+    },
+    "./plugin/testing": {
+      "types": "./dist/plugin/testing.d.ts",
+      "import": "./dist/plugin/testing.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "import": "./dist/ui.js"
+    },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
+    "./course-authoring": {
+      "types": "./dist/plugin/courseAuthoring.d.ts",
+      "import": "./dist/plugin/courseAuthoring.js"
+    },
+    "./course-toolkit": {
+      "types": "./dist/plugin/courseToolkit.d.ts",
+      "import": "./dist/plugin/courseToolkit.js"
+    },
+    "./course-practice": {
+      "types": "./dist/plugin/course-practice.d.ts",
+      "import": "./dist/plugin/course-practice.js"
+    },
+    "./micro-coding-authoring": {
+      "types": "./dist/plugin/microCodingAuthoring.d.ts",
+      "import": "./dist/plugin/microCodingAuthoring.js"
+    },
+    "./course-pages": "./course/course-pages.mjs",
+    "./course-preview-server": "./course/course-preview-server.mjs",
+    "./course-track-review": "./course/course-track-review.mjs",
+    "./course-review-content": "./course/course-review-content.mjs",
+    "./course-review-site": "./course/course-review-site.mjs",
+    "./course-practice-checks": "./course/course-practice-checks.mjs",
+    "./course-study-compiler": "./course/course-study-compiler.mjs",
+    "./course-study-formatters": "./course/course-study-formatters.mjs",
+    "./course-cli": "./course/course-cli.mjs"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "npm run typecheck",
+    "test": "node scripts/build-course-client.mjs --check && vitest run",
+    "build:client": "node scripts/build-course-client.mjs",
+    "build": "npm run clean && npm run build:client && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@linearbits/design": ">=1.0.0",
+    "lucide-react": "^0.456.0",
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0",
+    "react-router-dom": "^6.0.0 || ^7.0.0",
+    "@linear-anim/runtime": ">=0.1.8"
+  },
+  "peerDependenciesMeta": {
+    "@linear-anim/runtime": {
+      "optional": true
+    },
+    "@linearbits/design": {
+      "optional": true
+    },
+    "react-router-dom": {
+      "optional": true
+    }
+  },
+  "linearbits": {
+    "kind": "lib",
+    "pack": false
+  }
+}

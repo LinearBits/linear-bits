@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="610" viewBox="0 0 960 610" role="img" aria-label="Recognition capacity" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Recognition capacity</title>
+<rect width="960" height="610" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Two memory tests ask different questions</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Picture studies test later recognition after thousands of images; working-memory tasks test what stays available now.</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The results should not be read as two measurements of one fixed memory capacity.</text>
+<text x="340" y="144" font-size="11" fill="#c1cbc5" font-weight="700" text-anchor="start" letter-spacing="1">RECOGNITION ACCURACY</text>
+<text x="316" y="182" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="end" letter-spacing="0">Standing 1973</text>
+<text x="316" y="199" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">10,000 photographs, seen once</text>
+<rect x="340" y="168" width="460" height="26" rx="4" fill="#222e2b"/>
+<rect x="340" y="168" width="381.79999999999995" height="26" rx="4" fill="#3987e5"/>
+<text x="733.8" y="186" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">≈ 83% correct</text>
+<text x="316" y="242" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="end" letter-spacing="0">Brady et al. 2008</text>
+<text x="316" y="259" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">2,500 objects — is this the one you saw?</text>
+<rect x="340" y="228" width="460" height="26" rx="4" fill="#222e2b"/>
+<rect x="340" y="228" width="425.5" height="26" rx="4" fill="#3987e5"/>
+<text x="777.5" y="246" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">92.5%</text>
+<text x="316" y="302" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="end" letter-spacing="0">Brady et al. 2008</text>
+<text x="316" y="319" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">… or its near-identical twin? (exemplar detail)</text>
+<rect x="340" y="288" width="460" height="26" rx="4" fill="#222e2b"/>
+<rect x="340" y="288" width="402.9599999999999" height="26" rx="4" fill="#3987e5"/>
+<text x="754.9599999999999" y="306" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">87.6%</text>
+<text x="316" y="362" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="end" letter-spacing="0">Brady et al. 2008</text>
+<text x="316" y="379" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">… or the same object in a different pose?</text>
+<rect x="340" y="348" width="460" height="26" rx="4" fill="#222e2b"/>
+<rect x="340" y="348" width="401.12" height="26" rx="4" fill="#3987e5"/>
+<text x="753.12" y="366" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">87.2%</text>
+<line x1="340" y1="154" x2="340" y2="380" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<line x1="40" y1="412" x2="920" y2="412" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="316" y="444" font-size="13.5" fill="#e0703f" font-weight="700" text-anchor="end" letter-spacing="0">Working memory</text>
+<text x="316" y="461" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">short-term attention span</text>
+<rect x="340" y="436" width="22" height="26" rx="4" fill="#e0703f"/>
+<rect x="370" y="436" width="22" height="26" rx="4" fill="#e0703f"/>
+<rect x="400" y="436" width="22" height="26" rx="4" fill="#e0703f"/>
+<rect x="430" y="436" width="22" height="26" rx="4" fill="#e0703f"/>
+<text x="470" y="454" font-size="13.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">≈ 4 chunks in some tasks (Cowan 2001)</text>
+<rect x="40" y="490" width="880" height="82" rx="10" fill="#182220"/>
+<text x="62" y="524" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">A short-term span is not a ceiling on long-term recognition.</text>
+<text x="62" y="548" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">These recognition scores do not tell us how well an unprompted idea can be recalled.</text>
+<text x="40" y="588" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Standing (1973) QJEP 25:207–222 · Brady, Konkle, Alvarez &amp; Oliva (2008) PNAS 105(38):14325 · Cowan (2001) BBS 24(1):87–114</text>
+</svg>

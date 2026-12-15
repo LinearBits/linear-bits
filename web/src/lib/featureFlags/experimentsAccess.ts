@@ -1,0 +1,26 @@
+/**
+ * Experiments Lab canvases are sandboxes, gated by the `experiments`
+ * site-config flag — which ships OFF, so nav, maps, landing, and deep links
+ * stay dark until an operator turns it on.
+ *
+ * The build term is not redundant: the lab chunk is compiled into dev builds
+ * only (see routes.tsx), so a production build has nothing to open even with
+ * the flag on. ANDing it here keeps the flag from lighting entry points that
+ * would land on a 404.
+ *
+ * The flag arrives through the mirror pattern (same as the notebook skin and
+ * run-attestation gates) rather than a hook: most callers — URL resolution, the
+ * route table, atlas graph building — run outside React.
+ */
+import { DEFAULT_FEATURE_FLAGS } from '../siteConfig';
+
+let flagEnabled = DEFAULT_FEATURE_FLAGS.experiments;
+
+/** Publish the site-config value. Called by SiteConfigProvider on every load. */
+export function setExperimentsEnabled(enabled: boolean): void {
+  flagEnabled = enabled;
+}
+
+export function isExperimentsEnabled(): boolean {
+  return import.meta.env.DEV && flagEnabled;
+}

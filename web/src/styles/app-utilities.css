@@ -1,0 +1,99 @@
+/*
+ * Deferred utility sheet: every utility any source can put into the DOM. Every
+ * file that can emit a class name must be a source, or the production build
+ * drops utilities those components rely on. Installed extensions need explicit
+ * package sources as well. Unlayered for the reason given in src/index.css.
+ */
+@import 'tailwindcss/theme.css' theme(inline reference);
+@import './tailwind-theme.css';
+@import 'tailwindcss/utilities.css' source(none);
+
+@source '../../index.html';
+@source '..';
+@source '../../../packages/design/src';
+@source '../../node_modules/@linearbits/design/dist';
+@source '../../../node_modules/@linearbits/design/dist';
+@source '../../../packages/shared/src';
+@source '../../node_modules/@linearbits/shared/dist';
+@source '../../../node_modules/@linearbits/shared/dist';
+@source '../../../packages/realtime/src';
+@source '../../node_modules/@linearbits/realtime/dist';
+@source '../../../node_modules/@linearbits/realtime/dist';
+/* SDK UI ships as source: Ext* panels and the ERP DataTable/Sheet. */
+@source '../../../packages/sdk/src';
+@source '../../node_modules/@linearbits/sdk/dist';
+@source '../../../node_modules/@linearbits/sdk/dist';
+@source '../../node_modules/@linearbits/ext-course-workbench/dist';
+@source '../../../node_modules/@linearbits/ext-course-workbench/dist';
+@source '../../node_modules/@linearbits/ext-study-journal/dist';
+@source '../../../node_modules/@linearbits/ext-study-journal/dist';
+@source '../../../extensions/animation-hub/src';
+@source '../../../../linear-erp-oss/web/apps/erp';
+@source '../../../../linear-erp-oss/web/erpPlatform';
+@source '../../../../linear-erp-oss/web/modules';
+@source '../../../../linear-job-oss/web/apps/jobs';
+@source '../../../../linear-job-oss/web/jobsPlatform';
+@source '../../../../linear-job-oss/web/modules';
+@source '../../../../linear-memory-language-oss/web/apps/memory-language';
+@source '../../../../linear-memory-language-oss/web/memoryPlatform';
+@source '../../../../linear-memory-language-oss/web/modules';
+/* Animation boards ship as source in the @linear-anim/* packages. The image
+   build installs them from the registry and has no sibling checkout, so the
+   installed paths (nested and hoisted) keep board-only utilities in the
+   shipped CSS; the package paths cover a local checkout. */
+@source '../../node_modules/@linear-anim/*/src';
+@source '../../../node_modules/@linear-anim/*/src';
+@source '../../../packages/anim-runtime/src';
+@source '../../../packages/anim-animations/src';
+
+body {
+  --notice-clearance: max(1rem, env(safe-area-inset-bottom));
+  --notice-bottom: calc(var(--notice-clearance) + var(--plan-tray-dock, 0px));
+}
+
+html[data-consent-due]:not([data-consent-visible='false']) body:has(.cookie-consent-shell) {
+  --notice-clearance: calc(4.25rem + env(safe-area-inset-bottom));
+}
+
+body:has(.lb-company) #consent-root {
+  --panel: rgba(9, 28, 26, 0.96);
+  --panel-2: rgba(18, 59, 54, 0.88);
+  --ink: #e5fff9;
+  --ink-2: rgba(229, 255, 249, 0.8);
+  --edge: rgba(58, 208, 127, 0.34);
+  --accent: #3ad07f;
+  --accent-contrast: #04120f;
+}
+
+@media (width < 40rem) {
+  body:has(.learn-feedback-host > .lb-fb-launcher) {
+    --notice-clearance: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+.app-toast-stack {
+  bottom: var(--toast-stack-offset, var(--notice-bottom));
+  max-height: calc(100dvh - var(--toast-stack-offset, var(--notice-bottom)) + 0.5rem);
+  margin-bottom: -0.5rem;
+  padding-block: 0.5rem;
+  overflow-y: auto;
+  z-index: var(--z-toast);
+}
+
+/* The connection frame measures its top edge to lift the stack above it.
+   Padding makes changes to the reserved space observable on the frame. */
+.connection-notice-frame {
+  bottom: 0;
+  padding-bottom: var(--notice-bottom);
+  z-index: var(--z-toast);
+}
+
+body:has(.wdock) .ai-key-nudge {
+  display: none;
+}
+
+@media (40rem <= width < 72rem) {
+  body:has(.ai-key-nudge, .wdock) :is(.app-toast-stack, .connection-notice-frame) {
+    right: calc(24rem + env(safe-area-inset-right));
+  }
+}

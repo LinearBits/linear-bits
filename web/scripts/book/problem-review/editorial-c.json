@@ -1,0 +1,390 @@
+{
+  "prep-streams-io-binary-tree-in-order-iterator": {
+    "time": "O(h) setup; O(1) amortized per next"
+  },
+  "prep-streams-io-count-words-in-file": {
+    "invariant": "count equals the number of complete whitespace-delimited tokens successfully returned by Scanner.",
+    "guardrail": "Check the returned error as well as the count; the unchanged Scanner has a 64 KiB buffer limit and can stop on an oversized word."
+  },
+  "prep-streams-io-reverse-content-of-file-in-place": {
+    "pattern": "Buffered byte reversal and file overwrite",
+    "invariant": "Bytes outside the two cursors are already in their final reversed positions; each swap settles the next pair.",
+    "guardrail": "The function loads the whole file and overwrites it after byte reversal; it does not reverse Unicode characters or use constant memory."
+  },
+  "prep-streams-io-check-palindrome-in-stream": {
+    "invariant": "The buffer contains every byte received so far; during a query, all pairs outside the two cursors have matched.",
+    "guardrail": "Each palindrome query rescans the buffered bytes; repeated queries after every arrival can take quadratic total time.",
+    "time": "O(1) amortized per letter; O(n) per palindrome query"
+  },
+  "prep-streams-io-clean-directories-recursively": {
+    "invariant": "Child directories are processed before their parent; a directory is removed only if a fresh listing finds no remaining entries.",
+    "guardrail": "Count hidden files as entries and re-read after child removals; a now-empty root is removed too, while files and symlinks remain."
+  },
+  "prep-streams-io-file-line-iterator": {
+    "guardrail": "Repeated hasNext calls must preserve the parked line; after false, inspect err to distinguish EOF from the default 64 KiB Scanner limit or an I/O failure."
+  },
+  "prep-streams-io-find-files-size-larger-than-5m": {
+    "invariant": "matches contains exactly the visited non-directory paths whose reported size exceeds 5*1024*1024 bytes.",
+    "guardrail": "Use strictly greater than 5 MiB, propagate traversal errors, and sort the final paths; filepath.Walk does not follow directory symlinks."
+  },
+  "prep-streams-io-rate-limiter-iterator": {
+    "invariant": "tokens is the refilled credit capped at burst; each returned item consumes one token and advances the source index exactly once.",
+    "guardrail": "For eventual delivery after the initial burst, require rate>0 and burst>=1; hasNext checks remaining input, while next may block and polls every 10 ms.",
+    "time": "O(1) per refill; next repeats while waiting for a token"
+  },
+  "prep-streams-io-find-kth-largest-in-stream": {
+    "guardrail": "Require k>=1; keep only the k largest arrivals, and interpret the heap root as the kth largest only after at least k values have arrived.",
+    "time": "O(n log k) setup; O(log k) per arrival",
+    "invariant": "Once k values have arrived, the min-heap holds the k largest seen. Its root is the kth largest; values outside the heap may tie that root."
+  },
+  "prep-streams-io-find-median-in-stream": {
+    "guardrail": "The lower max-heap has the extra value when the count is odd; for an even count, this code requires the two middle integers to have a representable sum."
+  },
+  "prep-streams-io-merge-k-sorted-streams-in-one": {
+    "space": "O(k) auxiliary; O(total) returned values"
+  },
+  "prep-strings-custom-sort-string": {
+    "invariant": "cnt holds exactly the un-emitted letters of s; emitted ordered letters already follow order.",
+    "guardrail": "Emit every copy of an ordered letter before moving on, then emit all remaining letters. Both inputs use lowercase English letters.",
+    "space": "O(1) counts; O(n) output buffer"
+  },
+  "prep-strings-find-first-unique-character": {
+    "invariant": "After counting, cnt contains each letter's total frequency; the second pass visits possible answers in original order.",
+    "guardrail": "Finish the full counting pass before choosing a unique character; a letter that looks unique early may repeat later."
+  },
+  "prep-strings-longest-substring-with-unique": {
+    "invariant": "s[l:r+1] contains no repeated byte, and last[c] is the most recent index of c anywhere in the scanned prefix.",
+    "guardrail": "Move l only when the previous occurrence lies inside the current window; an older occurrence must never move l backward.",
+    "roomNote": "This implementation indexes bytes. Treat input as single-byte characters; Unicode character lengths require rune-based indexing."
+  },
+  "prep-strings-minimum-add-to-make-parentheses-valid": {
+    "invariant": "open counts unmatched opening parentheses; close counts earlier closing parentheses that required a new opening.",
+    "guardrail": "A closing parenthesis consumes an available opening or adds one repair, never makes open negative. Add leftover opens at the end."
+  },
+  "prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation": {
+    "invariant": "carry records the effect of additions from the processed suffix; steps has already paid to eliminate those lower bits.",
+    "guardrail": "An odd effective bit costs add-one then divide, while an even bit costs one divide. Skip the leading bit and add the final carry."
+  },
+  "prep-strings-reverse-words-in-a-string": {
+    "invariant": "strings.Fields yields the words without empty whitespace tokens; each swap places two words in their final reversed positions.",
+    "guardrail": "This variant deliberately collapses all gaps to one space. It does not preserve original spacing.",
+    "nextMove": "Split with strings.Fields, reverse the word list, and join with single spaces."
+  },
+  "prep-strings-swap-even-odd": {
+    "invariant": "Every completed pair has exchanged its two bytes; the unvisited suffix is unchanged.",
+    "guardrail": "Swap only while i+1 exists, leaving a final unpaired byte untouched. Use single-byte characters for the stated character swaps.",
+    "space": "O(n) byte buffer and returned string"
+  },
+  "prep-strings-count-words-obtained-after-adding-a-letter": {
+    "invariant": "Each start mask identifies its letter set; removing one present target bit tests exactly one possible added letter.",
+    "guardrail": "Letters within each word must be distinct. Stop after the first matching removal so each target entry is counted once.",
+    "time": "O(S+T), total start and target characters",
+    "space": "O(number of start masks)"
+  },
+  "prep-strings-find-all-subset-words": {
+    "guardrail": "Keep the text ledger unchanged; start a fresh demand counter for each word and reject only that word when demand exceeds supply.",
+    "time": "O(|text| + total word bytes)",
+    "space": "O(1) byte counters; O(k) returned word references",
+    "invariant": "Find all subset words: the text's ledger is never spent — each word is weighed against the full tally on its own, so a character one word uses is still there for the next."
+  },
+  "prep-strings-find-anagram-substring-indices": {
+    "invariant": "diff equals pattern frequencies minus frequencies in the current length-|p| window; all zeros mean an anagram.",
+    "guardrail": "Use a nonempty lowercase pattern. Remove the outgoing byte before testing a full window; append its start index, not its end.",
+    "space": "O(1) counters; O(k) returned indices"
+  },
+  "prep-strings-find-and-replace-in-string": {
+    "invariant": "Every mapped replacement matched the original s; output contains the resolved original prefix before scan index i.",
+    "guardrail": "Source strings must be nonempty and indices valid byte offsets. Match against the original string, then skip the source length, not the target length.",
+    "time": "O(n+S+R), checked source bytes S, output bytes R",
+    "space": "O(k+R), k replacement entries"
+  },
+  "prep-strings-find-repeated-substrings-size-k": {
+    "invariant": "seen[sub] counts that substring among windows visited so far; output records each substring exactly when its count first reaches two.",
+    "guardrail": "Advance one byte to include overlapping occurrences. Emit at count==2, not at every count>=2; require k>=0."
+  },
+  "prep-strings-group-anagrams": {
+    "invariant": "A 26-count signature should identify the full letter multiset of each word, independent of letter order.",
+    "guardrail": "This snippet stores counts in bytes: each letter must occur fewer than 256 times per word, or counts wrap and unrelated words can collide.",
+    "roomNote": "The statement gives no frequency bound. For longer words, replace byte counters with integer counters before relying on the signature."
+  },
+  "prep-strings-group-shifted-strings": {
+    "invariant": "The difference sequence preserves every adjacent letter gap modulo 26; equal keys have equal length and differ only by one global shift.",
+    "guardrail": "Add 26 before taking each remainder. Nonempty single-letter strings share the empty key; empty strings are outside this snippet's contract."
+  },
+  "prep-strings-is-isomorphic": {
+    "invariant": "The two maps are inverse assignments for every processed pair, so each source byte maps to exactly one distinct target byte.",
+    "guardrail": "Check both directions before assigning: a consistent source map alone can still map two source characters to one target.",
+    "roomNote": "Maps and indices use bytes; the implementation assumes single-byte characters when interpreting the result as character isomorphism."
+  },
+  "prep-strings-is-palindrome": {
+    "roomNote": "Retain ASCII digits as well as letters. The helper recognizes only A-Z, a-z, and 0-9; it does not implement Unicode alphanumeric rules."
+  },
+  "prep-strings-longest-common-prefix": {
+    "invariant": "Every byte before column i matches in every string; the first short string or mismatch ends the common prefix.",
+    "guardrail": "Check each string's length before reading its current byte. An empty input list or any empty member yields an empty prefix.",
+    "roomNote": "The returned prefix is a byte slice. Use a character-aware scan if Unicode code points, rather than byte prefixes, define the contract."
+  },
+  "prep-strings-longest-happy-string": {
+    "invariant": "The output has no triple, and the three counters contain exactly the unused supply of each letter.",
+    "guardrail": "Choose the largest remaining count that does not repeat the last two letters; stop only when no positive-count letter is legal.",
+    "space": "O(1) counters; O(a+b+c) output buffer"
+  },
+  "prep-strings-longest-palindromic-substring": {
+    "invariant": "Before each successful expansion, the current span is a palindrome; the best saved span is the longest found across earlier centers.",
+    "guardrail": "Try both odd and even centers. After expansion stops, the valid span is [l+1,r-1], with length r-l-1.",
+    "roomNote": "Comparison and span length use bytes; Unicode character palindromes require a rune-based version."
+  },
+  "prep-strings-min-window-substring": {
+    "invariant": "have counts the current window; formed counts required byte types whose multiplicity has reached need.",
+    "guardrail": "A type counts once when it reaches its quota. While every quota is met, shrink left and record only strictly shorter windows to keep the leftmost tie.",
+    "time": "O(|s|+|t|)"
+  },
+  "prep-strings-min-insertions-to-form-palin": {
+    "invariant": "dp[l][r] is the longest palindromic subsequence length inside s[l:r+1], not the number of insertions.",
+    "guardrail": "Fill l from right to left so the inner and dropped-end states already exist. The answer is n minus the longest subsequence length.",
+    "pattern": "Longest palindromic subsequence interval DP"
+  },
+  "prep-strings-minimum-remove-to-make-valid-parentheses": {
+    "invariant": "The stack contains exactly the opening indices not yet paired; marked closing positions could not match any earlier opening.",
+    "guardrail": "Mark unmatched closes immediately and leftover opens after scanning. The marker * is safe only because input contains lowercase letters and parentheses."
+  },
+  "prep-strings-minimum-time-difference": {
+    "invariant": "A closest pair on the clock must be adjacent after sorting minute values, including the last-to-first circular gap.",
+    "guardrail": "Include 1440-last+first; midnight neighbors may be closer than every ordinary adjacent pair. Duplicate times produce zero."
+  },
+  "prep-strings-minimum-time-to-make-rope-colorful": {
+    "invariant": "sum and mx describe the current equal-color run; cost is optimal for every completed run.",
+    "guardrail": "Keep the most expensive balloon in each run and remove the rest. Flush the final run; this snippet assumes at least one balloon."
+  },
+  "prep-strings-number-of-matching-subsequences": {
+    "invariant": "Every unfinished word entry is bucketed under its next needed byte; its index equals the prefix already matched.",
+    "guardrail": "Detach the current bucket before advancing it so the same source byte cannot satisfy two positions of one word. Preserve duplicate word entries."
+  },
+  "prep-strings-reverse-words": {
+    "invariant": "Reversing all bytes reverses word order; reversing each word span again restores the letters within every word.",
+    "guardrail": "This version trims literal spaces at the ends and preserves interior runs of spaces; it does not normalize whitespace like strings.Fields."
+  },
+  "prep-strings-rotate-string": {
+    "invariant": "Every rotation of s appears as a length-|s| substring of s+s; equal input lengths rule out shorter accidental matches.",
+    "guardrail": "Check lengths first. The displayed substring search scans every candidate position, so its worst case is quadratic."
+  },
+  "prep-strings-run-length-encoding": {
+    "invariant": "c and run describe the current unfinished run; the buffer already encodes every earlier maximal run.",
+    "guardrail": "Flush when the byte changes and once more after the loop; count may need multiple decimal digits.",
+    "roomNote": "Runs are counted by byte, so use single-byte input when the problem's units are characters."
+  },
+  "prep-strings-shortest-subarray-contains-all": {
+    "invariant": "sum is exactly nums[l:r+1]; best is the shortest qualifying window encountered so far.",
+    "guardrail": "Positive values make shrinking monotone. Continue removing from the left while sum still reaches target; arbitrary negative values need another method."
+  },
+  "prep-strings-strings-differ-by-one-character": {
+    "invariant": "For one fixed column, seen stores strings with only that column erased; a repeated key matches every other position.",
+    "guardrail": "Reset seen for each column. Equal-length, distinct inputs ensure a signature collision means exactly one differing position, not zero."
+  },
+  "prep-strings-sum-of-prefix-scores-of-strings": {
+    "invariant": "Each trie node count is the number of inserted words sharing that nonempty prefix, including repeated words.",
+    "guardrail": "Increment every entered prefix node during insertion, then sum those counts; do not count the empty root prefix."
+  },
+  "prep-strings-valid-number": {
+    "invariant": "The flags describe the parsed mantissa/exponent prefix; seenDigit is reset at e so the exponent must supply its own digits.",
+    "guardrail": "Signs are allowed only first or immediately after e/E; a dot cannot follow an exponent. Ending on a dot is valid if digits were already seen.",
+    "roomNote": "The picture's “end on a digit” means finish with seenDigit=true; literal endings such as 7. are valid."
+  },
+  "prep-strings-word-break": {
+    "invariant": "dp[i] is true exactly when the prefix s[:i] can be segmented into dictionary words; dp[0] seeds the empty prefix.",
+    "guardrail": "Test a substring only from a reachable split j. Reuse dictionary words freely; the snippet also returns true for an empty input string.",
+    "time": "O(D+n³), D = total dictionary bytes",
+    "space": "O(n+d), d = dictionary entries"
+  },
+  "prep-strings-text-justification": {
+    "invariant": "Each packed line contains the longest next prefix of words that fits with single minimum gaps.",
+    "guardrail": "Every word must fit maxWidth. Distribute extra spaces to leftmost gaps; last and one-word lines receive only right padding.",
+    "time": "O(n+R), n words and R output bytes",
+    "space": "O(R) returned lines and line buffer"
+  },
+  "prep-strings-word-wrap": {
+    "invariant": "dp[i] is the minimum future penalty from word i onward, and next[i] records the first word after its chosen line.",
+    "guardrail": "Charge squared unused width only for nonfinal lines; reject any word wider than maxWidth and reconstruct using the saved cuts.",
+    "time": "O(n²+nW) upper bound, W = maxWidth",
+    "space": "O(n+R), R = returned text bytes",
+    "roomNote": "The DP has O(n²) transitions; the displayed joinWords repeatedly concatenates strings, adding reconstruction copy work."
+  },
+  "prep-trees-binary-search-tree-iterator": {
+    "time": "O(h) setup; O(1) amortized per Next"
+  },
+  "prep-trees-flip-tree": {
+    "invariant": "Each recursive call returns the same subtree with all left and right children exchanged.",
+    "guardrail": "Recurse on both original children before assigning the swapped results; nil stays nil and the original tree is mutated."
+  },
+  "prep-trees-get-height": {
+    "invariant": "Each call returns the number of nodes on its longest downward path: one plus the larger child height.",
+    "guardrail": "This height convention gives nil height 0 and a leaf height 1; do not mix it with edge-count height."
+  },
+  "prep-trees-is-symmetric": {
+    "invariant": "mirror(a,b) succeeds exactly when the two subtrees have equal values and opposite child structure.",
+    "guardrail": "Pair left with right and right with left; two nil children match, but one missing child makes the pair asymmetric."
+  },
+  "prep-trees-sum-of-nodes": {
+    "invariant": "Each return value is the sum of exactly the nodes in that subtree, including its root.",
+    "guardrail": "Use 0 for a missing subtree and add both child sums once; negative node values still contribute to the total."
+  },
+  "prep-trees-binary-tree-maximum-path-sum": {
+    "guardrail": "Return only one child branch upward; this snippet also assumes a nonempty tree, node values at least -2^31, and path sums that fit Go int."
+  },
+  "prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list": {
+    "invariant": "first and last bound the linked inorder prefix; every completed neighbor pair is connected in both directions."
+  },
+  "prep-trees-convert-binary-tree-to-doubly": {
+    "invariant": "The newly allocated list contains exactly the tree nodes already visited in inorder, with prev at its current tail.",
+    "space": "O(h) auxiliary; O(n) newly allocated list"
+  },
+  "prep-trees-convert-sorted-array-to-bst": {
+    "invariant": "build(l,r) returns a balanced BST containing exactly nums[l:r+1], with the middle element as its root.",
+    "space": "O(log n) recursion; O(n) tree output"
+  },
+  "prep-trees-convert-sorted-linked-list-to-bst": {
+    "invariant": "cur is the next unconsumed list node; building a subtree consumes its values in inorder, so the left subtree is built before taking the root.",
+    "space": "O(log n) recursion; O(n) tree output"
+  },
+  "prep-trees-count-good-nodes-in-binary-tree": {
+    "invariant": "maxVal is the largest value on the root-to-parent path; the current node is good exactly when its value meets or exceeds that maximum.",
+    "guardrail": "Pass the updated maximum separately into both branches; values equal to an ancestor maximum still count as good."
+  },
+  "prep-trees-find-distance-of-two-nodes": {
+    "invariant": "The route between two present nodes passes through their LCA; its edge count is the sum of the two downward depths from that ancestor.",
+    "guardrail": "Compare node identities and require both targets to belong to the tree; depth returns -1 for a missing target, not a valid distance."
+  },
+  "prep-trees-find-kth-largest-in-bst": {
+    "invariant": "Reverse inorder visits BST values from largest to smallest; k counts how many more nodes must be visited before the answer.",
+    "guardrail": "Stop immediately when k reaches zero, including after the right recursion; require k between 1 and the number of nodes."
+  },
+  "prep-trees-find-leaves-of-binary-tree": {
+    "invariant": "A node is assigned to group 1+max(child heights), which is the round when it becomes a leaf after earlier groups are removed.",
+    "guardrail": "Use height -1 for nil so original leaves enter group 0; compute both child heights before grouping the parent."
+  },
+  "prep-trees-nary-tree-lowest-common-ancestor": {
+    "invariant": "A subtree returns nil if it has no target, one target if only that target is found, or the ancestor where target-bearing child branches first meet.",
+    "guardrail": "Require both node identities to be in the tree; returning a target immediately also handles that target being an ancestor of the other."
+  },
+  "prep-trees-get-diameter": {
+    "invariant": "The helper returns downward height in nodes, while best records the largest leftHeight+rightHeight path through any visited node.",
+    "guardrail": "Return only the larger height upward; the diameter is counted in edges, so a single node has diameter 0."
+  },
+  "prep-trees-inorder-successor-in-bst": {
+    "invariant": "res is the smallest greater-valued ancestor found so far; the remaining BST branch may contain a closer successor.",
+    "guardrail": "Save a candidate only when cur.Val>p.Val, then search left; otherwise search right, returning nil if no greater value exists."
+  },
+  "prep-trees-is-balanced": {
+    "invariant": "check returns the subtree height when balanced and -1 as soon as any descendant violates the height-difference limit.",
+    "guardrail": "Propagate -1 before combining child heights; checking only the root difference misses an unbalanced descendant."
+  },
+  "prep-trees-is-bst": {
+    "invariant": "Every node must lie strictly between the ancestor bounds lo and hi, and recursion passes the narrowed interval to each child.",
+    "guardrail": "Check inherited bounds, not just immediate children; equality is rejected and node-pointer bounds avoid numeric sentinel overflow."
+  },
+  "prep-trees-is-complete": {
+    "invariant": "Before the first nil slot, BFS has seen a left-packed prefix of nodes; after that slot, every remaining slot must be nil.",
+    "guardrail": "Enqueue missing children too; a real node after the first gap proves the tree is incomplete."
+  },
+  "prep-trees-is-subtree": {
+    "invariant": "sameTree compares the entire value-and-shape match at one candidate root; isSubtree tries every possible root in the larger tree.",
+    "guardrail": "Matching only a prefix of the smaller tree is insufficient; both child structures must match, and an empty smaller tree is accepted."
+  },
+  "prep-trees-level-order": {
+    "invariant": "The first sz queued nodes belong to the current level; children appended during that pass belong only to the next level.",
+    "guardrail": "Capture the queue length before the level loop and enqueue left before right; do not let newly appended children enlarge the current row."
+  },
+  "prep-trees-lowest-common-ancestor-of-a-binary-tree": {
+    "invariant": "Each call returns a found target or the LCA already discovered below; two nonnil child results make the current node the LCA.",
+    "guardrail": "Compare node identities and require both targets to exist; returning p or q directly handles one target being the other's ancestor."
+  },
+  "prep-trees-lowest-common-ancestor-of-a-binary-tree-iii": {
+    "invariant": "After switching starts at nil, both walkers traverse the same combined parent-chain length and meet at their first shared ancestor.",
+    "guardrail": "Switch to the other starting node only after reaching nil; this implementation aligns lengths by switching, without computing depths."
+  },
+  "prep-trees-nary-tree-diameter": {
+    "invariant": "At each node, the two largest child heights determine the best path through that node; child diameters cover paths entirely below it.",
+    "guardrail": "This helper measures height and diameter in edges, with nil height -1; repeated height traversals make the shown implementation O(n*h)."
+  },
+  "prep-trees-nary-tree-height": {
+    "invariant": "Each call returns one plus the greatest child height, counting nodes on the longest downward path.",
+    "guardrail": "Use nil height 0 and leaf height 1; this differs from the edge-height helper used in the n-ary diameter problem."
+  },
+  "prep-trees-nary-tree-level-order": {
+    "invariant": "level contains exactly one depth in child order; next collects all of those nodes' children for the following depth.",
+    "guardrail": "Build a separate next frontier and preserve each Children slice's order; do not mix newly discovered children into the current row."
+  },
+  "prep-trees-nary-tree-traversal-iteratively": {
+    "invariant": "The preorder stack defers siblings in reverse order; the postorder helper visits root-right-to-left and prepends values to reverse that visit order.",
+    "guardrail": "Push children backward for preorder; the shown postorder prepends by copying the existing result, so it is quadratic rather than linear.",
+    "time": "O(n) preorder; O(n²) shown postorder helper"
+  },
+  "prep-trees-path-sum-to-k": {
+    "invariant": "cnt counts prefix sums on the current ancestor path only; each occurrence of sum-k identifies one downward path ending at this node.",
+    "guardrail": "Seed prefix 0 once, query before adding the current prefix, and decrement it on return so sibling paths cannot combine."
+  },
+  "prep-trees-populate-next-pointers-to-right": {
+    "invariant": "Current-level Next links are already complete and let the loop connect both siblings and adjacent parents' children without a queue.",
+    "guardrail": "The code requires a perfect tree with initially nil Next links; it relies on the rightmost node retaining nil rather than clearing stale links."
+  },
+  "prep-trees-print-all-root-to-leaf-paths": {
+    "invariant": "path contains exactly the current root-to-node route; each leaf receives a separate copy of that complete route.",
+    "guardrail": "Copy at a leaf and pop on return so sibling paths remain independent; appending the shared slice would allow later mutations to change earlier results.",
+    "time": "O(n+P), P = total returned path values",
+    "space": "O(h) auxiliary; O(P) returned path values"
+  },
+  "prep-trees-print-leaves": {
+    "invariant": "The output contains exactly the leaves already reached by left-first DFS, in left-to-right order.",
+    "guardrail": "A leaf has neither child; do not emit a node merely because one child is missing."
+  },
+  "prep-trees-print-side-view": {
+    "invariant": "BFS processes each level left-to-right, so the final node among the saved sz nodes is that level's visible rightmost node.",
+    "guardrail": "Capture sz before adding children and record i==sz-1; following only right-child links can miss a deeper visible node in the left subtree."
+  },
+  "prep-trees-print-vertical": {
+    "invariant": "Each column stores values in BFS discovery order, preserving depth first and left-to-right order within equal depth.",
+    "guardrail": "Shift columns by -1 for left and +1 for right; this version preserves BFS ties instead of sorting equal-position nodes by value."
+  },
+  "prep-trees-recover-binary-search-tree": {
+    "invariant": "prev is the prior inorder node; first is the larger node at the first inversion and second is the smaller node at the latest inversion.",
+    "guardrail": "Keep first after its initial assignment but update second at every inversion; the code requires exactly two swapped values before the final swap."
+  },
+  "prep-trees-serialize-and-deserialize-binary-tree": {
+    "invariant": "Preorder writes each node before its two child encodings; the shared deserialize index consumes that same recursive structure exactly once.",
+    "guardrail": "Keep null markers so different shapes remain distinguishable; deserialize expects this codec's format and does not validate malformed numeric tokens."
+  },
+  "prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another": {
+    "invariant": "The common root-path prefix ends at the LCA; the remaining start-path length determines U moves and the destination suffix supplies L/R moves.",
+    "guardrail": "Require both unique target values to exist, undo failed path choices, and remove only the shared prefix before constructing directions."
+  },
+  "prep-trees-longest-path-with-different-adjacent-characters": {
+    "invariant": "DFS returns the longest valid downward chain from a node; the two best differently labeled child chains can form a full path through it.",
+    "guardrail": "Explore even a same-labeled child to find its internal best path, but exclude its chain from the parent's two contributions."
+  },
+  "prep-trees-nary-tree-monarchy-succession": {
+    "invariant": "Each stack pop emits one family member before all descendants; pushing children in reverse preserves their recorded birth order.",
+    "guardrail": "The first effective input line must contain the monarch and at least one child; this parser skips single-name lines and assumes a valid acyclic family tree.",
+    "time": "O(C*L+n), C = input bytes, L = longest name",
+    "space": "O(n+C), including stored names"
+  },
+  "prep-trees-nary-tree-distance-of-two-nodes": {
+    "invariant": "The LCA divides the unique route into two downward paths; levelDistance returns the number of edges in each path.",
+    "guardrail": "Both target identities must belong to the tree; the BFS helper assumes a nonnil LCA and is not a missing-node detector."
+  },
+  "prep-trees-serialize-and-deserialize": {
+    "invariant": "Serialization emits BFS node slots including missing children; deserialization consumes two child tokens for each queued real parent.",
+    "guardrail": "Keep the # placeholders and the same BFS parent order; values alone cannot reconstruct the original shape."
+  },
+  "prep-trees-vertical-order-traversal-of-a-binary-tree": {
+    "invariant": "Each recorded value carries its row and column; sorting by row then value enforces the required ordering inside a column.",
+    "guardrail": "Nodes at the same row and column must be ordered by value; ordinary BFS tie order belongs to a different vertical-order problem."
+  },
+  "prep-tries-longest-repeated-substring": {
+    "invariant": "Equal-prefix suffixes are adjacent in lexicographic order, so the longest common prefix of adjacent suffixes identifies a longest repeated substring.",
+    "guardrail": "The two occurrences may overlap; this implementation slices and compares bytes, so use ASCII input for character-based substring semantics."
+  },
+  "prep-tries-find-distinct-palindromic-sub": {
+    "invariant": "Every non-root suffix-trie node represents one distinct nonempty substring; testing its root-to-node string counts each palindrome once.",
+    "guardrail": "Use the stated lowercase alphabet and exclude the root's empty string; count distinct strings rather than their occurrence frequency."
+  }
+}

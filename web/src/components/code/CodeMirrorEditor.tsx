@@ -1,0 +1,428 @@
+import { useEffect, useRef, useMemo } from 'react';
+import { Compartment, EditorState, RangeSetBuilder, type Extension } from '@codemirror/state';
+import { Decoration, EditorView, type DecorationSet } from '@codemirror/view';
+import {
+  copyCodeButton,
+  coreEditorExtensions,
+  lineNumberExtensions,
+  languageExtension,
+  loadLanguageExtension,
+  runAutocompleteExtensions,
+  vimExtensions,
+  wrapExtensions,
+  buildEditorTheme,
+} from '@/lib/editor';
+import { buildRecallFontTheme, type RecallLineHeight } from '@/lib/editor/recallEditorTheme';
+import { autoFormatExtension } from '@/lib/editor/autoFormat';
+import { isProgrammaticDraftSync, syncDraftToEditorView } from '@/lib/editor/syncDraftToEditorView';
+import { cn } from '@/lib/utils/cn';
+
+export interface CodeMirrorEditorProps {
+  value: string;
+  /** Source language id (from `plugin.code.lang`). Add cases below to support more. */
+  lang?: string;
+  readOnly?: boolean;
+  minHeight?: string;
+  dark?: boolean;
+  /** Changes when app theme preset changes — triggers editor chrome refresh. */
+  themeKey?: string;
+  vim?: boolean;
+  wrap?: boolean;
+  lineNumbers?: boolean;
+  fontSize?: number;
+  lineHeight?: RecallLineHeight;
+  /** Enable language keyword/snippet completions (Run studio Completions toggle). */
+  languageAutocomplete?: boolean;
+  /** Enable solution ghost assist for practice (Run studio Ghost toggle). */
+  solutionGhost?: boolean;
+  /** Format after a paste and when an edited editor loses focus (Run studio Auto-format). */
+  autoFormat?: boolean;
+  /** Reference solution used for ghost-text when solutionGhost is on. */
+  solutionCode?: string;
+  /** Fires with the full document text on every edit (for runnable scratch panels). */
+  onChange?: (value: string) => void;
+  /** 1-based line number → CSS class for diff highlighting. */
+  lineDecorations?: Map<number, string>;
+  /** Called when the editor view mounts/unmounts (sync-scroll wiring). */
+  onView?: (view: EditorView | null) => void;
+  /** Fires with 1-based line and column when the selection moves. */
+  onSelectionLine?: (line: number, column: number) => void;
+  className?: string;
+}
+
+function autocompleteExtensions(
+  language: boolean,
+  ghost: boolean,
+  lang: string,
+  solutionCode: string | undefined,
+): Extension[] {
+  if (!language && !ghost) return [];
+  return runAutocompleteExtensions({
+    lang,
+    language,
+    ghost,
+    ...(solutionCode !== undefined ? { solutionCode } : {}),
+  });
+}
+
+function buildLineDecorations(
+  state: EditorState,
+  lines: ReadonlyMap<number, string>,
+): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  // The builder throws on out-of-order ranges, and callers insert in any order
+  // (a debug line added after later diff lines).
+  const sorted = [...lines].sort((a, b) => a[0] - b[0]);
+  for (const [lineNum, cls] of sorted) {
+    if (!Number.isInteger(lineNum) || lineNum < 1 || lineNum > state.doc.lines) continue;
+    if (!cls.trim()) continue;
+    const line = state.doc.line(lineNum);
+    builder.add(line.from, line.from, Decoration.line({ class: cls }));
+  }
+  return builder.finish();
+}
+
+/**
+ * Vim status bar (@replit/codemirror-vim renders `.cm-vim-panel` + `.cm-vim-message`)
+ * styled as a themed status line under the editor. The block cursor gets an accent tint.
+ */
+const vimChromeStyles = {
+  '.cm-panels.cm-panels-bottom': {
+    borderTop: '0.5px solid var(--border)',
+    backgroundColor: 'var(--surface-2)',
+  },
+  '.cm-vim-panel': {
+    fontFamily: 'var(--mono)',
+    fontSize: 'var(--fs-2xs, 10px)',
+    lineHeight: '1.7',
+    padding: '1px 8px',
+    color: 'var(--text-2)',
+    backgroundColor: 'var(--surface-2)',
+  },
+  '.cm-vim-panel input': {
+    fontFamily: 'var(--mono)',
+    color: 'var(--text)',
+    caretColor: 'var(--accent)',
+    backgroundColor: 'transparent',
+    outline: 'none',
+  },
+  '.cm-vim-message': { color: 'var(--accent)' },
+  '.cm-vimCursorLayer .cm-cursor': {
+    backgroundColor: 'color-mix(in srgb, var(--accent) 45%, transparent)',
+    borderColor: 'transparent',
+  },
+};
+
+/** Shared editor chrome (font, gutters, diff/vim styling). */
+export const baseTheme = EditorView.theme({
+  '&': {
+    fontSize: 'var(--fs-xs, 12px)',
+    borderRadius: 'var(--radius)',
+  },
+  '&.cm-editor': {
+    overflow: 'hidden',
+    height: '100%',
+  },
+  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.5' },
+  '.cm-gutters': { borderRight: '0.5px solid var(--border)' },
+  '.cm-foldGutter span': {
+    cursor: 'pointer',
+    padding: '0 2px',
+    fontSize: '10px',
+    color: 'var(--text-3)',
+  },
+  '.cm-foldPlaceholder': {
+    color: 'var(--text-3)',
+    fontStyle: 'italic',
+    padding: '0 4px',
+    borderRadius: '3px',
+    backgroundColor: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+  },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-diff-changed': { backgroundColor: 'color-mix(in srgb, var(--good) 12%, transparent)' },
+  '.cm-diff-missing': { backgroundColor: 'color-mix(in srgb, var(--ring) 10%, transparent)' },
+  ...vimChromeStyles,
+});
+
+// One theme per distinct min-height: EditorView.theme mints a new StyleModule per
+// call and style-mod keeps every mounted module, so a per-mount theme leaked rules.
+const minHeightThemes = new Map<string, Extension>();
+
+function minHeightTheme(minHeight: string): Extension {
+  let theme = minHeightThemes.get(minHeight);
+  if (!theme) {
+    theme = EditorView.theme({
+      '.cm-content': { minHeight },
+      '.cm-editor': { height: '100%' },
+    });
+    minHeightThemes.set(minHeight, theme);
+  }
+  return theme;
+}
+
+/** Recall pane chrome — line height comes from buildRecallFontTheme (must load after this). */
+export const recallPaneChrome = EditorView.theme({
+  '&': { borderRadius: 'var(--radius)' },
+  '&.cm-editor': { height: '100%' },
+  '.cm-scroller': { fontFamily: 'var(--mono)' },
+  '.cm-gutters': { borderRight: '0.5px solid var(--border)' },
+  '.cm-foldGutter span': {
+    cursor: 'pointer',
+    padding: '0 2px',
+    fontSize: '10px',
+    color: 'var(--text-3)',
+  },
+  '.cm-foldPlaceholder': {
+    color: 'var(--text-3)',
+    fontStyle: 'italic',
+    padding: '0 4px',
+    borderRadius: '3px',
+    backgroundColor: 'color-mix(in srgb, var(--accent) 8%, transparent)',
+  },
+  '&.cm-focused': { outline: 'none' },
+  ...vimChromeStyles,
+});
+
+/**
+ * CodeMirror 6 for Code Studio. View created once per lang/minHeight; theme, vim, wrap,
+ * readOnly, and decorations reconfigure live so toggles never discard edits.
+ */
+export function CodeMirrorEditor({
+  value,
+  lang = 'go',
+  readOnly = false,
+  minHeight = '320px',
+  dark,
+  themeKey,
+  vim = false,
+  wrap = false,
+  lineNumbers = true,
+  fontSize,
+  lineHeight = 'normal',
+  languageAutocomplete = true,
+  solutionGhost = false,
+  autoFormat = false,
+  solutionCode,
+  onChange,
+  lineDecorations,
+  onView,
+  onSelectionLine,
+  className,
+}: CodeMirrorEditorProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<EditorView | null>(null);
+  const themeComp = useRef(new Compartment());
+  const editComp = useRef(new Compartment());
+  const decoComp = useRef(new Compartment());
+  const vimComp = useRef(new Compartment());
+  const wrapComp = useRef(new Compartment());
+  const gutterComp = useRef(new Compartment());
+  const typographyComp = useRef(new Compartment());
+  const autocompleteComp = useRef(new Compartment());
+  const langComp = useRef(new Compartment());
+  const formatComp = useRef(new Compartment());
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onViewRef = useRef(onView);
+  onViewRef.current = onView;
+  const onSelectionLineRef = useRef(onSelectionLine);
+  onSelectionLineRef.current = onSelectionLine;
+  const lineDecoRef = useRef(lineDecorations);
+  lineDecoRef.current = lineDecorations;
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const darkRef = useRef(dark);
+  darkRef.current = dark;
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
+  const vimRef = useRef(vim);
+  vimRef.current = vim;
+  const wrapRef = useRef(wrap);
+  wrapRef.current = wrap;
+  const lineNumbersRef = useRef(lineNumbers);
+  lineNumbersRef.current = lineNumbers;
+  const fontSizeRef = useRef(fontSize);
+  fontSizeRef.current = fontSize;
+  const lineHeightRef = useRef(lineHeight);
+  lineHeightRef.current = lineHeight;
+  const languageAutocompleteRef = useRef(languageAutocomplete);
+  languageAutocompleteRef.current = languageAutocomplete;
+  const solutionGhostRef = useRef(solutionGhost);
+  solutionGhostRef.current = solutionGhost;
+  const autoFormatRef = useRef(autoFormat);
+  autoFormatRef.current = autoFormat;
+  const solutionCodeRef = useRef(solutionCode);
+  solutionCodeRef.current = solutionCode;
+
+  useEffect(() => {
+    if (!host.current) return;
+    const isDark = darkRef.current ?? document.documentElement.classList.contains('dark');
+    const langExt = languageExtension(lang);
+    const safeMinHeight = minHeight.trim() || '320px';
+
+    const view = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: valueRef.current,
+        extensions: [
+          vimComp.current.of(vimExtensions(vimRef.current)),
+          formatComp.current.of(autoFormatRef.current ? autoFormatExtension() : []),
+          ...coreEditorExtensions(langComp.current.of(langExt ?? []), { lang, lineNumbers: false }),
+          gutterComp.current.of(lineNumberExtensions(lineNumbersRef.current)),
+          wrapComp.current.of(wrapExtensions(wrapRef.current)),
+          copyCodeButton(),
+          typographyComp.current.of(
+            fontSizeRef.current === undefined
+              ? []
+              : buildRecallFontTheme(fontSizeRef.current, lineHeightRef.current),
+          ),
+          autocompleteComp.current.of(
+            autocompleteExtensions(
+              languageAutocompleteRef.current,
+              solutionGhostRef.current,
+              lang,
+              solutionCodeRef.current,
+            ),
+          ),
+          editComp.current.of([
+            EditorView.editable.of(!readOnlyRef.current),
+            EditorState.readOnly.of(readOnlyRef.current),
+          ]),
+          decoComp.current.of(
+            EditorView.decorations.compute(['doc'], (state) =>
+              buildLineDecorations(state, lineDecoRef.current ?? new Map()),
+            ),
+          ),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged && !isProgrammaticDraftSync(u)) {
+              onChangeRef.current?.(u.state.doc.toString());
+            }
+            if ((u.selectionSet || u.docChanged) && onSelectionLineRef.current) {
+              const head = u.state.selection.main.head;
+              const line = u.state.doc.lineAt(head);
+              onSelectionLineRef.current(line.number, head - line.from + 1);
+            }
+          }),
+          minHeightTheme(safeMinHeight),
+          baseTheme,
+          themeComp.current.of(buildEditorTheme(isDark)),
+        ],
+      }),
+    });
+    viewRef.current = view;
+    onViewRef.current?.(view);
+    let cancelled = false;
+    void loadLanguageExtension(lang)
+      .then((loaded) => {
+        if (cancelled || !loaded || viewRef.current !== view) return;
+        view.dispatch({ effects: langComp.current.reconfigure(loaded) });
+      })
+      .catch(() => {
+        // Grammar chunk failed to load; the editor stays usable as plain text.
+      });
+    return () => {
+      cancelled = true;
+      onViewRef.current?.(null);
+      view.destroy();
+      viewRef.current = null;
+    };
+    // Created once per lang/minHeight; other props applied live below.
+  }, [lang, minHeight]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    const isDark = dark ?? document.documentElement.classList.contains('dark');
+    v.dispatch({ effects: themeComp.current.reconfigure(buildEditorTheme(isDark)) });
+  }, [dark, themeKey]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({ effects: vimComp.current.reconfigure(vimExtensions(vim)) });
+  }, [vim]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({
+      effects: formatComp.current.reconfigure(autoFormat ? autoFormatExtension() : []),
+    });
+  }, [autoFormat]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({ effects: wrapComp.current.reconfigure(wrapExtensions(wrap)) });
+  }, [wrap]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({ effects: gutterComp.current.reconfigure(lineNumberExtensions(lineNumbers)) });
+  }, [lineNumbers]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({
+      effects: typographyComp.current.reconfigure(
+        fontSize === undefined ? [] : buildRecallFontTheme(fontSize, lineHeight),
+      ),
+    });
+  }, [fontSize, lineHeight]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({
+      effects: autocompleteComp.current.reconfigure(
+        autocompleteExtensions(languageAutocomplete, solutionGhost, lang, solutionCode),
+      ),
+    });
+  }, [languageAutocomplete, solutionGhost, lang, solutionCode]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({
+      effects: editComp.current.reconfigure([
+        EditorView.editable.of(!readOnly),
+        EditorState.readOnly.of(readOnly),
+      ]),
+    });
+  }, [readOnly]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (v) syncDraftToEditorView(v, value);
+  }, [value]);
+
+  // Callers rebuild this map during render, so its identity changes on every
+  // keystroke even when the highlighted lines are identical. Reconfiguring the
+  // compartment that often re-derives every decoration and flickers the cursor,
+  // so key the effect on the map's contents rather than its identity.
+  const decoSignature = useMemo(() => {
+    if (!lineDecorations || lineDecorations.size === 0) return '';
+    return [...lineDecorations]
+      .sort((a, b) => a[0] - b[0])
+      .map(([line, cls]) => `${line}:${cls}`)
+      .join('|');
+  }, [lineDecorations]);
+
+  useEffect(() => {
+    const v = viewRef.current;
+    if (!v) return;
+    v.dispatch({
+      effects: decoComp.current.reconfigure(
+        EditorView.decorations.compute(['doc'], (state) =>
+          buildLineDecorations(state, lineDecoRef.current ?? new Map()),
+        ),
+      ),
+    });
+  }, [decoSignature]);
+
+  return (
+    <div className={cn('code-mirror-editor cm-host nodrag h-full min-h-0', className)} ref={host} />
+  );
+}

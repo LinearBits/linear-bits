@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-label="The hippocampus and patient H.M." font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>The hippocampus and patient H.M.</title>
+<rect width="960" height="640" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">H.M.’s lesion reshaped memory science</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A bilateral medial temporal resection for epilepsy in 1953 caused profound difficulty forming new</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">declarative memories. Later MRI showed a smaller lesion than the original surgical estimate.</text>
+<path d="M 90 340 C 85 225 180 165 290 168 C 410 171 495 240 496 335 C 497 405 450 450 380 452 C 320 454 270 446 220 450 C 150 455 94 420 90 340 Z" fill="#222e2b" stroke="#2b3835" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 120 270 q 60 -26 120 0" fill="none" stroke="#2f3d39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 225 240 q 55 -26 110 0" fill="none" stroke="#2f3d39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 335 270 q 55 -26 110 0" fill="none" stroke="#2f3d39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 395 350 q 45 -26 90 0" fill="none" stroke="#2f3d39" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 205 390 C 230 450 330 460 380 425 C 350 388 270 372 205 390 Z" fill="#3a231a" stroke="#e0703f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 242 414 C 270 438 318 438 344 410 C 356 398 350 386 336 392 C 316 418 274 420 250 400 C 240 396 234 406 242 414 Z" fill="#e0703f" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="242" cy="410" r="5" fill="#e0703f"/>
+<line x1="370" y1="442" x2="450" y2="476" stroke="#c1cbc5" stroke-width="1.2" stroke-linecap="butt"/>
+<text x="456" y="480" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">hippocampus</text>
+<text x="456" y="497" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">+ amygdala, uncus,</text>
+<text x="456" y="512" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">entorhinal cortex</text>
+<rect x="128.70525" y="217.25" width="262.5895" height="21.5" rx="10.75" fill="#e0703f"/>
+<text x="260" y="231.78" font-size="10.5" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0.8">MRI: ANTERIOR HALF, BOTH SIDES</text>
+<line x1="260" y1="240" x2="290" y2="408" stroke="#e0703f" stroke-width="1.2" stroke-linecap="butt" stroke-dasharray="4 4"/>
+<text x="620" y="172" font-size="11.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1.2">WHAT WAS IMPAIRED</text>
+<path d="M 620 192 l 9 9 M 629 192 l -9 9" fill="none" stroke="#e0703f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="201" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Most new lasting facts and events</text>
+<path d="M 620 222 l 9 9 M 629 222 l -9 9" fill="none" stroke="#e0703f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="231" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Remembering new daily encounters</text>
+<path d="M 620 252 l 9 9 M 629 252 l -9 9" fill="none" stroke="#e0703f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="261" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Learning new ward routes and address</text>
+<path d="M 620 282 l 9 9 M 629 282 l -9 9" fill="none" stroke="#e0703f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="291" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Some recent pre-surgery memories</text>
+<line x1="620" y1="330" x2="920" y2="330" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="620" y="358" font-size="11.5" fill="#3cc496" font-weight="700" text-anchor="start" letter-spacing="1.2">WHAT WAS SPARED</text>
+<path d="M 620 384 l 6 6 l 11 -13" fill="none" stroke="#3cc496" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="387" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Reasoning and language abilities</text>
+<path d="M 620 412 l 6 6 l 11 -13" fill="none" stroke="#3cc496" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="415" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A short number, if undistracted</text>
+<path d="M 620 440 l 6 6 l 11 -13" fill="none" stroke="#3cc496" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="443" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Many older memories</text>
+<path d="M 620 468 l 6 6 l 11 -13" fill="none" stroke="#3cc496" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="642" y="471" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Mirror-drawing improved across days</text>
+<text x="642" y="499" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">with little recall of the practice</text>
+<rect x="620" y="522" width="300" height="72" rx="10" fill="#182220"/>
+<rect x="620" y="522" width="4" height="72" rx="2" fill="#3cc496"/>
+<text x="638" y="554" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Declarative learning was severely impaired;</text>
+<text x="638" y="572" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">motor-skill learning remained possible.</text>
+<text x="40" y="618" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Scoville &amp; Milner (1957) J Neurol Neurosurg Psychiatry 20:11–21 · Corkin et al. (1997) J Neurosci 17:3964. Schematic, not anatomical.</text>
+</svg>

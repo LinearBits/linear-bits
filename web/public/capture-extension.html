@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="author" content="Ahmed Abdelmaaboud" />
+    <title>LinearBits Creators for Chrome</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        background: #090e18;
+        color: #ecf7f1;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      a {
+        color: #96ecc1;
+      }
+      a:focus-visible {
+        outline: 2px solid #96ecc1;
+        outline-offset: 4px;
+      }
+      header {
+        border-bottom: 1px solid #284438;
+        background: #0c1620;
+      }
+      .shell {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 66px;
+        font-size: 16px;
+        font-weight: 750;
+      }
+      .brand span {
+        color: #6ee7b7;
+        font-size: 25px;
+      }
+      main {
+        padding-top: 54px !important;
+        padding-bottom: 72px !important;
+      }
+      .eyebrow {
+        color: #79e4ba;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+      }
+      h1 {
+        max-width: 720px;
+        margin: 12px 0;
+        font-size: clamp(36px, 6vw, 64px);
+        line-height: 1.08;
+        letter-spacing: -0.055em;
+      }
+      .lead {
+        max-width: 670px;
+        margin: 0 0 28px;
+        color: #acc1ba;
+        font-size: 18px;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 45px;
+        padding: 0 18px;
+        border-radius: 10px;
+        background: #6ee7b7;
+        color: #09271b;
+        font-size: 14px;
+        font-weight: 800;
+        text-decoration: none;
+      }
+      .button:hover {
+        background: #a7f3d0;
+      }
+      .note {
+        color: #9db4ad;
+        font-size: 13px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 42px 0;
+      }
+      .card {
+        padding: 22px;
+        border: 1px solid #29463a;
+        border-radius: 16px;
+        background: #101e23;
+      }
+      .card strong {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 15px;
+      }
+      .card p {
+        margin: 0;
+        color: #a8c0b6;
+        font-size: 14px;
+      }
+      section {
+        margin-top: 46px;
+      }
+      h2 {
+        margin: 0 0 14px;
+        font-size: 26px;
+        letter-spacing: -0.03em;
+      }
+      ol {
+        margin: 0;
+        padding-left: 24px;
+      }
+      li {
+        padding: 5px 0;
+      }
+      code {
+        padding: 2px 5px;
+        border-radius: 5px;
+        background: #20362f;
+        color: #bdf5d7;
+      }
+      .privacy {
+        border-top: 1px solid #29463a;
+        padding-top: 36px;
+      }
+      .privacy p,
+      .privacy li {
+        color: #b5c9bf;
+      }
+      footer {
+        border-top: 1px solid #29463a;
+        padding: 23px 0;
+        color: #8fa89d;
+        font-size: 13px;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        main {
+          padding-top: 36px !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="shell brand"><span aria-hidden="true">◉</span> LinearBits Creators</div>
+    </header>
+    <main class="shell">
+      <div class="eyebrow">Chrome extension · manual install</div>
+      <h1>Record websites with the controls off camera.</h1>
+      <p class="lead">
+        Highlight, draw, spotlight, and zoom on HTTP and HTTPS websites from a dock at the bottom of
+        your screen, and read your script from a floating teleprompter. Both are their own windows,
+        so your recording shows the page and your marks — never the controls.
+      </p>
+      <a class="button" href="/downloads/linearbits-capture-extension.zip" download
+        >Download extension ZIP</a
+      >
+      <p class="note">
+        Version 1.0.4 · Chrome desktop · HTTP and HTTPS websites · Follow the manual installation
+        steps below.
+      </p>
+
+      <div class="grid">
+        <div class="card">
+          <strong>A dock, not an overlay</strong>
+          <p>
+            Tools sit in a bar at the bottom of the screen with menus for marks, shapes, focus,
+            privacy, ink, and stage effects. Nothing extra is drawn on the page.
+          </p>
+        </div>
+        <div class="card">
+          <strong>Teleprompter on top, under the camera</strong>
+          <p>
+            Paste or write your script. It floats above every app, so it can sit under your camera
+            over the page and still stay out of the recording. Play and pause from the dock.
+          </p>
+        </div>
+        <div class="card">
+          <strong>Right-click to focus</strong>
+          <p>
+            Right-click anything on a LinearBits page to spotlight, zoom to, frame, blur or hide it.
+            Arrange sizes the page to an exact 16:9 and tells you how much to crop in OBS.
+          </p>
+        </div>
+      </div>
+
+      <section aria-labelledby="install-title">
+        <h2 id="install-title">Install it manually</h2>
+        <ol>
+          <li>Download the ZIP above and unzip it into a folder you can keep.</li>
+          <li>
+            Open <code>chrome://extensions</code> in Chrome and turn on <b>Developer mode</b>.
+          </li>
+          <li>
+            Choose <b>Load unpacked</b> and select the unzipped folder containing
+            <code>manifest.json</code>.
+          </li>
+          <li>
+            Reload any open LinearBits tabs, then click the extension icon on a LinearBits page to
+            open the dock.
+          </li>
+        </ol>
+        <p class="note">
+          Keep the folder and Developer mode enabled. For updates, replace its contents with a newer
+          ZIP and press Reload on the extension card.
+        </p>
+      </section>
+
+      <section aria-labelledby="obs-title">
+        <h2 id="obs-title">Record with OBS</h2>
+        <ol>
+          <li>In the dock, open <b>Layout</b> and choose <b>Arrange windows</b>.</li>
+          <li>
+            In OBS, add <b>macOS Screen Capture</b>, set the method to <b>Window Capture</b>, and
+            pick the LinearBits page window. On Windows, use <b>Window Capture</b>.
+          </li>
+          <li>
+            Crop the window's title bar in OBS; the dock shows the exact pixels after arranging.
+          </li>
+        </ol>
+        <p class="note">
+          A Display Capture records the whole screen, including the dock and teleprompter. Use
+          Window Capture to keep them out of the video.
+        </p>
+      </section>
+
+      <section aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title">Shortcuts</h2>
+        <p>
+          On a Mac: <b>Control+Shift+D</b> opens the dock, <b>Control+Shift+P</b> opens or closes
+          the teleprompter, <b>Control+Shift+Space</b> plays or pauses it, and
+          <b>Control+Shift+X</b> clears every mark. In the dock, tool letters work on their own (H
+          highlight, P pen, A arrow, S spotlight, Z zoom, E erase), <b>1–8</b> pick a colour, and
+          <b>Esc</b> returns to Interact. On the page, hold <b>Option+Shift</b> with the same
+          letters. Change browser shortcuts in <code>chrome://extensions/shortcuts</code>.
+        </p>
+      </section>
+
+      <section aria-labelledby="connect-title">
+        <h2 id="connect-title">Record one take</h2>
+        <ol>
+          <li>
+            Open the LinearBits page you are teaching and click the extension icon (or press
+            <b>Control+Shift+D</b>) to open the dock.
+          </li>
+          <li>
+            Choose <b>Prompter</b> in the dock and paste or write your script. Scripts stay in this
+            Chrome profile.
+          </li>
+          <li>
+            Open <b>Layout</b>, choose <b>Arrange windows</b>, then record the page window with OBS
+            Window Capture.
+          </li>
+        </ol>
+        <p class="note">
+          Close the dock when you finish: the page clears its marks and returns to normal.
+        </p>
+      </section>
+
+      <section id="privacy" class="privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">Privacy</h2>
+        <p>
+          LinearBits Creators can annotate HTTP and HTTPS websites. Chrome internal pages, the
+          Chrome Web Store, and file URLs are unavailable. Website access keeps the drawing bridge
+          available when you switch tabs. It reads the selected page address and title to label the
+          dock, and the page size to arrange your windows. Page content is processed locally to
+          place annotations and blur regions; browsing history is not collected or transmitted.
+          While a drawing tool is on, pointer movement, clicks and shortcuts are used to place your
+          marks on that page; they are not recorded, logged or sent anywhere.
+        </p>
+        <p>
+          Scripts you paste or write, prompter bookmarks, retake notes, and your display and layout
+          settings are stored only in this Chrome profile. If you send a script from a LinearBits
+          creator studio, the extension keeps a local copy scoped to that studio, account and
+          version, and returns your notes to it. The extension never receives your LinearBits
+          session cookie or password.
+        </p>
+        <p>
+          The extension does not record your screen. If you use the prompter's optional recorder,
+          recording starts only after you choose a tab or window and approve Chrome's permission
+          prompt, and the file downloads to your device. Nothing is uploaded. We do not sell
+          extension data or use it for advertising or credit decisions. Uninstalling the extension
+          removes its Chrome storage.
+        </p>
+        <p>
+          Our use of information received from Google APIs adheres to the Chrome Web Store User Data
+          Policy, including its Limited Use requirements.
+        </p>
+      </section>
+    </main>
+    <footer>
+      <div class="shell">
+        LinearBits Creators · <a href="/">LinearBits</a> ·
+        <a href="#privacy">Privacy</a>
+      </div>
+    </footer>
+  </body>
+</html>

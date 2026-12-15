@@ -1,0 +1,341 @@
+{
+  "prep-linked-lists-add-two-numbers": {
+    "space": "O(1) auxiliary; O(max(n,m)) output"
+  },
+  "prep-linked-lists-delete-node": {
+    "invariant": "The supplied node stays allocated but takes its successor's value and link, removing the successor from the reachable chain.",
+    "guardrail": "This operation requires a nonnil, non-tail node; it cannot delete the tail without access to its predecessor."
+  },
+  "prep-linked-lists-print-from-end": {
+    "invariant": "The recursive call returns the suffix in reverse order; appending this node's value extends that reversed result by one.",
+    "guardrail": "Recurse before appending, and stop at nil; reversing the output does not reverse the list's links."
+  },
+  "prep-linked-lists-reverse-linked-list": {
+    "invariant": "prev heads the reversed prefix, while head still reaches the unprocessed suffix.",
+    "guardrail": "Save head.Next before replacing it; return prev, which becomes the new head when head reaches nil."
+  },
+  "prep-linked-lists-copy-list-with-random-pointer": {
+    "invariant": "After interleaving, each original's Next is its clone; therefore original.Random.Next identifies the clone of its random target.",
+    "guardrail": "Create every clone before assigning random links, then detach both lists and restore the original Next links.",
+    "space": "O(1) auxiliary; O(n) cloned output"
+  },
+  "prep-linked-lists-deep-copy-random-pointers": {
+    "invariant": "seen maps each original node identity to exactly one clone, so shared targets and cycles remain shared in the copied graph.",
+    "guardrail": "Register the new clone before recursing through Next or Random; otherwise a cycle can recurse forever or create duplicate clones."
+  },
+  "prep-linked-lists-find-intersection-of-two-lists": {
+    "time": "O(n+m), for the two list lengths",
+    "guardrail": "Find intersection of two lists: switch only after reaching a list end, and compare node identity rather than stored value.",
+    "invariant": "Switching heads makes both walkers traverse the same total length. Equal pointers identify a shared node; equal nil pointers mean no intersection."
+  },
+  "prep-linked-lists-flatten-doubly-linked-list": {
+    "invariant": "The linked prefix is in depth-first order; the stack preserves deferred siblings while each child chain is visited first.",
+    "guardrail": "Push Next before Child, clear every consumed Child link, and repair both Next and Prev when attaching a node."
+  },
+  "prep-linked-lists-merge-two-sorted-lists": {
+    "invariant": "The output prefix is sorted and contains the smallest consumed nodes; l1 and l2 head the two sorted remainders.",
+    "guardrail": "Advance only the list whose node was attached, then link the remaining suffix when either list ends.",
+    "time": "O(n+m), for the two list lengths"
+  },
+  "prep-linked-lists-reverse-nodes-in-k-group": {
+    "invariant": "All groups before groupPrev are fully reversed and connected; the untouched suffix begins at groupPrev.Next.",
+    "guardrail": "Find all k nodes before changing any link; leave an incomplete final group untouched and reconnect the reversed group to groupNext."
+  },
+  "prep-linked-lists-sort-linked-list": {
+    "invariant": "Each recursive call returns the same nodes in sorted order; merging the two sorted halves preserves every node exactly once.",
+    "guardrail": "Sever slow.Next before recursion so the sublists shrink and remain disjoint; otherwise the split can recurse on the original list again."
+  },
+  "prep-math-convert-decimal-to-base-n": {
+    "invariant": "The buffer holds the already extracted digits from least to most significant; the quotient holds the digits still to extract.",
+    "guardrail": "Use base 2 through 16 and reverse the collected digits; the shown negation requires a negative input's magnitude to fit Go int."
+  },
+  "prep-math-convert-integer-to-roman-numeral": {
+    "invariant": "The emitted symbols plus the remaining num represent the original value; descending tokens make the emitted prefix canonical."
+  },
+  "prep-math-count-set-bits-in-number": {
+    "invariant": "Each n &= n-1 clears exactly one set bit; count records how many bits have been removed.",
+    "guardrail": "Stop only when n is zero; this counts set bits in Go's fixed-width int representation, not decimal digits."
+  },
+  "prep-math-factorial-number": {
+    "invariant": "Before multiplying by i, result equals (i-1)!; after the final multiplication it equals n!.",
+    "guardrail": "Keep the seed 1 so 0! is 1; the stated bound n<=20 needs a 64-bit Go int for the largest results."
+  },
+  "prep-math-fibonacci-number": {
+    "invariant": "Before iteration i, prev equals F(i-2) and cur equals F(i-1); their simultaneous update advances the pair by one index.",
+    "guardrail": "Return n for the two base cases and preserve both old values; the stated bound n<=92 requires a 64-bit Go int."
+  },
+  "prep-math-find-missing-number": {
+    "pattern": "XOR cancellation over 0 through n",
+    "invariant": "The accumulator XORs expected indices with the observed values; paired occurrences cancel, leaving only the missing number.",
+    "guardrail": "Seed with n because the loop supplies only indices 0 through n-1; the input must contain distinct values from 0 through n."
+  },
+  "prep-math-find-single-number": {
+    "invariant": "acc is the XOR of the processed values; each duplicate pair cancels, leaving the unpaired value after the scan.",
+    "guardrail": "This cancellation requires every other value to occur exactly twice; it does not solve the three-occurrence variant."
+  },
+  "prep-math-hamming-distance": {
+    "invariant": "x XOR y has a set bit exactly where the inputs differ; each loop removes one difference and increments count.",
+    "guardrail": "Count bits of the XOR, not either input separately; signed inputs use the fixed width of Go int."
+  },
+  "prep-math-is-odd-number": {
+    "invariant": "The least significant bit is 1 exactly when the integer is odd.",
+    "guardrail": "Test only n&1; the same check works for negative odd integers."
+  },
+  "prep-math-is-palindromic-number": {
+    "invariant": "n holds the remaining leading digits and rev holds the reversed trailing digits; the loop stops once at least half are reversed.",
+    "guardrail": "Reject negative numbers and nonzero values ending in zero; for an odd digit count, discard rev's middle digit before comparing."
+  },
+  "prep-math-is-binary": {
+    "pattern": "Power-of-two bit test",
+    "invariant": "For a positive integer, n&(n-1) is zero exactly when its binary representation contains one set bit.",
+    "guardrail": "Require n>0 so zero and negative values are rejected; this tests powers of two, not whether decimal digits are only 0 and 1."
+  },
+  "prep-math-is-strobogrammatic-number": {
+    "invariant": "Every pair outside lo..hi already matches under a 180-degree rotation; the current pair must obey the same digit map.",
+    "guardrail": "Check the middle digit too: only 0, 1, and 8 can map to themselves; 6 and 9 must face each other."
+  },
+  "prep-math-k-closest-points-to-origin": {
+    "invariant": "After sorting, squared distances are nondecreasing, so the first k entries are exactly the required nearest points.",
+    "guardrail": "Compare x*x+y*y without square roots; this implementation reorders points and returns a slice sharing its backing array.",
+    "space": "O(log n) sort stack; returned slice shares input"
+  },
+  "prep-math-log-two": {
+    "invariant": "After bits shifts, n is the original positive value divided by 2^bits with its fractional part discarded.",
+    "guardrail": "Return -1 for nonpositive input; stop at n=1 to compute floor(log2(original)), so logTwo(1) is 0."
+  },
+  "prep-math-maximum-split-of-positive-even-integers": {
+    "invariant": "The chosen values are the smallest successive positive evens, leaving the most room for additional distinct parts.",
+    "guardrail": "The shown code requires finalSum>0; reject odd totals and add any even remainder only to the largest chosen part."
+  },
+  "prep-math-minimum-moves-to-equal-array-elements": {
+    "invariant": "sum and mn track the processed values; making every value equal to the global minimum costs sum-n*mn equivalent decrements.",
+    "guardrail": "Each allowed move increments n-1 elements, which is equivalent up to a global shift to decrementing one; the median formula belongs to a different operation."
+  },
+  "prep-math-power-two": {
+    "invariant": "A positive power of two has one set bit; subtracting one clears that bit in the AND comparison.",
+    "guardrail": "Keep the n>0 check: zero also satisfies n&(n-1)==0 but is not a power of two."
+  },
+  "prep-math-power-x-of-y": {
+    "invariant": "result multiplied by base^exp equals the original requested power; consuming an exponent bit preserves that equality.",
+    "guardrail": "Return 1 for exponent zero and 0 for a negative exponent; arithmetic must fit Go int, which must be 64-bit for the stated return range."
+  },
+  "prep-math-prime-number": {
+    "invariant": "No divisor tested so far divides n; a composite number must have a divisor no larger than its square root.",
+    "guardrail": "Reject n<2 and handle the even number 2 separately; the i*i loop condition assumes that multiplication remains representable."
+  },
+  "prep-math-random-number": {
+    "invariant": "Intn chooses one offset in 0 through maxVal-minVal; adding minVal maps each offset to one endpoint-inclusive result.",
+    "guardrail": "Swap reversed bounds and include the +1; the range width must fit a positive Go int, and identical seeds reproduce the same draw."
+  },
+  "prep-math-reverse-number": {
+    "invariant": "rev holds the consumed decimal digits in reverse order; n holds the remaining magnitude.",
+    "guardrail": "Trailing zeros disappear naturally and the original sign is restored; this code requires both the absolute input and reversed value to fit Go int."
+  },
+  "prep-math-square-root": {
+    "invariant": "ans is the largest tested integer whose square does not exceed x; any larger valid answer remains inside lo..hi.",
+    "guardrail": "Use mid<=x/mid instead of mid*mid<=x to avoid multiplication overflow; return the floor for non-square nonnegative inputs."
+  },
+  "prep-math-sum-of-digits": {
+    "invariant": "sum contains the consumed decimal digits; n contains the unprocessed magnitude.",
+    "guardrail": "Ignore the sign and keep zero's digit sum at 0; the shown negation does not support the minimum signed Go int."
+  },
+  "prep-math-cinema-seat-allocation": {
+    "invariant": "Untouched rows contribute two families; each reserved-row mask replaces that default with the number of available four-seat blocks.",
+    "guardrail": "Only blocks 2-5, 4-7, and 6-9 qualify; the middle block overlaps both outer blocks and cannot be counted alongside either."
+  },
+  "prep-math-convert-string-to-integer": {
+    "invariant": "result is the nonnegative magnitude of the consecutive digits consumed after spaces and an optional sign; sign is applied only at return.",
+    "guardrail": "Stop at the first nondigit and clamp to the signed 32-bit range before multiplying by 10; a missing digit sequence returns 0."
+  },
+  "prep-math-fizzbuzz": {
+    "invariant": "out[i-1] is the correct label for i, and every earlier output position is already complete.",
+    "guardrail": "Test divisibility by 15 before 3 or 5 so multiples of both receive FizzBuzz."
+  },
+  "prep-math-integer-to-english-words": {
+    "invariant": "Each completed part spells one nonzero three-digit group with its scale; prepending preserves highest-to-lowest group order.",
+    "guardrail": "Handle zero as Zero, skip empty groups, and use the stated 32-bit nonnegative range supported by the four scale names."
+  },
+  "prep-math-maximum-number-of-visible-points": {
+    "invariant": "The angle window spans at most the viewing angle and at most one copy of each original point; coincident points are counted separately.",
+    "guardrail": "Duplicate sorted angles at +360 degrees to cross the wraparound, cap the window at n points, and add coincident points for every viewing direction."
+  },
+  "prep-math-maximum-swap": {
+    "invariant": "Positions before the cursor cannot be improved; the first improvable digit offers the greatest place-value gain.",
+    "guardrail": "Swap with the rightmost occurrence of the largest available greater digit, then stop after that single swap."
+  },
+  "prep-math-minimum-cost-to-set-cooking-time": {
+    "invariant": "For one valid time encoding, cost tracks all presses and only the cursor moves needed by the digits already entered.",
+    "guardrail": "Try both m:ss and (m-1):(s+60), reject fields outside 0..99, and omit leading zeros while preserving required internal zeros."
+  },
+  "prep-math-multiply-string-numbers": {
+    "invariant": "Each digit product contributes at positions i+j and i+j+1; the lower position is normalized and its carry is added one place left.",
+    "guardrail": "Add the existing lower-position value before taking quotient and remainder; strip leading zeros while retaining one zero for a zero product."
+  },
+  "prep-math-multiply-strings": {
+    "invariant": "Each digit product contributes at positions i+j and i+j+1; the lower position is normalized and its carry is added one place left.",
+    "guardrail": "Add each product to the existing position before propagating its carry; the early zero case preserves the output 0 after leading-zero trimming."
+  },
+  "prep-math-next-greater-element-iii": {
+    "invariant": "The suffix after the rightmost ascent is nonincreasing; changing that pivot is the smallest possible place-value increase.",
+    "guardrail": "Swap with the rightmost larger digit, reverse the suffix to minimize it, and reject a missing pivot or a result above 2^31-1."
+  },
+  "prep-math-random-number-not-in-array": {
+    "invariant": "k is the remaining zero-based rank among allowed values; each unblocked value either answers rank zero or consumes one rank.",
+    "guardrail": "Deduplicate blocked values and ignore those outside 0..maxVal before drawing; return -1 when no free value remains."
+  },
+  "prep-matrices-min-distance-of-meeting-point": {
+    "invariant": "Each paired smallest and largest coordinate contributes their gap to the minimum distance; row and column costs are independent.",
+    "guardrail": "Use Manhattan distance and a median on each axis, not an arithmetic mean or Euclidean distance."
+  },
+  "prep-matrices-remove-all-ones-with-row-and-column-flips": {
+    "invariant": "Every accepted row is either identical to row zero or its full binary complement, so one set of column flips leaves it uniform.",
+    "guardrail": "A row that partly agrees and partly disagrees with row zero cannot be repaired; comparison must cover the entire row."
+  },
+  "prep-matrices-rotate-matrix-by-90-degrees": {
+    "invariant": "Completed rings are rotated clockwise; each inner iteration moves one four-cell cycle without changing any other cycle.",
+    "guardrail": "Save the top cell before overwriting it, visit each ring position once, and use a square matrix."
+  },
+  "prep-matrices-search-a-2d-matrix-ii": {
+    "invariant": "Any remaining match lies in rows r..m-1 and columns 0..c; the top-right value can eliminate one whole row or column.",
+    "guardrail": "Move left when the value is too large and down when too small; rows and columns must each be sorted."
+  },
+  "prep-matrices-diagonal-traverse": {
+    "invariant": "The output contains each completed diagonal once; (r,c) is the next cell and d identifies the direction along its diagonal.",
+    "guardrail": "When moving upward, test the right border before the top; when moving downward, test the bottom before the left to handle corner transitions."
+  },
+  "prep-matrices-fill-rows-and-columns-with-1s": {
+    "invariant": "Interior ones mark their row in column zero and their column in row zero; separate flags preserve the original border information.",
+    "guardrail": "Record the original first-row and first-column flags before marking, then update those borders last so new markers do not cascade."
+  },
+  "prep-matrices-find-path-between-cells": {
+    "invariant": "path is the current open-cell route from the source, while visited prevents revisiting cells already explored by the search.",
+    "guardrail": "Pop the path on a failed branch but keep visited marks; this finds any four-direction path, not necessarily a shortest path."
+  },
+  "prep-matrices-longest-increasing-path": {
+    "invariant": "memo[i][j] stores the longest increasing path starting at that cell after all larger neighboring continuations are solved.",
+    "guardrail": "Follow only strictly greater neighbors; this prevents cycles, and the memo value is finalized after recursion rather than on first discovery."
+  },
+  "prep-matrices-longest-increasing-path-in-a-matrix": {
+    "invariant": "memo[r][c] stores the longest increasing path starting at that cell, including the cell itself.",
+    "guardrail": "Follow only strictly greater neighbors and cache after exploring them; equal values cannot extend the path."
+  },
+  "prep-matrices-longest-line-of-consecutive-one-in-matrix": {
+    "invariant": "Each state counts a run ending at this cell in one of four directions; horizontal counts read the new row and other directions read the previous row.",
+    "guardrail": "Use a fresh zeroed row so a zero breaks every run; the anti-diagonal reads the previous row at column j+1."
+  },
+  "prep-matrices-max-region": {
+    "invariant": "Each DFS counts exactly one connected region, turning a visited one into zero before exploring all eight neighbors.",
+    "guardrail": "Include diagonal neighbors and mark before recursion; this implementation consumes the grid's ones, so copy it if the original is needed."
+  },
+  "prep-matrices-nearest-bikes": {
+    "invariant": "best is the smallest Manhattan distance among worker-bike pairs examined so far.",
+    "guardrail": "Return one global minimum pair distance, not a worker assignment; the contract supplies at least one worker and one bike."
+  },
+  "prep-matrices-print-matrix-in-spiral-order": {
+    "invariant": "Every cell outside the four current bounds has been emitted exactly once; the bounds enclose all remaining cells.",
+    "guardrail": "Recheck the remaining row and column bounds before the bottom and left legs, or a single remaining row or column is emitted twice.",
+    "space": "O(1) auxiliary; O(m·n) output"
+  },
+  "prep-matrices-spiral-matrix": {
+    "guardrail": "Take the bottom leg only while top<=bot and the left leg only while left<=right, so a final row or column is not repeated.",
+    "space": "O(1) auxiliary; O(m·n) output"
+  },
+  "prep-matrices-word-search-on-board": {
+    "invariant": "The marked cells form the current nonrepeating path spelling word[:idx]; the next cell must match word[idx].",
+    "guardrail": "Move only in four directions and unmark after a failed branch; a cell may be reused by a different candidate path, not twice in one path."
+  },
+  "prep-prefix-sum-continuous-subarray-sum": {
+    "invariant": "The map retains the earliest index of each normalized prefix remainder; equal remainders delimit a sum divisible by k.",
+    "guardrail": "Keep the first index, seed remainder 0 at -1, and require a gap of at least two; the contract requires k>=1."
+  },
+  "longest-substring": {
+    "invariant": "s[left:right+1] contains no repeated byte; seen records each byte's latest index, even if that index is outside the current window.",
+    "guardrail": "Move left only when the previous occurrence is still inside the window; this Go implementation counts bytes, so use ASCII input for character lengths."
+  },
+  "max-subarray-sum-k": {
+    "invariant": "sum is exactly the sum of the current k-element window, and best is the largest complete-window sum seen so far.",
+    "guardrail": "Require 1<=k<=len(values), and initialize best from the first window so all-negative arrays are handled correctly."
+  },
+  "prep-sliding-window-minimum-window-substring": {
+    "guardrail": "This code requires nonempty t and ASCII bytes; count repeated target characters, and update the answer only for a strictly shorter window to preserve the leftmost tie."
+  },
+  "insertion-sort": {
+    "invariant": "Before iteration i, nums[:i] is sorted; shifting larger values opens the unique insertion gap for the saved key.",
+    "guardrail": "Save key before shifting and place it at j+1; compare within the already sorted prefix, using > to preserve equal-value order."
+  },
+  "selection-sort": {
+    "invariant": "The prefix holds the globally smallest values in sorted order; minIdx identifies the smallest value in the unprocessed suffix.",
+    "guardrail": "Finish scanning the suffix before swapping its minimum into position i; a distant swap can change the order of equal values."
+  },
+  "prep-sorting-3sum": {
+    "invariant": "For one fixed anchor, all distinct pairs not yet examined remain between l and r; sorted order determines which pointer can discard an impossible sum.",
+    "space": "O(log n) sort stack, plus returned triplets"
+  },
+  "prep-sorting-equal-sum-arrays-with-minimum-number-of-operations": {
+    "invariant": "diff is the remaining sum gap; contrib[g] counts elements that can close it by up to g, so larger gains never need more operations.",
+    "guardrail": "Values must lie in 1..6; reject impossible lengths and use ceiling division for the last batch, whose final change may use only part of its gain."
+  },
+  "heap-sort": {
+    "invariant": "The active prefix is a max heap; the excluded suffix is sorted and contains the largest values already placed.",
+    "guardrail": "After moving the root to the end, sift only inside the smaller heap; the sorted suffix must never reenter heap comparisons."
+  },
+  "prep-sorting-max-chunks-to-make-sorted-ii": {
+    "invariant": "The nondecreasing stack stores each current chunk's maximum; any new inversion forces adjacent chunks to merge.",
+    "guardrail": "While a chunk maximum exceeds the new value, pop and retain the largest maximum; equal maxima can remain separate chunks."
+  },
+  "merge-sort": {
+    "invariant": "At the start of a pass, consecutive runs of length width are sorted; merging neighbors produces sorted runs of twice that width.",
+    "guardrail": "Clamp the final run to n-1, copy both leftovers, and copy only the completed merged range back from the buffer."
+  },
+  "prep-sorting-minimum-deletions-to-make-character-frequencies-unique": {
+    "invariant": "Every positive frequency in used belongs to a processed letter and is unique; the next frequency is reduced only until it becomes available.",
+    "guardrail": "Zero means the letter is deleted, so multiple zero frequencies are allowed and zero is never reserved in used."
+  },
+  "quick-sort": {
+    "guardrail": "After placing the pivot, push only the ranges on either side; processing the pivot again can prevent progress, and sorted inputs can still take quadratic time."
+  },
+  "prep-sorting-sort-integers-by-the-power-value": {
+    "invariant": "memo[x] is the number of Collatz steps from x to 1; the comparator orders values by that count, then by the value itself.",
+    "guardrail": "Use power(1)=0 and the smaller number to break equal-power ties; k is one-based within the inclusive lo..hi range."
+  },
+  "prep-sorting-the-number-of-weak-characters-in-the-game": {
+    "invariant": "maxDef is the largest defense already scanned; ascending defense within equal attack prevents equal-attack characters from falsely dominating one another.",
+    "guardrail": "Sort attack descending and defense ascending on ties, then count only defense<maxDef because both attributes must be strictly greater.",
+    "space": "O(log n) sort stack; O(1) scan state"
+  },
+  "prep-stacks-queues-find-moving-average-in-sliding": {
+    "invariant": "dq contains the latest min(valuesSeen,winSize) samples, and sum is their total.",
+    "guardrail": "Divide by the current sample count before the window fills; require a positive size and subtract the evicted value exactly once.",
+    "time": "O(1) amortized per Next; O(k) on slice growth"
+  },
+  "prep-stacks-queues-implement-stack-with-min": {
+    "invariant": "Each node caches the minimum from itself downward, so the top node carries the minimum of the whole current stack.",
+    "guardrail": "Cache the minimum again for duplicate values; Pop and Min return 0 on an empty stack, so zero is not a separate emptiness signal."
+  },
+  "prep-stacks-queues-decode-string": {
+    "invariant": "cur is the decoded text at the current nesting level; the parallel stacks save each enclosing prefix and repeat count.",
+    "guardrail": "Reset both num and cur at an opening bracket; at a closing bracket, repeat the inner text before appending it to the saved prefix."
+  },
+  "prep-stacks-queues-implement-queue-with-max": {
+    "guardrail": "Remove only strictly smaller tail values when enqueuing so equal maxima remain represented; dequeue a maximum candidate only when that same front value leaves."
+  },
+  "prep-stacks-queues-infix-to-postfix": {
+    "invariant": "The output contains completed postfix pieces; pending operators stay in precedence order until their right operands have been emitted.",
+    "guardrail": "Pop equal as well as higher precedence to preserve left associativity; the supported input uses single-digit operands and no parentheses."
+  },
+  "prep-stacks-queues-simplify-path": {
+    "invariant": "The stack is the canonical sequence of directory names for the path prefix already processed.",
+    "guardrail": "Ignore empty segments and a single dot, pop one directory for exactly two dots, and keep names such as three dots unchanged."
+  },
+  "prep-stacks-queues-trapping-rain-water": {
+    "invariant": "Water outside l..r is final; maxL and maxR record the highest barriers seen from their respective ends.",
+    "guardrail": "Settle the side with the lower current height, updating its maximum before adding water; never add a negative depth."
+  },
+  "prep-linked-lists-delete-every-kth-node-in-dll": {
+    "guardrail": "Delete every Kth node in DLL: rewrite the forward and backward links together, reset the counter at each deletion, and handle a removed head or tail.",
+    "invariant": "Delete every Kth node in DLL: the counter says how far the cursor has walked since the last deletion, and every node still in the list has both of its links intact."
+  },
+  "prep-linked-lists-detect-loop": {
+    "invariant": "Detect loop: the slow walker follows one link while the fast walker follows two in the same successor graph."
+  }
+}

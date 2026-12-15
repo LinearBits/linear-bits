@@ -1,0 +1,226 @@
+/* ---------- tokens: the studio's diorama palette, light and dark ---------- */
+.rooms-studio,
+.rooms-studio-chrome {
+  --rs-bg: #f4f6f2;
+  --rs-surface: #fff;
+  --rs-surface-2: #eef2ec;
+  --rs-surface-3: #e3eae2;
+  --rs-ink: #1f2926;
+  --rs-body: #42564b;
+  --rs-muted: #66776d;
+  --rs-line: #dbe3db;
+  --rs-line-strong: #b4cab9;
+  --rs-line-active: #5f8c6e;
+  --rs-accent: #2f5b4c;
+  --rs-accent-ink: #fff;
+  --rs-accent-soft: #e6efe6;
+  --rs-warning: #b4771d;
+  --rs-code-line-number: #6d8a79;
+  --rs-on-dark: #f1f7ef;
+  --rs-code-bg: #16261f;
+  --rs-shadow: #263a300d;
+  --rs-viewport: #dce7dd;
+  --rs-viewport-rim: #ffffff99;
+  --rs-glass: #ffffffd9;
+  --rs-glass-strong: #fffffff0;
+  --rs-glass-inset: #ffffff80;
+  --rs-glass-line: #ffffffa8;
+  --rs-glass-ink: #294d39;
+  --rs-glass-focus: #1f6d48;
+  --rs-glass-shadow: 0 2px 8px #00000014;
+  --rs-glass-shadow-raised: 0 4px 12px #0000001f;
+  --rs-glass-shadow-wide: 0 4px 16px #00000014;
+  --rs-badge: #16221de8;
+  --rs-badge-line: #ffffff5c;
+  --rs-knob: #fff;
+  --rs-knob-shadow: #0003;
+  --rs-quest-from: #f5f8f1;
+  --rs-quest-to: #e5efe5;
+  --rs-clue: #ffffffb8;
+  --rs-radius: 12px;
+  --rs-gap: 12px;
+  --rs-gap-tight: 8px;
+  --rs-pad: 12px;
+  --rs-page-x: clamp(12px, 1.4vw, 22px);
+  color: var(--rs-ink);
+}
+/* The page itself; `.rooms-studio-chrome` carries only the tokens, into the header bar. */
+.rooms-studio {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--rs-gap);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: var(--rs-pad) var(--rs-page-x) 32px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: var(--rs-bg);
+}
+.dark .rooms-studio,
+.dark .rooms-studio-chrome {
+  --rs-bg: #121a16;
+  --rs-surface: #1b2620;
+  --rs-surface-2: #243127;
+  --rs-surface-3: #2d3d32;
+  --rs-ink: #e7efe8;
+  --rs-body: #b6c7ba;
+  --rs-muted: #93a699;
+  --rs-line: #30403a;
+  --rs-line-strong: #4b654f;
+  --rs-line-active: #6d9a78;
+  --rs-accent: #a7ceb2;
+  --rs-accent-ink: #11201a;
+  --rs-accent-soft: #263a2d;
+  --rs-warning: #e2b062;
+  --rs-code-line-number: #93a699;
+  --rs-code-bg: #0e1713;
+  --rs-shadow: #05090744;
+  --rs-viewport: #1a2a22;
+  --rs-viewport-rim: #ffffff14;
+  --rs-glass: #141f19e0;
+  --rs-glass-strong: #1b2620f0;
+  --rs-glass-inset: #ffffff0a;
+  --rs-glass-line: #f1f7ef1f;
+  --rs-glass-ink: #e7efe8;
+  --rs-glass-focus: #6d9a78;
+  --rs-glass-shadow: 0 4px 12px #0000004d;
+  --rs-glass-shadow-raised: 0 6px 16px #00000059;
+  --rs-glass-shadow-wide: 0 6px 20px #00000066;
+  --rs-quest-from: #25392a;
+  --rs-quest-to: #1d3025;
+  --rs-clue: #19291ecc;
+}
+.rooms-studio[data-density='compact'],
+.rooms-studio-chrome[data-density='compact'] {
+  --rs-gap: 8px;
+  --rs-gap-tight: 6px;
+  --rs-pad: 9px;
+  --rs-page-x: clamp(8px, 1vw, 16px);
+}
+.rooms-studio[data-density='spacious'],
+.rooms-studio-chrome[data-density='spacious'] {
+  --rs-gap: 20px;
+  --rs-gap-tight: 12px;
+  --rs-pad: 18px;
+  --rs-page-x: clamp(16px, 2.6vw, 44px);
+}
+
+/* ---------- base ---------- */
+.rooms-studio__num {
+  font-variant-numeric: tabular-nums;
+}
+.rooms-studio__flip:dir(rtl) {
+  transform: scaleX(-1);
+}
+.rooms-studio *,
+.rooms-studio *::before,
+.rooms-studio *::after,
+.rooms-studio-chrome *,
+.rooms-studio-chrome *::before,
+.rooms-studio-chrome *::after {
+  box-sizing: border-box;
+}
+.rooms-studio button,
+.rooms-studio input,
+.rooms-studio-chrome button {
+  font: inherit;
+}
+.rooms-studio button:focus-visible,
+.rooms-studio-chrome button:focus-visible {
+  outline: 2px solid var(--rs-line-active);
+  outline-offset: 2px;
+}
+.rooms-studio h1,
+.rooms-studio h2,
+.rooms-studio h3 {
+  margin: 0;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.rooms-studio__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.rooms-studio__eyebrow {
+  display: block;
+  color: var(--rs-accent);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.rooms-studio__count {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 100px;
+  background: var(--rs-surface-2);
+  color: var(--rs-muted);
+  font-size: 0.64rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.rooms-studio__kbd {
+  flex: none;
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1px solid var(--rs-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--rs-surface);
+  color: var(--rs-muted);
+  font:
+    700 0.64rem/1.2 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  text-align: center;
+}
+
+/* ---------- loading: the studio's outline while its code arrives ---------- */
+.rooms-studio__skeleton {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  border-radius: var(--rs-radius);
+  color: var(--rs-muted);
+  font-size: 0.95rem;
+}
+.rooms-studio__skeleton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--rs-surface-2);
+  animation: rooms-studio-pulse 1.6s ease-in-out infinite;
+}
+.rooms-studio__skeleton > * {
+  position: relative;
+}
+.rooms-studio__skeleton--bar {
+  height: 76px;
+}
+.rooms-studio__skeleton--stage {
+  height: clamp(360px, 60vh, 760px);
+}
+.rooms-studio__skeleton-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+  gap: var(--rs-gap);
+}
+.rooms-studio__skeleton-row > .rooms-studio__skeleton {
+  height: 220px;
+}
+@keyframes rooms-studio-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}

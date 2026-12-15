@@ -1,0 +1,1293 @@
+/* Presentation mode: the board as slides. The board's chrome steps aside; the
+   presenter bar, spotlight, caption and laser sit over the stage. */
+
+html[data-board-presenting] .app-header,
+html[data-board-presenting] .app-tab-strip,
+html[data-board-presenting] .interview-studio-transport,
+html[data-board-presenting] .pinned-dock,
+.idea-board[data-presenting] .idea-board__floating-toolbar,
+.idea-board[data-presenting] .idea-board__floating-actions,
+.idea-board[data-presenting] .idea-minimap,
+.idea-board[data-presenting] .idea-minimap__toggle,
+.idea-board[data-presenting] .idea-chrome-zoom,
+.idea-board[data-presenting] .idea-run-bar,
+.idea-board[data-presenting] .idea-chrome-outline,
+.idea-board[data-presenting] .idea-board__node-top-panel,
+.idea-board[data-presenting] .idea-board__section-top-panel,
+.idea-board[data-presenting] .idea-board__handle,
+.idea-board[data-presenting] .idea-board__resize-handle {
+  display: none !important;
+}
+
+.idea-board[data-presenting] .idea-board__stage {
+  background: var(--bg);
+}
+
+.idea-present {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.idea-present[data-laser] ~ *,
+.idea-board[data-presenting]:has(.idea-present[data-laser]) .idea-board__stage {
+  cursor: none;
+}
+
+.idea-present__spot {
+  position: absolute;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent),
+    0 0 0 200vmax color-mix(in oklab, var(--bg) 72%, transparent);
+}
+
+.idea-present__laser {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.idea-present__caption {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  display: grid;
+  gap: 2px;
+  max-width: min(520px, 60%);
+  padding: 10px 16px 11px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+  animation: idea-present-caption 3.2s ease forwards;
+}
+
+.idea-present__caption span {
+  color: color-mix(in oklab, var(--accent) 45%, var(--text));
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.idea-present__caption strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes idea-present-caption {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  10%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.idea-present__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+
+.idea-present__progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.idea-present__bar {
+  position: absolute;
+  z-index: 2;
+  max-width: calc(100% - 24px);
+  bottom: 22px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow:
+    0 18px 50px rgb(0 0 0 / 0.18),
+    0 2px 6px rgb(0 0 0 / 0.08);
+  pointer-events: auto;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+
+.idea-present[data-idle] .idea-present__bar:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+}
+
+.idea-present[data-idle] .idea-present__bar:focus-within {
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+.idea-present__bar > button,
+.idea-present__slide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.idea-present__bar > button:hover:not(:disabled),
+.idea-present__slide-btn:hover {
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+  color: var(--text);
+}
+
+.idea-present__bar > button:focus-visible,
+.idea-present__slide-btn:focus-visible,
+.idea-present__list button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.idea-present__bar > button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.idea-present__bar > button[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: color-mix(in oklab, var(--accent) 45%, var(--text));
+}
+
+.idea-present__end {
+  margin-left: 2px;
+  color: var(--text) !important;
+}
+
+.idea-present__end:hover {
+  background: color-mix(in oklab, var(--bad, #dc2626) 12%, transparent) !important;
+  color: var(--bad, #dc2626) !important;
+}
+
+.idea-present__divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+.idea-present__where {
+  position: relative;
+}
+
+.idea-present__slide-btn {
+  max-width: 300px;
+  padding: 0 12px;
+}
+
+.idea-present__count {
+  flex: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.idea-present__count small {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.idea-present__title {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-present__list {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  display: grid;
+  gap: 2px;
+  width: min(300px, calc(100vw - 24px));
+  max-height: min(420px, 60vh);
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.2);
+  list-style: none;
+  transform: translateX(-50%);
+}
+
+.idea-present__list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.idea-present__list button:hover {
+  background: color-mix(in oklab, var(--text) 6%, transparent);
+}
+
+.idea-present__list button[aria-current='step'] {
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+
+.idea-present__list-num {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.idea-present__list-text {
+  display: grid;
+  min-width: 0;
+}
+
+.idea-present__list-text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.idea-present__list-text small {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-present__progress span,
+  .idea-present__bar {
+    transition: none;
+  }
+  .idea-present__caption {
+    animation-duration: 0.01s;
+    animation-delay: 2.6s;
+  }
+}
+
+/* B blanks the screen (as in Keynote and PowerPoint); any key or click brings it back,
+   and nothing else shows on the projector meanwhile. */
+.idea-present[data-blackout] .idea-present__bar,
+.idea-present[data-blackout] .idea-present__progress {
+  display: none;
+}
+
+.idea-present__blackout {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: #000;
+  cursor: default;
+  pointer-events: auto;
+  animation: idea-present-fade 0.2s ease;
+}
+
+.idea-present[data-blackout] .idea-present__caption,
+.idea-present[data-blackout] .idea-present__spot {
+  display: none;
+}
+
+@keyframes idea-present-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .idea-present__title,
+  .idea-present__divider,
+  .idea-present__end-label {
+    display: none;
+  }
+  .idea-present__caption {
+    top: 12px;
+    left: 12px;
+    max-width: calc(100% - 24px);
+  }
+}
+
+/* First show only: the keys, once, above the bar. */
+.idea-present__hint {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  color: var(--text-2);
+  font-size: 11.5px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: idea-present-caption 4.5s ease forwards;
+}
+
+.idea-present__hint kbd {
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: inherit;
+  font-weight: 650;
+}
+
+/* ---- Full window: the show fills the browser window whether or not real
+   full screen is allowed (an embedded page, a refused request). ---- */
+.idea-board[data-presenting] {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  border-radius: 0;
+}
+
+/* ---- Slide thumbnails ---- */
+.idea-slide-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--bg) 92%, var(--text) 8%);
+}
+
+.idea-slide-thumb__section {
+  fill-opacity: 0.12;
+  stroke-opacity: 0.7;
+  stroke-width: 1px;
+}
+
+.idea-slide-thumb__card {
+  fill-opacity: 0.9;
+}
+
+/* ---- Slide strip: above the bar, tucks away with it ---- */
+.idea-present__strip {
+  position: absolute;
+  z-index: 2;
+  bottom: 76px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  max-width: min(880px, calc(100% - 32px));
+  margin: 0;
+  padding: 6px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.14);
+  list-style: none;
+  pointer-events: auto;
+  scrollbar-width: none;
+  transform: translateX(-50%);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+
+.idea-present[data-idle] .idea-present__strip,
+.idea-present[data-blackout] .idea-present__strip {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+}
+
+.idea-present__strip button {
+  position: relative;
+  display: block;
+  width: 84px;
+  height: 52px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.72;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+
+.idea-present__strip button:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.idea-present__strip button[aria-current='step'] {
+  border-color: var(--accent);
+  opacity: 1;
+}
+
+.idea-present__strip button > span {
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Overview grid (O) ---- */
+.idea-present__grid {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  overflow: auto;
+  padding: clamp(24px, 5vh, 56px) clamp(16px, 5vw, 72px) 120px;
+  background: color-mix(in oklab, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  animation: idea-present-fade 0.18s ease;
+}
+
+.idea-present__grid ol {
+  display: grid;
+  gap: clamp(12px, 2vw, 22px);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-present__grid button {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.idea-present__grid-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.idea-present__grid button:hover .idea-present__grid-thumb,
+.idea-present__grid button:focus-visible .idea-present__grid-thumb {
+  border-color: color-mix(in oklab, var(--accent) 60%, var(--border));
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  transform: translateY(-2px);
+}
+
+.idea-present__grid button:focus-visible {
+  outline: none;
+}
+
+.idea-present__grid button[aria-current='step'] .idea-present__grid-thumb {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 25%, transparent);
+}
+
+.idea-present__grid-num {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.idea-present__grid-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Typed slide number, zoom return ---- */
+.idea-present__jump,
+.idea-present__unzoom {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.idea-present__jump strong {
+  color: var(--text);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.idea-present__unzoom {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.idea-present__jump + .idea-present__unzoom,
+.idea-present__unzoom + .idea-present__jump {
+  top: 62px;
+}
+
+.idea-present__jump kbd,
+.idea-present__unzoom kbd {
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+}
+
+.idea-present[data-idle] .idea-present__unzoom {
+  opacity: 0.5;
+}
+
+/* Cards invite a click to zoom while presenting. */
+.idea-board[data-presenting] [data-note-id] {
+  cursor: zoom-in;
+}
+
+.idea-present[data-zoomed] ~ * [data-note-id],
+.idea-board[data-presenting]:has(.idea-present[data-zoomed]) [data-note-id] {
+  cursor: zoom-out;
+}
+
+/* ---- Presenter view ---- */
+.idea-console-root {
+  height: 100vh;
+}
+
+.idea-console {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 14px;
+  height: 100%;
+  padding: 16px 18px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+
+.idea-console[data-docked] {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: min(380px, calc(100% - 24px));
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.2);
+  pointer-events: auto;
+}
+
+.idea-console__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.idea-console__clock {
+  font-size: 26px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.idea-console__lap,
+.idea-console__time {
+  color: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.idea-console__time {
+  margin-left: auto;
+}
+
+.idea-console__icon {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.idea-console__icon:hover {
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+  color: var(--text);
+}
+
+.idea-console__slides {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.idea-console[data-docked] .idea-console__slides {
+  grid-template-columns: 1fr 1fr;
+}
+
+.idea-console figure {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+}
+
+.idea-console__thumb,
+.idea-console__end {
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--border);
+}
+
+.idea-console__now .idea-console__thumb {
+  border: 2px solid var(--accent);
+}
+
+.idea-console__end {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.idea-console figcaption {
+  display: grid;
+  min-width: 0;
+}
+
+.idea-console figcaption span {
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.idea-console figcaption strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-console__notes {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+
+.idea-console__notes-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 0 4px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.idea-console__notes-head span {
+  margin-right: auto;
+}
+
+.idea-console__notes p {
+  margin: 0;
+  overflow: auto;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.idea-console__notes p[data-empty] {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.idea-console__foot {
+  display: flex;
+  gap: 8px;
+}
+
+.idea-console__foot button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.idea-console__foot button[data-primary] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.idea-console__foot button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---- Audience: following someone's show ---- */
+.idea-audience {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.idea-audience__banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 5px 5px 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.14);
+  color: var(--text-2);
+  font-size: 12px;
+  pointer-events: auto;
+  transform: translateX(-50%);
+}
+
+.idea-audience__live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad, #dc2626);
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--bad, #dc2626) 50%, transparent);
+  animation: idea-audience-pulse 1.8s ease infinite;
+}
+
+.idea-audience:not([data-following]) .idea-audience__live {
+  background: var(--text-3);
+  animation: none;
+}
+
+@keyframes idea-audience-pulse {
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+.idea-audience__who strong {
+  color: var(--text);
+}
+
+.idea-audience__where {
+  overflow: hidden;
+  max-width: 260px;
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-audience__banner button {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.idea-audience__banner button[data-primary] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.idea-audience__caption {
+  top: 56px;
+}
+
+.idea-audience__blank {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  animation: idea-present-fade 0.2s ease;
+}
+
+@media (max-width: 600px) {
+  .idea-audience__where {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-present__strip,
+  .idea-present__grid,
+  .idea-audience__live {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ---- Slide-order editor ---- */
+.idea-board__pill-btn--slides {
+  padding: 0 7px;
+}
+
+.idea-sorter {
+  position: absolute;
+  z-index: 40;
+  top: 56px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100% - 24px));
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.18);
+  color: var(--text);
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+.idea-sorter__head {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.idea-sorter__head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.idea-sorter h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.idea-sorter__head p,
+.idea-sorter__note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 11.5px;
+}
+
+.idea-sorter__note {
+  padding: 8px 16px 0;
+}
+
+.idea-sorter__play {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.idea-sorter__play:disabled {
+  opacity: 0.4;
+}
+
+.idea-sorter__icon {
+  display: inline-grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.idea-sorter__icon:hover {
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+  color: var(--text);
+}
+
+.idea-sorter__icon[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.idea-sorter__list,
+.idea-sorter__more ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.idea-sorter__item {
+  border-radius: 12px;
+  transition: background-color 0.12s;
+}
+
+.idea-sorter__item[data-open],
+.idea-sorter__item:hover {
+  background: color-mix(in oklab, var(--text) 4%, transparent);
+}
+
+.idea-sorter__item[data-dragging] {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.12);
+}
+
+.idea-sorter__line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 4px 4px 2px;
+}
+
+.idea-sorter__line--more {
+  padding-left: 8px;
+}
+
+.idea-sorter__grip {
+  display: inline-grid;
+  flex: none;
+  width: 20px;
+  height: 30px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+}
+
+.idea-sorter__grip:focus-visible,
+.idea-sorter__icon:focus-visible,
+.idea-sorter__title:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.idea-sorter__item[data-dragging] .idea-sorter__grip {
+  cursor: grabbing;
+}
+
+.idea-sorter__num {
+  flex: none;
+  width: 18px;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.idea-sorter__thumb {
+  flex: none;
+  width: 56px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.idea-sorter__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.idea-sorter__title,
+.idea-sorter__title-text {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-sorter__title {
+  padding: 2px 4px;
+  margin-left: -4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 650;
+}
+
+.idea-sorter__title:hover {
+  border-color: var(--border);
+}
+
+.idea-sorter__text small {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-sorter__details {
+  display: grid;
+  gap: 10px;
+  padding: 2px 12px 12px 48px;
+}
+
+.idea-sorter__row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.idea-sorter__field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.idea-sorter__field > span {
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.idea-sorter__field textarea,
+.idea-sorter__field select,
+.idea-sorter__search input {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+.idea-sorter__field textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.idea-sorter__segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.idea-sorter__segmented button {
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.idea-sorter__segmented button[aria-checked='true'] {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+
+.idea-sorter__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+
+.idea-sorter__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.idea-sorter__actions button:hover {
+  border-style: solid;
+  color: var(--text);
+}
+
+.idea-sorter__more {
+  border-top: 1px solid var(--border);
+  padding: 10px 8px 4px;
+}
+
+.idea-sorter__more h3,
+.idea-sorter__more h4 {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.idea-sorter__more h3 {
+  padding-bottom: 6px;
+  color: var(--text-2);
+}
+
+.idea-sorter__more h4 {
+  padding-top: 8px;
+}
+
+.idea-sorter__more ul {
+  padding: 2px 0;
+}
+
+.idea-sorter__more .idea-sorter__thumb {
+  opacity: 0.7;
+}
+
+.idea-sorter__search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 8px 4px;
+  color: var(--text-3);
+}
+
+/* The first-show hint clears the slide strip. */
+.idea-present:has(.idea-present__strip) .idea-present__hint {
+  bottom: calc(100% + 78px);
+}

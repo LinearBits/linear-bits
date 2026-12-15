@@ -1,0 +1,467 @@
+{
+  "request": {
+    "budgetMinutes": 60,
+    "seed": "user-42:2026-07-24:0",
+    "now": 1784937600000
+  },
+  "signals": {
+    "dueReviewItemIds": [
+      "arr-due-1",
+      "gr-due-1"
+    ],
+    "masteryBySkill": {
+      "arrays": 35,
+      "strings": 85,
+      "hash-maps": 62,
+      "two-pointers": 40,
+      "sorting": 88
+    },
+    "progressByItem": {
+      "arr-mastered-1": {
+        "attempts": 3,
+        "mastered": true,
+        "lastAttemptAt": 1784505600000,
+        "lastCorrect": true
+      },
+      "arr-med-1": {
+        "attempts": 2,
+        "mastered": false,
+        "lastAttemptAt": 1784073600000,
+        "lastCorrect": false
+      },
+      "arr-due-1": {
+        "attempts": 2,
+        "mastered": false,
+        "lastAttemptAt": 1784419200000,
+        "lastCorrect": false
+      },
+      "str-recent-1": {
+        "attempts": 1,
+        "mastered": false,
+        "lastAttemptAt": 1784934000000,
+        "lastCorrect": true
+      },
+      "str-mastered-1": {
+        "attempts": 4,
+        "mastered": true,
+        "lastAttemptAt": 1783209600000,
+        "lastCorrect": true
+      },
+      "str-med-1": {
+        "attempts": 1,
+        "mastered": false,
+        "lastAttemptAt": 1784592000000,
+        "lastCorrect": false
+      },
+      "hm-med-1": {
+        "attempts": 1,
+        "mastered": false,
+        "lastAttemptAt": 1782345600000,
+        "lastCorrect": false
+      },
+      "gr-med-1": {
+        "attempts": 1,
+        "mastered": false,
+        "lastAttemptAt": 1784764800000,
+        "lastCorrect": false
+      },
+      "gr-due-1": {
+        "attempts": 1,
+        "mastered": false,
+        "lastAttemptAt": 1784246400000,
+        "lastCorrect": true
+      }
+    }
+  },
+  "pool": [
+    {
+      "itemId": "arr-easy-1",
+      "categoryId": "arrays",
+      "difficulty": "Easy",
+      "estimatedMinutes": 10,
+      "skillIds": [
+        "arrays",
+        "two-pointers"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 1
+    },
+    {
+      "itemId": "arr-med-1",
+      "categoryId": "arrays",
+      "difficulty": "Medium",
+      "estimatedMinutes": 15,
+      "skillIds": [
+        "arrays"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 2
+    },
+    {
+      "itemId": "arr-med-2",
+      "categoryId": "arrays",
+      "difficulty": "Medium",
+      "estimatedMinutes": 18,
+      "skillIds": [
+        "arrays",
+        "two-pointers"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 3
+    },
+    {
+      "itemId": "arr-hard-1",
+      "categoryId": "arrays",
+      "difficulty": "Hard",
+      "estimatedMinutes": 25,
+      "skillIds": [
+        "arrays"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 4
+    },
+    {
+      "itemId": "arr-due-1",
+      "categoryId": "arrays",
+      "difficulty": "Medium",
+      "estimatedMinutes": 12,
+      "skillIds": [
+        "arrays"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 5
+    },
+    {
+      "itemId": "arr-mastered-1",
+      "categoryId": "arrays",
+      "difficulty": "Easy",
+      "estimatedMinutes": 10,
+      "skillIds": [
+        "arrays"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 6
+    },
+    {
+      "itemId": "str-easy-1",
+      "categoryId": "strings",
+      "difficulty": "Easy",
+      "estimatedMinutes": 8,
+      "skillIds": [
+        "strings"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 1
+    },
+    {
+      "itemId": "str-med-1",
+      "categoryId": "strings",
+      "difficulty": "Medium",
+      "estimatedMinutes": 16,
+      "skillIds": [
+        "strings"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 2
+    },
+    {
+      "itemId": "str-med-2",
+      "categoryId": "strings",
+      "difficulty": "Medium",
+      "estimatedMinutes": 20,
+      "skillIds": [
+        "strings",
+        "hash-maps"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 3
+    },
+    {
+      "itemId": "str-recent-1",
+      "categoryId": "strings",
+      "difficulty": "Medium",
+      "estimatedMinutes": 14,
+      "skillIds": [
+        "strings"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 4
+    },
+    {
+      "itemId": "str-mastered-1",
+      "categoryId": "strings",
+      "difficulty": "Medium",
+      "estimatedMinutes": 18,
+      "skillIds": [
+        "strings"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 5
+    },
+    {
+      "itemId": "hm-easy-1",
+      "categoryId": "hash-maps",
+      "difficulty": "Easy",
+      "estimatedMinutes": 9,
+      "skillIds": [
+        "hash-maps"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 1
+    },
+    {
+      "itemId": "hm-med-1",
+      "categoryId": "hash-maps",
+      "difficulty": "Medium",
+      "estimatedMinutes": 17,
+      "skillIds": [
+        "hash-maps"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 2
+    },
+    {
+      "itemId": "hm-med-2",
+      "categoryId": "hash-maps",
+      "skillIds": [
+        "hash-maps"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 3
+    },
+    {
+      "itemId": "hm-hard-1",
+      "categoryId": "hash-maps",
+      "difficulty": "Hard",
+      "estimatedMinutes": 28,
+      "skillIds": [
+        "hash-maps"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 4
+    },
+    {
+      "itemId": "hm-locked-1",
+      "categoryId": "hash-maps",
+      "difficulty": "Medium",
+      "estimatedMinutes": 15,
+      "skillIds": [
+        "hash-maps"
+      ],
+      "prereqItemIds": [
+        "hm-med-1"
+      ],
+      "sortOrder": 5
+    },
+    {
+      "itemId": "gr-easy-1",
+      "categoryId": "graphs",
+      "difficulty": "Easy",
+      "estimatedMinutes": 11,
+      "skillIds": [
+        "graphs"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 1
+    },
+    {
+      "itemId": "gr-med-1",
+      "categoryId": "graphs",
+      "difficulty": "Medium",
+      "estimatedMinutes": 19,
+      "skillIds": [
+        "graphs"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 2
+    },
+    {
+      "itemId": "gr-due-1",
+      "categoryId": "graphs",
+      "difficulty": "Medium",
+      "estimatedMinutes": 13,
+      "skillIds": [
+        "graphs"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 3
+    },
+    {
+      "itemId": "gr-hard-1",
+      "categoryId": "graphs",
+      "difficulty": "Hard",
+      "estimatedMinutes": 26,
+      "skillIds": [
+        "graphs"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 4
+    },
+    {
+      "itemId": "gr-locked-1",
+      "categoryId": "graphs",
+      "difficulty": "Easy",
+      "estimatedMinutes": 10,
+      "skillIds": [
+        "graphs"
+      ],
+      "prereqItemIds": [
+        "gr-med-1"
+      ],
+      "sortOrder": 5
+    },
+    {
+      "itemId": "sort-easy-1",
+      "categoryId": "sorting",
+      "difficulty": "Easy",
+      "estimatedMinutes": 10,
+      "skillIds": [
+        "sorting"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 1
+    },
+    {
+      "itemId": "sort-med-1",
+      "categoryId": "sorting",
+      "difficulty": "Medium",
+      "estimatedMinutes": 18,
+      "skillIds": [
+        "sorting"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 2
+    },
+    {
+      "itemId": "sort-med-2",
+      "categoryId": "sorting",
+      "skillIds": [
+        "sorting"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 3
+    },
+    {
+      "itemId": "sort-hard-1",
+      "categoryId": "sorting",
+      "difficulty": "Hard",
+      "estimatedMinutes": 24,
+      "skillIds": [
+        "sorting"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 4
+    },
+    {
+      "itemId": "math-easy-1",
+      "categoryId": "math",
+      "difficulty": "Easy",
+      "estimatedMinutes": 7,
+      "skillIds": [
+        "math"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 1
+    },
+    {
+      "itemId": "math-easy-2",
+      "categoryId": "math",
+      "difficulty": "Easy",
+      "estimatedMinutes": 12,
+      "skillIds": [
+        "math"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 2
+    },
+    {
+      "itemId": "math-med-1",
+      "categoryId": "math",
+      "difficulty": "Medium",
+      "estimatedMinutes": 21,
+      "skillIds": [
+        "math"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 3
+    },
+    {
+      "itemId": "math-med-2",
+      "categoryId": "math",
+      "skillIds": [
+        "math"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 4
+    },
+    {
+      "itemId": "math-hard-1",
+      "categoryId": "math",
+      "difficulty": "Hard",
+      "estimatedMinutes": 30,
+      "skillIds": [
+        "math"
+      ],
+      "prereqItemIds": [],
+      "sortOrder": 5
+    }
+  ],
+  "expected": {
+    "policyVersion": "session-deterministic-v1",
+    "seed": "user-42:2026-07-24:0",
+    "budgetMinutes": 60,
+    "totalMinutes": 63,
+    "items": [
+      {
+        "itemId": "arr-easy-1",
+        "categoryId": "arrays",
+        "difficulty": "Easy",
+        "estimatedMinutes": 10,
+        "reason": "warmup"
+      },
+      {
+        "itemId": "arr-due-1",
+        "categoryId": "arrays",
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "reason": "overdue_review"
+      },
+      {
+        "itemId": "gr-easy-1",
+        "categoryId": "graphs",
+        "difficulty": "Easy",
+        "estimatedMinutes": 11,
+        "reason": "weak_skill"
+      },
+      {
+        "itemId": "math-easy-2",
+        "categoryId": "math",
+        "difficulty": "Easy",
+        "estimatedMinutes": 12,
+        "reason": "weak_skill"
+      },
+      {
+        "itemId": "arr-med-2",
+        "categoryId": "arrays",
+        "difficulty": "Medium",
+        "estimatedMinutes": 18,
+        "reason": "weak_skill"
+      }
+    ],
+    "categoryCoverage": [
+      {
+        "categoryId": "arrays",
+        "count": 3
+      },
+      {
+        "categoryId": "graphs",
+        "count": 1
+      },
+      {
+        "categoryId": "math",
+        "count": 1
+      }
+    ],
+    "warnings": []
+  }
+}

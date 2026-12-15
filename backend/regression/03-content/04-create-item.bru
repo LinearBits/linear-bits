@@ -1,0 +1,50 @@
+meta {
+  name: Create dynamic learning item
+  type: http
+  seq: 4
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/items
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{itemId}}",
+    "courseId": "{{courseId}}",
+    "topicId": "{{topicId}}",
+    "problemId": "{{problemId}}",
+    "kind": "problem",
+    "title": "Regression Item {{runId}}",
+    "curriculumRole": "core",
+    "requiredForCompletion": true,
+    "skillIds": ["regression.contract"],
+    "learningObjectives": ["Verify the dynamic regression contract."],
+    "contentVersion": "reg-{{runId}}",
+    "sortOrder": 1
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.contentVersion) bru.setVar('contentVersion', body.contentVersion);
+  else bru.setVar('contentVersion', `reg-${bru.getVar('runId')}`);
+}
+
+tests {
+  test("item binds the dynamic hierarchy", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('itemId'));
+  });
+}
+

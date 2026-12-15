@@ -1,0 +1,25 @@
+meta {
+  name: Reject learner from admin request
+  type: http
+  seq: 9
+  tags: security, authz, trust
+}
+
+get {
+  url: {{baseUrl}}/api/admin/audit
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.9
+}
+
+tests {
+  test("authenticated learner cannot cross the admin boundary", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

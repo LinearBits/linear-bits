@@ -1,0 +1,66 @@
+meta {
+  name: Health and dynamic run setup
+  type: http
+  seq: 1
+  tags: smoke, dynamic
+}
+
+get {
+  url: {{baseUrl}}/healthz
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+script:pre-request {
+  const runId = bru.interpolate('{{$randomUUID}}').replace(/-/g, '').slice(0, 16);
+  bru.setVar('runId', runId);
+  bru.setVar('learnerEmail', `bruno-learner-${runId}@example.invalid`);
+  bru.setVar('learnerUsername', `bruno_${runId.slice(0, 12)}`);
+  bru.setVar('educatorEmail', `bruno-educator-${runId}@example.invalid`);
+  bru.setVar('educatorUsername', `educator_${runId.slice(0, 10)}`);
+  bru.setVar('courseId', `reg-course-${runId}`);
+  bru.setVar('topicId', `reg-topic-${runId}`);
+  bru.setVar('problemId', `reg-problem-${runId}`);
+  bru.setVar('itemId', `reg-item-${runId}`);
+  bru.setVar('questionId', `reg-question-${runId}`);
+  bru.setVar('patternId', `reg-pattern-${runId}`);
+  bru.setVar('categoryId', `reg-category-${runId}`);
+  bru.setVar('trackId', `reg-track-${runId}`);
+  bru.setVar('techCategoryId', `reg-tech-category-${runId}`);
+  bru.setVar('techSkillId', `reg-tech-skill-${runId}`);
+  bru.setVar('recentSince', new Date(Date.now() - 60 * 60 * 1000).toISOString());
+  bru.setVar('today', new Date().toISOString().slice(0, 10));
+  bru.setVar('now', new Date().toISOString());
+  bru.setVar('attemptId', bru.interpolate('{{$randomUUID}}'));
+  bru.setVar('submissionId', bru.interpolate('{{$randomUUID}}'));
+  bru.setVar('missingUuid', bru.interpolate('{{$randomUUID}}'));
+  bru.setVar('missingUuid2', bru.interpolate('{{$randomUUID}}'));
+  bru.setVar('missingUuid3', bru.interpolate('{{$randomUUID}}'));
+  bru.setVar('missingAchievementId', `reg-ach-${runId}`);
+  bru.setVar('missingRoomCode', runId.slice(0, 6).toUpperCase());
+  bru.setVar('missingCourseId', `reg-missing-course-${runId}`);
+  bru.setVar('missingField', `reg-field-${runId}`);
+  bru.setVar('missingGame', `reg-game-${runId}`);
+  bru.setVar('missingItemId', `reg-missing-item-${runId}`);
+  bru.setVar('missingEntitlementKey', `regression.missing.${runId}`);
+  bru.setVar('missingManageToken', `reg-manage-${runId}`);
+  bru.setVar('missingOfferId', `reg-offer-${runId}`);
+  bru.setVar('missingProvider', `reg-provider-${runId}`);
+  bru.setVar('missingResource', `reg-resource-${runId}`);
+  bru.setVar('missingCredentialSlug', `reg-credential-${runId}`);
+  bru.setVar('missingSource', `reg-source-${runId}`);
+  bru.setVar('missingToken', `reg-token-${runId}`);
+}
+
+tests {
+  test("service and database are healthy", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.ok).to.equal(true);
+    expect(body.arcade).to.equal(true);
+  });
+}

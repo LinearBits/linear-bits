@@ -1,0 +1,45 @@
+meta {
+  name: Sign up dynamic learner
+  type: http
+  seq: 4
+  tags: auth, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/auth/signup
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.4
+}
+
+body:json {
+  {
+    "email": "{{learnerEmail}}",
+    "username": "{{learnerUsername}}",
+    "password": "{{learnerPassword}}",
+    "display_name": "Bruno Learner {{runId}}",
+    "accept_terms": true
+  }
+}
+
+script:post-response {
+  const rawCookie = res.getHeader('set-cookie');
+  const cookie = Array.isArray(rawCookie) ? rawCookie[0] : rawCookie;
+  const body = res.getBody();
+  if (cookie) bru.setVar('learnerCookie', cookie.split(';')[0]);
+  if (body && body.profile_id) bru.setVar('learnerProfileId', body.profile_id);
+}
+
+tests {
+  test("learner account and session are created without an invitation", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().profile.email).to.equal(bru.getVar('learnerEmail'));
+    expect(res.getHeader('set-cookie')).to.exist;
+  });
+}

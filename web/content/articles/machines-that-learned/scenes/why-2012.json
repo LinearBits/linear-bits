@@ -1,0 +1,58 @@
+[
+  {
+    "section": "What AlexNet was",
+    "stop": 1,
+    "room": "Old-parts workshop",
+    "setting": "workshop",
+    "cast": "tya",
+    "action": "assembles familiar network pieces into a machine bright enough to win a large image contest.",
+    "meaning": "AlexNet combined existing convolution and backpropagation methods with enough data and GPU computation to make a striking 2012 result.",
+    "probe": "Which ingredients were actually new?",
+    "supportCast": "ness",
+    "interaction": "Ness feeds many picture cards into the network while Tya assembles its familiar learning gears."
+  },
+  {
+    "section": "The data",
+    "stop": 2,
+    "room": "Million-photo archive",
+    "setting": "archive",
+    "cast": "ness",
+    "action": "fills ordered shelves with an enormous set of categorized pictures.",
+    "meaning": "ImageNet's labeled dataset and shared challenge supplied the scale and comparison the field had lacked.",
+    "probe": "What did the shelves make possible?",
+    "supportCast": "tya",
+    "interaction": "Tya sorts incoming picture cards into Ness's large ordered archive while Ness extends the shelves to hold a shared visual dataset."
+  },
+  {
+    "section": "The hardware",
+    "stop": 3,
+    "room": "Parallel-gear observatory",
+    "setting": "observatory",
+    "cast": "leo",
+    "action": "turns many identical gears at the same instant.",
+    "meaning": "Graphics processors made repeated parallel arithmetic practical for deep-network training.",
+    "probe": "Why do the gears move together?"
+  },
+  {
+    "section": "After",
+    "stop": 4,
+    "room": "Shortcut-bridge gallery",
+    "setting": "gallery",
+    "cast": "link",
+    "action": "lays a bridge across a deep staircase so a return signal can bypass steps.",
+    "meaning": "Later architectures such as ResNet improved deep training with shortcut paths; falling benchmark error measured a specific image task.",
+    "probe": "What can cross the shortcut?",
+    "supportCast": "tya",
+    "interaction": "Tya carries the returning signal across Link's shortcut bridge, bypassing many steps of the deep staircase."
+  },
+  {
+    "section": "The moral, which is not the usual one",
+    "stop": 5,
+    "room": "Powered-blueprint hall",
+    "setting": "hall",
+    "cast": "bruno",
+    "action": "connects an old blueprint to a vast picture shelf and a powerful motor.",
+    "meaning": "The 2012 change was largely the arrival of labeled data and affordable computation for ideas that already existed.",
+    "probe": "Why did the old blueprint work now?"
+  }
+]

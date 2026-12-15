@@ -1,0 +1,23 @@
+meta {
+  name: Delete dynamic read marker
+  type: http
+  seq: 21
+  tags: learning, state, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/reads/{{itemId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("filtered read marker remains absent", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

@@ -1,0 +1,12 @@
+name = "www-linearbits-redirect"
+compatibility_date = "2026-10-16"
+
+# The www DNS record is proxied; this zone route redirects to the Learn apex.
+# Keep the Learn apex and assets DNS-only to Railway.
+routes = [
+  { pattern = "www.linearbits.com/*", zone_name = "linearbits.com" },
+]
+
+[assets]
+directory = "./public"
+run_worker_first = false

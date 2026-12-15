@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" role="img" aria-label="The testing effect" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>The testing effect</title>
+<rect width="960" height="580" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">The advantage reverses after a delay</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Experiment 1: students read prose, then restudied or recalled it for seven minutes without feedback.</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The bars show the share of ideas recalled on a final test after each delay.</text>
+<line x1="122" y1="430.0" x2="630" y2="430.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="114" y="434.5" font-size="12" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">0%</text>
+<line x1="122" y1="379.0" x2="630" y2="379.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="114" y="383.5" font-size="12" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">20%</text>
+<line x1="122" y1="328.0" x2="630" y2="328.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="114" y="332.5" font-size="12" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">40%</text>
+<line x1="122" y1="277.0" x2="630" y2="277.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="114" y="281.5" font-size="12" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">60%</text>
+<line x1="122" y1="226.0" x2="630" y2="226.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="114" y="230.5" font-size="12" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">80%</text>
+<line x1="122" y1="175.0" x2="630" y2="175.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<text x="114" y="179.5" font-size="12" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">100%</text>
+<text x="114" y="149" font-size="11" fill="#c1cbc5" font-weight="700" text-anchor="end" letter-spacing="1">RECALLED</text>
+<rect x="146.33333333333331" y="223.45" width="62" height="206.55" rx="4" fill="#e0703f"/>
+<rect x="146.33333333333331" y="426" width="62" height="4" rx="0" fill="#e0703f"/>
+<text x="177.33333333333331" y="213.45" font-size="14" fill="#f1f4ef" font-weight="700" text-anchor="middle" letter-spacing="0">81%</text>
+<rect x="218.33333333333331" y="238.75" width="62" height="191.25" rx="4" fill="#3987e5"/>
+<rect x="218.33333333333331" y="426" width="62" height="4" rx="0" fill="#3987e5"/>
+<text x="249.33333333333331" y="228.75" font-size="14" fill="#f1f4ef" font-weight="700" text-anchor="middle" letter-spacing="0">75%</text>
+<text x="213.33333333333331" y="454" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Five minutes later</text>
+<rect x="312.99999999999994" y="292.29999999999995" width="62" height="137.70000000000002" rx="4" fill="#e0703f"/>
+<rect x="312.99999999999994" y="426" width="62" height="4" rx="0" fill="#e0703f"/>
+<text x="343.99999999999994" y="282.29999999999995" font-size="14" fill="#f1f4ef" font-weight="700" text-anchor="middle" letter-spacing="0">54%</text>
+<rect x="384.99999999999994" y="256.6" width="62" height="173.4" rx="4" fill="#3987e5"/>
+<rect x="384.99999999999994" y="426" width="62" height="4" rx="0" fill="#3987e5"/>
+<text x="415.99999999999994" y="246.60000000000002" font-size="14" fill="#f1f4ef" font-weight="700" text-anchor="middle" letter-spacing="0">68%</text>
+<text x="379.99999999999994" y="454" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Two days later</text>
+<rect x="479.66666666666663" y="322.9" width="62" height="107.1" rx="4" fill="#e0703f"/>
+<rect x="479.66666666666663" y="426" width="62" height="4" rx="0" fill="#e0703f"/>
+<text x="510.66666666666663" y="312.9" font-size="14" fill="#f1f4ef" font-weight="700" text-anchor="middle" letter-spacing="0">42%</text>
+<rect x="551.6666666666666" y="287.2" width="62" height="142.8" rx="4" fill="#3987e5"/>
+<rect x="551.6666666666666" y="426" width="62" height="4" rx="0" fill="#3987e5"/>
+<text x="582.6666666666666" y="277.2" font-size="14" fill="#f1f4ef" font-weight="700" text-anchor="middle" letter-spacing="0">56%</text>
+<text x="546.6666666666666" y="454" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">One week later</text>
+<line x1="130" y1="430" x2="630" y2="430" stroke="#c1cbc5" stroke-width="1.4" stroke-linecap="butt"/>
+<rect x="670" y="165" width="14" height="14" rx="3" fill="#e0703f"/>
+<text x="692" y="177" font-size="13.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Read it again</text>
+<rect x="670" y="197" width="14" height="14" rx="3" fill="#3987e5"/>
+<text x="692" y="209" font-size="13.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Tested on it</text>
+<rect x="670" y="237" width="250" height="134" rx="10" fill="#182220"/>
+<rect x="670" y="237" width="4" height="134" rx="2" fill="#e0703f"/>
+<text x="688" y="269" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">When the scores change</text>
+<text x="688" y="293" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Extra study scored higher at</text>
+<text x="688" y="311" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">five minutes. Initial testing</text>
+<text x="688" y="329" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">scored higher at both delayed</text>
+<text x="688" y="347" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">tests in this experiment.</text>
+<rect x="670" y="385" width="250" height="134" rx="10" fill="#182220"/>
+<rect x="670" y="385" width="4" height="134" rx="2" fill="#3987e5"/>
+<text x="688" y="417" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Separate experiment</text>
+<text x="688" y="441" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The study-only group read the</text>
+<text x="688" y="459" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">passage 14.2 times; the test</text>
+<text x="688" y="477" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">group read it 3.4 times and</text>
+<text x="688" y="495" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">recalled more after a week.</text>
+<text x="40" y="558" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Roediger &amp; Karpicke (2006) Psychological Science 17(3):249–255, Experiments 1 and 2</text>
+</svg>

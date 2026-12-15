@@ -1,0 +1,122 @@
+// @vitest-environment happy-dom
+
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { Gamepad2 } from 'lucide-react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetAppSidebarPrefsForTests } from '@/store/user-prefs/appSidebarPrefs';
+import type { NavItem } from './navItems';
+
+const tracksMock = vi.hoisted(() => ({
+  tracks: [] as { id: string; title: string; icon?: string }[],
+}));
+
+vi.mock('@/store/workspace', () => ({
+  useWorkspaceNavigation: () => ({
+    route: 'learn',
+    hubPage: 'dashboard',
+    problemFocused: false,
+    activeItemId: null,
+    activeTrackId: null,
+    activeCategoryId: null,
+    enterBrowse: vi.fn(),
+    openProblem: vi.fn(),
+  }),
+  useWorkspaceAppearance: () => ({ density: 'compact' }),
+}));
+
+vi.mock('@/content/taxonomy', () => ({
+  useContentTracks: () => tracksMock.tracks,
+  getCategoriesForTrack: () => [],
+}));
+vi.mock('./AppSidebarContinue', () => ({
+  ContinueRow: () => <div data-testid="continue-row" />,
+}));
+vi.mock('./AppSidebarReviews', () => ({
+  ReviewsSection: () => <div data-testid="reviews-section" />,
+}));
+
+const item = (id: string, label: string): NavItem => ({
+  id,
+  label,
+  icon: Gamepad2,
+  active: false,
+  onSelect: vi.fn(),
+});
+const registry = {
+  primary: [item('courses', 'Courses')],
+  sidebar: [item('scratch', 'My Scratch')],
+  groups: [
+    { id: 'practice' as const, label: 'Practice', items: [item('scenes', 'Scene Book')] },
+    { id: 'account' as const, label: 'Account', items: [item('profile', 'Profile')] },
+    {
+      id: 'support' as const,
+      label: 'Help & support',
+      items: [item('shortcuts', 'Keyboard shortcuts')],
+    },
+  ],
+};
+vi.mock('@/shell/navRegistryContext', () => ({ useNavRegistry: () => registry }));
+
+const presence = vi.hoisted(() => ({ calls: 0 }));
+vi.mock('@/shell/learnMapPresence', () => ({
+  useLearnMapPresence: () => {
+    presence.calls += 1;
+  },
+}));
+
+import { AppSidebarLearnSections } from './AppSidebarLearnSections';
+
+describe('AppSidebarLearnSections', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetAppSidebarPrefsForTests();
+    tracksMock.tracks = [];
+    presence.calls = 0;
+  });
+
+  it("renders Learn's compact sidebar body and keeps Help docked out of the scrolling tree", () => {
+    render(<AppSidebarLearnSections />);
+    const learn = screen.getByRole('group', { name: 'Learn' });
+    expect(within(learn).getByTestId('continue-row')).toBeTruthy();
+    expect(within(learn).getByTestId('reviews-section')).toBeTruthy();
+    expect(within(learn).getByText('My Scratch')).toBeTruthy();
+    expect(within(learn).getByRole('group', { name: 'Study tools' })).toBeTruthy();
+    expect(within(learn).getByText('Scene Book')).toBeTruthy();
+    // Help & support lives in the footer `?` popover instead of consuming scrolling rows.
+    expect(within(learn).queryByRole('group', { name: 'Help & support' })).toBeNull();
+    expect(within(learn).queryByText('Keyboard shortcuts')).toBeNull();
+    // Account stays in the account menu; header pills never repeat here.
+    expect(within(learn).queryByText('Profile')).toBeNull();
+    expect(within(learn).queryByText('Courses')).toBeNull();
+    expect(learn.classList.contains('app-sidebar')).toBe(true);
+    expect(presence.calls).toBeGreaterThan(0);
+  });
+
+  it('closes the overlay drawer once a destination is chosen', () => {
+    const onNavigate = vi.fn();
+    render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByText('Scene Book'));
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a section heading a disclosure, not a destination', () => {
+    const onNavigate = vi.fn();
+    render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    const heading = screen.getByRole('button', { name: 'Study tools' });
+    fireEvent.click(heading);
+    expect(heading.getAttribute('aria-expanded')).toBe('false');
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps Courses & tracks collapsed by default and expands on click', () => {
+    tracksMock.tracks = [{ id: 'algorithms', title: 'Algorithms' }];
+    render(<AppSidebarLearnSections />);
+    const disclosure = screen.getByRole('button', { name: /Courses & tracks/ });
+    expect(disclosure.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Algorithms')).toBeNull();
+
+    fireEvent.click(disclosure);
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Algorithms')).toBeTruthy();
+  });
+});

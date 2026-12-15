@@ -1,0 +1,34 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "db/queries"
+    schema:
+      - "db/migrations/001_platform_extensions_and_schemas.sql"
+      - "db/migrations/002_erp_enterprise_schema.sql"
+      - "db/migrations/003_identity_and_access.sql"
+      - "db/migrations/004_learning_and_content.sql"
+      - "db/migrations/005_billing_and_revenue.sql"
+      - "db/migrations/006_jobs_and_resumes.sql"
+      - "db/migrations/007_collab_and_interviews.sql"
+      - "db/migrations/008_erp_unified_enterprise_pillars.sql"
+      - "db/migrations/009_platform_defaults_and_cms.sql"
+      - "db/migrations/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_*.sql"
+    gen:
+      go:
+        package: "postgres"
+        out: "internal/platform/database/postgres"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+        omit_unused_structs: true
+        rename:
+          linear_job_jobtrace_credit_ledger: "JobtraceCreditLedger"
+          linear_job_company: "Company"
+          linear_job_company_enrichment_queue: "CompanyEnrichmentQueue"
+          crm_ops_calendly_availability_override: "CalendlyAvailabilityOverride"
+          crm_ops_calendly_availability_rule: "CalendlyAvailabilityRule"
+          crm_ops_calendly_booking_reminder: "CalendlyBookingReminder"
+          crm_ops_calendly_calendar_connection: "CalendlyCalendarConnection"
+          crm_ops_calendly_event_type: "CalendlyEventType"
+          crm_ops_collab_board: "CollabBoard"

@@ -1,0 +1,287 @@
+import { useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  Building2,
+  ChevronRight,
+  Layers,
+  Network,
+  Binary,
+  Workflow,
+  FolderTree,
+  LayoutGrid,
+  ListChecks,
+  NotebookPen,
+  type LucideIcon,
+} from 'lucide-react';
+import { useLiveCatalog } from '@/content/catalogStore';
+import type { Course, Item } from '@/content/types';
+import { DOJO_GAMES } from '@/content/dojo/dojoRegistry';
+import { useWorkspaceNavigation } from '@/store/workspace';
+import { useFeatureFlag, useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
+import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
+import { pagePath } from '@/lib/navigation/appRoute';
+import { cn } from '@/lib/utils/cn';
+import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanAccess';
+import {
+  PRO_LOCK_HOST,
+  PRO_LOCK_SR_SUFFIX,
+  ProLockBadge,
+} from '@linearbits/design/components/ProLockBadge';
+import { FEATURED_GAMES, SCRATCH_PUZZLES } from './arcadeContent';
+import { ArcadeGameCard } from './ArcadeGameCard';
+import { ScratchPuzzleCard } from './ScratchPuzzleCard';
+import { BinarySearchLesson } from './BinarySearchLesson';
+import './learn-arcade.css';
+import './study-dashboard.css';
+
+/**
+ * The catalog item behind each curated puzzle. Catalog plugin ids carry a
+ * course prefix (`prep-arrays-two-sum`), so the slug alone rarely matches:
+ * prefer an exact id, then an exact title, then the shortest id ending in
+ * `-<slug>` — shortest, so `two-sum` never lands on `…-two-sum-sorted` and a
+ * title match keeps `valid-parentheses` off `longest-valid-parentheses`.
+ */
+export function resolvePuzzleItems(items: readonly Item[]): Map<string, Item> {
+  const problems = items.filter((item) => item.kind === 'problem' && item.pluginId);
+  const resolved = new Map<string, Item>();
+  for (const puzzle of SCRATCH_PUZZLES) {
+    const slug = puzzle.pluginId;
+    const title = puzzle.title.toLowerCase();
+    const match =
+      problems.find((item) => item.pluginId === slug) ??
+      problems.find((item) => item.title.trim().toLowerCase() === title) ??
+      problems
+        .filter((item) => item.pluginId!.endsWith(`-${slug}`))
+        .sort((a, b) => a.pluginId!.length - b.pluginId!.length)[0];
+    if (match) resolved.set(slug, match);
+  }
+  return resolved;
+}
+
+interface LaunchCard {
+  title: string;
+  icon: LucideIcon;
+  locked?: boolean;
+  onOpen: () => void;
+}
+
+const topicIcons = new Map([
+  ['arrays', Layers],
+  ['binary-search', Binary],
+  ['trees', FolderTree],
+  ['graphs', Network],
+  ['dynamic-programming', Workflow],
+]);
+
+function StudyTopics({ courses }: { courses: readonly Course[] }) {
+  const nav = useWorkspaceNavigation();
+  const order = Array.from(topicIcons.keys());
+  const rank = (course: Course) =>
+    topicIcons.has(course.id) ? order.indexOf(course.id) : order.length;
+  const topics = [...courses].sort((a, b) => rank(a) - rank(b)).slice(0, 5);
+  return (
+    <section className="study-topics" aria-labelledby="study-topics-title">
+      <div className="learn-arcade__section-head">
+        <h2 id="study-topics-title">Study topics</h2>
+        <button type="button" className="study-link" onClick={() => nav.enterCourseMap()}>
+          All courses <ArrowRight aria-hidden="true" />
+        </button>
+      </div>
+      {topics.length === 0 && (
+        <p role="status">
+          The topic list is unavailable. You can still try the lesson and practice examples.
+        </p>
+      )}
+      {topics.map((course) => {
+        const Icon = topicIcons.get(course.id) ?? BookOpen;
+        const items = course.topics.flatMap((section) => section.items);
+        const readings = items.filter((item) => item.kind === 'reading').length;
+        const problems = items.filter((item) => item.kind === 'problem').length;
+        return (
+          <button
+            type="button"
+            className="study-topic"
+            key={course.id}
+            onClick={() => nav.enterCourseMap(course.id)}
+          >
+            <span className="study-topic__art">
+              <Icon aria-hidden="true" />
+            </span>
+            <span>
+              <strong>{course.title}</strong>
+              <span>
+                {[
+                  readings > 0 && `${readings} lesson${readings === 1 ? '' : 's'}`,
+                  problems > 0 && `${problems} problem${problems === 1 ? '' : 's'}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || course.summary}
+              </span>
+            </span>
+            <ChevronRight aria-hidden="true" />
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
+export function LearnArcade({ guest }: { guest: boolean }) {
+  const [selected, setSelected] = useState(SCRATCH_PUZZLES[0]!);
+  const practice = useRef<HTMLDivElement>(null);
+  const binarySearch = SCRATCH_PUZZLES.find((puzzle) => puzzle.pluginId === 'binary-search')!;
+  const chooseProblem = (puzzle: typeof selected, focus = false) => {
+    setSelected(puzzle);
+    requestAnimationFrame(() => {
+      const detail = practice.current?.querySelector('article');
+      if (focus) detail?.focus({ preventScroll: true });
+      detail?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+  const nav = useWorkspaceNavigation();
+  const catalog = useLiveCatalog();
+  const dojoOn = useFeatureFlag('dojo');
+  const featureGate = useFeatureGate();
+  const plansLocked = useFeaturePlanAccess('plans').locked;
+
+  const problemCount = useMemo(
+    () => catalog.items.filter((item) => item.kind === 'problem' && item.pluginId).length,
+    [catalog],
+  );
+  const puzzleItems = useMemo(() => resolvePuzzleItems(catalog.items), [catalog]);
+
+  const launches: LaunchCard[] = [
+    {
+      title: 'Problem library',
+      icon: LayoutGrid,
+      onOpen: () => nav.enterBrowse(null, null),
+    },
+    {
+      title: 'Lessons',
+      icon: BookOpen,
+      onOpen: () => nav.enterCourseMap(),
+    },
+    {
+      title: 'Practice plans',
+      icon: ListChecks,
+      locked: plansLocked,
+      onOpen: () => nav.enterPlans(),
+    },
+  ];
+  if (featureGate(ROUTE_FLAG_GATES['memory-rooms'].keys)) {
+    launches.push({
+      title: 'Memory House',
+      icon: Building2,
+      onOpen: () => nav.enterMemoryRooms(),
+    });
+  }
+  if (featureGate(ROUTE_FLAG_GATES.scratch.keys)) {
+    launches.push({
+      title: 'My Scratch',
+      icon: NotebookPen,
+      onOpen: () => nav.navigateToAppUrl(pagePath('scratch')),
+    });
+  }
+
+  return (
+    <div className="learn-arcade">
+      <header className="study-heading">
+        <div>
+          <h1 id="learning-dashboard-title">{guest ? 'Learn algorithms' : 'My learning'}</h1>
+          <ul className="learn-arcade__telemetry" aria-label="Studio at a glance">
+            <li>
+              <b>{catalog.courses.length || '—'}</b> topics
+            </li>
+            <li>
+              <b>{problemCount > 0 ? problemCount.toLocaleString() : '—'}</b> problems
+            </li>
+            {dojoOn && (
+              <li>
+                <b>{DOJO_GAMES.length}</b> games
+              </li>
+            )}
+          </ul>
+        </div>
+        <nav aria-label="Studio">
+          {launches.map(({ title, icon: Icon, locked, onOpen }) => (
+            <button
+              key={title}
+              className="arcade-launch"
+              type="button"
+              onClick={onOpen}
+              aria-label={locked ? title + PRO_LOCK_SR_SUFFIX : title}
+            >
+              <span
+                className={cn('arcade-launch__icon', locked && PRO_LOCK_HOST)}
+                aria-hidden="true"
+              >
+                <Icon />
+                {locked && <ProLockBadge />}
+              </span>
+              {title}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <div className="study-intro">
+        <BinarySearchLesson onPractice={() => chooseProblem(binarySearch, true)} />
+        <StudyTopics courses={catalog.courses} />
+      </div>
+
+      <section className="learn-arcade__section" aria-labelledby="learn-practice-title">
+        <div className="learn-arcade__section-head">
+          <h2 id="learn-practice-title">Guided practice</h2>
+          <button className="study-link" type="button" onClick={() => nav.enterBrowse(null, null)}>
+            All problems <ArrowRight aria-hidden="true" />
+          </button>
+        </div>
+        <div className="study-practice" ref={practice}>
+          <ol className="study-problems" aria-label="Practice problems">
+            {SCRATCH_PUZZLES.map((puzzle, i) => (
+              <li key={puzzle.pluginId}>
+                <button
+                  type="button"
+                  aria-pressed={selected === puzzle}
+                  onClick={() => chooseProblem(puzzle)}
+                >
+                  <span className="study-problem-index" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span>{puzzle.title}</span>
+                  <span className="study-difficulty" data-difficulty={puzzle.difficulty}>
+                    {puzzle.difficulty}
+                  </span>
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ol>
+          <ScratchPuzzleCard
+            key={selected.pluginId}
+            puzzle={selected}
+            item={puzzleItems.get(selected.pluginId)}
+            onOpenProblem={(id) => nav.openProblem(id)}
+          />
+        </div>
+      </section>
+
+      {dojoOn && (
+        <section className="learn-arcade__section" aria-labelledby="learn-arcade-games">
+          <div className="learn-arcade__section-head">
+            <h2 id="learn-arcade-games">Algorithm games</h2>
+            <button type="button" className="study-link" onClick={() => nav.enterDojo()}>
+              All games <ArrowRight aria-hidden="true" />
+            </button>
+          </div>
+          <div className="learn-arcade__games">
+            {FEATURED_GAMES.map((game) => (
+              <ArcadeGameCard key={game.gameId} game={game} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,174 @@
+/* NotebookComic — two-panel hand-drawn mini comic strip. */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin: 0.55rem 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__banner {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.1em 1.1em 0.14em 0.65em;
+  clip-path: polygon(0 0, calc(100% - 0.7em) 0, 100% 50%, calc(100% - 0.7em) 100%, 0 100%);
+  background: var(--nb-pink);
+  color: var(--nb-on-ribbon, #fff);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-0.8deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 1rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__panel {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1rem 0.9rem;
+  border: 2.5px solid var(--nb-ink);
+  border-radius: var(--nb-wobble);
+  background: var(--nb-paper);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__panel[data-speaker='a'] {
+  transform: rotate(-0.6deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__panel[data-speaker='b'] {
+  transform: rotate(0.6deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__bubble {
+  position: relative;
+  padding: 0.5em 0.85em;
+  border: 2px solid var(--nb-ink);
+  border-radius: var(--nb-wobble);
+  background: var(--nb-paper);
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Speech-bubble tail pointing down at the critter: ink triangle… */
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -0.6em;
+  left: 50%;
+  transform: translateX(-50%);
+  border-top: 0.62em solid var(--nb-ink);
+  border-right: 0.55em solid transparent;
+  border-left: 0.55em solid transparent;
+}
+
+/* …with a paper triangle on top so only the outline shows. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -0.3em;
+  left: 50%;
+  transform: translateX(-50%);
+  border-top: 0.5em solid var(--nb-paper);
+  border-right: 0.42em solid transparent;
+  border-left: 0.42em solid transparent;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__critter {
+  width: 4rem;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__console {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: auto;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__code {
+  max-width: 100%;
+  padding: 0.18em 0.55em;
+  border: 2px solid color-mix(in srgb, var(--nb-ink) 65%, transparent);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--nb-blue) 10%, transparent);
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__output {
+  max-width: 100%;
+  padding: 0.12em 0.6em;
+  border-radius: 0.3rem;
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+  transform: rotate(-0.4deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__panel[data-speaker='a'] .nb-comic__output {
+  background: color-mix(in srgb, var(--nb-green) 30%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic__panel[data-speaker='b'] .nb-comic__output {
+  background: color-mix(in srgb, var(--nb-pink) 28%, transparent);
+}
+
+/* Gentle fade-in armed by InkReveal (opacity only — panels keep their rotation). */
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic[data-inked='false'] .nb-comic__panel {
+  opacity: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic[data-inked='true'] .nb-comic__panel {
+  animation: notebook-comic-fade-in 420ms ease-out both;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-comic[data-inked='true']
+  .nb-comic__panel[data-speaker='b'] {
+  animation-delay: 140ms;
+}
+
+@keyframes notebook-comic-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Must outrank the (0,5,0) data-inked state rules above, or panels stay
+     hidden pre-reveal and still fade/stagger in. */
+  .lesson-surface[data-lesson-skin='notebook'] .nb-comic .nb-comic__panel,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-comic[data-inked='false'] .nb-comic__panel,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-comic[data-inked='true'] .nb-comic__panel {
+    animation: none;
+    animation-delay: 0ms;
+    opacity: 1;
+  }
+}

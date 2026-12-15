@@ -1,0 +1,245 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Settings } from 'lucide-react';
+import { Tooltip } from '@linearbits/design/components';
+import {
+  parseDojoHash,
+  subscribeAppUrl,
+  writeDojoHash,
+  type DojoHashTarget,
+} from '@/lib/navigation';
+import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
+import { breadcrumbNode, itemListNode, learningResourceNode, webPageNode } from '@/lib/seo';
+import { DOJO_GAMES, isDojoGameAvailableOnMobile } from '@/content/dojo/dojoRegistry';
+import { DOJO_HUB_BREADCRUMB, DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from './dojoHubCopy';
+import { AppHeaderActions, useAppHeader } from '@/shell/AppHeaderContext';
+import {
+  closeDojo,
+  getDojoDialogState,
+  openDojo,
+  useDojoDialogOpen,
+} from '@/store/dojo/dojoDialogStore';
+import { useDojoShell } from '@/store/dojo/dojoShell';
+import { useOptionalWorkspaceNavigation } from '@/store/workspace';
+import { FeaturePlanGate } from '@/surfaces/learning/learn/premium/FeaturePlanGate';
+import { usePremiumFeature } from '@/surfaces/learning/learn/premium/premiumFeatures';
+import { useEntitlements } from '@/hooks/useEntitlements';
+import { planDisplayName } from '@/platform';
+import { dojoGamePageFor } from './dojoGamePages';
+import { DojoSettings } from './ui/DojoSettings';
+import { useDojoMobileViewport } from './useDojoMobileViewport';
+import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
+import './dojo-chrome.css';
+
+// The pattern catalog (and its vim progress / level tables) loads in its own
+// chunk, behind the hub's header.
+const LazyDojoHubBrowser = lazy(() =>
+  import('./DojoHubBrowser').then((module) => ({
+    default: module.DojoHubBrowser,
+  })),
+);
+
+function readTarget(): DojoHashTarget {
+  if (typeof location === 'undefined') return {};
+  return parseDojoHash(location.hash, location.pathname) ?? {};
+}
+
+function DojoHubBrowserPage() {
+  const { goHome } = useDojoShell();
+  const appNavigation = useOptionalWorkspaceNavigation();
+  const dialogOpen = useDojoDialogOpen();
+  const mobile = useDojoMobileViewport();
+  const wasOpenRef = useRef(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const settingsToggleRef = useRef<HTMLButtonElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // The hub's cards read the local stores only, and only an open game used to
+  // pull the account's rows: on a new device, or after a sign-out cleared Dojo
+  // progress, every game read as unplayed until one was opened.
+  useDojoProgressSync();
+  // The static promise says the games are free; once Billing Catalog moves
+  // them off the Free plan, say which plan plays them instead.
+  const games = usePremiumFeature('games');
+  const { catalog: plans } = useEntitlements();
+  const promise =
+    games.resolved && games.minPlan !== 'free'
+      ? `Play every published pattern game with ${planDisplayName(games.minPlan, plans)}.`
+      : DOJO_HUB_PROMISE;
+
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSettingsOpen(false);
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      // The toggle lives in the app header, outside the panel: closing on its
+      // press let the click that follows reopen the panel.
+      if (settingsToggleRef.current?.contains(target)) return;
+      if (settingsRef.current && !settingsRef.current.contains(target)) {
+        setSettingsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('mousedown', onMouseDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [settingsOpen]);
+
+  useSeoRoute('learn-dojo', ({ origin, route }) => [
+    webPageNode(origin, {
+      path: route.path,
+      name: route.title,
+      description: route.description,
+      breadcrumb: DOJO_HUB_BREADCRUMB,
+    }),
+    breadcrumbNode(origin, route.path, DOJO_HUB_BREADCRUMB),
+    learningResourceNode(origin, {
+      path: route.path,
+      name: DOJO_HUB_TITLE,
+      description: route.description,
+      teaches: 'Hands-on pattern games for algorithm recognition and deliberate practice',
+      accessibleForFree: true,
+    }),
+    itemListNode(
+      origin,
+      route.path,
+      'Algorithm Game Dojos',
+      DOJO_GAMES.map((game) => ({
+        name: game.title,
+        description: game.tagline,
+      })),
+    ),
+  ]);
+  useAppHeader({
+    title: DOJO_HUB_TITLE,
+    // The Dojo shell's goHome closes an open game; with none open it only
+    // rewrote this page's own URL, so on the hub itself "Home" did nothing.
+    onBack: dialogOpen || !appNavigation ? goHome : appNavigation.goHome,
+    backLabel: 'Home',
+  });
+
+  // Hash deep links open every live game in the shared dialog.
+  useEffect(() => {
+    const openFromTarget = (target: DojoHashTarget) => {
+      if (!target.gameId) return false;
+      if (mobile && !isDojoGameAvailableOnMobile(target.gameId)) return false;
+      if (!dojoGamePageFor(target.gameId)) return false;
+      // Every level hop rewrites the hash and lands here: keep the open game's
+      // identity, or a problem's arcade loses its name until it sets it again.
+      const current = getDojoDialogState();
+      const identity =
+        current.open && current.gameId === target.gameId ? current.identity : undefined;
+      openDojo({
+        gameId: target.gameId,
+        ...(target.levelId ? { levelId: target.levelId } : {}),
+        ...(identity ? { identity } : {}),
+      });
+      return true;
+    };
+
+    const sync = () => {
+      const target = readTarget();
+      if (openFromTarget(target)) return;
+      closeDojo();
+      if (target.gameId) writeDojoHash(null, { replace: true });
+    };
+    sync();
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    const unsubscribe = subscribeAppUrl(sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+      unsubscribe();
+    };
+  }, [mobile]);
+
+  useEffect(() => {
+    if (dialogOpen) {
+      wasOpenRef.current = true;
+      return;
+    }
+    if (!wasOpenRef.current) return;
+    wasOpenRef.current = false;
+    writeDojoHash(null, { replace: true });
+  }, [dialogOpen]);
+
+  return (
+    <div
+      data-surface="dojo-hub"
+      className="vim-dojo-page relative isolate flex h-full w-full flex-col overflow-clip bg-bg"
+      aria-label={DOJO_HUB_TITLE}
+    >
+      <header className="shrink-0 border-b border-edge bg-panel px-4 py-3">
+        <p className="text-[length:var(--fs-2xs)] font-semibold uppercase tracking-[0.14em] text-ink3">
+          {DOJO_HUB_TITLE}
+        </p>
+        <h1 className="mt-1 text-lg font-semibold tracking-tight text-ink">
+          Try a game. Keep the move.
+        </h1>
+        <p className="mt-1 text-xs text-ink3">{promise}</p>
+      </header>
+      <AppHeaderActions>
+        <Tooltip label="Settings">
+          <button
+            ref={settingsToggleRef}
+            type="button"
+            aria-label="Settings"
+            data-header-icon-action=""
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((open) => !open)}
+            className="app-header__icon-btn grid place-items-center text-ink2 transition hover:bg-panel2 hover:text-ink"
+            {...tourAnchor(TOUR_ANCHORS.dojoSettings)}
+          >
+            <Settings className="h-4 w-4" aria-hidden />
+          </button>
+        </Tooltip>
+      </AppHeaderActions>
+      {settingsOpen ? (
+        <div
+          ref={settingsRef}
+          className="max-h-[55vh] shrink-0 overflow-y-auto overscroll-contain border-b border-edge bg-panel/80 px-4 py-3 shadow-theme-md transition-all"
+        >
+          <div className="mx-auto w-full max-w-md">
+            <DojoSettings />
+          </div>
+        </div>
+      ) : null}
+      <div
+        id="dojo-patterns-panel"
+        role="region"
+        className="flex min-h-0 flex-1"
+        aria-label="Algorithm dojo catalog"
+      >
+        {/* Pattern games are the arcade (`games`): the admin moves them between
+            plans, so the panel carries its own wall, not the hub. */}
+        <FeaturePlanGate feature="games">
+          <Suspense
+            fallback={
+              <div
+                className="grid min-h-0 flex-1 place-items-center text-sm text-ink3"
+                role="status"
+                aria-busy="true"
+                data-dojo-catalog-state="loading"
+              >
+                Loading pattern games…
+              </div>
+            }
+          >
+            <LazyDojoHubBrowser />
+          </Suspense>
+        </FeaturePlanGate>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * `/learn/dojo` hub — every live game opens in the shared dialog.
+ */
+export function DojoHubPage() {
+  return <DojoHubBrowserPage />;
+}

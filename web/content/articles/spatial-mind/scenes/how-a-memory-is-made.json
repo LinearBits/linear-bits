@@ -1,0 +1,76 @@
+[
+  {
+    "section": "Stage 1 — Encoding: a sparse ensemble",
+    "stop": 1,
+    "room": "Seed-tag study",
+    "setting": "hall",
+    "cast": "ness",
+    "action": "tags a few seeds on a crowded shelf while the rest stay untouched.",
+    "meaning": "In mouse fear-learning experiments, encoding recruits a sparse dentate-gyrus ensemble rather than every cell at once.",
+    "probe": "How many seeds receive the event tag?"
+  },
+  {
+    "section": "Stage 2 — Consolidation: two clocks, running at once",
+    "stop": 2,
+    "room": "Two-clock workshop",
+    "setting": "study",
+    "cast": "leo",
+    "action": "sets one short clock inside a larger slow clock at the workbench.",
+    "meaning": "Synaptic stabilization and longer systems-level change unfold on different timescales.",
+    "probe": "Why are there two clocks?"
+  },
+  {
+    "section": "What H.M.'s surgery revealed",
+    "stop": 3,
+    "room": "Old-guest hall",
+    "setting": "workshop",
+    "cast": "link",
+    "action": "closes the entry to new guests while the old guests remain inside the room.",
+    "meaning": "H.M.'s surgery severely impaired formation of new declarative memories while much older memories and other learning abilities remained.",
+    "probe": "Which guests are blocked, and which remain?",
+    "supportCast": "ness",
+    "interaction": "Ness carries an old memory book inside the hall while Link closes the entry to new books; the older book remains reachable on the inner shelf."
+  },
+  {
+    "section": "Stage 3 — Retrieval, and Stage 4 — Reconsolidation",
+    "stop": 4,
+    "room": "Loose-binding archive",
+    "setting": "archive",
+    "cast": "bruno",
+    "action": "pulls an old book from its shelf and its binding briefly loosens.",
+    "meaning": "Retrieval can make a reactivated memory susceptible to updating under particular conditions; recall is not a passive readout.",
+    "probe": "What happens when the old book is opened?",
+    "supportCast": "ness",
+    "interaction": "Ness catches a loose page and guides it back into the opened binding while Bruno supports the book."
+  },
+  {
+    "section": "The thing that happens while you are unconscious",
+    "stop": 5,
+    "room": "Night-track observatory",
+    "setting": "observatory",
+    "cast": "tya",
+    "action": "lays one rope path across the floor as faint footsteps trace it again during sleep.",
+    "meaning": "Hippocampal activity can replay recent experience during sleep, a candidate mechanism in consolidation.",
+    "probe": "Why does the path appear again at night?"
+  },
+  {
+    "section": "One myth to bury on the way out",
+    "stop": 6,
+    "room": "False-master-key gallery",
+    "setting": "gallery",
+    "cast": "ness",
+    "action": "removes a supposed master key while the cabinet still opens.",
+    "meaning": "The PKMζ and ZIP findings do not support one unique molecule that alone stores all memories.",
+    "probe": "What does the opening cabinet disprove?"
+  },
+  {
+    "section": "Where this leaves us",
+    "stop": 7,
+    "room": "Rebuilding threshold",
+    "setting": "hall",
+    "cast": "leo",
+    "action": "hooks a fragile pattern to a doorway that can be revisited from outside.",
+    "meaning": "What is attached at encoding and reconstructed at retrieval matters for durable recall.",
+    "probe": "Why is the doorway useful twice?"
+  }
+]

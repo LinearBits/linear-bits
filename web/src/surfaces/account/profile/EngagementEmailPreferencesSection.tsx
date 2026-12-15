@@ -1,0 +1,228 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { Loader2, Mail, Megaphone, TrendingUp } from 'lucide-react';
+import { platformFetchStatus } from '@linearbits/shared/api/client';
+import { cn } from '@/lib/utils/cn';
+import { focusRing } from '@linearbits/design/ui/typography';
+import { useAuth } from '@/platform/session/authContext';
+import { DeviceTimeZoneAction } from './DeviceTimeZoneAction';
+import { CardHeader, DirtyMark, ToggleRow } from '@/components/shared/profileUi';
+
+type EmailPreferences = {
+  productUpdates: boolean;
+  progressSummary: boolean;
+  timezone: string;
+  progressAvailable: boolean;
+};
+
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone?.trim() || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+export function EngagementEmailPreferencesSection({ readOnly = false }: { readOnly?: boolean }) {
+  const auth = useAuth();
+  const timezoneId = useId();
+  const accountId = !auth.isAnonymous && !auth.loading ? auth.profile?.id : null;
+  const [saved, setSaved] = useState<EmailPreferences | null>(null);
+  const [draft, setDraft] = useState<EmailPreferences | null>(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const audience = `${accountId ?? ''}:${auth.identityEpoch}`;
+  const audienceRef = useRef(audience);
+  audienceRef.current = audience;
+
+  useEffect(() => {
+    setSaved(null);
+    setDraft(null);
+    setError('');
+    setMessage('');
+    setSaving(false);
+    if (!accountId) return;
+    const controller = new AbortController();
+    void platformFetchStatus<EmailPreferences>('/api/learning-email/preferences', {
+      signal: controller.signal,
+    }).then((result) => {
+      if (controller.signal.aborted) return;
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const storedZone = result.data.timezone?.trim() ?? '';
+      const loaded = { ...result.data, timezone: storedZone || browserTimeZone() };
+      setSaved(loaded);
+      setDraft(loaded);
+      // Nothing saved yet: keep this browser's zone, so a weekly summary turned
+      // on later is sent on the learner's Monday morning rather than UTC's.
+      if (storedZone || readOnly) return;
+      void platformFetchStatus<EmailPreferences>('/api/learning-email/preferences', {
+        method: 'PUT',
+        signal: controller.signal,
+        body: JSON.stringify({
+          productUpdates: loaded.productUpdates,
+          progressSummary: loaded.progressSummary,
+          timezone: loaded.timezone,
+        }),
+      }).then((stored) => {
+        if (controller.signal.aborted || !stored.ok) return;
+        setSaved(stored.data);
+        // Edits made while this was in flight stay in the draft.
+        setDraft((current) =>
+          current && JSON.stringify(current) === JSON.stringify(loaded) ? stored.data : current,
+        );
+      });
+    });
+    return () => controller.abort();
+  }, [accountId, auth.identityEpoch, readOnly, reloadKey]);
+
+  const edit = (patch: Partial<EmailPreferences>) => {
+    setDraft((old) => old && { ...old, ...patch });
+    setMessage('');
+  };
+
+  const save = async () => {
+    if (!draft || !accountId || readOnly || saving) return;
+    setSaving(true);
+    setMessage('');
+    setError('');
+    const requestAudience = audienceRef.current;
+    const result = await platformFetchStatus<EmailPreferences>('/api/learning-email/preferences', {
+      method: 'PUT',
+      body: JSON.stringify({
+        productUpdates: draft.productUpdates,
+        progressSummary: draft.progressSummary,
+        timezone: draft.timezone.trim(),
+      }),
+    });
+    // The account changed mid-save: this answer is the previous account's.
+    if (audienceRef.current !== requestAudience) return;
+    setSaving(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setSaved(result.data);
+    setDraft(result.data);
+    setMessage('Email preferences saved.');
+  };
+
+  const dirty = Boolean(draft && saved) && JSON.stringify(saved) !== JSON.stringify(draft);
+
+  return (
+    <section aria-labelledby="engagement-email-title" className="pf-card">
+      <CardHeader
+        icon={Mail}
+        title="Optional learning emails"
+        titleId="engagement-email-title"
+        description="Product updates and a weekly summary of your server-recorded learning. Review reminders have their own controls."
+      />
+      {!accountId ? (
+        <p className="mt-4 text-sm text-ink3">Sign in to manage these emails.</p>
+      ) : !draft ? (
+        !error && (
+          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-ink3">
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
+            Loading email preferences…
+          </p>
+        )
+      ) : (
+        <>
+          <div className="pf-card__body space-y-2.5">
+            <ToggleRow
+              icon={Megaphone}
+              title="Product updates"
+              hint="Announcements about major LinearBits changes."
+              input={{
+                checked: draft.productUpdates,
+                disabled: readOnly || saving,
+                onChange: (event) => edit({ productUpdates: event.target.checked }),
+              }}
+            />
+            <ToggleRow
+              icon={TrendingUp}
+              title="Weekly learning progress"
+              hint="Active days, practice, recall, and verified solves. Sent only after a week with activity."
+              input={{
+                checked: draft.progressSummary,
+                disabled: readOnly || saving || !draft.progressAvailable,
+                onChange: (event) => edit({ progressSummary: event.target.checked }),
+              }}
+            />
+            {!draft.progressAvailable && (
+              <p className="pf-hint !mt-1.5">Progress emails are currently unavailable.</p>
+            )}
+            <div className="max-w-80 border-t border-edge pt-3">
+              <label className="pf-label" htmlFor={timezoneId}>
+                Time zone
+              </label>
+              <input
+                id={timezoneId}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="America/Chicago"
+                value={draft.timezone}
+                disabled={readOnly || saving}
+                onChange={(event) => edit({ timezone: event.target.value })}
+                className="pf-input"
+              />
+              <DeviceTimeZoneAction
+                value={draft.timezone}
+                inputId={timezoneId}
+                disabled={saving || readOnly}
+                onSelect={(zone) => edit({ timezone: zone })}
+              />
+            </div>
+          </div>
+          <div className="pf-card__foot">
+            <span className="min-w-0">
+              <DirtyMark show={dirty} />
+            </span>
+            <button
+              type="button"
+              onClick={() => void save()}
+              disabled={readOnly || saving || !dirty}
+              className={cn(
+                'inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--pf-radius-ctl)] bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50',
+                focusRing,
+              )}
+            >
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {saving ? 'Saving…' : 'Save email preferences'}
+            </button>
+          </div>
+          <p className="pf-hint !mt-3">
+            Every optional email has an unsubscribe link. Account, security, and billing messages
+            are separate.
+          </p>
+        </>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-bad">
+          {error}
+          {accountId && !draft ? (
+            <>
+              {' '}
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => setReloadKey((key) => key + 1)}
+              >
+                Try again
+              </button>
+            </>
+          ) : null}
+        </p>
+      )}
+      {message && (
+        <p role="status" className="mt-3 text-sm text-good">
+          {message}
+        </p>
+      )}
+    </section>
+  );
+}

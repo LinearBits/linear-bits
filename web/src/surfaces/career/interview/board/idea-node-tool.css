@@ -1,0 +1,373 @@
+/* Ideas-board tool node: a Session Toolkit tool working inside a card. The shell (idea-node.css) owns the header. */
+
+.idea-tool-host {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.idea-tool {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: auto;
+  container-type: inline-size;
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  font-size: var(--fs-sm);
+}
+
+.idea-tool:focus {
+  outline: none;
+}
+
+/* Tools were laid out for the full Tools view: let them shrink to the card. */
+.idea-tool > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+.idea-tool-host[data-far] > .idea-tool,
+.idea-tool-host[data-far] > .idea-tool__foot {
+  visibility: hidden;
+}
+
+/* Session strip + "Results" share one footer row. */
+.idea-tool__foot {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  border-top: 1px solid var(--border);
+}
+
+.idea-tool__foot > .idea-tool__strip {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
+
+.idea-tool__results {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: none;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.idea-tool__results:hover {
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+  color: var(--text);
+}
+
+.idea-tool__results:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.idea-tool--notice,
+.idea-tool__far {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  color: var(--text-3);
+  text-align: center;
+  cursor: inherit;
+}
+
+.idea-tool--notice p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.idea-tool--notice span {
+  font-size: 11.5px;
+}
+
+.idea-tool__far {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text-2);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.idea-tool__strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 8px 4px 10px;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.idea-tool__strip > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-tool__strip[data-live] {
+  color: color-mix(in oklab, var(--good, #16a34a) 75%, var(--text));
+}
+
+.idea-tool__strip[data-invite] {
+  background: color-mix(in oklab, var(--accent) 8%, transparent);
+  color: var(--text);
+}
+
+.idea-tool__strip-people {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--text-3);
+}
+
+.idea-tool__live-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--good, #16a34a);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--good, #16a34a) 22%, transparent);
+  animation: idea-tool-live 1.8s ease-in-out infinite;
+}
+
+@keyframes idea-tool-live {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--good, #16a34a) 6%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-tool__live-dot {
+    animation: none;
+  }
+}
+
+.idea-tool__join {
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.idea-tool__join:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 10%, var(--panel));
+}
+
+.idea-tool__join:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.idea-tool__join:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.idea-tool__badge {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.idea-tool__badge[data-live] {
+  border-color: color-mix(in oklab, var(--good, #16a34a) 45%, transparent);
+  color: color-mix(in oklab, var(--good, #16a34a) 70%, var(--text));
+}
+
+/* The tools' own breakpoints follow the viewport; inside a card they follow the
+   card. Scoped under .idea-tool so they outrank the tool sheets loaded later. */
+@container (max-width: 1024px) {
+  .idea-tool .tk-columns,
+  .idea-tool .tk-columns.is-wide-aside {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 900px) {
+  .idea-tool .interview-stage-timer__columns,
+  .idea-tool .interview-rubric-scorecard__columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* One column: the score rides at the top of the scroll, the synthesis follows the criteria. */
+  .idea-tool .interview-rubric-scorecard__side-col {
+    display: contents;
+  }
+  .idea-tool .interview-rubric-scorecard__summary-card {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    order: -1;
+    padding: 10px 14px;
+    background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+    backdrop-filter: blur(8px);
+  }
+  .idea-tool .interview-rubric-scorecard__score-number {
+    font-size: 24px;
+  }
+}
+
+/* In a panel or card, an empty list is a quiet line, not a dashed box. */
+.idea-tool .tk-empty {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+@container (max-width: 720px) {
+  .idea-tool .tk-tool {
+    padding: 12px 14px 18px;
+  }
+  .idea-tool .tk-notes-grid {
+    grid-template-columns: 1fr;
+  }
+  .idea-tool .tk-mood-row {
+    gap: 4px;
+  }
+}
+
+/* Keys go to a tool while it has focus: say so with a quiet accent ring. */
+.idea-board__note:has(.idea-tool:focus-within) {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--accent) 55%, transparent),
+    0 12px 30px rgb(0 0 0 / 0.12);
+}
+
+.idea-tool__join--inline {
+  margin: 6px 0 0;
+}
+
+/* Compact cards: the tools were laid out for a full page. At card sizes the
+   header drops its blurb, rows wrap, fixed-width controls give way, and type
+   sizes follow the card (cqi) instead of the window (vw). */
+@container (max-width: 560px) {
+  .idea-tool .tk-tool {
+    gap: 10px;
+    padding: 10px 12px 14px;
+  }
+  .idea-tool .tk-header {
+    gap: 8px;
+  }
+  .idea-tool .tk-title-group p {
+    display: none;
+  }
+  .idea-tool .tk-title-group h3 {
+    font-size: 15px;
+  }
+  .idea-tool .tk-actions {
+    gap: 4px;
+  }
+  .idea-tool .tk-composer {
+    flex-wrap: wrap;
+  }
+  .idea-tool .tk-composer > .tk-select,
+  .idea-tool .tk-composer > select {
+    flex: 1 1 120px;
+    width: auto !important;
+  }
+  .idea-tool .tk-room-strip {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    border-radius: 12px;
+  }
+  .idea-tool .tk-retro-columns {
+    grid-template-columns: 1fr;
+  }
+  .idea-tool .tk-retro-phases {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .idea-tool .tk-retro-card__foot {
+    flex-wrap: wrap;
+  }
+  .idea-tool .tk-picker-name {
+    font-size: clamp(22px, 9cqi, 40px);
+    overflow-wrap: anywhere;
+  }
+  .idea-tool .tk-prompt-card__text {
+    font-size: clamp(15px, 5cqi, 22px);
+  }
+  .idea-tool .tk-stats {
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 8px;
+  }
+  .idea-tool .tk-timer-digits {
+    font-size: clamp(32px, 16cqi, 64px);
+  }
+  /* Question cards: icon actions (each keeps its name and tooltip); a result
+     ("Added to the board", a refusal) still shows in place of the label. */
+  .idea-tool .interview-question-bank__copy-btn > span:not([role='status']) {
+    display: none;
+  }
+}
+
+@container (max-width: 400px) {
+  .idea-tool .tk-badge {
+    display: none;
+  }
+  .idea-tool .tk-mood-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .idea-tool .tk-mood-btn span:not(:first-child) {
+    display: none;
+  }
+  .idea-tool .tk-btn:not(.is-icon) {
+    padding-inline: 8px;
+  }
+  .idea-tool .tk-room-strip__avatars {
+    display: none;
+  }
+}
+
+/* Narrow footer: the people count and the results label give way first. */
+@container idea-tool-foot (max-width: 340px) {
+  .idea-tool__results span,
+  .idea-tool__strip-people {
+    display: none;
+  }
+}
+
+.idea-tool-host {
+  container: idea-tool-foot / inline-size;
+}

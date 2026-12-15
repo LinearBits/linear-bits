@@ -1,0 +1,113 @@
+import { useMemo, useState } from 'react';
+import { Map, Play, Smartphone, Sparkles, X } from 'lucide-react';
+import { useLiveCatalog } from '@/content/catalogStore';
+import { readStorageText, writeStorageText } from '@/store/persistence/storage';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import './dashboard-command-center.css';
+
+const CORE_LOOP_STEPS = ['Learn', 'Run', 'Review'];
+
+interface DashboardWelcomeCardProps {
+  onOpenProblem: (id: string) => void;
+  onEnterPlans: () => void;
+  onEnterMobile: () => void;
+  /** Optional bridge into `/start` for first-time visitors. */
+  onEnterOnboarding?: () => void;
+  onDismiss?: () => void;
+}
+
+export function DashboardWelcomeCard({
+  onOpenProblem,
+  onEnterPlans,
+  onEnterMobile,
+  onEnterOnboarding,
+  onDismiss,
+}: DashboardWelcomeCardProps) {
+  const catalog = useLiveCatalog();
+  const mobileEnabled = useFeatureFlag('mobile');
+  const [dismissed, setDismissed] = useState(
+    () => readStorageText(STORAGE_KEYS.LEARN_WELCOME_DISMISSED, null) === '1',
+  );
+  const starter = useMemo(() => {
+    const items = catalog.topics.flatMap((topic) => topic.items);
+    return (
+      items.find((item) => item.kind === 'problem' && item.curriculumRole !== 'reference') ??
+      items.find((item) => item.curriculumRole !== 'reference')
+    );
+  }, [catalog]);
+  if (dismissed) return null;
+
+  const dismiss = () => {
+    writeStorageText(STORAGE_KEYS.LEARN_WELCOME_DISMISSED, '1');
+    setDismissed(true);
+    onDismiss?.();
+  };
+
+  return (
+    <section className="learning-welcome" aria-label="Welcome to the learning hub">
+      <button
+        type="button"
+        className="learning-welcome__dismiss"
+        aria-label="Dismiss welcome"
+        onClick={dismiss}
+      >
+        <X />
+      </button>
+      <div className="learning-welcome__intro">
+        <span className="learning-welcome__eyebrow">
+          <Sparkles aria-hidden="true" /> Welcome
+        </span>
+        <h2>Remember the pattern on interview day</h2>
+        <p>
+          {mobileEnabled
+            ? 'Walk a memory room, rebuild the code notes-away, review on a schedule, then drill the same rooms in Swipe mode. Every step feeds the next.'
+            : 'Walk a memory room, rebuild the code notes-away, then review on a schedule. Every step feeds the next.'}
+        </p>
+      </div>
+      <ol className="learning-welcome__loop" aria-label="The study loop">
+        {[...CORE_LOOP_STEPS, ...(mobileEnabled ? ['Swipe mode'] : [])].map((step) => (
+          <li key={step}>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="learning-welcome__actions">
+        {onEnterOnboarding ? (
+          <button
+            type="button"
+            className="learning-welcome__action learning-welcome__action--primary"
+            onClick={() => onEnterOnboarding()}
+          >
+            <Play aria-hidden="true" /> Walk your first room (3 min)
+          </button>
+        ) : starter ? (
+          <button
+            type="button"
+            className="learning-welcome__action learning-welcome__action--primary"
+            onClick={() => onOpenProblem(starter.id)}
+          >
+            <Play aria-hidden="true" /> Start your first problem
+          </button>
+        ) : null}
+        {onEnterOnboarding && starter ? (
+          <button
+            type="button"
+            className="learning-welcome__action"
+            onClick={() => onOpenProblem(starter.id)}
+          >
+            <Play aria-hidden="true" /> Start your first problem
+          </button>
+        ) : null}
+        <button type="button" className="learning-welcome__action" onClick={onEnterPlans}>
+          <Map aria-hidden="true" /> Browse Practice
+        </button>
+        {mobileEnabled ? (
+          <button type="button" className="learning-welcome__action" onClick={onEnterMobile}>
+            <Smartphone aria-hidden="true" /> Open Swipe mode
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}

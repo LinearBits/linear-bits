@@ -1,0 +1,243 @@
+{
+  "why-you-remember-the-road": {
+    "seriesId": "spatial-mind",
+    "question": "What can a familiar route teach us about cues for a new fact?",
+    "bigIdea": "Repeated experience and rich cues help make a familiar route retrievable; a deliberate spatial cue can also help recover newly learned material.",
+    "highlightStop": 6,
+    "rooms": [
+      { "stop": 1, "beat": "The puzzle", "connection": "The road poses the article's question by giving a loose fact a place to return to." },
+      { "stop": 2, "beat": "Compare the tests", "connection": "The full library shows why a short-term span cannot stand in for long-term recognition, then turns toward retrieval cues." },
+      { "stop": 3, "beat": "Measure carefully", "connection": "The clock prevents a false shortcut: relearning savings are not a universal measure of lost content." },
+      { "stop": 4, "beat": "The lived failure", "connection": "The mirror shows what missing access feels like: a text remains familiar while its argument cannot be produced." },
+      { "stop": 5, "beat": "The route ahead", "connection": "The linked doors turn the access problem into a sequence of mechanisms and methods to examine." },
+      { "stop": 6, "beat": "The answer", "connection": "The fixed hook resolves the opening puzzle: a reachable place can cue reconstruction of an idea." }
+    ]
+  },
+  "how-a-memory-is-made": {
+    "seriesId": "spatial-mind",
+    "question": "What changes when an experience becomes a memory and is later recalled?",
+    "bigIdea": "Memory is built through selective encoding, consolidation, and reconstruction; retrieval can sometimes change what was stored.",
+    "highlightStop": 4,
+    "rooms": [
+      { "stop": 1, "beat": "Select", "connection": "Sparse tagged seeds begin the build by showing that an event recruits a selected ensemble." },
+      { "stop": 2, "beat": "Stabilize", "connection": "The two clocks extend encoding into short synaptic and longer systems-level consolidation." },
+      { "stop": 3, "beat": "Test the boundary", "connection": "The closed entry shows why forming new memories and retaining older ones must be distinguished." },
+      { "stop": 4, "beat": "Reopen", "connection": "The loosened binding adds retrieval to the build: reactivation can permit updating under particular conditions." },
+      { "stop": 5, "beat": "Replay", "connection": "The sleeping footsteps return to consolidation by echoing a recent path without conscious recall." },
+      { "stop": 6, "beat": "Reject one switch", "connection": "The removed master key blocks the tempting claim that one molecule alone stores every memory." },
+      { "stop": 7, "beat": "Design the cue", "connection": "The final doorway joins the stages: what was attached during encoding shapes what can be reconstructed later." }
+    ]
+  },
+  "recognition-is-not-recall": {
+    "seriesId": "spatial-mind",
+    "question": "Why can studying feel successful while a blank page defeats you?",
+    "bigIdea": "Recognising a supplied answer does not prove you can recall it later; attempt retrieval, check feedback, and revisit after a useful gap.",
+    "highlightStop": 8,
+    "rooms": [
+      { "stop": 1, "beat": "Separate cue from answer", "connection": "The doorway supplies a recognition cue while Tya has to retrieve details; familiarity and recollection can each support recognition." },
+      { "stop": 2, "beat": "Partial access", "connection": "The unreachable key shows that feeling close to an answer is still not producing it." },
+      { "stop": 3, "beat": "The trap", "connection": "The polished page explains why rereading can reward familiarity while leaving recall untested." },
+      { "stop": 4, "beat": "Delayed evidence", "connection": "The balance tests that trap: restudy may win now, while retrieval practice holds up later." },
+      { "stop": 5, "beat": "Choose tools", "connection": "The sorted buckets highlight testing and distributed practice while preserving the conditional value of other methods." },
+      { "stop": 6, "beat": "Set the interval", "connection": "The widening calendar gaps depend on the target date and whether the answer can still be retrieved." },
+      { "stop": 7, "beat": "Use the cue", "connection": "The repeated door handle adds cue overlap as a support without making one study context mandatory." },
+      { "stop": 8, "beat": "Try, check, return", "connection": "The empty hand closes the argument: attempt the answer, correct the gap, and revisit it later." }
+    ]
+  },
+  "your-mind-is-a-map": {
+    "seriesId": "spatial-mind",
+    "question": "What neural evidence connects memory to navigation?",
+    "bigIdea": "Place, grid, direction, boundary, speed, and time signals support navigation; hippocampal memory is closely tied to this mapping machinery.",
+    "highlightStop": 2,
+    "rooms": [
+      { "stop": 1, "beat": "A place", "connection": "One lit tile introduces location-specific activity as the first piece of the map." },
+      { "stop": 2, "beat": "A metric", "connection": "The repeated lattice expands one place into a patterned code for positions across space." },
+      { "stop": 3, "beat": "A system", "connection": "The room instruments prevent the lattice from becoming a false single-device explanation of navigation." },
+      { "stop": 4, "beat": "Experience", "connection": "The thickened wall asks how sustained real navigation relates to change in this system." },
+      { "stop": 5, "beat": "Time too", "connection": "Sequential lamps show elapsed-time activity while the animal's location stays fixed." }
+    ]
+  },
+  "the-map-is-not-only-for-places": {
+    "seriesId": "spatial-mind",
+    "question": "Can the brain map relationships even when there is no physical landscape?",
+    "bigIdea": "In tested tasks, navigation-related regions show map-like signals for learned nonspatial relations; a familiar scene can also be used as a deliberate retrieval cue, without explaining all knowledge.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "A conceptual floor", "connection": "The invented birds put two learned properties into positions, opening the case for a nonphysical map." },
+      { "stop": 2, "beat": "Beyond birds", "connection": "The reused layout asks whether relational mapping extends beyond this one experiment." },
+      { "stop": 3, "beat": "What a cue can do", "connection": "The fitted tile turns the evidence into a mnemonic design choice: a relation can provide a cue for recall." },
+      { "stop": 4, "beat": "Construct a scene", "connection": "The failed beach connects a clinical scene-construction finding to the mnemonic, without making every memory a scene." },
+      { "stop": 5, "beat": "Selection matters", "connection": "The blocked doorway limits the claim: retaining detail does not guarantee useful abstraction or choice." },
+      { "stop": 6, "beat": "Give it a place", "connection": "The anchored page completes the route with a deliberate place cue whose value must be tested by later recall." }
+    ]
+  },
+  "engineering-memory-scenes": {
+    "seriesId": "spatial-mind",
+    "question": "How do you build a useful memory scene without mistaking the method for understanding?",
+    "bigIdea": "Start with a familiar ordered route, make cues that point to the intended ideas, and test recall with checking; judge the method by the tasks it helps you perform.",
+    "highlightStop": 4,
+    "rooms": [
+      { "stop": 1, "beat": "A durable method", "connection": "The banquet route distinguishes the documented ordered-place method from its uncertain origin legend." },
+      { "stop": 2, "beat": "Evidence of gain", "connection": "The carried tiles connect expert strategy and a controlled training comparison to measured word-list recall." },
+      { "stop": 3, "beat": "Build addresses", "connection": "The fixed handles establish an ordered route for placing and later finding the images." },
+      { "stop": 4, "beat": "Make contact", "connection": "The wedged lamp illustrates a cue design prompt: make the intended relation visible, then test recall." },
+      { "stop": 5, "beat": "Train the walk", "connection": "The widening visits offer a suggested six-week practice plan whose exact sequence has not been tested." },
+      { "stop": 6, "beat": "Respect the limit", "connection": "The separate gates keep measured recall gains from being mistaken for comprehension or general intelligence." },
+      { "stop": 7, "beat": "Keep the address", "connection": "The final hook joins place, action, retrieval, and checking into one testable study routine." }
+    ]
+  },
+  "choose-your-first-palace": {
+    "seriesId": "build-the-palace",
+    "question": "What must be ready before the first fact enters a memory palace?",
+    "bigIdea": "A short route with distinct, retrievable stops gives new images an order; test the path before adding material.",
+    "highlightStop": 3,
+    "rooms": [
+      { "stop": 1, "beat": "Find the next place", "connection": "The quiet threshold introduces the ordered locations that cue images in the ancient method." },
+      { "stop": 2, "beat": "Choose a route", "connection": "The three models ask which layout you can traverse with clear, distinct stops." },
+      { "stop": 3, "beat": "Survey it", "connection": "The rope gives one path an order; the learner checks its stops from memory before adding a list." },
+      { "stop": 4, "beat": "Check for collision", "connection": "The archive doors prompt a test of old and new lists before reusing the same route." },
+      { "stop": 5, "beat": "Finish the route", "connection": "The final empty chair shows a prepared stop; images can be added after the route is retrievable." }
+    ]
+  },
+  "learning-by-moving": {
+    "seriesId": "build-the-palace",
+    "question": "Why does following directions fail to build a flexible mental map?",
+    "bigIdea": "A practiced route helps ordered recall, while self-directed navigation and varied problems build the relational map needed for transfer.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "Route or map", "connection": "The unfolded strip establishes the distinction between following turns and knowing how places relate." },
+      { "stop": 2, "beat": "Who decides", "connection": "The idle compass shows what is lost when the navigator gives every choice to instructions." },
+      { "stop": 3, "beat": "Practice changes", "connection": "The map stair gives measured navigation experience a role without claiming a general intelligence gain." },
+      { "stop": 4, "beat": "Transfer the lesson", "connection": "The unfamiliar doorway carries the route-versus-map distinction from streets to studied topics." },
+      { "stop": 5, "beat": "Use both", "connection": "The rope fixed to a larger map makes the palace a reliable route inside wider understanding." }
+    ]
+  },
+  "palaces-for-abstract-material": {
+    "seriesId": "build-the-palace",
+    "question": "What can a palace do for material that has no obvious picture?",
+    "bigIdea": "After understanding an abstract idea, give its required distinctions separate addresses and use physical interaction to cue cold production.",
+    "highlightStop": 3,
+    "rooms": [
+      { "stop": 1, "beat": "Give an address", "connection": "The fixed coordinate shifts the task from illustrating an abstraction to finding it again." },
+      { "stop": 2, "beat": "Keep the boundary", "connection": "The mirror keeps that retrieval cue from posing as a proof of the real mechanism." },
+      { "stop": 3, "beat": "Split the cases", "connection": "The direct key and waiting door show why average lookup and collisions need distinct stops." },
+      { "stop": 4, "beat": "Know the limit", "connection": "The locked reasoning gate shows that a good address does not create understanding or transfer." },
+      { "stop": 5, "beat": "Use the right tool", "connection": "The final map joins cold recall to varied practice, each doing the part it can actually do." }
+    ]
+  },
+  "the-encoding-grammar": {
+    "seriesId": "build-the-palace",
+    "question": "What makes one memory image survive after its initial vividness fades?",
+    "bigIdea": "A self-made scene lasts when one clear physical interaction binds the idea to its place and later cold retrieval tests that bond.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "Interaction wins", "connection": "The lamp under the piano lid isolates the interaction that mattered more than oddity alone." },
+      { "stop": 2, "beat": "Write the grammar", "connection": "The taut tie generalizes that result into one agent, one place, and one memorable action." },
+      { "stop": 3, "beat": "Test later", "connection": "The faded mirror warns that easy recognition just after encoding cannot certify the scene." },
+      { "stop": 4, "beat": "Encode a distinction", "connection": "The stamped threshold applies the grammar to new-memory formation versus older-memory access." }
+    ]
+  },
+  "walking-the-route-again": {
+    "seriesId": "build-the-palace",
+    "question": "How do you keep a built palace useful after its images stop feeling new?",
+    "bigIdea": "Walk the route from memory before checking, space later attempts, and repair the specific weak stop or meaning revealed by a miss.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "Attempt first", "connection": "The bare doorway defines a walk as retrieval before notes or images provide feedback." },
+      { "stop": 2, "beat": "Space attempts", "connection": "The widening calendar visits give that retrieval a schedule matched to the retention goal." },
+      { "stop": 3, "beat": "Stress the route", "connection": "The backward stair and blank map expose weak loci and test whether the scaffold can be set aside." },
+      { "stop": 4, "beat": "Repair the miss", "connection": "The singled-out gear turns a failed attempt into a diagnosis of the specific broken link." },
+      { "stop": 5, "beat": "Ground the method", "connection": "The final buckets place palace walks within the stronger general evidence for testing and spacing." }
+    ]
+  },
+  "the-neuron-that-was-not-alive": {
+    "seriesId": "machines-that-learned",
+    "question": "How did a simplified neuron become a tool for computation rather than biology?",
+    "bigIdea": "The logical neuron made networks computational, but learning, behavioral tests, and the later AI agenda were separate additions.",
+    "highlightStop": 2,
+    "rooms": [
+      { "stop": 1, "beat": "Two paths meet", "connection": "The shared bench introduces the different backgrounds behind the logical-neuron proposal." },
+      { "stop": 2, "beat": "A threshold computes", "connection": "The switch chain identifies what their idealized neuron could claim: logical computation, not biological fidelity." },
+      { "stop": 3, "beat": "Learning is missing", "connection": "The tightening bells add changing connections to the fixed computational network." },
+      { "stop": 4, "beat": "Judge behavior", "connection": "The turned mirror redirects the question from inner states toward observable performance." },
+      { "stop": 5, "beat": "Name the field", "connection": "The late workshop door shows that the AI name and agenda followed work already underway." }
+    ]
+  },
+  "the-perceptron-and-the-line": {
+    "seriesId": "machines-that-learned",
+    "question": "What could the perceptron learn, and why did its limits matter?",
+    "bigIdea": "The perceptron learned real linear boundaries, but XOR exposed a representational limit and hidden layers posed a separate training problem.",
+    "highlightStop": 3,
+    "rooms": [
+      { "stop": 1, "beat": "Promise outruns proof", "connection": "The swollen shadow opens the gap between a narrow demonstration and public claims." },
+      { "stop": 2, "beat": "A real result", "connection": "The ruler supplies the narrower theorem: separable examples admit a learned straight boundary." },
+      { "stop": 3, "beat": "A real limit", "connection": "The diagonal tiles show where that one straight boundary fails and extra layers change the task." },
+      { "stop": 4, "beat": "History is wider", "connection": "The closing doors prevent one valid mathematical book from carrying the whole funding story." },
+      { "stop": 5, "beat": "The next problem", "connection": "The unmarked hidden gear identifies the remaining technical question: how to assign internal error." }
+    ]
+  },
+  "two-winters": {
+    "seriesId": "machines-that-learned",
+    "question": "How did real narrow successes turn into two collapses of confidence?",
+    "bigIdea": "The winters followed repeated gaps between limited working systems and general promises, while useful narrow methods continued to develop.",
+    "highlightStop": 5,
+    "rooms": [
+      { "stop": 1, "beat": "First overreach", "connection": "The stretched translation window shows the first mismatch between demonstration and promised scale." },
+      { "stop": 2, "beat": "Narrow success", "connection": "The reliable rulebook complicates the winter story with expert systems that truly worked in bounded domains." },
+      { "stop": 3, "beat": "Second collapse", "connection": "The unplugged special machine shows hardware pressure alongside brittle and costly rules." },
+      { "stop": 4, "beat": "Work survives", "connection": "The planted tool prevents lost funding from being mistaken for the end of useful research." },
+      { "stop": 5, "beat": "The repeated pattern", "connection": "The tipping scale joins both winters: broad promises made narrow results carry impossible weight." }
+    ]
+  },
+  "who-is-to-blame": {
+    "seriesId": "machines-that-learned",
+    "question": "How can a network assign responsibility to weights it cannot directly observe at the output?",
+    "bigIdea": "Backpropagation sends error backward through the chain rule, but its history, compute needs, and vanishing gradients explain why the answer was not immediate.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "Assign error", "connection": "The backward pull answers the hidden-weight question with reverse application of the chain rule." },
+      { "stop": 2, "beat": "Trace discoveries", "connection": "The dated notebooks show that the answer appeared in stages rather than one sudden invention." },
+      { "stop": 3, "beat": "Explain the delay", "connection": "The weak bench connects that history to separation between fields and limited useful computation." },
+      { "stop": 4, "beat": "Meet the next wall", "connection": "The fading stair shows why a backward signal can disappear across many repeated steps." },
+      { "stop": 5, "beat": "Hold state", "connection": "The protected parcel gives the next response: gates can preserve and control what travels through time." }
+    ]
+  },
+  "why-2012": {
+    "seriesId": "machines-that-learned",
+    "question": "Why did a familiar learning method become a striking winner in 2012?",
+    "bigIdea": "AlexNet's leap came from combining established methods with a shared labeled dataset and affordable parallel computation, then measuring a specific image task.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "Assemble", "connection": "The winning machine frames the result as a combination of known parts rather than one new idea." },
+      { "stop": 2, "beat": "Supply examples", "connection": "The picture shelves show the labeled scale and common contest that made the combination measurable." },
+      { "stop": 3, "beat": "Supply compute", "connection": "The parallel gears add the hardware needed to train those established methods at useful scale." },
+      { "stop": 4, "beat": "Improve carefully", "connection": "The shortcut bridge shows later progress while keeping benchmark error tied to one image task." },
+      { "stop": 5, "beat": "The real change", "connection": "The old blueprint, picture shelf, and motor reunite the article's three causes in one room." }
+    ]
+  },
+  "attention-is-a-memory-machine": {
+    "seriesId": "machines-that-learned",
+    "question": "What do human memory cues and machine attention have in common?",
+    "bigIdea": "Both face retrieval by a usable cue, though their mechanisms differ; design storage around the question you will later have.",
+    "highlightStop": 1,
+    "rooms": [
+      { "stop": 1, "beat": "Find by match", "connection": "The matching drawer gives the machine side of the shared addressing problem a physical action." },
+      { "stop": 2, "beat": "Different mechanisms", "connection": "The three cabinets show that solving retrieval does not make distinct machine designs identical." },
+      { "stop": 3, "beat": "A careful bridge", "connection": "The separated structures connect human and machine questions while refusing a false mechanism analogy." },
+      { "stop": 4, "beat": "Design the future cue", "connection": "The final key turns the comparison into a practical rule for notes and memory scenes." }
+    ]
+  },
+  "anomaly-detection-mathematics": {
+    "seriesId": "ml-mathematics",
+    "question": "How do mathematical anomaly detectors turn raw coordinates into a principled outlier decision?",
+    "bigIdea": "Every anomaly detector pairs a geometric surprise score — univariate Z-score, covariance-adjusted Mahalanobis distance, bottleneck reconstruction error, or random tree isolation depth — with an explicit threshold policy.",
+    "highlightStop": 2,
+    "rooms": [
+      { "stop": 1, "beat": "Standardize the tail", "connection": "The brass sigma calipers establish the single-feature baseline by measuring distance from the mean in standard deviations." },
+      { "stop": 2, "beat": "Tilt with covariance", "connection": "The tilted brass covariance hoop shows why correlated features require inverse-covariance weighting to catch off-axis outliers." },
+      { "stop": 3, "beat": "Compress the manifold", "connection": "The narrow bottleneck die replaces linear covariance with learned compression, flagging inputs whose reconstruction residual is large." },
+      { "stop": 4, "beat": "Isolate by random cuts", "connection": "The wooden partition gates invert density estimation by measuring how few random splits isolate a sparse point near the tree root." },
+      { "stop": 5, "beat": "Calibrate the cutoff", "connection": "The adjustable brass weir bar turns any continuous anomaly score into a concrete decision rule governed by contamination or F1." }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Store accessible problem memory card
+  type: http
+  seq: 15
+  tags: learning, memory, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/problem-memory-cards
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"cards": [{"problemId": "two-sum-sorted", "personal": {"title": "Regression {{runId}}", "body": "Dynamic memory cue", "updatedAt": "{{now}}"}, "updatedAt": "{{now}}"}]}
+}
+
+tests {
+  test("memory card persists the learner cue for an accessible problem", function () {
+    expect(res.getStatus()).to.equal(200);
+    const card = res.getBody().cards.find((card) => card.problemId === 'two-sum-sorted');
+    expect(card).to.exist;
+    expect(card.personal.title).to.equal(`Regression ${bru.getVar('runId')}`);
+    expect(card.personal.body).to.equal('Dynamic memory cue');
+  });
+}
+

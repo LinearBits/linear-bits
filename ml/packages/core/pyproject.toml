@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "linearml-core"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Ahmed Abdelmaaboud" }]
+description = "Shared foundation for the LinearBits ML hub: config, registry, embeddings, evaluation, health routes, tracking, monitoring."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "numpy>=1.26,<3",
+  "pandas>=2.2,<3",
+  "psycopg[binary]>=3.2,<4",
+  "pydantic-settings>=2.10,<3",
+  "uvicorn[standard]>=0.35,<1",
+]
+
+[project.optional-dependencies]
+# Experiment tracking + model registry (used by the hub MLflow service).
+tracking = ["mlflow>=3.18,<4"]
+# Data/prediction drift monitoring.
+monitoring = ["evidently>=0.4.30", "pandera>=0.20"]
+# Pinned open embedding checkpoints for linear-erp-oss/ml; core stays importable without PyTorch.
+embeddings = [
+  "huggingface-hub>=0.24,<2",
+  "safetensors>=0.4,<1",
+  "sentence-transformers>=3,<6",
+]
+# Hyperparameter search (Optuna) with optional MLflow logging helpers.
+hpo = ["optuna>=3.6,<5"]
+workbench = [
+  "jupyterlab>=4.2,<5",
+  "ipykernel>=6.29,<7",
+  "matplotlib>=3.9,<4",
+  "seaborn>=0.13,<1",
+]
+
+[project.scripts]
+linear-ml-monitor = "linearml_core.monitoring:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/linearml_core"]
+exclude = ["/src/linearml_core/model_zoo.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

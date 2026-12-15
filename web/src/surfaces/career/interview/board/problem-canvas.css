@@ -1,0 +1,488 @@
+/* A problem's study canvas: the page shell and its top bar. The bar wears a
+   little of the notebook (hand-lettered name, tape-yellow mark) so it reads
+   as the problem page's own canvas rather than a generic board. */
+
+.problem-canvas-shell {
+  --pc-hand: 'Excalifont', 'Comic Sans MS', 'Segoe Print', cursive;
+  --pc-tab: #ffd94a;
+  --pc-tab-ink: #4a3a05;
+
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root.dark .problem-canvas-shell {
+  --pc-tab: #b8912a;
+  --pc-tab-ink: #241b02;
+}
+
+.problem-canvas-shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.problem-canvas-shell__body > [role='group'] {
+  position: relative;
+  min-width: 0;
+}
+
+/* Above the board's own chrome (z 30-46), so the top bar's menus and the
+   reset confirmation sit over it; below the board's popovers (z 60+), which
+   may rise over the bar when there is no room under it. */
+.problem-canvas-bar {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  min-height: var(--studio-header-h);
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--studio-rail);
+}
+
+.problem-canvas-bar button {
+  cursor: pointer;
+}
+
+.problem-canvas-bar button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.problem-canvas-bar button:focus-visible,
+.problem-canvas-bar a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.problem-canvas-bar__back {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--studio-control-h);
+  height: var(--studio-control-h);
+  border: 1px solid var(--border);
+  border-radius: var(--studio-control);
+  color: var(--text-2);
+  background: var(--panel);
+}
+
+.problem-canvas-bar__back:hover {
+  background: var(--panel2);
+}
+
+.problem-canvas-bar__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--studio-control-h);
+  height: var(--studio-control-h);
+  border: 1.5px solid color-mix(in srgb, var(--pc-tab-ink) 30%, var(--pc-tab));
+  border-radius: var(--studio-control);
+  color: var(--pc-tab-ink);
+  background: var(--pc-tab);
+  transform: rotate(-3deg);
+}
+
+.problem-canvas-bar__identity {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.problem-canvas-bar__eyebrow {
+  display: block;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.problem-canvas-bar h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--pc-hand);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.problem-canvas-bar__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem-canvas-bar__level {
+  flex: none;
+  padding: 0 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.problem-canvas-bar__level[data-level='easy'] {
+  color: var(--good);
+}
+
+.problem-canvas-bar__level[data-level='medium'] {
+  color: var(--warn);
+}
+
+.problem-canvas-bar__level[data-level='hard'] {
+  color: var(--bad);
+}
+
+.problem-canvas-bar__save,
+.problem-canvas-bar__live,
+.problem-canvas-bar__people {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.problem-canvas-bar__save[data-status='saved'] {
+  color: var(--good);
+}
+
+.problem-canvas-bar__save[data-status='retrying'],
+.problem-canvas-bar__save[data-status='too-large'] {
+  color: var(--warn);
+}
+
+.problem-canvas-bar__live {
+  color: var(--good);
+}
+
+.problem-canvas-bar__live svg {
+  fill: currentColor;
+}
+
+.problem-canvas-bar__people {
+  height: var(--studio-control-h);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--studio-control);
+  color: var(--text-2);
+}
+
+.problem-canvas-bar__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.problem-canvas-bar__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--studio-control-h);
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--studio-control);
+  color: var(--text);
+  background: var(--panel);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    background 150ms ease,
+    transform 150ms ease;
+}
+
+.problem-canvas-bar__btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: var(--panel2);
+}
+
+.problem-canvas-bar__btn--primary {
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+.problem-canvas-bar__btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.problem-canvas-bar__btn--danger {
+  border-color: var(--bad);
+  color: var(--bad);
+  background: var(--badbg);
+}
+
+.problem-canvas-bar__btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bad) 18%, var(--panel));
+}
+
+.problem-canvas-bar__btn--undo {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
+}
+
+.problem-canvas-bar__reset {
+  position: relative;
+}
+
+.problem-canvas-bar__confirm {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: min(300px, 86vw);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.35);
+}
+
+.problem-canvas-bar__confirm p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.problem-canvas-bar__confirm strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+
+.problem-canvas-bar__confirm div {
+  display: flex;
+  gap: 6px;
+}
+
+.problem-canvas-bar__error {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  color: var(--bad);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .problem-canvas-bar {
+    gap: 4px;
+    padding: 3px 6px;
+  }
+
+  .problem-canvas-bar__mark,
+  .problem-canvas-bar__eyebrow,
+  .problem-canvas-bar__btn > span,
+  .problem-canvas-bar__link > span {
+    display: none;
+  }
+
+  .problem-canvas-bar__save > span,
+  .problem-canvas-bar__live > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .problem-canvas-bar h1 {
+    font-size: 17px;
+  }
+
+  .problem-canvas-bar__back,
+  .problem-canvas-bar__btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding-inline: 6px;
+  }
+
+  .problem-canvas-bar__link {
+    display: inline-grid;
+    min-height: 44px;
+    min-width: 36px;
+    place-items: center;
+    border-radius: 8px;
+  }
+
+  .problem-canvas-bar__reset {
+    position: static;
+  }
+
+  .problem-canvas-bar__confirm {
+    top: calc(100% + 4px);
+    right: 6px;
+  }
+}
+
+@media (max-width: 460px) {
+  .problem-canvas-bar__level {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .problem-canvas-bar__people {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+}
+
+/* The top bar's Board button leads back from the Tools view; the view's own is a second one. */
+.problem-canvas-shell .interview-tools-surface__board-btn {
+  display: none;
+}
+
+/* ---- tools menu: open a session tool beside the canvas ---- */
+
+.problem-canvas-tools__chevron {
+  opacity: 0.6;
+  transition: transform 160ms ease;
+}
+
+.problem-canvas-bar__btn[aria-expanded='true'] > .problem-canvas-tools__chevron {
+  transform: rotate(180deg);
+}
+
+.problem-canvas-tools__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 6px;
+  z-index: 20;
+  display: grid;
+  gap: 4px;
+  width: min(340px, calc(100% - 12px));
+  max-height: min(70dvh, 440px);
+  padding: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.35);
+}
+
+.problem-canvas-tools__head {
+  margin: 0 2px 2px;
+  color: var(--text-3);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.problem-canvas-tools__section {
+  display: block;
+  margin: 6px 2px 4px;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.problem-canvas-tools__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.problem-canvas-tools__item {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.problem-canvas-tools__item:hover,
+.problem-canvas-tools__item:focus-visible {
+  border-color: color-mix(in srgb, var(--tool-accent, var(--accent)) 35%, var(--border));
+  background: color-mix(in srgb, var(--tool-accent, var(--accent)) 9%, var(--panel));
+  outline: none;
+}
+
+.problem-canvas-tools__art {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--tool-accent, var(--accent));
+  background: color-mix(in srgb, var(--tool-accent, var(--accent)) 14%, var(--panel));
+}
+
+.problem-canvas-tools__name {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem-canvas-tools__all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 7px;
+  border: 1px dashed var(--border);
+  border-radius: 9px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.problem-canvas-tools__all:hover {
+  color: var(--text);
+  background: var(--panel2);
+}
+
+@media (max-width: 720px) {
+  .problem-canvas-tools__chevron {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .problem-canvas-tools__chevron {
+    transition: none;
+  }
+}

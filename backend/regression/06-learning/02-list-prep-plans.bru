@@ -1,0 +1,26 @@
+meta {
+  name: List dynamic prep plans
+  type: http
+  seq: 2
+  tags: prep, crud, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/prep-plans
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("created plan appears in owner list", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().some((plan) => plan.id === bru.getVar('prepPlanId'))).to.equal(true);
+  });
+}
+

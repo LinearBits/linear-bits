@@ -1,0 +1,176 @@
+package profile
+
+import (
+	"context"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/aikit"
+)
+
+func TestSignS3RequestMatchesAWSSigV4LifecycleVector(t *testing.T) {
+	request := httptest.NewRequest(http.MethodGet, "https://examplebucket.s3.amazonaws.com/?lifecycle", nil)
+	request.Host = "examplebucket.s3.amazonaws.com"
+	now, err := time.Parse(time.RFC3339, "2013-05-24T00:00:00Z")
+	if err != nil {
+		t.Fatal(err)
+	}
+	signS3Request(request, nil, s3CredentialPayload{
+		AccessKeyID:     "AKIAIOSFODNN7EXAMPLE",
+		SecretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+	}, "us-east-1", now)
+
+	want := "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=fea454ca298b7da1c68078a5d1bdbfbbe0d65c699e0f91ac7a200a0136783543"
+	if got := request.Header.Get("Authorization"); got != want {
+		t.Fatalf("authorization = %q, want %q", got, want)
+	}
+}
+
+func TestForbiddenStorageIPRejectsNonPublicRanges(t *testing.T) {
+	tests := []struct {
+		address   string
+		forbidden bool
+	}{
+		{address: "127.0.0.1", forbidden: true},
+		{address: "10.0.0.1", forbidden: true},
+		{address: "100.64.0.1", forbidden: true},
+		{address: "169.254.169.254", forbidden: true},
+		{address: "192.0.2.10", forbidden: true},
+		{address: "198.18.0.1", forbidden: true},
+		{address: "203.0.113.10", forbidden: true},
+		{address: "::1", forbidden: true},
+		{address: "fd00::1", forbidden: true},
+		{address: "64:ff9b::a9fe:a9fe", forbidden: true},
+		{address: "64:ff9b:1::a9fe:a9fe", forbidden: true},
+		{address: "2002:a9fe:a9fe::", forbidden: true},
+		{address: "2001:db8::1", forbidden: true},
+		{address: "8.8.8.8", forbidden: false},
+		{address: "2606:4700:4700::1111", forbidden: false},
+	}
+	for _, test := range tests {
+		t.Run(test.address, func(t *testing.T) {
+			if got := forbiddenStorageIP(net.ParseIP(test.address)); got != test.forbidden {
+				t.Fatalf("forbiddenStorageIP(%s) = %v, want %v", test.address, got, test.forbidden)
+			}
+		})
+	}
+}
+
+func TestProductionStorageRuntimeIgnoresUnsafeFlags(t *testing.T) {
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("GO_ENV", "")
+	t.Setenv("ENVIRONMENT", "")
+	t.Setenv("RAILWAY_ENVIRONMENT_ID", "")
+	t.Setenv("STORAGE_ALLOW_INSECURE_S3", "true")
+	t.Setenv("STORAGE_ALLOW_PRIVATE_S3", "true")
+	if allowInsecureStorageEndpoints() || allowPrivateStorageEndpoints() {
+		t.Fatal("production runtime honored unsafe S3 endpoint flags")
+	}
+}
+
+func TestGrantedStorageScopesRejectsMissingRequiredScope(t *testing.T) {
+	credential := oauthCredentialPayload{Scope: "files.content.write account_info.read"}
+	if _, err := grantedStorageScopes(credential, []string{"files.content.write", "offline_access"}); err == nil {
+		t.Fatal("missing required OAuth scope was accepted")
+	}
+
+	granted, err := grantedStorageScopes(credential, []string{"FILES.CONTENT.WRITE"})
+	if err != nil || strings.Join(granted, " ") != credential.Scope {
+		t.Fatalf("granted=%v err=%v", granted, err)
+	}
+}
+
+func TestRefreshStorageOAuthTokenRotatesRefreshTokenAndRetainsScope(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+		}
+		if r.Form.Get("grant_type") != "refresh_token" || r.Form.Get("refresh_token") != "old-refresh" {
+			t.Errorf("unexpected refresh form: %s", r.Form.Encode())
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"new-access","refresh_token":"new-refresh","token_type":"Bearer","expires_in":1800}`))
+	}))
+	defer server.Close()
+
+	refreshed, err := refreshStorageOAuthToken(context.Background(), storageOAuthProviderConfig{
+		ClientID: "client", ClientSecret: "secret", TokenURL: server.URL,
+	}, oauthCredentialPayload{RefreshToken: "old-refresh", Scope: "files.write"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refreshed.AccessToken != "new-access" || refreshed.RefreshToken != "new-refresh" || refreshed.Scope != "files.write" {
+		t.Fatalf("unexpected refreshed credential: %#v", refreshed)
+	}
+}
+
+type callbackStorageStore struct {
+	*integrationStore
+	state        storageOAuthState
+	consumeCalls int
+}
+
+func (s *callbackStorageStore) ListStorageIntegrations(context.Context, string) ([]StorageIntegrationStatus, error) {
+	return nil, nil
+}
+
+func (s *callbackStorageStore) GetStorageIntegration(context.Context, string, string) (storedStorageIntegration, bool, error) {
+	return storedStorageIntegration{}, false, nil
+}
+
+func (s *callbackStorageStore) ReplaceStorageOAuthIntegration(context.Context, string, storedStorageIntegration, bool) (oauthCredentialPayload, bool, error) {
+	return oauthCredentialPayload{}, false, nil
+}
+
+func (s *callbackStorageStore) RefreshStorageOAuthCredential(context.Context, string, string, bool) (storedStorageIntegration, oauthCredentialPayload, error) {
+	return storedStorageIntegration{}, oauthCredentialPayload{}, nil
+}
+
+func (s *callbackStorageStore) SetActiveStorageIntegration(context.Context, string, string) error {
+	return nil
+}
+
+func (s *callbackStorageStore) SaveStorageOAuthState(context.Context, []byte, storageOAuthState) error {
+	return nil
+}
+
+func (s *callbackStorageStore) ConsumeStorageOAuthState(context.Context, []byte, string) (storageOAuthState, bool, error) {
+	s.consumeCalls++
+	if s.consumeCalls > 1 {
+		return storageOAuthState{}, false, nil
+	}
+	return s.state, true, nil
+}
+
+func TestStorageOAuthCallbackBindsSessionAndConsumesStateOnce(t *testing.T) {
+	t.Setenv("API_PUBLIC_URL", "https://api.example.com")
+	t.Setenv("APP_URL", "https://app.example.com")
+	t.Setenv("COOKIE_CROSS_SITE", "false")
+	t.Setenv("GOOGLE_DRIVE_CLIENT_ID", "client")
+	t.Setenv("GOOGLE_DRIVE_CLIENT_SECRET", "secret")
+	stateValue := strings.Repeat("a", 43)
+	store := &callbackStorageStore{
+		integrationStore: &integrationStore{credentials: map[string]aikit.AIProviderCredential{}},
+		state:            storageOAuthState{ProfileID: "22222222-2222-4222-8222-222222222222", Provider: "google_drive"},
+	}
+	handler := newIntegrationHandler(store.integrationStore)
+	handler.repo = store
+	target := "/api/integrations/storage/google_drive/oauth/callback?state=" + url.QueryEscape(stateValue) + "&code=authorization-code"
+
+	first := serveIntegrationRequest(t, handler, http.MethodGet, target, "")
+	if first.Code != http.StatusSeeOther || !strings.Contains(first.Header().Get("Location"), "storageStatus=invalid_session") {
+		t.Fatalf("first callback status=%d location=%q", first.Code, first.Header().Get("Location"))
+	}
+	if want := "https://app.example.com/profile?storageProvider=google_drive&storageStatus=invalid_session#integrations"; first.Header().Get("Location") != want {
+		t.Fatalf("first callback location=%q, want %q", first.Header().Get("Location"), want)
+	}
+	second := serveIntegrationRequest(t, handler, http.MethodGet, target, "")
+	if second.Code != http.StatusSeeOther || !strings.Contains(second.Header().Get("Location"), "storageStatus=invalid_state") {
+		t.Fatalf("replay status=%d location=%q", second.Code, second.Header().Get("Location"))
+	}
+}

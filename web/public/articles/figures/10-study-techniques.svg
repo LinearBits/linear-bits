@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" role="img" aria-label="Evidence ratings for ten common study techniques" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Evidence ratings for ten study techniques</title>
+<rect width="960" height="740" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Ten study techniques, graded</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Dunlosky and colleagues rated ten techniques for broad usefulness across learners and tasks.</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Low general utility does not mean a method never helps in a particular situation.</text>
+<rect x="40" y="160" width="4" height="88" rx="2" fill="#3cc496"/>
+<text x="64" y="176" font-size="12" fill="#3cc496" font-weight="700" text-anchor="start" letter-spacing="1.2">HIGH UTILITY</text>
+<text x="64" y="202" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Practice testing — retrieving with no answer in sight</text>
+<text x="64" y="231" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Distributed practice — revisit across sessions</text>
+<rect x="40" y="264" width="4" height="117" rx="2" fill="#d9a23c"/>
+<text x="64" y="280" font-size="12" fill="#d9a23c" font-weight="700" text-anchor="start" letter-spacing="1.2">MODERATE UTILITY</text>
+<text x="64" y="306" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Elaborative interrogation — asking why a fact is true</text>
+<text x="64" y="335" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Self-explanation — how it connects to what you know</text>
+<text x="64" y="364" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Interleaved practice — mixing problem types</text>
+<rect x="40" y="397" width="4" height="175" rx="2" fill="#e0703f"/>
+<text x="64" y="413" font-size="12" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1.2">LOW UTILITY</text>
+<text x="64" y="439" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Summarisation</text>
+<text x="64" y="468" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Highlighting and underlining</text>
+<text x="64" y="497" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The keyword mnemonic</text>
+<text x="64" y="526" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Imagery use for text learning</text>
+<text x="64" y="555" font-size="14" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Rereading</text>
+<rect x="600" y="168" width="320" height="116" rx="10" fill="#182220"/>
+<rect x="600" y="168" width="4" height="116" rx="2" fill="#e0703f"/>
+<text x="618" y="200" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">What students say they do</text>
+<text x="618" y="224" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">In one survey of 177 undergraduates,</text>
+<text x="618" y="242" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">54.8% ranked rereading first;</text>
+<text x="618" y="260" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">1.1% ranked self-testing first.</text>
+<rect x="600" y="300" width="320" height="116" rx="10" fill="#182220"/>
+<rect x="600" y="300" width="4" height="116" rx="2" fill="#e0703f"/>
+<text x="618" y="332" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Why checking matters</text>
+<text x="618" y="356" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Smooth rereading can feel like</text>
+<text x="618" y="374" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">mastery while the page supplies</text>
+<text x="618" y="392" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">the answer. Try recall and check.</text>
+<rect x="40" y="608" width="880" height="102" rx="10" fill="#182220"/>
+<text x="62" y="642" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Useful difficulty includes a way to correct the answer.</text>
+<text x="62" y="666" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">An attempt to retrieve can support later retention. If the answer stays out of reach, inspect it and try again.</text>
+<text x="62" y="686" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The rating describes broad evidence, not a ban on reading, summarising, or other useful steps.</text>
+<text x="40" y="718" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Dunlosky et al. (2013), Psychol Sci Public Interest 14:4–58 · Karpicke et al. (2009), Memory 17:471–479</text>
+</svg>

@@ -1,0 +1,35 @@
+meta {
+  name: Create dynamic pattern
+  type: http
+  seq: 6
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/patterns
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{patternId}}",
+    "title": "Regression Pattern {{runId}}",
+    "idea": "Verify dynamic pattern CRUD."
+  }
+}
+
+tests {
+  test("pattern is created", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('patternId'));
+  });
+}
+

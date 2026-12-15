@@ -1,0 +1,94 @@
+{
+ "memory-scenes/problems/linked-lists/linked-list-cycle/alternate/v2.5-review-v1.f60f121f80af.webp": {
+  "data": "An unnumbered chain loops through the workshop; individual node values are not shown.",
+  "oddity": "A bright weld closes the hanging chain back onto itself."
+ },
+ "memory-scenes/problems/linked-lists/deep-copy-random-pointers/alternate/visual-cue-v2.6.5a400f4fb003.webp": {
+  "data": "Original tags 7, 13 and 11 hang above three copied tags; the full five-node chain is not shown.",
+  "oddity": "Golden cords join the visible original tags to their copies."
+ },
+ "memory-scenes/problems/matrices/word-search-on-board/alternate/v2.500feefbc2e1.webp": {
+  "data": "Letter tiles are scattered through the partition maze; the full ABCE / SFCS / ADEE board is not visible.",
+  "oddity": "Badger uncovers a D tile, while a complete ABCCED trail is not shown."
+ },
+ "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/alternate/visual-cue-v2.6.e975a3b044b8.webp": {
+  "data": "The input reads 2 × 3 − 4 × 5; foreground jars show five resulting values.",
+  "oddity": "Miniature Quest figures bring subexpression jars to the center as the results collect in front."
+ },
+ "memory-scenes/problems/graphs/number-of-islands/alternate/book-4x5-grid.e3a74d45363c.webp": {
+  "data": "The foreground grid shows a connected upper land block and separate lower land tiles.",
+  "oddity": "A trench outlines the upper connected block while the lower land tiles remain apart."
+ },
+ "memory-scenes/problems/graphs/number-of-islands/alternate/v2.8f028bd933dd.webp": {
+  "data": "The individual grid cells are not legible; the maze and survey chart stand in for connected land.",
+  "oddity": "A trench cuts through the maze floor, but individual island counts are not drawn."
+ },
+ "memory-scenes/problems/binary-search/binary-search-recursive/alternate/v2.5-review-v1.3caa5a00ab4f.webp": {
+  "data": "Four unnumbered jars sit on the ledge; the nine sorted input values are not printed.",
+  "oddity": "The geared cabinet draws a jar inward as the visible run narrows."
+ },
+ "memory-scenes/problems/binary-search/imp-51-missing-number-in-arithmetic-progression/alternate/v2.72ec7222bb81.webp": {
+  "data": "Unnumbered jars flank a blue-lit empty slot; the progression values are not printed.",
+  "oddity": "One lit gap interrupts the jar run."
+ },
+ "memory-scenes/problems/binary-search/imp-53-find-first-and-last-position-of-element-in-sorte/alternate/v2.5968da72c78e.webp": {
+  "data": "A row of unnumbered jars includes one blue-lit jar; duplicate target values are not printed.",
+  "oddity": "The blue-lit jar singles out one place, while the two target boundaries are not drawn."
+ },
+ "memory-scenes/problems/binary-search/imp-54-find-peak-element/alternate/v2.b33e845fa44f.webp": {
+  "data": "Three jars rise along a shelf beside a blue control; the seven indexed values are not printed.",
+  "oddity": "The raised jar suggests a peak, but a tilting seven-jar run is not visible."
+ },
+ "memory-scenes/problems/dynamic-programming/climbing-stairs/alternate/visual-cue-v2.6.42f59572d87c.webp": {
+  "data": "The visible stair jars read 1, 2, 3, 5 and 8.",
+  "oddity": "Pebbles pour from jars 3 and 5 into jar 8."
+ },
+ "memory-scenes/problems/dynamic-programming/original-string-exists/alternate/visual-cue-v2.6.3e08b5ed7356.webp": {
+  "data": "The upper rail spells A B C; the lower rail begins with a 3 tile and blank spacers.",
+  "oddity": "Translucent spacer tiles appear beside the digit 3; no brace spans two E tiles."
+ },
+ "memory-scenes/problems/dynamic-programming/coin-change/alternate/visual-cue-v2.6.5c8efd38aca2.webp": {
+  "data": "Coin jars marked 2 and 5 sit at left, and a locker marked 7 is open at right.",
+  "oddity": "Open lockers suggest a choice, while the backward arrow from amount 6 to 3 is absent."
+ },
+ "memory-scenes/problems/dynamic-programming/filling-bookcase-shelves/alternate/visual-cue-v2.6.acb679c9bb02.webp": {
+  "data": "Four books on the shelf show (1,1), (2,3), (2,3) and (1,1).",
+  "oddity": "The tallest blue spines set the visible shelf height; three arrows summing to 6 are not shown."
+ },
+ "memory-scenes/problems/dynamic-programming/zero-one-knapsack/alternate/visual-cue-v2.6.73f5105c6a6e.webp": {
+  "data": "Three sacks marked 1/1, 3/4 and 4/5 sit beside a capacity-7 bin.",
+  "oddity": "A translucent sack floats above the bins; the exact chosen 3-and-4 pair is not isolated."
+ },
+ "memory-scenes/problems/dynamic-programming/longest-common-subsequence/alternate/visual-cue-v2.6.ec10832bff02.webp": {
+  "data": "The top rail reads A C E and the left rail reads A B C.",
+  "oddity": "Numbered chips glow along the grid; A-to-A, C-to-C and E-to-E links are not shown."
+ },
+ "memory-scenes/problems/dynamic-programming/longest-increasing-subsequence/alternate/v2.91dcf99e9b52.webp": {
+  "data": "Visible tail jars show 2, 3, a glowing 3 and 7, with an empty jar at right.",
+  "oddity": "The blue 3 jar lights as a token moves; the 101-to-18 replacement is not pictured."
+ },
+ "memory-scenes/problems/dynamic-programming/longest-palindromic-subsequence/alternate/visual-cue-v2.6.bd8455d68211.webp": {
+  "data": "The rail reads B B A B beside a jar of three counters.",
+  "oddity": "The central jar glows, while four matching-B arcs over A are not drawn."
+ },
+ "memory-scenes/problems/dynamic-programming/longest-string-chain/alternate/visual-cue-v2.6.c65a44424415.webp": {
+  "data": "Hanging tags read A, BA, BCA and BDCA; a loose D tile lies at the last link.",
+  "oddity": "The loose D tile joins the visible chain; the longer six-word example is not shown."
+ },
+ "memory-scenes/problems/dynamic-programming/maximum-and-sum-of-array/alternate/visual-cue-v2.6.846e75357970.webp": {
+  "data": "Three slot bins and loose ingots 1, 2, 3 and 4 are visible.",
+  "oddity": "Ingots line up with the bins, while the six-ingot assignment and AND-sum plaques are absent."
+ },
+ "memory-scenes/problems/dynamic-programming/maximum-points-with-cost/alternate/visual-cue-v2.6.59e4eef6c9ac.webp": {
+  "data": "Jars numbered 1, 2, 3 and 7 surround a marked 5 on the floor.",
+  "oddity": "White counters curve across the floor; the three-row score calculation is not printed."
+ },
+ "memory-scenes/problems/dynamic-programming/minimum-deletions-balanced/alternate/visual-cue-v2.6.35cd291bf715.webp": {
+  "data": "A short rail reads A B A, with the middle B illuminated.",
+  "oddity": "The B tile glows while paper scraps fall into a bin; two crossed-out source tiles are not shown."
+ },
+ "memory-scenes/problems/dynamic-programming/distinct-subsequences/alternate/visual-cue-v2.6.90a8652e3fe9.webp": {
+  "data": "Three B tiles on the left shelf and one B tile on the right feed jars totaling 3.",
+  "oddity": "Two upper jars pour into a third jar holding three counters."
+ }
+}

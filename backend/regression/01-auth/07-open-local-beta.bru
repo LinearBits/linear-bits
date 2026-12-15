@@ -1,0 +1,31 @@
+meta {
+  name: Request learner activation email
+  type: http
+  seq: 7
+  tags: auth, activation, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/auth/resend-activation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.7
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("signed-in learners can request a fresh activation message", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().ok).to.equal(true);
+  });
+}

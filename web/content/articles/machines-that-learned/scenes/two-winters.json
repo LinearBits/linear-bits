@@ -1,0 +1,58 @@
+[
+  {
+    "section": "The first winter: translation and Lighthill",
+    "stop": 1,
+    "room": "Translation-window observatory",
+    "setting": "observatory",
+    "cast": "tya",
+    "action": "fits a successful small translation into a window that stretches beyond its reach.",
+    "meaning": "Early machine-translation demos did not justify near-term general translation; evaluations helped end overextended funding.",
+    "probe": "What exceeded the small demonstration?"
+  },
+  {
+    "section": "The boom in between",
+    "stop": 2,
+    "room": "Narrow-rule gallery",
+    "setting": "gallery",
+    "cast": "ness",
+    "action": "slots a rulebook into one specialized cabinet that opens reliably.",
+    "meaning": "Expert systems succeeded in narrow domains through explicit knowledge and inspectable rules, even when general reasoning remained out of reach.",
+    "probe": "Why does this cabinet work so well?",
+    "supportCast": "tya",
+    "interaction": "Tya opens one narrow specialist cabinet while Ness watches the adjacent closed cabinets, showing that one expert door does not solve every task."
+  },
+  {
+    "section": "The second winter",
+    "stop": 3,
+    "room": "Obsolete-machine hall",
+    "setting": "hall",
+    "cast": "leo",
+    "action": "unplugs a costly dedicated machine while an ordinary workbench keeps working.",
+    "meaning": "The Lisp-machine market collapsed as general hardware caught up, while expert systems also faced brittle, costly rule maintenance.",
+    "probe": "What stopped selling even though the task remained?",
+    "supportCast": "tya",
+    "interaction": "Tya turns an ordinary workbench crank that keeps working as Leo unplugs an expensive dedicated machine beside it."
+  },
+  {
+    "section": "What actually survived",
+    "stop": 4,
+    "room": "Surviving-tool study",
+    "setting": "study",
+    "cast": "link",
+    "action": "plants a working tool beyond a shuttered funding office.",
+    "meaning": "Statistical learning, probabilistic reasoning, and narrow rule systems continued through the winters.",
+    "probe": "What survived the closed office?"
+  },
+  {
+    "section": "The pattern, stated plainly",
+    "stop": 5,
+    "room": "Overloaded-scale workshop",
+    "setting": "workshop",
+    "cast": "bruno",
+    "action": "loads a narrow result onto a scale carrying a much larger promise until it tips.",
+    "meaning": "A repeated funding cycle turned real but limited results into general claims, then punished the field when those claims missed deadlines.",
+    "probe": "Which claim became too heavy?",
+    "supportCast": "ness",
+    "interaction": "Ness loads an oversized promise model onto the scale as Bruno weighs a small working result."
+  }
+]

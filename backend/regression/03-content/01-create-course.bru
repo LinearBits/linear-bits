@@ -1,0 +1,35 @@
+meta {
+  name: Create dynamic course
+  type: http
+  seq: 1
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/courses
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{courseId}}",
+    "title": "Regression Course {{runId}}",
+    "description": "Disposable Bruno course"
+  }
+}
+
+tests {
+  test("course is created with the run-scoped ID", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('courseId'));
+  });
+}
+

@@ -1,0 +1,26 @@
+meta {
+  name: Read mounted reminder preferences
+  type: http
+  seq: 1
+  tags: notifications, dynamic, trust
+}
+
+get {
+  url: {{baseUrl}}/api/learning-reminders/preferences
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.1
+}
+
+tests {
+  test("mail-gated reminder routes are mounted locally", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().optedIn).to.equal(false);
+  });
+}

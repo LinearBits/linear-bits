@@ -1,0 +1,265 @@
+/*
+ * Letter Trail board (backtracking word search).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by WordSearchDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.trail-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* The word (or the trie) and the walk's running commentary, beside the grid. */
+.trail-board__side {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 11rem;
+  max-width: 18rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.55rem 0.6rem 0.65rem;
+}
+
+.trail-board__word {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.trail-letter {
+  display: grid;
+  min-width: 1.9rem;
+  place-items: center;
+  border-radius: 0.375rem;
+  border: 1.5px dashed var(--border);
+  padding: 0.15rem 0.35rem;
+  font-family: var(--mono);
+  font-size: var(--fs-sm, 0.8125rem);
+  font-weight: 700;
+  color: var(--text-2);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.trail-letter--matched {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--good) 60%, var(--border));
+  background: color-mix(in srgb, var(--good) 16%, transparent);
+  color: var(--text);
+}
+
+.trail-letter--next,
+.trail-letter--first {
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+}
+
+.trail-board__ask {
+  text-align: center;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-3);
+}
+
+.trail-board__found {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.trail-found {
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  padding: 0.1rem 0.45rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.trail-found--claimed {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  color: var(--text);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--good) 70%, transparent);
+}
+
+/* The trie, drawn root-left like Prefix Grove's. */
+.trail-board__trie {
+  width: 100%;
+  max-width: 16rem;
+  max-height: 32vh;
+  user-select: none;
+}
+
+.trail-trie__edge {
+  stroke: color-mix(in srgb, var(--text-3) 55%, transparent);
+  stroke-width: 2;
+}
+
+.trail-trie__edge--path {
+  stroke: var(--accent);
+}
+
+.trail-trie__node {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition:
+    fill 0.18s ease,
+    stroke 0.18s ease;
+}
+
+.trail-trie__node--word {
+  fill: color-mix(in srgb, var(--good) 24%, var(--surface-2));
+  stroke: var(--good);
+}
+
+.trail-trie__node--path {
+  stroke: var(--accent);
+}
+
+.trail-trie__node--head {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.trail-trie__letter {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* The letter grid itself. */
+.trail-board__grid {
+  display: grid;
+  width: 100%;
+  max-width: 24rem;
+  flex: 1 1 16rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow-sm);
+}
+
+.trail-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--panel, var(--surface));
+  font-family: var(--mono);
+  font-size: min(5vmin, 1.375rem);
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.18s ease;
+}
+
+.trail-cell[data-parity='1'] {
+  background: var(--panel2, var(--surface-2));
+}
+
+/* Already handed to the walk and returned: the scan is past it. */
+.trail-cell--scanned .trail-cell__letter {
+  color: var(--text-3);
+  opacity: 0.55;
+}
+
+/* The cell s will start on next. */
+.trail-cell--upcoming {
+  z-index: 25;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* On the trail: the letter is replaced by the # mark and the depth badge. */
+.trail-cell--marked {
+  background: color-mix(in srgb, var(--good) 18%, var(--panel, var(--surface)));
+  color: color-mix(in srgb, var(--good) 80%, var(--text));
+}
+
+.trail-cell__depth {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.25rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.trail-cell__under {
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.15rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1;
+  color: var(--text-3);
+}
+
+.trail-cell--head {
+  z-index: 25;
+  background: color-mix(in srgb, var(--accent) 24%, var(--panel, var(--surface)));
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--text);
+}
+
+/* The head's four neighbours, as the walk sees them. */
+.trail-cell--owed {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.trail-cell--owed::after {
+  content: '';
+  position: absolute;
+  right: 0.25rem;
+  top: 0.25rem;
+  height: 0.4rem;
+  width: 0.4rem;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+.trail-cell--fits {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.trail-cell--spent .trail-cell__letter {
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--bad) 60%, transparent);
+}
+
+.trail-cell--pruned .trail-cell__letter {
+  color: var(--text-3);
+  opacity: 0.6;
+}

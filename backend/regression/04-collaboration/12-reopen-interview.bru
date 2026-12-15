@@ -1,0 +1,31 @@
+meta {
+  name: Reopen interview session
+  type: http
+  seq: 12
+  tags: interview, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/interviews/{{interviewId}}/reopen
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("ended interview can reopen", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal('active');
+  });
+}
+

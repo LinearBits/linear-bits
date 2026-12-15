@@ -1,0 +1,304 @@
+/* Study canvas split control on the desk crumb row + its menu. Theme tokens only. */
+.canvas-split {
+  --canvas-split-h: 1.625rem;
+  --canvas-split-edge: var(--edge);
+  --canvas-split-fill: color-mix(in srgb, var(--panel2) 72%, var(--surface));
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: stretch;
+  height: var(--canvas-split-h);
+  border: 1px solid var(--canvas-split-edge);
+  border-radius: 0.45rem;
+  background: var(--canvas-split-fill);
+  color: var(--ink2);
+  font-size: max(0.75rem, var(--fs-xs), calc(0.75rem * var(--book-type-scale, 1)));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.canvas-split:hover,
+.canvas-split--open {
+  --canvas-split-edge: color-mix(in srgb, var(--accent) 45%, var(--edge));
+}
+
+.canvas-split--open {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.canvas-split__face,
+.canvas-split__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.canvas-split__face {
+  gap: 0.3rem;
+  padding-inline: 0.5rem 0.45rem;
+  border-start-start-radius: inherit;
+  border-end-start-radius: inherit;
+}
+
+.canvas-split__face svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--accent);
+}
+
+.canvas-split__more {
+  position: relative;
+  width: 1.3rem;
+  border-start-end-radius: inherit;
+  border-end-end-radius: inherit;
+  color: var(--ink3);
+}
+
+.canvas-split__more::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.3rem;
+  inset-inline-start: 0;
+  width: 1px;
+  background: var(--canvas-split-edge);
+}
+
+.canvas-split__more svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.canvas-split__face:hover,
+.canvas-split__more:hover {
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel2));
+  color: var(--ink);
+}
+
+.canvas-split__face:active,
+.canvas-split__more:active {
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel2));
+}
+
+.canvas-split__face:focus-visible,
+.canvas-split__more:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.canvas-split__more[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
+  color: var(--accent);
+}
+
+.canvas-split__more[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+/* --- Menu --------------------------------------------------------------- */
+.canvas-menu {
+  position: fixed;
+  z-index: 200;
+  display: grid;
+  gap: 1px;
+  width: 17.5rem;
+  max-width: calc(100vw - 16px);
+  padding: 0.35rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--edge);
+  border-radius: 0.8rem;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.75rem;
+  text-align: start;
+  transform-origin: top right;
+  animation: canvas-menu-in 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.canvas-menu__section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem 0.25rem;
+  color: var(--ink3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.canvas-menu__section + .canvas-menu__item {
+  margin-top: 1px;
+}
+
+.canvas-menu__item + .canvas-menu__section {
+  margin-top: 0.3rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
+}
+
+.canvas-menu__section small {
+  font-family: inherit;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.canvas-menu__item {
+  --canvas-tone: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 0.55rem;
+  color: var(--ink);
+  background: none;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.canvas-menu__item[data-tone='bundle'] {
+  --canvas-tone: var(--warn);
+}
+
+.canvas-menu__item[data-tone='scene'] {
+  --canvas-tone: color-mix(in srgb, var(--accent) 55%, var(--bad));
+}
+
+.canvas-menu__item[data-tone='animation'] {
+  --canvas-tone: var(--good);
+}
+
+.canvas-menu__item:hover,
+.canvas-menu__item:focus {
+  outline: none;
+  background: color-mix(in srgb, var(--canvas-tone) 11%, var(--panel));
+}
+
+.canvas-menu__item:focus-visible {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--canvas-tone) 45%, transparent);
+}
+
+.canvas-menu__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  color: var(--canvas-tone);
+  background: color-mix(in srgb, var(--canvas-tone) 14%, var(--panel));
+  transition: transform 140ms ease;
+}
+
+.canvas-menu__icon svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.canvas-menu__item:hover .canvas-menu__icon,
+.canvas-menu__item:focus .canvas-menu__icon {
+  transform: scale(1.06);
+}
+
+.canvas-menu__text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.canvas-menu__text strong {
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.canvas-menu__text > span {
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.canvas-menu__foot {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+  padding: 0.45rem 0.5rem 0.2rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
+  color: var(--ink3);
+  font-size: 0.625rem;
+}
+
+.canvas-menu__foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.canvas-menu__foot kbd {
+  display: inline-grid;
+  min-width: 1rem;
+  height: 1rem;
+  place-items: center;
+  padding: 0 0.2rem;
+  border: 1px solid var(--edge);
+  border-bottom-width: 2px;
+  border-radius: 0.25rem;
+  background: var(--panel2);
+  color: var(--ink2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.5625rem;
+  line-height: 1;
+}
+
+@keyframes canvas-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+
+@media (pointer: coarse) {
+  .canvas-menu__foot {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas-menu,
+  .canvas-split__more svg,
+  .canvas-menu__icon {
+    animation: none;
+    transition: none;
+  }
+}

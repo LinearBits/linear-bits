@@ -1,0 +1,24 @@
+meta {
+  name: Delete tech skill
+  type: http
+  seq: 14
+  tags: techskills, crud, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/tech-skills/{{techSkillId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("captured tech skill cleanup succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

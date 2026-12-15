@@ -1,0 +1,46 @@
+meta {
+  name: Create dynamic prep plan
+  type: http
+  seq: 1
+  tags: prep, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/prep-plans
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "title": "Regression Prep {{runId}}",
+    "itemIds": ["two-sum-sorted"],
+    "origin": "generated",
+    "generationParams": {
+      "seed": "regression-{{runId}}",
+      "source": "bruno"
+    }
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) bru.setVar('prepPlanId', body.id);
+}
+
+tests {
+  test("generated plan captures the published item and provenance", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.be.a('string').and.not.empty;
+    expect(res.getBody().origin).to.equal('generated');
+    expect(res.getBody().generationParams.seed).to.equal(`regression-${bru.getVar('runId')}`);
+    expect(res.getBody().items.map((item) => item.itemId)).to.deep.equal(['two-sum-sorted']);
+  });
+}

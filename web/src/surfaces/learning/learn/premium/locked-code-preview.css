@@ -1,0 +1,69 @@
+/* Ghost type-along behind a Solution code lock.
+   Fade is opacity + a mask, never filter:blur — this sits in the book scroll. */
+.locked-code-preview {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.locked-code-preview__ghost {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  padding: 0.7rem 0.85rem;
+  pointer-events: none;
+  user-select: none;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink2);
+  opacity: 0.42;
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    rgb(0 0 0 / 0.7) 0%,
+    rgb(0 0 0 / 0.38) 52%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.7) 0%, rgb(0 0 0 / 0.38) 52%, transparent 100%);
+}
+
+.locked-code-preview__line {
+  display: grid;
+  grid-template-columns: 2.5ch minmax(0, 1fr);
+  column-gap: 0.7rem;
+  white-space: pre;
+}
+
+.locked-code-preview__gutter {
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  opacity: 0.72;
+}
+
+.locked-code-preview__code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.locked-code-preview__veil {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem;
+}
+
+.locked-code-preview .locked-section {
+  max-width: 20rem;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+}

@@ -1,0 +1,56 @@
+/* Color-blind overrides must load after theme presets (higher specificity). */
+:root.cb[data-theme] {
+  --team1-bg: #d6e6f2;
+  --team1-stroke: #0072b2;
+  --team1-text: #024c78;
+  --team2-bg: #f7e0cf;
+  --team2-stroke: #d55e00;
+  --team2-text: #8a3c00;
+  --edge-active: #e69f00;
+  --ring: #0072b2;
+  --focus: #0072b2;
+  --edge-clash: #d55e00;
+  --border-strong: #0072b2;
+  --good: #0072b2;
+  --good-bg: #d6e6f2;
+  --good-contrast: #ffffff;
+  --warn: #7a5200;
+  --warn-bg: #fff1b8;
+  --warn-contrast: #ffffff;
+  --bad: #d55e00;
+  --bad-bg: #f7e0cf;
+  --bad-contrast: #160b00;
+  --accent: #0072b2;
+  --accent-bg: #d6e6f2;
+  --accent-contrast: #ffffff;
+  --sidebar-primary: #0072b2;
+  --sidebar-primary-foreground: #ffffff;
+}
+
+:root.cb.dark[data-theme] {
+  --team1-bg: #06304f;
+  --team1-stroke: #56b4e9;
+  --team1-text: #bfe2f7;
+  --team2-bg: #4a2400;
+  --team2-stroke: #e69f00;
+  --team2-text: #f7d9a8;
+  --edge-active: #f0e442;
+  --ring: #f0e442;
+  --focus: #f0e442;
+  --edge-clash: #ff7043;
+  --border-strong: #56b4e9;
+  --good: #56b4e9;
+  --good-bg: #06304f;
+  --good-contrast: #07131c;
+  --warn: #f0e442;
+  --warn-bg: #3b3500;
+  --warn-contrast: #171500;
+  --bad: #e69f00;
+  --bad-bg: #4a2400;
+  --bad-contrast: #1c1000;
+  --accent: #56b4e9;
+  --accent-bg: #06304f;
+  --accent-contrast: #07131c;
+  --sidebar-primary: #56b4e9;
+  --sidebar-primary-foreground: #07131c;
+}

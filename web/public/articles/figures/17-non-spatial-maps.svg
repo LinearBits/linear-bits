@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" role="img" aria-label="Non-spatial maps" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Related maps, different evidence</title>
+<rect width="960" height="660" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Related maps, different evidence</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">These studies examined social relations, sound frequency, and odour mixtures.</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Their species, tasks, and measurements differ.</text>
+<rect x="40" y="172" width="277.3333333333333" height="296" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="40" y="172" width="277.3333333333333" height="4" rx="2" fill="#3987e5"/>
+<text x="60" y="202" font-size="12" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="0.8">SOCIAL SPACE</text>
+<rect x="96" y="234" width="130" height="130" rx="4" fill="#101817" stroke="#2b3835" stroke-width="1"/>
+<line x1="96" y1="299.0" x2="226" y2="299.0" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<line x1="161.0" y1="234" x2="161.0" y2="364" stroke="#2b3835" stroke-width="1" stroke-linecap="butt"/>
+<circle cx="128.5" cy="273.0" r="6" fill="#e0703f"/>
+<circle cx="187.0" cy="260.0" r="6" fill="#3cc496"/>
+<circle cx="167.5" cy="331.5" r="6" fill="#9085e9"/>
+<circle cx="122.0" cy="338.0" r="6" fill="#d9a23c"/>
+<text x="161.0" y="382" font-size="11" fill="#8fa099" font-weight="400" text-anchor="middle" letter-spacing="0">affiliation →</text>
+<g transform="translate(84,299.0) rotate(-90)"><text x="0" y="0" font-size="11" fill="#8fa099" font-weight="400" text-anchor="middle" letter-spacing="0">power →</text>
+</g><text x="60" y="408" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Tavares et al. 2015: hippocampal</text>
+<text x="60" y="425" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">activity tracked aspects of a social</text>
+<text x="60" y="442" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">task organized by power and</text>
+<text x="60" y="459" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">affiliation.</text>
+<rect x="341.3333333333333" y="172" width="277.3333333333333" height="296" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="341.3333333333333" y="172" width="277.3333333333333" height="4" rx="2" fill="#e0703f"/>
+<text x="361.3333333333333" y="202" font-size="12" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="0.8">PITCH SPACE</text>
+<rect x="381.3333333333333" y="311.88597739987335" width="10" height="10.114022600126653" rx="2" fill="#222e2b"/>
+<rect x="397.3333333333333" y="311.2868227344456" width="10" height="10.713177265554428" rx="2" fill="#222e2b"/>
+<rect x="413.3333333333333" y="308.8037612437511" width="10" height="13.19623875624887" rx="2" fill="#222e2b"/>
+<rect x="429.3333333333333" y="301.7360126331722" width="10" height="20.26398736682777" rx="2" fill="#222e2b"/>
+<rect x="445.3333333333333" y="288.38281252450076" width="10" height="33.617187475499236" rx="2" fill="#e0703f"/>
+<rect x="461.3333333333333" y="273.06184065503174" width="10" height="48.93815934496825" rx="2" fill="#e0703f"/>
+<rect x="477.3333333333333" y="266.0" width="10" height="56.0" rx="2" fill="#e0703f"/>
+<rect x="493.3333333333333" y="273.06184065503174" width="10" height="48.93815934496825" rx="2" fill="#e0703f"/>
+<rect x="509.3333333333333" y="288.38281252450076" width="10" height="33.617187475499236" rx="2" fill="#e0703f"/>
+<rect x="525.3333333333333" y="301.7360126331722" width="10" height="20.26398736682777" rx="2" fill="#222e2b"/>
+<rect x="541.3333333333333" y="308.8037612437511" width="10" height="13.19623875624887" rx="2" fill="#222e2b"/>
+<line x1="381.3333333333333" y1="324" x2="551.3333333333333" y2="324" stroke="#2b3835" stroke-width="1.2" stroke-linecap="butt"/>
+<text x="381.3333333333333" y="344" font-size="11" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">frequency →</text>
+<text x="361.3333333333333" y="390" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Aronov et al. 2017: in rats,</text>
+<text x="361.3333333333333" y="407" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">direct neuronal recordings found</text>
+<text x="361.3333333333333" y="424" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">firing fields aligned with a tone’s</text>
+<text x="361.3333333333333" y="441" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">frequency while the animals</text>
+<text x="361.3333333333333" y="458" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">remained in place.</text>
+<rect x="642.6666666666666" y="172" width="277.3333333333333" height="296" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="642.6666666666666" y="172" width="277.3333333333333" height="4" rx="2" fill="#3cc496"/>
+<text x="662.6666666666666" y="202" font-size="12" fill="#3cc496" font-weight="700" text-anchor="start" letter-spacing="0.8">ODOUR SPACE</text>
+<rect x="698.6666666666666" y="234" width="130" height="130" rx="4" fill="#101817" stroke="#2b3835" stroke-width="1"/>
+<circle cx="709.6666666666666" cy="245.0" r="5" fill="#3cc496" opacity="0.18"/>
+<circle cx="731.2666666666667" cy="245.0" r="5" fill="#3cc496" opacity="0.193"/>
+<circle cx="752.8666666666667" cy="245.0" r="5" fill="#3cc496" opacity="0.206"/>
+<circle cx="774.4666666666667" cy="245.0" r="5" fill="#3cc496" opacity="0.219"/>
+<circle cx="796.0666666666666" cy="245.0" r="5" fill="#3cc496" opacity="0.23199999999999998"/>
+<circle cx="817.6666666666666" cy="245.0" r="5" fill="#3cc496" opacity="0.245"/>
+<circle cx="709.6666666666666" cy="266.6" r="5" fill="#3cc496" opacity="0.193"/>
+<circle cx="731.2666666666667" cy="266.6" r="5" fill="#3cc496" opacity="0.206"/>
+<circle cx="752.8666666666667" cy="266.6" r="5" fill="#3cc496" opacity="0.219"/>
+<circle cx="774.4666666666667" cy="266.6" r="5" fill="#3cc496" opacity="0.23199999999999998"/>
+<circle cx="796.0666666666666" cy="266.6" r="5" fill="#3cc496" opacity="0.245"/>
+<circle cx="817.6666666666666" cy="266.6" r="5" fill="#3cc496" opacity="0.258"/>
+<circle cx="709.6666666666666" cy="288.2" r="5" fill="#3cc496" opacity="0.206"/>
+<circle cx="731.2666666666667" cy="288.2" r="5" fill="#3cc496" opacity="0.219"/>
+<circle cx="752.8666666666667" cy="288.2" r="5" fill="#3cc496" opacity="0.23199999999999998"/>
+<circle cx="774.4666666666667" cy="288.2" r="5" fill="#3cc496" opacity="0.245"/>
+<circle cx="796.0666666666666" cy="288.2" r="5" fill="#3cc496" opacity="0.258"/>
+<circle cx="817.6666666666666" cy="288.2" r="5" fill="#3cc496" opacity="0.271"/>
+<circle cx="709.6666666666666" cy="309.8" r="5" fill="#3cc496" opacity="0.219"/>
+<circle cx="731.2666666666667" cy="309.8" r="5" fill="#3cc496" opacity="0.23199999999999998"/>
+<circle cx="752.8666666666667" cy="309.8" r="5" fill="#3cc496" opacity="0.245"/>
+<circle cx="774.4666666666667" cy="309.8" r="5" fill="#3cc496" opacity="0.258"/>
+<circle cx="796.0666666666666" cy="309.8" r="5" fill="#3cc496" opacity="0.271"/>
+<circle cx="817.6666666666666" cy="309.8" r="5" fill="#3cc496" opacity="0.28400000000000003"/>
+<circle cx="709.6666666666666" cy="331.4" r="5" fill="#3cc496" opacity="0.23199999999999998"/>
+<circle cx="731.2666666666667" cy="331.4" r="5" fill="#3cc496" opacity="0.245"/>
+<circle cx="752.8666666666667" cy="331.4" r="5" fill="#3cc496" opacity="0.258"/>
+<circle cx="774.4666666666667" cy="331.4" r="5" fill="#3cc496" opacity="0.271"/>
+<circle cx="796.0666666666666" cy="331.4" r="5" fill="#3cc496" opacity="0.28400000000000003"/>
+<circle cx="817.6666666666666" cy="331.4" r="5" fill="#3cc496" opacity="0.297"/>
+<circle cx="709.6666666666666" cy="353.0" r="5" fill="#3cc496" opacity="0.245"/>
+<circle cx="731.2666666666667" cy="353.0" r="5" fill="#3cc496" opacity="0.258"/>
+<circle cx="752.8666666666667" cy="353.0" r="5" fill="#3cc496" opacity="0.271"/>
+<circle cx="774.4666666666667" cy="353.0" r="5" fill="#3cc496" opacity="0.28400000000000003"/>
+<circle cx="796.0666666666666" cy="353.0" r="5" fill="#3cc496" opacity="0.297"/>
+<circle cx="817.6666666666666" cy="353.0" r="5" fill="#3cc496" opacity="0.31"/>
+<text x="763.6666666666666" y="382" font-size="11" fill="#8fa099" font-weight="400" text-anchor="middle" letter-spacing="0">banana →</text>
+<g transform="translate(686.6666666666666,299.0) rotate(-90)"><text x="0" y="0" font-size="11" fill="#8fa099" font-weight="400" text-anchor="middle" letter-spacing="0">pine →</text>
+</g><text x="662.6666666666666" y="408" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Bao et al. 2019: people learned</text>
+<text x="662.6666666666666" y="425" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">a 2D odour-mixture space.</text>
+<text x="662.6666666666666" y="442" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">fMRI showed a grid-like pattern</text>
+<text x="662.6666666666666" y="459" font-size="12.2" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">in navigation-related regions.</text>
+<rect x="40" y="494" width="880" height="102" rx="10" fill="#182220"/>
+<text x="62" y="528" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Map-like signals can appear beyond physical space.</text>
+<text x="62" y="552" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Behrens and colleagues propose cognitive maps as a framework for relational knowledge.</text>
+<text x="62" y="572" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">These studies support that possibility in specific tasks, not a universal code.</text>
+<text x="40" y="638" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Tavares et al. (2015) Neuron 87:231 · Aronov, Nevers &amp; Tank (2017) Nature 543:719 · Bao et al. (2019) Neuron 102:1066 · Behrens et al. (2018) Neuron 100:490</text>
+</svg>

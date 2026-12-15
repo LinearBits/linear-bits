@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Five steps for preparing an ordered route before adding images" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Prepare an ordered route</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Prepare an ordered route</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Choose one path, mark distinct stops, and check the sequence from memory.</text>
+<rect x="40" y="175.59" width="161.6" height="197.82" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="56" y="203.59" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">01</text>
+<text x="56" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Pick a place</text>
+<text x="56" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Choose a path with</text>
+<text x="56" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">landmarks you can</text>
+<text x="56" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">picture and find</text>
+<text x="56" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">again.</text>
+<line x1="205.6" y1="274.5" x2="215.6" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="219.6" y="175.59" width="161.6" height="197.82" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="235.6" y="203.59" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">02</text>
+<text x="235.6" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Walk it once,</text>
+<text x="235.6" y="247.79" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">empty</text>
+<text x="235.6" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">At each fork, choose</text>
+<text x="235.6" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">one turn. Keep the</text>
+<text x="235.6" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">path the same on</text>
+<text x="235.6" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">later walks.</text>
+<line x1="385.2" y1="274.5" x2="395.2" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="399.2" y="175.59" width="161.6" height="197.82" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="415.2" y="203.59" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">03</text>
+<text x="415.2" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Number the stops</text>
+<text x="415.2" y="259.78999999999996" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Try about ten clear</text>
+<text x="415.2" y="276.07399999999996" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">landmarks; use fewer</text>
+<text x="415.2" y="292.35799999999995" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">if they are easier to</text>
+<text x="415.2" y="308.64199999999994" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">keep distinct.</text>
+<line x1="564.8" y1="274.5" x2="574.8" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="578.8" y="175.59" width="161.6" height="197.82" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="594.8" y="203.59" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">04</text>
+<text x="594.8" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Freeze the order</text>
+<text x="594.8" y="259.78999999999996" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Use one sequence</text>
+<text x="594.8" y="276.07399999999996" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">each time. Revise a</text>
+<text x="594.8" y="292.35799999999995" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">confusing stop before</text>
+<text x="594.8" y="308.64199999999994" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">adding your list.</text>
+<line x1="744.4" y1="274.5" x2="754.4" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="758.4" y="175.59" width="161.6" height="197.82" rx="12" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<text x="774.4" y="203.59" font-size="12.5" fill="#efb967" font-weight="700" text-anchor="start" letter-spacing="1">05</text>
+<text x="774.4" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Recite the empty</text>
+<text x="774.4" y="247.79" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">route</text>
+<text x="774.4" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Name each stop in</text>
+<text x="774.4" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">order. Try backward</text>
+<text x="774.4" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">as an extra check;</text>
+<text x="774.4" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">repair weak stops.</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The route supplies retrieval cues.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">When you can traverse it without the list, attach each item to a stop and check recall.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 1</text>
+</svg>

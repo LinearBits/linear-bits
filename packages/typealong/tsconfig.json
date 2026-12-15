@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.kits.json",
+  "compilerOptions": {
+    "verbatimModuleSyntax": true
+  },
+  "include": ["src"]
+}

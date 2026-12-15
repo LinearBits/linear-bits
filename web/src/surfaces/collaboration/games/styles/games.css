@@ -1,0 +1,383 @@
+/*
+ * The arcade's own styles, scoped to `.erp-games` (the games root and its
+ * portaled overlays). Colours come from the app's tokens; keyframes carry an
+ * `eg-` prefix so they never replace an app animation of the same name.
+ */
+@import './puzzle-boards.css';
+@import './page-kit.css';
+
+.erp-games {
+  --fs-2xs: 0.625rem;
+  --fs-tight: 0.6875rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Arcade palette — the cyan brand and the violet "Surprise me" accent ── */
+.erp-games {
+  --eg-brand: #0891b2;
+  --eg-brand-contrast: #ffffff;
+  --eg-brand-ink: #0e7490;
+  --eg-brand-soft: rgb(236 254 255 / 0.85);
+  --eg-brand-line: rgb(103 232 249 / 0.5);
+  --eg-surprise: #7c3aed;
+  --eg-surprise-ink: #5b21b6;
+  --eg-surprise-soft: rgb(245 243 255 / 0.85);
+  --eg-surprise-line: rgb(196 181 253 / 0.4);
+}
+:root.dark .erp-games {
+  --eg-brand-ink: #a5f3fc;
+  --eg-brand-soft: rgb(103 232 249 / 0.1);
+  --eg-brand-line: rgb(103 232 249 / 0.25);
+  --eg-surprise: #a78bfa;
+  --eg-surprise-ink: #ddd6fe;
+  --eg-surprise-soft: rgb(196 181 253 / 0.1);
+  --eg-surprise-line: rgb(196 181 253 / 0.2);
+}
+
+.erp-games--portal {
+  display: contents;
+}
+
+/* ── Shared scrollbars ─────────────────────────────────────────────────── */
+.erp-games .ws-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-3) 34%, transparent) transparent;
+}
+.erp-games .ws-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.erp-games .ws-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-3) 34%, transparent);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 6px;
+}
+.erp-games .ws-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes eg-gn-fadein {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.erp-games .gn-fadein {
+  animation: eg-gn-fadein 600ms ease-out;
+}
+
+/* Planning poker — synchronized 3·2·1 reveal flourish */
+@keyframes eg-poker-count-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.erp-games .poker-count {
+  --eg-poker-ink: #ffffff;
+  --eg-poker-go: #67e8f9;
+  display: grid;
+  place-items: center;
+  min-width: 4.5rem;
+  font-size: clamp(3.5rem, 12vw, 6rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--eg-poker-ink);
+  text-shadow: 0 10px 40px rgba(8, 145, 178, 0.55);
+  animation: eg-poker-count-pop 420ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.erp-games .poker-count--static {
+  animation: none;
+}
+.erp-games .poker-count--go {
+  color: var(--eg-poker-go);
+  text-shadow: 0 12px 48px rgba(34, 211, 238, 0.65);
+}
+
+/* ── Canvas hub — live cursors, pings, suggestion pulses ───────────────── */
+.erp-games .hub-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  transition: transform 90ms linear;
+  will-change: transform;
+}
+@keyframes eg-hub-ping-ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+.erp-games .hub-ping {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 88px;
+  height: 88px;
+  border-radius: 999px;
+  border: 3px solid var(--hub-ping-color, var(--accent));
+  background: color-mix(in srgb, var(--hub-ping-color, var(--accent)) 18%, transparent);
+  animation: eg-hub-ping-ripple 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  pointer-events: none;
+}
+@keyframes eg-hub-suggest-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--hub-accent, var(--accent)) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--hub-accent, var(--accent)) 26%, transparent);
+  }
+}
+.erp-games .hub-card-hot {
+  animation: eg-hub-suggest-pulse 0.9s ease-in-out 3;
+}
+/* ── Flying reactions ──────────────────────────────────────────────────── */
+@keyframes eg-hub-reaction-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), -46vh, 0) scale(1.25) rotate(14deg);
+    opacity: 0;
+  }
+}
+.erp-games .hub-reaction-float {
+  animation: eg-hub-reaction-rise 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+/* ── Game hero art — subtle life on the vibrant SVG scenes ─────────────── */
+@keyframes eg-art-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes eg-art-float-slow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+@keyframes eg-art-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes eg-art-drop {
+  0% {
+    transform: translateY(-38px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.erp-games .art-float {
+  animation: eg-art-float 4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.erp-games .art-float-slow {
+  animation: eg-art-float-slow 6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.erp-games .art-twinkle {
+  animation: eg-art-twinkle 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.erp-games .art-drop {
+  animation: eg-art-drop 3.2s cubic-bezier(0.4, 0, 0.5, 1) infinite;
+  transform-box: fill-box;
+}
+
+/* ── Swipe deck ────────────────────────────────────────────────────────── */
+.erp-games .swipe-deck__scroller {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.erp-games .swipe-deck__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Win-banner sparkle ────────────────────────────────────────────────── */
+@keyframes eg-sparkle-fall {
+  from {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(80px) rotate(180deg);
+    opacity: 0;
+  }
+}
+.erp-games .eg-sparkle {
+  animation: eg-sparkle-fall 0.8s ease-in both;
+}
+
+/* ── Compact density — chrome only, never the canvas or a running game ─── */
+.erp-games[data-games-density='compact'] .hub-sidebar:not(.hub-sidebar--rail) {
+  width: 15.5rem;
+}
+.erp-games[data-games-density='compact'] .hub-sidebar__row {
+  min-height: 2.25rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+.erp-games[data-games-density='compact'] .hub-sidebar__player {
+  min-height: 1.75rem;
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+.erp-games[data-games-density='compact'] .game-stage-dock {
+  padding: 0.75rem;
+}
+.erp-games[data-games-density='compact'] .game-stage-dock .game-standings {
+  display: none;
+}
+.erp-games[data-games-density='compact'] .game-chat-dock__toggle {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+.erp-games[data-games-density='compact'] .swipe-deck__scroller {
+  padding-top: 2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-games .hub-cursor {
+    transition: none;
+  }
+  .erp-games .hub-ping,
+  .erp-games .hub-card-hot,
+  .erp-games .gn-disc,
+  .erp-games .gn-fadein,
+  .erp-games .poker-count,
+  .erp-games .jigsaw-confetti,
+  .erp-games .hub-reaction-float {
+    animation: none;
+  }
+  .erp-games .swipe-deck__scroller {
+    scroll-behavior: auto;
+  }
+  .erp-games .art-float,
+  .erp-games .art-float-slow,
+  .erp-games .art-twinkle,
+  .erp-games .art-drop {
+    animation: none;
+  }
+  .erp-games .jigsaw-fx-snap,
+  .erp-games .jigsaw-fx-miss {
+    animation: none;
+  }
+  .erp-games .eg-sparkle {
+    display: none;
+  }
+  .erp-games .gn-card-inner,
+  .erp-games .gn-slide-board .react-flow__node,
+  .erp-games .jigsaw-solving .react-flow__node {
+    transition: none;
+  }
+}
+
+@keyframes eg-ttt-strike {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes eg-ttt-pop {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes eg-reaction-go-pop {
+  0% {
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes eg-reaction-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+.erp-games .reaction-go-pop {
+  animation: eg-reaction-go-pop 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.erp-games .reaction-shake {
+  animation: eg-reaction-shake 320ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-games .reaction-go-pop,
+  .erp-games .reaction-shake {
+    animation: none;
+  }
+}

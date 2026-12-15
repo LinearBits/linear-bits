@@ -1,0 +1,155 @@
+/* Profile → Your data: where learning is saved, and the choice between them. */
+
+:where(.profile-app) .pf-store-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ph-line);
+  border-radius: var(--pf-radius-ctl);
+  background: var(--ph-soft);
+}
+:where(.profile-app) .pf-store-status[data-tone='device'] {
+  border-color: color-mix(in srgb, var(--warn, #b45309) 32%, var(--border));
+  background: color-mix(in srgb, var(--warn, #b45309) 7%, var(--surface));
+}
+:where(.profile-app) .pf-store-status[data-tone='error'] {
+  border-color: color-mix(in srgb, var(--bad, #dc2626) 36%, var(--border));
+  background: color-mix(in srgb, var(--bad, #dc2626) 6%, var(--surface));
+}
+:where(.profile-app) .pf-store-status__title {
+  color: var(--text);
+  font-size: var(--fs-sm, 14px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+:where(.profile-app) .pf-store-status__body {
+  margin-top: 0.125rem;
+  color: var(--text-2);
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.45;
+}
+
+:where(.profile-app) .pf-store-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+
+:where(.profile-app) .pf-store-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius-ctl);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+:where(.profile-app) .pf-store-option:hover {
+  border-color: var(--ph-line);
+  background: var(--ph-soft);
+}
+:where(.profile-app) .pf-store-option:focus-visible {
+  outline: 2px solid var(--ph);
+  outline-offset: 2px;
+}
+:where(.profile-app) .pf-store-option[aria-checked='true'] {
+  border-color: var(--ph);
+  background: var(--ph-soft-2);
+  box-shadow: none;
+}
+:where(.profile-app) .pf-store-option[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+:where(.profile-app) .pf-store-option__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--fs-sm, 14px);
+  font-weight: 650;
+}
+:where(.profile-app) .pf-store-option__dot {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  border: 1.5px solid color-mix(in srgb, var(--text) 35%, var(--surface));
+  border-radius: 999px;
+}
+:where(.profile-app) .pf-store-option[aria-checked='true'] .pf-store-option__dot {
+  border-color: var(--ph);
+}
+:where(.profile-app) .pf-store-option[aria-checked='true'] .pf-store-option__dot::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--ph);
+}
+:where(.profile-app) .pf-store-option__body {
+  color: var(--text-2);
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.45;
+}
+
+:where(.profile-app) .pf-solid-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--pf-radius-ctl);
+  background: var(--ph-solid);
+  color: var(--ph-on, #fff);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 650;
+  min-height: 2.5rem;
+  max-width: 100%;
+}
+:where(.profile-app) .pf-solid-btn:hover {
+  filter: brightness(1.06);
+}
+:where(.profile-app) .pf-solid-btn:focus-visible {
+  outline: 2px solid var(--ph);
+  outline-offset: 2px;
+}
+
+:where(.profile-app) .pf-store-list {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.profile-app) .pf-store-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text);
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.45;
+}
+:where(.profile-app) .pf-store-list > li > svg {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: 0.125rem;
+  color: var(--ph-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.profile-app) .pf-store-option {
+    transition: none;
+  }
+}

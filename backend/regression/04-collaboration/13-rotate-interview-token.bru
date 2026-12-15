@@ -1,0 +1,36 @@
+meta {
+  name: Rotate interview guest token
+  type: http
+  seq: 13
+  tags: interview, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/interviews/{{interviewId}}/rotate-token
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.guestToken) bru.setVar('interviewGuestToken', body.guestToken);
+}
+
+tests {
+  test("rotation returns a replacement guest token", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().guestToken).to.be.a('string').and.not.empty;
+  });
+}
+

@@ -1,0 +1,30 @@
+meta {
+  name: Update dynamic question
+  type: http
+  seq: 13
+  tags: content, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/content/questions/{{questionId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"prompt": "Which run owns this question? {{runId}}"}
+}
+
+tests {
+  test("question update succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

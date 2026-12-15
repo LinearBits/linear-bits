@@ -1,0 +1,800 @@
+{
+  "id": "data-structures-cabin",
+  "displayOrder": 1,
+  "name": "Data Structures Cabin",
+  "tagline": "12 rooms, 12 core structures",
+  "description": "A timber cabin in the pines where every room holds one core data structure. Half the size of the Algorithms House and quick to walk — use it to fix the shapes that every algorithm is built out of.",
+  "atmosphere": {
+    "background": "#121c20",
+    "fog": [
+      3.2,
+      7.2
+    ],
+    "daylight": "morning"
+  },
+  "floors": [
+    {
+      "id": "ground",
+      "name": "Ground floor",
+      "tagline": "Enter here",
+      "elevation": 0,
+      "routeOrder": 0,
+      "ceiling": "beamed",
+      "rooms": [
+        {
+          "locusId": "array",
+          "name": "Boot room",
+          "archetype": "hall",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "dynamic-array",
+          "name": "Woodshed",
+          "archetype": "store",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "linked-list",
+          "name": "Lantern passage",
+          "archetype": "gallery",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "locusId": "stack",
+          "name": "Hearth room",
+          "archetype": "lounge",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "queue",
+          "name": "Drying room",
+          "archetype": "utility",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "hash-table",
+          "name": "Spice pantry",
+          "archetype": "kitchen",
+          "column": 0,
+          "row": 0
+        }
+      ]
+    },
+    {
+      "id": "loft",
+      "name": "Loft",
+      "tagline": "Up the east stair",
+      "elevation": 2.8,
+      "routeOrder": 1,
+      "ceiling": "sloped",
+      "rooms": [
+        {
+          "locusId": "set",
+          "name": "Antler hall",
+          "archetype": "dining",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "binary-search-tree",
+          "name": "Ladder library",
+          "archetype": "library",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "heap",
+          "name": "Rope loft",
+          "archetype": "workshop",
+          "column": 0,
+          "row": 0
+        },
+        {
+          "locusId": "graph",
+          "name": "Map room",
+          "archetype": "study",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "matrix",
+          "name": "Quilt room",
+          "archetype": "sleeping",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "string",
+          "name": "Herb eave",
+          "archetype": "conservatory",
+          "column": 2,
+          "row": 1
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "array",
+      "title": "Array",
+      "anchor": "A rail of numbered boot pegs",
+      "metaphor": "Twelve iron pegs bolted to one oak rail: peg 0 is always first and no peg ever moves.",
+      "recallCue": "Fixed length, constant reach — the index is just the distance along the rail.",
+      "useWhen": "The count is known up front and you need position-based reads.",
+      "complexity": "O(1) index · O(n) search · O(n) insert",
+      "pitfall": "Counting the pegs from one. The last coat hangs on peg n-1, and every off-by-one crash in the cabin starts by reaching past it.",
+      "skeleton": [
+        "rail = allocate_fixed_array(n)  // size fixed at build time",
+        "rail[i] = value                // O(1), nothing shifts",
+        "for i in 0..n-1: visit rail[i]",
+        "insert in the middle -> shift every peg after it",
+        "to grow at all you must build a new rail"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate n contiguous slots before you store anything — the length is fixed here",
+          "cost": "O(n) space, decided once at build time"
+        },
+        {
+          "kind": "none",
+          "label": "Reach peg i as base + i · width — no scan, no bookkeeping",
+          "cost": "O(1) per read or write"
+        },
+        {
+          "kind": "in-place",
+          "label": "Accept that an insert in the middle shifts every peg after it",
+          "cost": "O(n) per middle insert or delete"
+        }
+      ],
+      "sensory": {
+        "sight": "One oak rail, twelve black iron pegs, each stamped with its number, and twelve identical shadows laid across the floorboards by the low sun.",
+        "sound": "The flat clack of a coat collar dropping onto iron — the same note every time, because there is no hunting and no rummaging.",
+        "touch": "Cold hammered iron under your thumb and the grit of dried trail mud you knock off against the boot scraper."
+      },
+      "transition": "Lift your coat off peg 11, push the plank door at the east end of the Boot room, and the Woodshed opens up — same idea, except the rack refuses to stay one size.",
+      "color": "#ffb765",
+      "order": 1,
+      "room": "Boot room",
+      "archetype": "hall",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        -5.2,
+        0,
+        2.85
+      ]
+    },
+    {
+      "id": "dynamic-array",
+      "title": "Dynamic Array",
+      "anchor": "A log rack that gets rebuilt double-size",
+      "metaphor": "When the last slot takes a log you build a rack twice as wide and carry every log across, once.",
+      "recallCue": "Appending is cheap on average because doubling makes the expensive carry rare.",
+      "useWhen": "You want indexed access but cannot know the final count in advance.",
+      "complexity": "O(1) amortized push · O(n) on the grow step",
+      "pitfall": "Growing by a fixed +1 instead of ×2. Add one slot at a time and every single push copies the whole rack — O(n²) firewood for an O(n) job.",
+      "skeleton": [
+        "if count == capacity:",
+        "    capacity = capacity * 2       // double, never +1",
+        "    move every log into the new rack",
+        "rack[count] = log; count += 1",
+        "pop: count -= 1  (only shrink below a quarter full)"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate a rack with slack and track count separately from capacity",
+          "cost": "O(capacity) space — capacity ≥ count, always"
+        },
+        {
+          "kind": "clone",
+          "label": "When count hits capacity, allocate double and carry every log across",
+          "cost": "O(n) on that one push, O(1) amortized overall"
+        },
+        {
+          "kind": "none",
+          "label": "Only halve the rack once it falls below a quarter full, never at half",
+          "cost": "O(1) amortized — halving at half thrashes on push/pop/push"
+        }
+      ],
+      "sensory": {
+        "sight": "Split birch stacked to the rafters, and leaning half-built against the sawdust floor, the wider rack already waiting for the day it is needed.",
+        "sound": "The hollow knock of one log dropping into the last free slot, then the long dragging scrape of the entire stack being carried across.",
+        "touch": "Rough bark, resin tacky on your palms, and the deep ache in your shoulders from moving everything at once."
+      },
+      "transition": "Shoulder the last log, step through the Woodshed’s east door, and the Lantern passage runs away from you into the dark, one light at a time.",
+      "color": "#72d8d2",
+      "order": 2,
+      "room": "Woodshed",
+      "archetype": "store",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        0,
+        0,
+        2.85
+      ]
+    },
+    {
+      "id": "linked-list",
+      "title": "Linked List",
+      "anchor": "A chain of lanterns on a rope",
+      "metaphor": "Each lantern carries only its own flame and a short cord to the next; none of them knows how many hang behind.",
+      "recallCue": "Hold the head. To reach the tenth lantern you must touch the nine in front of it.",
+      "useWhen": "Insert and remove at a point you already hold, and random access is never needed.",
+      "complexity": "O(1) insert at a node · O(n) search · O(n) space",
+      "pitfall": "Cutting a cord before you have hold of the next lantern. Save `next` first, relink second — otherwise the rest of the chain drops into the dark and is gone.",
+      "skeleton": [
+        "node = { value, next }",
+        "walk:   cur = head; while cur: cur = cur.next",
+        "insert: n.next = p.next; p.next = n",
+        "delete: p.next = p.next.next",
+        "reverse: prev = null; flip each next, then head = prev"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate each node as you go, one value plus one next pointer",
+          "cost": "O(n) space — one extra pointer per value"
+        },
+        {
+          "kind": "none",
+          "label": "Keep the head in a variable; lose it and the whole chain is unreachable",
+          "cost": "O(1) space, O(n) to reach index i"
+        },
+        {
+          "kind": "aux",
+          "label": "Hang a dummy head node so insert and delete need no first-node special case",
+          "cost": "O(1) space — one node you never return"
+        }
+      ],
+      "sensory": {
+        "sight": "A rope slung down a narrow board passage with tin lanterns clipped along it, each one lighting the cord that reaches the next.",
+        "sound": "Wire handles creaking as the rope takes your weight, and a small tin rattle travelling from lantern to lantern down the line.",
+        "touch": "Warm glass on your knuckles, cold twisted wire on your fingertips, and the rope swaying every time you unclip something."
+      },
+      "transition": "Follow the last cord round the corner and the Lantern passage opens into the Hearth room, where the fire has already been stacked for you.",
+      "color": "#f9d56e",
+      "order": 3,
+      "room": "Lantern passage",
+      "archetype": "gallery",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        5.2,
+        0,
+        2.85
+      ]
+    },
+    {
+      "id": "stack",
+      "title": "Stack",
+      "anchor": "Split logs stacked at the stone hearth",
+      "metaphor": "The log you throw on last is the log that burns first, and nothing beneath it can be reached until it is gone.",
+      "recallCue": "LIFO: push on top, pop from the top, never reach into the middle.",
+      "useWhen": "Undo, bracket matching, depth-first walks, unwinding recursion by hand.",
+      "complexity": "O(1) push · O(1) pop · O(n) space",
+      "pitfall": "Popping an empty hearth. Check that a log is actually there before you reach in — the underflow, not the algorithm, is what topples the walk.",
+      "skeleton": [
+        "push(log): top += 1; pile[top] = log",
+        "pop():     log = pile[top]; top -= 1; return log",
+        "peek():    return pile[top]      // look, do not take",
+        "empty when top < 0 — always test before popping",
+        "depth-first = push the children, pop one, repeat"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Back the pile with an array and one top index, started at -1",
+          "cost": "O(n) space, O(1) to find the top"
+        },
+        {
+          "kind": "in-place",
+          "label": "Move only the top index: push writes pile[++top], pop reads pile[top--]",
+          "cost": "O(1) per push and pop, no reallocation"
+        },
+        {
+          "kind": "none",
+          "label": "Guard every pop and peek with a top >= 0 check first",
+          "cost": "O(1) — the check you skip is the crash you ship"
+        }
+      ],
+      "sensory": {
+        "sight": "A blackened stone hearth with a shoulder-high pile of split logs beside it, the topmost one still pale and unburnt.",
+        "sound": "A dry knock as a log lands on the pile, then the settling tick and hiss of the one before it going into the flames.",
+        "touch": "Radiant heat on your shins, cold rough stone at your back, splinters of bark on the top log where every hand has been."
+      },
+      "transition": "Turn your back on the fire, walk west out of the Hearth room, and the Drying room takes you in — steam, wet wool, and a rail with two distinct ends.",
+      "color": "#f58f85",
+      "order": 4,
+      "room": "Hearth room",
+      "archetype": "lounge",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        5.2,
+        0,
+        -2.85
+      ]
+    },
+    {
+      "id": "queue",
+      "title": "Queue",
+      "anchor": "A mitten rail above the stove",
+      "metaphor": "Wet mittens go on at the cold end and come off at the warm end: first pair hung is the first pair dry.",
+      "recallCue": "FIFO: enqueue at the tail, dequeue at the head — two ends, never one.",
+      "useWhen": "Breadth-first walks, fair scheduling, buffering work that must keep its order.",
+      "complexity": "O(1) enqueue · O(1) dequeue",
+      "pitfall": "Faking it with an array and shifting off the front. Every dequeue then drags the whole rail down one hook — keep head and tail indices, or use a ring buffer.",
+      "skeleton": [
+        "enqueue(x): rail[tail] = x; tail = (tail + 1) % n",
+        "dequeue():  x = rail[head]; head = (head + 1) % n",
+        "empty when head == tail",
+        "full  when (tail + 1) % n == head",
+        "breadth-first = enqueue neighbours, dequeue one, repeat"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate a ring buffer of n slots plus two indices, head and tail",
+          "cost": "O(n) space, fixed for the life of the rail"
+        },
+        {
+          "kind": "in-place",
+          "label": "Advance head and tail modulo n instead of shifting the rail down a hook",
+          "cost": "O(1) per enqueue and dequeue, not O(n)"
+        },
+        {
+          "kind": "none",
+          "label": "Leave one slot permanently empty so head == tail can only mean empty",
+          "cost": "O(1) space wasted to kill the empty/full ambiguity"
+        }
+      ],
+      "sensory": {
+        "sight": "A long wooden rail strung over the stove, mittens and socks hanging in the order they arrived, the far end already steaming dry.",
+        "sound": "The steady tick of the stove and a slow drip from the cold end of the rail onto the flagstones underneath.",
+        "touch": "Wet wool heavy at one end, warm and stiff at the other, and a wall of damp heat that fogs the window every time you open the door."
+      },
+      "transition": "Take the driest pair off the far hook, carry on west out of the Drying room, and the Spice pantry opens on a whole wall of little labelled drawers.",
+      "color": "#c5a7ff",
+      "order": 5,
+      "room": "Drying room",
+      "archetype": "utility",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        0,
+        0,
+        -2.85
+      ]
+    },
+    {
+      "id": "hash-table",
+      "title": "Hash Table",
+      "anchor": "A wall of labelled spice drawers",
+      "metaphor": "Say the name and your hand goes straight to the drawer — nobody reads along the row.",
+      "recallCue": "Hash the key into a drawer number, then deal with the drawers two names have to share.",
+      "useWhen": "Counting, membership, grouping, and caching anything you have already computed.",
+      "complexity": "O(1) average lookup · O(n) worst case",
+      "pitfall": "Treating the average as a guarantee. A weak hash tips every jar into one drawer and your O(1) lookup quietly becomes a linear rummage.",
+      "skeleton": [
+        "slot = hash(key) % drawers",
+        "collision -> chain inside the drawer, or probe onward",
+        "get: hash to the drawer, then compare keys inside it",
+        "load factor > 0.75 -> rebuild with more drawers",
+        "rehashing moves every key; drawer numbers all change"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate the drawer array first — a power of two, so hash & (n-1) picks the slot",
+          "cost": "O(n) space before a single key is stored"
+        },
+        {
+          "kind": "index",
+          "label": "Pick a hash that scatters YOUR keys, then reduce it to a drawer number",
+          "cost": "O(1) per key — O(key length) for strings"
+        },
+        {
+          "kind": "none",
+          "label": "Commit to one collision policy: chain inside the drawer, or probe onward",
+          "cost": "O(1) average, O(n) if every key lands in one drawer"
+        },
+        {
+          "kind": "clone",
+          "label": "Past a load factor of 0.75, build a double-size case and rehash every key",
+          "cost": "O(n) on that insert, O(1) amortized"
+        }
+      ],
+      "sensory": {
+        "sight": "A floor-to-ceiling case of small pine drawers, each with a brass frame and a hand-inked card: caraway, juniper, dried nettle.",
+        "sound": "One drawer running out on its slides and shutting again — a single confident sound, never a search.",
+        "touch": "A smooth worn pull, and the sharp resinous smell that jumps out the moment the right drawer is open."
+      },
+      "transition": "Shut the drawer, cross the whole length of the cabin to the stair tower on the east gable, and climb; the Antler hall is waiting at the top of the stair.",
+      "color": "#83b9ff",
+      "order": 6,
+      "room": "Spice pantry",
+      "archetype": "kitchen",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        -5.2,
+        0,
+        -2.85
+      ]
+    },
+    {
+      "id": "set",
+      "title": "Set",
+      "anchor": "An antler rack over the long board",
+      "metaphor": "Every stag hangs on its own labelled hook, so a rack that is already up there simply has nowhere else to go.",
+      "recallCue": "Membership, not tally — adding something twice changes nothing at all.",
+      "useWhen": "Deduping, \"have I seen this before\", and intersection or difference of collections.",
+      "complexity": "O(1) average add · O(1) average contains",
+      "pitfall": "Reaching for a set when you actually needed the count. A set forgets how many times it saw a thing — that is a counter’s job, and you cannot recover it later.",
+      "skeleton": [
+        "seen = empty_hash_set()",
+        "if contains(seen, x): skip       // it is a duplicate",
+        "add(seen, x)                     // a second add is a no-op",
+        "intersection: keep x if x in other",
+        "difference:   keep x if x not in other",
+        "iteration order is not part of the abstract set contract"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "Back the rack with a hash table whose values you simply throw away",
+          "cost": "O(n) space — keys only, no payload"
+        },
+        {
+          "kind": "none",
+          "label": "Define equality and hash together: two equal antlers must hash to one hook",
+          "cost": "O(1) per key, once — a mismatch silently duplicates entries"
+        },
+        {
+          "kind": "visited",
+          "label": "Test membership before you add, and let a second add be a silent no-op",
+          "cost": "O(1) average per add or contains"
+        }
+      ],
+      "sensory": {
+        "sight": "A long plank table under the roof beams with antlers mounted above it, one rack per numbered hook and not a single hook doubled.",
+        "sound": "Bone knocking once against the beam as a rack is tried, then the flat silence of it being carried straight back out.",
+        "touch": "Chalky ridged bone under your palm and the cool draught coming off the gable window behind it."
+      },
+      "transition": "Duck under the last antler, walk west out of the Antler hall, and the Ladder library rises in front of you — shelves that fork instead of running straight.",
+      "color": "#9bd68a",
+      "order": 7,
+      "room": "Antler hall",
+      "archetype": "dining",
+      "floorId": "loft",
+      "floor": "Loft",
+      "position": [
+        5.2,
+        2.8,
+        -2.85
+      ]
+    },
+    {
+      "id": "binary-search-tree",
+      "title": "Binary Search Tree",
+      "anchor": "A library ladder that forks at every landing",
+      "metaphor": "At each landing the smaller titles go left and the larger go right, so half the shelves fall away with every step you take.",
+      "recallCue": "Compare, commit to one side, never look back — and read it in-order to get sorted.",
+      "useWhen": "Ordered data with live inserts and deletes, range scans, nearest-key lookups.",
+      "complexity": "O(log n) balanced · O(n) degenerate",
+      "pitfall": "Feeding it keys that are already sorted. Every fork then leans the same way, the ladder straightens into a plain rail, and the O(log n) you came for is gone — balance it.",
+      "skeleton": [
+        "insert: count or skip equals; otherwise follow < left or > right, then hang at null",
+        "search: the same walk, stop when the keys match",
+        "in-order(left) -> visit -> in-order(right) == sorted",
+        "delete a leaf: cut it · one child: lift the child up",
+        "delete with two children: swap in the in-order successor"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Give every node a key and two child slots, left and right",
+          "cost": "O(n) space — two pointers per key"
+        },
+        {
+          "kind": "sorted",
+          "label": "Restore the invariant on every insert: all of left < key < all of right",
+          "cost": "O(h) per insert — h is the height, not the count"
+        },
+        {
+          "kind": "none",
+          "label": "Shuffle the keys or rotate on insert — sorted input straightens the ladder",
+          "cost": "O(1) per rotation, versus an O(n) height without it"
+        }
+      ],
+      "sensory": {
+        "sight": "A steep timber ladder splitting at each landing into a left and a right shelf run, the spines fading gently as they climb away from the lamp.",
+        "sound": "A rung creaking under your boot, then paper and dust settling in the half you have just abandoned.",
+        "touch": "Smooth waxed handrail on one side, cracked leather spines on the other, cold air where the two runs part."
+      },
+      "transition": "Come back down the ladder, keep going west out of the Ladder library, and the Rope loft opens overhead — pulleys, sacks, and only one thing ever in reach.",
+      "color": "#ff9eb6",
+      "order": 8,
+      "room": "Ladder library",
+      "archetype": "library",
+      "floorId": "loft",
+      "floor": "Loft",
+      "position": [
+        0,
+        2.8,
+        -2.85
+      ]
+    },
+    {
+      "id": "heap",
+      "title": "Heap",
+      "anchor": "A rope-and-pulley hoist in the loft",
+      "metaphor": "Whatever you clip onto the line, the heaviest sack works its way up to the hook — and only that one is ever within reach.",
+      "recallCue": "Not sorted, only the top is promised: sift up when you push, sift down when you pop.",
+      "useWhen": "Top-k, priority queues, schedulers, and picking the next-smallest across merged runs.",
+      "complexity": "O(log n) push · O(log n) pop · O(1) peek",
+      "pitfall": "Reading the backing array as if it were sorted. Only index 0 is trustworthy; walk the rest expecting order and you will ship nonsense.",
+      "skeleton": [
+        "push(x): hang it at the end, swap upward while it outranks its parent",
+        "peek():  the hook — element 0, the only promise you have",
+        "pop():   take element 0, move the last item up, sift it down",
+        "parent = (i - 1) // 2 · children = 2i + 1 and 2i + 2",
+        "top-k: keep a heap of size k and drop the loser each time"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Store it as one flat array — parent (i-1)/2, children 2i+1 and 2i+2",
+          "cost": "O(n) space, zero pointers"
+        },
+        {
+          "kind": "none",
+          "label": "Build from an existing array by sifting down from the middle, not by n pushes",
+          "cost": "O(n) to heapify, versus O(n log n) to push them one by one"
+        },
+        {
+          "kind": "heap",
+          "label": "Hang a new sack at the end, then sift it up while it outranks its parent",
+          "cost": "O(log n) per push"
+        },
+        {
+          "kind": "heap",
+          "label": "Pop the hook, move the last sack into it, then sift that one down",
+          "cost": "O(log n) per pop — the shape is restored, never the order"
+        }
+      ],
+      "sensory": {
+        "sight": "Bare rafters, a blackened iron pulley, and grain sacks hanging at staggered heights with the fattest one riding right up at the hook.",
+        "sound": "Rope groaning through the sheave and the ratchet clicking one tooth at a time as the load finds its level.",
+        "touch": "Hemp burning your palms, hessian rough against your forearm, dust from the sacks hanging in the shaft of morning light."
+      },
+      "transition": "Let the rope go slack, turn south out of the Rope loft, and the Map room appears — the same idea of connection, but pinned flat to a wall.",
+      "color": "#f4cd64",
+      "order": 9,
+      "room": "Rope loft",
+      "archetype": "workshop",
+      "floorId": "loft",
+      "floor": "Loft",
+      "position": [
+        -5.2,
+        2.8,
+        -2.85
+      ]
+    },
+    {
+      "id": "graph",
+      "title": "Graph",
+      "anchor": "A trail map pinned with peaks and cords",
+      "metaphor": "Brass pins are the huts, coloured cords are the trails, and some cords only ever run one way down the mountain.",
+      "recallCue": "Nodes and edges: get the neighbour list first, then walk it breadth-first or depth-first.",
+      "useWhen": "Anything about connection — routes, dependencies, networks, spread, reachability.",
+      "complexity": "O(V + E) for a full walk · O(V) space for the visited set",
+      "pitfall": "Walking without a visited set. One cord loops back to a hut you have already stood in and the walk never ends — mark on the way in, not on the way out.",
+      "skeleton": [
+        "adj[u] = [v, w, ...]              // neighbour lists, not a matrix",
+        "seen = {start}; frontier = [start]",
+        "while frontier: u = take(frontier)",
+        "    for v in adj[u]: if v not in seen: seen.add(v); push(v)",
+        "queue -> breadth-first · stack -> depth-first"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "Turn the edge list into neighbour lists in one pass before you walk anything",
+          "cost": "O(V + E) time and space — a matrix costs O(V²)"
+        },
+        {
+          "kind": "none",
+          "label": "Decide directed or undirected: undirected means pinning each cord twice",
+          "cost": "O(E) either way, but the wrong choice is a silent wrong answer"
+        },
+        {
+          "kind": "visited",
+          "label": "Allocate a visited set and mark a hut on the way IN, not on the way out",
+          "cost": "O(V) space — without it a cycle never terminates"
+        },
+        {
+          "kind": "frontier",
+          "label": "Seed the frontier with the start: a queue for breadth, a stack for depth",
+          "cost": "O(V) space in the worst case"
+        }
+      ],
+      "sensory": {
+        "sight": "A sun-bleached trail map under glass, brass map pins at every hut, and wool cords stretched pin to pin in four colours.",
+        "sound": "Paper crackling against the glass and the tiny tap of a pin being pushed back into a peak.",
+        "touch": "Cold glass, fuzzy wool cord, and the faint bump of each pin head as you trace a route with a fingertip."
+      },
+      "transition": "Leave the cords where they are, step east out of the Map room, and the Quilt room lays the same idea out as neat rows and columns.",
+      "color": "#88d29a",
+      "order": 10,
+      "room": "Map room",
+      "archetype": "study",
+      "floorId": "loft",
+      "floor": "Loft",
+      "position": [
+        -5.2,
+        2.8,
+        2.85
+      ]
+    },
+    {
+      "id": "matrix",
+      "title": "Matrix",
+      "anchor": "A patchwork quilt on its frame",
+      "metaphor": "Rows of patches stitched into columns: name the row, then the column, and your finger lands on exactly one square.",
+      "recallCue": "grid[row][col] — row first, always, and a patch’s neighbours are the four squares it touches.",
+      "useWhen": "Grids, images, board games, flood fill, and dynamic-programming tables.",
+      "complexity": "O(rows × cols) to sweep · O(rows × cols) space",
+      "pitfall": "Swapping row and column, or stepping off the edge. Bounds-check both indices before you touch a patch — a square grid hides the bug until the day it is not square.",
+      "skeleton": [
+        "for r in 0..rows-1: for c in 0..cols-1: visit grid[r][c]",
+        "in bounds: 0 <= r < rows and 0 <= c < cols",
+        "four neighbours: (r-1,c) (r+1,c) (r,c-1) (r,c+1)",
+        "flood fill = a graph walk with neighbours computed, not stored",
+        "transpose swaps the stitch: grid[r][c] -> grid[c][r]"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate rows × cols and fix the order once: grid[row][col], row first",
+          "cost": "O(rows × cols) space"
+        },
+        {
+          "kind": "none",
+          "label": "Write one inBounds(r, c) helper and route every single access through it",
+          "cost": "O(1) per check — two comparisons you never have to re-derive"
+        },
+        {
+          "kind": "aux",
+          "label": "Keep the four steps as a deltas array instead of unrolling them by hand",
+          "cost": "O(1) space, and one place to add diagonals later"
+        },
+        {
+          "kind": "visited",
+          "label": "Before any flood fill, mark seen patches — in a parallel grid or in place",
+          "cost": "O(rows × cols) space, or O(1) if you may overwrite the quilt"
+        }
+      ],
+      "sensory": {
+        "sight": "A half-finished quilt stretched taut on a pine frame, eight patches by eight, every seam running dead straight to the edge.",
+        "sound": "The dull pop of a needle going through three layers, and the frame creaking as it is turned a quarter.",
+        "touch": "Nubbed cotton, the hard ridge of each seam under your fingertip, and pins waiting cold along the far edge."
+      },
+      "transition": "Leave the needle in the last patch, carry on east out of the Quilt room, and the Herb eave narrows to a single line under the glass.",
+      "color": "#83b9ff",
+      "order": 11,
+      "room": "Quilt room",
+      "archetype": "sleeping",
+      "floorId": "loft",
+      "floor": "Loft",
+      "position": [
+        0,
+        2.8,
+        2.85
+      ]
+    },
+    {
+      "id": "string",
+      "title": "String",
+      "anchor": "Herbs strung along the eave",
+      "metaphor": "One long twine of leaves in a fixed order: you can read it and cut a length from it, but you cannot swap a leaf in place.",
+      "recallCue": "A string is an array of characters that refuses to sit still — most edits build a new twine.",
+      "useWhen": "Text scanning, parsing, palindromes, prefix and substring work.",
+      "complexity": "O(n) scan · O(n) per naive concat, so O(n²) in a loop",
+      "pitfall": "Building output with += inside a loop. Each join copies the whole twine again — collect the pieces in a list and tie them together once at the end.",
+      "skeleton": [
+        "for i in 0..len-1: read s[i]        // read-only, no in-place edit",
+        "slice(i, j) copies the run; it does not alias the original",
+        "build with parts = []; parts.push(...); join(parts) once",
+        "two pointers from both ends -> palindrome check",
+        "sliding window over s -> substring and anagram problems"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Treat the twine as read-only — every edit ties a whole new one",
+          "cost": "O(n) per edit, so never edit inside a loop"
+        },
+        {
+          "kind": "aux",
+          "label": "Collect output pieces in a list and join them exactly once at the end",
+          "cost": "O(n) space, O(n) total instead of O(n²) of concatenation"
+        },
+        {
+          "kind": "index",
+          "label": "For counting, anagram or window work, build a character frequency map first",
+          "cost": "O(n) time, O(alphabet) space"
+        }
+      ],
+      "sensory": {
+        "sight": "A glazed eave hung with one twine of thyme and juniper, leaf after leaf in the order they were tied, morning light coming through all of it.",
+        "sound": "Dry leaves ticking against the glass whenever the roof timbers shift in the sun.",
+        "touch": "Brittle stems that crumble if you squeeze them, and oil left on your fingers that you can smell for the rest of the walk."
+      },
+      "transition": "Snap off one sprig, take the east stair down out of the Herb eave, and the Boot room rail is waiting where you started — the same numbered pegs, only this time they are holding letters.",
+      "color": "#ffb765",
+      "order": 12,
+      "room": "Herb eave",
+      "archetype": "conservatory",
+      "floorId": "loft",
+      "floor": "Loft",
+      "position": [
+        5.2,
+        2.8,
+        2.85
+      ]
+    }
+  ],
+  "contentVersion": "data-structures-cabin-v1",
+  "building": {
+    "bay": {
+      "width": 5.2,
+      "depth": 5.7
+    },
+    "columns": 3,
+    "rows": 2,
+    "wallHeight": 2.6,
+    "storeyHeight": 2.98,
+    "wallThickness": 0.22,
+    "stairTower": {
+      "side": "east",
+      "width": 2.3
+    },
+    "entry": {
+      "side": "south",
+      "column": 0
+    },
+    "cutawaySides": [
+      "south",
+      "west"
+    ],
+    "roof": {
+      "style": "gable",
+      "rise": 2.9,
+      "overhang": 0.55,
+      "chimney": {
+        "column": 2,
+        "row": 0
+      },
+      "dormers": [
+        0,
+        2
+      ]
+    },
+    "terrain": {
+      "lawn": {
+        "width": 24,
+        "depth": 18
+      },
+      "terrace": false
+    }
+  }
+}

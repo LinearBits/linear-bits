@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Giving an abstract idea an address" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Giving an abstract idea an address</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Giving an abstract idea an address</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The method does not make an idea vivid. It gives it coordinates, which is a different and more mechanical thing.</text>
+<rect x="40" y="206.09" width="161.6" height="197.82" rx="12" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="56" y="234.09" font-size="12.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1">01</text>
+<text x="56" y="260.09000000000003" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The idea,</text>
+<text x="56" y="278.29" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">unaddressed</text>
+<text x="56" y="308.49" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">&quot;Binary search</text>
+<text x="56" y="324.774" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">halves the remaining</text>
+<text x="56" y="341.058" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">range each step.&quot;</text>
+<text x="56" y="357.342" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">True, and</text>
+<text x="56" y="373.626" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">unfindable.</text>
+<line x1="205.6" y1="305" x2="215.6" y2="305" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="219.6" y="206.09" width="161.6" height="197.82" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="235.6" y="234.09" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">02</text>
+<text x="235.6" y="260.09000000000003" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Find the one</text>
+<text x="235.6" y="278.29" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">moving part</text>
+<text x="235.6" y="308.49" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">What actually</text>
+<text x="235.6" y="324.774" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">changes? The range.</text>
+<text x="235.6" y="341.058" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Everything else is</text>
+<text x="235.6" y="357.342" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">packaging.</text>
+<line x1="385.2" y1="305" x2="395.2" y2="305" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="399.2" y="206.09" width="161.6" height="197.82" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="415.2" y="234.09" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">03</text>
+<text x="415.2" y="260.09000000000003" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Choose an agent</text>
+<text x="415.2" y="278.29" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">for it</text>
+<text x="415.2" y="308.49" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Someone whose</text>
+<text x="415.2" y="324.774" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">whole job is cutting</text>
+<text x="415.2" y="341.058" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">a thing in half, every</text>
+<text x="415.2" y="357.342" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">time, without mercy.</text>
+<line x1="564.8" y1="305" x2="574.8" y2="305" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="578.8" y="206.09" width="161.6" height="197.82" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="594.8" y="234.09" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">04</text>
+<text x="594.8" y="260.09000000000003" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Stage it at a stop</text>
+<text x="594.8" y="290.29" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The agent halves</text>
+<text x="594.8" y="306.574" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">something physically</text>
+<text x="594.8" y="322.858" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">present at stop four,</text>
+<text x="594.8" y="339.142" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">and leaves the half</text>
+<text x="594.8" y="355.42600000000004" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">behind.</text>
+<line x1="744.4" y1="305" x2="754.4" y2="305" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="758.4" y="206.09" width="161.6" height="197.82" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="774.4" y="234.09" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">05</text>
+<text x="774.4" y="260.09000000000003" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Walk it cold</text>
+<text x="774.4" y="290.29" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Arrive at stop four</text>
+<text x="774.4" y="306.574" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">with no prompt. If</text>
+<text x="774.4" y="322.858" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">the idea does not</text>
+<text x="774.4" y="339.142" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">come back, the agent</text>
+<text x="774.4" y="355.42600000000004" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">was wrong.</text>
+<path d="M 839.2 403.90999999999997 L 839.2 443.90999999999997 L 120.8 443.90999999999997 L 120.8 409.90999999999997" fill="none" stroke="#e0703f" stroke-width="1.5" stroke-dasharray="5 5" marker-end="url(#arrow-warm)"/>
+<rect x="200" y="433.90999999999997" width="560" height="20" rx="8" fill="#131b1a"/>
+<text x="480" y="448.90999999999997" font-size="13" fill="#e0703f" font-weight="400" text-anchor="middle" letter-spacing="0">Wrong agent? Recast it — do not add detail to a bad image</text>
+
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 5</text>
+</svg>

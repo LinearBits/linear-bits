@@ -1,0 +1,41 @@
+meta {
+  name: Capture dynamic client error
+  type: http
+  seq: 5
+  tags: telemetry, dynamic, trust
+}
+
+post {
+  url: {{baseUrl}}/api/client-errors
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.5
+}
+
+body:json {
+  {
+    "v": 1,
+    "name": "BrunoRegressionError",
+    "message": "Disposable client error {{runId}}",
+    "where": "regression/trust-boundaries",
+    "url": "{{origin}}/regression",
+    "release": "{{runId}}",
+    "app": "learn",
+    "at": 0,
+    "tags": {"source": "bruno"},
+    "extra": {"runId": "{{runId}}"}
+  }
+}
+
+tests {
+  test("public crash beacon persists a sanitized report", function () {
+    expect(res.getStatus()).to.equal(202);
+    expect(res.getBody().ok).to.equal(true);
+  });
+}

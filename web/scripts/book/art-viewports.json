@@ -1,0 +1,15 @@
+{
+  "beacon/minions": [20, 20, 640, 480],
+  "beacon/minion-basket": [30, 0, 560, 420],
+  "beacon/greedy-grab": [0, 0, 620, 536],
+  "beacon/shelf-rank": [15, 12, 399, 549],
+  "beacon/split-staircase": [77, 8, 480, 704],
+  "beacon/height-lineup": [315, 0, 735, 410],
+  "beacon/byte-switches": [145, 15, 1025, 420],
+  "beacon/magnifying-glass": [20, 0, 490, 368],
+  "state/waiting-in-order": [447, 408, 455, 224],
+  "state/taking-the-best-now": [0, 0, 620, 536],
+  "state/keeping-only-the-top": [15, 12, 399, 549],
+  "prop/queue-two-counters-deque": [922, 408, 430, 225],
+  "prop/lidded-run-ahead": [10, 0, 476, 357]
+}

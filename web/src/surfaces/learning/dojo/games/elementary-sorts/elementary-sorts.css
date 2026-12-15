@@ -1,0 +1,139 @@
+/*
+ * Ripple Row board (elementary sorts).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by ElementarySortsDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.ripple-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 44rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ripple-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.ripple-board__mode {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.ripple-board__ask {
+  font-family: var(--mono);
+  color: var(--text-3);
+}
+
+/* The strip: one row of tiles, wrapping only when the stage is very narrow. */
+.ripple-board__strip {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.6rem 0.65rem;
+}
+
+.ripple-tile {
+  display: grid;
+  min-height: 2.3rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+/* Behind the cursor: bubble's sealed suffix and selection's placed prefix are
+   final; insertion's prefix is only sorted, and a later key still shifts it. */
+.ripple-tile--sealed {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+  background: color-mix(in srgb, var(--good) 16%, var(--surface));
+  color: var(--text-2);
+}
+
+/* Bubble: the adjacent pair awaiting its verdict. */
+.ripple-tile--pair {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  transform: translateY(-2px);
+}
+
+/* Insertion: the lifted key, and the neighbour it is being compared with. */
+.ripple-tile--key {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  transform: translateY(-4px);
+}
+
+.ripple-tile--neighbour {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  border-style: dashed;
+}
+
+/* Selection: the running minimum, and the tile the scan is standing on. */
+.ripple-tile--min {
+  border-color: color-mix(in srgb, var(--dojo-c2) 60%, var(--border));
+  background: color-mix(in srgb, var(--dojo-c2) 14%, var(--surface));
+}
+
+.ripple-tile--scan {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  transform: translateY(-2px);
+}
+
+.ripple-board__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.8rem;
+}
+
+.ripple-board__stat {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}

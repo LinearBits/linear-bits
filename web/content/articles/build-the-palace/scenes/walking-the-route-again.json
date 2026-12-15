@@ -1,0 +1,58 @@
+[
+  {
+    "section": "What a walk actually is",
+    "stop": 1,
+    "room": "Blank-door archive",
+    "setting": "archive",
+    "cast": "bruno",
+    "action": "approaches a bare doorway without notes and waits for its image to return.",
+    "meaning": "A memory walk is retrieval from the place, followed by checking and repair after the attempt.",
+    "probe": "What must happen before you look back at the image?",
+    "supportCast": "tya",
+    "interaction": "Tya keeps an answer card hidden behind her back while Bruno makes a cold attempt at the blank door."
+  },
+  {
+    "section": "The schedule, and how firm it is",
+    "stop": 2,
+    "room": "Widening-calendar observatory",
+    "setting": "observatory",
+    "cast": "tya",
+    "action": "slides the next visit farther along a calendar as the intended retention horizon grows.",
+    "meaning": "Space retrieval attempts; tune intervals to how long the material must remain available.",
+    "probe": "What makes the next gap longer?"
+  },
+  {
+    "section": "Two additions that are cheap",
+    "stop": 3,
+    "room": "Backward-stair gallery",
+    "setting": "gallery",
+    "cast": "ness",
+    "action": "climbs the same stair backward and then leaves it to draw a map from a blank page.",
+    "meaning": "Backward walks expose weak loci; producing answers without the palace tests whether the scaffold is still needed.",
+    "probe": "What does the blank page test beyond the reverse walk?",
+    "supportCast": "bruno",
+    "interaction": "Bruno offers Ness a blank page after she walks the stair backward, asking her to rebuild the map without the palace in view."
+  },
+  {
+    "section": "Six failures and what each one means",
+    "stop": 4,
+    "room": "Repair-bench hall",
+    "setting": "hall",
+    "cast": "leo",
+    "action": "stops one slipping gear and fits the failed part instead of polishing every gear.",
+    "meaning": "A missing image, lost meaning, swapped stop, drifting route, and interference call for different repairs.",
+    "probe": "What part failed before you repair the whole palace?"
+  },
+  {
+    "section": "Where this sits among study techniques",
+    "stop": 5,
+    "room": "Two-tool study",
+    "setting": "study",
+    "cast": "link",
+    "action": "places a retrieval tool and a spacing tool into separate sturdy buckets.",
+    "meaning": "Practice testing and distributed practice have stronger general support than rereading and highlighting.",
+    "probe": "Which two actions deserve repeated use?",
+    "supportCast": "bruno",
+    "interaction": "Bruno hands Link a retrieval-test card while Link places it beside a separate spacing calendar, keeping the two strong tools distinct."
+  }
+]

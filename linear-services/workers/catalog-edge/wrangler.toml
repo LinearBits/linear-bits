@@ -1,0 +1,33 @@
+# Set HUB_ORIGIN to the Learn hub's direct origin at deploy time, for example
+# `wrangler deploy --env production --var HUB_ORIGIN:https://hub.example.com`.
+# Without it the Worker serves R2 only and has no hub fallback.
+name = "linearbits-catalog-edge"
+main = "worker.js"
+compatibility_date = "2026-11-19"
+workers_dev = true
+
+# Stage on workers.dev first. Attach the /catalog/* zone route only after
+# development acceptance and an authorized DNS/deployment change.
+[vars]
+HUB_ORIGIN = ""
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "linearbits-assets"
+
+[images]
+binding = "IMAGES"
+
+[env.production]
+name = "linearbits-catalog-edge-production"
+workers_dev = true
+
+[env.production.vars]
+HUB_ORIGIN = ""
+
+[[env.production.r2_buckets]]
+binding = "ASSETS"
+bucket_name = "linearbits-assets"
+
+[env.production.images]
+binding = "IMAGES"

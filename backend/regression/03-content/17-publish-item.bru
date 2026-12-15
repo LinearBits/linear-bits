@@ -1,0 +1,30 @@
+meta {
+  name: Publish dynamic item
+  type: http
+  seq: 17
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/items/{{itemId}}/publish
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("complete item contract can be published", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

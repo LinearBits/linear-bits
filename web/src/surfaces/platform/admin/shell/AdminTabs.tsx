@@ -1,0 +1,139 @@
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from '@admin/lib/cn';
+import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
+
+export type AdminTabOption<T extends string> = {
+  id: T;
+  label: string;
+  icon?: LucideIcon;
+  badge?: ReactNode;
+  disabled?: boolean;
+  /**
+   * What this tab is for. When any tab carries one, an eye button after the
+   * tab list opens it for the selected tab, with the other tabs one click away.
+   */
+  info?: Omit<AdminInfo, 'related'> | undefined;
+};
+
+export function AdminTabs<T extends string>({
+  id,
+  label,
+  tabs,
+  value,
+  onValueChange,
+  className,
+}: {
+  id: string;
+  label: string;
+  tabs: readonly AdminTabOption<T>[];
+  value: T;
+  onValueChange: (value: T) => void;
+  className?: string;
+}) {
+  const refs = useRef(new Map<T, HTMLButtonElement>());
+  const enabledTabs = tabs.filter((tab) => !tab.disabled);
+  const focusableId = enabledTabs.some((tab) => tab.id === value) ? value : enabledTabs[0]?.id;
+
+  const selectedTab = tabs.find((tab) => tab.id === value);
+  const hasInfo = tabs.some((tab) => tab.info);
+  const info: AdminInfo | null =
+    hasInfo && selectedTab
+      ? {
+          title: selectedTab.info?.title ?? selectedTab.label,
+          summary: selectedTab.info?.summary ?? 'No description for this tab yet.',
+          ...(selectedTab.info?.points ? { points: selectedTab.info.points } : {}),
+          ...(selectedTab.info?.note ? { note: selectedTab.info.note } : {}),
+          related: tabs
+            .filter((tab) => tab.id !== value && tab.info)
+            .map((tab) => ({ label: tab.label, summary: tab.info?.summary ?? '' })),
+        }
+      : null;
+
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (enabledTabs.length === 0) return;
+    const currentIndex = enabledTabs.findIndex(
+      (tab) => refs.current.get(tab.id) === event.currentTarget,
+    );
+    if (currentIndex < 0) return;
+    let nextIndex = currentIndex;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (currentIndex + 1) % enabledTabs.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (currentIndex - 1 + enabledTabs.length) % enabledTabs.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = enabledTabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    const next = enabledTabs[nextIndex];
+    if (!next) return;
+    onValueChange(next.id);
+    requestAnimationFrame(() => refs.current.get(next.id)?.focus());
+  };
+
+  const tablist = (
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn(
+        'flex min-w-0 gap-0.5 overflow-x-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-0.5',
+        info ? 'min-w-0' : className,
+      )}
+    >
+      {tabs.map((tab) => {
+        const selected = tab.id === value;
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            ref={(node) => {
+              if (node) refs.current.set(tab.id, node);
+              else refs.current.delete(tab.id);
+            }}
+            type="button"
+            role="tab"
+            id={`${id}-tab-${tab.id}`}
+            {...(selected ? { 'aria-controls': `${id}-panel-${tab.id}` } : {})}
+            aria-selected={selected}
+            tabIndex={tab.id === focusableId ? 0 : -1}
+            disabled={tab.disabled}
+            onClick={() => onValueChange(tab.id)}
+            onKeyDown={onKeyDown}
+            className={cn(
+              'inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold outline-none transition',
+              selected
+                ? 'bg-panel text-ink shadow-theme-sm ring-1 ring-[color:color-mix(in_srgb,var(--border)_70%,transparent)]'
+                : 'text-ink3 hover:bg-[color:color-mix(in_srgb,var(--surface)_70%,transparent)] hover:text-ink',
+              'focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] disabled:cursor-not-allowed disabled:opacity-50',
+            )}
+          >
+            {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+            <span>{tab.label}</span>
+            {tab.badge !== undefined ? (
+              <span className="rounded-full bg-panel2 px-1.5 py-0.5 text-[10px] tabular-nums text-ink3">
+                {tab.badge}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  if (!info || !selectedTab) return tablist;
+  const SelectedIcon = selectedTab.icon;
+  return (
+    <div className={cn('flex min-w-0 items-center gap-0.5', className)}>
+      {tablist}
+      <InfoButton
+        info={info}
+        label={`About the ${selectedTab.label} tab`}
+        {...(SelectedIcon ? { icon: SelectedIcon } : {})}
+      />
+    </div>
+  );
+}

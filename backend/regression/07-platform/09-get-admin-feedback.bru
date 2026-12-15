@@ -1,0 +1,26 @@
+meta {
+  name: Read feedback as admin
+  type: http
+  seq: 9
+  tags: feedback, admin, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/admin/feedback/{{feedbackId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("admin reads captured feedback record", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('feedbackId'));
+  });
+}
+

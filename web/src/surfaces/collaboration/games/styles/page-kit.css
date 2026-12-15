@@ -1,0 +1,60 @@
+/*
+ * The SDK page kit's layout hooks (`erp-stack`, `erp-grid`, `erp-toolbar`,
+ * `erp-num`) for the arcade, which runs outside the ERP stylesheet that
+ * otherwise draws them. Zero specificity (`:where`), so Tailwind utilities on
+ * the same element always win.
+ */
+.erp-games {
+  --erp-gap: 0.55rem;
+  --erp-section-gap: 0.75rem;
+  --erp-panel-pad: 0.75rem;
+}
+:where(.erp-games .erp-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--erp-section-gap, 0.75rem);
+}
+:where(.erp-games .erp-stack--tight) {
+  gap: var(--erp-gap, 0.5rem);
+}
+:where(.erp-games .erp-grid) {
+  display: grid;
+  gap: var(--erp-gap, 0.5rem);
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--erp-grid-min, 16rem), 100%), 1fr));
+  align-items: stretch;
+}
+:where(.erp-games .erp-grid[data-fit]) {
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--erp-grid-min, 16rem), 100%), 1fr));
+}
+:where(.erp-games .erp-grid[data-align='start']) {
+  align-items: start;
+}
+:where(.erp-games .erp-columns) {
+  display: grid;
+  gap: var(--erp-section-gap, 0.75rem);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  :where(.erp-games .erp-columns) {
+    grid-template-columns: var(--erp-columns);
+  }
+}
+:where(.erp-games .erp-toolbar) {
+  gap: var(--erp-gap, 0.5rem);
+}
+:where(.erp-games .erp-num) {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+:where(.erp-games .erp-toolbar--sticky) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--bg) 85%, transparent);
+  backdrop-filter: blur(8px);
+}

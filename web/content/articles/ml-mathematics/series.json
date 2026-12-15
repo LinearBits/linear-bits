@@ -1,0 +1,11 @@
+{
+  "title": "Mathematics of Machine Learning",
+  "tagline": "The equations, geometry, and decision rules underneath modern machine learning, built to be seen and tested",
+  "description": "From univariate tail scores and covariance-adjusted Mahalanobis ellipses to autoencoder manifolds and isolation trees — each article pairs memory rooms with interactive mathematical simulators you can manipulate in real time.",
+  "accent": "violet",
+  "status": "in-progress",
+  "plannedParts": 4,
+  "category": "ML mathematics",
+  "order": 4,
+  "emblem": "cpu"
+}

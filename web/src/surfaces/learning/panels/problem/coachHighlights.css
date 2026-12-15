@@ -1,0 +1,12 @@
+.brief-coach-highlight,
+.brief-guided-word--coach-highlight .brief-guided-word__ink {
+  color: inherit;
+  background: color-mix(in srgb, #f0bc4b 32%, transparent);
+  border-radius: 0.18em;
+  box-shadow: inset 0 -0.1em 0 color-mix(in srgb, #bd7a16 32%, transparent);
+  box-decoration-break: clone;
+}
+
+.brief-coach-highlight {
+  padding-inline: 0.08em;
+}

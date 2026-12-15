@@ -1,0 +1,119 @@
+// @vitest-environment happy-dom
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Item } from '@/content/types';
+import { CourseTree } from './CourseTree';
+
+const items = vi.hoisted(() => {
+  const lockedItem = {
+    id: 'three-sum',
+    kind: 'problem',
+    title: 'Three Sum',
+    pluginId: 'three-sum',
+    tags: [],
+    courseId: 'arrays',
+    topicId: 'basics',
+    status: 'active',
+    prereqs: [],
+    locked: true,
+    unlock: { required_plan: 'pro' },
+  };
+  const freeItem = {
+    id: 'two-sum',
+    kind: 'problem',
+    title: 'Two Sum',
+    pluginId: 'two-sum',
+    tags: [],
+    courseId: 'arrays',
+    topicId: 'basics',
+    status: 'active',
+    prereqs: [],
+  };
+  return { lockedItem, freeItem, all: [freeItem, lockedItem] } as unknown as {
+    lockedItem: Item;
+    freeItem: Item;
+    all: Item[];
+  };
+});
+
+vi.mock('@/content/taxonomy', () => {
+  const tracks = [{ id: 'algos', title: 'Algorithms' }];
+  return {
+    useContentTracks: () => tracks,
+    getCategoriesForTrack: () => [{ id: 'arrays', title: 'Arrays' }],
+  };
+});
+
+vi.mock('@/content/browse', () => ({
+  getBrowseItemsForCategory: () => items.all,
+}));
+
+vi.mock('@/content/catalogStore', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/content/catalogStore')>()),
+  catalog: {
+    items: items.all,
+    getItem: (id: string) => items.all.find((it) => it.id === id),
+  },
+}));
+
+vi.mock('@/store/study', () => ({
+  useLearningStateResolver: () => () => ({ mastered: false }),
+}));
+
+vi.mock('@/store/persistence', () => ({
+  readStorageJson: <T,>(_key: string, fallback: T) => fallback,
+  writeStorageJson: vi.fn(),
+}));
+
+const access = vi.hoisted(() => ({ signedIn: false }));
+
+vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', () => ({
+  useCatalogItemVerdict: () => (id: string) =>
+    !access.signedIn && id === items.lockedItem.id
+      ? { locked: true, reason: 'sign-in' as const }
+      : { locked: false },
+}));
+
+describe('CourseTree lock indicator', () => {
+  beforeEach(() => {
+    access.signedIn = false;
+  });
+  afterEach(cleanup);
+
+  it('marks anonymous problem restrictions as sign-in requirements', () => {
+    render(
+      <CourseTree initialOpen={{ trackId: 'algos', categoryId: 'arrays' }} onProblem={vi.fn()} />,
+    );
+
+    // One chip, on the locked row only.
+    const chips = screen.getAllByTestId('course-tree-lock');
+    expect(chips).toHaveLength(1);
+    expect(chips[0]?.textContent).toContain('Sign in');
+    expect(chips[0]?.getAttribute('data-lock')).toBe('sign-in');
+
+    // Non-interactive: the chip must not add a nested button to the row.
+    expect(chips[0]?.tagName).toBe('SPAN');
+    expect(chips[0]?.querySelector('button')).toBeNull();
+
+    // The lock reaches assistive tech through the row button's name, not the chip,
+    // and it is appended to the existing name rather than replacing it.
+    expect(chips[0]?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('button', { name: /Three Sum/ }).textContent).toContain(
+      'locked — sign in to unlock',
+    );
+    expect(screen.getByRole('button', { name: /Two Sum$/ })).toBeTruthy();
+  });
+
+  it('opens every problem for a signed-in account despite stale catalog Pro flags', () => {
+    access.signedIn = true;
+    const onProblem = vi.fn();
+    render(
+      <CourseTree initialOpen={{ trackId: 'algos', categoryId: 'arrays' }} onProblem={onProblem} />,
+    );
+
+    expect(screen.queryByTestId('course-tree-lock')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Three Sum$/ }));
+    expect(onProblem).toHaveBeenCalledWith(items.lockedItem, 'arrays');
+  });
+});

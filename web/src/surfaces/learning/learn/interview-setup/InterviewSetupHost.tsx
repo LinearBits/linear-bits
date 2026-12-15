@@ -1,0 +1,64 @@
+import { useEffect, useRef } from 'react';
+import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { normalizeLearningProfile } from '@/surfaces/learning/learn/dashboard/learningInsights';
+import { learnFirstRunTourActive } from '@/store/learn/firstVisitDialogs';
+import { useWorkspaceNavigation } from '@/store/workspace';
+import {
+  useDeviceLearnProfile,
+  useLearnProfileFirstSyncSettled,
+} from '@/store/persistence/learnProfile';
+import { interviewSetupNeeded, isInterviewSetupSkipped } from './interviewSetup';
+import {
+  closeInterviewSetup,
+  openInterviewSetup,
+  useInterviewSetupRequest,
+} from './interviewSetupStore';
+import { InterviewSetupDialog } from './InterviewSetupDialog';
+
+function shouldAutoPrompt(route: string | null | undefined): boolean {
+  return route === 'subscribed' || route === 'learn';
+}
+
+export function InterviewSetupHost() {
+  const request = useInterviewSetupRequest();
+  const firstRunTourActive = learnFirstRunTourActive.use();
+  const auth = useAuthOptional();
+  const { route } = useWorkspaceNavigation();
+  const { canMark, pending, planUnresolved } = usePersonalizationAccess();
+  const stored = useDeviceLearnProfile();
+  // A new device's profile is empty until the account's copy syncs: asking then
+  // would prompt someone who already set an interview elsewhere.
+  const profileSynced = useLearnProfileFirstSyncSettled();
+  const profile = normalizeLearningProfile(stored.profile);
+  const signedIn = Boolean(auth?.profile && !auth.isAnonymous);
+  const userId = auth?.userId ?? auth?.profile?.id ?? '';
+  const setupNeeded = interviewSetupNeeded(profile);
+  const openedFor = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (request || firstRunTourActive || learnFirstRunTourActive.get()) return;
+    if (!signedIn || pending || planUnresolved || !canMark || !profileSynced) return;
+    if (!shouldAutoPrompt(route)) return;
+    if (!setupNeeded) return;
+    if (isInterviewSetupSkipped(userId)) return;
+    const key = `${userId}:${route}`;
+    if (openedFor.current === key) return;
+    openedFor.current = key;
+    openInterviewSetup({ source: route === 'subscribed' ? 'subscribed' : 'auto' });
+  }, [
+    request,
+    firstRunTourActive,
+    signedIn,
+    pending,
+    planUnresolved,
+    canMark,
+    profileSynced,
+    route,
+    setupNeeded,
+    userId,
+  ]);
+
+  if (!request || firstRunTourActive) return null;
+  return <InterviewSetupDialog request={request} onClose={() => closeInterviewSetup(request.id)} />;
+}

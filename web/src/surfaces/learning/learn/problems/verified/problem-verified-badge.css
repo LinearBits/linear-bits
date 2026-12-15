@@ -1,0 +1,50 @@
+.problem-verified {
+  /* Book spreads re-resolve --ink per paper but not --good, so app dark mode would
+     put a pale mint on white paper; pulling toward the local ink keeps it legible. */
+  --verified-tone: color-mix(in oklab, var(--good) 50%, var(--ink));
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25em;
+  color: var(--verified-tone);
+  line-height: 1;
+  vertical-align: middle;
+  cursor: help;
+}
+
+.problem-verified__seal {
+  width: 1.05em;
+  height: 1.05em;
+  flex: none;
+  fill: color-mix(in srgb, var(--verified-tone) 18%, transparent);
+  stroke-width: 2.25;
+}
+
+.problem-verified--icon .problem-verified__seal {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.problem-verified--pill {
+  padding: 0.2rem 0.5rem 0.2rem 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--verified-tone) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--verified-tone) 10%, transparent);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.problem-verified--pill .problem-verified__seal {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.studio-library-table__verified.problem-verified {
+  margin-left: 0.3rem;
+}
+
+.studio-library-table__verified .problem-verified__seal {
+  width: 0.85rem;
+  height: 0.85rem;
+}

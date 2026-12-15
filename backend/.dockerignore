@@ -1,0 +1,21 @@
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+.git
+**/.git
+**/.DS_Store
+**/node_modules
+bin/
+coverage/
+.runtime/
+regression/
+# Local media store (FILE_UPLOAD_DIR default ./uploads): members' résumé
+# originals from a local run. `COPY . ./` would carry them into the build.
+uploads/
+.codex/
+private/youtube-studio/bin/
+private/youtube-studio/native/
+private/youtube-studio/scripts/
+private/youtube-studio/transcripts/

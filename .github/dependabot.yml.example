@@ -1,0 +1,45 @@
+# Dependency update + CVE surface for the workspace.
+#
+# There was no automated supply-chain gate at all: ~110 runtime and dev
+# dependencies including dompurify, mermaid, @excalidraw/excalidraw, yjs,
+# @hocuspocus/provider and the CodeMirror suite, with nothing watching for
+# advisories. Two of those (dompurify, and the sanitiser paths that lean on it)
+# are the app's only defence on eleven dangerouslySetInnerHTML sites.
+#
+# Grouped on purpose: this is a single-lockfile npm workspace, so ungrouped
+# updates would open a pull request per package and each one re-runs the full
+# gate chain. Security updates stay ungrouped so they arrive on their own and
+# can be merged without waiting for a batch.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      # Patch/minor for everything, one PR. Majors come through individually
+      # because they need a human to read the changelog.
+      routine:
+        update-types: ['minor', 'patch']
+    ignore:
+      # Pinned exactly in package.json — a bump here has to be deliberate.
+      # dompurify: sanitiser behaviour changes are security-relevant.
+      # @sentry/react and @hocuspocus/provider: version-matched to their peers.
+      - dependency-name: dompurify
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@hocuspocus/*'
+        update-types: ['version-update:semver-major']
+
+  # There is no go.mod at the repository root; each Go module lives under
+  # backend/. backend/shared is an in-tree Go module tracked alongside backend and backend/realtime.
+  - package-ecosystem: gomod
+    directories:
+      - /backend
+      - /backend/realtime
+      - /backend/shared
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3

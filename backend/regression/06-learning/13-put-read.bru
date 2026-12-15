@@ -1,0 +1,30 @@
+meta {
+  name: Mark dynamic item read
+  type: http
+  seq: 13
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/reads
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"reads": [{"itemId": "{{itemId}}", "readAt": "{{now}}"}]}
+}
+
+tests {
+  test("non-reading item is safely filtered from read evidence", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().reads.some((entry) => entry.itemId === bru.getVar('itemId'))).to.equal(false);
+  });
+}

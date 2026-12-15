@@ -1,0 +1,25 @@
+meta {
+  name: Reject cross-account canvas read
+  type: http
+  seq: 5
+  tags: canvas, security, idor, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/canvases/{{canvasId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{educatorCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.4.5
+}
+
+tests {
+  test("second signed-in user cannot read another owner's canvas", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

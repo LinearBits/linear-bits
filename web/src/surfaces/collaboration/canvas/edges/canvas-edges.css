@@ -1,0 +1,163 @@
+/* Stage wires: related/dimmed focus, peer selection glow, packets, label editor, edge toolbar. */
+
+.algo-canvas .react-flow__edge-path.removable-edge__path {
+  transition:
+    stroke 0.12s ease,
+    stroke-width 0.12s ease,
+    opacity 0.16s ease;
+}
+.algo-canvas .react-flow__edge:not(.selected) .removable-edge__path--related {
+  stroke: color-mix(in srgb, var(--accent) 72%, var(--edge)) !important;
+  stroke-width: calc(var(--edge-stroke-width, 1.5) + 0.75);
+}
+/* The whole wire fades — line, arrowheads, packets and a teammate's halo. */
+.algo-canvas .react-flow__edge:not(.selected) .removable-edge--dimmed {
+  opacity: 0.28;
+  transition: opacity 0.16s ease;
+}
+
+/*
+ * A colour picked in the edge toolbar outranks the theme's hover, related and
+ * selected strokes (all !important there); the repeated class only lifts the
+ * specificity, since theme.css may load after this file. Selection shows as a
+ * glow instead, so the chosen colour is visible while the toolbar is open.
+ */
+.algo-canvas
+  .react-flow__edge
+  .react-flow__edge-path.removable-edge__path--custom.removable-edge__path--custom.removable-edge__path--custom {
+  stroke: var(--edge-own-stroke) !important;
+}
+.algo-canvas .react-flow__edge.selected .removable-edge__path--custom {
+  filter: drop-shadow(0 0 2.5px var(--accent));
+}
+.edge-pill--dimmed {
+  opacity: 0.35;
+}
+
+/* A teammate has this wire selected: a soft halo in their colour under it. */
+.removable-edge__peer {
+  fill: none;
+  stroke-width: calc(var(--edge-stroke-width, 1.5) * 1px + 7px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.removable-edge__packet {
+  fill: currentColor;
+  stroke: var(--bg);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/* Connection line: green over a valid port, red over a refused one. */
+.algo-canvas .canvas-connection-line--valid path {
+  stroke: var(--good);
+  stroke-dasharray: none;
+}
+.algo-canvas .canvas-connection-line--valid circle {
+  fill: var(--good);
+}
+.algo-canvas .canvas-connection-line--invalid path {
+  stroke: var(--bad);
+}
+.algo-canvas .canvas-connection-line--invalid circle {
+  fill: var(--bad);
+}
+.algo-canvas .react-flow__handle.connectingto.valid {
+  background: var(--good);
+  border-color: var(--good);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 28%, transparent);
+}
+.algo-canvas .react-flow__handle.connectingto:not(.valid) {
+  background: var(--bad);
+  border-color: var(--bad);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 22%, transparent);
+}
+
+.edge-pill--editing {
+  padding: 2px;
+  border-color: var(--accent);
+}
+.edge-label-input {
+  width: 14ch;
+  min-width: 0;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  outline: none;
+}
+
+/* EdgeToolbar renders in the label layer at a constant on-screen size. */
+.edge-toolbar-anchor {
+  padding-bottom: 16px;
+}
+.edge-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--edge2, var(--edge));
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+  color: var(--text-2);
+  pointer-events: all;
+}
+.edge-toolbar__btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.edge-toolbar__btn:hover {
+  background: var(--secondary);
+  color: var(--text);
+}
+.edge-toolbar__btn:focus-visible,
+.edge-toolbar__swatch:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.edge-toolbar__btn--danger:hover {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.edge-toolbar__sep {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: var(--edge);
+}
+.edge-toolbar__swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 3px;
+}
+.edge-toolbar__swatch {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid var(--panel);
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px var(--edge);
+  cursor: pointer;
+}
+.edge-toolbar__swatch--active {
+  box-shadow: 0 0 0 2px var(--text-2);
+}

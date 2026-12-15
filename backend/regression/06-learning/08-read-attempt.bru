@@ -1,0 +1,33 @@
+meta {
+  name: Verify learning attempt persistence
+  type: http
+  seq: 8
+  tags: learning, state, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/progress/mistakes?limit=100
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("accepted attempt is durably readable", function () {
+    expect(res.getStatus()).to.equal(200);
+    const mistakes = res.getBody().mistakes;
+    expect(mistakes).to.be.an("array");
+    const attempt = mistakes.find((row) => row.id === bru.getVar("attemptId"));
+    expect(attempt).to.exist;
+    expect(attempt.problemId).to.equal("two-sum-sorted");
+    expect(attempt.kind).to.equal("recall");
+    expect(attempt.correct).to.equal(false);
+    expect(attempt.durationMs).to.equal(250);
+    expect(attempt.detail.prompt).to.equal(bru.getVar("runId"));
+  });
+}

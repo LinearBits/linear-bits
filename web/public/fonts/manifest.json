@@ -1,0 +1,142 @@
+{
+  "outfit": {
+    "family": "Outfit",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "outfit-latin-normal-200-700.woff2"
+    ]
+  },
+  "dm-sans": {
+    "family": "DM Sans",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "dm-sans-latin-normal-400.woff2"
+    ]
+  },
+  "space-mono": {
+    "family": "Space Mono",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "space-mono-latin-normal-400.woff2",
+      "space-mono-latin-normal-700.woff2"
+    ]
+  },
+  "fraunces": {
+    "family": "Fraunces",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "fraunces-latin-italic-600.woff2",
+      "fraunces-latin-normal-500.woff2"
+    ]
+  },
+  "montserrat": {
+    "family": "Montserrat",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "montserrat-latin-normal-400.woff2"
+    ]
+  },
+  "ubuntu-mono": {
+    "family": "Ubuntu Mono",
+    "licence": "Ubuntu Font Licence 1.0",
+    "files": [
+      "ubuntu-mono-latin-normal-400.woff2",
+      "ubuntu-mono-latin-normal-700.woff2"
+    ]
+  },
+  "roboto": {
+    "family": "Roboto",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "roboto-latin-normal-400.woff2"
+    ]
+  },
+  "fira-code": {
+    "family": "Fira Code",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "fira-code-latin-normal-400.woff2"
+    ]
+  },
+  "plus-jakarta-sans": {
+    "family": "Plus Jakarta Sans",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "plus-jakarta-sans-latin-normal-400.woff2"
+    ]
+  },
+  "roboto-mono": {
+    "family": "Roboto Mono",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "roboto-mono-latin-normal-400.woff2"
+    ]
+  },
+  "inter": {
+    "family": "Inter",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "inter-latin-normal-400.woff2"
+    ]
+  },
+  "jetbrains-mono": {
+    "family": "JetBrains Mono",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "jetbrains-mono-latin-normal-400.woff2"
+    ]
+  },
+  "oxanium": {
+    "family": "Oxanium",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "oxanium-latin-normal-400.woff2"
+    ]
+  },
+  "source-code-pro": {
+    "family": "Source Code Pro",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "source-code-pro-latin-normal-400.woff2"
+    ]
+  },
+  "geist-mono": {
+    "family": "Geist Mono",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "geist-mono-latin-normal-400.woff2"
+    ]
+  },
+  "open-sans": {
+    "family": "Open Sans",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "open-sans-latin-normal-400.woff2"
+    ]
+  },
+  "ibm-plex-mono": {
+    "family": "IBM Plex Mono",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "ibm-plex-mono-latin-normal-400.woff2",
+      "ibm-plex-mono-latin-normal-500.woff2",
+      "ibm-plex-mono-latin-normal-600.woff2"
+    ]
+  },
+  "poppins": {
+    "family": "Poppins",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "poppins-latin-normal-400.woff2",
+      "poppins-latin-normal-500.woff2",
+      "poppins-latin-normal-600.woff2"
+    ]
+  },
+  "quicksand": {
+    "family": "Quicksand",
+    "licence": "SIL OFL 1.1",
+    "files": [
+      "quicksand-latin-normal-400.woff2"
+    ]
+  }
+}

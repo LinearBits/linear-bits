@@ -1,0 +1,26 @@
+meta {
+  name: Read learner game stats
+  type: http
+  seq: 15
+  tags: games, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/stats/me
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("game stats respond after match evidence", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an('array');
+  });
+}
+

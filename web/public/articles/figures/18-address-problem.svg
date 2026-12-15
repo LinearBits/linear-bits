@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 960 660" role="img" aria-label="A familiar scene as an optional retrieval cue" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>A familiar scene as an optional retrieval cue</title>
+<rect width="960" height="660" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Give a difficult fact another retrieval cue</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A familiar scene can provide a way back to a fact you want to recall.</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">It is a study strategy whose value needs to be tested after a delay.</text>
+<rect x="40" y="168" width="400" height="190" rx="12" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="62" y="202" font-size="11.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1.2">ON THE PAGE</text>
+<rect x="62" y="220" width="356" height="56" rx="8" fill="#131b1a" stroke="#2b3835" stroke-width="1.2"/>
+<text x="80" y="254" font-size="15.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">“Rat grid modules averaged a 1.42× scale ratio.”</text>
+<text x="62" y="302" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A cue you may already have:</text>
+<text x="62" y="328" font-size="15" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="0">context</text>
+<text x="135" y="328" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">— what you know about grid modules</text>
+<rect x="480" y="168" width="440" height="190" rx="12" fill="#12291f" stroke="#14332a" stroke-width="1.5"/>
+<text x="502" y="202" font-size="11.5" fill="#3cc496" font-weight="700" text-anchor="start" letter-spacing="1.2">IN A FAMILIAR SCENE</text>
+<rect x="502" y="220" width="396" height="88" rx="8" fill="#131b1a" stroke="#2b3835" stroke-width="1.2"/>
+<text x="520" y="246" font-size="13.4" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">On your kitchen counter, two people stretch a giant</text>
+<text x="520" y="266" font-size="13.4" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">honeycomb until each gap is roughly 1.4× wider.</text>
+<text x="520" y="286" font-size="13.4" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The bees are furious.</text>
+<text x="502" y="334" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Possible cues: the kitchen, honeycomb, action, and number.</text>
+<text x="40" y="392" font-size="11.5" fill="#c1cbc5" font-weight="700" text-anchor="start" letter-spacing="1.2">ONE WAY TO PRACTICE RECALL</text>
+<defs>
+<marker id="a1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#c1cbc5"/></marker>
+</defs>
+<rect x="40.0" y="410" width="267.3333333333333" height="92" rx="10" fill="#182220"/>
+<text x="58.0" y="438" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Revisit a familiar cue</text>
+<text x="58.0" y="462" font-size="12.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">“kitchen…”</text>
+<path d="M 311.3333333333333 456 L 325.3333333333333 456" fill="none" stroke="#c1cbc5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 325.3333333333333 451 L 333.3333333333333 456 L 325.3333333333333 461 Z" fill="#c1cbc5"/>
+<rect x="333.3333333333333" y="410" width="267.3333333333333" height="92" rx="10" fill="#182220"/>
+<text x="351.3333333333333" y="438" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Reconstruct the idea</text>
+<text x="351.3333333333333" y="462" font-size="12.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">“about 1.4 times wider”</text>
+<path d="M 604.6666666666666 456 L 618.6666666666666 456" fill="none" stroke="#c1cbc5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 618.6666666666666 451 L 626.6666666666666 456 L 618.6666666666666 461 Z" fill="#c1cbc5"/>
+<rect x="626.6666666666666" y="410" width="267.3333333333333" height="92" rx="10" fill="#182220"/>
+<text x="644.6666666666666" y="438" font-size="13" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Check against the source</text>
+<text x="644.6666666666666" y="462" font-size="12.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">mean ratio 1.42, measured in rats</text>
+<rect x="40" y="526" width="880" height="82" rx="10" fill="#182220"/>
+<text x="62" y="560" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">A scene may help you recover the claim.</text>
+<text x="62" y="584" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">It is an optional cue; explain the measured result and test yourself later.</text>
+<text x="40" y="638" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Stensola et al. (2012) Nature 492:72–78 · Tulving &amp; Thomson (1973) Psychol Rev 80:352</text>
+</svg>

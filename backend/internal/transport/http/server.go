@@ -1,0 +1,317 @@
+// Package server wires the HTTP routes for the game backend onto a hub. It is
+// split out from main so the full request path (handshake, routing, relay) can
+// be exercised by integration tests over a real socket.
+package server
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"log/slog"
+	"net/http"
+	"runtime/debug"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/app"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	mediahttp "github.com/LinearBits/linear-bits/internal/platform/media/http"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
+	"github.com/LinearBits/linear-bits/realtime/hub"
+	"github.com/LinearBits/linear-bits/shared/httputil"
+)
+
+// Handler returns the HTTP handler serving /ws, /new, health probes, /api/* and /.
+func Handler(h *hub.Hub, api *app.Service, cfg config.Config) http.Handler {
+	return HandlerWithMiddleware(h, api, cfg, nil)
+}
+
+// HandlerWithMiddleware builds the HTTP handler with an optional outer routing
+// hook (such as the embedded collab relay) wrapped INSIDE the global logging,
+// panic-recovery, observability, and security-header middlewares.
+func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, outerWrap func(http.Handler) http.Handler) http.Handler {
+	allowed := cfg.AllowedOrigins
+	wsLimit := newIPRateLimiter(cfg.WSRateLimit, time.Minute)
+	newLimit := newIPRateLimiter(cfg.NewRoomRateLimit, time.Minute)
+
+	if api != nil && api.Enabled() && h != nil {
+		api.BindRoomHub(h)
+	}
+
+	var policy routePolicy
+	mux := http.NewServeMux()
+	// Media stays on the outer mux: public GETs and the service-token routes
+	// must not pass through the learner session wrapper.
+	mediaStore := mediahttp.Mount(mux)
+	var admission wsAdmission
+	if api != nil {
+		admission = api
+	}
+	ws := wsHandler(h, allowed, admission)
+	if api != nil && api.Enabled() {
+		// Load session into context without wrapping the ResponseWriter so the
+		// WebSocket upgrade can still hijack the connection (G005).
+		ws = api.SessionContextMiddleware(ws).ServeHTTP
+	}
+	mux.HandleFunc("/ws", rateLimit(ws, wsLimit))
+	// /new mints a room code, so — like /ws — it requires a recognised Origin
+	// whenever ALLOWED_ORIGINS is configured; a request with no Origin header at
+	// all is rejected rather than silently allowed through.
+	mux.HandleFunc("/new", corsJSON(newCodeHandler(h, api), allowed, newLimit, true))
+	// Health probes stay permissive of a missing Origin: infrastructure clients
+	// are plain HTTP clients, not browsers. Liveness deliberately avoids the DB;
+	// readiness reports whether Postgres-backed APIs can accept traffic.
+	healthLimit := newIPRateLimiter(healthProbesPerMinute, time.Minute)
+	mux.HandleFunc("/healthz", corsJSON(healthRateLimit(healthHandler(h, api), healthLimit), allowed, nil, false))
+	mux.HandleFunc("/readyz", corsJSON(healthRateLimit(readinessHandler(h, api), healthLimit), allowed, nil, false))
+	if api != nil && api.Enabled() {
+		apiMux := http.NewServeMux()
+		api.SetLessonMediaStorage(mediaStore)
+		api.SetUserFileStorage(mediaStore)
+		api.Register(apiMux)
+		policy = newRoutePolicy(api.Routes(), api.RouteBudgets()...)
+
+		sessioned := api.SessionMiddleware(apiMux)
+		apiHandler := policy.aiRouteTimeout(sessioned)
+		apiHandler = captureAPIRoute(apiMux, apiHandler)
+		apiHandler = policy.maxBytes(apiHandler)
+		apiHandler = policy.admissionLimit(apiHandler, cfg.APIMaxInflight)
+		apiHandler = corsAPI(allowed, apiHandler, cfg.APIRateLimit, cfg.TokenRateLimit)
+		apiHandler = gzipJSON(apiHandler)
+
+		mux.Handle("/api/", apiHandler)
+		// Mount embedded Linear ERP routes (/api/v1/*, /api/platform/*, /openapi.json,
+		// /docs, /workerz, /startupz) directly on the outer mux wrapped with Pad's
+		// non-wrapping SessionContextMiddleware so ERP routes authenticate directly
+		// from the Linear Pad session cookie while preserving raw WebSocket hijacking
+		// on /api/v1/ws.
+		erpMux := http.NewServeMux()
+		api.MountERPHTTP(erpMux)
+		erpSessioned := api.SessionContextMiddleware(erpMux)
+		erpLimited := policy.admissionLimit(erpSessioned, cfg.APIMaxInflight)
+		erpHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if observability.IsWebSocketUpgrade(r) {
+				erpSessioned.ServeHTTP(w, r)
+				return
+			}
+			erpLimited.ServeHTTP(w, r)
+		})
+		for _, pattern := range []string{
+			"/api/v1/",
+			"/api/platform/",
+			"/openapi.json",
+			"/docs",
+			"/docs/",
+			"/workerz",
+			"/startupz",
+		} {
+			mux.Handle(pattern, erpHandler)
+		}
+		// Credential verification advertises its key set at a well-known path,
+		// which internal/credential registers on the API mux — a mux only reached
+		// for /api/ paths, so in production the endpoint fell through to
+		// bannerHandler and 404'd. Route the prefix at the same handler rather
+		// than re-registering it, so the pattern keeps one owner. Unmatched
+		// well-known paths still 404, now from apiMux.
+		mux.Handle("/.well-known/", apiHandler)
+	}
+	mux.HandleFunc("/", bannerHandler)
+
+	// Crash reporting. Reads SENTRY_DSN here rather than in main so every entry
+	// point that builds a Handler (including the integration tests' real socket)
+	// gets the same wiring; it is a no-op without a DSN.
+	observability.Init()
+
+	// Global middlewares applied to ALL routes (WS + API + embedded relay).
+	// observability sits INSIDE recoverPanic so a panic still reaches
+	// recoverPanic's report, and its 5xx recorder never wraps a WebSocket upgrade.
+	// The status counter sits beside it so the ops alert worker can page on a
+	// 5xx burst within a minute, DSN or no DSN.
+	var root http.Handler = recordRoutePattern(mux)
+	if outerWrap != nil {
+		root = outerWrap(root)
+	}
+	globalMux := requestLogger(recoverPanic(observability.DefaultStatusCounter.Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root)))))
+	return policy.uploadReadDeadline(globalMux)
+}
+
+// recordRoutePattern hands the outer mux's matched pattern to the middlewares
+// above it. The mux sets it on the request it is given, which the status and
+// Sentry middlewares had already copied (WithContext), so every route outside
+// /api (media, health probes, /ws) was logged and reported as "unmatched". The
+// header is shared by every copy; an /api route keeps the finer pattern
+// captureAPIRoute set. Deferred so a panic still carries the route.
+func recordRoutePattern(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if r.Pattern != "" && r.Header.Get(observability.RoutePatternHeader) == "" {
+				r.Header.Set(observability.RoutePatternHeader, r.Pattern)
+			}
+		}()
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func captureAPIRoute(mux *http.ServeMux, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, pattern := mux.Handler(r)
+		if pattern != "" {
+			r.Header.Set(observability.RoutePatternHeader, pattern)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func bannerHandler(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte("LinearBits game server. Connect a client to /ws?room=CODE&name=NAME\n"))
+}
+
+// isHTTPSRequest believes X-Forwarded-Proto only when trustForwardedProto
+// (config.Config.TrustsForwardedProto) says a proxy we control sets it.
+func isHTTPSRequest(r *http.Request, trustForwardedProto bool) bool {
+	if r.TLS != nil {
+		return true
+	}
+	if trustForwardedProto {
+		return strings.EqualFold(strings.TrimSpace(r.Header.Get("X-Forwarded-Proto")), "https")
+	}
+	return false
+}
+
+func securityHeaders(trustForwardedProto bool, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isHTTPSRequest(r, trustForwardedProto) {
+			w.Header().Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func recoverPanic(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if err := recover(); err != nil {
+				// http.ErrAbortHandler is the sanctioned way to abort a response
+				// (httputil.ReverseProxy uses it when a proxied client goes away,
+				// e.g. /collab). net/http suppresses it; reporting it as a crash
+				// would page on every dropped relay connection.
+				if err == http.ErrAbortHandler { //nolint:errorlint // sentinel compare on a recover() value
+					panic(err)
+				}
+				requestID := r.Header.Get("X-Request-ID")
+				route := observability.RequestRoute(r)
+				slog.Error("panic recovered", "error", err, "route", route, "request_id", requestID, "stack", string(debug.Stack()))
+				// Recovering keeps the process up but also hides the crash from
+				// everything except the log; report it before answering.
+				observability.CapturePanic(err, map[string]string{
+					"source": "panic",
+					// Path only — a query string can carry a room code or token.
+					"http.route":  route,
+					"http.method": r.Method,
+					"request_id":  requestID,
+				})
+				if rec, ok := w.(*logRecorder); ok && rec.status != 0 {
+					// The status line is already out: a 500 now would only be
+					// appended to the half-written body, which then reads as a
+					// complete answer (and a cacheable one). Abort it instead.
+					panic(http.ErrAbortHandler)
+				}
+				httputil.WriteErr(w, http.StatusInternalServerError, "internal server error")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isWebSocketUpgrade(r *http.Request) bool {
+	return observability.IsWebSocketUpgrade(r)
+}
+
+// logRecorder captures the status line for the request log. Never wraps a
+// WebSocket upgrade — a ResponseWriter that hides Hijack breaks it (G005).
+type logRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (l *logRecorder) WriteHeader(status int) {
+	l.status = status
+	l.ResponseWriter.WriteHeader(status)
+}
+
+func (l *logRecorder) Write(b []byte) (int, error) {
+	if l.status == 0 {
+		l.status = http.StatusOK
+	}
+	return l.ResponseWriter.Write(b)
+}
+
+func (l *logRecorder) Unwrap() http.ResponseWriter { return l.ResponseWriter }
+
+func (l *logRecorder) Flush() {
+	if flusher, ok := l.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func requestLogger(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		requestID := newRequestID()
+		r.Header.Del(observability.RoutePatternHeader)
+		r.Header.Set("X-Request-ID", requestID)
+		w.Header().Set("X-Request-ID", requestID)
+		if isWebSocketUpgrade(r) {
+			next.ServeHTTP(w, r)
+			slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "duration", time.Since(start).String())
+			return
+		}
+		rec := &logRecorder{ResponseWriter: w}
+		next.ServeHTTP(rec, r)
+		if errors.Is(r.Context().Err(), context.Canceled) {
+			slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", 499, "outcome", "canceled", "duration", time.Since(start).String())
+			return
+		}
+		if rec.status == 0 {
+			rec.status = http.StatusOK
+		}
+		// Railway's check and uptime monitors poll these every few seconds; a
+		// line per healthy probe only buried real traffic. ERP's chi router
+		// already emits structured http.request.completed logs for its routes.
+		if (isHealthProbePath(r.URL.Path) || isERPOwnedPath(r.URL.Path)) && rec.status < http.StatusInternalServerError {
+			return
+		}
+		// Status makes 5xx greppable in Railway logs, which are the only error
+		// surface when no Sentry DSN is configured.
+		slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", rec.status, "duration", time.Since(start).String())
+	})
+}
+
+func isHealthProbePath(path string) bool {
+	return path == "/healthz" || path == "/readyz"
+}
+
+func isERPOwnedPath(path string) bool {
+	return path == "/api/v1" || strings.HasPrefix(path, "/api/v1/") ||
+		path == "/api/platform" || strings.HasPrefix(path, "/api/platform/") ||
+		path == "/openapi.json" ||
+		path == "/docs" || strings.HasPrefix(path, "/docs/") ||
+		path == "/workerz" || path == "/startupz"
+}
+
+func newRequestID() string {
+	var value [12]byte
+	if _, err := rand.Read(value[:]); err == nil {
+		return hex.EncodeToString(value[:])
+	}
+	return strconv.FormatInt(time.Now().UnixNano(), 36)
+}

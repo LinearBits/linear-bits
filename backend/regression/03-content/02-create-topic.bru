@@ -1,0 +1,35 @@
+meta {
+  name: Create dynamic topic
+  type: http
+  seq: 2
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/topics
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{topicId}}",
+    "courseId": "{{courseId}}",
+    "title": "Regression Topic {{runId}}"
+  }
+}
+
+tests {
+  test("topic is linked to the dynamic course", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('topicId'));
+  });
+}
+

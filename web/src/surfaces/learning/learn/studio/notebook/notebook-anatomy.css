@@ -1,0 +1,136 @@
+/* NotebookAnatomyDiagram — annotated "anatomy of a program" figure. */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy {
+  container-type: inline-size;
+  margin-block: 0.35rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__figure {
+  position: relative;
+  margin: 0.7em 0 0;
+  padding: 1.15rem 0.9rem 0.75rem;
+  border: 2.5px solid var(--nb-ink);
+  border-radius: var(--nb-wobble);
+  background: var(--nb-paper);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__title {
+  position: absolute;
+  top: -0.85em;
+  left: 0.9rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__row--bare {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__code {
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.2em 0.55em;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--nb-blue) 8%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--nb-ink) 12%, transparent);
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  white-space: pre;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  line-height: 1.25;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__row:nth-child(odd) .nb-anatomy__note {
+  transform: rotate(0.5deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__row:nth-child(even) .nb-anatomy__note {
+  transform: rotate(-0.5deg);
+}
+
+/* Head drawn pointing right; flip so it points left, toward the code. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__arrow {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 1em;
+  transform: scaleX(-1);
+}
+
+/* Pencil draw-on: arrows start un-inked, draw when the figure scrolls into view. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__arrow path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-anatomy[data-inked='true']
+  .nb-anatomy__arrow
+  path {
+  animation: notebook-anatomy-draw 420ms ease-out both;
+  animation-delay: var(--nb-anatomy-delay, 0ms);
+}
+
+@keyframes notebook-anatomy-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__caption {
+  margin-top: 0.45rem;
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-xs);
+  opacity: 0.75;
+  text-align: center;
+}
+
+@container (max-width: 34rem) {
+  .lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.15rem;
+  }
+
+  .lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__note {
+    margin-left: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Must outrank the (0,5,1) inked rule above, or arrows stay undrawn/animate. */
+  .lesson-surface[data-lesson-skin='notebook'] .nb-anatomy__arrow path,
+  .lesson-surface[data-lesson-skin='notebook']
+    .nb-anatomy[data-inked='false']
+    .nb-anatomy__arrow
+    path,
+  .lesson-surface[data-lesson-skin='notebook']
+    .nb-anatomy[data-inked='true']
+    .nb-anatomy__arrow
+    path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

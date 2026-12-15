@@ -1,0 +1,69 @@
+/* Logo language switcher — Memory Room and type-along hosts position this. */
+.code-lang-dock {
+  display: flex;
+}
+
+.code-lang-dock__langs {
+  display: flex;
+  gap: 0.15rem;
+  padding: 0.18rem;
+  border: 1px solid var(--edge, #2b3339);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel2, var(--panel, #1b2126)) 88%, transparent);
+  box-shadow: 0 0.4rem 1rem color-mix(in srgb, #05070a 28%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.code-lang-dock__langs button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2, var(--text-2, #a9b1b8));
+  cursor: pointer;
+}
+
+.code-lang-dock__langs button .code-lang-dock__lock {
+  position: absolute;
+  right: -0.12rem;
+  bottom: -0.08rem;
+  width: 0.58rem;
+  height: 0.58rem;
+  padding: 0.06rem;
+  border-radius: 999px;
+  background: var(--panel2, var(--panel, #1b2126));
+  color: var(--accent, #5ee09a);
+}
+
+.code-lang-dock__langs button svg,
+.code-lang-dock__tag svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.code-lang-dock__langs button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent, #5ee09a) 45%, transparent);
+  background: color-mix(in srgb, var(--accent, #5ee09a) 14%, transparent);
+  color: var(--ink, var(--text, #e8eaec));
+}
+
+.code-lang-dock__tag {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--edge, #2b3339);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel2, var(--panel, #1b2126)) 88%, transparent);
+  box-shadow: 0 0.4rem 1rem color-mix(in srgb, #05070a 28%, transparent);
+  backdrop-filter: blur(10px);
+  color: var(--ink3, var(--text-3, #8b949c));
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}

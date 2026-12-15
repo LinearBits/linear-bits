@@ -1,0 +1,39 @@
+meta {
+  name: Create dynamic question
+  type: http
+  seq: 5
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/questions
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{questionId}}",
+    "problemId": "{{problemId}}",
+    "prompt": "What validates this disposable regression run?",
+    "choices": [
+      {"id": "reg-choice-a-{{runId}}", "label": "Dynamic evidence", "isCorrect": true},
+      {"id": "reg-choice-b-{{runId}}", "label": "A static fixture", "isCorrect": false}
+    ]
+  }
+}
+
+tests {
+  test("question and choices are created", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('questionId'));
+  });
+}
+

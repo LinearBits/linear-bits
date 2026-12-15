@@ -1,0 +1,139 @@
+.rooms-studio__bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--rs-gap) calc(var(--rs-gap) + 6px);
+  padding: calc(var(--rs-pad) - 2px) calc(var(--rs-pad) + 2px);
+  border: 1px solid var(--rs-line);
+  border-radius: var(--rs-radius);
+  background: var(--rs-surface);
+  box-shadow: 0 6px 18px var(--rs-shadow);
+}
+.rooms-studio__brand {
+  min-width: 0;
+}
+.rooms-studio__brand h1 {
+  font-size: 1.3rem;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.rooms-studio__worlds {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.rooms-studio__worlds::-webkit-scrollbar {
+  display: none;
+}
+.rooms-studio__worlds button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+  min-height: 48px;
+  padding: 6px 9px;
+  border: 1px solid var(--rs-line);
+  border-radius: 10px;
+  background: var(--rs-surface);
+  color: var(--rs-body);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.rooms-studio__worlds button:hover {
+  border-color: var(--rs-line-strong);
+  background: var(--rs-surface-2);
+}
+.rooms-studio__worlds button[aria-current='page'] {
+  border-color: var(--rs-line-active);
+  background: var(--rs-accent-soft);
+  color: var(--rs-accent);
+  box-shadow: inset 0 0 0 1px var(--rs-line-active);
+}
+.rooms-studio__world-icon {
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--rs-surface-2);
+  color: var(--rs-accent);
+}
+.rooms-studio__worlds button[aria-current='page'] .rooms-studio__world-icon {
+  background: var(--rs-accent);
+  color: var(--rs-accent-ink);
+}
+.rooms-studio__worlds button > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.rooms-studio__worlds strong,
+.rooms-studio__worlds small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rooms-studio__worlds strong {
+  font-size: 0.78rem;
+}
+.rooms-studio__worlds small {
+  color: var(--rs-muted);
+  font-size: 0.64rem;
+}
+.rooms-studio__world-count {
+  position: relative;
+  margin-inline-start: auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--rs-surface-2);
+  color: var(--rs-muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+}
+
+/* In the app header's page bar: one flat row of compact world chips. */
+.rooms-studio__bar[data-placement='header'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--studio-toolbar-h);
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.rooms-studio__bar[data-placement='header'] .rooms-studio__worlds {
+  flex: 1 1 auto;
+}
+.rooms-studio__bar[data-placement='header'] .rooms-studio__worlds button {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: var(--studio-control-h);
+  padding: 2px 8px 2px 4px;
+  border-radius: var(--studio-control);
+}
+.rooms-studio__bar[data-placement='header'] .rooms-studio__worlds small {
+  display: none;
+}
+.rooms-studio__bar[data-placement='header'] .rooms-studio__world-icon {
+  width: 26px;
+  height: 26px;
+}
+.rooms-studio__bar[data-placement='header'] .rooms-studio__view-trigger {
+  min-width: var(--studio-control-h);
+  min-height: var(--studio-control-h);
+  border-radius: var(--studio-control);
+}
+@media (max-width: 640px) {
+  .rooms-studio__bar[data-placement='header'] .rooms-studio__view-trigger > span {
+    display: none;
+  }
+}

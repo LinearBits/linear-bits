@@ -1,0 +1,261 @@
+/* Pin tray: a quiet pill at the bottom center, lifted above the outline panel (the board
+   itself ends above the mode dock, which reserves --board-footer-reserve). */
+.idea-board .idea-pins {
+  position: absolute;
+  bottom: calc(14px + var(--idea-bottom-inset, 0px));
+  left: 50%;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: min(72%, 760px);
+  min-height: 28px;
+  padding: 2px 4px 2px 3px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--panel);
+  box-shadow:
+    0 8px 28px -4px rgba(0, 0, 0, 0.2),
+    0 2px 6px rgba(0, 0, 0, 0.08);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  user-select: none;
+  animation: idea-pins-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes idea-pins-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.idea-board[data-presenting] .idea-pins {
+  display: none;
+}
+
+.idea-pins button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+.idea-pins button:hover,
+.idea-pins button:focus-visible {
+  background: var(--panel2);
+  color: var(--text);
+}
+.idea-pins button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.idea-pins__progress {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.idea-pins__ring {
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+}
+.idea-pins__ring circle {
+  fill: none;
+  stroke-width: 2.25;
+}
+.idea-pins__ring-track {
+  stroke: var(--border);
+}
+.idea-pins__ring-value {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s ease;
+}
+.idea-pins__progress[data-complete] .idea-pins__ring-value {
+  stroke: var(--good);
+}
+.idea-pins__progress[data-complete] .idea-pins__count {
+  color: var(--good);
+}
+
+.idea-pins__sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--border);
+}
+
+.idea-pins__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  border-radius: 9999px;
+}
+.idea-pins__chip[data-current] > .idea-pins__jump {
+  background: color-mix(in srgb, var(--accent) 14%, var(--idea-elevated, var(--panel)));
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.idea-pins__chip[data-status='done'] .idea-pins__title {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+.idea-pins__chip[data-status='done'] .idea-pins__status {
+  color: var(--good);
+}
+.idea-pins__chip[data-status='working'] .idea-pins__status {
+  color: var(--warn);
+}
+.idea-pins__jump {
+  min-width: 0;
+  max-width: 180px;
+}
+.idea-pins__key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-3, var(--text-2));
+  background: var(--panel);
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.idea-pins__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.idea-pins__title {
+  overflow: hidden;
+  min-width: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.idea-pins__status {
+  flex: none;
+  font-size: 9.5px;
+  opacity: 0.85;
+}
+
+/* Unpin shows on hover and keyboard focus only, so chips stay quiet. */
+.idea-pins__unpin {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+.idea-pins__chip:hover .idea-pins__unpin,
+.idea-pins__chip:focus-within .idea-pins__unpin {
+  opacity: 1;
+  pointer-events: auto;
+}
+.idea-pins__unpin:hover {
+  color: var(--bad, var(--text));
+}
+
+.idea-pins__hidden {
+  padding: 0 4px;
+  color: var(--text-2);
+  font-size: 10px;
+  font-weight: 650;
+}
+.idea-pins__toggle {
+  width: 20px;
+  padding: 0;
+  justify-content: center;
+  color: var(--text-3, var(--text-2));
+}
+
+.idea-pins__more {
+  position: relative;
+  display: inline-flex;
+}
+.idea-pins__more .idea-pins__toggle {
+  gap: 2px;
+  width: auto;
+  padding: 0 6px;
+}
+.idea-pins__more-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-md, 0 8px 20px rgb(0 0 0 / 0.16));
+}
+.idea-pins__more-menu button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.idea-pins__more-menu button:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+@media (max-width: 700px) {
+  .idea-board .idea-pins {
+    max-width: calc(100% - 28px);
+    /* Five chips outgrow a phone: scroll them rather than lose the toggle. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .idea-pins__jump {
+    max-width: 120px;
+  }
+  /* Number, icon and colour still tell the pins apart; the title is the hover. */
+  .idea-pins__title {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-board .idea-pins,
+  .idea-pins__ring-value,
+  .idea-pins button {
+    animation: none;
+    transition: none;
+  }
+}

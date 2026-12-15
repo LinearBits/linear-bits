@@ -1,0 +1,26 @@
+meta {
+  name: Search dynamic prep plan
+  type: http
+  seq: 5
+  tags: prep, search, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/search?q={{runId}}&limit=20
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("owner-scoped search finds dynamic plan", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(JSON.stringify(res.getBody())).to.contain(bru.getVar('prepPlanId'));
+  });
+}
+

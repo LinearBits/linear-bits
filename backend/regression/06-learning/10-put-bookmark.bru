@@ -1,0 +1,30 @@
+meta {
+  name: Add a dynamic bookmark
+  type: http
+  seq: 10
+  tags: learning, state, dynamic
+}
+
+patch {
+  url: {{baseUrl}}/api/bookmarks
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"add": ["two-sum-sorted"], "remove": []}
+}
+
+tests {
+  test("bookmark update includes captured item", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().itemIds).to.include('two-sum-sorted');
+  });
+}

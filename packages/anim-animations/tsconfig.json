@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@linear-anim/runtime": ["../anim-runtime/src/index.ts"],
+      "@linear-anim/runtime/*": ["../anim-runtime/src/*"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,85 @@
+/** @vitest-environment happy-dom */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { platformFetchStatus } from '@linearbits/shared/api/client';
+import { formatDateTime } from '@admin/lib/format';
+import { hasAdminUnsavedChanges } from '@admin/shell/forms/adminFormUi';
+import { ProductUpdateComposer } from './ProductUpdateComposer';
+
+vi.mock('@admin/shell/adminAuth', () => ({ useAuth: () => ({ profile: { id: 'owner' } }) }));
+vi.mock('@linearbits/shared/permissions', () => ({ isPlatformOwner: () => true }));
+vi.mock('@linearbits/shared/api/client', () => ({
+  platformFetchStatus: vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    data: { eligibleRecipients: 4, deliveryAvailable: true, campaigns: [] },
+  })),
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.mocked(platformFetchStatus).mockClear();
+});
+
+it('guards navigation while a product update draft is unsent', async () => {
+  render(<ProductUpdateComposer />);
+  await screen.findByText('Eligible recipients');
+  expect(hasAdminUnsavedChanges()).toBe(false);
+  fireEvent.click(screen.getByText('Write a product update'));
+  fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'New rooms' } });
+  expect(hasAdminUnsavedChanges()).toBe(true);
+  fireEvent.change(screen.getByLabelText('Subject'), { target: { value: '  ' } });
+  expect(hasAdminUnsavedChanges()).toBe(false);
+});
+
+it('re-reads the campaigns on the workbench Refresh without dropping the draft', async () => {
+  const { rerender } = render(<ProductUpdateComposer reload={0} />);
+  await screen.findByText('Eligible recipients');
+  fireEvent.click(screen.getByText('Write a product update'));
+  fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'New rooms' } });
+  expect(platformFetchStatus).toHaveBeenCalledTimes(1);
+  rerender(<ProductUpdateComposer reload={1} />);
+  await waitFor(() => expect(platformFetchStatus).toHaveBeenCalledTimes(2));
+  expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toBe('New rooms');
+});
+
+it('retries a failed first read of the campaigns in place', async () => {
+  vi.mocked(platformFetchStatus).mockResolvedValueOnce({
+    ok: false,
+    status: 503,
+    error: 'campaigns unavailable',
+  });
+  render(<ProductUpdateComposer />);
+  expect((await screen.findByRole('alert')).textContent).toContain('campaigns unavailable');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Eligible recipients')).toBeTruthy();
+  expect(screen.queryByText('campaigns unavailable')).toBeNull();
+  expect(platformFetchStatus).toHaveBeenCalledTimes(2);
+});
+
+it('shows the Created column as a local date, like the detail view', async () => {
+  const createdAt = '2026-11-01T02:30:00Z';
+  vi.mocked(platformFetchStatus).mockResolvedValueOnce({
+    ok: true,
+    status: 200,
+    data: {
+      eligibleRecipients: 4,
+      deliveryAvailable: true,
+      campaigns: [
+        {
+          id: 'c-1',
+          subject: 'New rooms',
+          body: 'Rooms are live.',
+          status: 'sent',
+          recipients: 4,
+          delivered: 4,
+          createdAt,
+        },
+      ],
+    },
+  });
+  render(<ProductUpdateComposer />);
+  const table = await screen.findByRole('region', { name: 'Recent campaigns' });
+  expect(within(table).getByText(formatDateTime(createdAt, { dateStyle: 'medium' }))).toBeTruthy();
+  expect(within(table).queryByText('2026-11-01')).toBeNull();
+});

@@ -1,0 +1,786 @@
+{
+  "inference/stale-answer": {
+    "source": "memory-language/inference-cues/stale-answer/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness holds a small saved clay star beside an expanded star mold; a detached star-shaped inner collar and open catches show the earlier smaller fit."
+  },
+  "inference/circular-wait": {
+    "source": "memory-language/inference-cues/circular-wait/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness holds the only mallet and reaches for Bruno's shears; he holds the shears and reaches for her mallet. Their unfinished cut and peg wait."
+  },
+  "inference/producer-backpressure": {
+    "source": "memory-language/inference-cues/producer-backpressure/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya holds a fourth parcel outside a three-slot rack whose spaces are all occupied, while Bruno starts to pull one existing parcel free."
+  },
+  "inference/idempotent-press": {
+    "source": "memory-language/inference-cues/idempotent-press/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Bruno leans both hands onto a stamp seated in one finished star impression; its flat shoulders rest on the whole slab without adding a second mark."
+  },
+  "inference/independent-copy": {
+    "source": "memory-language/inference-cues/independent-copy/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya stretches one pink clay star while an identical separate star stands untouched across a wide gap on the bench."
+  },
+  "inference/consumed-token": {
+    "source": "memory-language/inference-cues/consumed-token/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness holds two matching broken wooden tab halves beside a whole-tab-shaped slot with widely spaced catches; a clay dragon prize rests in the outlet below."
+  },
+  "inference/pigeonhole-overflow": {
+    "source": "memory-language/inference-cues/pigeonhole-overflow/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness and Bruno occupy exactly two single-person wooden chairs while Tya hovers in a half-squat in the empty gap, with no third seat."
+  },
+  "inference/signature-collision": {
+    "source": "memory-language/inference-cues/signature-collision/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Leo opens two matching paper parcels bearing identical scalloped seals; one contains a banana and the other a dumbbell."
+  },
+  "inference/local-recompute": {
+    "source": "memory-language/inference-cues/local-recompute/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness lowers one fresh muffin into the tray's only empty recess; three good muffins stay in place while the removed burnt muffin lies on the counter."
+  },
+  "inference/dangling-handle": {
+    "source": "memory-language/inference-cues/dangling-handle/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "H holds a detached suitcase handle above a collapsed suitcase; the broken stubs match its torn mounting holes while the case and clothes remain on the floor."
+  },
+  "inference/aged-wait": {
+    "source": "memory-language/inference-cues/aged-wait/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Silver-curled Ness waits beside a half-built toy horse; an unframed photograph shows her younger self beside the same unfinished task."
+  },
+  "inference/cache-carrier": {
+    "source": "memory-language/inference-cues/cache-carrier/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "A golden dog offers a finished scalloped clay piece matching Ness's empty mold, while the fresh clay and shaping tool stay untouched."
+  },
+  "inference/shared-result": {
+    "source": "memory-language/inference-cues/shared-result/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya and Ben hold matching empty molds toward one unfinished clay piece beneath a single press; the next work position is bare."
+  },
+  "inference/lazy-work": {
+    "source": "memory-language/inference-cues/lazy-work/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya's arriving star mold meets Ben's hand to start the first press into clay, while neighboring lumps remain smooth and untouched."
+  },
+  "inference/shared-handle": {
+    "source": "memory-language/inference-cues/shared-handle/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya and Ben grip opposite integral handles of one continuous clay ring; her pull stretches the same material into his grip."
+  },
+  "inference/undo-checkpoint": {
+    "source": "memory-language/inference-cues/undo-checkpoint/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness reseats one dented, bent clay star into its retained mold, matching a distinctive scalloped point to recover the earlier contour."
+  },
+  "climb/no-climb": {
+    "source": "assets/channels/runtime-danger/v2.5-constant.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Clear still air and an unobstructed stone floor leave a quiet workshop fully open and safe."
+  },
+  "climb/short-switchback": {
+    "source": "assets/channels/runtime-danger/v2.5-logarithmic.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "A lifted curtain, two drifting leaves and a small dust swirl disturb only the area beside the workshop opening."
+  },
+  "climb/one-straight-run": {
+    "source": "assets/channels/runtime-danger/v2.5-linear.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Green moss and foliage trace one continuous route through a workshop while a clear walking path remains beside it."
+  },
+  "climb/run-with-switchback-landings": {
+    "source": "assets/channels/runtime-danger/v2.5-linearithmic.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Three separate golden leaf-and-dust eddies cross a continuous green moss route at different depths in the workshop."
+  },
+  "climb/run-doubling-back": {
+    "source": "assets/channels/runtime-danger/v2.5-quadratic.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Orange heat shimmer and scattered glowing embers spread across the workshop floor, leaving clear stone steps between them."
+  },
+  "climb/stairs-splitting-at-every-landing": {
+    "source": "assets/channels/runtime-danger/v2.5-exponential.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Separate flame fronts advance along both workshop edges and smoke narrows the rear exit; the center floor remains clear."
+  },
+  "climb/fan-at-every-landing": {
+    "source": "assets/channels/runtime-danger/v2.5-factorial.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "A volcano erupts beyond the workshop's arched opening, with ash and approaching lava threatening its threshold."
+  },
+  "difficulty/easy": {
+    "source": "assets/channels/difficulty-rug/v2.5-easy.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "An undyed oatmeal rug has one continuous dark border stripe, fully visible on the wooden floor."
+  },
+  "difficulty/medium": {
+    "source": "assets/channels/difficulty-rug/v2.5-medium.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "An undyed oatmeal rug has two separate concentric dark border stripes around its plain center."
+  },
+  "difficulty/hard": {
+    "source": "assets/channels/difficulty-rug/v2.5-hard.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "An undyed oatmeal rug has three separate concentric dark border stripes, all individually countable."
+  },
+  "beacon/big-head": {
+    "source": "assets/beacons/big-head/sheet-v2.5.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya's enormous head sits above a tiny complete body as she lifts an already finished star from an open jar; a matching mold and untouched clay wait beside it."
+  },
+  "beacon/rolled-sheet": {
+    "source": "assets/beacons/rolled-sheet/sheet-v2.5.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya's long lower body dwarfs her head and chest; she reads two current clipboard values and drops a blank earlier page into the bin at her boot."
+  },
+  "beacon/greedy-grab": {
+    "source": "assets/beacons/greedy-grab/sheet.png",
+    "crop": [60, 0, 590, 442],
+    "alt": "Canonical Tya lifts the biggest jar from a row of ever-larger clay jars: the locally best pick, taken at once."
+  },
+  "beacon/minions": {
+    "source": "assets/beacons/minions/sheet.png",
+    "crop": [25, 65, 640, 480],
+    "alt": "Canonical Tya stands over one table while exactly three half-height Tya copies work around it: subproblems returning parts."
+  },
+  "beacon/minion-basket": {
+    "source": "public/assets/memory-language/cipher-sources/beacon-minion-basket-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "Tya strides in laughing with a basket of nuts and offers the finished result to a waiting worker."
+  },
+  "beacon/sad-return": {
+    "source": "assets/beacons/sad-return/sheet.png",
+    "crop": [410, 55, 547, 410],
+    "alt": "Canonical Ness walks back along her own footprints with empty hands: the branch failed, undo and backtrack."
+  },
+  "beacon/barrier": {
+    "source": "assets/beacons/barrier/sheet.png",
+    "crop": [645, 85, 480, 360],
+    "alt": "A wooden yellow-and-black barrier, from the canonical Ness reference sheet, blocks the branch before any walk."
+  },
+  "beacon/gear-nest": {
+    "source": "assets/beacons/gear-nest/sheet.png",
+    "crop": [460, 28, 453, 340],
+    "alt": "Brass gears nest smaller and smaller inside a wooden case down to a gear marked 1: recursion to the base case."
+  },
+  "beacon/family-table": {
+    "source": "assets/beacons/family-table/sheet.png",
+    "crop": [160, 230, 430, 322],
+    "alt": "Canonical Bruno presses a dark table of mugs flush against a pale table of plates: two sets joined into one."
+  },
+  "beacon/shortest-rope": {
+    "source": "assets/beacons/shortest-rope/sheet.png",
+    "crop": [320, 340, 560, 420],
+    "alt": "Canonical H kneels between three stools, comparing rope lengths while the shortest edge is tied first."
+  },
+  "beacon/re-link": {
+    "source": "assets/beacons/re-link/sheet.png",
+    "crop": [292, 0, 775, 581],
+    "alt": "Three hanging chains, the middle one under a beam with links re-clipped and doubled: pointers rewired in a linked list."
+  },
+  "beacon/booking-board": {
+    "source": "assets/beacons/booking-board/sheet.png",
+    "crop": [725, 15, 555, 416],
+    "alt": "A wooden hotel booking board with coloured stay bars on six room rows, a brass sweep line and key hooks: overlapping intervals."
+  },
+  "beacon/tile-march": {
+    "source": "assets/beacons/tile-march/sheet.png",
+    "crop": [75, 345, 395, 385],
+    "alt": "A checkerboard of black and cream floor tiles under a wooden backstop, seen from the front: one rule marched cell by cell."
+  },
+  "beacon/looping-footprints": {
+    "source": "assets/beacons/looping-footprints/sheet.png",
+    "crop": [30, 70, 410, 310],
+    "alt": "A ring of grey boot prints on a plain floor that closes back on itself: a visited set says you have been here before."
+  },
+  "beacon/two-walkers": {
+    "source": "assets/beacons/two-walkers/sheet.png",
+    "crop": [450, 30, 640, 480],
+    "alt": "Two concentric rings of footprints pressed into a sandy floor, one track lapping the other: fast and slow walkers on a cycle."
+  },
+  "beacon/lamp-carrier": {
+    "source": "assets/beacons/lamp-carrier/sheet.png",
+    "crop": [135, 35, 270, 405],
+    "alt": "A small brass lantern with a carry loop and a lit candle inside, seen three-quarter: the lamp carried to the nearest unsettled junction."
+  },
+  "beacon/sliding-window": {
+    "source": "assets/beacons/sliding-window/sheet.png",
+    "crop": [550, 55, 550, 412],
+    "alt": "A wooden window frame on a base with four letter tiles spelling HOME framed inside it: one sliding window over a sequence."
+  },
+  "beacon/two-windows": {
+    "source": "assets/beacons/two-windows/sheet.png",
+    "crop": [10, 230, 450, 340],
+    "alt": "Two upright wooden frames standing on two numbered rails, each over its own tile: two pointers moving independently."
+  },
+  "beacon/long-arms": {
+    "source": "assets/beacons/long-arms/sheet.png",
+    "crop": [430, 50, 520, 390],
+    "alt": "Canonical Dex stretches both arms impossibly far across a row: two pointers spanning one sequence."
+  },
+  "beacon/too-hot-too-cold": {
+    "source": "assets/beacons/too-hot-too-cold/sheet.png",
+    "crop": [545, 50, 500, 330],
+    "alt": "Seven jars on a shelf running from frosted to steaming, with a sliding cupboard hiding one below: test the middle, drop a half."
+  },
+  "beacon/split-staircase": {
+    "source": "assets/beacons/split-staircase/sheet.png",
+    "crop": [50, 150, 550, 412],
+    "alt": "Canonical H stands at a landing where a wooden staircase forks into two flights: compare, drop one side, descend the other."
+  },
+  "beacon/taller-arrival": {
+    "source": "assets/beacons/taller-arrival/sheet.png",
+    "crop": [100, 105, 560, 560],
+    "alt": "Canonical H arrives taller than canonical Tya, Dex and Ness as the shorter lineup members step aside: pop until order holds."
+  },
+  "beacon/shorter-arrival": {
+    "source": "assets/beacons/shorter-arrival/sheet-v2.6.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Shorter Dex enters from the right as taller H and Ness step aside from the grounded histogram lineup: a shorter arrival pops taller bars."
+  },
+  "beacon/shelf-rank": {
+    "source": "public/assets/memory-language/cipher-sources/beacon-shelf-rank-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "H lifts a gold trophy onto a three-place shelf while dropping a smaller bronze trophy into a metal bin."
+  },
+  "beacon/shuffled-deck": {
+    "source": "assets/beacons/shuffled-deck/sheet.png",
+    "crop": [0, 45, 595, 446],
+    "alt": "Canonical Dex closes his eyes, fans a blue-backed deck and holds one drawn card high: a random pick."
+  },
+  "beacon/height-lineup": {
+    "source": "assets/beacons/height-lineup/variants/candidate-v2.16.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "H, Ness and Tya stand in a row from tallest to shortest, each body height marking a distinct value."
+  },
+  "beacon/chalk-pair": {
+    "source": "public/assets/memory-language/cipher-sources/beacon-chalk-pair-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "Leo raises chalk over a blackboard table where one arrow maps three coins directly to a grid of nine."
+  },
+  "beacon/byte-switches": {
+    "source": "public/assets/memory-language/cipher-sources/beacon-byte-switches-v1.webp",
+    "crop": [0, 0, 1360, 1024],
+    "alt": "Ben holds his pink donut while flipping one of eight independent brass switches on a wooden panel."
+  },
+  "beacon/magnifying-glass": {
+    "source": "public/assets/memory-language/cipher-sources/beacon-magnifying-glass-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "Professor Quest peers through a magnifying glass at one numbered tag on a board of identical hooks."
+  },
+  "beacon/open-machine": {
+    "source": "assets/beacons/open-machine/sheet.png",
+    "crop": [45, 60, 630, 473],
+    "alt": "Canonical Link works the slot and lever of a green machine whose open side shows linked mechanisms: the API outside, structures within."
+  },
+  "beacon/null-doorway": {
+    "source": "assets/beacons/null-doorway/sheet.png",
+    "crop": [0, 130, 650, 488],
+    "alt": "Mr. Null fills a lit doorway while canonical Tya recoils down a checkered path: that move is invalid."
+  },
+  "prop/map-bare-tag-vs-keyed-tag": {
+    "source": "assets/props/map-bare-tag-vs-keyed-tag/sheet.png",
+    "crop": [378, 388, 452, 339],
+    "alt": "Two tag boards side by side: a bare numbered tag on one hook, and the same tag with a drawstring pouch tied beside it on the other."
+  },
+  "prop/bare-hook": {
+    "source": "assets/props/bare-hook/sheet.png",
+    "crop": [420, 395, 480, 340],
+    "alt": "A single brass hook with nothing hanging on it, set in a wooden lattice board: the key you looked for is not there."
+  },
+  "prop/queue-two-counters-deque": {
+    "source": "public/assets/memory-language/cipher-sources/prop-queue-two-counters-deque-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "One rope-and-stanchion line runs between two service counters, with a person served at each end."
+  },
+  "prop/dummy-ring": {
+    "source": "assets/props/dummy-ring/sheet.png",
+    "crop": [460, 115, 230, 325],
+    "alt": "A plain steel ring hanging from a hook with the first chain link clipped beneath it: a placeholder head the real list hangs from."
+  },
+  "prop/carabiner-saved-next": {
+    "source": "assets/props/carabiner-saved-next/sheet.png",
+    "crop": [1000, 360, 240, 320],
+    "alt": "A carabiner holding a knotted rope clipped into a hanging chain: the next link is held safe while the chain is rewired."
+  },
+  "prop/list-link-size-sorted": {
+    "source": "assets/props/list-link-size-sorted/sheet.png",
+    "crop": [105, 35, 590, 430],
+    "alt": "Four steel chain links laid in a row from small to extra large: each link's size is the value it carries."
+  },
+  "prop/rail-end-cap": {
+    "source": "assets/props/rail-end-cap/sheet.png",
+    "crop": [30, 55, 520, 370],
+    "alt": "A wooden landing where the handrail ends in a ball-capped post: the rail goes no further, a null child or base case."
+  },
+  "prop/landing-niche-value": {
+    "source": "assets/props/landing-niche-value/sheet.png",
+    "crop": [590, 35, 335, 330],
+    "alt": "A square plaster wall niche holding a small pile of grey pebbles: the value stored at this node."
+  },
+  "prop/graph-clusters-components": {
+    "source": "assets/props/graph-clusters-components/sheet.png",
+    "crop": [176, 0, 1024, 768],
+    "alt": "A corkboard has three separate clusters of canonical Tya, Dex, Ness and H portraits, with red string only inside each cluster: connected components."
+  },
+  "prop/corkboard-photo-flip": {
+    "source": "assets/props/corkboard-photo-flip/sheet.png",
+    "crop": [500, 0, 600, 450],
+    "alt": "Canonical Tya and Dex portrait cards sit beside a card flipped to its blank back on red string: visited nodes turned over."
+  },
+  "prop/edge-list-on-the-desk": {
+    "source": "assets/props/edge-list-on-the-desk/sheet.png",
+    "crop": [430, 40, 580, 435],
+    "alt": "Binder-clipped photos pair canonical Tya, Dex, Ness and H on a wooden desk: the raw edge list, not yet an adjacency list."
+  },
+  "prop/skirting-bounds": {
+    "source": "assets/props/skirting-bounds/sheet.png",
+    "crop": [100, 0, 640, 480],
+    "alt": "A checkerboard floor boxed in by a wooden skirting board with a slot along the wall: the bounds check at the grid edge."
+  },
+  "prop/laid-over-tiles": {
+    "source": "assets/props/laid-over-tiles/sheet.png",
+    "crop": [40, 3, 700, 525],
+    "alt": "A checkered tile grid with a loose stack of spare white tiles beside it: simulate onto a copy instead of changing in place."
+  },
+  "prop/checker-chip-state": {
+    "source": "assets/props/checker-chip-state/sheet.png",
+    "crop": [60, 70, 440, 320],
+    "alt": "A single black-and-white checkered chip with a hole in one corner: one grid position stored as a value."
+  },
+  "prop/trie-closed-box-end-of-word": {
+    "source": "assets/props/trie-closed-box-end-of-word/sheet.png",
+    "crop": [60, 60, 480, 360],
+    "alt": "A small closed pale-wood box with its lid shut: the end-of-word flag in a trie."
+  },
+  "prop/board-loose-slat-tray": {
+    "source": "assets/props/board-loose-slat-tray/sheet.png",
+    "crop": [440, 0, 488, 366],
+    "alt": "A wooden tray holding five colored slats tossed at random angles: the unsorted intervals before sorting by start."
+  },
+  "prop/stream-k-trough": {
+    "source": "assets/props/stream-k-trough/sheet.png",
+    "crop": [60, 60, 610, 390],
+    "alt": "A grey trough with three box slots and an exit ramp, two boxes in and one sliding out: a fixed-size window over a stream."
+  },
+  "prop/peek-flap": {
+    "source": "assets/props/peek-flap/sheet.png",
+    "crop": [230, 175, 320, 410],
+    "alt": "A rubber flap curling up inside a metal frame above a short belt: peek lifts the flap, next lets the item roll on."
+  },
+  "prop/string-type-case": {
+    "source": "assets/props/string-type-case/sheet.png",
+    "crop": [115, 40, 600, 450],
+    "alt": "A dark wooden case of fixed square compartments with small stacks of white tiles in a few of them: a frequency array by character."
+  },
+  "prop/spacer-blanks": {
+    "source": "assets/props/spacer-blanks/sheet.png",
+    "crop": [150, 130, 540, 405],
+    "alt": "Letter tiles spelling THE on a wooden rack with a plain grey blank tile before the next word: a delimiter."
+  },
+  "prop/lazy-switch": {
+    "source": "assets/props/lazy-switch/sheet.png",
+    "crop": [130, 40, 640, 500],
+    "alt": "An open grey breaker box with one master toggle wired above two rows of smaller switches: one flip pending over a whole subtree."
+  },
+  "prop/drag-scuffs": {
+    "source": "assets/props/drag-scuffs/sheet.png",
+    "crop": [62, 0, 647, 485],
+    "alt": "A small pale side table pulled up beside a big dark dining table, drag scuffs on the floor behind it: the smaller set joins the larger."
+  },
+  "prop/plate-and-lid": {
+    "source": "assets/props/plate-and-lid/sheet.png",
+    "crop": [110, 55, 400, 455],
+    "alt": "A tall stack of cream plates on a cork coaster capped by a domed lid: each lid pairs with the plate beneath it on the stack."
+  },
+  "prop/bench-slot-lever-lip": {
+    "source": "assets/props/bench-slot-lever-lip/sheet.png",
+    "crop": [100, 40, 460, 440],
+    "alt": "A cream box with a brass slot, one lever and a brass lip tray, its side panel leaned open to show the hollow inside: the few public controls."
+  },
+  "prop/cross-empty-slot": {
+    "source": "assets/props/cross-empty-slot/sheet.png",
+    "crop": [0, 172, 545, 409],
+    "alt": "Three lidded wooden bins on a board, the middle one empty while its neighbours each hold a block: a missing value."
+  },
+  "prop/high-water-peg": {
+    "source": "assets/props/high-water-peg/sheet.png",
+    "crop": [615, 35, 230, 460],
+    "alt": "A tall wooden post with a vertical slot and a dark peg set partway up it: the best-so-far mark that only moves when beaten."
+  },
+  "prop/under-arm-temp": {
+    "source": "assets/props/under-arm-temp/sheet.png",
+    "crop": [0, 60, 540, 405],
+    "alt": "Canonical Link holds one block under his arm while moving another into an open bin: the temporary value held during a swap."
+  },
+  "prop/output-bench": {
+    "source": "assets/props/output-bench/sheet.png",
+    "crop": [60, 40, 540, 440],
+    "alt": "A plain trestle bench with three wooden blocks set in a row on one end: results laid out on a separate bench, not edited in place."
+  },
+  "prop/open-lids-behind": {
+    "source": "assets/props/open-lids-behind/sheet.png",
+    "crop": [65, 0, 706, 530],
+    "alt": "A row of orange bins against a wall, the first three with lids flipped open and the rest still shut: the processed prefix behind."
+  },
+  "prop/lidded-run-ahead": {
+    "source": "public/assets/memory-language/cipher-sources/prop-lidded-run-ahead-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "Tya holds a found green block high; bins behind her are open and untouched bins ahead remain closed."
+  },
+  "prop/skipped-lid": {
+    "source": "assets/props/skipped-lid/sheet.png",
+    "crop": [335, 0, 573, 430],
+    "alt": "Canonical Ness walks along wooden bins; one lid stays shut between open ones, so that item is skipped and the loop moves on."
+  },
+  "prop/adjacent-hands": {
+    "source": "public/assets/memory-language/cipher-sources/prop-adjacent-hands-v1.webp",
+    "crop": [0, 0, 1536, 1024],
+    "alt": "Tya rests one hand on box 3 and the other on its touching neighbor box 4."
+  },
+  "prop/armful-batch": {
+    "source": "assets/props/armful-batch/sheet.png",
+    "crop": [60, 60, 500, 375],
+    "alt": "Canonical H hugs three stacked boxes at once while more wait on the bench: a whole chunk carried per trip instead of one box."
+  },
+  "prop/lashed-pair": {
+    "source": "assets/props/lashed-pair/sheet.png",
+    "crop": [0, 70, 540, 405],
+    "alt": "A gold trophy with a paper tag reading 4 lashed to its handle by rope: the value and its label travel as one pair."
+  },
+  "prop/two-end-vessels": {
+    "source": "assets/props/two-end-vessels/sheet.png",
+    "crop": [40, 116, 730, 548],
+    "alt": "Two ringed glass jugs facing opposite ways, one nearly full and one just started: two accumulating passes from each end."
+  },
+  "prop/next-cells-plate-tower": {
+    "source": "assets/props/next-cells-plate-tower/sheet.png",
+    "crop": [160, 130, 560, 420],
+    "alt": "A stack of plates on a cork mat, a checkered grid tile on top and more tiles beside it: cells waiting on an explicit stack."
+  },
+  "prop/two-plate-towers-queue": {
+    "source": "assets/props/two-plate-towers-queue/sheet.png",
+    "crop": [72, 0, 683, 512],
+    "alt": "A plate flies from a tilted stack on one cork mat onto a second stack on another: a queue poured between two stacks."
+  },
+  "prop/lazy-susan-ring-buffer": {
+    "source": "assets/props/lazy-susan-ring-buffer/sheet.png",
+    "crop": [28, 135, 515, 386],
+    "alt": "A round lazy susan with a ring of small wooden trays, a few holding a block, and a marker peg at the rim: a circular buffer."
+  },
+  "prop/pigeonhole-bucket-rack": {
+    "source": "assets/props/pigeonhole-bucket-rack/sheet.png",
+    "crop": [75, 0, 500, 375],
+    "alt": "A row of open wooden cubbies on a plinth, one stacked with cubes, one holding a single cube, others empty: items sorted by count."
+  },
+  "prop/prefix-vessel-row": {
+    "source": "assets/props/prefix-vessel-row/sheet.png",
+    "crop": [78, 0, 680, 510],
+    "alt": "Seven jars on a shelf filling higher from left to right above a row of card boxes: each stored running total kept in order."
+  },
+  "prop/memo-jars-on-the-works": {
+    "source": "assets/props/memo-jars-on-the-works/sheet.png",
+    "crop": [492, 0, 450, 337],
+    "alt": "Three glass jars of white filling sitting on a plank in front of brass gears: answers stored before the machine turns again."
+  },
+  "prop/drawer-depth-matches-trench": {
+    "source": "assets/props/drawer-depth-matches-trench/sheet.png",
+    "crop": [495, 15, 500, 452],
+    "alt": "A wooden drawer cabinet with lettered drawers nested inside each other, A pulled out deepest onto a tiled floor: descending while carrying the trie node."
+  },
+  "prop/two-mirrored-shelves-median": {
+    "source": "assets/props/two-mirrored-shelves-median/sheet.png",
+    "crop": [60, 22, 740, 530],
+    "alt": "Two mirrored wooden staircase shelves meeting at a centre post, gold trophies climbing each side: balanced max- and min-heap halves."
+  },
+  "setting/pantry-run": {
+    "source": "assets/settings/pantry-run/sheet.png",
+    "crop": [30, 10, 420, 305],
+    "alt": "A run of six identical wooden lidded bins in a straight row, some lids lifted: slots side by side, one value per bin."
+  },
+  "setting/compositor-bench": {
+    "source": "problems/compositor-bench/sliding-window/prep-strings-find-anagram-substring-indices/variants/room-extended.png",
+    "crop": [0, 300, 560, 420],
+    "alt": "Long dark wooden bench with letter tiles c, b, a, e, b set in a row beside a flat type case and a stool: characters laid in order."
+  },
+  "setting/key-cabinet": {
+    "source": "assets/settings/key-cabinet/sheet.png",
+    "crop": [100, 130, 470, 470],
+    "alt": "A wooden rack of rails and brass hooks with numbered tags hung on some hooks and others bare: keys found by their slot."
+  },
+  "setting/plate-tower": {
+    "source": "assets/settings/plate-tower/sheet.png",
+    "crop": [0, 55, 455, 342],
+    "alt": "A stack of cream plates on a cork mat atop a wooden stool with one plate lifting off the top: last placed, first taken."
+  },
+  "setting/ticket-hallway": {
+    "source": "assets/settings/ticket-hallway/sheet.png",
+    "crop": [40, 60, 490, 330],
+    "alt": "A wooden ticket booth with a snaking lane of brass stanchions and ropes leading to it: a line served front first."
+  },
+  "setting/chain-workshop": {
+    "source": "assets/settings/chain-workshop/sheet.png",
+    "sheetCrop": [420, 10, 300, 230],
+    "crop": [420, 10, 300, 230],
+    "alt": "Several iron chains hang from beams, each link connected to the next in a single sequence."
+  },
+  "setting/stairwell-landing": {
+    "source": "assets/settings/stairwell-landing/sheet.png",
+    "crop": [0, 58, 492, 372],
+    "alt": "A cutaway corner room where a wooden landing splits into two railed flights: one node branching into children."
+  },
+  "setting/detective-corkboard": {
+    "source": "assets/settings/detective-corkboard/sheet.png",
+    "sheetCrop": [190, 5, 210, 160],
+    "crop": [190, 5, 210, 160],
+    "alt": "Pinned portrait photos on a corkboard are joined by red strings connecting the pictured people."
+  },
+  "setting/partition-maze": {
+    "source": "assets/settings/partition-maze/sheet.png",
+    "crop": [40, 25, 620, 410],
+    "alt": "A square maze of cream partition walls with wooden caps standing on a checkered tile base: paths to search, walls to avoid."
+  },
+  "setting/tiled-floor": {
+    "source": "assets/settings/tiled-floor/sheet.png",
+    "crop": [20, 40, 585, 410],
+    "alt": "A wooden-framed floor of black and cream tiles in neat rows and columns: cells addressed by row and column."
+  },
+  "setting/trophy-shelf": {
+    "source": "assets/settings/trophy-shelf/sheet.png",
+    "crop": [150, 15, 560, 470],
+    "alt": "A stepped wooden shelf with three cubbies, the tallest holding the biggest gold trophy, a metal bin beside it: the top item always sits highest."
+  },
+  "setting/nesting-drawers": {
+    "source": "assets/settings/nesting-drawers/sheet.png",
+    "crop": [0, 100, 680, 510],
+    "alt": "A wall of small wooden drawers with brass knobs, one pulled open to reveal three tinier drawers nested inside it: each letter leads to more."
+  },
+  "setting/hotel-booking-board": {
+    "source": "assets/settings/hotel-booking-board/sheet.png",
+    "sheetCrop": [402, 0, 250, 215],
+    "crop": [402, 0, 250, 215],
+    "alt": "A booking board holds coloured bars of different lengths across its ledges, with key tags and a brass rod beside the ranges."
+  },
+  "setting/conveyor-slot": {
+    "source": "assets/settings/conveyor-slot/sheet.png",
+    "sheetCrop": [10, 5, 290, 220],
+    "crop": [10, 5, 290, 220],
+    "alt": "A grey conveyor belt carries parcels from a wall opening past the viewer, one after another."
+  },
+  "setting/gear-machine": {
+    "source": "problems/gear-machine/gear-nest/powx-n-core/variants/room-extended.png",
+    "crop": [300, 70, 560, 420],
+    "alt": "Open wooden cabinet in a stone wall, a big brass gear marked 10 meshing down through 5 to 1: each turn drives the next smaller gear."
+  },
+  "setting/lantern-corridors": {
+    "source": "assets/settings/lantern-corridors/sheet.png",
+    "crop": [100, 0, 513, 385],
+    "alt": "A cutaway stone-floored junction where three doorways meet, each lit by its own hanging lantern: choose the corridor with the cheapest light."
+  },
+  "setting/breaker-panel": {
+    "source": "assets/settings/breaker-panel/sheet.png",
+    "crop": [0, 22, 286, 214],
+    "alt": "A grey breaker panel open on a wall, one big switch above two, above four small ones wired in a tree: one throw covers a whole range below."
+  },
+  "setting/workshop-bench": {
+    "source": "assets/settings/workshop-bench/sheet.png",
+    "crop": [445, 0, 469, 352],
+    "alt": "A cream machine box open on a wooden workbench, showing its slot, lever, tray and the plates and tags inside: a whole system laid out."
+  },
+  "state/success-value-returned": {
+    "source": "assets/beacons/minion-basket/sheet.png",
+    "crop": [150, 40, 330, 250],
+    "alt": "Canonical Tya laughs open-mouthed with brows up, eyes crescent and a basket in both hands: the sub-answer is found and handed back."
+  },
+  "state/failure-dead-end": {
+    "source": "assets/beacons/sad-return/sheet.png",
+    "crop": [560, 50, 260, 200],
+    "alt": "Canonical Ness lowers her head with brows drawn in, heavy lids and a flat mouth: the branch failed, undo the choice and back out."
+  },
+  "state/comparison-midpoint": {
+    "source": "problems/hotel-booking-board/too-hot-too-cold/imp-50-find-right-interval/variants/room-extended.png",
+    "crop": [400, 120, 420, 315],
+    "alt": "H leans in with brows knotted and palm flat on the middle slat of the rack, sizing up the midpoint test."
+  },
+  "state/comparison-landing": {
+    "source": "assets/beacons/split-staircase/sheet.png",
+    "crop": [195, 135, 410, 308],
+    "alt": "Canonical H half-squints on a stair landing, head tilted and hand raised toward one flight: compare at the node, pick a subtree."
+  },
+  "state/comparison-appraisal": {
+    "source": "assets/beacons/shortest-rope/sheet.png",
+    "crop": [950, 450, 330, 247],
+    "alt": "Canonical H kneels between two stools, one eye narrowed while pinching two ropes: weighing which edge is cheaper."
+  },
+  "state/comparison-two-fronts": {
+    "source": "public/assets/memory-language/cipher-sources/comparison-two-fronts.webp",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Dex compares jars 3 and 5 held at chest height above the merge tray, where jars 1 and 2 are already placed."
+  },
+  "state/invalidity": {
+    "source": "assets/beacons/null-doorway/sheet.png",
+    "crop": [40, 330, 260, 200],
+    "alt": "Canonical Tya recoils from a doorway, brows up, lids wide and a piece held against her chest: this choice is invalid."
+  },
+  "state/yielding-popped": {
+    "source": "assets/beacons/taller-arrival/sheet.png",
+    "crop": [345, 160, 350, 370],
+    "alt": "Canonical Dex and Ness bow their heads and step aside from the height lineup: popped to make way."
+  },
+  "state/remembering-cache-hit": {
+    "source": "assets/beacons/big-head/sheet-v2.5.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya gives a knowing closed smile as she lifts a completed saved star from an open jar; its matching mold, fresh clay and unused shaping tool remain beside it."
+  },
+  "state/building-from-solved-states": {
+    "source": "assets/beacons/rolled-sheet/sheet-v2.5.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya focuses on two retained values on a clipboard while an earlier blank sheet drops into the bin; her enlarged lower body marks bottom-up construction."
+  },
+  "state/waiting-in-order": {
+    "source": "assets/props/queue-two-counters-deque/sheet.png",
+    "crop": [515, 506, 320, 240],
+    "alt": "Distinct canonical Tya, H, Dex and Ness stand calmly in order between rope stanchions: first in, first served."
+  },
+  "state/taking-the-best-now": {
+    "source": "assets/beacons/greedy-grab/sheet.png",
+    "crop": [140, 20, 556, 417],
+    "alt": "Canonical Tya hugs the biggest clay jar she grabbed, leaving a bare gap in the row on the bench."
+  },
+  "state/keeping-only-the-top": {
+    "source": "assets/beacons/shelf-rank/sheet.png",
+    "crop": [260, 195, 300, 225],
+    "alt": "Canonical H frowns with brows down and chin tucked, eyes on the trophy he lifts: only the top few are kept."
+  },
+  "state/cut-before-entering": {
+    "source": "problems/pantry-run/badger/imp-29-combination-sum-ii/room.png",
+    "crop": [360, 190, 430, 322],
+    "alt": "Ness sets a striped barrier down with both hands, mouth firm and gaze already past it toward the bins."
+  },
+  "state/been-here-before": {
+    "source": "public/assets/memory-language/cipher-sources/been-here-before.webp",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Leo recognizes cycle entrance 2 as Bruno follows in longer strides; marker 4 records their earlier collision beneath cubbies 1, 3, 4, 2, 2."
+  },
+  "state/held-breath-searching": {
+    "source": "problems/lantern-corridors/lamp-carrier/dijkstra/room.png",
+    "crop": [300, 140, 420, 315],
+    "alt": "Ness at the hub with lantern raised, eyes wide and mouth closed, head turned toward the next-brightest corridor."
+  },
+  "modifier/sorting": {
+    "source": "assets/modifiers/sorting/variants/candidate-v2.16.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya actively moves one glass jar into its size-ordered place among jars on a workbench."
+  },
+  "modifier/frequency-counting": {
+    "source": "assets/modifiers/frequency-counting/variants/candidate-v2.16.png",
+    "crop": [0, 0, 1678, 937],
+    "alt": "Ben and Dex inspect three trays of matching number tags: three 1 tags, two 2 tags and one 3 tag."
+  },
+  "modifier/visited-or-seen": {
+    "source": "assets/modifiers/visited-or-seen/variants/candidate-v2.16b.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Badger digs forward through a stone-walled maze while one continuous trench marks the corridors he has already entered."
+  },
+  "modifier/partitioning": {
+    "source": "assets/modifiers/partitioning/retained-sheet.webp",
+    "crop": [0, 0, 1376, 774],
+    "alt": "Dex touches an unlit byte switch; a hinged gate splits the worktable beneath jars 1, 2, 2, 4 and expected cubbies 1, 2, 3, 4 into bowls 3 and 2."
+  },
+  "modifier/reversal": {
+    "source": "assets/modifiers/reversal/variants/candidate-v2.16.png",
+    "crop": [0, 0, 1678, 937],
+    "alt": "Buffer holds two rows of upright letter tiles: A B C D above and D C B A below, showing reversed order."
+  },
+  "modifier/running-total-or-prefix-accumulation": {
+    "source": "assets/modifiers/running-total-or-prefix-accumulation/retained-sheet.webp",
+    "crop": [0, 0, 1376, 774],
+    "alt": "Bruno smiles as he lifts a first-ring measuring jug beside bins 1, 2, 3, 4; its full twin stands at the far end, marking opposite accumulation passes."
+  },
+  "modifier/duplicate-detection": {
+    "source": "assets/modifiers/duplicate-detection/variants/candidate-v2.16.png",
+    "crop": [0, 0, 1678, 937],
+    "alt": "Tya notices two identical blue-striped jars on a table beside one orange jar and a rail of switches."
+  },
+  "inference/saturated-bound": {
+    "source": "memory-language/inference-cues/saturated-bound/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Bruno presses a flat metal plate onto two solid wooden spacers; both edges rest on the blocks above a fixed thickness of dough."
+  },
+  "inference/partial-batch": {
+    "source": "memory-language/inference-cues/partial-batch/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya packs exactly three cupcakes into two matching boxes with two wells each; the first box is full and the second has one clearly empty well."
+  },
+  "inference/overlap-correction": {
+    "source": "memory-language/inference-cues/overlap-correction/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Leo lifts corners of two offset translucent mesh rectangles; their crossing fabric edges reveal a double-layer middle and single-layer ends."
+  },
+  "inference/conserved-transfer": {
+    "source": "memory-language/inference-cues/conserved-transfer/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya presses one scalloped clay piece onto a figure's belly beside a second figure with the matching fresh cavity; both stand on one tray."
+  },
+  "inference/all-results-join": {
+    "source": "memory-language/inference-cues/all-results-join/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness holds a tray containing bread, fruit and one empty round recess while a matching soup bowl is still being filled by a pot in its cradle."
+  },
+  "inference/exclusive-access": {
+    "source": "memory-language/inference-cues/exclusive-access/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness shapes a clay cat inside a workshop with a visibly bolted side entrance; Bruno holds unfinished clay outside the closed gate."
+  },
+  "inference/order-matters": {
+    "source": "memory-language/inference-cues/order-matters/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Tya compares two matching cupcakes: icing coats one inserted candle, while the other candle stays clean above a fresh break in the set icing."
+  },
+  "inference/fallback-tool": {
+    "source": "memory-language/inference-cues/fallback-tool/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Leo stirs batter with a metal fork beside a broken whisk whose bent wire head lies detached from its handle."
+  },
+  "inference/deadline-stop": {
+    "source": "memory-language/inference-cues/deadline-stop/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Bruno's clay remains unfinished: sand emptied into a cup has lowered its lever, raising a stop that blocks the press handle."
+  },
+  "inference/propagation-lag": {
+    "source": "memory-language/inference-cues/propagation-lag/sheet.png",
+    "crop": [0, 0, 1448, 1086],
+    "alt": "Ness has replaced her round insert with a star; Tya still uses a round insert while a matching star travels toward her on a tray."
+  },
+  "tone/steady-craft": {
+    "source": "assets/tones/steady-craft/retained-sheet.webp",
+    "crop": [0, 0, 1376, 774],
+    "alt": "Canonical H slides a wooden frame along pebble bins under a warm dormer-window wash: unhurried competence."
+  },
+  "tone/quiet-suspense": {
+    "source": "assets/tones/quiet-suspense/variants/candidate-v2.16.png",
+    "crop": [0, 0, 1679, 937],
+    "alt": "Tya and Buffer freeze over a hovering plate in the single pool of light from a hanging lamp."
+  },
+  "tone/warm-triumph": {
+    "source": "assets/tones/warm-triumph/retained-sheet.webp",
+    "crop": [0, 0, 1376, 774],
+    "alt": "Golden doorway light catches canonical Ben and Ness beside the winning rope and peg: warm triumph."
+  },
+  "tone/comic-chaos": {
+    "source": "assets/tones/comic-chaos/retained-sheet.webp",
+    "crop": [0, 0, 1376, 774],
+    "alt": "Under flat noon light canonical Link clutches an apple crate while Professor Quest peers at apples mid-vanish: comic chaos."
+  },
+  "tone/hushed-wonder": {
+    "source": "assets/tones/hushed-wonder/retained-sheet.webp",
+    "crop": [0, 0, 1376, 768],
+    "alt": "In a cool, dim pantry, glowing answer jars light Tya's working row while Professor Quest watches with wide eyes."
+  }
+}

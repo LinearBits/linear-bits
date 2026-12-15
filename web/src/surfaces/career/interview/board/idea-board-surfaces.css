@@ -1,0 +1,31 @@
+/*
+ * Floating surfaces on the board (context menus, rail flyouts, colour pops,
+ * the radial menu, the view menu, the pin tray) sit on one elevated token.
+ * The app panel colour is within a few percent of the dark canvas, so
+ * menus used to melt into the board; in dark mode the surface lifts a
+ * step above the canvas and the border reads as an edge.
+ */
+:root {
+  --idea-elevated: color-mix(in srgb, var(--panel) 97%, transparent);
+  --idea-elevated-border: color-mix(in srgb, var(--border) 92%, transparent);
+  --idea-elevated-shadow: 0 18px 44px rgba(0, 0, 0, 0.22), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+:root.dark {
+  --idea-elevated: color-mix(in oklab, var(--panel) 88%, white 12%);
+  --idea-elevated-border: color-mix(in srgb, var(--text) 16%, transparent);
+  --idea-elevated-shadow: 0 18px 44px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.idea-nav-menu,
+.idea-radial__disc,
+.idea-board__toolbar-flyout,
+.idea-node-bar__pop,
+.idea-board .idea-pins {
+  background: var(--idea-elevated);
+  border-color: var(--idea-elevated-border);
+  box-shadow: var(--idea-elevated-shadow);
+}
+.idea-board .idea-rail__menu button:not(:disabled):hover,
+.idea-board .idea-rail__menu button:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, var(--idea-elevated));
+}

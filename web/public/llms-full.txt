@@ -1,0 +1,910 @@
+# LinearBits
+
+> LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.
+
+Linear Learn, at /home: LinearBits is a memory system for data structures and algorithms, built for the gap between solving a problem and still being able to write it months later. Every pattern gets a place — a guide and a district in BigO City — and every problem an illustrated room. LinearBits takes the notes away, checks whether the move can be rebuilt in an in-browser code studio, and returns each concept on a spaced-repetition schedule so it can be recalled on interview day.
+
+LinearBits is an interactive single-page app. Every learning URL listed below
+serves pre-rendered semantic learning content before JavaScript runs;
+personalized practice surfaces hydrate in the browser. This file is the
+authoritative plain-text map of the public learning experience.
+
+Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
+
+## Product
+
+- [LinearBits — Tech Interview Preparation and Career Platform](https://linearbits.com/): LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.
+- [LinearBits — Remember the pattern on interview day](https://linearbits.com/home): The product pitch: you solved it once — can you still write it? LinearBits gives every pattern a room, takes the notes away, grades the rebuild in a real editor, and reviews it as the forgetting curve starts to take it.
+- [BigO City transit atlas — complexity subway map](https://linearbits.com/big-o-atlas): Visual transit subway map of algorithmic complexities and memory rooms.
+- [Algorithm recall blindspot diagnostic](https://linearbits.com/blindspot-test): Interactive diagnostic test measuring algorithm invariant retention and spatial recall decay curves.
+- [Code-to-pattern memory anchor](https://linearbits.com/code-to-pattern): Text pattern matcher mapping common computational bottlenecks to memory palace rooms.
+- [Company-specific DSA pattern prep](https://linearbits.com/company-prep): Company-specific DSA pattern focus and the memory rooms to walk for each pattern.
+- [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
+- [BigO City memory showcases](https://linearbits.com/showcase): What a BigO City recall portfolio records, shown with illustrative sample profiles rather than real candidates or verified interview outcomes.
+- [Problem drills vs memory rooms](https://linearbits.com/vs-coding-drills): A comparison of problem drills and memory room practice.
+- [Why you blank on coding problems](https://linearbits.com/why-you-blank): Cognitive analysis and tactile memory fixes for interview mental blanks.
+- [Anki vs a memory room](https://linearbits.com/anki-vs-memory-room): FSRS schedules when to ask. A LinearBits room is the cue and the rebuild. Keep cards for names; put algorithm moves in a room you can walk.
+- [Daily BigO paradox post](https://linearbits.com/integrations/discord): Daily algorithm riddle webhook template for Discord and Slack study communities.
+- [Spaced repetition for interviews](https://linearbits.com/spaced-repetition): How LinearBits uses a spaced ladder on memory rooms so a two-to-eight-week interview window reviews what you already solved.
+- [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
+- [Why you forget solved problems](https://linearbits.com/why-you-forget): Why finished problem lists still fail mocks: they train recognition. LinearBits schedules retrieval with a memory room and a notes-away rebuild.
+- [About](https://linearbits.com/about): Company profile, mission, product principles, and the memory-first method behind LinearBits.
+
+## Learning surfaces
+
+- [Memory Dojo duel — solo drill against a bot](https://linearbits.com/dojo/duel): Solo algorithm invariant recall drill against a practice bot.
+- [Memory system](https://linearbits.com/learn/memory): Choose a city district, a memory palace, a room, or a mind map to practice recall.
+- [Memory language](https://linearbits.com/learn/memory-language): Memory language: Read the signs of BigO City through picture quizzes, then use the pattern in a practice room.
+- [Memory House](https://linearbits.com/learn/memory-rooms): The Memory House: explore algorithm patterns in illustrated rooms that are free to visit.
+- [BigO City](https://linearbits.com/learn/memory/city): Visit Big O City to connect algorithms with familiar places and visual cues.
+- [Memory palaces](https://linearbits.com/learn/memory/palaces): Practice recall by revisiting the places where you stored each idea.
+- [Memory gallery](https://linearbits.com/learn/problems): Practice interview problems across patterns with reference solutions, visual explanations, and Memory Rooms.
+- [Game Dojos](https://linearbits.com/learn/dojo): Hands-on pattern games for recognizing algorithm moves under time pressure. Play published sessions free with results saved in this browser, or save them to your account with Pro.
+- [Course map](https://linearbits.com/learn/map): The Course map: Every course, topic by topic: lessons to learn, problems to practice, and checks that prove it stuck. Browse them all with no account.
+- [Memory alphabet](https://linearbits.com/learn/memory-alphabet): Memory alphabet: One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.
+- [Mind maps](https://linearbits.com/learn/mind-maps): Mind maps: See the whole chapter as one picture — the moves, the traps, which room sits where. Every map is free to explore.
+- [City cast](https://linearbits.com/learn/pattern-verse): City cast: Meet a guide. See their world. Remember the pattern. Free to explore without an account.
+- [Scene Book](https://linearbits.com/learn/scenes): The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.
+- [Certifications](https://linearbits.com/learn/certifications): Practice DSA tracks free with progress saved in this browser. Pro saves progress to your account and supports shareable awards after verified solves, courses, streaks, and reviews.
+- [Arrays course](https://linearbits.com/learn/map/arrays): Searching, two pointers, and array manipulation.
+- [Strings course](https://linearbits.com/learn/map/strings): Character arrays, parsing, and string algorithms.
+- [Hash Maps course](https://linearbits.com/learn/map/hash-maps): Key–value lookups, counting, and frequency maps.
+- [Linked Lists course](https://linearbits.com/learn/map/linked-lists): Rewiring nodes, fast & slow pointers, and list tricks.
+- [Stacks & Queues course](https://linearbits.com/learn/map/stacks-queues): LIFO/FIFO structures and monotonic patterns.
+- [Trees course](https://linearbits.com/learn/map/trees): Traversals, BSTs, and recursive tree walks.
+- [Tries course](https://linearbits.com/learn/map/tries): Prefix trees for autocomplete and word search.
+- [Heaps course](https://linearbits.com/learn/map/heaps): Priority queues, heap operations, and top-K.
+- [Matrices course](https://linearbits.com/learn/map/matrices): 2-D grids, traversal, and matrix manipulation.
+- [Database course](https://linearbits.com/learn/map/database): SQL-style queries and relational patterns.
+- [Backtracking course](https://linearbits.com/learn/map/backtracking): Explore decision trees depth-first, undo dead ends.
+- [Graphs course](https://linearbits.com/learn/map/graphs): Traverse, color, order, and search weighted graphs.
+- [Binary Search course](https://linearbits.com/learn/map/binary-search): Halve the search space on sorted data.
+- [Dynamic Programming course](https://linearbits.com/learn/map/dynamic-programming): Tabulate overlapping subproblems for optimal answers.
+- [Greedy course](https://linearbits.com/learn/map/greedy): Make locally optimal choices for global solutions.
+- [Sliding Window course](https://linearbits.com/learn/map/sliding-window): Maintain a window over arrays and strings.
+- [Sorting course](https://linearbits.com/learn/map/sorting): Comparison sorts, merge sort, quicksort, and heap sort.
+- [Intervals course](https://linearbits.com/learn/map/intervals): Merge, insert, and schedule interval problems.
+- [Prefix Sum course](https://linearbits.com/learn/map/prefix-sum): Precompute cumulative sums for range queries.
+- [Math course](https://linearbits.com/learn/map/math): Number theory, combinatorics, and arithmetic tricks.
+- [Streams & I/O course](https://linearbits.com/learn/map/streams-io): Merge streams, iterators, and sequential data.
+- [System Design course](https://linearbits.com/learn/map/design): Design data structures and APIs for real-world systems.
+- [Algorithm Patterns course](https://linearbits.com/learn/map/algorithm-patterns): The reusable moves behind interview problems — recognize each pattern, run it, and prove why it works.
+- [Two-Pointer Memory Class course](https://linearbits.com/learn/map/pointer-memory-class): A short inference course from LCA III through 24 related pointer problems.
+- [Go (Micro) course](https://linearbits.com/learn/map/golang-tiny): Master the tiny Go code shapes that combine into full algorithms and data-structure solutions.
+- [Java (Micro) course](https://linearbits.com/learn/map/java-micro-coding): Master the small Java code shapes that combine into full algorithms and data-structure solutions.
+- [Calculus course](https://linearbits.com/learn/map/ext-math-calculus): Calculus for CS and ML: limits, derivatives, integrals and series, plus the discrete math and probability behind algorithms.
+- [Python (Micro) course](https://linearbits.com/learn/map/python-micro-coding): Master the small Python code shapes that combine into full algorithms and data-structure solutions.
+- [Two Sum II - Input Array Is Sorted](https://linearbits.com/learn/problems/two-sum-sorted): Two Sum II - Input Array Is Sorted: a Arrays problem whose memory room is part of Pro.
+- [Two Sum](https://linearbits.com/learn/problems/prep-arrays-two-sum): Two Sum: a public Arrays memory-room preview and recall check — no account needed.
+- [Valid Palindrome](https://linearbits.com/learn/problems/valid-palindrome-core): Valid Palindrome: a public Strings memory-room preview and recall check — no account needed.
+- [Build a Frequency Table](https://linearbits.com/learn/problems/frequency-counts-core): Build a Frequency Table: a public Hash Maps memory-room preview and recall check — no account needed.
+- [Reverse Linked List](https://linearbits.com/learn/problems/reverse-linked-list): Reverse Linked List: a public Linked Lists memory-room preview and recall check — no account needed.
+- [Valid Parentheses](https://linearbits.com/learn/problems/validate-parentheses-core): Valid Parentheses: a public Stacks & Queues memory-room preview and recall check — no account needed.
+- [Tree Traversals](https://linearbits.com/learn/problems/tree-traversals): Tree Traversals: a public Trees memory-room preview and recall check — no account needed.
+- [Implement Trie (Prefix Tree)](https://linearbits.com/learn/problems/trie-methods-core): Implement Trie (Prefix Tree): a Tries problem whose memory room is part of Pro.
+- [Heap Operations](https://linearbits.com/learn/problems/heap-operations): Heap Operations: a Heaps problem whose memory room is part of Pro.
+- [Search a Sorted Matrix](https://linearbits.com/learn/problems/sorted-matrix-search-core): Search a Sorted Matrix: a Matrices problem whose memory room is part of Pro.
+- [Department Top Three Salaries](https://linearbits.com/learn/problems/department-salaries-core): Department Top Three Salaries: a Database problem whose memory room is part of Pro.
+- [Subsets](https://linearbits.com/learn/problems/subsets): Subsets: a Backtracking problem whose memory room is part of Pro.
+- [Number of Islands](https://linearbits.com/learn/problems/number-of-islands): Number of Islands: a Graphs problem whose memory room is part of Pro.
+- [Topological Sort (DFS Post-Order)](https://linearbits.com/learn/problems/topological-sort): Topological Sort (DFS Post-Order): a Graphs problem whose memory room is part of Pro.
+- [Binary Search](https://linearbits.com/learn/problems/binary-search): Binary Search: a public Binary Search memory-room preview and recall check — no account needed.
+- [Climbing Stairs](https://linearbits.com/learn/problems/climbing-stairs): Climbing Stairs: a public Dynamic Programming memory-room preview and recall check — no account needed.
+- [Edit Distance](https://linearbits.com/learn/problems/edit-distance): Edit Distance: a Dynamic Programming problem whose memory room is part of Pro.
+- [Interval Scheduling (Activity Selection)](https://linearbits.com/learn/problems/interval-scheduling): Interval Scheduling (Activity Selection): a Greedy problem whose memory room is part of Pro.
+- [Minimum Window Substring](https://linearbits.com/learn/problems/minimum-window-substring-core): Minimum Window Substring: a Sliding Window problem whose memory room is part of Pro.
+- [3Sum](https://linearbits.com/learn/problems/3sum): 3Sum: a Sorting problem whose memory room is part of Pro.
+- [Merge Intervals](https://linearbits.com/learn/problems/merge-intervals-core): Merge Intervals: a Intervals problem whose memory room is part of Pro.
+- [Subarray Sum Equals K](https://linearbits.com/learn/problems/subarray-sum-k-core): Subarray Sum Equals K: a Prefix Sum problem whose memory room is part of Pro.
+- [Pow(x, n)](https://linearbits.com/learn/problems/powx-n-core): Pow(x, n): a Math problem whose memory room is part of Pro.
+- [File Line Iterator](https://linearbits.com/learn/problems/file-line-iterator-core): File Line Iterator: a Streams & I/O problem whose memory room is part of Pro.
+- [LRU Cache](https://linearbits.com/learn/problems/lru-cache-core): LRU Cache: a System Design problem whose memory room is part of Pro.
+- [Read the first movement](https://linearbits.com/learn/memory-language/keepers-and-first-signs): Chapter 1 · Keepers and first signs: Read breadth, depth, recursion, and memoization from how work moves.
+- [Tell the searches apart](https://linearbits.com/learn/memory-language/search-and-order): Chapter 2 · Search and order: Use the number of windows, the discarded space, and the room architecture.
+- [Read cycles and ordered state](https://linearbits.com/learn/memory-language/motion-and-state): Chapter 3 · Motion and state: Compare two cycle tests, the two stack pop rules, and ordered data against a heap.
+- [Recognize strategy shapes](https://linearbits.com/learn/memory-language/strategy-shapes): Chapter 4 · Strategy shapes: Tell finished order, active sorting, greedy commitment, and failed return apart.
+- [Know the room on sight](https://linearbits.com/learn/memory-language/structure-rooms): Chapter 5 · Structure rooms: Finish by reading the architecture before any character begins to move.
+- [Read the strategy signs](https://linearbits.com/learn/memory-language/paradigm-signs): Chapter 6 · Paradigm signs: Name the strategy from helpers, sheets, baskets, barriers, and machines.
+- [Read the signs in the field](https://linearbits.com/learn/memory-language/field-signs): Chapter 7 · Field signs: Boards, weighted paths, movement and piles: working signs that carry a technique into a scene.
+- [Helper steps and working rooms](https://linearbits.com/learn/memory-language/helper-steps-and-rooms): Chapter 8 · Helpers and rooms: Subordinate steps drawn into the data, then the first rooms: read the structure off the walls.
+- [Rooms of record and machines](https://linearbits.com/learn/memory-language/rooms-of-record): Chapter 9 · Rooms of record: Shelves, boards, conveyors, panels and benches: the structures that keep the score.
+- [Props of the run](https://linearbits.com/learn/memory-language/props-of-the-run): Chapter 10 · Run props: Pegs, lids, vessels and racks along the pantry run and the letter rail.
+- [Props of cabinets and chains](https://linearbits.com/learn/memory-language/props-of-cabinets-and-chains): Chapter 11 · Cabinet props: Tags, hooks, rings and carabiners: the small hardware of maps, lists, landings and stacks.
+- [Props of boards and floors](https://linearbits.com/learn/memory-language/props-of-boards-and-floors): Chapter 12 · Board props: Corkboards, tiles, drawers and spacers: state written onto the surfaces of the room.
+- [Props of shelves and machines](https://linearbits.com/learn/memory-language/props-of-shelves-and-machines): Chapter 13 · Machine props: Troughs, flaps, levers and mirrored shelves: the moving parts of streams, heaps and designs.
+- [Read between the clues](https://linearbits.com/learn/memory-language/read-between-the-clues): Chapter 14 · Inference cues: Read visible cause and effect: reuse, stale answers, shared work, limits, state changes, and time.
+- [Separate the signals](https://linearbits.com/learn/memory-language/separate-the-signals): Chapter 15 · Core signals: Read the body for DP direction, count rug stripes for difficulty, and read the environment for runtime.
+- [Arrays mind map](https://linearbits.com/learn/mind-maps/arrays): Arrays mind map: Indices are state; exploit order, adjacency, and in-place writes. Mnemonic: Scan → partition → write.
+- [Strings mind map](https://linearbits.com/learn/mind-maps/strings): Strings mind map: Choose the unit—character, token, or prefix—then treat text as a structured sequence. Mnemonic: Normalize → bound → parse.
+- [Hash Maps mind map](https://linearbits.com/learn/mind-maps/hash-maps): Hash Maps mind map: Trade memory for an O(1) question: what must I know about what I have already seen? Mnemonic: Key → ask → remember.
+- [Linked Lists mind map](https://linearbits.com/learn/mind-maps/linked-lists): Linked Lists mind map: Node identity matters; save next before changing any arrow. Mnemonic: Save → rewire → advance.
+- [Stacks & Queues mind map](https://linearbits.com/learn/mind-maps/stacks-queues): Stacks & Queues mind map: Ask who must wait: newest unfinished work uses a stack; oldest ready work uses a queue. Mnemonic: Push → resolve → process.
+- [Trees mind map](https://linearbits.com/learn/mind-maps/trees): Trees mind map: Define what one subtree returns; traversal order follows from when that answer is needed. Mnemonic: Define return → order → combine.
+- [Tries mind map](https://linearbits.com/learn/mind-maps/tries): Tries mind map: When many strings share prefixes, store the prefix once as a path. Mnemonic: Share prefix → descend → mark.
+- [Heaps mind map](https://linearbits.com/learn/mind-maps/heaps): Heaps mind map: Use a heap when you need the best next item repeatedly, not a fully sorted collection. Mnemonic: Push frontier → pop best → repair.
+- [Matrices mind map](https://linearbits.com/learn/mind-maps/matrices): Matrices mind map: Make coordinates explicit: bounds, neighbors, visited state, and direction. Mnemonic: Coordinate → bound → visit.
+- [Database mind map](https://linearbits.com/learn/mind-maps/database): Database mind map: Shape rows in this order: filter → relate → aggregate → rank. Mnemonic: Filter → join → group → rank.
+- [Backtracking mind map](https://linearbits.com/learn/mind-maps/backtracking): Backtracking mind map: Model a decision tree: choose → explore → unchoose; prune as soon as the partial answer cannot win. Mnemonic: Choose → recurse → undo.
+- [Graphs mind map](https://linearbits.com/learn/mind-maps/graphs): Graphs mind map: Name the nodes and edges; then ask reachability, order, connectivity, or cheapest path. Mnemonic: Model → mark → traverse.
+- [Binary Search mind map](https://linearbits.com/learn/mind-maps/binary-search): Binary Search mind map: Find a monotonic yes/no boundary while preserving which side can still contain the answer. Mnemonic: Invariant → mid → discard.
+- [Dynamic Programming mind map](https://linearbits.com/learn/mind-maps/dynamic-programming): Dynamic Programming mind map: State is the smallest reusable question; transition is the last choice. Mnemonic: State → transition → order.
+- [Greedy mind map](https://linearbits.com/learn/mind-maps/greedy): Greedy mind map: Take a local move only when an exchange or stay-ahead argument says an optimum can include it. Mnemonic: Prove safe → commit → never revisit.
+- [Sliding Window mind map](https://linearbits.com/learn/mind-maps/sliding-window): Sliding Window mind map: Contiguous range + incremental add/remove + repairable validity equals a window. Mnemonic: Expand → repair → record.
+- [Sorting mind map](https://linearbits.com/learn/mind-maps/sorting): Sorting mind map: Sort when order turns distant relationships into neighbors or enables a one-pass invariant. Mnemonic: Choose key → order → sweep.
+- [Intervals mind map](https://linearbits.com/learn/mind-maps/intervals): Intervals mind map: Normalize endpoints and sort; every relationship becomes gap, touch, or overlap. Mnemonic: Sort → compare endpoints → fold.
+- [Prefix Sum mind map](https://linearbits.com/learn/mind-maps/prefix-sum): Prefix Sum mind map: Store the aggregate before each position so a range becomes the difference of two histories. Mnemonic: Accumulate → subtract → answer.
+- [Math mind map](https://linearbits.com/learn/mind-maps/math): Math mind map: Replace simulation with an invariant, identity, or cycle. Mnemonic: Model → reduce → prove.
+- [Streams & I/O mind map](https://linearbits.com/learn/mind-maps/streams-io): Streams & I/O mind map: Data arrives once; keep only the summary or frontier future items require. Mnemonic: Consume → retain minimum state → resume.
+- [System Design mind map](https://linearbits.com/learn/mind-maps/design): System Design mind map: Turn requirements into operations, then choose state and indexes that meet their cost. Mnemonic: Contract → state → policy → scale.
+- [Maximum Subarray Sum of Size K (Sliding window)](https://linearbits.com/learn/problems/max-subarray-sum-k): Maximum Subarray Sum of Size K (Sliding window) (Easy): Given an integer array values and an integer k with 1 ≤ k ≤ values.length, return the maximum sum of any k consecutive elements.
+- [Longest Substring Without Repeating Characters (Sliding window)](https://linearbits.com/learn/problems/longest-substring): Longest Substring Without Repeating Characters (Sliding window) (Medium): Given a string s, return the length of the longest substring of s (a contiguous run of characters) that contains no repeated character.
+- [Best Time to Buy and Sell Stock](https://linearbits.com/learn/problems/prep-arrays-max-profit-selling-stocks): Best Time to Buy and Sell Stock (Easy): Given an array prices where prices[i] is a stock's price on day i, return the maximum profit from buying on one day and selling on a later day, or 0 if no trade makes a profit.
+- [Container With Most Water](https://linearbits.com/learn/problems/prep-arrays-trap-most-water): Container With Most Water (Medium): Given an array height of n ≥ 2 non-negative integers, where height[i] is a vertical line at position i, return the most water a container formed by two of the lines and the x-axis can hold, i.e. the maximum over i < j of (j − i) × min(height[i], height[j]).
+- [Find Duplicate and Missing](https://linearbits.com/learn/problems/prep-arrays-find-duplicate-and-missing): Find Duplicate and Missing (Easy): Given an array nums of n integers whose values should be exactly 1..n, where one value appears twice and one value is missing, return [duplicate, missing].
+- [Find Intersection of Two Sorted Arrays](https://linearbits.com/learn/problems/prep-arrays-find-intersection-of-two-sorted): Find Intersection of Two Sorted Arrays (Easy): Given two integer arrays a and b, each sorted in non-decreasing order, return the values common to both in ascending order, repeating a value as many times as it appears in both arrays (the smaller of its two counts).
+- [Find Majority Element](https://linearbits.com/learn/problems/prep-arrays-find-majority-element): Find Majority Element (Easy): Given an integer array nums of length n in which one value occurs more than n/2 times, return that value.
+- [Find the Duplicate Number](https://linearbits.com/learn/problems/prep-arrays-find-duplicate-number): Find the Duplicate Number (Medium): Given an array nums of n + 1 integers, each in the range 1..n, in which exactly one value repeats (possibly more than twice), return that repeated value without modifying the array.
+- [Largest Rectangle in Histogram](https://linearbits.com/learn/problems/prep-arrays-max-rectangle-in-histogram): Largest Rectangle in Histogram (Hard): Given an array heights of non-negative bar heights, each bar 1 unit wide, return the area of the largest rectangle that fits inside the histogram.
+- [Maximum Product Subarray](https://linearbits.com/learn/problems/prep-arrays-max-product-of-subarray): Maximum Product Subarray (Medium): Given a non-empty integer array nums, return the largest product of any non-empty contiguous subarray.
+- [Merge Two Sorted Arrays](https://linearbits.com/learn/problems/prep-arrays-merge-two-sorted-arrays): Merge Two Sorted Arrays (Easy): Given a sorted array a of length m + n whose first m entries are values (the last n are placeholders) and a sorted array b of n values, merge b into a in place so that a holds all m + n values in non-decreasing order; return nothing.
+- [Move All Zeros to End](https://linearbits.com/learn/problems/prep-arrays-move-all-zeros-to-end): Move All Zeros to End (Easy): Given an integer array nums, move every 0 to the end in place so that the non-zero values keep their original relative order; return nothing.
+- [Next Permutation](https://linearbits.com/learn/problems/prep-arrays-next-permutation): Next Permutation (Medium): Given an integer array nums, rearrange it in place into the next lexicographically greater permutation; if nums is already the largest arrangement (non-increasing), rearrange it into ascending order. Nothing is returned: nums itself is the result.
+- [Product of Array Except Self](https://linearbits.com/learn/problems/prep-arrays-self-exclude-product): Product of Array Except Self (Medium): Given an integer array nums of length n ≥ 2, return an array out of the same length where out[i] is the product of every element of nums except nums[i], computed in O(n) time without using division.
+- [Remove Duplicates in Place](https://linearbits.com/learn/problems/prep-arrays-remove-duplicates-in-place): Remove Duplicates in Place (Easy): Given an integer array nums sorted in non-decreasing order, remove the duplicates in place so the first k slots hold each distinct value exactly once, in their original order, and return k (whatever is left after slot k does not matter).
+- [Reverse Array](https://linearbits.com/learn/problems/prep-arrays-reverse-array): Reverse Array (Easy): Given an integer array nums, reverse the order of its elements in place using O(1) extra space. Nothing is returned: nums itself is the result.
+- [Rotate Array](https://linearbits.com/learn/problems/prep-arrays-rotate-array): Rotate Array (Medium): Given an integer array nums and an integer k ≥ 0, rotate nums to the right by k steps in place, so the last k % n values move to the front in their original order. Nothing is returned: nums itself is the result.
+- [Task Scheduler](https://linearbits.com/learn/problems/prep-arrays-task-scheduler): Task Scheduler (Medium): Given an array of task letters (A–Z) and a cooldown n, return the minimum number of CPU intervals, idle ones included, needed to run every task (one task per interval) when two runs of the same letter must have at least n intervals between them.
+- [Count Words Obtained After Adding a Letter](https://linearbits.com/learn/problems/prep-strings-count-words-obtained-after-adding-a-letter): Count Words Obtained After Adding a Letter (Medium): Given two arrays of lowercase words, startWords and targetWords, where no word repeats a letter, return how many target words can be formed by appending to some start word one letter it does not already contain and then rearranging the letters in any order.
+- [Custom Sort String](https://linearbits.com/learn/problems/prep-strings-custom-sort-string): Custom Sort String (Medium): Given order, a string of distinct lowercase letters, and a lowercase string s, return any permutation of s in which, whenever x comes before y in order, every x appears before every y; letters that order does not contain may be placed anywhere.
+- [Find All Subset Words](https://linearbits.com/learn/problems/prep-strings-find-all-subset-words): Find All Subset Words (Easy): Given an ASCII-letter string text and a list of ASCII-letter words, return (in any order) every word that can be spelled from text's letters, using each letter at most as many times as it occurs in text; each word is checked on its own against all of text.
+- [Find and Replace in String](https://linearbits.com/learn/problems/prep-strings-find-and-replace-in-string): Find and Replace in String (Medium): Given an ASCII string s and k operations (indices[i], sources[i], targets[i]) containing ASCII text, replace sources[i] with targets[i] wherever sources[i] occurs in the original s starting at indices[i], applying all such replacements simultaneously, and return the resulting string; indices may be unsorted or repeated, and the replacements that apply never overlap.
+- [First Unique Character in a String](https://linearbits.com/learn/problems/prep-strings-find-first-unique-character): First Unique Character in a String (Easy): Given a string s of lowercase letters, return the index of the first character that appears exactly once in s, or −1 if every character repeats.
+- [Group Anagrams](https://linearbits.com/learn/problems/prep-strings-group-anagrams): Group Anagrams (Medium): Given an array of lowercase words strs, return the words grouped so that each group holds exactly the words that are anagrams of one another; the groups, and the words inside each group, may be in any order.
+- [Group Shifted Strings](https://linearbits.com/learn/problems/prep-strings-group-shifted-strings): Group Shifted Strings (Medium): Given an array of non-empty lowercase words strings, group the words that are shifts of one another (every letter moved forward by the same number of steps, with z wrapping around to a) and return the groups in any order.
+- [Isomorphic Strings](https://linearbits.com/learn/problems/prep-strings-is-isomorphic): Isomorphic Strings (Easy): Given two ASCII strings s and t of the same length, return true if the characters of s can be replaced to produce t, with every occurrence of a character replaced by the same character and no two characters replaced by the same one (a character may map to itself), and false otherwise.
+- [Longest Common Prefix](https://linearbits.com/learn/problems/prep-strings-longest-common-prefix): Longest Common Prefix (Easy): Given an array of ASCII strings strs, return the longest string that is a prefix of every string in strs, or the empty string if they share no common prefix.
+- [Longest Palindromic Substring](https://linearbits.com/learn/problems/prep-strings-longest-palindromic-substring): Longest Palindromic Substring (Medium): Given an ASCII string s, return the longest substring of s that is a palindrome (reads the same forwards and backwards); if several substrings share the maximum length, any one of them is accepted.
+- [Minimum Add to Make Parentheses Valid](https://linearbits.com/learn/problems/prep-strings-minimum-add-to-make-parentheses-valid): Minimum Add to Make Parentheses Valid (Medium): Given a string s of only '(' and ')', return the minimum number of parentheses that must be inserted (at any positions) to make s a valid parentheses string.
+- [Minimum Insertions to Form a Palindrome](https://linearbits.com/learn/problems/minimum-insertions-to-form-a-palindrome): Minimum Insertions to Form a Palindrome (Hard): Given an ASCII string s, return the minimum number of characters that must be inserted (at any positions) to make s a palindrome.
+- [Minimum Remove to Make Valid Parentheses](https://linearbits.com/learn/problems/prep-strings-minimum-remove-to-make-valid-parentheses): Minimum Remove to Make Valid Parentheses (Medium): Given a string s of lowercase letters, '(' and ')', remove the minimum number of parentheses so that the result is a valid parentheses string, and return any such result.
+- [Minimum Time Difference](https://linearbits.com/learn/problems/prep-strings-minimum-time-difference): Minimum Time Difference (Medium): Given a list of at least two 24-hour times in "HH:MM" format, return the minimum difference in minutes between any two of them, measured the shorter way around the clock (23:59 and 00:00 are 1 minute apart).
+- [Number of Matching Subsequences](https://linearbits.com/learn/problems/prep-strings-number-of-matching-subsequences): Number of Matching Subsequences (Medium): Given an ASCII string s and an array of non-empty ASCII words, return how many of the words are subsequences of s, counting duplicate words separately.
+- [Number of Steps to Reduce a Number in Binary to One](https://linearbits.com/learn/problems/prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation): Number of Steps to Reduce a Number in Binary to One (Medium): Given the binary representation s of a positive integer (no leading zeros), return the number of steps needed to reduce it to 1, where each step halves the number if it is even and adds 1 to it if it is odd.
+- [Ransom Note](https://linearbits.com/learn/problems/prep-strings-ransom-note): Ransom Note (Easy): Given ASCII-letter strings note and magazine, return true if note can be spelled from the letters of magazine with each magazine letter used at most once; otherwise return false.
+- [Reverse Words in a String](https://linearbits.com/learn/problems/prep-strings-reverse-words-in-a-string): Reverse Words in a String (Medium): Given a string s of words separated by one or more spaces (possibly with leading or trailing spaces), return its words in reverse order joined by single spaces, with no spaces at either end.
+- [Reverse Words Preserving Spaces](https://linearbits.com/learn/problems/prep-strings-reverse-words): Reverse Words Preserving Spaces (Medium): Given a string s of words separated by spaces, return s with its words in reverse order and its leading and trailing spaces removed; each gap between two words keeps its width ("a good day" → "day good a").
+- [Rotate String](https://linearbits.com/learn/problems/prep-strings-rotate-string): Rotate String (Easy): Given two ASCII strings s and goal, return true if goal can be obtained from s by some number of rotations (each moves the first character of s to the end), otherwise false.
+- [Run-Length Encoding](https://linearbits.com/learn/problems/prep-strings-run-length-encoding): Run-Length Encoding (Easy): Given an ASCII string s, return its run-length encoding: each maximal run of equal adjacent characters becomes that character followed by the run's length in decimal ("aaabbc" → "a3b2c1"); an empty s returns "".
+- [Shortest Way to Form String](https://linearbits.com/learn/problems/prep-strings-shortest-way-to-form-string): Shortest Way to Form String (Medium): Given ASCII strings source and target, return the minimum number of subsequences of source whose concatenation equals target, or -1 if target cannot be formed.
+- [Strings Differ by One Character](https://linearbits.com/learn/problems/prep-strings-strings-differ-by-one-character): Strings Differ by One Character (Medium): Given a list dict of distinct ASCII strings that all have the same length, return true if some two of them differ in exactly one position (the same index in both), otherwise false.
+- [Swap Adjacent in LR String](https://linearbits.com/learn/problems/prep-strings-swap-adjacent-in-lr-string): Swap Adjacent in LR String (Medium): Given two equal-length strings start and target made of 'L', 'R' and 'X', where one move replaces an occurrence of "XL" with "LX" or of "RX" with "XR", return true if some sequence of moves turns start into target, otherwise false.
+- [Swap Even Odd](https://linearbits.com/learn/problems/prep-strings-swap-even-odd): Swap Even Odd (Easy): Given an ASCII string s, swap the characters at indices 0 and 1, 2 and 3, and so on (each even index with the index after it), leave a final unpaired character in place, and return the resulting string.
+- [Text Justification](https://linearbits.com/learn/problems/prep-strings-text-justification): Text Justification (Hard): Given an array of ASCII words, each no longer than maxWidth, return the text as lines of exactly maxWidth characters: put as many words on each line as fit with at least one space between them, spread each line's spaces as evenly as possible with the extra spaces in the leftmost gaps, and left-justify the last line and any one-word line by padding spaces on the right.
+- [Valid Anagram](https://linearbits.com/learn/problems/prep-strings-is-anagram): Valid Anagram (Easy): Given two strings s and t of lowercase English letters, return true if t is an anagram of s (it uses exactly the same letters, each the same number of times) and false otherwise.
+- [Valid Number](https://linearbits.com/learn/problems/prep-strings-valid-number): Valid Number (Hard): Given a string s, return true if it is a valid number — an optionally signed integer or decimal (such as "7", "7.", ".5" or "-3.25"), optionally followed by 'e' or 'E' and an optionally signed integer — and false otherwise; no spaces or other characters are allowed.
+- [Word Break](https://linearbits.com/learn/problems/prep-strings-word-break): Word Break (Medium): Given a string s and a list of dictionary words wordDict, return true if s can be split into a sequence of dictionary words (a word may be used more than once), otherwise false; the empty string needs no words and returns true.
+- [Word Wrap](https://linearbits.com/learn/problems/prep-strings-word-wrap): Word Wrap (Hard): Given an array of ASCII words and a width maxWidth, split the words, in order, into lines (words on a line joined by single spaces, each line at most maxWidth long) that minimize the sum of (maxWidth − line length)² over every line except the last, and return the lines; return [] for no words or null if any word is longer than maxWidth.
+- [Find K Closest to Center](https://linearbits.com/learn/problems/prep-hash-maps-find-k-closest-to-center): Find K Closest to Center (Easy): Given a list of integer points and an integer k, return the k points closest to the origin (0, 0) by Euclidean distance, in any order.
+- [Find Most Popular Cost Books](https://linearbits.com/learn/problems/prep-hash-maps-find-most-popular-cost-books): Find Most Popular Cost Books (Easy): Given a list of books, each with an id and a cost, where one cost occurs more often than every other cost, return the ids of all books with that cost, in any order; an empty list of books returns an empty list.
+- [Find Top K Tweet Words in a Recent Window](https://linearbits.com/learn/problems/prep-hash-maps-find-top-k-tweet-words-in-last): Find Top K Tweet Words in a Recent Window (Medium): Given tweets that each carry one word and a timestamp, the current time now, a window length and k, return the k most frequent words among tweets with now − window ≤ timestamp ≤ now, ordered by count (highest first) with ties in alphabetical order — or every such word if there are fewer than k.
+- [Find X to Make Array Sum to K](https://linearbits.com/learn/problems/prep-hash-maps-find-x-to-make-array-sum-to-k): Find X to Make Array Sum to K (Medium): Given a non-empty array a of positive integers and a target with 1 ≤ target ≤ sum(a), return the smallest integer x with min(a) ≤ x ≤ max(a) such that replacing every element larger than x by x leaves an array sum of at least target.
+- [Find Year With Most Population](https://linearbits.com/learn/problems/prep-hash-maps-find-year-with-most-population): Find Year With Most Population (Medium): Given a non-empty list of people as [birth, death] year pairs, where each person counts as alive in every year from birth through death inclusive, return the earliest year in which the largest number of people were alive.
+- [Object as Key](https://linearbits.com/learn/problems/prep-hash-maps-object-as-key): Object as Key (Easy): Given a list of students, each an {ID, Name} record, and a list of grade rows {Student: {ID, Name}, Grade}, return a {Student, Grade} row for every entry in the students list that has a grade row with the same ID and the same Name, in the order of the students list. If several grade rows match a student, use the last one; a student listed twice gets a row each time; return an empty list if nothing matches.
+- [Remove Duplicate Contacts](https://linearbits.com/learn/problems/prep-hash-maps-remove-duplicate-contacts): Remove Duplicate Contacts (Medium): Given a list of contacts, each with a unique ID and a list of emails, where two contacts are the same person if they share an email directly or through a chain of shared emails, return one contact per person: for each group, in the order of its first contact, return the group's last contact in input order, unchanged.
+- [Sort Pairs](https://linearbits.com/learn/problems/prep-hash-maps-sort-pairs): Sort Pairs (Medium): Given a map of origin → destination pairs that together form a single chain (no branches or cycles), return the pairs as "origin-destination" strings in the order the chain is traveled, starting from the origin that is never a destination.
+- [Top K Frequent Elements (Hash maps)](https://linearbits.com/learn/problems/prep-hash-maps-find-top-k-frequent-elements): Top K Frequent Elements (Hash maps) (Medium): Given a non-empty integer array a and an integer k between 1 and its number of distinct values, return the k values that occur most often in a, in any order. The set of top k values is unique, with no tie at the cutoff.
+- [Linked List Cycle](https://linearbits.com/learn/problems/linked-list-cycle): Linked List Cycle (Easy): Given the head of a singly linked list, return true if following next pointers ever reaches the same node twice (the list has a cycle) and false if the walk ends at null. In the samples, loopAt is the 0-based index the tail links back to, or −1 when the tail ends in null.
+- [Add Two Numbers](https://linearbits.com/learn/problems/prep-linked-lists-add-two-numbers): Add Two Numbers (Medium): Given two non-empty linked lists l1 and l2 whose nodes hold the digits (0–9) of two non-negative integers in reverse order (ones digit first), return their sum as a linked list in the same reverse-digit format.
+- [Copy List With Random Pointer](https://linearbits.com/learn/problems/prep-linked-lists-copy-list-with-random-pointer): Copy List With Random Pointer (Medium): Given the head of a linked list whose nodes each have a next pointer and a random pointer (to any node of the list or null), return a deep copy: new nodes with the same values whose next and random pointers mirror the original's and never point into the original list. In the samples, random[i] is the 0-based index of node i's random target (∅ = null).
+- [Deep Copy Random Pointers](https://linearbits.com/learn/problems/prep-linked-lists-deep-copy-random-pointers): Deep Copy Random Pointers (Medium): Given the head of a linked list whose nodes each have a next pointer and a random pointer (to any node of the list or null), return a deep copy in which every node is new and every next and random pointer leads to the matching new node. In the samples, next and random are 0-based node indexes (null = no node).
+- [Delete Every Kth Node in DLL](https://linearbits.com/learn/problems/prep-linked-lists-delete-every-kth-node-in-dll): Delete Every Kth Node in DLL (Medium): Given the head of a doubly linked list and an integer k, delete every k-th node (positions k, 2k, 3k and so on, counted from the head in the original list), keep every surviving prev and next link consistent, and return the new head; the list is returned unchanged when k ≤ 0 or k exceeds its length.
+- [Delete Node](https://linearbits.com/learn/problems/prep-linked-lists-delete-node): Delete Node (Easy): Given only a reference to a node of a singly linked list that is not the tail (in the samples, the node at 0-based index target), delete it in place without access to the head; afterwards the list must read as before with exactly that node's value removed.
+- [Find Intersection of Two Lists](https://linearbits.com/learn/problems/prep-linked-lists-find-intersection-of-two-lists): Find Intersection of Two Lists (Easy): Given the heads of two singly linked lists, return the node where they merge (the first node reachable from both heads), or null if they share no node. In the samples, list A is prefixA followed by shared and list B is prefixB followed by the same physical shared tail.
+- [Find Node](https://linearbits.com/learn/problems/prep-linked-lists-find-node): Find Node (Easy): Given the head of a singly linked list and a value val, return the first node whose value equals val (the node itself, so the list reads on from it), or null if no node matches.
+- [Flatten Doubly Linked List](https://linearbits.com/learn/problems/prep-linked-lists-flatten-doubly-linked-list): Flatten Doubly Linked List (Medium): Given a multilevel doubly linked list as a node table (nodes[i] = {val, next, child}, with indices and −1 for none; node 0 is the head), where any node may point to the head of a child list, flatten it in place into one doubly linked level in which every child list appears right after its parent and before the parent's original next node; set every child pointer to null and return the head.
+- [Insert Into a Sorted Circular Linked List](https://linearbits.com/learn/problems/prep-linked-lists-insert-into-a-sorted-circular-linked-list): Insert Into a Sorted Circular Linked List (Medium): Given a node of a circular linked list whose values are sorted in non-descending order (the given node need not be the smallest; the input lists values starting from it) and a value insertVal, insert a new node holding insertVal so the circle stays sorted and return the given node; if the list is empty, return the new node linked to itself.
+- [Last Man Standing](https://linearbits.com/learn/problems/prep-linked-lists-last-men-standing): Last Man Standing (Medium): Given n ≥ 1 people standing in a circle, numbered 1 to n, and an integer k ≥ 1, start counting at person 1, remove the person counted k, and continue counting from the next person, repeating until one person remains; return that person's number.
+- [Linked List Cycle II](https://linearbits.com/learn/problems/linked-list-cycle-ii): Linked List Cycle II (Medium): Given the head of a singly linked list, return the node where its cycle begins (the first node that following next pointers reaches twice), or null if the list has no cycle. In the samples, loopAt is the 0-based index the tail links back to, or −1 when the tail ends in null.
+- [Merge K Sorted Lists](https://linearbits.com/learn/problems/prep-linked-lists-merge-k-sorted-lists): Merge K Sorted Lists (Hard): Given an array of k linked lists, each sorted in ascending order, merge all of their nodes into one ascending linked list and return its head (null when there are no nodes).
+- [Merge Two Sorted Lists](https://linearbits.com/learn/problems/prep-linked-lists-merge-two-sorted-lists): Merge Two Sorted Lists (Easy): Given the heads of two linked lists l1 and l2, each sorted in non-decreasing order, splice their nodes together into one sorted linked list and return its head.
+- [Print From End](https://linearbits.com/learn/problems/prep-linked-lists-print-from-end): Print From End (Easy): Given the head of a singly linked list, return its node values in reverse order, from the tail to the head, without modifying the list.
+- [Reverse Nodes in K-Group](https://linearbits.com/learn/problems/prep-linked-lists-reverse-nodes-in-k-group): Reverse Nodes in K-Group (Hard): Given the head of a linked list and an integer k ≥ 1, reverse the nodes of each complete group of k consecutive nodes by relinking them (node values stay unchanged), leave a final group of fewer than k nodes in its original order, and return the new head.
+- [Sort Linked List](https://linearbits.com/learn/problems/prep-linked-lists-sort-linked-list): Sort Linked List (Medium): Given the head of a singly linked list, sort its nodes in ascending order and return the head of the sorted list.
+- [Basic Calculator](https://linearbits.com/learn/problems/prep-stacks-queues-basic-calculator): Basic Calculator (Hard): Given a string s holding a valid expression of non-negative integers, '+', '-', parentheses and spaces, where '-' may also be unary ("-2", "-(2 + 3)"), return the value of the expression without using a built-in evaluator.
+- [Buildings With an Ocean View](https://linearbits.com/learn/problems/prep-stacks-queues-buildings-with-an-ocean-view): Buildings With an Ocean View (Medium): Given an array heights of positive building heights in a row, with the ocean to the right of the last building, return the 0-based indices, in increasing order, of the buildings whose every building to the right is strictly shorter.
+- [Calculate Infix](https://linearbits.com/learn/problems/prep-stacks-queues-calculate-infix): Calculate Infix (Medium): Given a string exp holding a valid infix expression of non-negative integers, the binary operators +, -, * and /, and optional spaces (no parentheses), return its value: * and / bind tighter than + and -, equal-precedence operators apply left to right, and / is integer division.
+- [Calculate Postfix](https://linearbits.com/learn/problems/prep-stacks-queues-calculate-postfix): Calculate Postfix (Medium): Given an array tokens that forms a valid postfix (Reverse Polish) expression, where each token is an integer (possibly negative) or one of the operators +, -, * and /, return the value of the expression, with division truncating toward zero.
+- [Decode String](https://linearbits.com/learn/problems/prep-stacks-queues-decode-string): Decode String (Medium): Given a valid encoded string s of lowercase letters, digits and square brackets, where k[text] stands for text repeated k times (k ≥ 1, groups may nest), return the decoded string.
+- [Find Moving Average in Sliding Window](https://linearbits.com/learn/problems/prep-stacks-queues-find-moving-average-in-sliding): Find Moving Average in Sliding Window (Easy): Given a window size k ≥ 1 and a stream of integers passed one at a time to next(val), return the result of every call: the average of the last k values seen, or of all values seen while fewer than k have arrived.
+- [Implement Queue With Max](https://linearbits.com/learn/problems/prep-stacks-queues-implement-queue-with-max): Implement Queue With Max (Medium): Given a sequence of enqueue(val), dequeue() and max() operations on an initially empty queue, return in order the value returned by every dequeue() and max() call, using 0 when the queue is empty.
+- [Implement Stack With Min](https://linearbits.com/learn/problems/prep-stacks-queues-implement-stack-with-min): Implement Stack With Min (Medium): Given a sequence of push(val), pop() and min() operations on an initially empty stack, return in order the value returned by every pop() and min() call, using 0 when the stack is empty.
+- [Infix to Postfix](https://linearbits.com/learn/problems/prep-stacks-queues-infix-to-postfix): Infix to Postfix (Medium): Given a string exp holding a valid infix expression of single-digit operands and the operators +, -, * and / (no parentheses; spaces may appear), return its postfix form without spaces, where * and / bind tighter than + and - and operators of equal precedence group left to right.
+- [Prefix to Postfix](https://linearbits.com/learn/problems/prep-stacks-queues-prefix-to-postfix): Prefix to Postfix (Medium): Given a string exp holding a valid prefix expression whose operands are single characters and whose operators are the binary +, -, * and / (spaces may appear and are ignored), return the same expression in postfix form without spaces.
+- [Simplify Path](https://linearbits.com/learn/problems/prep-stacks-queues-simplify-path): Simplify Path (Medium): Given an absolute Unix-style path, return its simplified canonical path: a single leading slash followed by the remaining directory names separated by single slashes, where empty parts and "." are ignored and each ".." removes the previous name (doing nothing at the root).
+- [Trapping Rain Water (Stacks & queues)](https://linearbits.com/learn/problems/prep-stacks-queues-trapping-rain-water): Trapping Rain Water (Stacks & queues) (Hard): Given an array height of non-negative integers, where each bar has width 1, return the total units of rain water trapped between the bars.
+- [Balanced Binary Tree](https://linearbits.com/learn/problems/prep-trees-is-balanced): Balanced Binary Tree (Easy): Given the root of a binary tree, return true if it is height-balanced (at every node, the heights of the left and right subtrees differ by at most 1) and false otherwise. An empty tree is balanced.
+- [Binary Search Tree Iterator](https://linearbits.com/learn/problems/prep-trees-binary-search-tree-iterator): Binary Search Tree Iterator (Medium): Given the root of a binary search tree, implement BSTIterator with next(), which returns the next smallest value, and hasNext(), which reports whether any value remains; the tests call next() while hasNext() is true and return the values produced, in order.
+- [Binary Tree Level Order Traversal](https://linearbits.com/learn/problems/prep-trees-level-order): Binary Tree Level Order Traversal (Medium): Given the root of a binary tree, return its level-order traversal: a list of levels from top to bottom, each holding that level's node values from left to right. An empty tree has no levels (the reference returns null).
+- [Binary Tree Maximum Path Sum](https://linearbits.com/learn/problems/prep-trees-binary-tree-maximum-path-sum): Binary Tree Maximum Path Sum (Hard): Given the root of a non-empty binary tree, return the maximum path sum, where a path is a sequence of nodes joined by parent–child edges that uses each node at most once, contains at least one node, and need not pass through the root.
+- [Binary Tree Right Side View (Trees)](https://linearbits.com/learn/problems/prep-trees-binary-tree-right-side-view): Binary Tree Right Side View (Trees) (Medium): Given the root of a binary tree, return the values of the nodes visible from its right side — the rightmost node at each depth — ordered from top to bottom (an empty tree gives []).
+- [Binary Tree Traversal Iteratively](https://linearbits.com/learn/problems/prep-trees-binary-tree-traversal-iteratively): Binary Tree Traversal Iteratively (Medium): Given the root of a binary tree, return its in-order traversal (left subtree, node, right subtree) as a list of values, computed without recursion; an empty tree returns [].
+- [Binary Tree Vertical Order Traversal (Trees)](https://linearbits.com/learn/problems/prep-trees-binary-tree-vertical-order-traversal): Binary Tree Vertical Order Traversal (Trees) (Medium): Given the root of a binary tree, return its node values grouped by vertical column (root at column 0, a left child one column left, a right child one column right), columns ordered left to right; within a column, values go top to bottom, and nodes sharing a row and column appear left to right. An empty tree returns [].
+- [Binary Tree Zigzag Level Order Traversal](https://linearbits.com/learn/problems/prep-trees-binary-tree-zigzag-level-order-traversal): Binary Tree Zigzag Level Order Traversal (Medium): Given the root of a binary tree, return its zigzag level order traversal: one row per level, with level 0 read left to right, level 1 right to left, and alternating after that; an empty tree returns [].
+- [Check Completeness of a Binary Tree](https://linearbits.com/learn/problems/prep-trees-is-complete): Check Completeness of a Binary Tree (Medium): Given the root of a binary tree, return true if it is complete (every level except possibly the last is completely filled, and the last level's nodes are as far left as possible) and false otherwise. An empty tree is complete.
+- [Convert Binary Search Tree to Sorted Doubly Linked List](https://linearbits.com/learn/problems/prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list): Convert Binary Search Tree to Sorted Doubly Linked List (Medium): Given the root of a binary search tree with distinct values, rearrange its nodes in place into a sorted circular doubly linked list (left points to the previous node, right to the next, and the largest and smallest nodes point to each other) and return the smallest node, or null for an empty tree.
+- [Convert Binary Tree to Doubly Linked List](https://linearbits.com/learn/problems/prep-trees-convert-binary-tree-to-doubly): Convert Binary Tree to Doubly Linked List (Medium): Given the root of a binary tree, return the head of a new non-circular doubly linked list that holds the tree's values in in-order sequence (left subtree, node, right subtree). Each list node's Prev and Next point to its neighbours, both ends are nil, and an empty tree returns null.
+- [Convert Sorted Array to BST](https://linearbits.com/learn/problems/prep-trees-convert-sorted-array-to-bst): Convert Sorted Array to BST (Easy): Given an integer array nums sorted in strictly increasing order, return the root of a height-balanced binary search tree that contains exactly the values of nums. In a height-balanced tree, every node's two subtrees differ in height by at most 1. Any such tree is accepted, and an empty array returns null.
+- [Convert Sorted Linked List to BST](https://linearbits.com/learn/problems/prep-trees-convert-sorted-linked-list-to-bst): Convert Sorted Linked List to BST (Medium): Given the head of a singly linked list whose values are sorted in strictly increasing order, return the root of a height-balanced binary search tree that contains exactly those values. In a height-balanced tree, every node's two subtrees differ in height by at most 1. Any such tree is accepted, and an empty list returns null.
+- [Count Good Nodes in Binary Tree](https://linearbits.com/learn/problems/prep-trees-count-good-nodes-in-binary-tree): Count Good Nodes in Binary Tree (Medium): Given the root of a non-empty binary tree, return the number of good nodes. A node is good if no node on the path from the root to it has a value greater than its own.
+- [Diameter of Binary Tree](https://linearbits.com/learn/problems/prep-trees-get-diameter): Diameter of Binary Tree (Easy): Given the root of a binary tree, return its diameter: the number of edges on the longest path between any two nodes (0 for an empty or single-node tree).
+- [Find Distance of Two Nodes in a Binary Tree](https://linearbits.com/learn/problems/prep-trees-find-distance-of-two-nodes): Find Distance of Two Nodes in a Binary Tree (Medium): Given the root of a binary tree with unique values and two nodes p and q in it, identified by their values, return the number of edges on the path between p and q.
+- [Find Kth Largest in BST](https://linearbits.com/learn/problems/prep-trees-find-kth-largest-in-bst): Find Kth Largest in BST (Medium): Given the root of a binary search tree with distinct values and an integer k with 1 ≤ k ≤ the number of nodes, return the kth largest value in the tree.
+- [Find Leaves of Binary Tree](https://linearbits.com/learn/problems/prep-trees-find-leaves-of-binary-tree): Find Leaves of Binary Tree (Medium): Given the root of a binary tree, repeatedly remove all of its current leaves until the tree is empty, and return the values removed in each round as a list of lists, first round first; values within a round may be in any order, and an empty tree returns [].
+- [Inorder Successor in BST](https://linearbits.com/learn/problems/prep-trees-inorder-successor-in-bst): Inorder Successor in BST (Medium): Given the root of a binary search tree with distinct values and a node p in it, return the node with the smallest value greater than p.val (p's in-order successor), or null if p holds the largest value.
+- [Invert Binary Tree](https://linearbits.com/learn/problems/prep-trees-flip-tree): Invert Binary Tree (Easy): Given the root of a binary tree, mirror it in place by swapping the left and right children of every node, and return its root.
+- [Longest Path With Different Adjacent Characters](https://linearbits.com/learn/problems/prep-trees-longest-path-with-different-adjacent-characters): Longest Path With Different Adjacent Characters (Hard): Given a tree of n nodes rooted at node 0 (parent[i] is the parent of node i, and parent[0] = −1) and a string s of n lowercase English letters where s[i] labels node i, return the number of nodes on the longest path in which no two adjacent nodes have the same letter.
+- [Lowest Common Ancestor of a Binary Tree](https://linearbits.com/learn/problems/prep-trees-lowest-common-ancestor-of-a-binary-tree): Lowest Common Ancestor of a Binary Tree (Medium): Given a binary tree as a level-order array tree (null marks a missing node) and two indices p and q of distinct nodes in that array, return the lowest common ancestor of those two nodes: the deepest node whose subtree contains both (a node is in its own subtree).
+- [Lowest Common Ancestor of a Binary Tree III](https://linearbits.com/learn/problems/prep-trees-lowest-common-ancestor-of-a-binary-tree-iii): Lowest Common Ancestor of a Binary Tree III (Medium): Given two distinct nodes p and q of a binary tree whose nodes also carry parent pointers (the root is not passed in), return their lowest common ancestor: the deepest node that has both p and q in its subtree (a node is in its own subtree). The tests list the tree in level order and name p and q by their unique values.
+- [Maximum Depth of Binary Tree](https://linearbits.com/learn/problems/maximum-depth-of-binary-tree): Maximum Depth of Binary Tree (Easy): Given the root of a binary tree, return its height: the number of nodes on the longest path from the root down to a leaf (0 for an empty tree).
+- [Monarchy Succession Order](https://linearbits.com/learn/problems/prep-trees-nary-tree-monarchy-succession): Monarchy Succession Order (Medium): Given lines where each line is a parent's name followed by their children's names in birth order (the first line starts with the monarch, and every other person is listed as a child exactly once), return the order of succession: the monarch, then each child's entire line of descent in birth order — a preorder walk of the family tree.
+- [N-ary Tree Diameter](https://linearbits.com/learn/problems/prep-trees-nary-tree-diameter): N-ary Tree Diameter (Medium): Given the root of an N-ary tree, return its diameter: the number of edges on the longest path between any two nodes (0 for an empty or single-node tree).
+- [N-ary Tree Distance of Two Nodes](https://linearbits.com/learn/problems/prep-trees-nary-tree-distance-of-two-nodes): N-ary Tree Distance of Two Nodes (Medium): Given the root of an n-ary tree whose node labels are unique, and two nodes a and b in it identified by their labels, return the number of edges on the path between a and b.
+- [N-ary Tree Height](https://linearbits.com/learn/problems/prep-trees-nary-tree-height): N-ary Tree Height (Easy): Given the root of an N-ary tree, return its height: the number of nodes on the longest path from the root down to a leaf (0 for an empty tree).
+- [N-ary Tree Level Order](https://linearbits.com/learn/problems/prep-trees-nary-tree-level-order): N-ary Tree Level Order (Medium): Given an n-ary tree as a list of nodes (node 0 is the root; each node has a value and an ordered list of child indices), return its level-order traversal: a list of levels from top to bottom, each holding that level's values from left to right. An empty tree has no levels (the reference returns null).
+- [N-ary Tree Lowest Common Ancestor](https://linearbits.com/learn/problems/prep-trees-nary-tree-lowest-common-ancestor): N-ary Tree Lowest Common Ancestor (Medium): Given the root of an N-ary tree and two nodes a and b that are both in it, return their lowest common ancestor: the deepest node that has both a and b as descendants, where a node counts as a descendant of itself.
+- [N-ary Tree Traversal Iteratively](https://linearbits.com/learn/problems/prep-trees-nary-tree-traversal-iteratively): N-ary Tree Traversal Iteratively (Easy): Given the root of an n-ary tree (the tests list nodes as {val, children} with child indices, node 0 being the root), return its preorder traversal — each node's value before the values of its subtrees, children taken left to right — computed iteratively rather than recursively.
+- [Populate Next Pointers to Right](https://linearbits.com/learn/problems/prep-trees-populate-next-pointers-to-right): Populate Next Pointers to Right (Medium): Given the root of a perfect binary tree (every internal node has two children and all leaves are on the same level), set each node's next pointer to the node immediately to its right on the same level, or to null for the last node of each level, and return the root.
+- [Print All Root to Leaf Paths](https://linearbits.com/learn/problems/prep-trees-print-all-root-to-leaf-paths): Print All Root to Leaf Paths (Easy): Given the root of a binary tree, return every root-to-leaf path as a list of node values, with the paths ordered by their leaves from left to right (a leaf is a node with no children; an empty tree has no paths).
+- [Print Leaves](https://linearbits.com/learn/problems/prep-trees-print-leaves): Print Leaves (Easy): Given the root of a binary tree, return the values of its leaves (nodes with no children) in left-to-right order; an empty tree has no leaves.
+- [Recover Binary Search Tree](https://linearbits.com/learn/problems/prep-trees-recover-binary-search-tree): Recover Binary Search Tree (Medium): Given the root of a binary search tree with distinct values in which the values of exactly two nodes were swapped by mistake, restore the tree in place so that it is a valid binary search tree again, without changing its structure.
+- [Serialize and Deserialize Binary Tree (Trees)](https://linearbits.com/learn/problems/prep-trees-serialize-and-deserialize-binary-tree): Serialize and Deserialize Binary Tree (Trees) (Hard): Design a Codec for binary trees. serialize(root) turns a tree into a string, and deserialize(data) rebuilds a tree from such a string, so that deserialize(serialize(root)) has exactly the same shape and values as root. Any string format is allowed; the reference writes a preorder walk with "null" for every missing child.
+- [Step-By-Step Directions From a Binary Tree Node to Another](https://linearbits.com/learn/problems/prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another): Step-By-Step Directions From a Binary Tree Node to Another (Medium): Given the root of a binary tree whose n nodes have the distinct values 1 to n, and two different values startValue and destValue, return the shortest route from the start node to the destination node. Write the route as a string of 'L' (move to the left child), 'R' (move to the right child) and 'U' (move to the parent).
+- [Subtree of Another Tree](https://linearbits.com/learn/problems/prep-trees-is-subtree): Subtree of Another Tree (Easy): Given the roots of two binary trees, root and sub, return true if some node of root has a subtree (the node and all its descendants) identical to sub in shape and values, and false otherwise. An empty sub is contained in every tree.
+- [Sum of Nodes](https://linearbits.com/learn/problems/prep-trees-sum-of-nodes): Sum of Nodes (Easy): Given the root of a binary tree, return the sum of all its node values, or 0 if the tree is empty.
+- [Symmetric Tree](https://linearbits.com/learn/problems/prep-trees-is-symmetric): Symmetric Tree (Easy): Given the root of a binary tree, return true if the tree is a mirror image of itself around its center (its left subtree mirrors its right subtree in shape and values) and false otherwise. An empty tree is symmetric.
+- [Validate Binary Search Tree](https://linearbits.com/learn/problems/validate-binary-search-tree): Validate Binary Search Tree (Medium): Given the root of a binary tree, return true if it is a valid binary search tree (every node's value is strictly greater than all values in its left subtree and strictly less than all values in its right subtree) and false otherwise. An empty tree is valid.
+- [Vertical Order Traversal of a Binary Tree](https://linearbits.com/learn/problems/prep-trees-vertical-order-traversal-of-a-binary-tree): Vertical Order Traversal of a Binary Tree (Hard): Given the root of a binary tree, return its vertical order traversal. The root is at row 0, column 0; a left child is at (row + 1, column − 1) and a right child at (row + 1, column + 1). List the columns from leftmost to rightmost. Within a column, order the values by row from top to bottom, and put the smaller value first when two nodes share the same row and column.
+- [Find Distinct Palindromic Substrings](https://linearbits.com/learn/problems/find-distinct-palindromic-substrings): Find Distinct Palindromic Substrings (Hard): Given a string s of lowercase letters, return the number of distinct non-empty substrings of s that are palindromes; each different string counts once, however often it occurs.
+- [Longest Repeated Substring](https://linearbits.com/learn/problems/prep-tries-longest-repeated-substring): Longest Repeated Substring (Medium): Given a string str, return its longest substring that occurs at least twice (the two occurrences may overlap), or "" if no substring repeats; when several repeated substrings share the maximum length, any one of them is accepted.
+- [Sum of Prefix Scores of Strings](https://linearbits.com/learn/problems/prep-strings-sum-of-prefix-scores-of-strings): Sum of Prefix Scores of Strings (Hard): Given an array words of n non-empty lowercase strings, return an array answer of length n where answer[i] is the sum, over every non-empty prefix p of words[i], of the number of words that start with p (a word counts as a prefix of itself).
+- [Dictionary and Spell](https://linearbits.com/learn/problems/prep-design-dictionary-and-spell): Dictionary and Spell (Medium): Given an initial list of lowercase words and a sequence of addWord(word), search(word) and suggest(prefix, limit) calls, return in order the result of every search (whether that exact word has been added) and every suggest (the lexicographically smallest limit added words that start with prefix, in lexicographic order, or all of them if there are fewer).
+- [Find Median From Data Stream (Heaps)](https://linearbits.com/learn/problems/prep-design-find-median-from-data-stream): Find Median From Data Stream (Heaps) (Hard): Given a stream of integers nums, implement MedianFinder with addNum(num) and findMedian(); call findMedian after each addNum and return the list of medians, where an even count's median is the mean of its two middle values.
+- [Meeting Rooms III](https://linearbits.com/learn/problems/prep-design-meeting-rooms-iii): Meeting Rooms III (Hard): Given n rooms numbered 0 to n−1 and meetings [start, end) with distinct start times, book the meetings in start order. Each goes to the lowest-numbered free room; if none is free, it is delayed, keeping its duration, into the room that frees first (lowest number on ties). Return the room that held the most meetings, lowest number on ties.
+- [Sequentially Ordinal Rank Tracker](https://linearbits.com/learn/problems/prep-design-sequentially-ordinal-rank-tracker): Sequentially Ordinal Rank Tracker (Hard): Implement SORTracker: add(name, score) records a scenic location, and get() returns the name of the i-th best location added so far, where i counts the get calls including this one; higher scores rank first and equal scores rank by the lexicographically smaller name.
+- [Stock Price Fluctuation](https://linearbits.com/learn/problems/prep-design-stock-price-fluctuation): Stock Price Fluctuation (Medium): Given a stream of update(timestamp, price) records in which a repeated timestamp corrects its earlier price, implement current() — the price at the latest timestamp — and maximum() and minimum() — the highest and lowest current prices over all timestamps.
+- [Battleships in a Board](https://linearbits.com/learn/problems/prep-matrices-battleships-in-a-board): Battleships in a Board (Medium): Given an m × n board whose cells are 'X' (ship) or '.' (water), where every battleship is a straight 1 × k or k × 1 line of X cells and no two ships touch horizontally or vertically, return the number of battleships.
+- [Check if Word Can Be Placed in Crossword](https://linearbits.com/learn/problems/prep-matrices-check-if-word-can-be-placed-in-crossword): Check if Word Can Be Placed in Crossword (Medium): Given an m × n crossword board whose cells are ' ' (empty), '#' (blocked) or a lowercase letter, and a lowercase word, return true if the word can be written left-to-right, right-to-left, top-to-bottom or bottom-to-top so that no letter lands on '#', every letter lands on an empty cell or the same letter, and the cells directly before and after the word are '#' or off the board; otherwise return false.
+- [Diagonal Traverse](https://linearbits.com/learn/problems/prep-matrices-diagonal-traverse): Diagonal Traverse (Medium): Given an m × n matrix, return all of its elements in zigzag diagonal order: take the anti-diagonals i + j = 0, 1, 2 and onward in turn, reading even-numbered ones from bottom-left to top-right and odd-numbered ones from top-right to bottom-left.
+- [Fill Rows and Columns With 1s](https://linearbits.com/learn/problems/prep-matrices-fill-rows-and-columns-with-1s): Fill Rows and Columns With 1s (Medium): Given an m × n matrix of 0s and 1s, modify it in place so that every row and every column that contains a 1 in the original matrix becomes all 1s; the function returns nothing.
+- [Find Path Between Cells](https://linearbits.com/learn/problems/prep-matrices-find-path-between-cells): Find Path Between Cells (Medium): Given an m × n grid of 0s (open) and 1s (walls), a start cell (sx, sy) and a destination cell (dx, dy) given as (row, column), return any path of 4-adjacent open cells from the start to the destination as a list of [row, column] pairs including both ends, or null if no such path exists.
+- [Longest Increasing Path in a Matrix (Matrices)](https://linearbits.com/learn/problems/prep-matrices-longest-increasing-path-in-a-matrix): Longest Increasing Path in a Matrix (Matrices) (Hard): Given an m × n integer matrix, return the length of the longest strictly increasing path in it, where each step moves to an adjacent cell up, down, left or right (diagonal moves and wrapping around the border are not allowed).
+- [Longest Line of Consecutive One in Matrix](https://linearbits.com/learn/problems/prep-matrices-longest-line-of-consecutive-one-in-matrix): Longest Line of Consecutive One in Matrix (Medium): Given an m × n binary matrix mat, return the length of the longest line of consecutive 1s, where a line may run horizontally, vertically, diagonally or anti-diagonally; return 0 if the matrix has no 1.
+- [Max Region](https://linearbits.com/learn/problems/prep-matrices-max-region): Max Region (Medium): Given an m × n binary matrix mat, return the number of cells in its largest region of 1s, where two 1s are in the same region if they touch horizontally, vertically or diagonally; return 0 if there is no 1.
+- [Min Distance of Meeting Point](https://linearbits.com/learn/problems/prep-matrices-min-distance-of-meeting-point): Min Distance of Meeting Point (Hard): Given an m × n binary grid where each 1 marks a person’s home, return the minimum total Manhattan distance for all of them to walk to a single meeting cell, which may be any cell of the grid.
+- [Nearest Bikes](https://linearbits.com/learn/problems/prep-matrices-nearest-bikes): Nearest Bikes (Easy): Given a grid of row strings where 'Y' marks a worker, 'X' marks a bike and '.' is an empty cell (with at least one worker and one bike), return the smallest Manhattan distance |Δrow| + |Δcolumn| between any worker and any bike.
+- [Remove All Ones With Row and Column Flips](https://linearbits.com/learn/problems/prep-matrices-remove-all-ones-with-row-and-column-flips): Remove All Ones With Row and Column Flips (Medium): Given an m × n binary matrix grid, where one operation flips every bit in a chosen row or a chosen column, return true if some sequence of operations can make every cell 0, otherwise false.
+- [Rotate Matrix by 90 Degrees](https://linearbits.com/learn/problems/prep-matrices-rotate-matrix-by-90-degrees): Rotate Matrix by 90 Degrees (Medium): Given an n × n integer matrix mat, rotate it 90 degrees clockwise in place; the modified mat is the answer.
+- [Search a 2D Matrix II](https://linearbits.com/learn/problems/prep-matrices-search-a-2d-matrix-ii): Search a 2D Matrix II (Medium): Given an m × n integer matrix whose rows are sorted ascending left to right and whose columns are sorted ascending top to bottom, and an integer target, return true if target occurs in the matrix, otherwise false.
+- [Spiral Matrix (Matrices)](https://linearbits.com/learn/problems/prep-matrices-spiral-matrix): Spiral Matrix (Matrices) (Medium): Given an m × n integer matrix, return all of its elements in clockwise spiral order, starting at the top-left cell and heading right.
+- [Customer Order Counts](https://linearbits.com/learn/problems/prep-database-customer-order-counts): Customer Order Counts (Easy): Given Customer(id, name) and Orders(id, customerId), return Customer and OrderCount for every customer, including customers with zero orders. Count orders, not joined rows with a missing order; row order does not matter.
+- [Customers Above Average Spend](https://linearbits.com/learn/problems/prep-database-customers-above-average-spend): Customers Above Average Spend (Medium): Given Customer(id, name) and Orders(id, customerId, amount), total each customer’s orders, including zero for a customer with none. Return Customer and Total for customers whose total is strictly above the average customer total; row order does not matter.
+- [Customers Without Orders](https://linearbits.com/learn/problems/prep-database-customers-without-orders): Customers Without Orders (Easy): Given Customer(id, name) and Orders(id, customerId), return the Customer name for every customer with no order. Keep distinct customer rows even if names repeat; row order does not matter.
+- [Duplicate Active Emails](https://linearbits.com/learn/problems/prep-database-duplicate-active-emails): Duplicate Active Emails (Easy): Given Users(id, email, isActive), return Email and Count for every non-empty email used by at least two active users. Compare email strings exactly, ignore inactive users and empty emails, and return rows in any order.
+- [Employee Department Roster](https://linearbits.com/learn/problems/prep-database-employee-department-roster): Employee Department Roster (Easy): Given Employee(id, name, departmentId) and Department(id, name), return Employee and Department for each employee with a matching department. Return no row for an unmatched employee or an empty department; row order does not matter.
+- [Latest Order per Customer](https://linearbits.com/learn/problems/prep-database-latest-order-per-customer): Latest Order per Customer (Medium): Given Orders(id, customerId, placedAt), return CustomerId, OrderId, and PlacedAt for each customer’s latest order. Dates are ISO YYYY-MM-DD strings; break same-day ties by larger order ID. Row order does not matter.
+- [Managers With Two Reports](https://linearbits.com/learn/problems/prep-database-managers-with-two-reports): Managers With Two Reports (Medium): Given Employee(id, name, managerId), return Manager and ReportCount for managers with at least two direct reports. A managerId of 0 means no manager. Count only direct reports, not the entire reporting tree; row order does not matter.
+- [Monthly Payment Totals](https://linearbits.com/learn/problems/prep-database-monthly-payment-totals): Monthly Payment Totals (Medium): Given Payments(id, month, status, amount), return Month, PaidTotal, and RefundedTotal for every month present. The month is YYYY-MM; status is paid, refunded, or pending. Pending payments contribute zero; row order does not matter.
+- [Reporting Hierarchy Depth](https://linearbits.com/learn/problems/prep-database-reporting-hierarchy-depth): Reporting Hierarchy Depth (Hard): Given an acyclic Employee(id, name, managerId) forest where managerId=0 marks a root, return Employee and Depth for every employee reachable from a root. A root has depth zero and a direct report has depth one; row order does not matter.
+- [Second Highest Distinct Salary](https://linearbits.com/learn/problems/prep-database-second-highest-distinct-salary): Second Highest Distinct Salary (Medium): Given Employee(id, salary), return one Salary row containing the second highest distinct salary. Return no rows when fewer than two distinct salaries exist.
+- [N-Queens](https://linearbits.com/learn/problems/n-queens): N-Queens (Hard): Given an integer n, place n queens on an n×n board so that no two share a row, column or diagonal, and return the lexicographically smallest such placement as the 0-based queen column of each row together with true, or null and false when no placement exists (n = 2 or 3).
+- [Combinations](https://linearbits.com/learn/problems/imp-27-combinations): Combinations (Medium): Given integers n and k, return all combinations of k distinct numbers chosen from 1 to n, each combination once, in any order.
+- [All Length-K Strings From a Character Set](https://linearbits.com/learn/problems/all-length-k-strings-from-a-character-set): All Length-K Strings From a Character Set (Easy): Given a string chars of distinct characters and an integer k, return every string of length k made from those characters, with repetition allowed, in any order.
+- [Combination Sum II](https://linearbits.com/learn/problems/imp-29-combination-sum-ii): Combination Sum II (Medium): Given an array candidates of positive integers (values may repeat) and a positive integer target, return every distinct combination of candidates that sums to target, using each array element at most once and listing each combination once, in any order.
+- [Decode Numbers](https://linearbits.com/learn/problems/imp-30-decode-numbers): Decode Numbers (Hard): Given a string of digits, return every way to decode it into lowercase letters with the keys "1"→a through "26"→z (each key is one or two digits and none starts with 0), in any order — an empty list when no decoding exists.
+- [Expression Add Operators](https://linearbits.com/learn/problems/imp-31-expression-add-operators): Expression Add Operators (Hard): Given a string num of digits and an integer target, return every expression made by putting '+', '-' or '*' (or nothing, which joins digits into one operand) between the digits that evaluates to target with the usual precedence; no operand may have a leading zero. Return them in any order.
+- [Generate Binary Strings](https://linearbits.com/learn/problems/imp-32-generate-binary-strings): Generate Binary Strings (Easy): Given an integer n, return all 2^n strings of length n that use only the characters '0' and '1', in any order.
+- [Strobogrammatic Number II](https://linearbits.com/learn/problems/imp-33-strobogrammatic-number-ii): Strobogrammatic Number II (Medium): Given an integer n ≥ 1, return every strobogrammatic number of length n (it reads the same after a 180° turn), as strings in any order. A number may start with 0 only when n = 1.
+- [Generate Parentheses](https://linearbits.com/learn/problems/imp-34-generate-parentheses): Generate Parentheses (Medium): Given an integer n, return every string of n '(' and n ')' characters that is a well-formed (balanced) parentheses sequence, in any order.
+- [Letter Combinations of a Phone Number](https://linearbits.com/learn/problems/imp-36-letter-combinations-of-a-phone-number): Letter Combinations of a Phone Number (Medium): Given a string digits made of the characters '2'–'9', return every letter string it could spell on a phone keypad (2 → abc, 3 → def, 4 → ghi, 5 → jkl, 6 → mno, 7 → pqrs, 8 → tuv, 9 → wxyz), in any order; if digits is empty, return an empty list.
+- [Maximum Length of a Concatenated String With Unique Characters](https://linearbits.com/learn/problems/maximum-length-of-a-concatenated-string-with-unique-characters): Maximum Length of a Concatenated String With Unique Characters (Medium): Given an array arr of lowercase strings, return the maximum length of a string formed by concatenating some of them (kept in their original order) whose characters are all distinct; return 0 if no string can be used.
+- [Nested List Weight Sum](https://linearbits.com/learn/problems/imp-38-nested-list-weight-sum): Nested List Weight Sum (Easy): Given a nested list whose elements are integers or further nested lists, return the sum of each integer multiplied by its depth, where integers in the outermost list have depth 1.
+- [Different Ways to Add Parentheses](https://linearbits.com/learn/problems/imp-39-different-ways-to-add-parentheses): Different Ways to Add Parentheses (Medium): Given a string expression made of non-negative integers and the operators '+', '-' and '*', return the value of the expression under every way of fully parenthesizing it (one value per grouping, duplicates included), in any order.
+- [Restore IP Addresses](https://linearbits.com/learn/problems/imp-40-restore-ip-addresses): Restore IP Addresses (Medium): Given a string digits made only of decimal digits, return every valid IPv4 address that can be formed by inserting exactly three dots into it without reordering or removing digits, in any order; a valid address is four integers 0–255 with no leading zeros (a lone 0 is fine).
+- [Permutations](https://linearbits.com/learn/problems/imp-41-permutations): Permutations (Medium): Given an array nums of distinct integers, return all of its permutations (every ordering of its elements, n! arrays), in any order.
+- [Cartesian Product of Multiple Arrays](https://linearbits.com/learn/problems/imp-42-cartesian-product-of-multiple-arrays): Cartesian Product of Multiple Arrays (Medium): Given lists, an array of string arrays, return every distinct tuple that takes exactly one element from each list, in list order. Return the tuples in any order; a tuple that can be built more than once, because a list repeats an element, appears only once.
+- [Permutations (String)](https://linearbits.com/learn/problems/imp-43-permutations): Permutations (String) (Medium): Given a string s of distinct lowercase letters, return all of its permutations, i.e. every string that uses each character of s exactly once (s! strings), in any order.
+- [Word Search (Reference problems)](https://linearbits.com/learn/problems/imp-44-word-search): Word Search (Reference problems) (Medium): Given an m × n grid of letters board and a string word, return true if word can be spelled by a path of horizontally or vertically adjacent cells that uses each cell at most once, and false otherwise.
+- [Word Search II](https://linearbits.com/learn/problems/imp-45-word-search-ii): Word Search II (Hard): Given an m × n grid of lowercase letters board and a list of distinct words, return, in any order, every word that can be spelled by a path of horizontally or vertically adjacent cells that uses each cell at most once.
+- [Is Graph Bipartite?](https://linearbits.com/learn/problems/is-bipartite): Is Graph Bipartite? (Medium): Given an undirected graph as adjacency lists adj (adj[v] lists the neighbors of node v, nodes 0..n−1), return true if its nodes can be split into two groups so that every edge joins nodes from different groups, otherwise false.
+- [Find Degree of Vertex](https://linearbits.com/learn/problems/imp-22-find-degree-of-vertex): Find Degree of Vertex (Easy): Given an undirected graph as adjacency lists adj (each edge appears in both endpoints' rows) and a vertex v, return the degree of v, the number of edges touching it. For a directed graph given as in- and out-adjacency lists, return in-degree + out-degree.
+- [Graph Traversal](https://linearbits.com/learn/problems/imp-0-04-graph-traversal): Graph Traversal (Easy): Given node 0 of an undirected graph built from adjacency lists adj, return the labels of all nodes reachable from it in visit order: graphTraversalDFS in recursive depth-first order and graphTraversalBFS in breadth-first order, each taking neighbors in list order.
+- [Course Schedule](https://linearbits.com/learn/problems/course-schedule): Course Schedule (Medium): Given numCourses courses and prerequisite pairs [course, pre] (pre must be taken before course; the examples list them as adjacency lists pre → course), return an order that takes every course after all of its prerequisites (any valid order is accepted), or null if a prerequisite cycle makes that impossible.
+- [Find Shortest Path With Dijkstra's](https://linearbits.com/learn/problems/dijkstra): Find Shortest Path With Dijkstra's (Medium): Given an undirected graph with n nodes and weighted edges [u, v, w] (w ≥ 0), passed to the solution as adjacency lists of (next, weight) pairs, and a source node src, return dist where dist[i] is the length of the shortest path from src to node i (2⁶³ − 1 for unreachable nodes); an example's target only picks the route the animation traces.
+- [Union-Find and Kruskal's MST](https://linearbits.com/learn/problems/union-find): Union-Find and Kruskal's MST (Medium): Given n nodes and undirected weighted edges [u, v, w], return the edges of a minimum spanning tree (a minimum spanning forest if the graph is disconnected) in the order Kruskal accepts them — by weight, equal weights in input order — together with their total weight.
+- [Floyd: City of Blinding Lights](https://linearbits.com/learn/problems/imp-4-floyd-city-of-blinding-lights): Floyd: City of Blinding Lights (Medium): Given n cities numbered 0 to n − 1, a list of one-way roads [u, v, w] with w ≥ 1, and a list of queries [x, y], return for each query the length of the shortest route from x to y, or −1 if y cannot be reached from x. A city is 0 away from itself, and when a pair has several roads the cheapest one counts.
+- [BFS: Shortest Reach](https://linearbits.com/learn/problems/imp-0-01-bfs-shortest-reach): BFS: Shortest Reach (Medium): Given n nodes numbered 1..n, undirected edges [u, v] and a start node, return the shortest distance from start to every other node in node order — each edge counts 6, −1 if unreachable — leaving start itself out (all −1 if start is not in 1..n). The examples show the graph as 0-indexed adjacency lists with a 0-indexed start; the judge passes n = len(adj), 1-indexed edge pairs and start + 1.
+- [Clone Graph](https://linearbits.com/learn/problems/imp-0-02-clone-graph): Clone Graph (Medium): Given node 0 of an undirected graph built from adjacency lists adj (node i has label i and neighbors adj[i] in that order), return a deep copy of every node reachable from it with the same labels and neighbor order, sharing no node with the original; return null when the graph is empty.
+- [Find Shortest Path With BFS](https://linearbits.com/learn/problems/imp-0-03-find-shortest-path-with-bfs): Find Shortest Path With BFS (Medium): Given an unweighted, undirected graph as adjacency lists adj and two nodes src and dst, return the nodes of a shortest path from src to dst in order (src first, dst last), or null if dst cannot be reached.
+- [Has Path From Source to Destination](https://linearbits.com/learn/problems/imp-0-05-has-path-from-source-to-destination): Has Path From Source to Destination (Easy): Given a graph as adjacency lists adj and two nodes src and dst, return true if dst can be reached from src by following edges (always true when src equals dst), otherwise false.
+- [Print All Paths From Source to Destination](https://linearbits.com/learn/problems/imp-0-06-print-all-paths-from-source-to-destination): Print All Paths From Source to Destination (Hard): Given a directed graph as adjacency lists adj and two nodes src and dest, return every path from src to dest that visits no node twice, each as the list of its nodes, in any order ([[src]] when src equals dest).
+- [Shortest Distance From All Buildings](https://linearbits.com/learn/problems/imp-0-07-shortest-distance-from-all-buildings): Shortest Distance From All Buildings (Hard): Given an m × n grid where 0 is empty land, 1 is a building and 2 is an obstacle, return the smallest total number of 4-directional steps through empty land from one empty cell to every building, or −1 if no empty cell can reach all buildings.
+- [Subset Component](https://linearbits.com/learn/problems/imp-1-subset-component): Subset Component (Hard): Given an array d of n non-negative 64-bit integers, consider, for each of its 2ⁿ subsets, the graph on the 64 bit positions in which every chosen number connects all of its own set bits; return the sum of the connected-component counts of all these graphs.
+- [Alien Dictionary](https://linearbits.com/learn/problems/imp-2-alien-dictionary): Alien Dictionary (Hard): Given a list of words claimed to be sorted in an alien alphabet's lexicographic order, return a string of the distinct letters that appear in the words, ordered so that the list is sorted under that order (any valid order is accepted), or "" if no letter order sorts the list.
+- [Remove Invalid Parentheses](https://linearbits.com/learn/problems/imp-3-remove-invalid-parentheses): Remove Invalid Parentheses (Hard): Given a string s of parentheses and lowercase letters, return every distinct valid string that can be made by deleting the minimum number of parentheses from s, in any order.
+- [Swim in Rising Water](https://linearbits.com/learn/problems/imp-5-swim-in-rising-water): Swim in Rising Water (Hard): Given an n × n grid whose cells hold the distinct elevations 0 through n² − 1, return the least time t at which you can swim from the top-left cell to the bottom-right cell, moving only between 4-directionally adjacent cells whose elevations are at most t.
+- [Merging Communities](https://linearbits.com/learn/problems/imp-8-merging-communities): Merging Communities (Medium): Given n people numbered 1 to n, each starting in their own community, and q operations read as text — "M i j" merges the communities of i and j, "Q i" asks for the size of i's community — print the answer to each Q on its own line.
+- [Similar String Groups](https://linearbits.com/learn/problems/imp-9-similar-string-groups): Similar String Groups (Hard): Given a list of equal-length strings that are all anagrams of one another, return the number of groups they form. Two strings are directly linked when they are equal or swapping two letters in one gives the other, and a group is every string connected through a chain of such links.
+- [Word Ladder](https://linearbits.com/learn/problems/imp-10-word-ladder): Word Ladder (Hard): Given beginWord, endWord and a list of words of the same length, return the number of words in the shortest sequence from beginWord to endWord in which consecutive words differ in exactly one letter and every word after beginWord is in the list, or 0 if no such sequence exists.
+- [Shortest Path in a Grid With Obstacles Elimination](https://linearbits.com/learn/problems/shortest-path-in-a-grid-with-obstacles-elimination): Shortest Path in a Grid With Obstacles Elimination (Hard): Given an m × n grid where 0 is an empty cell and 1 is an obstacle, and an integer k, return the minimum number of up/down/left/right moves from the top-left cell to the bottom-right cell when you may eliminate at most k obstacles, or −1 if no such walk exists.
+- [Shortest Path in Binary Matrix](https://linearbits.com/learn/problems/imp-12-shortest-path-in-binary-matrix): Shortest Path in Binary Matrix (Medium): Given an n × n binary matrix grid, return the length of the shortest clear path from the top-left cell to the bottom-right cell, counted in cells, where a clear path uses only 0-cells and moves between cells that share an edge or a corner. Return −1 if no clear path exists.
+- [Robot Room Cleaner](https://linearbits.com/learn/problems/imp-13-robot-room-cleaner): Robot Room Cleaner (Hard): Given a robot that faces up on an open cell of a hidden room grid (1 = open, 0 = wall) and can be controlled only through move(), turnLeft(), turnRight() and clean(), clean every open cell reachable from its start. move() returns false and leaves the robot in place when a wall or the room edge is ahead. The function returns nothing; the judge prints the room with each cleaned cell set to 2.
+- [The Earliest Moment When Everyone Become Friends](https://linearbits.com/learn/problems/imp-14-the-earliest-moment-when-everyone-become-friends): The Earliest Moment When Everyone Become Friends (Medium): Given n people labeled 0 to n − 1 and logs where logs[i] = [timestamp, x, y] means x and y became friends at that time (friendship is mutual, and a friend of a friend counts as acquainted), return the earliest timestamp at which every person is acquainted with every other person, or −1 if that never happens.
+- [Find All Possible Recipes From Given Supplies](https://linearbits.com/learn/problems/imp-15-find-all-possible-recipes-from-given-supplies): Find All Possible Recipes From Given Supplies (Medium): Given n recipe names, where ingredients[i] lists everything recipes[i] needs, and a list of supplies available in unlimited amounts, return every recipe you can create, in any order. A recipe's ingredients may include other recipes, which become available once you have made them.
+- [Detonate the Maximum Bombs](https://linearbits.com/learn/problems/imp-16-detonate-the-maximum-bombs): Detonate the Maximum Bombs (Medium): Given bombs where bombs[i] = [xi, yi, ri] is a bomb centered at (xi, yi) with blast radius ri, return the maximum number of bombs you can detonate by setting off exactly one of them. Detonating a bomb also detonates every bomb whose center lies within its radius, and those bombs detonate others in turn.
+- [Maximal Network Rank](https://linearbits.com/learn/problems/imp-17-maximal-network-rank): Maximal Network Rank (Medium): Given n cities labeled 0 to n − 1 and roads where roads[i] = [ai, bi] is a two-way road between ai and bi, return the maximal network rank: over all pairs of different cities, the largest number of roads connected to either city, where a road joining the two cities is counted once.
+- [Number of Good Paths](https://linearbits.com/learn/problems/imp-18-number-of-good-paths): Number of Good Paths (Hard): Given a tree of n nodes with values vals[i] and its n − 1 undirected edges, return the number of distinct good paths: simple paths whose two endpoints hold the same value and that contain no node with a larger value. Each single node counts, and a path and its reverse count once.
+- [Maximum Score of a Node Sequence](https://linearbits.com/learn/problems/imp-19-maximum-score-of-a-node-sequence): Maximum Score of a Node Sequence (Hard): Given an undirected graph with node scores scores[i] and an edge list, return the maximum total score of a sequence of four distinct nodes in which every two consecutive nodes are joined by an edge, or −1 if no such sequence exists.
+- [Detect Cycle](https://linearbits.com/learn/problems/imp-23-detect-cycle): Detect Cycle (Medium): Given a directed graph as adjacency lists adj (adj[u] lists every v with an edge u → v), return true if it contains a directed cycle and false otherwise. The undirected version, where each edge is listed in both endpoints' rows, asks the same about an undirected cycle.
+- [Critical Connections in a Network](https://linearbits.com/learn/problems/imp-25-critical-connections-in-a-network): Critical Connections in a Network (Hard): Given n servers numbered 0 to n − 1 and a list of undirected connections that form a connected network, return every critical connection in any order. A connection is critical when removing it leaves some server unable to reach another.
+- [Binary Search (Recursive)](https://linearbits.com/learn/problems/binary-search-recursive): Binary Search (Recursive) (Easy): Given an array of distinct integers sorted in ascending order and a target value, return the index of the target using a recursive search, or -1 if it is not in the array.
+- [Maximum Length of Ribbon Cut](https://linearbits.com/learn/problems/imp-47-maximum-length-of-ribbon-cut): Maximum Length of Ribbon Cut (Medium): Given an array ribbons of positive integer lengths and an integer k, return the maximum integer length L such that cutting the ribbons into pieces of length L (leftovers are discarded) yields at least k pieces, or 0 if no positive length does.
+- [Search in Rotated Sorted Array](https://linearbits.com/learn/problems/imp-46-search-in-rotated-sorted-array): Search in Rotated Sorted Array (Medium): Given an array of distinct integers that was sorted in ascending order and then rotated at an unknown pivot, and a target value, return the index of the target, or -1 if it is not in the array.
+- [Find Smallest Letter Greater Than Target](https://linearbits.com/learn/problems/imp-48-find-smallest-letter-greater-than-target): Find Smallest Letter Greater Than Target (Easy): Given a list of lowercase letters sorted in non-decreasing order and a target letter, return the smallest letter in the list that is strictly greater than the target; if there is no such letter, return the first letter of the list.
+- [Kth Largest Element in an Array (Reference problems)](https://linearbits.com/learn/problems/imp-49-kth-largest-element-in-an-array): Kth Largest Element in an Array (Reference problems) (Medium): Given an integer array nums and an integer k, return the kth largest element: the element at position k when the array is sorted in descending order, with duplicates counted separately.
+- [Find Right Interval](https://linearbits.com/learn/problems/imp-50-find-right-interval): Find Right Interval (Medium): Given an array intervals where intervals[i] = [start_i, end_i] and all starts are distinct, return an array whose i-th entry is the index j of the interval with the smallest start_j such that start_j ≥ end_i (j may equal i), or -1 if no such interval exists.
+- [Missing Number in Arithmetic Progression](https://linearbits.com/learn/problems/imp-51-missing-number-in-arithmetic-progression): Missing Number in Arithmetic Progression (Easy): Given an array a of n numbers that formed an arithmetic progression of n + 1 terms before one term, neither the first nor the last, was removed, return the removed term.
+- [Missing Number (Reference problems)](https://linearbits.com/learn/problems/imp-52-missing-number): Missing Number (Reference problems) (Easy): Given an array nums of n distinct numbers taken from the range 0 to n, return the only number in that range that is missing from the array.
+- [Find First and Last Position of Element in Sorted Array](https://linearbits.com/learn/problems/find-first-and-last-position-of-element-in-sorted-array): Find First and Last Position of Element in Sorted Array (Medium): Given an array nums sorted in non-decreasing order and a target, return [first, last], the first and last index at which target appears, or [−1, −1] if it does not appear.
+- [Find Peak Element](https://linearbits.com/learn/problems/imp-54-find-peak-element): Find Peak Element (Medium): Given an integer array nums in which adjacent values differ, return the index of any peak: an element strictly greater than its neighbors, where positions outside the array count as −∞.
+- [Leftmost Column With at Least a One](https://linearbits.com/learn/problems/imp-55-leftmost-column-with-at-least-a-one): Leftmost Column With at Least a One (Medium): Given a binary matrix whose rows are each sorted in non-decreasing order (all 0s before 1s), read through BinaryMatrix.get(row, col) and dimensions(), return the index of the leftmost column that contains a 1, or −1 if the matrix has no 1.
+- [Squares of a Sorted Array](https://linearbits.com/learn/problems/imp-56-squares-of-a-sorted-array): Squares of a Sorted Array (Easy): Given an integer array nums sorted in non-decreasing order, return an array of the squares of its values, also sorted in non-decreasing order.
+- [Longest Increasing Subsequence](https://linearbits.com/learn/problems/imp-66-longest-increasing-subsequence): Longest Increasing Subsequence (Medium): Given an integer array nums, return the length of its longest strictly increasing subsequence — elements taken in their original order, not necessarily adjacent.
+- [0/1 Knapsack](https://linearbits.com/learn/problems/imp-63-0-1-knapsack): 0/1 Knapsack (Medium): Given arrays weights and values describing n items and an integer capacity, return the maximum total value of a subset of the items whose total weight is at most capacity, using each item at most once.
+- [Check if an Original String Exists Given Two Encoded Strings](https://linearbits.com/learn/problems/check-if-an-original-string-exists-given-two-encoded-strings): Check if an Original String Exists Given Two Encoded Strings (Hard): A lowercase original string is encoded by splitting it into non-empty pieces and replacing any of those pieces with their lengths written in decimal. Given two encoded strings s1 and s2 (lowercase letters and digits 1–9), return true if some original string could be encoded as both, otherwise false.
+- [Coin Change](https://linearbits.com/learn/problems/imp-59-coin-change): Coin Change (Medium): Given an array coins of positive denominations, each usable any number of times, and an integer amount, return the fewest coins that add up to exactly amount, or −1 if no combination does (amount 0 needs 0 coins).
+- [Coin Change II](https://linearbits.com/learn/problems/imp-60-coin-change-ii): Coin Change II (Medium): Given an integer amount and an array coins of distinct positive denominations, each usable any number of times, return the number of distinct combinations of coins (order ignored) that add up to exactly amount; amount 0 has exactly one combination, the empty one.
+- [Filling Bookcase Shelves](https://linearbits.com/learn/problems/imp-62-filling-bookcase-shelves): Filling Bookcase Shelves (Medium): Given books[i] = [thicknessᵢ, heightᵢ] and an integer shelfWidth, place the books on shelves in their given order, each shelf holding books of total thickness at most shelfWidth and standing as tall as its tallest book; return the minimum possible total height of the bookcase.
+- [Perfect Squares](https://linearbits.com/learn/problems/imp-64-perfect-squares): Perfect Squares (Medium): Given an integer n, return the least number of perfect squares (1, 4, 9, 16 and so on, each usable any number of times) that sum to n.
+- [Longest Common Subsequence](https://linearbits.com/learn/problems/imp-65-longest-common-subsequence): Longest Common Subsequence (Medium): Given two strings text1 and text2, return the length of their longest common subsequence: the longest sequence of characters that appears in both strings in the same relative order, not necessarily contiguously (0 if they share no character).
+- [Longest Palindromic Subsequence](https://linearbits.com/learn/problems/imp-67-longest-palindromic-subsequence): Longest Palindromic Subsequence (Medium): Given a string s, return the length of its longest palindromic subsequence: the longest sequence of its characters, kept in their original order but not necessarily adjacent, that reads the same forwards and backwards.
+- [Longest String Chain](https://linearbits.com/learn/problems/imp-68-longest-string-chain): Longest String Chain (Medium): Given an array of words, return the length of the longest word chain, in which each word is the previous word with exactly one letter inserted anywhere, the other letters keeping their order. A single word is a chain of length 1.
+- [Longest Valid Parentheses](https://linearbits.com/learn/problems/imp-69-longest-valid-parentheses): Longest Valid Parentheses (Hard): Given a string s made only of '(' and ')', return the length of its longest contiguous substring that is a well-formed parentheses string, or 0 if there is none.
+- [Maximal Rectangle](https://linearbits.com/learn/problems/imp-70-maximal-rectangle): Maximal Rectangle (Hard): Given a rows × cols binary matrix filled with the characters '0' and '1', return the area of the largest axis-aligned rectangle that contains only '1's.
+- [Maximal Square](https://linearbits.com/learn/problems/imp-71-maximal-square): Maximal Square (Medium): Given an m × n binary matrix filled with the characters '0' and '1', return the area of the largest square that contains only '1's.
+- [Maximum AND Sum of Array](https://linearbits.com/learn/problems/imp-72-maximum-and-sum-of-array): Maximum AND Sum of Array (Hard): Given an integer array nums and an integer numSlots with 2 · numSlots ≥ nums.length, place every number into one of the slots numbered 1 to numSlots so that no slot holds more than two numbers, and return the maximum possible sum of (number AND its slot number).
+- [Maximum Number of Points With Cost](https://linearbits.com/learn/problems/imp-73-maximum-number-of-points-with-cost): Maximum Number of Points With Cost (Medium): Given an m × n integer matrix points, pick exactly one cell in every row. You gain the values of the picked cells and lose |c1 − c2| for each pair of consecutive rows picked at columns c1 and c2. Return the maximum total you can reach.
+- [Minimum Path Sum](https://linearbits.com/learn/problems/imp-74-minimum-path-sum): Minimum Path Sum (Medium): Given an m × n grid of non-negative integers, return the minimum sum of the values along a path from the top-left cell to the bottom-right cell that moves only right or down.
+- [Minimum Deletions to Make String Balanced](https://linearbits.com/learn/problems/imp-75-minimum-deletions-to-make-string-balanced): Minimum Deletions to Make String Balanced (Medium): Given a string s made only of 'a' and 'b', return the minimum number of characters to delete so that no 'b' comes before an 'a' in what remains.
+- [Distinct Subsequences](https://linearbits.com/learn/problems/imp-76-distinct-subsequences): Distinct Subsequences (Hard): Given two strings s and t, return the number of distinct subsequences of s that equal t. Two subsequences are different when they use different index positions of s.
+- [Unique Paths](https://linearbits.com/learn/problems/imp-77-unique-paths): Unique Paths (Medium): Given the number of rows m and columns n of a grid, return how many distinct paths lead from the top-left cell to the bottom-right cell when every move goes one cell right or one cell down.
+- [Decode Ways](https://linearbits.com/learn/problems/imp-78-decode-ways): Decode Ways (Medium): Given a string s of digits, return the number of ways to split it into codes 1–26 and read each code as a letter (1 → A through 26 → Z); a code never starts with 0, so '06' is invalid, and the answer is 0 when s cannot be decoded.
+- [Partition Array Into Two Arrays to Minimize Sum Difference](https://linearbits.com/learn/problems/partition-array-into-two-arrays-to-minimize-sum-difference): Partition Array Into Two Arrays to Minimize Sum Difference (Hard): Given an integer array nums of length 2n, split it into two arrays of exactly n elements each and return the minimum possible absolute difference between their sums.
+- [Race Car](https://linearbits.com/learn/problems/imp-80-race-car): Race Car (Hard): A car starts at position 0 with speed +1; instruction A does position += speed then speed *= 2, and R leaves the position and sets speed to −1 if it was positive, else +1. Given target, return the length of the shortest instruction string that ends with the car at position target.
+- [Range Sum Query 2D - Immutable](https://linearbits.com/learn/problems/imp-81-range-sum-query-2d-immutable): Range Sum Query 2D - Immutable (Medium): Given an m × n integer matrix that never changes and a query (row1, col1, row2, col2) with row1 ≤ row2 and col1 ≤ col2, return the sum of the cells in the inclusive rectangle from (row1, col1) to (row2, col2); preprocessing should make each such query O(1).
+- [Regular Expression Matching](https://linearbits.com/learn/problems/imp-82-regular-expression-matching): Regular Expression Matching (Hard): Given a string s and a pattern p in which '.' matches any single character and '*' matches zero or more copies of the element just before it, return true if p matches the entire string s (not just a prefix), else false.
+- [Sentence Screen Fitting](https://linearbits.com/learn/problems/imp-83-sentence-screen-fitting): Sentence Screen Fitting (Medium): Given a sentence as a list of words and a screen of rows × cols, return how many times the whole sentence can be written on the screen. Words keep their order, a word is never split across lines, consecutive words on a line are separated by one space, and a new copy continues right after the previous one.
+- [Student Attendance Record II](https://linearbits.com/learn/problems/imp-84-student-attendance-record-ii): Student Attendance Record II (Hard): Given n, return how many attendance records of length n over the letters 'A' (absent), 'L' (late) and 'P' (present) are eligible for an award, meaning fewer than 2 'A' in total and never 3 or more consecutive 'L'. Return the count modulo 10⁹ + 7.
+- [Valid Palindrome III](https://linearbits.com/learn/problems/imp-85-valid-palindrome-iii): Valid Palindrome III (Hard): Given a string s and an integer k, return true if s is a k-palindrome, meaning it can become a palindrome by deleting at most k of its characters, and false otherwise.
+- [Jump Game](https://linearbits.com/learn/problems/prep-arrays-jump-game): Jump Game (Medium): Given an array nums where nums[i] is the maximum jump length from index i, start at index 0 and return true if you can reach the last index, or false otherwise.
+- [Longest Happy String](https://linearbits.com/learn/problems/prep-strings-longest-happy-string): Longest Happy String (Medium): Given three non-negative integers a, b and c, return the longest string made of the letters 'a', 'b' and 'c' that uses at most a 'a's, b 'b's and c 'c's and never has three equal letters in a row; if several strings are longest, return any one of them.
+- [Minimum Time to Make Rope Colorful](https://linearbits.com/learn/problems/prep-strings-minimum-time-to-make-rope-colorful): Minimum Time to Make Rope Colorful (Medium): Given an ASCII color string colors and an array neededTime of the same length, where balloon i has color colors[i] and takes neededTime[i] to remove, return the minimum total time to remove balloons so that no two adjacent remaining balloons share a color.
+- [Equal Sum Arrays With Minimum Number of Operations](https://linearbits.com/learn/problems/prep-sorting-equal-sum-arrays-with-minimum-number-of-operations): Equal Sum Arrays With Minimum Number of Operations (Medium): Given two arrays nums1 and nums2 of dice values 1–6, where one operation changes any single value in either array to any value from 1 to 6, return the minimum number of operations that makes the two sums equal, or -1 if that is impossible.
+- [Find Anagram Substring Indices](https://linearbits.com/learn/problems/prep-strings-find-anagram-substring-indices): Find Anagram Substring Indices (Medium): Given strings s and p of lowercase letters, return, in increasing order, every index i such that the substring of s of length |p| starting at i is an anagram of p (the same letters with the same counts); return an empty list if there is none.
+- [Find Repeated Substrings of Size K](https://linearbits.com/learn/problems/prep-strings-find-repeated-substrings-size-k): Find Repeated Substrings of Size K (Medium): Given an ASCII string s and a positive integer k, return, in any order, every distinct substring of length k that occurs at least twice in s (occurrences may overlap); return an empty list if there is none.
+- [Minimum Size Subarray Sum](https://linearbits.com/learn/problems/minimum-size-subarray-sum): Minimum Size Subarray Sum (Medium): Given an array of positive integers nums and a positive integer target, return the length of the shortest contiguous subarray whose sum is at least target, or 0 if no such subarray exists.
+- [Sliding Window Maximum](https://linearbits.com/learn/problems/prep-stacks-queues-find-max-in-sliding-window): Sliding Window Maximum (Hard): Given an integer array nums and a window size k with 1 ≤ k ≤ nums.length, return the maximum of every contiguous window of k elements, in order from left to right.
+- [Bubble Sort](https://linearbits.com/learn/problems/bubble-sort): Bubble Sort (Easy): Given an integer array nums, sort it in place into non-decreasing order with bubble sort (repeatedly swapping adjacent out-of-order elements); the function returns nothing.
+- [Selection Sort](https://linearbits.com/learn/problems/selection-sort): Selection Sort (Easy): Given an integer array nums, sort it in place into non-decreasing order with selection sort (repeatedly swapping the minimum of the unsorted suffix into the next position); the function returns nothing.
+- [Insertion Sort](https://linearbits.com/learn/problems/insertion-sort): Insertion Sort (Easy): Given an integer array nums, sort it in place into non-decreasing order with insertion sort (insert each element into the sorted prefix before it); the function returns nothing.
+- [Merge Sort](https://linearbits.com/learn/problems/merge-sort): Merge Sort (Medium): Given an integer array nums, sort it in place into non-decreasing order with merge sort (repeatedly merging adjacent sorted runs); the function returns nothing.
+- [Quick Sort](https://linearbits.com/learn/problems/quick-sort): Quick Sort (Medium): Given an integer array nums, sort it in place into non-decreasing order with quicksort (partition around a pivot, then sort each side); the function returns nothing.
+- [Heap Sort](https://linearbits.com/learn/problems/heap-sort): Heap Sort (Medium): Given an integer array nums, sort it in place into non-decreasing order with heap sort (build a max-heap, then repeatedly move its root to the end of the shrinking heap); the function returns nothing.
+- [Max Chunks to Make Sorted II](https://linearbits.com/learn/problems/prep-sorting-max-chunks-to-make-sorted-ii): Max Chunks to Make Sorted II (Hard): Given an integer array arr, split it into the largest number of contiguous chunks such that sorting each chunk on its own and concatenating the chunks gives arr in sorted order; return that number of chunks.
+- [Minimum Deletions to Make Character Frequencies Unique](https://linearbits.com/learn/problems/prep-sorting-minimum-deletions-to-make-character-frequencies-unique): Minimum Deletions to Make Character Frequencies Unique (Medium): Given a string s of lowercase English letters, return the minimum number of characters to delete so that no two different letters remaining in s occur the same number of times.
+- [Sort Integers by the Power Value](https://linearbits.com/learn/problems/prep-sorting-sort-integers-by-the-power-value): Sort Integers by the Power Value (Medium): Given integers 1 ≤ lo ≤ hi ≤ 1000 and 1 ≤ k ≤ hi − lo + 1, where the power of x is the number of steps to reach 1 by replacing x with x / 2 when x is even and with 3x + 1 when x is odd, sort the integers in [lo, hi] by power ascending (ties by the smaller value) and return the k-th one (1-based).
+- [The Number of Weak Characters in the Game](https://linearbits.com/learn/problems/prep-sorting-the-number-of-weak-characters-in-the-game): The Number of Weak Characters in the Game (Medium): Given an array properties where properties[i] = [attack, defense] describes a game character, return the number of weak characters — characters for which some other character has both strictly greater attack and strictly greater defense.
+- [Count Intervals Range](https://linearbits.com/learn/problems/prep-intervals-count-intervals-range): Count Intervals Range (Medium): Given a list of inclusive integer intervals [start, end] in any order, return the number of distinct integers covered by at least one interval.
+- [Distance of Nearest Stores](https://linearbits.com/learn/problems/prep-intervals-distance-of-nearest-stores): Distance of Nearest Stores (Easy): Given a non-empty list of store points and a list of customer points (x, y), return an array whose i-th entry is the squared Euclidean distance from customer i to its nearest store.
+- [Draw Skyline](https://linearbits.com/learn/problems/prep-intervals-draw-skyline): Draw Skyline (Hard): Given buildings as [left, right, height] triples (left < right, height > 0), return the skyline's key points [x, height] in increasing x: each point is where the outline's height changes, consecutive points have different heights, and the last one drops to 0.
+- [Insert Interval](https://linearbits.com/learn/problems/prep-intervals-insert-interval): Insert Interval (Medium): Given a list of closed intervals sorted by start and pairwise non-overlapping, and a new interval x, insert x and merge it with every interval it overlaps (touching endpoints count), returning the list still sorted and non-overlapping.
+- [Is Overlapped](https://linearbits.com/learn/problems/prep-intervals-is-overlapped): Is Overlapped (Easy): Given two axis-aligned rectangles with positive width and height, A with bottom-left corner p1 and top-right corner p2 and B with bottom-left corner q1 and top-right corner q2, return true if they share a region of positive area and false otherwise; rectangles that only touch along an edge or at a corner do not overlap.
+- [Is Square](https://linearbits.com/learn/problems/prep-intervals-is-square): Is Square (Medium): Given an array points of exactly four points with integer coordinates, listed in any order, return true if they are the four corners of a square with positive side length (the square may be rotated) and false otherwise.
+- [Meeting Rooms II](https://linearbits.com/learn/problems/prep-intervals-meeting-rooms-ii): Meeting Rooms II (Medium): Given an array intervals of meetings [start, end] (start < end) in any order, where a meeting occupies its room during [start, end) so a room freed at time t can host a meeting starting at t, return the minimum number of rooms needed to hold all the meetings.
+- [Schedule Meetings](https://linearbits.com/learn/problems/prep-intervals-schedule-meetings): Schedule Meetings (Easy): Given an array intervals of meetings {start, end} (start < end) in any order, return true if one person can attend all of them, meaning no two meetings overlap (a meeting may start exactly when another ends), and false otherwise.
+- [Weighted Job Scheduler](https://linearbits.com/learn/problems/prep-intervals-weighted-job-scheduler): Weighted Job Scheduler (Hard): Given an array jobs of {start, end, profit} (start < end) in any order, return the maximum total profit of a set of jobs no two of which overlap in time, where a job may start exactly when another ends.
+- [Array Manipulation](https://linearbits.com/learn/problems/prep-prefix-sum-array-manipulation): Array Manipulation (Medium): Given n (an array of n zeros, indexed 1..n) and m queries [a, b, k] that each add k to every position from a to b inclusive, return the largest value in the array after all queries are applied.
+- [Continuous Subarray Sum](https://linearbits.com/learn/problems/prep-prefix-sum-continuous-subarray-sum): Continuous Subarray Sum (Medium): Given an integer array nums and an integer k ≥ 1, return true if some contiguous subarray of length at least 2 has a sum that is a multiple of k (0 counts as a multiple), and false otherwise.
+- [Path Sum to K](https://linearbits.com/learn/problems/prep-trees-path-sum-to-k): Path Sum to K (Medium): Given the root of a binary tree and an integer k, return the number of downward paths whose node values sum to k. A path may start and end at any nodes, including a single node, but must run from parent to child.
+- [Random Pick With Weight](https://linearbits.com/learn/problems/prep-design-random-pick-with-weight): Random Pick With Weight (Medium): Given an array w of positive integers, implement pickIndex(), which returns a random index i in [0, w.length) with probability w[i] / sum(w).
+- [Add Binary](https://linearbits.com/learn/problems/prep-math-add-binary): Add Binary (Easy): Given two binary strings a and b (only '0' and '1', no leading zeros except "0" itself), return their sum as a binary string.
+- [Add Two Big String Numbers](https://linearbits.com/learn/problems/prep-math-add-two-big-string-numbers): Add Two Big String Numbers (Easy): Given two non-negative integers a and b as decimal digit strings (no leading zeros except "0" itself), return their sum as a decimal string without converting the whole strings to built-in integers.
+- [Base 26 Encoding](https://linearbits.com/learn/problems/prep-math-base-26-encoding): Base 26 Encoding (Easy): Given a positive integer n, return its Excel column title (1 → "A", 26 → "Z", 27 → "AA", 28 → "AB").
+- [Basic Calculator II](https://linearbits.com/learn/problems/prep-math-basic-calculator-ii): Basic Calculator II (Medium): Given a string s holding a valid expression of non-negative integers, '+', '-', '*', '/' and spaces (no parentheses), return its value; integer division truncates toward zero.
+- [Cinema Seat Allocation](https://linearbits.com/learn/problems/prep-math-cinema-seat-allocation): Cinema Seat Allocation (Medium): A cinema has n rows of ten seats numbered 1–10, with aisles after seats 3 and 7. Given n and the reserved seats as [row, seat] pairs, return the maximum number of four-person families that can be seated in four free adjacent seats of one row, where an aisle may only split a family two and two (so the usable blocks are 2–5, 4–7 and 6–9).
+- [Convert Decimal to Base N](https://linearbits.com/learn/problems/prep-math-convert-decimal-to-base-n): Convert Decimal to Base N (Easy): Given an integer n and a base between 2 and 16, return n written in that base using the digits 0–9 and A–F, with a leading '-' when n is negative and "0" when n is 0.
+- [Convert Integer to Roman Numeral](https://linearbits.com/learn/problems/prep-math-convert-integer-to-roman-numeral): Convert Integer to Roman Numeral (Medium): Given an integer num between 1 and 3999, return its standard Roman numeral (symbols I, V, X, L, C, D, M, with the subtractive forms IV, IX, XL, XC, CD and CM).
+- [Convert String to Integer](https://linearbits.com/learn/problems/prep-math-convert-string-to-integer): Convert String to Integer (Medium): Given a string s, return the 32-bit signed integer it begins with: skip leading spaces, read at most one '+' or '-', read digits up to the first non-digit, and clamp the value to [−2³¹, 2³¹ − 1]; return 0 if no digit is read.
+- [Count Set Bits in Number](https://linearbits.com/learn/problems/prep-math-count-set-bits-in-number): Count Set Bits in Number (Easy): Given an integer n, return the number of 1 bits in its binary representation; a negative n is counted in its 64-bit two's-complement form (so -1 has 64).
+- [Factorial Number](https://linearbits.com/learn/problems/prep-math-factorial-number): Factorial Number (Easy): Given an integer n ≤ 20, return n!, the product of the integers 1 through n (with 0! = 1), or 0 when n is negative.
+- [Fibonacci Number](https://linearbits.com/learn/problems/prep-math-fibonacci-number): Fibonacci Number (Easy): Given an integer n with 0 ≤ n ≤ 92, return the Fibonacci number F(n), where F(0) = 0, F(1) = 1 and F(n) = F(n−1) + F(n−2).
+- [Find Single Number](https://linearbits.com/learn/problems/prep-math-find-single-number): Find Single Number (Easy): Given a non-empty integer array nums in which every value appears exactly twice except for one value that appears once, return that single value.
+- [FizzBuzz](https://linearbits.com/learn/problems/prep-math-fizzbuzz): FizzBuzz (Easy): Given a positive integer n, return a list of n strings whose i-th entry (for i = 1..n) is "FizzBuzz" if i is divisible by both 3 and 5, "Fizz" if it is divisible only by 3, "Buzz" if it is divisible only by 5, and otherwise i written in decimal.
+- [Hamming Distance](https://linearbits.com/learn/problems/prep-math-hamming-distance): Hamming Distance (Easy): Given two non-negative integers x and y, return their Hamming distance: the number of bit positions at which the binary representations of x and y differ.
+- [Integer Power](https://linearbits.com/learn/problems/integer-power): Integer Power (Easy): Given a signed 64-bit base and integer exp ≤ 100, return base raised to the power exp: 1 when exp is 0 (0^0 included) and 0 when exp is negative. For nonnegative exp, the result is guaranteed to fit in a signed 64-bit integer.
+- [Integer to English Words](https://linearbits.com/learn/problems/prep-math-integer-to-english-words): Integer to English Words (Hard): Given a non-negative integer num (at most 2³¹ − 1), return its English words representation with capitalized words separated by single spaces, for example 1234567 → "One Million Two Hundred Thirty Four Thousand Five Hundred Sixty Seven" and 0 → "Zero".
+- [Is Odd Number](https://linearbits.com/learn/problems/prep-math-is-odd-number): Is Odd Number (Easy): Given an integer n, which may be negative, return true if n is odd and false if it is even.
+- [Is Palindromic Number](https://linearbits.com/learn/problems/prep-math-is-palindromic-number): Is Palindromic Number (Easy): Given an integer n, return true if its decimal digits read the same forwards and backwards (for example 121 or 1221), and false otherwise; negative numbers are never palindromes.
+- [Is Strobogrammatic Number](https://linearbits.com/learn/problems/prep-math-is-strobogrammatic-number): Is Strobogrammatic Number (Easy): Given a string s of digits, return true if s reads the same after a 180° rotation (0, 1 and 8 rotate to themselves, 6 and 9 rotate into each other, and 2, 3, 4, 5, 7 cannot be rotated), otherwise false.
+- [K Closest Points to Origin](https://linearbits.com/learn/problems/prep-math-k-closest-points-to-origin): K Closest Points to Origin (Medium): Given an array of points [x, y] and an integer k (1 ≤ k ≤ n), return the k points closest to the origin (0, 0) by Euclidean distance, in any order; the input guarantees that this set is unique.
+- [Log Two](https://linearbits.com/learn/problems/prep-math-log-two): Log Two (Easy): Given an integer n, return floor(log₂ n), the number of times n can be halved (rounding down) before it reaches 1, or −1 if n ≤ 0.
+- [Maximum Number of Visible Points](https://linearbits.com/learn/problems/prep-math-maximum-number-of-visible-points): Maximum Number of Visible Points (Hard): Given integer points, an integer angle (0 ≤ angle < 360) and your location, return the maximum number of points you can see at once through a field of view angle degrees wide that you may turn to face any direction; points on its edges count, and points at your location are always visible.
+- [Maximum Split of Positive Even Integers](https://linearbits.com/learn/problems/prep-math-maximum-split-of-positive-even-integers): Maximum Split of Positive Even Integers (Medium): Given an integer finalSum in [0, 10¹⁰], split it into the largest possible number of distinct positive even integers that add up to finalSum and return them in any order, or return an empty list if no such split exists.
+- [Maximum Swap](https://linearbits.com/learn/problems/prep-math-maximum-swap): Maximum Swap (Medium): Given an integer num in [0, 10⁸], return the largest number you can get by swapping two of its digits at most once.
+- [Minimum Cost to Set Cooking Time](https://linearbits.com/learn/problems/prep-math-minimum-cost-to-set-cooking-time): Minimum Cost to Set Cooking Time (Medium): Given startAt in [0, 9], moveCost and pushCost in [0, 10⁵], and targetSeconds in [0, 6039], return the minimum cost to set a microwave to targetSeconds. Up to four typed digits are read as mm:ss (minutes and seconds each 0–99).
+- [Minimum Moves to Equal Array Elements](https://linearbits.com/learn/problems/prep-math-minimum-moves-to-equal-array-elements): Minimum Moves to Equal Array Elements (Medium): Given a nonempty integer array nums of at most 10⁵ values in [−10⁹, 10⁹], return the minimum number of moves needed to make all elements equal, where one move adds 1 to n − 1 of the elements.
+- [Multiply Strings (Math)](https://linearbits.com/learn/problems/prep-math-multiply-strings): Multiply Strings (Math) (Medium): Given two non-negative integers num1 and num2 as decimal strings (no leading zeros except "0" itself), return their product as a decimal string without converting the whole inputs to built-in integers.
+- [Next Greater Element III](https://linearbits.com/learn/problems/prep-math-next-greater-element-iii): Next Greater Element III (Medium): Given a positive integer n (1 ≤ n ≤ 2³¹ − 1), return the smallest integer greater than n that uses exactly the same digits, or −1 if no such integer exists or it does not fit in a signed 32-bit integer.
+- [Power of Two (Math)](https://linearbits.com/learn/problems/prep-math-power-two): Power of Two (Math) (Easy): Given an integer n, return true if n is a power of two (n = 2^k for some integer k ≥ 0), and false otherwise.
+- [Prime Number](https://linearbits.com/learn/problems/prep-math-prime-number): Prime Number (Easy): Given an integer n, return true if n is a prime number (an integer greater than 1 whose only positive divisors are 1 and itself), and false otherwise.
+- [Random Number](https://linearbits.com/learn/problems/prep-math-random-number): Random Number (Easy): Given integers minVal and maxVal in [−10⁹, 10⁹] (in either order) and a signed 64-bit seed, return an integer chosen uniformly at random from their inclusive range using a generator seeded with seed, so the same inputs always give the same result.
+- [Random Number Not in Array](https://linearbits.com/learn/problems/prep-math-random-number-not-in-array): Random Number Not in Array (Medium): Given maxVal in [0, 10⁹], an integer array blocked and a signed 64-bit seed, return an integer chosen uniformly at random from [0, maxVal] that is not in blocked. Repeated values and values outside that range block nothing. The same inputs always give the same result; return −1 if every value is blocked.
+- [Reverse Number](https://linearbits.com/learn/problems/prep-math-reverse-number): Reverse Number (Easy): Given a signed 64-bit integer n, reverse its decimal digits while keeping its sign. Leading zeros of the reversal disappear (1200 → 21 and −507 → −705). Return 0 if the reversed value does not fit in a signed 64-bit integer.
+- [Square Root](https://linearbits.com/learn/problems/prep-math-square-root): Square Root (Easy): Given a non-negative integer x, return its integer square root: the largest integer r with r² ≤ x (√x rounded down), without using a built-in square-root or power function.
+- [Sum of Digits](https://linearbits.com/learn/problems/prep-math-sum-of-digits): Sum of Digits (Easy): Given an integer n, return the sum of its decimal digits, ignoring the sign (for example 12345 → 15 and −908 → 9 + 0 + 8 = 17).
+- [Add Spaces Around Parentheses in a String](https://linearbits.com/learn/problems/prep-streams-io-add-spaces-around-parentheses-in): Add Spaces Around Parentheses in a String (Easy): Given a string s, return it with every '(' and ')' set apart from its neighbours by exactly one ordinary space, every run of ordinary spaces reduced to one, and no ordinary space at either end; preserve other whitespace characters unchanged.
+- [Binary Tree In-Order Iterator](https://linearbits.com/learn/problems/prep-streams-io-binary-tree-in-order-iterator): Binary Tree In-Order Iterator (Medium): Given the root of a binary tree, build an iterator whose next() returns the tree's values in in-order (left subtree, node, right subtree), one per call, and whose hasNext() reports whether any value remains.
+- [Check Palindrome in Stream](https://linearbits.com/learn/problems/prep-streams-io-check-palindrome-in-stream): Check Palindrome in Stream (Easy): Given a stream of ASCII characters delivered one at a time through letter(c), return whether the complete stream reads the same forwards and backwards, comparing characters exactly.
+- [Clean Directories Recursively](https://linearbits.com/learn/problems/prep-streams-io-clean-directories-recursively): Clean Directories Recursively (Medium): Given the path of a root directory, delete every directory in its tree, the root included, that is empty or becomes empty once its empty subdirectories are deleted; files are never deleted, and the answer is the tree left on disk.
+- [Count Words in File](https://linearbits.com/learn/problems/prep-streams-io-count-words-in-file): Count Words in File (Easy): Given the path of a text file, return the number of words in it, where a word is a maximal run of non-whitespace characters.
+- [Find Files Size Larger Than 5M](https://linearbits.com/learn/problems/prep-streams-io-find-files-size-larger-than-5m): Find Files Size Larger Than 5M (Medium): Given the path of a root directory, walk its tree and return the sorted paths of every regular file strictly larger than 5 MiB (5 × 1024 × 1024 = 5,242,880 bytes); directories and symbolic links are never counted. Examples model the filesystem as path/size/isDir entries for visualization; the solution receives the root path.
+- [Find Kth Largest in Stream](https://linearbits.com/learn/problems/prep-streams-io-find-kth-largest-in-stream): Find Kth Largest in Stream (Easy): Given an integer k ≥ 1 and an initial list of integers nums, build a stream object whose add(val) appends val and returns the kth largest value seen so far (duplicates count separately); at least k values are guaranteed to have been seen whenever add returns.
+- [Merge K Sorted Streams in One](https://linearbits.com/learn/problems/prep-streams-io-merge-k-sorted-streams-in-one): Merge K Sorted Streams in One (Hard): Given k streams (lists) of integers, each sorted in ascending order and possibly empty, return a single ascending list containing every value from all the streams, duplicates included.
+- [Rate Limiter Iterator](https://linearbits.com/learn/problems/prep-streams-io-rate-limiter-iterator): Rate Limiter Iterator (Medium): Given a list of values, a positive refill rate r (tokens per second) and a burst capacity b ≥ 1, implement an iterator: hasNext() reports whether values remain, and next() returns the next value in order, first waiting as long as needed so that a token bucket is never overdrawn. The bucket starts full with b tokens, gains r tokens per elapsed second up to b, and each returned value spends one token.
+- [Reverse Content of File in Place](https://linearbits.com/learn/problems/prep-streams-io-reverse-content-of-file-in-place): Reverse Content of File in Place (Easy): Given the path of a file, reverse the order of its bytes and write the result back to that same file (a file holding "hello" ends up holding "olleh"); an empty file stays empty.
+- [Amount of New Area Painted Each Day](https://linearbits.com/learn/problems/prep-design-amount-of-new-area-painted-each-day): Amount of New Area Painted Each Day (Hard): Given paint, where paint[i] = [start_i, end_i) is the half-open stretch painted on day i, return an array whose i-th value is how much of day i's stretch had not been painted on any earlier day.
+- [Design an Expression Tree With Evaluate Function](https://linearbits.com/learn/problems/prep-design-design-an-expression-tree-with-evaluate-function): Design an Expression Tree With Evaluate Function (Medium): Given a valid postfix expression as a list of tokens (non-negative integers and the operators +, -, *, /), build the corresponding binary expression tree and return the integer its root's evaluate() returns, where / truncates toward zero.
+- [Design In-Memory File System](https://linearbits.com/learn/problems/prep-design-design-in-memory-file-system): Design In-Memory File System (Hard): Design a FileSystem over absolute paths with ls(path), which returns [name] for a file path or the directory's entry names in lexicographic order, mkdir(path), which creates the directory and any missing parents, addContentToFile(filePath, content), which creates the file or appends to it, and readContentFromFile(filePath), which returns its content. Given a sequence of calls, return the results of the ls and read calls in order.
+- [Design Parking System](https://linearbits.com/learn/problems/prep-design-design-parking-system): Design Parking System (Easy): Given the numbers of big, medium and small parking spaces and a sequence of addCar(carType) calls (1 = big, 2 = medium, 3 = small), return for each call whether that car can park, that is, whether a space of its own size is still free; parking uses up that space.
+- [Design Tic-Tac-Toe](https://linearbits.com/learn/problems/prep-design-design-tic-tac-toe): Design Tic-Tac-Toe (Medium): Given n and a sequence of valid moves (row, col, player) on an n × n Tic-Tac-Toe board, where player is 1 or 2 and each move takes an empty cell, return for each move the player's number if that move completes a full row, column or diagonal of that player's marks, and 0 otherwise.
+- [Detect Squares](https://linearbits.com/learn/problems/prep-design-detect-squares): Detect Squares (Medium): Given a sequence of add(point) and count(point) calls on 2D integer points, where repeated additions count as separate points, return for each count call the number of ways to choose three added points that form an axis-aligned square of positive area together with the query point.
+- [Dot Product of Two Sparse Vectors](https://linearbits.com/learn/problems/prep-design-dot-product-of-two-sparse-vectors): Dot Product of Two Sparse Vectors (Medium): Given two integer arrays nums1 and nums2 of the same length, build a SparseVector from each that stores the vector compactly, and return the dot product of the two vectors, the sum of nums1[i] · nums2[i] over all i.
+- [Exclusive Time of Functions](https://linearbits.com/learn/problems/prep-design-exclusive-time-of-functions): Exclusive Time of Functions (Medium): Given n functions and a time-ordered list of logs 'id:start:t' and 'id:end:t' from a single-threaded CPU, where a start begins at the start of tick t and an end finishes at the end of tick t, return an array whose i-th value is the exclusive time of function i: the ticks it spent running, not counting the ticks of the calls it made.
+- [Find Servers That Handled Most Number of Requests](https://linearbits.com/learn/problems/prep-design-find-servers-that-handled-most-number-of-requests): Find Servers That Handled Most Number of Requests (Hard): Given k servers numbered 0 to k-1 and requests with strictly increasing arrival times, where request i keeps its server busy from arrival[i] until arrival[i] + load[i] (the server is free again at that moment), send request i to the first free server at or after i mod k (wrapping around), or drop it if every server is busy; return the ids of all servers that handled the most requests, in any order.
+- [Guess the Word](https://linearbits.com/learn/problems/prep-design-guess-the-word): Guess the Word (Hard): Given a list of distinct six-letter words that contains a hidden secret, and a master whose guess(word) returns how many positions word shares with the secret, call guess at most 10 times so that one call guesses the secret. No strategy that guesses from the list can always do this (26 words that differ in every position may need 26 guesses), so the list is chosen so that a careful strategy finds the secret within 10 guesses.
+- [Insert Delete GetRandom O(1)](https://linearbits.com/learn/problems/prep-design-insert-delete-getrandom-o1): Insert Delete GetRandom O(1) (Medium): Given a sequence of operations on a RandomizedSet, where insert(val) and remove(val) return whether the set changed and getRandom() returns a uniformly random current element, return each call's result, with every operation running in O(1) average time.
+- [Load Balancer](https://linearbits.com/learn/problems/prep-design-load-balancer): Load Balancer (Easy): Given an initial list of unique server names and a sequence of next/add/remove calls, implement a round-robin load balancer that walks the list with a cursor: nextServer() returns the server at the cursor and advances the cursor cyclically (nothing for an empty pool), addServer(name) appends a name that is not already in the list, and removeServer(name) deletes it without making any other server skip a turn. Return the servers handed out by the nextServer calls.
+- [Log Analyzer](https://linearbits.com/learn/problems/prep-design-log-analyzer): Log Analyzer (Easy): Given log lines fed one at a time to ingest(line), return report(): a map holding TOTAL, the number of lines ingested, plus the number of lines at each level seen. A line's level is its first whitespace-separated token, upper-cased, with one trailing colon removed; blank lines have no level.
+- [Logger Rate Limiter](https://linearbits.com/learn/problems/prep-design-logger-rate-limiter): Logger Rate Limiter (Easy): Given shouldPrintMessage(timestamp, message) calls in non-decreasing timestamp order, return for each call whether the message prints. It prints unless the same message last printed at a time t with timestamp < t + 10, and only printed calls update that time.
+- [My Calendar I](https://linearbits.com/learn/problems/prep-design-my-calendar-i): My Calendar I (Medium): Given a sequence of book(start, end) calls for half-open intervals [start, end), return for each call whether the interval can be added without overlapping any previously accepted booking (touching endpoints is allowed); accepted bookings are kept.
+- [Phone Directory](https://linearbits.com/learn/problems/prep-design-phone-directory): Phone Directory (Medium): Design a phone directory with three calls: addContact(number, name) stores a contact under a digit-string number not previously added; lookup(number) returns its name, or nothing; suggest(prefix) returns the names of all contacts whose number starts with prefix, in the order they were added. Return the results of the lookup and suggest calls.
+- [Random Pick Index](https://linearbits.com/learn/problems/prep-design-random-pick-index): Random Pick Index (Medium): Given an integer array nums that may contain duplicates, answer repeated pick(target) calls: return an index i with nums[i] == target, chosen uniformly at random among all such indices. The target always occurs in nums.
+- [Range Module](https://linearbits.com/learn/problems/prep-design-range-module): Range Module (Hard): Implement RangeModule: addRange(left, right) starts tracking every real number in [left, right), queryRange(left, right) returns whether every number in [left, right) is currently tracked, and removeRange(left, right) stops tracking [left, right).
+- [Read N Characters Given Read4 II - Call Multiple Times](https://linearbits.com/learn/problems/prep-design-read-n-characters-given-read4-ii-call-multiple-times): Read N Characters Given Read4 II - Call Multiple Times (Hard): Given read4(buf4), which reads up to 4 characters from a file into buf4 and returns how many it read (0 at the end of the file), implement read(buf, n) that copies up to n characters into buf and returns how many it copied; read may be called multiple times on the same file.
+- [RLE Iterator](https://linearbits.com/learn/problems/prep-design-rle-iterator): RLE Iterator (Medium): Given a run-length encoded array encoding, where encoding[2i] says how many times encoding[2i+1] repeats, implement next(n): consume the next n elements of the decoded sequence and return the last one consumed, or -1 if fewer than n elements remain (the sequence is then exhausted).
+- [Snapshot Array](https://linearbits.com/learn/problems/prep-design-snapshot-array): Snapshot Array (Medium): Implement SnapshotArray(length), an array of length zeros with set(index, val), snap() — which takes a snapshot and returns its id (the number of earlier snap calls) — and get(index, snapId), which returns the value index held when snapshot snapId was taken.
+- [Tiny URL](https://linearbits.com/learn/problems/prep-design-tiny-url): Tiny URL (Medium): Design a URL shortener built on a host: encode(longUrl) returns a short link host/<code> — the same link again if longUrl was already encoded — and decode(shortUrl) returns the original URL for a link that encode issued (nothing otherwise).
+- [Version Control Snapshot](https://linearbits.com/learn/problems/prep-design-version-control-snapshot): Version Control Snapshot (Medium): Implement VersionControl over a key-value map whose version 0 is empty: set(key, value) creates the next version (the latest map with key set to value), get(key, version) returns (value, true) if key has a value in that version and (0, false) if it does not or the version does not exist, and currentVersion() returns the latest version number.
+
+## Optional
+
+- [Help](https://linearbits.com/help): Member help: free vs Pro, cancelling, refunds, account deletion and export, status.
+- [Privacy policy](https://linearbits.com/privacy): Privacy policy, including analytics and consent handling.
+- [Terms of service](https://linearbits.com/terms): Terms of service.
+- [Refund and cancellation policy](https://linearbits.com/pages/refunds): Refund and cancellation policy.
+- [Cookie policy](https://linearbits.com/pages/cookies): Cookie policy and consent-mode behavior.
+- [Sub-processors](https://linearbits.com/pages/subprocessors): Sub-processor list: every provider that handles personal data, and for what.
+
+## Public curriculum
+
+28 topics and 532 problems.
+Each topic is arranged into focused sections; every problem has a public page with its
+statement, solutions, and practice tools free to every visitor.
+
+### Arrays
+
+Searching, two pointers, and array manipulation.
+
+Problems: 20
+
+- **Searching** (3 items) — Shrink the search space with ordered structure.
+- **Sliding window** (4 items) — Slide a contiguous window and maintain a running answer.
+- **Checkpoint** (1 item) — A graded check — pass to certify the Arrays topic.
+- **Pattern Quest** (1 item) — Practice recognizing arrays problem shapes.
+- **Arrays** (17 items) — Practice indexed-sequence techniques such as two pointers, in-place transforms, prefix state, and windows that replace repeated scans with deliberate linear passes.
+
+### Strings
+
+Character arrays, parsing, and string algorithms.
+
+Problems: 31
+
+- **Foundation** (5 items) — Learn the invariant, apply it independently, then pass the Strings checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Strings reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing strings problem shapes.
+- **Strings** (30 items) — Practice character counting, parsing, palindrome checks, substring windows, and construction techniques while preserving the exact meaning of each character position.
+
+### Hash Maps
+
+Key–value lookups, counting, and frequency maps.
+
+Problems: 10
+
+- **Foundation** (5 items) — Learn the invariant, apply it independently, then pass the Hash maps checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Hash maps reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing hash maps problem shapes.
+- **Hash maps** (9 items) — Practice turning repeated searches into direct lookup with frequency maps, complement tables, grouping keys, and carefully chosen stored state.
+
+### Linked Lists
+
+Rewiring nodes, fast & slow pointers, and list tricks.
+
+Problems: 18
+
+- **Rewiring** (2 items) — Reverse and restructure by moving next-pointers.
+- **Fast & slow pointers** (3 items) — Floyd's cycle detection.
+- **Checkpoint** (1 item) — A graded check on safe rewiring and fast/slow pointer reasoning.
+- **Pattern Quest** (1 item) — Practice recognizing linked lists problem shapes.
+- **Linked lists** (16 items) — Practice safe pointer rewiring with sentinels, fast and slow runners, reversal, merging, and cycle reasoning without losing the unprocessed suffix.
+
+### Stacks & Queues
+
+LIFO/FIFO structures and monotonic patterns.
+
+Problems: 13
+
+- **Foundation** (4 items) — Learn the invariant, apply it independently, then pass the Stacks & queues checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Stacks & queues reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing stacks & queues problem shapes.
+- **Stacks & queues** (12 items) — Practice LIFO and FIFO invariants for nested syntax, monotonic candidates, breadth-first work, and deferred operations that must be resolved in order.
+
+### Trees
+
+Traversals, BSTs, and recursive tree walks.
+
+Problems: 43
+
+- **Traversal** (4 items) — Depth-first and breadth-first visit orders.
+- **Prefix trees** (1 item) — Tries for word insert and search.
+- **Checkpoint** (1 item) — A graded check on recursive subtrees, traversal order, and tries.
+- **Pattern Quest** (1 item) — Practice recognizing trees problem shapes.
+- **Trees** (42 items) — Practice recursive subtree contracts, traversal orders, binary-search-tree invariants, path aggregation, and level-by-level reasoning over branching structures.
+
+### Tries
+
+Prefix trees for autocomplete and word search.
+
+Problems: 5
+
+- **Foundation** (4 items) — Learn the invariant, apply it independently, then pass the Tries checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Tries reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing tries problem shapes.
+- **Tries** (4 items) — Practice representing shared prefixes as paths, distinguishing complete words from prefixes, and using trie traversal for dictionary and search tasks.
+
+### Heaps
+
+Priority queues, heap operations, and top-K.
+
+Problems: 5
+
+- **Operations** (4 items) — Insert (sift-up) and extract (sift-down).
+- **Checkpoint** (1 item) — A graded check on heap invariants, repair operations, and top-k.
+- **Pattern Quest** (1 item) — Practice recognizing heaps problem shapes.
+- **Heaps** (4 items) — Practice keeping the deciding candidate at a heap root: balanced heaps for a running median or rank, a free heap and a busy heap for scheduling, and lazy deletion when a stored priority goes stale.
+
+### Matrices
+
+2-D grids, traversal, and matrix manipulation.
+
+Problems: 15
+
+- **Foundation** (4 items) — Learn the invariant, apply it independently, then pass the Matrices checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Matrices reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing matrices problem shapes.
+- **Matrices** (14 items) — Practice coordinate-safe grid traversal, row and column invariants, boundary handling, flood fill, and dynamic state across two-dimensional inputs.
+
+### Database
+
+SQL-style queries and relational patterns.
+
+Problems: 11
+
+- **Foundation** (5 items) — Learn the invariant, apply it independently, then pass the Database checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Database reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing database problem shapes.
+- **Database** (10 items) — Practice joins, grouping, ranking, filtering, and window functions while preserving row-level meaning and handling ties and missing relationships explicitly.
+
+### Backtracking
+
+Explore decision trees depth-first, undo dead ends.
+
+Problems: 20
+
+- **Enumeration** (3 items) — Generate every combination by including/excluding each choice.
+- **Constraint placement** (2 items) — Place items subject to constraints, backtracking on conflicts.
+- **Checkpoint** (1 item) — A graded check — pass to certify the Backtracking topic.
+- **Reference problems** (18 items) — 18 imported reference solutions
+- **Pattern Quest** (1 item) — Practice recognizing backtracking problem shapes.
+
+### Graphs
+
+Traverse, color, order, and search weighted graphs.
+
+Problems: 33
+
+- **Traversal & coloring** (7 items) — BFS / DFS sweeps and 2-coloring.
+- **Ordering & cycles** (3 items) — Directed-graph dependency order and cycle detection.
+- **Weighted graphs** (5 items) — Shortest paths and minimum spanning trees over edge weights.
+- **Checkpoint** (1 item) — A graded check — pass to certify the Graphs topic.
+- **Reference problems** (24 items) — 24 imported reference solutions
+- **Pattern Quest** (1 item) — Practice recognizing graphs problem shapes.
+
+### Binary Search
+
+Halve the search space on sorted data.
+
+Problems: 13
+
+- **Fundamentals** (6 items) — Classic binary search on a sorted array.
+- **Checkpoint** (1 item) — A graded check on predicates, boundaries, and answer-space search.
+- **Reference problems** (10 items) — 10 imported reference solutions
+- **Pattern Quest** (1 item) — Practice recognizing binary search problem shapes.
+
+### Dynamic Programming
+
+Tabulate overlapping subproblems for optimal answers.
+
+Problems: 29
+
+- **1-D tables** (5 items) — A single dp array filled left to right.
+- **2-D tables** (4 items) — A grid dp filled row by row, then traced back.
+- **Checkpoint** (1 item) — A graded check on state, transition, order, and reconstruction.
+- **Reference problems** (25 items) — 25 imported reference solutions
+- **Pattern Quest** (1 item) — Practice recognizing dynamic programming problem shapes.
+
+### Greedy
+
+Make locally optimal choices for global solutions.
+
+Problems: 5
+
+- **Scheduling** (4 items) — Pick a maximal non-conflicting set.
+- **Checkpoint** (1 item) — A graded check on local choices, counterexamples, and exchange proofs.
+- **Pattern Quest** (1 item) — Practice recognizing greedy problem shapes.
+- **Greedy** (4 items) — Practice committing to the locally best safe choice and justifying it with an exchange or stays-ahead argument instead of revisiting earlier decisions.
+
+### Sliding Window
+
+Maintain a window over arrays and strings.
+
+Problems: 5
+
+- **Foundation** (2 items) — Learn the invariant, apply it independently, then pass the Sliding window checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Sliding window reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing sliding window problem shapes.
+- **Sliding window** (4 items) — Practice expanding and contracting a contiguous range while maintaining the smallest sufficient state to test validity and update the answer in linear time.
+
+### Sorting
+
+Comparison sorts, merge sort, quicksort, and heap sort.
+
+Problems: 11
+
+- **Foundation** (2 items) — Learn the invariant, apply it independently, then pass the Sorting checkpoint.
+- **Sorting algorithms** (7 items) — Reorder a sequence and watch the invariants build.
+- **Checkpoint** (1 item) — A graded check of the core Sorting reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing sorting problem shapes.
+- **Sorting** (4 items) — Practice comparison invariants, partitioning, merging, heap order, custom tie-breakers, and sort-then-scan reductions that expose useful structure.
+
+### Intervals
+
+Merge, insert, and schedule interval problems.
+
+Problems: 10
+
+- **Foundation** (2 items) — Learn the invariant, apply it independently, then pass the Intervals checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Intervals reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing intervals problem shapes.
+- **Intervals** (9 items) — Practice sorting by endpoints, detecting overlap, merging ranges, scheduling compatible work, and preserving boundary semantics for open and closed intervals.
+
+### Prefix Sum
+
+Precompute cumulative sums for range queries.
+
+Problems: 5
+
+- **Foundation** (2 items) — Learn the invariant, apply it independently, then pass the Prefix sum checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Prefix sum reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing prefix sum problem shapes.
+- **Prefix sum** (4 items) — Practice converting range questions into differences of cumulative state, with hash-assisted prefix lookups and careful treatment of the empty prefix.
+
+### Math
+
+Number theory, combinatorics, and arithmetic tricks.
+
+Problems: 36
+
+- **Foundation** (4 items) — Learn the invariant, apply it independently, then pass the Math checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Math reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing math problem shapes.
+- **Math** (35 items) — Practice number representation, modular arithmetic, combinatorics, geometry, and numerical invariants while accounting for overflow and boundary cases.
+
+### Streams & I/O
+
+Merge streams, iterators, and sequential data.
+
+Problems: 11
+
+- **Foundation** (2 items) — Learn the invariant, apply it independently, then pass the Streams & I/O checkpoint.
+- **Checkpoint** (1 item) — A graded check of the core Streams & I/O reasoning skills.
+- **Pattern Quest** (1 item) — Practice recognizing streams & i/o problem shapes.
+- **Streams & I/O** (10 items) — Practice incremental parsing, buffering, batching, iterator state, and partial reads so unbounded input can be processed without loading it all at once.
+
+### System Design
+
+Design data structures and APIs for real-world systems.
+
+Problems: 24
+
+- **Foundation** (26 items) — Learn the core design invariants, practice each one on the Design Atlas, then pass the Design checkpoint.
+- **Checkpoint** (2 items) — A graded check of the core Design reasoning skills.
+- **Design** (23 items) — Practice composing arrays, maps, linked structures, heaps, and counters so every public operation preserves state and meets its required complexity.
+
+### Algorithm Patterns
+
+The reusable moves behind interview problems — recognize each pattern, run it, and prove why it works.
+
+Problems: 0
+
+- **Scanning & windows** (5 items) — Use pointer scans, rolling windows, prefix state, hash lookups, and sorting when order helps.
+- **Search & ordering** (4 items) — Exploit order: halve sorted spaces, keep monotonic stacks, sweep intervals, and track top-k with heaps.
+- **Pointers, tries & bits** (4 items) — Structural moves on linked nodes, prefix trees, and binary representations.
+- **Graph traversal** (4 items) — Visit every node with intent: layer order, depth order, parity, and dependency order.
+- **Connectivity & shortest paths** (3 items) — Merge components with union-find, span them cheaply, and settle shortest distances greedily.
+- **Choices & tables** (4 items) — Commit greedily with proof, backtrack on dead ends, or memoize overlapping subproblems.
+- **Course checkpoint** (1 item) — Choose the invariant and data movement that fit each common problem shape.
+
+### Two-Pointer Memory Class
+
+A short inference course from LCA III through 24 related pointer problems.
+
+Problems: 0
+
+- **Infer the next move** (4 items) — Four lessons: path switching, direct relatives, and two transfer levels.
+- **Course checkpoint** (1 item) — Infer the next legal pointer move and name the invariant it preserves.
+
+### Go (Micro)
+
+Master the tiny Go code shapes that combine into full algorithms and data-structure solutions.
+
+Problems: 44
+
+- **Values & Types** (8 items) — A sorted variable shelf, zero values, numeric conversions, constants, and types.
+- **Arrays & Slices** (10 items) — Fixed dimensions, slice growth and copying, range, indexes, and mutation.
+- **Maps & Sets** (7 items) — Map CRUD, presence checks, sets, frequencies, and nested maps.
+- **Control Flow** (7 items) — Scoped branches, every form of for, two pointers, and sliding windows.
+- **Functions & Recursion** (8 items) — Explicit signatures, multiple returns, slice parameters, closures, base cases, and memoization.
+- **Structs & Pointers** (10 items) — Bare trees, linked nodes, nil-safe traversal, methods, receivers, and interfaces.
+- **Stacks & Queues** (8 items) — Conditional push/pop, slice-backed LIFO, BFS queues, and monotonic deques.
+- **Sorting & Searching** (6 items) — Standard sorting helpers, custom comparators, and monotonic binary search.
+- **Heaps & Union-Find** (7 items) — Bare min/max heaps, priority queues, path compression, and union by size.
+- **Graphs & Traversal** (9 items) — Adjacency lists, BFS families, recursive DFS, and topological order.
+- **DP & Backtracking** (7 items) — Tables, rolling states, memoized recursion, safe snapshots, and undo steps.
+- **Bits, Math & Strings** (9 items) — Masks, wide arithmetic, bytes, runes, parsing, I/O, errors, and tests.
+- **Concurrency & Testing** (9 items) — Channels and select, mutex-guarded state, context cancellation, and table-driven tests, all on Go 1.16.
+- **Course checkpoint** (1 item) — Verify the small Go code shapes from every chapter that combine into complete algorithm implementations.
+
+### Java (Micro)
+
+Master the small Java code shapes that combine into full algorithms and data-structure solutions.
+
+Problems: 43
+
+- **Values & Types** (8 items) — Program shape, a variable shelf, primitives, references, wrappers, and conversions.
+- **Arrays & Lists** (8 items) — Fixed arrays, dynamic lists, grids, indexed mutation, copying, and prefixes.
+- **Maps & Sets** (9 items) — Lookup, defaults, counting, grouping, membership, and nested collections.
+- **Control Flow** (7 items) — Branches, switch expressions, loop forms, two pointers, and sliding windows.
+- **Methods & Recursion** (7 items) — Signatures, arrays and lists at boundaries, lambdas, base cases, and memoization.
+- **Classes & References** (10 items) — Object identity, bare trees, linked lists, tries, interfaces, and comparators.
+- **Stacks & Queues** (8 items) — ArrayDeque as a stack, conditional BFS queues, both deque ends, and monotonic queues.
+- **Sorting & Searching** (7 items) — Array and collection sorting, safe comparators, and binary-search bounds.
+- **Heaps & Union-Find** (7 items) — Separate min/max priority queues and disjoint sets with path compression.
+- **Graphs & Traversal** (9 items) — Adjacency lists, BFS families, grid flood fill, DFS, and topological order.
+- **DP & Backtracking** (7 items) — Rolling states, memoized grids, snapshots, pruning, and undo steps.
+- **Bits, Math & Strings** (9 items) — Bit operations, wide arithmetic, Unicode-aware text, parsing, I/O, and exceptions.
+- **Streams, Generics & Concurrency** (8 items) — Generic classes and bounded methods, stream pipelines, thread pools with futures, and safe shared state.
+- **Course checkpoint** (1 item) — Verify the compact Java syntax used by algorithm and data-structure solutions.
+
+### Calculus
+
+Calculus for CS and ML: limits, derivatives, integrals and series, plus the discrete math and probability behind algorithms.
+
+Problems: 26
+
+- **Limits & Rates of Change** (11 items) — Approaching values, continuity, the foundational limit definition of calculus, and comparing growth rates at infinity.
+- **Differential Calculus & Optimization** (10 items) — Instantaneous change, tangent lines, derivative rules, and finding extrema.
+- **Integral Calculus & Accumulation** (10 items) — Area under curves, Riemann sums, the Fundamental Theorem of Calculus, improper integrals, and probability densities.
+- **Series & Approximation** (11 items) — Infinite sums, convergence tests, Taylor polynomials, error bounds, and Newton's method.
+- **Discrete Math & Probability** (9 items) — Sets and logic, counting, probability and expectation, and modular arithmetic: the discrete math behind algorithms, hashing and randomized code.
+- **Course checkpoint** (1 item) — Capstone certification assessing comprehensive mastery across Limits, Derivatives, Integrals, and Series.
+
+### Python (Micro)
+
+Master the small Python code shapes that combine into full algorithms and data-structure solutions.
+
+Problems: 46
+
+- **Values & Types** (8 items) — Scripts, a sorted variable shelf, numeric behavior, sentinels, and type hints.
+- **Lists & Grids** (10 items) — List construction, copying, mutation, matrices, and prefix accumulation.
+- **Dictionaries & Sets** (7 items) — Lookup, counting, grouping, membership, and nested collections.
+- **Control Flow** (8 items) — Branches, loop forms, comprehensions, two pointers, and sliding windows.
+- **Functions & Recursion** (7 items) — Signatures, unpacking, closures, recursive base cases, and caching.
+- **Classes & References** (10 items) — Bare nodes, linked structures, tries, dataclasses, protocols, and shared references.
+- **Stacks & Queues** (9 items) — List-backed stacks, conditional deque operations, BFS frontiers, and monotonic deques.
+- **Sorting & Searching** (6 items) — Key functions, deterministic tie-breakers, bisect helpers, and manual bounds.
+- **Heaps & Union-Find** (8 items) — Separate min/max heap facets, priority tuples, and disjoint-set compression.
+- **Graphs & Traversal** (9 items) — Adjacency lists, BFS, DFS, grid movement, indegrees, and topological order.
+- **DP & Backtracking** (7 items) — Rolling state, memoized grids, mutable paths, snapshots, and undo steps.
+- **Bits, Math & Strings** (7 items) — Masks, XOR, digit carry, Unicode, byte data, parsing, exceptions, and assertions.
+- **Iterators, Context Managers & Decorators** (7 items) — Lazy generators, the iterator protocol, with-statement cleanup, and function wrappers.
+- **Async, Typing & Packaging** (7 items) — Cooperative asyncio tasks, TypeVar generics, virtual environments, and pyproject.toml.
+- **Course checkpoint** (1 item) — Verify the compact Python forms used by algorithm and data-structure solutions.
+
+## The Memory Room Method & Grammar
+
+LinearBits pairs every data structure and algorithm pattern with an illustrated room in BigO City. The memory grammar defines 5 core components for every problem:
+
+- **Anchor**: The physical locus and emotional/visual hook where the room begins.
+- **Invariant**: The immutable mathematical or structural condition that must hold true at every iteration of the algorithm.
+- **Cost**: The time and space complexity pegs represented via the 36-symbol Memory Alphabet.
+- **Loci**: Ordered stops inside the room guiding the sequential reconstruction of the code with notes away.
+- **Retrieval Cue**: The trigger that maps an unseen interview problem back to its known palace room.
+
+## Frequently Asked Questions
+
+### What is LinearBits?
+
+LinearBits is a memory system for data structures and algorithms, built for the gap between solving a problem and still being able to write it on interview day. Its patterns live in BigO City — a guide, a district, and memory rooms built so the pattern is something you can picture. A room is the cue: LinearBits takes the notes away and asks for the move, an in-browser code studio checks whether you can rebuild the solution from memory, and spaced repetition brings each room back around the point you would start to lose it.
+
+### Why do I forget problems I already solved?
+
+Practice that only re-reads a solution trains recognition — the feeling that the move looks familiar while it is on screen. An interview takes the notes away and asks for recall. LinearBits walks a spatial cue, hides the notes, and brings the same pattern back later today, then in days, then in weeks, so the rebuild is scheduled instead of hoped for.
+
+### How is LinearBits different from ordinary coding-practice sites?
+
+Practice sites optimize for finishing a list of problems. LinearBits optimizes for retrieval months later. Every pattern is placed somewhere you can picture, checked with the notes away rather than re-read from a solution, and scheduled to return as the forgetting curve starts to take it. The goal is not solving a problem today; it is recalling the approach when you meet it again.
+
+### How does LinearBits use spaced repetition for coding interviews?
+
+LinearBits schedules a rebuild of the same pattern later today, then in days, then in weeks — on a memory room, not on a new problem list. The first return is the same day, while the walk is still warm. Later returns sit on the forgetting curve so a two-to-eight-week interview window reviews what you already solved.
+
+### Is Anki enough for algorithm interview prep?
+
+A flashcard can name a pattern. An interview asks you to write the move with the notes away. LinearBits keeps a spacing schedule and puts the cue in a room you can walk, then hides the notes and asks for the rebuild. Cards stay useful for names and definitions; algorithm moves belong in a room.
+
+### What is the difference between recognizing a pattern and recalling it?
+
+Recognition is the feeling that a solution looks familiar while it is on screen. Recall is producing it with nothing on screen, which is what an interview asks for. Re-reading familiar solutions mostly trains recognition. LinearBits takes the notes away and makes you answer from the room alone, then schedules the next attempt as the memory starts to fade.
+
+### Is memorizing algorithms a bad way to prepare?
+
+LinearBits does not ask you to memorize solutions. It builds recall of the shape of each pattern — the signal that triggers it, the core move, the invariant that must hold, and the cost — so that deriving the rest is fast instead of starting from nothing. Strong engineers already carry these shapes; this makes the process deliberate rather than accidental.
+
+### What can I use LinearBits for free?
+
+Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
+
+### What does Pro add?
+
+Pro saves your progress, notes, drafts, plans, and review history to your account and syncs them on every device. It adds hosted code runs with verified submissions and debug traces; the Go further tools after a solve (interviewer follow-ups, Performance Lab, and AI solution review); the AI Coach; more live Canvas boards and guest seats; and managed AI Apply with other hosted Jobs tools. Without Pro, learning is saved in this browser, and a free account keeps your bookmarks and tags.
+
+### Which topics does LinearBits cover?
+
+LinearBits covers arrays, strings, hash maps, sliding window, prefix sum, binary search, sorting, intervals, stacks & queues, linked lists, trees, tries, heaps, graphs, matrices, backtracking, greedy, dynamic programming, math, streams & I/O, system design, database — plus language-specific practice tracks.
+
+### Do I need to install anything?
+
+No. LinearBits runs in the browser, including the code editor and the solution runner. You can also install it as a progressive web app for a focused desktop experience.
+
+### What programming languages does LinearBits support?
+
+Solutions and visual replays are written in Go, with dedicated micro-coding tracks for Java and Python. The patterns themselves are language-independent, and the code studio runs your submission against the same test cases regardless of how you write it.

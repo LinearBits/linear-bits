@@ -1,0 +1,150 @@
+.plan-detail-study-tools {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.plan-detail-study-tools__strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.15rem;
+  padding: 0.3rem;
+}
+
+.plan-detail-study-tools__tool {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.6rem;
+  row-gap: 0.4rem;
+  min-width: 0;
+  padding: 0.42rem 0.5rem 0.45rem 0.48rem;
+  border-radius: 0.55rem;
+}
+
+.plan-detail-study-tools__mark {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--edge, var(--border)));
+  border-radius: 0.5rem;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--accent) 8%, var(--panel, var(--surface)));
+  color: var(--ink, var(--text));
+  box-shadow: inset 0 1px color-mix(in srgb, white 28%, transparent);
+}
+
+.plan-detail-study-tools__mark svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.plan-detail-study-tools__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.plan-detail-study-tools__name {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink, var(--text));
+}
+
+.plan-detail-study-tools__hint {
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: -0.011em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink2, var(--text-2));
+}
+
+.plan-detail-study-tools__action {
+  grid-column: 2;
+  display: flex;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.plan-detail-study-tools__action > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Quiet the shared gates so two asks can sit in one card without shouting. */
+.plan-detail-study-tools__action button {
+  height: 1.7rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+
+.plan-detail-study-tools__action button svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.plan-detail-study-tools__mock > p:not([role='alert']) {
+  display: none;
+}
+
+.plan-detail-study-tools__mock > button,
+.plan-detail-study-tools__action [data-testid='timed-assessments-signin'] > button,
+.plan-detail-study-tools__action [data-testid^='premium-feature-upsell-'] > button {
+  padding-inline: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--edge, var(--border)));
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel, var(--surface)));
+  color: color-mix(in oklab, var(--accent) 78%, var(--ink, var(--text)));
+}
+
+.plan-detail-study-tools__mock > button:hover,
+.plan-detail-study-tools__action [data-testid='timed-assessments-signin'] > button:hover,
+.plan-detail-study-tools__action [data-testid^='premium-feature-upsell-'] > button:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge, var(--border)));
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel, var(--surface)));
+  opacity: 1;
+}
+
+@container (min-width: 34rem) {
+  .plan-detail-study-tools__strip {
+    padding: 0.28rem;
+  }
+
+  .plan-detail-study-tools__tool {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 0.62rem;
+    row-gap: 0;
+    padding: 0.38rem 0.55rem;
+  }
+
+  .plan-detail-study-tools__mark {
+    grid-row: auto;
+  }
+
+  .plan-detail-study-tools__action {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+}
+
+@container (max-width: 22rem) {
+  .plan-detail-study-tools__hint {
+    white-space: normal;
+  }
+}

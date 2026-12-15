@@ -1,0 +1,403 @@
+//go:build integration
+
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+)
+
+type catalogWireItem struct {
+	ID         string          `json:"id"`
+	Kind       string          `json:"kind"`
+	Difficulty string          `json:"difficulty"`
+	Locked     bool            `json:"locked"`
+	Unlock     json.RawMessage `json:"unlock"`
+	AccessTier string          `json:"accessTier"`
+	CourseID   string          `json:"courseId"`
+}
+
+type catalogWireCourse struct {
+	Topics []struct {
+		Items []catalogWireItem `json:"items"`
+	} `json:"topics"`
+}
+
+func getBody(t *testing.T, url string) []byte {
+	t.Helper()
+	res, err := http.Get(url)
+	if err != nil {
+		t.Fatalf("GET %s: %v", url, err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("GET %s = %d: %s", url, res.StatusCode, body)
+	}
+	return body
+}
+
+func catalogItems(t *testing.T, body []byte) map[string]catalogWireItem {
+	t.Helper()
+	var courses []catalogWireCourse
+	if err := json.Unmarshal(body, &courses); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]catalogWireItem{}
+	for _, course := range courses {
+		for _, topic := range course.Topics {
+			for _, item := range topic.Items {
+				out[item.ID] = item
+			}
+		}
+	}
+	return out
+}
+
+// The migrated guest catalog opens Easy problems (including every Free
+// Practice Plan step) and non-problem items while gating Medium/Hard behind Pro,
+// and the compact index preserves those access decisions.
+func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
+	url := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL not set; use an explicit disposable database")
+	}
+	t.Setenv("DATABASE_URL", url)
+	t.Setenv("RUN_MIGRATIONS", "true")
+	t.Setenv("RUN_CONTENT_SEED", "true")
+	t.Setenv("PLATFORM_ADMIN_EMAIL", identitykit.PlatformAdminEmail)
+
+	svc, err := Open(context.Background(), config.Load())
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer svc.Close()
+	mux := http.NewServeMux()
+	svc.Register(mux)
+	ts := httptest.NewServer(svc.SessionMiddleware(mux))
+	defer ts.Close()
+
+	var site struct {
+		FreeAccess struct {
+			Enabled         bool     `json:"enabled"`
+			ItemIDs         []string `json:"itemIds"`
+			GuestTasteCount int      `json:"guestTasteCount"`
+		} `json:"freeAccess"`
+	}
+	if err := json.Unmarshal(getBody(t, ts.URL+"/api/config/site"), &site); err != nil {
+		t.Fatal(err)
+	}
+	full := getBody(t, ts.URL+"/api/content/catalog")
+	items := catalogItems(t, full)
+
+	plan := database.CanonicalFreePracticeItemIDs()
+	if !slices.Equal(site.FreeAccess.ItemIDs, plan) {
+		t.Fatalf("public free set = %v; want %v", site.FreeAccess.ItemIDs, plan)
+	}
+	if site.FreeAccess.GuestTasteCount != database.CanonicalFreePracticeGuestTasteCount {
+		t.Fatalf("guest starter window = %d", site.FreeAccess.GuestTasteCount)
+	}
+	for _, id := range plan {
+		item, ok := items[id]
+		if !ok || item.Locked || item.AccessTier != "free" {
+			t.Fatalf("the anonymous catalog does not open %s: %+v", id, item)
+		}
+	}
+	var sawEasy, sawPro int
+	for id, item := range items {
+		if item.Kind == "problem" {
+			if strings.EqualFold(item.Difficulty, "Easy") {
+				sawEasy++
+				if item.Locked || item.AccessTier != "free" {
+					t.Fatalf("Easy problem %s remains locked: %+v", id, item)
+				}
+			} else {
+				sawPro++
+				if !item.Locked || item.AccessTier != "pro" {
+					t.Fatalf("non-Easy problem %s (%s) must be locked Pro: %+v", id, item.Difficulty, item)
+				}
+			}
+		} else if item.Locked || (item.AccessTier != "" && item.AccessTier != "free") {
+			t.Fatalf("non-problem item %s (%s) must remain free: %+v", id, item.Kind, item)
+		}
+	}
+	if sawEasy == 0 || sawPro == 0 {
+		t.Fatalf("unexpected problem split: sawEasy=%d sawPro=%d", sawEasy, sawPro)
+	}
+	var representative struct {
+		Locked    bool `json:"locked"`
+		Solutions []struct {
+			Language string `json:"language"`
+		} `json:"solutions"`
+	}
+	if err := json.Unmarshal(getBody(t, ts.URL+"/api/content/problems/prep-arrays-two-sum"), &representative); err != nil {
+		t.Fatal(err)
+	}
+	var languages []string
+	for _, solution := range representative.Solutions {
+		languages = append(languages, solution.Language)
+	}
+	if representative.Locked || !slices.Contains(languages, "go") || !slices.Contains(languages, "python") {
+		t.Fatalf("guest Two Sum is locked or missing authored languages: %v", languages)
+	}
+	if doodles := getBody(t, ts.URL+"/api/content/problems/prep-arrays-two-sum/doodles"); !json.Valid(doodles) {
+		t.Fatal("guest Two Sum Doodles payload is invalid")
+	}
+
+	var proPreview struct {
+		Locked    bool              `json:"locked"`
+		Title     string            `json:"title"`
+		Summary   string            `json:"summary"`
+		Solutions []json.RawMessage `json:"solutions"`
+	}
+	if err := json.Unmarshal(getBody(t, ts.URL+"/api/content/problems/course-schedule"), &proPreview); err != nil {
+		t.Fatal(err)
+	}
+	if !proPreview.Locked || len(proPreview.Solutions) != 0 || strings.TrimSpace(proPreview.Title) == "" || strings.TrimSpace(proPreview.Summary) == "" {
+		t.Fatalf("guest Course Schedule preview = locked:%v solutions:%d title:%q summary:%q", proPreview.Locked, len(proPreview.Solutions), proPreview.Title, proPreview.Summary)
+	}
+
+	index := getBody(t, ts.URL+"/api/content/catalog?view=index")
+	if len(index) >= len(full) {
+		t.Fatalf("index catalog %d bytes, full %d", len(index), len(full))
+	}
+	indexItems := catalogItems(t, index)
+	if len(indexItems) != len(items) {
+		t.Fatalf("index lists %d items, full %d", len(indexItems), len(items))
+	}
+	for id, item := range items {
+		got := indexItems[id]
+		if got.Locked != item.Locked || got.AccessTier != item.AccessTier || string(got.Unlock) != string(item.Unlock) {
+			t.Fatalf("%s gated differently in the index: %+v vs %+v", id, got, item)
+		}
+		if got.CourseID != "" {
+			t.Fatalf("%s index item still carries courseId", id)
+		}
+	}
+	t.Logf("catalog bytes: full %d, index %d", len(full), len(index))
+
+	// The curated 25-stop Memory Gallery tour opens its 8 Easy rooms and keeps
+	// its 17 Medium/Hard stops locked without room images or copy.
+	var tour struct {
+		Items []struct {
+			ItemID     string `json:"itemId"`
+			Difficulty string `json:"difficulty"`
+			Locked     bool   `json:"locked"`
+			Room       struct {
+				ImageURL string `json:"imageUrl"`
+				Caption  string `json:"caption"`
+				Cue      string `json:"cue"`
+			} `json:"room"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(getBody(t, ts.URL+"/api/content/public-previews"), &tour); err != nil {
+		t.Fatal(err)
+	}
+	open := []string{}
+	lockedCount := 0
+	for _, item := range tour.Items {
+		if strings.EqualFold(item.Difficulty, "Easy") {
+			if item.Locked || strings.TrimSpace(item.Room.ImageURL) == "" {
+				t.Fatalf("Easy tour item %s is locked or missing room image: %+v", item.ItemID, item)
+			}
+			open = append(open, item.ItemID)
+		} else {
+			if !item.Locked {
+				t.Fatalf("non-Easy tour item %s (%s) must be locked", item.ItemID, item.Difficulty)
+			}
+			if item.Room.ImageURL != "" || item.Room.Caption != "" || item.Room.Cue != "" {
+				t.Fatalf("locked tour item %s leaked room payload: %+v", item.ItemID, item.Room)
+			}
+			lockedCount++
+		}
+	}
+	if len(tour.Items) != 25 || len(open) != 8 || lockedCount != 17 || !slices.Contains(open, "prep-arrays-two-sum") {
+		t.Fatalf("gallery tour = %d items (%d open, %d locked): %v", len(tour.Items), len(open), lockedCount, open)
+	}
+	for _, id := range site.FreeAccess.ItemIDs {
+		item, ok := items[id]
+		if !ok || !strings.EqualFold(item.Difficulty, "Easy") || item.Locked || item.AccessTier != "free" {
+			t.Fatalf("free step %s is not open Easy: %+v", id, item)
+		}
+	}
+}
+
+func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
+	url := strings.TrimSpace(os.Getenv("TEST_DATABASE_URL"))
+	if url == "" {
+		t.Skip("TEST_DATABASE_URL not set; use an explicit disposable database")
+	}
+	t.Setenv("DATABASE_URL", url)
+	t.Setenv("RUN_MIGRATIONS", "true")
+	t.Setenv("RUN_CONTENT_SEED", "true")
+	t.Setenv("PLATFORM_ADMIN_EMAIL", identitykit.PlatformAdminEmail)
+	t.Setenv("TRUST_PROXY_HEADERS", "true")
+
+	svc, err := Open(context.Background(), config.Load())
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer svc.Close()
+	mux := http.NewServeMux()
+	svc.Register(mux)
+	ts := httptest.NewServer(svc.SessionMiddleware(mux))
+	defer ts.Close()
+
+	suffix := time.Now().UnixNano()
+	freeClient, _ := newSignedInClientAt(t, ts.URL, fmt.Sprintf("free-easy-%d@example.com", suffix), "Free User", "198.51.100.11")
+	starterClient, starterID := newSignedInClientAt(t, ts.URL, fmt.Sprintf("starter-easy-%d@example.com", suffix), "Starter User", "198.51.100.12")
+	proClient, proID := newSignedInClientAt(t, ts.URL, fmt.Sprintf("pro-easy-%d@example.com", suffix), "Pro User", "198.51.100.13")
+
+	if _, err := svc.Database().Pool().Exec(context.Background(),
+		`update public.profiles set plan_id = 'starter', subscription_status = 'active', updated_at = now() where id = $1::uuid`, starterID); err != nil {
+		t.Fatalf("set starter plan: %v", err)
+	}
+	svc.auth.InvalidateAuthCache(starterID)
+	setProfilePro(t, svc, proID)
+
+	reqJSON := func(client *http.Client, method, path, payload string) (int, []byte) {
+		t.Helper()
+		var reader io.Reader
+		if payload != "" {
+			reader = strings.NewReader(payload)
+		}
+		req, err := http.NewRequest(method, ts.URL+path, reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if payload != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.StatusCode, b
+	}
+
+	for _, viewer := range []struct {
+		name   string
+		client *http.Client
+	}{
+		{name: "free", client: freeClient},
+		{name: "starter", client: starterClient},
+	} {
+		t.Run(viewer.name, func(t *testing.T) {
+			status, catBody := reqJSON(viewer.client, http.MethodGet, "/api/content/catalog", "")
+			if status != http.StatusOK {
+				t.Fatalf("catalog status=%d body=%s", status, catBody)
+			}
+			items := catalogItems(t, catBody)
+			if easy := items["prep-arrays-two-sum"]; easy.Locked || easy.AccessTier != "free" {
+				t.Fatalf("%s Easy catalog entry = %+v", viewer.name, easy)
+			}
+			if med := items["course-schedule"]; !med.Locked || med.AccessTier != "pro" {
+				t.Fatalf("%s Medium catalog entry = %+v", viewer.name, med)
+			}
+
+			status, easyProbBody := reqJSON(viewer.client, http.MethodGet, "/api/content/problems/prep-arrays-two-sum", "")
+			if status != http.StatusOK {
+				t.Fatalf("easy problem status=%d", status)
+			}
+			var easyProb struct {
+				Locked    bool              `json:"locked"`
+				Solutions []json.RawMessage `json:"solutions"`
+			}
+			if err := json.Unmarshal(easyProbBody, &easyProb); err != nil {
+				t.Fatal(err)
+			}
+			if easyProb.Locked || len(easyProb.Solutions) == 0 {
+				t.Fatalf("%s Easy problem gated: %+v", viewer.name, easyProb)
+			}
+
+			status, medProbBody := reqJSON(viewer.client, http.MethodGet, "/api/content/problems/course-schedule", "")
+			if status != http.StatusOK {
+				t.Fatalf("medium problem preview status=%d", status)
+			}
+			var medProb struct {
+				Locked    bool              `json:"locked"`
+				Solutions []json.RawMessage `json:"solutions"`
+			}
+			if err := json.Unmarshal(medProbBody, &medProb); err != nil {
+				t.Fatal(err)
+			}
+			if !medProb.Locked || len(medProb.Solutions) != 0 {
+				t.Fatalf("%s Medium problem must be read-preview only: %+v", viewer.name, medProb)
+			}
+
+			roomStatus, roomBody := reqJSON(viewer.client, http.MethodGet, "/api/learn/memory-rooms/prep-arrays-two-sum", "")
+			if roomStatus != http.StatusOK {
+				t.Fatalf("%s Easy memory room status=%d body=%s", viewer.name, roomStatus, roomBody)
+			}
+			medRoomStatus, medRoomBody := reqJSON(viewer.client, http.MethodGet, "/api/learn/memory-rooms/course-schedule", "")
+			if medRoomStatus != http.StatusPaymentRequired && medRoomStatus != http.StatusForbidden {
+				t.Fatalf("%s Medium memory room status=%d body=%s, want 402/403", viewer.name, medRoomStatus, medRoomBody)
+			}
+		})
+	}
+
+	// Legacy Starter retains account progress sync (personalization) for Easy
+	// problems, while the gate still rejects Medium progress writes.
+	progStatus, progBody := reqJSON(starterClient, http.MethodPut, "/api/progress",
+		`{"problems":[{"problemId":"prep-arrays-two-sum","attempts":1,"correct":1},{"problemId":"course-schedule","attempts":1,"correct":1}]}`)
+	if progStatus != http.StatusOK {
+		t.Fatalf("starter PUT /api/progress status=%d body=%s", progStatus, progBody)
+	}
+	var saved struct {
+		Problems []struct {
+			ProblemID string `json:"problemId"`
+		} `json:"problems"`
+	}
+	if err := json.Unmarshal(progBody, &saved); err != nil {
+		t.Fatal(err)
+	}
+	if len(saved.Problems) != 1 || saved.Problems[0].ProblemID != "prep-arrays-two-sum" {
+		t.Fatalf("starter progress accepted locked Medium problem or dropped Easy: %+v", saved.Problems)
+	}
+
+	// Pro opens Medium problem body, memory room, and progress writes.
+	proStatus, proMedBytes := reqJSON(proClient, http.MethodGet, "/api/content/problems/course-schedule", "")
+	if proStatus != http.StatusOK {
+		t.Fatalf("pro problem status=%d", proStatus)
+	}
+	var proMedBody struct {
+		Locked    bool              `json:"locked"`
+		Solutions []json.RawMessage `json:"solutions"`
+	}
+	if err := json.Unmarshal(proMedBytes, &proMedBody); err != nil {
+		t.Fatal(err)
+	}
+	if proMedBody.Locked || len(proMedBody.Solutions) == 0 {
+		t.Fatalf("pro Medium problem still locked: %+v", proMedBody)
+	}
+	proRoomStatus, proRoomBody := reqJSON(proClient, http.MethodGet, "/api/learn/memory-rooms/course-schedule", "")
+	if proRoomStatus != http.StatusOK && proRoomStatus != http.StatusNotFound {
+		t.Fatalf("pro Medium memory room status=%d body=%s", proRoomStatus, proRoomBody)
+	}
+	proProgStatus, proProgBody := reqJSON(proClient, http.MethodPut, "/api/progress",
+		`{"problems":[{"problemId":"course-schedule","attempts":1,"correct":1}]}`)
+	if proProgStatus != http.StatusOK || !strings.Contains(string(proProgBody), "course-schedule") {
+		t.Fatalf("pro PUT /api/progress status=%d body=%s", proProgStatus, proProgBody)
+	}
+}

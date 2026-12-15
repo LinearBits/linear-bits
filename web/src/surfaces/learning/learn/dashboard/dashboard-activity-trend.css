@@ -1,0 +1,45 @@
+.learn-activity-trend {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+  height: 4.6rem;
+  padding-top: 0.15rem;
+}
+
+.learn-activity-trend__day {
+  display: grid;
+  grid-template-rows: auto minmax(2.25rem, 1fr) auto;
+  gap: 0.2rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.learn-activity-trend__count,
+.learn-activity-trend__label {
+  color: var(--ink3, var(--text-3));
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-activity-trend__track {
+  display: flex;
+  align-items: end;
+  min-width: 0;
+  border-bottom: 1px solid var(--edge, var(--border));
+}
+
+.learn-activity-trend__track i {
+  display: block;
+  width: 100%;
+  height: var(--activity-height);
+  min-height: 2px;
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--good);
+  opacity: 0.8;
+}
+
+.learn-activity-trend__track i[data-active='false'] {
+  background: var(--edge, var(--border));
+  opacity: 1;
+}

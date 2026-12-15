@@ -1,0 +1,211 @@
+{
+  "retrievedAt": "2026-09-09",
+  "dataset": {
+    "sourceId": "farneet-company-interviews",
+    "label": "Community company interview dataset",
+    "url": "https://github.com/farneet-singh/Leetcode-Company-Wise-Questions-Website/blob/df1037f5299b713c8a81198d2e97f0bc1b111d65/preprocessed_companies.json",
+    "rawUrl": "https://raw.githubusercontent.com/farneet-singh/Leetcode-Company-Wise-Questions-Website/df1037f5299b713c8a81198d2e97f0bc1b111d65/preprocessed_companies.json",
+    "revision": "df1037f5299b713c8a81198d2e97f0bc1b111d65",
+    "kind": "community-dataset",
+    "license": "MIT",
+    "copyright": "Copyright (c) 2024 Farneet Singh",
+    "upstreamUrl": "https://github.com/krishnadey30/LeetCode-Questions-CompanyWise",
+    "scope": "Historical all-time community company associations; no interview date or current frequency is asserted."
+  },
+  "reports": [
+    {
+      "sourceId": "amazon-sde1-community-compilation",
+      "companyId": "amazon",
+      "label": "Amazon SDE 1 interview reports",
+      "url": "https://leetcode.com/discuss/post/488887/qgj1489223465553.html",
+      "kind": "community-report",
+      "leetcodeIds": [
+        1,
+        4,
+        5,
+        8,
+        12,
+        13,
+        20,
+        23,
+        36,
+        39,
+        46,
+        56,
+        61,
+        64,
+        79,
+        98,
+        100,
+        101,
+        102,
+        109,
+        116,
+        121,
+        126,
+        127,
+        146,
+        155,
+        200,
+        207,
+        210,
+        211,
+        212,
+        273,
+        289,
+        295,
+        300,
+        348,
+        417,
+        529,
+        543,
+        767
+      ]
+    },
+    {
+      "sourceId": "amazon-merge-intervals-oa",
+      "companyId": "amazon",
+      "label": "Amazon online assessment report",
+      "url": "https://leetcode.com/discuss/interview-question/383608/amazon-oa-2019-merge-intervals-roll-dice/",
+      "kind": "community-report",
+      "reportedAt": "2019",
+      "leetcodeIds": [
+        56
+      ]
+    },
+    {
+      "sourceId": "meta-london-prescreen",
+      "companyId": "meta",
+      "label": "Meta London phone screen report",
+      "url": "https://leetcode.com/discuss/post/1914531/facebook-phone-prescreen-merge-intervals-product-of-array-expect-itself/",
+      "kind": "community-report",
+      "leetcodeIds": [
+        56,
+        238
+      ]
+    },
+    {
+      "sourceId": "google-snapshot-array-phone",
+      "companyId": "google",
+      "label": "Google new graduate phone screen report",
+      "url": "https://leetcode.com/discuss/post/250566/google-swe-new-grad-jan-2019/",
+      "kind": "community-report",
+      "reportedAt": "2019-01",
+      "leetcodeIds": [
+        1146
+      ]
+    },
+    {
+      "sourceId": "microsoft-lru-sde2",
+      "companyId": "microsoft",
+      "label": "Microsoft SDE 2 interview report",
+      "url": "https://leetcode.com/discuss/post/7356816/",
+      "kind": "community-report",
+      "reportedAt": "2025-11-07",
+      "leetcodeIds": [
+        146
+      ]
+    },
+    {
+      "sourceId": "bloomberg-islands-phone",
+      "companyId": "bloomberg",
+      "label": "Bloomberg London phone interview report",
+      "url": "https://leetcode.com/discuss/post/1476676/bloomberg-london-phone-interview-software-engineer/",
+      "kind": "community-report",
+      "leetcodeIds": [
+        200
+      ]
+    },
+    {
+      "sourceId": "uber-course-schedule-sde2",
+      "companyId": "uber",
+      "label": "Uber SDE 2 interview report",
+      "url": "https://leetcode.com/discuss/post/6286740/",
+      "kind": "community-report",
+      "reportedAt": "2024-01",
+      "leetcodeIds": [
+        207,
+        210
+      ]
+    },
+    {
+      "sourceId": "linkedin-nested-list-phone",
+      "companyId": "linkedin",
+      "label": "LinkedIn phone interview report",
+      "url": "https://leetcode.com/discuss/interview-question/1384357/linkedin-phone-interview",
+      "kind": "community-report",
+      "leetcodeIds": [
+        339
+      ]
+    },
+    {
+      "sourceId": "meta-ocean-view-phone",
+      "companyId": "meta",
+      "label": "Meta E4 phone interview report",
+      "url": "https://leetcode.com/discuss/interview-question/6114169/Meta-E4-Phone-Interview/",
+      "kind": "community-report",
+      "reportedAt": "2024-12-04",
+      "leetcodeIds": [
+        1762
+      ]
+    },
+    {
+      "sourceId": "meta-london-e5-technical",
+      "companyId": "meta",
+      "label": "Meta London E5 technical interview report",
+      "url": "https://www.reddit.com/r/leetcode/comments/1d0wq5e/",
+      "kind": "community-report",
+      "reportedAt": "2024-05-26",
+      "leetcodeIds": [
+        1762,
+        1650
+      ]
+    },
+    {
+      "sourceId": "microsoft-azure-concurrency",
+      "companyId": "microsoft",
+      "label": "Microsoft Azure interview loop report",
+      "url": "https://leetcode.com/discuss/post/477195/Microsoft-Azure-Interview-loop-Concurrency/",
+      "kind": "community-report",
+      "leetcodeIds": [
+        206,
+        146
+      ]
+    },
+    {
+      "sourceId": "google-l4-seattle-snapshot",
+      "companyId": "google",
+      "label": "Google Seattle L4 interview report",
+      "url": "https://leetcode.com/discuss/post/549326/google-amazon-l4-l5-seattle-jan-2020-offer/",
+      "kind": "community-report",
+      "reportedAt": "2020-01",
+      "leetcodeIds": [
+        1146
+      ]
+    },
+    {
+      "sourceId": "amazon-l5-seattle-islands",
+      "companyId": "amazon",
+      "label": "Amazon Seattle L5 interview report",
+      "url": "https://leetcode.com/discuss/post/549326/google-amazon-l4-l5-seattle-jan-2020-offer/",
+      "kind": "community-report",
+      "reportedAt": "2020-01",
+      "leetcodeIds": [
+        200,
+        234
+      ]
+    }
+  ],
+  "directProblemIdentities": {
+    "prep-stacks-queues-buildings-with-an-ocean-view": {
+      "leetcodeId": 1762,
+      "sourceUrl": "https://leetcode.com/problems/buildings-with-an-ocean-view/",
+      "reason": "Exact question title and original no-follow-up question explicitly linked in the Meta phone interview report."
+    },
+    "prep-trees-lowest-common-ancestor-of-a-binary-tree-iii": {
+      "leetcodeId": 1650,
+      "sourceUrl": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree-iii/",
+      "reason": "Exact LCA III parent-pointer question explicitly linked in the Meta E5 technical report; excludes other LCA variants."
+    }
+  }
+}

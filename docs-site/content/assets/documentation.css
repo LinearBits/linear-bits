@@ -1,0 +1,209 @@
+:root {
+  --md-text-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --md-code-font: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --docs-radius-card: .45rem;
+  --docs-radius-control: .35rem;
+  --docs-header-height: 44px;
+  --docs-control-size: 32px;
+  --docs-nav-row: 30px;
+  --docs-rail-width: 232px;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #fcfcfc;
+  --md-default-fg-color: #171717;
+  --md-default-fg-color--light: #525252;
+  --md-primary-fg-color: #171717;
+  --md-accent-fg-color: #087550;
+  --md-typeset-a-color: #06734d;
+  --md-code-bg-color: #f3f3f3;
+  --docs-nav-selected: #e5f5ed;
+  --docs-card: #ffffff;
+  --docs-border: #e6e6e6;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #171717;
+  --md-default-fg-color: #f2f2f2;
+  --md-default-fg-color--light: #b4b4b4;
+  --md-primary-fg-color: #1f1f1f;
+  --md-accent-fg-color: #3ecf8e;
+  --md-typeset-a-color: #3ecf8e;
+  --md-code-bg-color: #262626;
+  --docs-nav-selected: #1d362a;
+  --docs-card: #1f1f1f;
+  --docs-border: #2e2e2e;
+}
+
+.md-grid {
+  max-width: 73rem;
+}
+
+.md-header {
+  box-shadow: none;
+}
+
+.md-header__inner {
+  height: var(--docs-header-height);
+  gap: .25rem;
+}
+
+.md-header__title {
+  margin-inline-start: 0.35rem;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.md-header__button:focus-visible,
+.md-tabs__link:focus-visible,
+.md-nav__link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.md-header__button {
+  border-radius: var(--docs-radius-control);
+}
+
+.md-header__button:not(.md-logo) {
+  box-sizing: border-box;
+  width: var(--docs-control-size);
+  height: var(--docs-control-size);
+  margin-block: 0;
+  padding: calc((var(--docs-control-size) - 16px) / 2);
+}
+
+.md-header__button:not(.md-logo) svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.md-tabs {
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / .24);
+}
+
+.md-tabs__item {
+  height: var(--docs-nav-row);
+}
+
+.md-tabs__link {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin-block: 0;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  opacity: .8;
+}
+
+.md-tabs__item--active .md-tabs__link {
+  box-shadow: inset 0 -2px 0 #3ecf8e;
+  opacity: 1;
+}
+
+.md-sidebar .md-nav__link {
+  position: relative;
+  min-height: var(--docs-nav-row);
+  align-items: center;
+  margin-block-start: 1px;
+  padding: 4px 8px;
+  border-radius: var(--docs-radius-control);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.md-sidebar .md-nav .md-nav {
+  --docs-nav-row: 28px;
+}
+
+.md-sidebar .md-nav__link--active {
+  background: var(--docs-nav-selected);
+  color: var(--md-typeset-a-color);
+  font-weight: 650;
+}
+
+.md-sidebar .md-nav__link--active::before {
+  position: absolute;
+  inset-block: .35rem;
+  inset-inline-start: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  content: '';
+}
+
+.md-sidebar .md-nav__link:hover {
+  background: color-mix(in srgb, var(--docs-nav-selected) 62%, transparent);
+}
+
+.md-sidebar .md-nav__link > .md-ellipsis {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 76.25em) {
+  .md-sidebar {
+    width: var(--docs-rail-width);
+  }
+
+  .md-sidebar--primary .md-sidebar__scrollwrap {
+    border-inline-end: 1px solid var(--docs-border);
+  }
+}
+
+@media (max-width: 76.1875em), (pointer: coarse) {
+  :root {
+    --docs-control-size: 44px;
+  }
+
+  .md-sidebar--primary .md-nav__link {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 59.9375em) {
+  :root:has(#__search:not(:checked)) .md-search {
+    overflow: clip;
+  }
+}
+
+.md-typeset {
+  font-size: .83rem;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  margin-bottom: .6em;
+}
+
+.md-typeset .grid.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+}
+
+.md-typeset .grid.cards > ul > li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--docs-card);
+  border-color: var(--docs-border);
+  border-radius: var(--docs-radius-card);
+  padding: .9rem;
+}
+
+.md-typeset .grid.cards > ul > li > p:last-child {
+  margin-block: auto 0;
+}
+
+.md-typeset .grid.cards > ul > li:focus-within {
+  outline: 2px solid var(--md-accent-fg-color);
+  outline-offset: 2px;
+}
+
+.md-typeset .md-button {
+  border-radius: var(--docs-radius-control);
+}

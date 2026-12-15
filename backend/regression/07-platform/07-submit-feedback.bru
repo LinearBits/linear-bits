@@ -1,0 +1,37 @@
+meta {
+  name: Submit dynamic feedback
+  type: http
+  seq: 7
+  tags: feedback, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/feedback
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"kind": "bug", "severity": "low", "subject": "Regression {{runId}}", "message": "Disposable Bruno feedback {{runId}}", "allowContact": false, "app": "pad", "route": "/regression", "context": {"runId": "{{runId}}"}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) bru.setVar('feedbackId', body.id);
+  if (body && body.reference) bru.setVar('feedbackReference', body.reference);
+}
+
+tests {
+  test("signed-in feedback is stored without mail dependency", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().id).to.be.a('string').and.not.empty;
+  });
+}
+

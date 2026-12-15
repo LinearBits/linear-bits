@@ -1,0 +1,195 @@
+import { Fragment } from 'react';
+import { Keyboard, RotateCcw, SkipForward, WrapText } from 'lucide-react';
+import { nodeIconGlyph, PanelHeaderAction, PanelHeaderMenu } from '@/surfaces/collaboration/canvas';
+import type { CodeStudioPhase } from '@/store/user-prefs';
+import { cn } from '@/lib/utils/cn';
+import { chromeText } from '@/shell/chromeUi';
+import { HeaderLangTabs } from '@/surfaces/learning/panels/shared/codeVariants';
+import {
+  useCodeStudioContent,
+  useCodeStudioEditor,
+  useCodeStudioPhase,
+} from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
+import { ProblemGameDojoChip } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
+import { useProblemRecallDojo } from '@/surfaces/learning/learn/problems/ProblemRecallDojoContext';
+
+const PHASE_LABEL: Record<CodeStudioPhase, string> = {
+  reassemble: 'Structure',
+  recall: 'Recall',
+};
+
+const STEP_GLYPH = ['①', '②', '③'];
+
+function PhaseStepper({
+  seq,
+  phase,
+  onJump,
+}: {
+  seq: CodeStudioPhase[];
+  phase: CodeStudioPhase;
+  onJump: (p: CodeStudioPhase) => void;
+}) {
+  if (seq.length < 2) return null;
+  const curIdx = seq.indexOf(phase);
+  return (
+    <div
+      className={cn(
+        'code-studio-phase-stepper nodrag flex h-6 shrink-0 items-center gap-0.5 rounded-md bg-panel2 p-0.5 font-medium',
+        chromeText.sm,
+      )}
+    >
+      {seq.map((p, idx) => {
+        const done = idx < curIdx;
+        const active = idx === curIdx;
+        return (
+          <Fragment key={p}>
+            {idx > 0 && (
+              <span className="code-studio-phase-separator text-ink3" aria-hidden>
+                →
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label={`Go to ${PHASE_LABEL[p]}`}
+              aria-current={active ? 'step' : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                onJump(p);
+                // Release so the Recall attempt editor can take keyboard focus.
+                e.currentTarget.blur();
+              }}
+              className={cn(
+                'code-studio-phase-step flex h-6 items-center gap-1 rounded px-1.5 transition-colors',
+                active
+                  ? 'code-studio-phase-step--active bg-accentbg text-accent'
+                  : done
+                    ? 'code-studio-phase-step--done text-good hover:bg-panel'
+                    : 'code-studio-phase-step--todo text-ink3 hover:bg-panel hover:text-ink2',
+              )}
+            >
+              <span aria-hidden className="code-studio-phase-glyph font-mono">
+                {done ? '✓' : (STEP_GLYPH[idx] ?? String(idx + 1))}
+              </span>
+              {PHASE_LABEL[p]}
+            </button>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+function ToolbarDivider() {
+  return (
+    <span className="code-studio-toolbar-divider mx-0.5 h-4 w-px shrink-0 bg-edge" aria-hidden />
+  );
+}
+
+/** Inline header controls — icon-only with tooltips. */
+export function CodeStudioToolbar() {
+  const { variants, proSolutionLanguages, active, setActive } = useCodeStudioContent();
+  const { game } = useProblemRecallDojo();
+  const { editorPrefs, setEditorPrefs } = useCodeStudioEditor();
+  const {
+    phase,
+    phaseSeq,
+    goToPhase,
+    advance,
+    nextLabel,
+    hasReassemble,
+    resetReassemble,
+    phaseLocked,
+  } = useCodeStudioPhase();
+  const dojoTools = game.hasGame ? (
+    <>
+      <ToolbarDivider />
+      <ProblemGameDojoChip iconOnly className="shrink-0" />
+    </>
+  ) : null;
+
+  if (phaseLocked) {
+    return (
+      <>
+        <HeaderLangTabs
+          variants={variants}
+          active={active}
+          onPick={setActive}
+          proSolutionLanguages={proSolutionLanguages ?? []}
+        />
+        {dojoTools}
+        {phase !== 'recall' && hasReassemble && (
+          <>
+            <ToolbarDivider />
+            <PanelHeaderAction variant="ghost" title="Restart structure" onClick={resetReassemble}>
+              <RotateCcw className={nodeIconGlyph} />
+            </PanelHeaderAction>
+          </>
+        )}
+      </>
+    );
+  }
+
+  const structureOverflow = [
+    {
+      label: editorPrefs.vim ? 'Disable Vim (⌘⌥V)' : 'Enable Vim (⌘⌥V)',
+      icon: <Keyboard className={nodeIconGlyph} />,
+      onClick: () => setEditorPrefs({ vim: !editorPrefs.vim }),
+    },
+    {
+      label: editorPrefs.wrap ? 'Disable soft-wrap' : 'Enable soft-wrap',
+      icon: <WrapText className={nodeIconGlyph} />,
+      onClick: () => setEditorPrefs({ wrap: !editorPrefs.wrap }),
+    },
+  ];
+
+  const showStepper = phaseSeq.length > 1;
+  const methodCount = variants.length;
+
+  return (
+    <>
+      <PhaseStepper seq={phaseSeq} phase={phase} onJump={goToPhase} />
+      {showStepper && <ToolbarDivider />}
+      <HeaderLangTabs
+        variants={variants}
+        active={active}
+        onPick={setActive}
+        proSolutionLanguages={proSolutionLanguages ?? []}
+      />
+      {methodCount > 1 ? (
+        <span
+          data-testid="code-studio-method-count"
+          title={`${methodCount} solution variants available`}
+          className={cn(
+            'hidden shrink-0 rounded bg-panel2 px-1.5 py-0.5 font-mono text-ink3 sm:inline-flex',
+            chromeText.xs,
+          )}
+        >
+          {active + 1}/{methodCount}
+        </span>
+      ) : null}
+      {dojoTools}
+      {phase !== 'recall' && (
+        <>
+          <ToolbarDivider />
+          <PanelHeaderAction
+            variant="ghost"
+            title={`Skip to ${nextLabel}`}
+            onClick={() => {
+              advance();
+              // Release so Recall attempt autofocus isn't fighting the skip control.
+              (document.activeElement as HTMLElement | null)?.blur?.();
+            }}
+          >
+            <SkipForward className={nodeIconGlyph} />
+          </PanelHeaderAction>
+          {hasReassemble && (
+            <PanelHeaderAction variant="ghost" title="Restart structure" onClick={resetReassemble}>
+              <RotateCcw className={nodeIconGlyph} />
+            </PanelHeaderAction>
+          )}
+          <PanelHeaderMenu title="More actions" items={structureOverflow} />
+        </>
+      )}
+    </>
+  );
+}

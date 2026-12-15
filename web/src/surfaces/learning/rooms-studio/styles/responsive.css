@@ -1,0 +1,137 @@
+.rooms-studio {
+  container: rooms-studio / inline-size;
+}
+
+@container rooms-studio (max-width: 1100px) {
+  .rooms-studio__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rooms-studio__worlds {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .rooms-studio__worlds small {
+    display: none;
+  }
+}
+@container rooms-studio (max-width: 1000px) {
+  .rooms-studio__stage-map {
+    display: none;
+  }
+  .rooms-studio__route-controls strong {
+    display: none;
+  }
+  .rooms-studio__route-controls small {
+    font-size: 0.7rem;
+  }
+  .rooms-studio__worlds button {
+    flex: 1 0 10rem;
+  }
+  .rooms-studio__viewport {
+    height: clamp(360px, 52vh, 640px);
+  }
+}
+@container rooms-studio (max-width: 780px) {
+  .rooms-studio__bar {
+    gap: var(--rs-gap-tight) var(--rs-gap);
+  }
+  .rooms-studio__scene-head {
+    flex-wrap: wrap;
+  }
+  .rooms-studio__scene-badge {
+    display: none;
+  }
+  .rooms-studio__route-controls {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .rooms-studio__workspace,
+  .rooms-studio__skeleton-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rooms-studio__catalog {
+    position: static;
+    max-height: none;
+  }
+  .rooms-studio__room-list {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 5px;
+  }
+  .rooms-studio__room-list button {
+    flex: 0 0 210px;
+    border: 1px solid var(--rs-line);
+  }
+  .rooms-studio__viewport {
+    height: min(64vw, 480px);
+    min-height: 320px;
+  }
+}
+@media (max-width: 560px) {
+  .rooms-studio {
+    padding: 10px 12px 24px;
+  }
+}
+@container rooms-studio (max-width: 540px) {
+  .rooms-studio__view-trigger > span {
+    display: none;
+  }
+  .rooms-studio__brand h1 {
+    font-size: 1.2rem;
+  }
+  .rooms-studio__catalog-heading {
+    display: contents;
+  }
+  .rooms-studio__catalog-heading > :not(.rooms-studio__catalog-save) {
+    display: none;
+  }
+  .rooms-studio__catalog-save {
+    margin-top: 0;
+  }
+  .rooms-studio__viewport {
+    min-height: 300px;
+  }
+}
+
+@media (pointer: coarse) {
+  .rooms-studio__search input {
+    font-size: 1rem;
+  }
+  .rooms-studio__search-clear {
+    min-width: 44px;
+  }
+  .rooms-studio__search,
+  .rooms-studio__search-clear,
+  .rooms-studio__room-list button,
+  .rooms-studio__view-done,
+  .rooms-studio__switch-row,
+  .rooms-studio__floor-tabs button,
+  .rooms-studio__segments button,
+  .rooms-studio__view-trigger,
+  .rooms-studio__view-reset,
+  .rooms-studio__save-cta {
+    min-height: 44px;
+  }
+}
+@media (hover: none) {
+  .rooms-studio__kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rooms-studio__worlds button,
+  .rooms-studio__route-step::before,
+  .rooms-studio__scene-focus,
+  .rooms-studio__switch,
+  .rooms-studio__switch > span {
+    transition: none;
+  }
+  .rooms-studio__route-step:hover:not(:disabled)::before,
+  .rooms-studio__scene-focus:hover:not(:disabled) {
+    transform: none;
+  }
+  .rooms-studio__skeleton::before {
+    animation: none;
+  }
+}

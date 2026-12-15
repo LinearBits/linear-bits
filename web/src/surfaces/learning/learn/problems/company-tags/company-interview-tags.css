@@ -1,0 +1,289 @@
+.company-interview-tags {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink2, var(--text-2));
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.company-interview-tags__label {
+  margin-right: 2px;
+  color: var(--ink3, var(--text-3));
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 500;
+}
+
+.company-interview-tags__pill {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px 3px 3px;
+  border: 1px solid var(--edge, var(--border));
+  border-radius: 9px;
+  background: var(--panel, var(--surface));
+  color: var(--ink2, var(--text-2));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+}
+
+.company-interview-tags__overflow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 6px;
+  border: 1px dashed var(--edge, var(--border));
+  border-radius: 8px;
+  color: var(--ink3, var(--text-3));
+  font-variant-numeric: tabular-nums;
+}
+
+.company-interview-tags--compact {
+  gap: 4px;
+}
+
+.company-interview-tags--compact .company-interview-tags__pill {
+  gap: 4px;
+  padding: 2px 6px 2px 2px;
+  border-radius: 8px;
+}
+
+.company-interview-tags--compact .company-interview-tags__overflow {
+  min-width: 26px;
+  min-height: 26px;
+}
+
+/* Named compact rows (mastheads, headers): keep +N and the source icon on
+   the pill line. Logo stacks keep the 26px overflow so they still match the avatars. */
+.company-interview-tags--compact:not(.company-interview-tags--logos) .company-avatar {
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.company-interview-tags--compact:not(.company-interview-tags--logos)
+  .company-interview-tags__overflow {
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0 0.35rem;
+}
+
+.company-interview-tags--compact .company-interview-tags__sources {
+  width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0;
+}
+
+.company-interview-tags--logos .company-interview-tags__pill {
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.company-interview-tags--logos .company-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+/* Session problem rows: the logo stack is half the 26px chip so it sits
+   with the title instead of dominating the practice column. */
+.plan-problems-table .company-interview-tags--logos {
+  gap: 2px;
+  font-size: 8px;
+  line-height: 1;
+}
+
+.plan-problems-table .company-interview-tags--logos .company-avatar {
+  width: 13px;
+  height: 13px;
+  padding: 1px;
+  border-radius: 3.5px;
+}
+
+.plan-problems-table .company-interview-tags--logos .company-interview-tags__pill {
+  border-radius: 3.5px;
+}
+
+.plan-problems-table .company-interview-tags--logos .company-interview-tags__overflow {
+  min-width: 13px;
+  min-height: 13px;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.plan-problems-table .company-interview-tags--logos .company-interview-tags__sources {
+  width: 13px;
+  min-height: 13px;
+}
+
+.plan-problems-table .company-interview-tags--logos .company-interview-tags__sources svg {
+  width: 6px;
+  height: 6px;
+}
+
+.company-interview-tags__sources {
+  display: inline-flex;
+  width: 28px;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--ink3, var(--text-3));
+  font: inherit;
+  cursor: pointer;
+}
+
+.company-interview-tags__sources svg {
+  width: 12px;
+  height: 12px;
+}
+
+.company-interview-tags__sources:hover {
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink, var(--text));
+}
+
+.company-interview-tags__sources:focus-visible,
+.company-sources button:focus-visible,
+.company-sources a:focus-visible {
+  outline: 2px solid var(--ring, var(--accent));
+  outline-offset: 3px;
+}
+
+.company-sources {
+  --panel: var(--surface);
+  --panel2: var(--surface-2);
+  --edge: var(--border);
+  --ink: var(--text);
+  --ink2: var(--text-2);
+  --ink3: var(--text-3);
+  position: fixed;
+  z-index: 1200;
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 24px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+  border: 1px solid var(--edge, var(--border));
+  border-radius: 16px;
+  background: var(--panel, var(--surface));
+  color: var(--ink, var(--text));
+  box-shadow: var(--shadow-lg, 0 18px 60px rgb(0 0 0 / 20%));
+}
+
+.company-sources__header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.company-sources__eyebrow {
+  color: var(--ink3, var(--text-3));
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.company-sources h2 {
+  margin: 4px 0 0;
+  font-size: var(--fs, 14px);
+  font-weight: 650;
+}
+
+.company-sources__header button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--ink3, var(--text-3));
+}
+
+.company-sources__header button:hover {
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink, var(--text));
+}
+
+.company-sources__header button svg {
+  width: 15px;
+  height: 15px;
+}
+
+.company-sources__description {
+  margin: 12px 0 16px;
+  color: var(--ink3, var(--text-3));
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.65;
+}
+
+.company-sources__list,
+.company-sources__list ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.company-sources__list {
+  gap: 16px;
+}
+
+.company-sources__company {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-xs, 12px);
+}
+
+.company-sources__company > span:last-child {
+  margin-left: auto;
+  color: var(--ink3, var(--text-3));
+  font-size: var(--fs-2xs, 11px);
+}
+
+.company-sources__list ul {
+  gap: 8px;
+  margin: 8px 0 0 40px;
+}
+
+.company-sources__list a {
+  display: inline-flex;
+  align-items: start;
+  gap: 5px;
+  border-radius: 3px;
+  color: var(--ink2, var(--text-2));
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ink2, var(--text-2)) 45%, transparent);
+  text-underline-offset: 3px;
+}
+
+.company-sources__list a svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.company-sources__list small {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink3, var(--text-3));
+  font-size: var(--fs-2xs, 11px);
+}

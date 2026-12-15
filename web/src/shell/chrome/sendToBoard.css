@@ -1,0 +1,51 @@
+/* "Add to board" / "Send to board": one look wherever an app surface offers it. Theme tokens only. */
+.send-to-board {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+
+.send-to-board__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-2);
+  background: var(--panel, var(--surface));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
+}
+.send-to-board__btn svg {
+  flex-shrink: 0;
+}
+.send-to-board__btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel, var(--surface)));
+}
+.send-to-board__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.send-to-board__btn--icon {
+  width: 26px;
+  padding: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .send-to-board__btn {
+    transition: none;
+  }
+}

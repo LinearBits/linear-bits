@@ -1,0 +1,36 @@
+meta {
+  name: Mint collab relay token
+  type: http
+  seq: 11
+  tags: collab, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/collab/token
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"documentName": "{{roomCode}}"}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.token) bru.setVar('collabToken', body.token);
+}
+
+tests {
+  test("signed learner gets a relay JWT", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().token).to.be.a('string').and.not.empty;
+  });
+}
+

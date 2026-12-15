@@ -1,0 +1,230 @@
+{
+  "imp-22-find-degree-of-vertex": {
+    "invariant": "The adjacency rows already contain the answer: one row length for undirected degree, or incoming plus outgoing row lengths for directed degree.",
+    "guardrail": "Use a valid vertex index and the promised adjacency representation. This code reads row lengths; it neither traverses the graph nor validates neighbors.",
+    "nextMove": "Read len(adj[v]), or add len(in[v]) and len(out[v]).",
+    "proof": "Each stored incidence contributes once to the corresponding row length. A constant number of length reads completes the query."
+  },
+  "imp-0-05-has-path-from-source-to-destination": {
+    "invariant": "Every queued vertex is reachable from src. Marking on enqueue lets each vertex enter the queue at most once.",
+    "guardrail": "Source, destination, and neighbor indices must be valid; this code does not filter malformed neighbors. src == dest succeeds immediately.",
+    "nextMove": "Pop a reachable vertex; return true on a destination edge, otherwise mark and enqueue each unseen neighbor.",
+    "proof": "Every discovered edge extends a real path. BFS exhausts all reachable vertices, so an exhausted queue proves the destination is unreachable."
+  },
+  "imp-0-01-bfs-shortest-reach": {
+    "invariant": "A discovered vertex's distance is final: BFS reaches it using the fewest edges, and each edge costs 6.",
+    "guardrail": "Vertices are numbered 1 through n. Output labels in order but omit the actual start, not the first slot; unreachable vertices remain -1.",
+    "nextMove": "Set the start distance to 0; assign each unseen neighbor dist[current] + 6 before enqueueing it.",
+    "proof": "FIFO layers increase the number of edges by one. Equal edge costs make the first discovered route cheapest."
+  },
+  "imp-0-02-clone-graph": {
+    "invariant": "The memo maps each original node pointer to exactly one new node. Register that copy before following any neighbor.",
+    "guardrail": "A nil source returns nil; a nonnil isolated node returns a real clone with no neighbors. Memoize by node identity, not by label.",
+    "nextMove": "Reuse an existing copy, or allocate and memoize one, then append the recursively cloned neighbors.",
+    "proof": "Early memoization stops cycles from recursing forever and preserves shared neighbors. Every reachable node and edge is copied once.",
+    "space": "O(V) auxiliary; O(V + E) including the cloned graph"
+  },
+  "imp-20-course-schedule": {
+    "invariant": "Remaining indegree counts prerequisites not yet emitted. Only courses with zero remaining indegree may enter the order.",
+    "guardrail": "A pair [course, prerequisite] creates prerequisite -> course. Include isolated courses; if fewer than numCourses are emitted, this Go function returns nil.",
+    "nextMove": "Queue every zero-indegree course, emit one, and decrement each dependent course's indegree.",
+    "proof": "Every emitted course has all prerequisites earlier in the order. A nonempty blocked remainder contains a directed cycle.",
+    "roomNote": "The room's false outcome means no feasible schedule. This Go solution returns a course order, or nil when a cycle prevents one."
+  },
+  "imp-23-detect-cycle": {
+    "invariant": "Undirected DFS tracks a parent; directed DFS distinguishes unseen, active, and finished vertices. Only an edge to an active directed vertex closes a DFS cycle.",
+    "guardrail": "Check every component. Skip the parent in the undirected variant; do not mistake a finished directed vertex for a cycle. The undirected code assumes no parallel edges.",
+    "nextMove": "Run the matching DFS variant from every unseen vertex and stop when its cycle condition holds.",
+    "proof": "An undirected non-parent visited edge closes a cycle in a simple graph. A directed edge to the active recursion path closes a directed cycle."
+  },
+  "imp-16-detonate-the-maximum-bombs": {
+    "invariant": "For one starting bomb, visited contains exactly the bombs reached so far through directed blast edges. The answer is the best completed start.",
+    "guardrail": "Blast reach is directional: i reaching j does not imply j reaches i. Reset visited for every start and keep squared-distance arithmetic within integer bounds.",
+    "nextMove": "Build an edge when distance squared is at most the source radius squared; count reachable bombs from every possible start.",
+    "proof": "A traversal follows precisely the possible chain reactions. Trying every first bomb and taking the largest reach count gives the optimum."
+  },
+  "imp-15-find-all-possible-recipes-from-given-supplies": {
+    "invariant": "Each recipe's counter records ingredients not yet processed as available. A recipe becomes available exactly when this counter reaches zero.",
+    "guardrail": "An unmade recipe may lack supplies or depend on a cycle; it does not invalidate other recipes. This code assumes unique supplies and nonempty ingredient lists.",
+    "nextMove": "Process an available ingredient, decrement its dependent recipes, and enqueue each recipe whose counter becomes zero.",
+    "proof": "Only available ingredients reduce counters, so every emitted recipe is buildable. Propagating each newly available recipe finds all buildable dependency chains."
+  },
+  "imp-0-03-find-shortest-path-with-bfs": {
+    "invariant": "Each discovered vertex has its shortest hop count, and its predecessor points to a real shortest path back to src.",
+    "guardrail": "Use unweighted or equal-cost edges and valid vertex indices. Mark on enqueue; unreachable destinations return nil. Heap stale-entry rules do not apply here.",
+    "nextMove": "Run BFS until dest is reached; follow predecessors from dest to src and reverse the collected path.",
+    "proof": "BFS discovers vertices in increasing hop count. Each predecessor was one layer earlier, so reversing the predecessor chain yields a shortest path."
+  },
+  "imp-6-find-shortest-path-with-dijkstra-s": {
+    "recipe": "Use a min-heap of distance candidates; skip stale entries, relax outgoing edges, and push each strict improvement.",
+    "invariant": "dist records the best route found so far. A minimum heap entry matching that distance can safely relax outgoing nonnegative edges.",
+    "guardrail": "Weights must be nonnegative and distance addition must not overflow. Skip heap entries larger than the current distance; unreachable vertices keep the maximum-int sentinel.",
+    "nextMove": "Pop the smallest candidate; skip it if stale, otherwise push every strictly improved neighbor distance.",
+    "proof": "With nonnegative weights, a smaller route cannot appear after the best current candidate is removed. Stale candidates cannot improve any stored distance.",
+    "space": "O(V + E) auxiliary, including the lazy heap"
+  },
+  "imp-4-floyd-city-of-blinding-lights": {
+    "invariant": "After processing intermediate vertex k, dist[i][j] is the best route whose internal vertices are among 0 through k.",
+    "guardrail": "Keep k as the outer loop and keep the cheapest parallel road. This code relies on positive road weights and finite path sums below INF = 1 << 30; it does not guard INF additions.",
+    "nextMove": "For every pair i, j, compare the current route with dist[i][k] + dist[k][j].",
+    "proof": "An optimal permitted route either avoids k or splits into i-to-k and k-to-j routes. The recurrence checks both possibilities.",
+    "time": "O(n^3 + E + Q), including roads and queries",
+    "space": "O(n^2) auxiliary; O(Q) for returned answers"
+  },
+  "imp-0-04-graph-traversal": {
+    "invariant": "Visited tracks node pointers already discovered from src. DFS or BFS visits each reachable node once, even if labels repeat.",
+    "guardrail": "A nil source returns no traversal. BFS assumes neighbor pointers are nonnil. Only the source's reachable component is visited, and neighbor order affects output order.",
+    "nextMove": "DFS explores a neighbor recursively; BFS marks each unseen neighbor before enqueueing it.",
+    "proof": "Each step follows a real edge from a reachable node. The visited set prevents cycles from repeating work while every reachable neighbor is explored."
+  },
+  "imp-7-is-graph-bipartite": {
+    "invariant": "Every discovered vertex has one of two colors, and every checked edge joins opposite colors unless a conflict has already been found.",
+    "guardrail": "Start a new BFS in every uncolored component. Equal colors across any edge, including a self-loop, prove failure; adjacency indices must be valid.",
+    "nextMove": "Give an unseen neighbor color 3 - color[current]; reject an already colored neighbor with the same color.",
+    "proof": "Each edge forces opposite colors. A conflict makes any two-coloring impossible; checking all components without conflict constructs a valid two-coloring."
+  },
+  "imp-17-maximal-network-rank": {
+    "invariant": "Degree counts incident roads, and the answer is the largest degree sum corrected for a shared road among all pairs examined so far.",
+    "guardrail": "The input is a simple undirected graph. Normalize road endpoint pairs and subtract the shared road once; duplicate roads or self-loops break this counting rule.",
+    "nextMove": "For each distinct pair u, v, test degree[u] + degree[v] minus 1 when their connecting road exists.",
+    "proof": "The two degree counts include exactly the roads incident to either city, except their shared road is counted twice. Checking every city pair finds the maximum.",
+    "time": "Expected O(E + V^2) with hash lookups",
+    "space": "O(V + E)"
+  },
+  "imp-8-merging-communities": {
+    "invariant": "Equal roots mean equal communities. Only a root's size is authoritative; path compression changes parent links without changing membership.",
+    "guardrail": "Member labels are 1 through n. Merge roots only when they differ, attach the smaller community to the larger, and answer size queries from the current root.",
+    "nextMove": "Find both roots for a merge, or find one root and read its stored size for a query.",
+    "proof": "A successful union combines two disjoint communities and adds their sizes. Same-root unions change nothing; compression preserves the represented partition.",
+    "time": "O(n + q alpha(n)) amortized for q operations"
+  },
+  "imp-24-number-of-islands": {
+    "invariant": "Every counted island has been fully flooded from land to water. Each remaining '1' starts an island that has not yet been counted.",
+    "guardrail": "The grid must be nonempty and rectangular. This code mutates it, uses four-direction adjacency, and may need O(mn) recursion depth. A later row can join two visible arms into one island.",
+    "nextMove": "Scan for '1', increment once, then flood all four-direction land reachable from that cell.",
+    "proof": "Flooding removes exactly one connected land component. The scan starts one flood per component, so no island is missed or counted twice.",
+    "space": "O(mn) worst-case recursion stack; grid marked in place"
+  },
+  "imp-0-06-print-all-paths-from-source-to-destination": {
+    "invariant": "path is the current simple path from src; visited marks only the vertices on that path, not vertices used by earlier branches.",
+    "guardrail": "Prevent repeated vertices within one path. Copy the path when dest is reached, then undo both the appended vertex and its visited mark before the next branch.",
+    "nextMove": "Try each neighbor absent from the current path; recurse, then backtrack. Save a separate snapshot at the destination.",
+    "proof": "Every legal next edge is explored once per path prefix. Branch-local marks prevent cycles without suppressing a different valid path.",
+    "space": "O(V) auxiliary, plus O(total emitted path length) output"
+  },
+  "imp-12-shortest-path-in-binary-matrix": {
+    "invariant": "All cells in the current BFS layer have the same shortest path length measured in cells. Marking on enqueue prevents repeat visits.",
+    "guardrail": "Use a nonempty square grid, all eight directions, and a starting length of 1. Blocked endpoints return -1. Enqueueing changes a clear cell to 1, mutating the grid.",
+    "nextMove": "Process one layer, enqueue its unseen clear neighbors, then increment the path length.",
+    "proof": "Every move adds one cell, so BFS layers are increasing path lengths. The first layer reaching the last cell is shortest."
+  },
+  "imp-14-the-earliest-moment-when-everyone-become-friends": {
+    "invariant": "After each log, DSU represents every friendship seen so far; groups decreases only when two different roots merge.",
+    "guardrail": "Logs are sorted in place. Repeated friendships do not reduce groups. Under the problem's n >= 2 contract, return the first log time with one group, or -1.",
+    "nextMove": "Process logs in time order, union their endpoints, and test whether the component count has reached one.",
+    "proof": "Connectivity only grows with time. The first processed timestamp at which all members share a component is therefore the earliest possible answer.",
+    "time": "O(n + m log m + m alpha(n)) amortized for m logs",
+    "space": "O(n + log m), including sorting stack"
+  },
+  "imp-0-08-topological-sort-with-dfs": {
+    "invariant": "On a DAG, a vertex is appended only after all its outgoing successors finish. Reversing that finish order places every edge's source before its target.",
+    "guardrail": "This visited-only DFS does not detect cycles: the input must already be a DAG. Start DFS from every vertex, including isolated ones; reverse postorder, not preorder.",
+    "nextMove": "Finish all outgoing DFS branches, append the current vertex, then reverse the complete list.",
+    "proof": "In a DAG, every edge leads to a successor that finishes before its source. Reversal therefore respects every required source-before-target relation.",
+    "roomNote": "For u -> v meaning u must come first, DFS finishes outgoing successor v before pushing u. Reversing the finish list puts u before v."
+  },
+  "union-find": {
+    "recipe": "Stably sort edges by weight; union different roots and accept their edge; stop at V - 1 accepted edges or after exhausting the input.",
+    "invariant": "Accepted edges form a forest, and DSU records its components. The next accepted edge is the lightest remaining edge joining two different components.",
+    "guardrail": "The stable sort mutates the edge slice and preserves input order for equal weights. Disconnected input returns a minimum spanning forest; only connected input reaches V - 1 edges.",
+    "nextMove": "Take edges in stable weight order; skip same-root endpoints and otherwise union them, append the edge, and add its weight.",
+    "proof": "The lightest edge crossing the current component cut is safe to add. Rejecting same-root edges prevents cycles; repeating this yields a minimum spanning forest.",
+    "time": "O(V + E log^2 E + E alpha(V)) worst-case bound for this Go stable sort",
+    "space": "O(V + log E) auxiliary, plus the returned forest"
+  },
+  "imp-2-alien-dictionary": {
+    "invariant": "Each deduplicated precedence edge comes from the first differing byte of adjacent words. Remaining indegrees track constraints not yet emitted.",
+    "guardrail": "Reject a longer word before its own prefix, such as abc before ab. A cycle returns an empty string. This code uses bytes; map iteration may choose any valid order when several exist.",
+    "nextMove": "Register every character, add first-difference constraints, then emit zero-indegree characters with Kahn's algorithm.",
+    "proof": "Only the first difference determines an adjacent pair's order. A topological order satisfies all those constraints; an invalid prefix or cycle makes an alphabet impossible.",
+    "time": "Expected O(C) for C input bytes and the fixed byte alphabet",
+    "space": "O(A + E) for characters and constraints; O(1) for the fixed alphabet"
+  },
+  "imp-25-critical-connections-in-a-network": {
+    "invariant": "disc marks DFS discovery time; low records the earliest discovery reachable from a subtree using tree edges and at most one back edge.",
+    "guardrail": "This code starts only at vertex 0, so require a nonempty connected simple graph. A tree edge u-v is a bridge exactly when low[v] > disc[u], not when the values are equal.",
+    "nextMove": "After DFS returns from child v, merge low[v] into low[u] and apply the strict bridge test; a visited non-parent edge contributes disc[v].",
+    "proof": "If low[v] exceeds disc[u], the child's subtree has no alternate connection to u or an ancestor. Removing u-v then disconnects that subtree.",
+    "roomNote": "The bridge signal is the child's low value being greater than the parent's discovery time: no back edge can reach the parent or above."
+  },
+  "imp-19-maximum-score-of-a-node-sequence": {
+    "invariant": "Each vertex retains its three highest-scoring neighbors. The answer is the best four-distinct-node path found around a tested middle edge.",
+    "guardrail": "All four vertices must differ. Use the promised simple graph and positive scores; -1 is the no-sequence sentinel, not a valid negative optimum.",
+    "nextMove": "For each middle edge u-v, try the at most nine retained neighbor pairs a, b and score a-u-v-b when all four vertices differ.",
+    "proof": "For either endpoint, at most two candidate neighbors are forbidden by the other chosen vertices. Three best neighbors therefore retain a best legal choice."
+  },
+  "imp-18-number-of-good-paths": {
+    "invariant": "At value x, DSU connects exactly the processed nodes linked through values at most x. Equal-valued endpoints in one component form good paths.",
+    "guardrail": "The input is a tree. Finish all eligible unions for a value before counting its endpoints; count only equal-valued endpoints and include each single-node path once.",
+    "nextMove": "Process values in increasing order, union eligible neighbors, then add c * (c - 1) / 2 for each component's c endpoints of the current value.",
+    "proof": "A tree has one path per endpoint pair. Threshold connectivity says that path contains no larger value, and grouping equal endpoints counts every good path exactly once."
+  },
+  "imp-3-remove-invalid-parentheses": {
+    "invariant": "One BFS layer contains strings reached with the same number of deletions. The first layer containing valid strings uses the minimum possible deletions.",
+    "guardrail": "After finding a valid string, still inspect the rest of its layer. Delete parentheses only, preserve other characters, and deduplicate generated strings.",
+    "nextMove": "Validate the current layer; if it has no answer, form the next layer by removing one parenthesis from each candidate.",
+    "proof": "Each BFS edge removes exactly one parenthesis. Earlier layers contain no valid string, and examining the whole first successful layer returns all minimum-deletion answers.",
+    "time": "O(n^2 * 2^p) upper bound: n bytes and p parentheses",
+    "space": "O(n * 2^p) upper bound for stored strings"
+  },
+  "imp-13-robot-room-cleaner": {
+    "invariant": "A DFS call enters at its recorded relative cell and direction, cleans each newly visited cell once, and returns with the same physical position and facing.",
+    "guardrail": "Visited marks stay permanent. Undo the robot's physical move, not its cleaned state: two right turns, move back, two right turns restore the return pose.",
+    "nextMove": "Try all four directions; recurse after a successful move to an unseen cell, restore the pose, then turn right for the next direction.",
+    "proof": "Relative coordinates identify revisits, and restoring pose keeps those coordinates consistent. Every reachable unvisited neighbor is eventually tried and cleaned."
+  },
+  "imp-0-07-shortest-distance-from-all-buildings": {
+    "invariant": "After each completed building BFS, distance sums include its shortest routes to empty cells, and reach counts how many buildings reached each cell.",
+    "guardrail": "Use a fresh visited grid for every building. Traverse empty cells only, not other buildings or obstacles; one multi-source BFS would find nearest distance, not the required sum.",
+    "nextMove": "BFS from every building, accumulate distance and reach, then minimize the sum over empty cells reached by every building.",
+    "proof": "Each BFS contributes one building's shortest distance. A cell qualifies exactly when every building contributes, so minimizing the accumulated sum gives the answer."
+  },
+  "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati": {
+    "invariant": "A BFS state is (row, column, eliminations left), and every state in a layer has the same number of moves from the start.",
+    "guardrail": "Track remaining budget as part of visited; reaching the same cell with more budget is different. The shortcut relies on a nonempty rectangular binary grid with clear endpoints and k >= 0.",
+    "nextMove": "For each four-direction move, subtract the destination cell's obstacle cost and enqueue an unseen state only when its remaining budget is nonnegative.",
+    "proof": "Every state transition costs one move. BFS therefore reaches the destination in the fewest moves while preserving the obstacle budget needed for future choices.",
+    "time": "O(mn(k + 1)); O(1) when the Manhattan-distance shortcut applies",
+    "space": "O(mn(k + 1)); O(1) on the shortcut"
+  },
+  "imp-9-similar-string-groups": {
+    "invariant": "DSU components are the groups connected by all similarity pairs checked so far; similarity chains need not make every pair directly similar.",
+    "guardrail": "The zero-or-two-mismatches test requires the promised equal-length anagrams. Without that contract, two mismatches need not be fixed by one swap.",
+    "nextMove": "Compare every string pair; union their roots when they have zero or two differing positions, then count remaining roots.",
+    "proof": "For equal-length anagrams, exactly two mismatches must be the two swapped letters. DSU takes the transitive closure of those valid direct links.",
+    "roomNote": "The room's two-mismatch shortcut is valid because every input string is an anagram of the others."
+  },
+  "imp-1-subset-component": {
+    "invariant": "Each recursion branch owns a 64-vertex DSU for its chosen values. The component count drops only when two different roots merge.",
+    "guardrail": "Zero-bit and one-bit values change no connections but still double the number of subsets. Keep branch DSUs independent, include the empty subset's 64 components, and keep the sum within int64.",
+    "nextMove": "For each active value, branch into skip and take; taking it unions all set-bit vertices. Sum leaf counts, then multiply by 2 for each inactive value.",
+    "proof": "The recursion enumerates each active subset once. Inactive values independently leave connectivity unchanged, so multiplying by 2 per inactive value restores all subsets.",
+    "time": "O(n + 2^a * 64^2), where a values have at least two set bits",
+    "space": "O(n + 64a), including active values and recursion"
+  },
+  "imp-5-swim-in-rising-water": {
+    "pattern": "Minimum-elevation frontier / priority flood",
+    "recipe": "Pop the lowest-elevation frontier cell, track the largest elevation popped, and mark neighbors when they enter the heap.",
+    "invariant": "The heap holds discovered frontier cells by elevation. The running maximum of popped elevations is the water level needed to reach the explored region.",
+    "guardrail": "This is a minimax path, not a sum of edge costs. The code marks cells when pushed and has no stale-distance check; assume the promised nonnegative square grid.",
+    "nextMove": "Pop the lowest frontier elevation, raise the running water level if needed, and push each unseen neighbor once. Return that level when the target is popped.",
+    "proof": "The lowest frontier cell is the cheapest next crossing out of the explored region. A water level below the required crossing cannot connect the start to the target.",
+    "roomNote": "Mark a cell as seen when it enters the heap. The answer is the largest elevation popped before reaching the target, not a sum along the route."
+  },
+  "imp-10-word-ladder": {
+    "invariant": "Each BFS layer adds one letter change. Every generated dictionary match is removed when queued, so it cannot be matched again.",
+    "guardrail": "Use equal-length lowercase ASCII words, require endWord in the dictionary, and count words in the sequence rather than changes. Restore the original byte after trying each position.",
+    "nextMove": "Try a through z at each position; enqueue and remove each dictionary match, then advance to the next layer.",
+    "proof": "Every generated edge changes exactly one letter to a dictionary word. BFS reaches the target using the fewest changes; the returned sequence length includes the starting word."
+  }
+}

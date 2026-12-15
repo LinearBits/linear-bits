@@ -1,0 +1,36 @@
+meta {
+  name: Update learner profile
+  type: http
+  seq: 4
+  tags: profile, dynamic
+}
+
+patch {
+  url: {{baseUrl}}/api/profiles/me
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "expected_profile_id": "{{learnerProfileId}}",
+    "display_name": "Bruno Learner Updated {{runId}}",
+    "avatar_seed": "bruno-{{runId}}"
+  }
+}
+
+tests {
+  test("profile mutation returns owned learner", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('learnerProfileId'));
+    expect(res.getBody().display_name).to.contain(bru.getVar('runId'));
+  });
+}
+

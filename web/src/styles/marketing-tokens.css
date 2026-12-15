@@ -1,0 +1,202 @@
+/*
+ * Marketing token layer — the ONE palette shared by the public surfaces
+ * (landing `/`, `/pricing`, and the `/start` onboarding flow).
+ *
+ * Contract
+ *  - Every value here is a custom-property DEFINITION (`--mk-*`), never a bare
+ *    `color: #hex;` on a rule, so scripts/check-tokens.mjs passes without an
+ *    exemption. Page stylesheets consume `var(--mk-*)` and add nothing global.
+ *  - Light/dark are resolved with `light-dark()`, which reads the element's
+ *    `color-scheme`. `color-scheme` is inherited from `:root` (index.css sets
+ *    `light` and `:root.dark` sets `dark`), so these tokens follow the app's
+ *    theme toggle automatically — do NOT set `color-scheme` on `.mk`.
+ *  - The block is applied on the surface root (`.mk`) AND on `:root:has(.mk)`
+ *    so chrome outside the route body (the global AppHeader on the landing) can
+ *    read the same palette while a marketing page is mounted. Names are
+ *    namespaced (`--mk-`) so nothing collides with the app theme tokens.
+ *  - Product mock cards (`--mk-dark*` / `--mk-card-*`) are deliberately fixed
+ *    dark navy in BOTH themes: they depict the app UI, not the page.
+ */
+
+/* Excalifont (SIL OFL 1.1) — the hand-drawn annotation face. Same descriptors
+   as the notebook skin declaration; browsers dedupe identical @font-face rules. */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+
+:root:has(.mk),
+.mk {
+  /* ground */
+  --mk-bg: light-dark(#fcfcfc, #171717);
+  --mk-bg-2: light-dark(#f3f3f3, #1c1c1c);
+  --mk-paper: light-dark(#ffffff, #1f1f1f);
+  --mk-paper-2: light-dark(#f7f7f7, #262626);
+
+  /* ink */
+  --mk-ink: light-dark(#171717, #f2f2f2);
+  --mk-ink-2: light-dark(#454545, #b4b4b4);
+  --mk-ink-3: light-dark(#5e5e5e, #a3a3a3);
+  --mk-line: light-dark(#dedede, #333333);
+  --mk-line-2: light-dark(#e6e6e6, #2e2e2e);
+  --mk-link: light-dark(#06734d, #3ecf8e);
+  --mk-focus: light-dark(#087550, #3ecf8e);
+
+  /* call to action (green) */
+  --mk-cta: light-dark(#06734d, #3ecf8e);
+  --mk-cta-hi: light-dark(#055f3f, #65dda7);
+  --mk-cta-ink: light-dark(#ffffff, #09271a);
+  --mk-cta-soft: light-dark(#d5ece2, #16342c);
+  --mk-cta-soft-line: light-dark(#a9d9c6, #2b5a4a);
+  --mk-cta-soft-ink: light-dark(#256b53, #a9e6cf);
+  --mk-cta-glow: color-mix(in srgb, var(--mk-cta) 32%, transparent);
+
+  /* accents — brand constants, identical in both themes */
+  --mk-mint: #3ecf8e;
+  --mk-coral: #f2685b;
+  --mk-amber: #f6c453;
+  --mk-violet: #6d6ef2;
+  --mk-sky: #5aa9f5;
+  --mk-coral-soft: light-dark(#ffe6e3, #3a1613);
+  --mk-amber-soft: light-dark(#fff2d9, #3a2c0a);
+  --mk-violet-soft: light-dark(#e9e9ff, #23245a);
+  --mk-good: light-dark(#1e6b50, #7fe0bb);
+  --mk-good-soft: light-dark(#eafaf3, #12352a);
+  --mk-bad: light-dark(#9c3025, #ffb3aa);
+  --mk-bad-soft: light-dark(#fdeeed, #3b1512);
+  --mk-bad-line: light-dark(#e8a49d, #7a3a33);
+
+  /* dark product cards (fixed — they picture the app UI) */
+  --mk-dark: #161c38;
+  --mk-dark-2: #1f2749;
+  --mk-dark-3: #2b345c;
+  --mk-card-ink: #e9edff;
+  --mk-card-ink-2: #9aa4d4;
+  --mk-card-ink-3: #7d87bb;
+  --mk-card-cell: #252d52;
+  --mk-card-cell-2: #2b3358;
+  --mk-card-cell-3: #2f3865;
+  --mk-card-dot: #39406b;
+  --mk-card-line: rgba(255, 255, 255, 0.09);
+  --mk-card-dash: #4d5789;
+  --mk-card-mint-ink: #0d2a20;
+  --mk-card-coral-ink: #3a0f0b;
+  --mk-cite-rule: #333c69;
+  --mk-cite-ink: #aeb6e0;
+  --mk-cite-ink-2: #7e88bd;
+  --mk-cite-ink-3: #8f98c8;
+
+  /* radii */
+  --mk-r: 16px;
+  --mk-r-sm: 6px;
+  --mk-r-md: 8px;
+  --mk-r-lg: 10px;
+  --mk-r-xl: 12px;
+  --mk-r-pill: 999px;
+  --mk-r-full: 9999px;
+  /* chips, cells, icon buttons, nav rows */
+  --mk-r-xs: 4px;
+
+  /* type — Outfit is the loaded app face (Inter from the mock is not shipped);
+     Excalifont is vendored, the rest are OS hand faces. */
+  --mk-sans: var(--sans, 'Outfit', ui-sans-serif, system-ui, sans-serif);
+  --mk-mono: var(--mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  --mk-hand: 'Excalifont', 'Bradley Hand', 'Chalkboard SE', 'Marker Felt', 'Segoe Print', cursive;
+
+  /* Display scale. Premium reads as SIZE and TIGHTNESS, not weight: the hero
+     tops out at 54px / 700 / -0.035em / 1.02 instead of a full-viewport headline.
+     Each display size carries its own leading + tracking token so the landing
+     and /start set type identically. */
+  --mk-fs-hero: clamp(2.25rem, 1.6rem + 2.4vw, 3.4rem);
+  --mk-lh-hero: 1.02;
+  --mk-ls-hero: -0.035em;
+  --mk-fs-display: clamp(1.85rem, 1.35rem + 2vw, 2.75rem);
+  --mk-lh-display: 1.05;
+  --mk-ls-display: -0.03em;
+  --mk-fs-h2: clamp(1.6rem, 1.2rem + 1.5vw, 2.25rem);
+  --mk-lh-h2: 1.06;
+  --mk-ls-h2: -0.03em;
+  --mk-fs-h2-sm: clamp(1.4rem, 1.1rem + 1.15vw, 1.9rem);
+  --mk-fs-h3: 1.375rem;
+  --mk-lh-h3: 1.25;
+  --mk-ls-h3: -0.015em;
+  --mk-fs-lede: clamp(1.125rem, 1.05rem + 0.45vw, 1.3125rem);
+  --mk-lh-lede: 1.45;
+  --mk-fs-body-lg: 1.0625rem;
+  --mk-fs-body: 1rem;
+  --mk-lh-body: 1.6;
+  --mk-fs-sm: 0.9375rem;
+  --mk-fs-xs: 0.8125rem;
+  --mk-fs-2xs: 0.75rem;
+  --mk-fs-kick: 0.75rem;
+  --mk-ls-kick: 0.12em;
+
+  /* 8pt spacing scale — inside cards 12/16, between elements 24/32, between
+     bands 96–120. Odd 7/9/11/13px paddings are what made the page read "template". */
+  --mk-s-1: 4px;
+  --mk-s-2: 8px;
+  --mk-s-3: 12px;
+  --mk-s-4: 16px;
+  --mk-s-5: 24px;
+  --mk-s-6: 32px;
+  --mk-s-7: 36px;
+  --mk-s-8: 48px;
+  --mk-s-9: 72px;
+  --mk-s-10: 96px;
+
+  /* layout */
+  --mk-wrap: 1160px;
+  --mk-gutter: 22px;
+  --mk-band: clamp(48px, 7vw, 88px);
+  /* Height of the global AppHeader (an in-flow sibling above the marketing
+     scrollers, not an overlay) — used to size the hero to the fold. */
+  --mk-header-h: 3.125rem;
+
+  /* elevation — two tiers, so the hero's product surface and in-band cards
+     do not share one shadow; paper cards get a hairline and no shadow. */
+  --mk-shadow-hero:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 90px -40px rgba(17, 23, 55, 0.55),
+    0 2px 6px rgba(17, 23, 55, 0.18);
+  --mk-shadow-card: 0 1px 2px rgba(17, 23, 21, 0.06);
+  --mk-shadow-hover: 0 2px 5px rgba(17, 23, 21, 0.1);
+  --mk-shadow-pro: 0 24px 50px -30px rgba(17, 23, 55, 0.55);
+  /* stuck header, pressed chips */
+  --mk-shadow-sm: 0 1px 2px rgba(17, 23, 55, 0.12);
+  --mk-shadow-cta: 0 1px 0 rgba(0, 0, 0, 0.12), 0 8px 20px -10px var(--mk-cta-glow);
+  --mk-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --mk-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --mk-fast: 160ms;
+  --mk-slow: 340ms;
+  --mk-reveal: 560ms;
+
+  /* soft aurora blobs behind heroes */
+  --mk-blob-mint: light-dark(rgba(99, 207, 162, 0.34), rgba(99, 207, 162, 0.16));
+  --mk-blob-amber: light-dark(rgba(246, 196, 83, 0.3), rgba(246, 196, 83, 0.12));
+  --mk-blob-violet: light-dark(rgba(109, 110, 242, 0.18), rgba(109, 110, 242, 0.14));
+}
+
+:root.cb:has(.mk),
+.cb .mk {
+  --mk-link: var(--accent);
+  --mk-focus: var(--focus-ring);
+  --mk-cta: var(--accent);
+  --mk-cta-hi: color-mix(in srgb, var(--accent) 82%, var(--mk-ink));
+  --mk-cta-ink: var(--accent-contrast);
+  --mk-cta-soft: var(--accent-bg);
+  --mk-cta-soft-line: color-mix(in srgb, var(--accent) 45%, var(--mk-line));
+  --mk-cta-soft-ink: color-mix(in srgb, var(--accent) 70%, var(--mk-ink));
+  --mk-good: var(--good);
+  --mk-good-soft: var(--good-bg);
+}
+
+.mk :focus-visible {
+  outline: 2px solid var(--mk-focus);
+  outline-offset: 2px;
+}

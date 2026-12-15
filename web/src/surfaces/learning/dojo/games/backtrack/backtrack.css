@@ -1,0 +1,221 @@
+/*
+ * Queens Court (Backtracking N-Queens).
+ *
+ * Board styles for the cyber tactical chessboard & threat matrix HUD.
+ * Loaded lazily when the Backtrack game is mounted.
+ */
+
+.queens-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Outer HUD Matrix Frame */
+.queens-board__frame {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  border-radius: var(--radius-lg, 12px);
+  border: 1.5px solid color-mix(in srgb, var(--accent) 35%, var(--edge));
+  background: color-mix(in srgb, var(--panel) 92%, black);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 30px -10px rgba(0, 0, 0, 0.7),
+    0 0 20px -8px color-mix(in srgb, var(--accent) 25%, transparent);
+  overflow: hidden;
+  padding: 0;
+}
+
+/* Corner bracket accents */
+.queens-board__frame::before,
+.queens-board__frame::after {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.queens-board__frame::before {
+  top: 3px;
+  left: 3px;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--accent);
+}
+
+.queens-board__frame::after {
+  bottom: 3px;
+  right: 3px;
+  border-bottom: 2px solid var(--accent);
+  border-right: 2px solid var(--accent);
+}
+
+/* Cell Grid */
+.queens-board__grid {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+/* Individual Chess Cell */
+.queens-board__cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: background-color 0.18s ease;
+  user-select: none;
+}
+
+.queens-board__cell--light {
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+}
+
+.queens-board__cell--dark {
+  background: color-mix(in srgb, var(--panel) 95%, black);
+}
+
+/* Active Row Guideline */
+.queens-board__cell--active-row {
+  background-color: color-mix(in srgb, var(--accent) 8%, var(--panel2));
+}
+
+/* Targeting Cursor Reticle */
+.queens-board__cell--cursor {
+  z-index: 15;
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel2)) !important;
+  box-shadow:
+    inset 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent),
+    0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.queens-board__cursor-brackets {
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm, 4px);
+  animation: queensCursorPulse 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes queensCursorPulse {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
+/* Threat ray / attacked state */
+.queens-board__cell--attacked {
+  position: relative;
+}
+
+.queens-board__threat-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--bad) 20%, transparent) 0%,
+    transparent 80%
+  );
+  pointer-events: none;
+}
+
+.queens-board__threat-dot {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bad) 70%, transparent);
+  box-shadow: 0 0 6px var(--bad);
+}
+
+/* Safe Placement Column Hint */
+.queens-board__cell--safe {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--good) 70%, transparent);
+  animation: queensSafePulse 2s ease-in-out infinite;
+}
+
+@keyframes queensSafePulse {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--good) 45%, transparent);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--good) 85%, transparent),
+      0 0 10px color-mix(in srgb, var(--good) 30%, transparent);
+  }
+}
+
+/* Queen Piece */
+.queens-board__queen {
+  position: relative;
+  z-index: 10;
+  display: inline-block;
+  line-height: 1;
+  color: var(--accent);
+  filter: drop-shadow(0 0 10px var(--accent));
+  animation: queensCrownEmerge 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: center;
+}
+
+@keyframes queensCrownEmerge {
+  0% {
+    transform: scale(0.4) translateY(6px);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+.queens-board__queen--locked {
+  color: var(--ink2);
+  filter: drop-shadow(0 0 4px var(--ink3));
+  opacity: 0.75;
+}
+
+/* Blocked Square */
+.queens-board__cell--blocked {
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--panel) 90%, black),
+    color-mix(in srgb, var(--panel) 90%, black) 6px,
+    color-mix(in srgb, var(--edge) 25%, transparent) 6px,
+    color-mix(in srgb, var(--edge) 25%, transparent) 12px
+  );
+}
+
+.queens-board__blocked-mark {
+  font-family: var(--font-mono, monospace);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--bad) 65%, var(--ink3));
+  opacity: 0.6;
+}
+
+/* Completed Victory Matrix */
+.queens-board__frame--complete {
+  border-color: var(--good);
+  box-shadow:
+    0 0 30px -5px color-mix(in srgb, var(--good) 45%, transparent),
+    inset 0 0 15px color-mix(in srgb, var(--good) 20%, transparent);
+}
+
+.queens-board__frame--complete .queens-board__queen {
+  color: var(--good);
+  filter: drop-shadow(0 0 12px var(--good));
+}

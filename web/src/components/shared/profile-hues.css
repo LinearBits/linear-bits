@@ -1,0 +1,735 @@
+/*
+ * Profile design layer: a light hue per profile section, plus the cards,
+ * icon chips, fields, switches, and segmented controls those sections share.
+ * Scoped to `.profile-app`; components that also render outside the profile
+ * page (integrations, saved AI Coach data) carry that class on their own root.
+ *
+ * Rules are written `:where(.profile-app) .pf-x`: one class of specificity,
+ * enough to beat preflight's element resets (h1, input, button) without
+ * stacking. Neutral colours, type, and radius stay Learn's tokens; the hue
+ * adds a light tint on top, never a second theme.
+ */
+
+/* ── Hues ──────────────────────────────────────────────────────────────── */
+
+.profile-app[data-hue='teal'],
+.profile-app [data-hue='teal'] {
+  --ph: oklch(0.6 0.115 185);
+  --ph-2: oklch(0.7 0.14 160);
+}
+.profile-app[data-hue='violet'],
+.profile-app [data-hue='violet'] {
+  --ph: oklch(0.57 0.21 295);
+  --ph-2: oklch(0.67 0.18 325);
+}
+.profile-app[data-hue='sky'],
+.profile-app [data-hue='sky'] {
+  --ph: oklch(0.6 0.16 245);
+  --ph-2: oklch(0.7 0.13 215);
+}
+.profile-app[data-hue='amber'],
+.profile-app [data-hue='amber'] {
+  --ph: oklch(0.66 0.16 60);
+  --ph-2: oklch(0.76 0.15 85);
+}
+.profile-app[data-hue='cyan'],
+.profile-app [data-hue='cyan'] {
+  --ph: oklch(0.6 0.12 215);
+  --ph-2: oklch(0.7 0.12 190);
+}
+.profile-app[data-hue='fuchsia'],
+.profile-app [data-hue='fuchsia'] {
+  --ph: oklch(0.6 0.22 340);
+  --ph-2: oklch(0.7 0.18 15);
+}
+.profile-app[data-hue='indigo'],
+.profile-app [data-hue='indigo'] {
+  --ph: oklch(0.55 0.2 275);
+  --ph-2: oklch(0.66 0.18 305);
+}
+.profile-app[data-hue='emerald'],
+.profile-app [data-hue='emerald'] {
+  --ph: oklch(0.6 0.14 158);
+  --ph-2: oklch(0.72 0.15 135);
+}
+.profile-app[data-hue='orange'],
+.profile-app [data-hue='orange'] {
+  --ph: oklch(0.64 0.18 42);
+  --ph-2: oklch(0.74 0.16 70);
+}
+.profile-app[data-hue='rose'],
+.profile-app [data-hue='rose'] {
+  --ph: oklch(0.6 0.2 15);
+  --ph-2: oklch(0.7 0.17 40);
+}
+
+/* Dark surfaces get brighter, slightly calmer hues. */
+:root.dark .profile-app[data-hue='teal'],
+:root.dark .profile-app [data-hue='teal'] {
+  --ph: oklch(0.76 0.11 185);
+  --ph-2: oklch(0.8 0.13 160);
+}
+:root.dark .profile-app[data-hue='violet'],
+:root.dark .profile-app [data-hue='violet'] {
+  --ph: oklch(0.73 0.16 295);
+  --ph-2: oklch(0.78 0.14 325);
+}
+:root.dark .profile-app[data-hue='sky'],
+:root.dark .profile-app [data-hue='sky'] {
+  --ph: oklch(0.74 0.13 245);
+  --ph-2: oklch(0.8 0.11 215);
+}
+:root.dark .profile-app[data-hue='amber'],
+:root.dark .profile-app [data-hue='amber'] {
+  --ph: oklch(0.8 0.14 70);
+  --ph-2: oklch(0.85 0.13 90);
+}
+:root.dark .profile-app[data-hue='cyan'],
+:root.dark .profile-app [data-hue='cyan'] {
+  --ph: oklch(0.77 0.11 215);
+  --ph-2: oklch(0.82 0.1 190);
+}
+:root.dark .profile-app[data-hue='fuchsia'],
+:root.dark .profile-app [data-hue='fuchsia'] {
+  --ph: oklch(0.74 0.17 340);
+  --ph-2: oklch(0.78 0.14 15);
+}
+:root.dark .profile-app[data-hue='indigo'],
+:root.dark .profile-app [data-hue='indigo'] {
+  --ph: oklch(0.72 0.15 275);
+  --ph-2: oklch(0.76 0.14 305);
+}
+:root.dark .profile-app[data-hue='emerald'],
+:root.dark .profile-app [data-hue='emerald'] {
+  --ph: oklch(0.76 0.13 158);
+  --ph-2: oklch(0.82 0.14 135);
+}
+:root.dark .profile-app[data-hue='orange'],
+:root.dark .profile-app [data-hue='orange'] {
+  --ph: oklch(0.77 0.14 50);
+  --ph-2: oklch(0.82 0.13 75);
+}
+:root.dark .profile-app[data-hue='rose'],
+:root.dark .profile-app [data-hue='rose'] {
+  --ph: oklch(0.74 0.15 15);
+  --ph-2: oklch(0.8 0.13 40);
+}
+
+/* Text and marks on a solid hue fill: white on the mid-tone light hues, dark ink
+   on the brighter dark-surface ones (the same pair Jobs uses). */
+.profile-app {
+  --ph-on: #fff;
+}
+:root.dark .profile-app {
+  --ph-on: oklch(0.2 0.03 250);
+}
+
+/* Derived tokens, recomputed wherever a hue is set. */
+.profile-app,
+.profile-app [data-hue] {
+  --ph-soft: color-mix(in srgb, var(--ph, var(--accent)) 8%, var(--surface));
+  --ph-soft-2: color-mix(in srgb, var(--ph, var(--accent)) 16%, var(--surface));
+  --ph-line: color-mix(in srgb, var(--ph, var(--accent)) 32%, var(--border));
+  --ph-ink: color-mix(in oklch, var(--ph, var(--accent)) 70%, var(--text));
+  --ph-glow: color-mix(in srgb, var(--ph, var(--accent)) 22%, transparent);
+  /* The fill under --ph-on: deepened on light surfaces so white clears AA on
+     every hue, the bright hue on dark ones — the same pair Jobs uses. */
+  --ph-solid: color-mix(in oklch, var(--ph, var(--accent)) 84%, black);
+  --ph-solid-2: color-mix(in oklch, var(--ph-2, var(--ph, var(--accent))) 72%, black);
+  --pf-radius: calc(var(--radius, 0.5rem) + 0.5rem);
+  --pf-radius-ctl: calc(var(--radius, 0.5rem) + 0.125rem);
+  --pf-shadow:
+    0 1px 2px color-mix(in srgb, var(--text) 4%, transparent),
+    0 12px 28px -20px color-mix(in srgb, var(--text) 24%, transparent);
+}
+
+:root.dark .profile-app,
+:root.dark .profile-app [data-hue] {
+  --ph-solid: var(--ph, var(--accent));
+  --ph-solid-2: var(--ph-2, var(--ph, var(--accent)));
+}
+
+/* ── Page frame ────────────────────────────────────────────────────────── */
+
+/* A faint wash of the active section's hue behind the top of the content. */
+:where(.profile-app) .pf-stage {
+  position: relative;
+  isolation: isolate;
+}
+:where(.profile-app) .pf-stage::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem 0 auto;
+  z-index: -1;
+  height: 16rem;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      48rem 14rem at 100% 0%,
+      color-mix(in srgb, var(--ph) 7%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      36rem 12rem at 0% 0%,
+      color-mix(in srgb, var(--ph-2) 6%, transparent),
+      transparent 72%
+    );
+}
+
+:where(.profile-app) .pf-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+:where(.profile-app) .pf-head__title {
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+:where(.profile-app) .pf-head__lede {
+  margin-top: 0.25rem;
+  color: var(--text-3);
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.5;
+}
+
+/* A short label above a title: sentence case, in the hue's ink. */
+:where(.profile-app) .pf-eyebrow {
+  color: var(--ph-ink);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* ── Navigation ────────────────────────────────────────────────────────── */
+
+:where(.profile-app) .pf-nav {
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: var(--pf-shadow);
+}
+
+:where(.profile-app) .pf-nav-item {
+  position: relative;
+  min-block-size: 2.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--pf-radius-ctl);
+  color: var(--text-2);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+:where(.profile-app) .pf-nav-item:hover {
+  background: color-mix(in srgb, var(--ph) 6%, var(--surface));
+  color: var(--text);
+}
+:where(.profile-app) .pf-nav-item[aria-selected='true'] {
+  border-color: var(--ph-line);
+  background: linear-gradient(90deg, var(--ph-soft-2), var(--ph-soft));
+  color: var(--text);
+}
+:where(.profile-app) .pf-nav-item[aria-selected='true']::before {
+  position: absolute;
+  inset: auto 0.75rem -1px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--ph-ink);
+  content: '';
+}
+@media (min-width: 768px) {
+  :where(.profile-app) .pf-nav-item[aria-selected='true']::before {
+    inset-block: 0.5rem;
+    inset-inline: -1px auto;
+    inline-size: 2px;
+    block-size: auto;
+  }
+}
+:where(.profile-app) .pf-nav-item__meta {
+  color: var(--text-3);
+  font-size: var(--fs-2xs, 11px);
+  line-height: 1.3;
+}
+:where(.profile-app) .pf-nav-item[aria-selected='true'] .pf-nav-item__meta {
+  color: var(--ph-ink);
+}
+
+/* ── Icon chips ────────────────────────────────────────────────────────── */
+
+:where(.profile-app) .pf-chip {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(140deg, var(--ph-soft-2), var(--ph-soft));
+  color: var(--ph);
+  box-shadow: inset 0 0 0 1px var(--ph-line);
+}
+:where(.profile-app) .pf-chip > svg {
+  width: 1rem;
+  height: 1rem;
+}
+:where(.profile-app) .pf-chip[data-size='xs'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.5rem;
+}
+:where(.profile-app) .pf-chip[data-size='xs'] > svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+}
+:where(.profile-app) .pf-chip[data-size='sm'] {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 0.625rem;
+}
+:where(.profile-app) .pf-chip[data-size='sm'] > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+:where(.profile-app) .pf-chip[data-size='lg'] {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.9375rem;
+}
+:where(.profile-app) .pf-chip[data-size='lg'] > svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+:where(.profile-app) .pf-chip[data-solid] {
+  background: linear-gradient(140deg, var(--ph-solid), var(--ph-solid-2));
+  color: var(--ph-on, #fff);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 8px 18px -10px var(--ph);
+}
+:root.dark :where(.profile-app) .pf-chip[data-solid] {
+  color: color-mix(in srgb, var(--bg) 88%, black);
+}
+
+/* ── Cards ─────────────────────────────────────────────────────────────── */
+
+:where(.profile-app) .pf-card {
+  position: relative;
+  min-width: 0;
+  padding: 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius);
+  background: linear-gradient(180deg, var(--ph-soft), transparent 5rem), var(--surface);
+  box-shadow: var(--pf-shadow);
+}
+@media (min-width: 640px) {
+  :where(.profile-app) .pf-card {
+    padding: 1.25rem;
+  }
+}
+:where(.profile-app) .pf-card[data-tone='danger'] {
+  border-color: color-mix(in srgb, var(--bad) 30%, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bad) 7%, var(--surface)), transparent 5rem),
+    var(--surface);
+}
+:where(.profile-app) .pf-card--interactive {
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+:where(.profile-app) .pf-card--interactive:hover {
+  border-color: var(--ph-line);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--text) 5%, transparent),
+    0 16px 32px -20px var(--ph-glow);
+}
+:where(.profile-app) .pf-card--interactive:focus-visible {
+  outline: 2px solid var(--ph-ink);
+  outline-offset: 2px;
+}
+
+:where(.profile-app) .pf-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+:where(.profile-app) .pf-card__title {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+:where(.profile-app) .pf-card__desc {
+  margin-top: 0.125rem;
+  color: var(--text-3);
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+:where(.profile-app) .pf-card__body {
+  margin-top: 1rem;
+}
+:where(.profile-app) .pf-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem 1rem;
+  margin-top: 1.125rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* An inset block inside a card: a link box, a confirm step, a sub-form. */
+:where(.profile-app) .pf-inset {
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius-ctl);
+  background: color-mix(in srgb, var(--text) 2.5%, var(--surface));
+  padding: 0.875rem;
+}
+
+/* A group label inside a card. */
+:where(.profile-app) .pf-subhead {
+  color: var(--text-2);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+/* ── Fields ────────────────────────────────────────────────────────────── */
+
+:where(.profile-app) .pf-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  color: var(--text-2);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+:where(.profile-app) .pf-hint {
+  margin-top: 0.375rem;
+  color: var(--text-3);
+  font-size: var(--fs-2xs, 11px);
+  line-height: 1.45;
+}
+
+:where(.profile-app) :is(.pf-input, .pf-select) {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius-ctl);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm, 13px);
+  outline: none;
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--text) 3%, transparent);
+  transition:
+    border-color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+:where(.profile-app) .pf-input::placeholder {
+  color: color-mix(in srgb, var(--text-3) 75%, transparent);
+}
+:where(.profile-app) :is(.pf-input:hover, .pf-select:hover) {
+  border-color: color-mix(in srgb, var(--text) 22%, var(--border));
+}
+:where(.profile-app) :is(.pf-input:focus, .pf-select:focus) {
+  border-color: var(--ph);
+  box-shadow: 0 0 0 3px var(--ph-glow);
+}
+:where(.profile-app) .pf-input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+:where(.profile-app) :is(.pf-input:disabled, .pf-select:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+:where(.profile-app) .pf-select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8f98' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.25 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-position: right 0.625rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  cursor: pointer;
+}
+
+/* ── Segmented control ─────────────────────────────────────────────────── */
+
+:where(.profile-app) .pf-seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.125rem;
+  height: 2.5rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius-ctl);
+  background: color-mix(in srgb, var(--text) 4%, var(--surface));
+}
+:where(.profile-app) .pf-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  border-radius: calc(var(--pf-radius-ctl) - 0.1875rem);
+  color: var(--text-3);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 600;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease,
+    box-shadow 0.14s ease;
+}
+:where(.profile-app) .pf-seg__btn:hover {
+  color: var(--text);
+}
+:where(.profile-app) .pf-seg__btn[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ph-ink);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--text) 10%, transparent),
+    inset 0 0 0 1px var(--ph-line);
+}
+:where(.profile-app) .pf-seg__btn:focus-visible {
+  outline: 2px solid var(--ph);
+  outline-offset: 1px;
+}
+:where(.profile-app) .pf-seg__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ── Switch (a native checkbox, so its role and label stay) ────────────── */
+
+.profile-app .pf-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 20%, var(--surface));
+  cursor: pointer;
+  appearance: none;
+  transition: background-color 0.16s ease;
+}
+.profile-app .pf-switch::after {
+  content: '';
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.profile-app .pf-switch:checked {
+  background: linear-gradient(90deg, var(--ph), var(--ph-2));
+}
+.profile-app .pf-switch:checked::after {
+  transform: translateX(1rem);
+}
+.profile-app .pf-switch:focus-visible {
+  outline: 2px solid var(--ph);
+  outline-offset: 2px;
+}
+.profile-app .pf-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* A boolean preference: title, one-line hint, and a switch on the right. */
+:where(.profile-app) .pf-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius-ctl);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+:where(.profile-app) .pf-toggle:hover {
+  border-color: var(--ph-line);
+}
+:where(.profile-app) .pf-toggle:has(.pf-switch:checked) {
+  border-color: var(--ph-line);
+  background: var(--ph-soft);
+}
+:where(.profile-app) .pf-toggle:has(.pf-switch:disabled) {
+  cursor: not-allowed;
+}
+:where(.profile-app) .pf-toggle__title {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+:where(.profile-app) .pf-toggle__hint {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--text-3);
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.45;
+}
+
+/* A checkbox choice card (several may be on): coaching scopes. */
+:where(.profile-app) .pf-check {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  accent-color: var(--ph);
+}
+
+/* ── Pills, stats, status ──────────────────────────────────────────────── */
+
+:where(.profile-app) .pf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.375rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--ph-soft-2);
+  color: var(--ph-ink);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+:where(.profile-app) .pf-pill[data-tone='good'] {
+  background: color-mix(in srgb, var(--good) 13%, var(--surface));
+  color: var(--good);
+}
+:where(.profile-app) .pf-pill[data-tone='bad'] {
+  background: color-mix(in srgb, var(--bad) 12%, var(--surface));
+  color: var(--bad);
+}
+:where(.profile-app) .pf-pill[data-tone='muted'] {
+  background: color-mix(in srgb, var(--text) 7%, var(--surface));
+  color: var(--text-3);
+}
+
+:where(.profile-app) .pf-stat {
+  min-width: 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--pf-radius-ctl);
+  background: var(--surface);
+}
+:where(.profile-app) .pf-stat > dt {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-3);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 500;
+  line-height: 1.3;
+}
+:where(.profile-app) .pf-stat > dd {
+  margin-top: 0.25rem;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Unsaved changes": a dot plus words, beside the save button. */
+:where(.profile-app) .pf-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--text-2);
+  font-size: var(--fs-xs, 12px);
+  font-weight: 500;
+}
+:where(.profile-app) .pf-dirty::before {
+  content: '';
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
+}
+
+/* Empty and loading states inside a section. */
+:where(.profile-app) .pf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1.25rem;
+  border: 1px dashed var(--ph-line);
+  border-radius: var(--pf-radius);
+  background: color-mix(in srgb, var(--ph) 3%, var(--surface));
+  text-align: center;
+}
+
+/* Milestone track paint. */
+.profile-app .pf-track-base {
+  stroke: color-mix(in srgb, var(--ph) 14%, var(--border));
+}
+.profile-app .pf-track-fill {
+  stroke: var(--ph);
+}
+.profile-app .pf-track-origin {
+  fill: var(--ph);
+}
+.profile-app .pf-track-node {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+.profile-app [data-reached='true'] > .pf-track-node {
+  fill: var(--ph-soft-2);
+  stroke: var(--ph);
+}
+.profile-app .pf-track-label {
+  fill: var(--text-2);
+}
+.profile-app [data-reached='true'] > .pf-track-label {
+  fill: var(--ph-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-app .pf-switch,
+  .profile-app .pf-switch::after,
+  :where(.profile-app) :is(.pf-nav-item, .pf-toggle, .pf-card--interactive) {
+    transition: none;
+  }
+}
+
+/* Two cards side by side once their container (not the viewport) is wide
+   enough: the same section also renders inside the narrow settings dialog. */
+:where(.profile-app) .pf-cq {
+  container-type: inline-size;
+}
+@container (min-width: 60rem) {
+  :where(.profile-app) .pf-cq-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :where(.profile-app) .pf-cq-span {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 36rem) {
+  :where(.profile-app) .pf-cq-grid-sm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

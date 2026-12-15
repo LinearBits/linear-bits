@@ -1,0 +1,31 @@
+meta {
+  name: Update tech skill
+  type: http
+  seq: 5
+  tags: techskills, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/tech-skills/{{techSkillId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"id": "{{techSkillId}}", "name": "Regression Skill Updated {{runId}}", "summary": "Updated dynamic Bruno skill", "categoryIds": ["{{techCategoryId}}"]}
+}
+
+tests {
+  test("captured skill updates", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().name).to.contain('Updated');
+  });
+}
+

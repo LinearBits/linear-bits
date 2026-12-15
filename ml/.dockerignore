@@ -1,0 +1,36 @@
+# Build context for the service images (all build from the workspace root).
+# Keep it to the source + pyproject/uv.lock + baked artifacts. Service images
+# run `uv sync --frozen`, so uv.lock must be present.
+.git/
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+**/.pytest_cache/
+.ruff_cache/
+**/.ruff_cache/
+.mypy_cache/
+**/.mypy_cache/
+.coverage
+*.egg-info/
+dist/
+# Every env file, not just `.env`: `COPY services/<svc> services/<svc>` otherwise
+# bakes a developer's services/<svc>/.env.local (gitignored) into the image.
+# Negations last: last match wins.
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+# Local ML state (not baked into images).
+mlruns/
+mlartifacts/
+data/
+**/data/
+notebooks/
+docs/
+# Resume service downloads Java/Spark at runtime, never into the image context.
+services/resume/.runtime/

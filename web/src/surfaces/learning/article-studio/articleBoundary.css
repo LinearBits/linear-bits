@@ -1,0 +1,56 @@
+.article-boundary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-block: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--as-line, var(--border));
+  border-inline-start: 3px solid var(--warn);
+  border-radius: 12px;
+  background: var(--as-panel, var(--surface));
+  color: var(--as-ink, var(--text));
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.article-boundary__icon {
+  flex: none;
+  color: var(--warn);
+}
+.article-boundary p {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.article-boundary p span {
+  color: var(--as-ink-2, var(--text-2));
+}
+.article-boundary button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--as-line-strong, var(--border));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.article-boundary button:hover {
+  background: var(--as-panel-2, var(--surface-2, transparent));
+}
+.article-boundary button:focus-visible {
+  outline: 2px solid var(--as-focus, var(--accent));
+  outline-offset: 2px;
+}
+@media print {
+  .article-boundary button {
+    display: none;
+  }
+}

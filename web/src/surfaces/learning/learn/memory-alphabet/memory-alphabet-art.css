@@ -1,0 +1,170 @@
+.peg-plate.peg-art {
+  --peg-sky: #e5f4ff;
+  --peg-ground: #bdd8fc;
+  --peg-foreground: #92baf1;
+  --peg-fill: #6da2f4;
+  --peg-highlight: #ffe2a5;
+  --peg-ink: #243763;
+  container-type: inline-size;
+  isolation: isolate;
+  aspect-ratio: 1;
+  border: 1px solid rgb(255 255 255 / 0.82);
+  border-radius: 9%;
+  background: linear-gradient(155deg, #fff9 0%, transparent 58%), var(--peg-sky);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 1px 2px rgb(27 35 62 / 0.1),
+    0 8px 18px -8px rgb(27 35 62 / 0.32);
+  transform-style: flat;
+}
+
+.peg-plate.peg-art::before,
+.peg-plate.peg-art::after {
+  content: none;
+}
+
+.peg-plate.peg-art[data-tint='amber'] {
+  --peg-sky: #fff2ca;
+  --peg-ground: #f8d77d;
+  --peg-foreground: #efbe54;
+  --peg-fill: #ffba45;
+  --peg-highlight: #ff8e72;
+  --peg-ink: #694125;
+}
+
+.peg-plate.peg-art[data-tint='coral'] {
+  --peg-sky: #ffe7de;
+  --peg-ground: #ffb9b0;
+  --peg-foreground: #f6929f;
+  --peg-fill: #f66c83;
+  --peg-highlight: #ffcf73;
+  --peg-ink: #693747;
+}
+
+.peg-plate.peg-art[data-tint='mint'] {
+  --peg-sky: #dff7eb;
+  --peg-ground: #9de1c1;
+  --peg-foreground: #6dc9a3;
+  --peg-fill: #4ec7a5;
+  --peg-highlight: #ffe084;
+  --peg-ink: #225b4d;
+}
+
+.peg-plate.peg-art[data-tint='plum'] {
+  --peg-sky: #eee6ff;
+  --peg-ground: #cbb3f5;
+  --peg-foreground: #ae8ae8;
+  --peg-fill: #ad85ef;
+  --peg-highlight: #ffb7d7;
+  --peg-ink: #4a386a;
+}
+
+.peg-plate.peg-art[data-tint='moss'] {
+  --peg-sky: #ecf6d2;
+  --peg-ground: #c2de8b;
+  --peg-foreground: #9ac769;
+  --peg-fill: #96c74b;
+  --peg-highlight: #ffcd77;
+  --peg-ink: #3b5729;
+}
+
+.peg-plate.peg-art[data-tint='sand'] {
+  --peg-sky: #ffeddd;
+  --peg-ground: #ecc6a1;
+  --peg-foreground: #dfa57b;
+  --peg-fill: #d99862;
+  --peg-highlight: #ffe39c;
+  --peg-ink: #633f31;
+}
+
+.peg-plate.peg-art[data-tint='ice'] {
+  --peg-sky: #dff8fc;
+  --peg-ground: #9edce8;
+  --peg-foreground: #77c2d8;
+  --peg-fill: #62c6dd;
+  --peg-highlight: #c4c1ff;
+  --peg-ink: #28546a;
+}
+
+.peg-art__drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.peg-plate.peg-art[data-cinematic]:not(.peg-art--isolated) {
+  aspect-ratio: 43 / 24;
+  border-color: rgb(255 255 255 / 0.72);
+  background: #17120f;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    0 2px 5px rgb(22 14 9 / 0.2),
+    0 16px 34px -18px rgb(22 14 9 / 0.72);
+}
+
+.peg-art__drawing--cinematic {
+  background: #17120f;
+}
+
+.peg-art.peg-plate .peg-art__subject {
+  color: var(--peg-ink);
+  overflow: visible;
+}
+
+/* Closed regions get paint; open lines retain the picture's defining detail. */
+.peg-art[data-mode='stroke']
+  .peg-art__subject
+  :is(rect, circle, ellipse, polygon, path[d*='Z'], path[d*='z']) {
+  fill: var(--peg-fill);
+}
+
+.peg-art[data-mode='stroke']
+  .peg-art__subject
+  :is(rect, circle, ellipse, polygon, path[d*='Z'], path[d*='z']):nth-child(2n) {
+  fill: var(--peg-highlight);
+}
+
+.peg-art[data-mode='stroke']
+  .peg-art__subject
+  :is(circle[r='1'], circle[r='.5'], circle[r='0.5'], circle[r='0.6']) {
+  fill: var(--peg-ink);
+}
+
+.peg-art.peg-plate .peg-plate__mark {
+  z-index: 2;
+  color: var(--peg-ink);
+  opacity: 0.1;
+  filter: none;
+}
+
+.peg-art.peg-plate--sm {
+  border-radius: 9%;
+}
+
+.peg-art.peg-plate--empty {
+  background: var(--ma-surface, #fff);
+  border: 1px dashed var(--ma-edge, #c8cbd3);
+  box-shadow: none;
+}
+
+.peg-art.peg-plate--empty .peg-plate__mark {
+  color: var(--ma-ink3, #6b7280);
+  opacity: 0.42;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peg-art.peg-plate,
+  .peg-art.peg-plate .peg-art__subject {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .peg-art.peg-plate {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+}

@@ -1,0 +1,48 @@
+[
+  {
+    "section": "Lookup by content",
+    "stop": 1,
+    "room": "Matching-key study",
+    "setting": "study",
+    "cast": "tya",
+    "action": "offers one key to many drawers and pulls out the one whose lock matches.",
+    "meaning": "Attention compares a query with keys and combines corresponding values, retrieving by content match.",
+    "probe": "What chooses the drawer?",
+    "supportCast": "ness",
+    "interaction": "Ness hands Tya a shaped key as Tya opens the one drawer holding the matched object."
+  },
+  {
+    "section": "Three machines, one problem",
+    "stop": 2,
+    "room": "Three-cabinet workshop",
+    "setting": "workshop",
+    "cast": "ness",
+    "action": "works a hand-crank cabinet beside two differently opened drawers.",
+    "meaning": "Hopfield networks, LSTM cells, and attention solve retrieval through different mechanisms; they are not one machine.",
+    "probe": "What problem do the three cabinets share?",
+    "supportCast": "tya",
+    "interaction": "Tya unlocks a compass drawer while Ness cranks open a separate book cabinet; a third telescopic shelf slides out by a different mechanism."
+  },
+  {
+    "section": "Where the two series meet",
+    "stop": 3,
+    "room": "Separate-bridge archive",
+    "setting": "archive",
+    "cast": "leo",
+    "action": "lays a bridge between a palace door and a machine cabinet without joining their walls.",
+    "meaning": "Human spatial memory and machine attention face an addressing problem, but their mechanisms should not be equated.",
+    "probe": "What crosses the bridge, and what stays separate?"
+  },
+  {
+    "section": "The practical version",
+    "stop": 4,
+    "room": "Future-key observatory",
+    "setting": "observatory",
+    "cast": "link",
+    "action": "holds an unfinished telescope while its missing glass lens is filed for tomorrow.",
+    "meaning": "Design notes or memory scenes around the cue you will actually have when you need the material.",
+    "probe": "Which key should you choose before storing?",
+    "supportCast": "tya",
+    "interaction": "Tya files a real glass lens in a drawer while Link holds the unfinished telescope that will tell him what to retrieve tomorrow."
+  }
+]

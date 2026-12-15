@@ -1,0 +1,1154 @@
+/* Notebook paper for a problem's study cards (`data-skin='notebook'`): the
+   problem page's Big Fat Notebook look carried onto the board. Ruled paper, a
+   strip of tape, hand-lettered titles, ribbon labels on the brief, case
+   bubbles, a sticky note for the team's notes. Plus the bodies of the study
+   kinds (animation code, similar, doodles) and the shared status line. */
+
+/* Excalifont, vendored (SIL OFL 1.1); the same registration as the problem
+   book's notebook skin, which browsers dedupe. */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+100-130, U+132-137, U+139-149, U+14c-151, U+154-17e, U+192, U+1fc-1ff, U+218-21b, U+237,
+    U+1e80-1e85, U+1ef2-1ef3, U+2113;
+}
+
+/* ---- the paper ---- */
+
+.idea-board__note.idea-node[data-skin='notebook'] {
+  --nb-hand: 'Excalifont', 'Comic Sans MS', 'Segoe Print', cursive;
+  --nb-ink: var(--text);
+  --nb-paper: color-mix(in srgb, #fffdf4 94%, var(--idea-accent));
+  --nb-card: #fffef9;
+  --nb-rule: color-mix(in srgb, #74a8d8 24%, transparent);
+  --nb-tape: color-mix(in srgb, #efe6c8 82%, transparent);
+  --nb-sticky: #fff1a6;
+  --nb-sticky-ink: #3b3006;
+  --nb-tab: #ffd94a;
+  --nb-tab-ink: #4a3a05;
+  --nb-pink: #d34f8d;
+  --nb-blue: #3d7dc4;
+  --nb-orange: #e08a1e;
+  --nb-green: #5d9c3f;
+  --nb-purple: #8a63b8;
+  --nb-teal: #1a8a84;
+  /* Ribbon fills keep #fff label text at 4.5:1 or better. */
+  --nb-pink-deep: #b93a75;
+  --nb-blue-deep: #2f639c;
+  --nb-orange-deep: #a05e0c;
+  --nb-green-deep: #4a7d30;
+  --nb-purple-deep: #7a52a8;
+  --nb-teal-deep: #0e6a66;
+  --nb-on-deep: #fff;
+  --nb-blue-text: color-mix(in srgb, var(--nb-blue) 60%, var(--nb-ink));
+  --nb-green-text: color-mix(in srgb, var(--nb-green) 55%, var(--nb-ink));
+  --nb-pitch: 22px;
+  --nb-wobble: 12px 7px 14px 6px / 7px 13px 6px 12px;
+  --idea-node-tint: var(--nb-paper);
+
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink) 22%, transparent);
+  border-radius: 10px 14px 9px 13px / 13px 9px 14px 10px;
+  background:
+    repeating-linear-gradient(
+        180deg,
+        transparent 0,
+        transparent calc(var(--nb-pitch) - 1px),
+        var(--nb-rule) calc(var(--nb-pitch) - 1px),
+        var(--nb-rule) var(--nb-pitch)
+      )
+      0 36px / 100% calc(100% - 36px) no-repeat,
+    var(--nb-paper);
+  color: var(--nb-ink);
+  box-shadow:
+    0 1px 0 rgb(255 250 238 / 0.4) inset,
+    0 10px 22px -14px rgb(46 33 16 / 0.5),
+    0 2px 4px -2px rgb(46 33 16 / 0.18);
+}
+
+:root.dark .idea-board__note.idea-node[data-skin='notebook'] {
+  --nb-paper: color-mix(in srgb, var(--panel) 88%, #f3e6c4);
+  --nb-card: color-mix(in srgb, var(--panel) 80%, #f8efd8);
+  --nb-rule: color-mix(in srgb, #74a8d8 13%, transparent);
+  --nb-tape: color-mix(in srgb, #6b6250 50%, transparent);
+  --nb-sticky: #4a4220;
+  --nb-sticky-ink: #fff4c4;
+  --nb-tab: #b8912a;
+  --nb-tab-ink: #241b02;
+}
+
+.idea-board__note.idea-node[data-skin='notebook'][data-selected='true'] {
+  border-color: var(--idea-accent);
+  box-shadow:
+    0 0 0 1.5px var(--idea-accent),
+    0 14px 32px -10px color-mix(in srgb, var(--idea-accent) 45%, transparent);
+}
+
+/* Tape across the top edge. */
+.idea-node[data-skin='notebook'] > .idea-node__head::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 70px;
+  height: 18px;
+  background: var(--nb-tape);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-ink) 8%, transparent);
+  transform: translateX(-50%) rotate(-2.5deg);
+  pointer-events: none;
+}
+
+.idea-node[data-skin='notebook'] > .idea-node__head {
+  height: 36px;
+  padding: 2px 8px 0 10px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.idea-node[data-skin='notebook'] .idea-node__kind {
+  border: 1.5px solid color-mix(in srgb, var(--idea-node-ink) 70%, transparent);
+  border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+  background: color-mix(in srgb, var(--idea-accent) 12%, transparent);
+  transform: rotate(-4deg);
+}
+
+.idea-node[data-skin='notebook'] .idea-node__title {
+  color: var(--nb-ink);
+  font-family: var(--nb-hand);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.015em;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: color-mix(in srgb, var(--idea-accent) 70%, var(--nb-tab));
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
+.idea-node[data-skin='notebook'] .idea-node__chip {
+  font-family: var(--nb-hand);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+.idea-node[data-skin='notebook'] .idea-node__meta {
+  border-top: 1.5px dashed color-mix(in srgb, var(--nb-ink) 14%, transparent);
+  background: transparent;
+}
+
+/* Far out, every study card is just its hand-lettered title on paper. */
+.idea-study__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 70%, transparent);
+  font-family: var(--nb-hand, inherit);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.idea-study__locked {
+  color: color-mix(in srgb, var(--warn) 70%, var(--text));
+}
+.idea-study__retry {
+  margin-left: 4px;
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--nb-ink, var(--text)) 30%, transparent);
+  border-radius: 6px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.idea-study__retry:focus-visible {
+  outline: 2px solid var(--idea-accent, var(--accent));
+  outline-offset: 2px;
+}
+
+/* ---- problem: the page's first column ---- */
+
+.idea-node[data-skin='notebook'] .idea-problem {
+  gap: 8px;
+}
+
+.idea-node[data-skin='notebook'] .idea-problem__tabs {
+  gap: 3px;
+  padding: 0;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--nb-ink) 30%, transparent);
+  border-radius: 0;
+  background: transparent;
+}
+.idea-node[data-skin='notebook'] .idea-problem__tab {
+  height: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink) 32%, transparent);
+  border-bottom: 0;
+  border-radius: 11px 9px 0 0 / 9px 11px 0 0;
+  color: color-mix(in srgb, var(--nb-ink) 70%, transparent);
+  background: color-mix(in srgb, var(--nb-paper) 60%, transparent);
+  font-family: var(--nb-hand);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.idea-node[data-skin='notebook'] .idea-problem__tab:hover {
+  color: var(--nb-ink);
+  background: color-mix(in srgb, var(--nb-tab) 18%, transparent);
+}
+.idea-node[data-skin='notebook'] .idea-problem__tab[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--nb-tab-ink) 40%, var(--nb-tab));
+  color: var(--nb-tab-ink);
+  background: color-mix(in srgb, var(--nb-tab) 85%, var(--nb-paper));
+  box-shadow: none;
+}
+
+.idea-node[data-skin='notebook'] .idea-problem__face--page {
+  gap: 12px;
+  padding-right: 2px;
+}
+/* The page face holds the other faces as sections; only the sheet scrolls. */
+.idea-node[data-skin='notebook'] .idea-problem__face--page .idea-problem__face {
+  flex: none;
+  overflow: visible;
+}
+
+.idea-problem__reported {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 62%, transparent);
+  font-family: var(--nb-hand, inherit);
+  font-size: 12.5px;
+}
+.idea-problem__company {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px 0 3px;
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink, var(--text)) 22%, transparent);
+  border-radius: 999px;
+  color: var(--nb-ink, var(--text));
+  background: var(--nb-card, var(--panel));
+  font-size: 12px;
+}
+.idea-problem__company .company-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+}
+
+.idea-problem__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.idea-problem__sheet-head {
+  margin: 0;
+  color: var(--nb-ink, var(--text));
+  font-family: var(--nb-hand, inherit);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: color-mix(
+    in srgb,
+    var(--nb-tab, var(--warn)) 85%,
+    var(--nb-orange, var(--warn))
+  );
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* Brief points: ribbon labels, handwritten text, boxed warnings. */
+.idea-node[data-skin='notebook'] .idea-problem__points {
+  gap: 9px;
+}
+.idea-node[data-skin='notebook'] .idea-problem__point {
+  gap: 4px;
+  padding-left: 0;
+  border-left: 0;
+}
+.idea-node[data-skin='notebook'] .idea-problem__point-label {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 1px 15px 2px 8px;
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
+  color: var(--nb-on-deep);
+  background: var(--nb-green-deep);
+  font-family: var(--nb-hand);
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  transform: rotate(-0.8deg);
+}
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='constraints']
+  .idea-problem__point-label {
+  background: var(--nb-blue-deep);
+}
+.idea-node[data-skin='notebook'] .idea-problem__point[data-kind='notes'] .idea-problem__point-label,
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='recipe']
+  .idea-problem__point-label {
+  background: var(--nb-pink-deep);
+}
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='equation']
+  .idea-problem__point-label {
+  background: var(--nb-purple-deep);
+}
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='pitfall']
+  .idea-problem__point-label {
+  background: var(--nb-orange-deep);
+}
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='applications']
+  .idea-problem__point-label {
+  background: var(--nb-teal-deep);
+}
+.idea-node[data-skin='notebook'] .idea-problem__point-text,
+.idea-node[data-skin='notebook'] .idea-problem__statement {
+  color: var(--nb-ink);
+  font-family: var(--nb-hand);
+  font-size: 13.5px;
+  line-height: 1.42;
+}
+.idea-node[data-skin='notebook'] .idea-problem__point-code {
+  border: 2px solid var(--nb-pink);
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--nb-pink) 5%, transparent);
+}
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='pitfall']
+  .idea-problem__point-text,
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='applications']
+  .idea-problem__point-text {
+  padding: 6px 9px 7px;
+  border: 2px solid var(--nb-orange);
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--nb-orange) 7%, transparent);
+}
+.idea-node[data-skin='notebook']
+  .idea-problem__point[data-kind='applications']
+  .idea-problem__point-text {
+  border-color: var(--nb-teal);
+  background: color-mix(in srgb, var(--nb-teal) 7%, transparent);
+}
+/* Bounds: code scraps on blue sticky paper. */
+.idea-node[data-skin='notebook'] .idea-problem__bounds code {
+  border: 1.5px solid color-mix(in srgb, var(--nb-blue) 45%, transparent);
+  border-radius: 6px 8px 5px 9px / 8px 5px 9px 6px;
+  color: var(--nb-ink);
+  background: color-mix(in srgb, var(--nb-blue) 10%, transparent);
+}
+.idea-node[data-skin='notebook'] .idea-problem__tag,
+.idea-node[data-skin='notebook'] .idea-problem__fact {
+  border-radius: 999px;
+  font-family: var(--nb-hand);
+  font-weight: 400;
+  font-size: 11.5px;
+}
+
+/* Test cases: the input and output bubbles of the page. */
+.idea-node[data-skin='notebook'] .idea-problem__case-nav {
+  font-family: var(--nb-hand);
+  font-size: 12.5px;
+}
+.idea-node[data-skin='notebook'] .idea-problem__case-label {
+  color: var(--nb-ink);
+  font-weight: 400;
+}
+.idea-node[data-skin='notebook'] .idea-problem__case-nav button {
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink) 40%, transparent);
+  border-radius: 50% 45% 55% 50%;
+  background: var(--nb-card);
+}
+.idea-node[data-skin='notebook'] .idea-problem__io {
+  gap: 10px;
+}
+.idea-node[data-skin='notebook'] .idea-problem__io-cell dt {
+  color: var(--nb-blue-text);
+  font-family: var(--nb-hand);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+.idea-node[data-skin='notebook'] .idea-problem__io-cell--out dt {
+  color: var(--nb-green-text);
+}
+.idea-node[data-skin='notebook'] .idea-problem__io-cell pre {
+  border: 2px solid color-mix(in srgb, var(--nb-ink) 55%, transparent);
+  border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px;
+  background: var(--nb-card);
+  font-size: 11.5px;
+}
+.idea-node[data-skin='notebook'] .idea-problem__io-cell--out pre {
+  font-family: var(--nb-hand);
+  font-size: 13px;
+}
+.idea-node[data-skin='notebook'] .idea-problem__case-note {
+  font-family: var(--nb-hand);
+  font-size: 12.5px;
+}
+
+/* Team notes: a sticky note with a strip of tape. */
+.idea-node[data-skin='notebook'] .idea-problem__notes {
+  position: relative;
+  padding: 10px 10px 9px;
+  border-radius: 2px 2px 10px 2px;
+  color: var(--nb-sticky-ink);
+  background: var(--nb-sticky);
+  box-shadow: 0 6px 12px -8px rgb(46 33 16 / 0.45);
+  font-family: var(--nb-hand);
+  font-size: 13px;
+  transform: rotate(-0.6deg);
+}
+.idea-node[data-skin='notebook'] .idea-problem__notes > svg {
+  color: var(--nb-sticky-ink);
+}
+.idea-node[data-skin='notebook'] .idea-problem__notes--empty {
+  border: 1.5px dashed color-mix(in srgb, var(--nb-sticky-ink) 30%, transparent);
+  color: color-mix(in srgb, var(--nb-sticky-ink) 70%, transparent);
+  background: color-mix(in srgb, var(--nb-sticky) 55%, transparent);
+  box-shadow: none;
+  font-style: normal;
+}
+
+.idea-node[data-skin='notebook'] .idea-problem__spread-btn {
+  border-style: dashed;
+  border-radius: 999px;
+  font-family: var(--nb-hand);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+/* ---- replay: a taped photo of the stage ---- */
+
+.idea-node[data-skin='notebook'] .idea-anim__bar {
+  font-family: var(--nb-hand);
+  font-size: 12.5px;
+}
+.idea-node[data-skin='notebook'] .idea-anim__stage {
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink) 16%, transparent);
+  border-radius: 8px 12px 9px 11px / 11px 8px 12px 9px;
+  background: var(--nb-card);
+  box-shadow: 0 8px 18px -14px rgb(46 33 16 / 0.6);
+}
+.idea-node[data-skin='notebook'] .idea-anim__caption {
+  color: var(--nb-ink);
+  font-family: var(--nb-hand);
+  font-size: 13px;
+}
+
+/* ---- animation code ---- */
+
+.idea-animcode {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 2px 10px 10px;
+}
+.idea-animcode__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--nb-hand, inherit);
+  font-size: 12.5px;
+}
+.idea-animcode__langs {
+  display: inline-flex;
+  gap: 3px;
+}
+.idea-animcode__langs button,
+.idea-animcode__lang {
+  height: 22px;
+  padding: 0 9px;
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink, var(--text)) 28%, transparent);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 75%, transparent);
+  background: var(--nb-card, var(--panel));
+  font: inherit;
+  cursor: pointer;
+}
+.idea-animcode__lang {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
+.idea-animcode__langs button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--nb-tab-ink, var(--text)) 40%, var(--nb-tab, var(--warn)));
+  color: var(--nb-tab-ink, var(--text));
+  background: color-mix(in srgb, var(--nb-tab, var(--warn)) 80%, transparent);
+}
+.idea-animcode__follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 60%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.idea-animcode__follow[data-live] {
+  color: var(--nb-purple, var(--accent));
+}
+.idea-animcode__panel {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink, var(--text)) 18%, transparent);
+  border-radius: 8px 11px 9px 12px / 12px 9px 11px 8px;
+  background: var(--nb-card, var(--panel));
+}
+.idea-animcode .anim-code {
+  flex: 1;
+  min-height: 0;
+  background: transparent;
+}
+.idea-animcode .anim-code__head {
+  font-family: var(--nb-hand, inherit);
+}
+.idea-animcode .anim-code__scroll {
+  overscroll-behavior: contain;
+}
+/* Ink on paper: the replay dialog's syntax colours are tuned for its dark sheet. */
+.idea-animcode .anim-code__body {
+  color: var(--nb-ink, var(--text));
+}
+.idea-animcode .anim-code__body .tal-syn-kw,
+.idea-animcode .anim-code__body .tal-syn-ctrl {
+  color: color-mix(in srgb, var(--nb-pink, var(--accent)) 72%, var(--nb-ink, var(--text)));
+}
+.idea-animcode .anim-code__body .tal-syn-fn {
+  color: color-mix(in srgb, var(--nb-blue, var(--accent)) 70%, var(--nb-ink, var(--text)));
+}
+.idea-animcode .anim-code__body .tal-syn-type {
+  color: color-mix(in srgb, var(--nb-purple, var(--accent)) 72%, var(--nb-ink, var(--text)));
+}
+.idea-animcode .anim-code__body .tal-syn-str {
+  color: color-mix(in srgb, var(--nb-green, var(--good)) 64%, var(--nb-ink, var(--text)));
+}
+.idea-animcode .anim-code__body .tal-syn-num {
+  color: color-mix(in srgb, var(--nb-orange, var(--warn)) 62%, var(--nb-ink, var(--text)));
+}
+.idea-animcode .anim-code__body .tal-syn-op {
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 62%, transparent);
+}
+.idea-animcode .anim-code__body .tal-syn-var,
+.idea-animcode .anim-code__body .tal-syn-plain {
+  color: var(--nb-ink, var(--text));
+}
+.idea-animcode .anim-code__body .tal-syn-comment {
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 50%, transparent);
+  font-style: italic;
+}
+
+/* The step's line, swiped with a highlighter. */
+.idea-animcode .anim-code__line[data-active] {
+  background: linear-gradient(
+    100deg,
+    transparent 0.5%,
+    color-mix(in srgb, var(--nb-tab, #ffd94a) 62%, transparent) 2% 97%,
+    transparent 99%
+  );
+  box-shadow: inset 3px 0 0 var(--nb-orange, var(--warn));
+}
+.idea-animcode .anim-code__foot {
+  display: none;
+}
+
+/* ---- similar problems ---- */
+
+.idea-similar-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.idea-similar__more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-end;
+  margin: 0 12px 8px;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 65%, transparent);
+  font-family: var(--nb-hand, inherit);
+  font-size: 12.5px;
+  text-decoration: underline wavy color-mix(in srgb, var(--nb-tab, var(--accent)) 80%, transparent);
+  text-underline-offset: 3px;
+}
+.idea-similar__more:hover {
+  color: var(--nb-ink, var(--text));
+}
+
+.idea-similar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 2px 8px 8px;
+  overflow: hidden auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.idea-similar__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--nb-pitch, 34px);
+}
+.idea-similar__pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--nb-ink, var(--text));
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.idea-similar__pick:hover:not([aria-disabled]) {
+  background: color-mix(in srgb, var(--nb-tab, var(--accent)) 16%, transparent);
+}
+.idea-similar__pick[aria-disabled] {
+  cursor: default;
+}
+.idea-similar__pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.idea-similar__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--idea-accent) 60%, transparent);
+  border-radius: 48% 52% 45% 55% / 55% 45% 52% 48%;
+  color: var(--idea-node-ink);
+}
+.idea-similar__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.idea-similar__title {
+  overflow: hidden;
+  font-family: var(--nb-hand, inherit);
+  font-size: 14px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-similar__why {
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 58%, transparent);
+  font-size: 10.5px;
+}
+.idea-similar__level {
+  flex: none;
+  padding: 0 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--nb-hand, inherit);
+  font-size: 11px;
+  line-height: 18px;
+}
+.idea-similar__level[data-level='easy'] {
+  color: var(--nb-green-text, var(--good));
+}
+.idea-similar__level[data-level='medium'] {
+  color: color-mix(in srgb, var(--nb-orange, var(--warn)) 70%, var(--nb-ink, var(--text)));
+}
+.idea-similar__level[data-level='hard'] {
+  color: color-mix(in srgb, var(--nb-pink, var(--bad)) 75%, var(--nb-ink, var(--text)));
+}
+.idea-similar__add {
+  flex: none;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 50%, transparent);
+}
+.idea-similar__row[data-on] .idea-similar__title {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--nb-green, var(--good)) 70%, transparent);
+  text-decoration-thickness: 2px;
+}
+.idea-similar__open {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 55%, transparent);
+}
+.idea-similar__open:hover {
+  color: var(--nb-ink, var(--text));
+  background: color-mix(in srgb, var(--nb-ink, var(--text)) 8%, transparent);
+}
+
+/* ---- doodles: the explainer's sheet, folded into the card ---- */
+
+.idea-doodle {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.idea-doodle .idea-doodle__sheet {
+  --sx-gutter: 10px;
+  --sx-paper: transparent;
+  --sx-card: var(--nb-card, var(--panel));
+
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.idea-doodle .idea-doodle__sheet::before {
+  content: none;
+}
+.idea-doodle__body {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 10px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.idea-doodle .sx-step {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.idea-doodle .sx-stage {
+  transform: none;
+}
+.idea-doodle .sx-caption__title {
+  font-size: 17px;
+}
+.idea-doodle .sx-caption__body {
+  font-size: 14px;
+}
+.idea-doodle__nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 8px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--nb-ink, var(--text)) 18%, transparent);
+  font-family: var(--nb-hand, inherit);
+  font-size: 12.5px;
+}
+.idea-doodle__nav > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink, var(--text)) 40%, transparent);
+  border-radius: 50% 45% 55% 50%;
+  color: var(--nb-ink, var(--text));
+  background: var(--nb-card, var(--panel));
+  cursor: pointer;
+}
+.idea-doodle__nav > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.idea-doodle__dots {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.idea-doodle__dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1.5px solid var(--sx-t, var(--idea-accent));
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.idea-doodle__dots button[aria-current='step'] {
+  background: var(--sx-t, var(--idea-accent));
+  transform: scale(1.25);
+}
+.idea-doodle__where {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--nb-ink, var(--text)) 70%, transparent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-doodle__methods {
+  flex: none;
+  padding: 6px 10px 2px;
+}
+/* The card is small: the dialog's method chips become one swipeable row. */
+.idea-doodle__methods .sx-methods {
+  flex-wrap: nowrap;
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.idea-doodle__methods .sx-method {
+  flex: none;
+  max-width: none;
+  min-height: 24px;
+  padding: 1px 9px 1px 3px;
+  font-size: 12.5px;
+}
+.idea-doodle__methods .sx-method__n {
+  width: 17px;
+  height: 17px;
+}
+
+/* ---- room, scene and game: taped photos ---- */
+
+.idea-node[data-skin='notebook'] .idea-room__art,
+.idea-node[data-skin='notebook'] .idea-scene__thumb,
+.idea-node[data-skin='notebook'] .idea-app__thumb {
+  border: 5px solid var(--nb-card);
+  border-bottom-width: 9px;
+  border-radius: 3px;
+  box-shadow: 0 8px 16px -10px rgb(46 33 16 / 0.6);
+  transform: rotate(-0.7deg);
+}
+
+/* Canvas code cards reuse the real Type-along snippet on a ruled paper sheet. */
+.idea-board__note.idea-node[data-skin='typealong'] {
+  --typealong-kind-ink: #46514e;
+  --typealong-heading-ink: #363a38;
+  --typealong-chip-ink: #375f58;
+  --typealong-chip-edge: #bfd3ca;
+  --typealong-rule: #dedfd8;
+  --typealong-dock-ink: #5d6562;
+  --typealong-control-ink: #086e61;
+  --typealong-control-contrast: #fff;
+  --typealong-mode-ink: #596260;
+  --panel: #fffdf6;
+  --panel2: #f8f7f2;
+  --edge: #d8d9d2;
+  --ink: #2b2d2d;
+  --ink2: #505756;
+  --ink3: #727b79;
+  --text: #2b2d2d;
+  --text-3: #727b79;
+  --border: #d8d9d2;
+  --accent: #087d70;
+  --tal-fg: #292c2c;
+  --tal-kw: #182be0;
+  --tal-ctrl: #c63fdd;
+  --tal-type: #4f9db6;
+  --tal-fn: #947944;
+  --tal-var: #2d40b5;
+  --tal-str: #a45d44;
+  --tal-comment: #688d7b;
+  --tal-num: #289b73;
+  --nb-ink: #2b2d2d;
+  --nb-card: #fffbef;
+  --nb-pink: #c63fdd;
+  --nb-blue: #4f9db6;
+  --nb-orange: #ae7a35;
+  --nb-green: #289b73;
+  --nb-purple: #7f63aa;
+  --nb-tab: #e8dba0;
+  color-scheme: light;
+  border: 2px solid #40371e;
+  border-radius: 14px;
+  color: var(--ink);
+  background: #fffbef;
+  box-shadow: 0 8px 22px -12px rgb(45 38 20 / 0.38);
+}
+
+.idea-board__note.idea-node[data-skin='typealong'] > .idea-node__head {
+  height: 30px;
+  border-bottom: 1px solid #dedfd8;
+  border-radius: 12px 12px 0 0;
+  background: #fcfcfa;
+  box-shadow: none;
+}
+
+.idea-node[data-skin='typealong'] .idea-node__kind {
+  color: var(--typealong-kind-ink);
+  background: #e9efec;
+}
+
+.idea-node[data-skin='typealong'] .idea-node__title {
+  color: var(--typealong-heading-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.idea-node[data-skin='typealong'] .idea-node__chip {
+  color: var(--typealong-chip-ink);
+  border-color: var(--typealong-chip-edge);
+  background: #ecf5f0;
+}
+
+.idea-node[data-skin='typealong'] .idea-node__body {
+  background: #fffbef;
+}
+
+.idea-node[data-skin='typealong'] .idea-node__meta {
+  border-top: 1px solid #d8d9d2;
+  background: #fcfcfa;
+}
+
+.idea-node[data-skin='typealong'] .idea-code {
+  --ic-bg: #fffbef;
+  --ic-edge: #d8d9d2;
+  --ic-text: #292c2c;
+  --ic-muted: #596260;
+  --ic-dim: #858d89;
+  --ic-kw: #182be0;
+  --ic-str: #a45d44;
+  --ic-com: #688d7b;
+  --ic-num: #289b73;
+  --ic-lit: #289b73;
+  --ic-type: #4f9db6;
+  --ic-fn: #947944;
+  --ic-op: #c63fdd;
+  --ic-ann: #087d70;
+  --idea-code-success: #087d70;
+  --idea-code-error: #b43c49;
+  --ic-size: 12px;
+  --ic-line: 21px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  color-scheme: light;
+}
+
+.idea-node[data-skin='typealong'] .idea-typealong-node {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__view--typealong,
+.idea-node[data-skin='typealong'] .idea-animcode__panel {
+  display: flex;
+  min-height: 0;
+  mask-image: none;
+}
+
+.idea-node[data-skin='typealong'] .tal-snippet:not(.tal-snippet--enlarged) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.idea-node[data-skin='typealong'] .tal-snippet__head,
+.idea-node[data-skin='typealong'] .tal-snippet__run-dock {
+  background: #fcfcfa;
+  border-color: var(--typealong-rule);
+}
+
+.idea-node[data-skin='typealong'] .tal-snippet .tal-surface {
+  background:
+    linear-gradient(90deg, transparent 0 17px, #d4dedb 17px 18px, transparent 18px),
+    repeating-linear-gradient(180deg, transparent 0 20px, #c8dce1 20px 21px), #fffbef;
+}
+
+.idea-node[data-skin='typealong'] .idea-code .tal-root {
+  --tal-code-fs: var(--ic-size);
+}
+
+.idea-node[data-skin='typealong'] .idea-code .tal-code {
+  tab-size: var(--ic-tab, 4);
+}
+
+.idea-node[data-skin='typealong'] .idea-code[data-wrap] .tal-lines {
+  width: 100%;
+}
+
+.idea-node[data-skin='typealong'] .idea-code[data-wrap] .tal-code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.idea-node[data-skin='typealong'] .tal-copy-code {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.idea-node[data-skin='typealong'] .snippet-analyze-trigger {
+  border: 1px solid #d8d9d2;
+  color: var(--typealong-heading-ink);
+  background: #fffefa;
+  box-shadow: 0 2px 5px rgb(38 43 40 / 0.1);
+}
+
+.idea-code__node-dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--typealong-dock-ink, #5d6562);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.idea-code__node-dock button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border: 1px solid #c6d2cb;
+  border-radius: 6px;
+  color: var(--typealong-control-ink, #086e61);
+  background: #ecf5f0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__bar {
+  background: #fcfcfa;
+}
+
+.idea-node[data-skin='typealong'] :is(.idea-code__select, .idea-code__bigo) {
+  background: #fffefa;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__scroll {
+  background: #fffbef;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__layer {
+  background:
+    linear-gradient(90deg, transparent 0 17px, #d4dedb 17px 18px, transparent 18px),
+    repeating-linear-gradient(180deg, transparent 0 20px, #c8dce1 20px 21px), #fffbef;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__pre {
+  padding: 8px 0;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__input {
+  padding: 8px 10px 8px 8px;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__active-line {
+  top: calc(8px + var(--ic-at, 0) * var(--ic-line));
+}
+
+.idea-node[data-skin='typealong'] .idea-code__tool:hover {
+  background: #eaf1ed;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__done {
+  color: var(--typealong-control-contrast);
+  background: #087d70;
+}
+
+.idea-node[data-skin='typealong'] .idea-code__active-line {
+  background: rgb(8 125 112 / 0.08);
+}
+
+.idea-node[data-skin='typealong'] .idea-code__console {
+  --ic-text: #e2e8f0;
+  --ic-muted: #cbd5e1;
+  --ic-dim: #94a3b8;
+  --ic-fail-soft: #fca5a5;
+  --ic-expected: #93c5fd;
+  --idea-code-text: #e2e8f0;
+  --idea-code-success: #34d399;
+  --idea-code-error: #f87171;
+  color: var(--ic-text);
+  color-scheme: dark;
+}
+
+.idea-node[data-skin='typealong'] .idea-animcode {
+  gap: 0;
+  padding: 0;
+}
+
+.idea-node[data-skin='typealong'] .idea-animcode__bar {
+  min-height: 30px;
+  flex-wrap: wrap;
+  padding: 3px 8px;
+  border-bottom: 1px solid #dedfd8;
+  background: #fcfcfa;
+}
+
+.idea-node[data-skin='typealong'] .idea-animcode__panel {
+  border: 0;
+  border-radius: 0;
+  background: #fffbef;
+}
+
+.idea-animcode__modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #d8d9d2;
+  border-radius: 7px;
+  background: #f2f3ef;
+}
+
+.idea-animcode__modes button {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--typealong-mode-ink, #596260);
+  background: transparent;
+  font: 650 10px/1.2 var(--sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+
+.idea-animcode__modes button[aria-pressed='true'] {
+  color: var(--typealong-control-ink, #086e61);
+  background: #fffefa;
+  box-shadow: 0 1px 2px rgb(35 48 42 / 0.12);
+}
+
+.idea-animcode__dock {
+  color: var(--typealong-dock-ink, #5d6562);
+  font-size: 10px;
+  font-weight: 650;
+}

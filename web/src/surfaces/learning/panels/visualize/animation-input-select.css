@@ -1,0 +1,74 @@
+/* Example-input dropdown shared by the replay dialog, the canvas animation card
+   and the studio visualize header. A native select keeps keyboard, screen
+   reader and phone pickers for free; this only gives it the chip look. */
+.anim-input-select {
+  position: relative;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: min(22rem, 100%);
+}
+
+.anim-input-select__control {
+  min-width: 0;
+  width: 100%;
+  height: 1.75rem;
+  padding: 0 1.7rem 0 0.65rem;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink2);
+  font: inherit;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  appearance: none;
+  cursor: pointer;
+}
+
+.anim-input-select__control:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  color: var(--ink);
+}
+
+.anim-input-select__control:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.anim-input-select__control:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.anim-input-select[data-custom] .anim-input-select__control {
+  border-style: dashed;
+  color: var(--ink3);
+}
+
+.anim-input-select__chevron {
+  position: absolute;
+  right: 0.55rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  color: var(--ink3);
+  pointer-events: none;
+}
+
+/* Node headers are a dense strip: a shorter chip that never crowds the title. */
+.anim-input-select--header {
+  max-width: 11rem;
+}
+.anim-input-select--header .anim-input-select__control {
+  height: 1.4rem;
+  padding: 0 1.4rem 0 0.5rem;
+  font-size: 0.65rem;
+}
+.anim-input-select--header .anim-input-select__chevron {
+  right: 0.4rem;
+  width: 0.7rem;
+  height: 0.7rem;
+}

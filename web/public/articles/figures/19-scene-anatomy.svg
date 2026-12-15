@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="680" viewBox="0 0 960 680" role="img" aria-label="Five prompts for building a mnemonic scene" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Five prompts for building a mnemonic scene</title>
+<rect width="960" height="680" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Five prompts for building a mnemonic scene</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Hassabis and colleagues (2007) found that a small group with hippocampal amnesia had difficulty</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">imagining coherent new settings. This finding motivates a cueing exercise; it does not define every memory.</text>
+<rect x="120" y="210" width="360" height="250" rx="10" fill="#101817" stroke="#2b3835" stroke-width="1.5"/>
+<path d="M 120 380 L 480 380" fill="none" stroke="#2b3835" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 300 380 L 300 210" fill="none" stroke="#2b3835" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4"/>
+<path d="M 300 452 L 288 470 L 312 470 Z" fill="#9085e9" stroke="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300" y="486" font-size="11.5" fill="#9085e9" font-weight="700" text-anchor="middle" letter-spacing="0">your viewpoint</text>
+<circle cx="200" cy="340" r="26" fill="#3987e5" opacity="0.85"/>
+<text x="200" y="382" font-size="11" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">object</text>
+<circle cx="382" cy="330" r="22" fill="#e0703f" opacity="0.85"/>
+<text x="382" y="368" font-size="11" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">object</text>
+<circle cx="300" cy="300" r="18" fill="#3cc496" opacity="0.85"/>
+<text x="300" y="334" font-size="11" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">action</text>
+<text x="140" y="236" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">a place, with edges</text>
+<path d="M 140 244 L 140 380" fill="none" stroke="#2b3835" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="520" y="178" width="4" height="58" rx="2" fill="#3987e5"/>
+<text x="538" y="194" font-size="11.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">A PLACE</text>
+<text x="538" y="214" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Choose a familiar setting that you can return to.</text>
+<text x="538" y="231" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Give your objects a surface or boundary.</text>
+<rect x="520" y="256" width="4" height="58" rx="2" fill="#9085e9"/>
+<text x="538" y="272" font-size="11.5" fill="#9085e9" font-weight="700" text-anchor="start" letter-spacing="1">A VIEWPOINT</text>
+<text x="538" y="292" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Decide where you stand and what you see.</text>
+<text x="538" y="309" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A consistent perspective can aid rehearsal.</text>
+<rect x="520" y="334" width="4" height="58" rx="2" fill="#e0703f"/>
+<text x="538" y="350" font-size="11.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1">OBJECTS AT POSITIONS</text>
+<text x="538" y="370" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Put the fact-bearing objects somewhere specific,</text>
+<text x="538" y="387" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">rather than leaving them in a list.</text>
+<rect x="520" y="412" width="4" height="58" rx="2" fill="#3cc496"/>
+<text x="538" y="428" font-size="11.5" fill="#3cc496" font-weight="700" text-anchor="start" letter-spacing="1">SOMETHING HAPPENING</text>
+<text x="538" y="448" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Use an action that points toward the idea</text>
+<text x="538" y="465" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">you want to recall.</text>
+<rect x="520" y="490" width="4" height="58" rx="2" fill="#e66767"/>
+<text x="538" y="506" font-size="11.5" fill="#e66767" font-weight="700" text-anchor="start" letter-spacing="1">A SLOT IN A SEQUENCE</text>
+<text x="538" y="526" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Place the scene at a stop on a familiar route.</text>
+<text x="538" y="543" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Revisit it when you practice retrieval.</text>
+<rect x="120" y="560" width="800" height="72" rx="10" fill="#182220"/>
+<rect x="120" y="560" width="4" height="72" rx="2" fill="#9085e9"/>
+<text x="138" y="592" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">These are optional design aids, not required pieces of every memory.</text>
+<text x="138" y="610" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Test whether the scene helps you recall and explain after a delay.</text>
+<text x="40" y="658" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Hassabis, Kumaran, Vann &amp; Maguire (2007) PNAS 104:1726 · Hassabis &amp; Maguire (2007) Trends Cogn Sci 11:299 · Tulving (1972, 1985)</text>
+</svg>

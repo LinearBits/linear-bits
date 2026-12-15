@@ -1,0 +1,17 @@
+dist/
+node_modules/
+coverage/
+src/plugins/_generated/
+src/content/_generated/
+src/lib/_generated/
+src/content/dojo/problem/_generated/
+src/content/dojo/problem-arcade/_generated/
+server/judge/generated/
+src/surfaces/learning/panels/problem/animationCodeFocusAuto.generated.ts
+src/surfaces/learning/panels/problem/animationCodeFocusAuto/
+src/plugins/imported/prepManifest.ts
+src/plugins/imported/manifest.ts
+../backend/db/seeds/content_seed.sql
+src/surfaces/learning/learn/memory-alphabet/memoryAlphabetSceneAssets.generated.ts
+content/articles/
+src/surfaces/learning/article-studio/generated/

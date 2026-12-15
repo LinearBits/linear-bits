@@ -1,0 +1,195 @@
+/*
+ * Turnstile board (state-machine counting).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by StateMachineDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.turnstile-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 46rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.turnstile-board__stream {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.2rem;
+  padding-block: 0.35rem;
+}
+
+.turnstile-board__mark {
+  display: inline-flex;
+  min-width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.15rem 0.35rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--text-2);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+/* A new character starts a new bundle: the gap says where one step ends. */
+.turnstile-board__mark--break {
+  margin-left: 0.6rem;
+}
+
+.turnstile-board__mark--spent {
+  border-color: color-mix(in srgb, var(--border) 60%, transparent);
+  color: var(--text-3);
+  opacity: 0.55;
+}
+
+.turnstile-board__mark--current {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  color: var(--text);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.turnstile-board__gates {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.turnstile-board__gate {
+  display: flex;
+  min-width: 7.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.5rem 0.7rem;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.turnstile-board__gate--empty {
+  opacity: 0.55;
+}
+
+.turnstile-board__gate--done {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+}
+
+.turnstile-board__gate--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  opacity: 1;
+}
+
+/* Gate names say which axis each number counts ("1 A total · 2 L in a row"),
+   so they wrap on a narrow gate — centre the wrapped lines with the count. */
+.turnstile-board__gate-label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-wrap: balance;
+  color: var(--text-3);
+}
+
+.turnstile-board__gate-count {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.turnstile-board__gate--empty .turnstile-board__gate-count {
+  color: var(--text-3);
+}
+
+.turnstile-board__gate-arrow {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.turnstile-board__gate-arrow--blocked {
+  color: var(--bad);
+}
+
+.turnstile-board__gate-next {
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}
+
+.turnstile-board__gate-next b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.turnstile-board__marquee {
+  font-size: var(--fs-xs, 0.75rem);
+  text-align: center;
+  color: var(--text-2);
+}
+
+.turnstile-board__marquee-kind {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.turnstile-board__answer {
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--good);
+}
+
+.turnstile-board__tally {
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}
+
+.turnstile-board__tally b {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}

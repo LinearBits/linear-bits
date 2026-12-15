@@ -1,0 +1,56 @@
+[
+  {
+    "section": "A cell with a place field",
+    "stop": 1,
+    "room": "Single-tile workshop",
+    "setting": "archive",
+    "cast": "ness",
+    "action": "steps onto one floor tile and its lamp glows more brightly than neighboring lamps.",
+    "meaning": "A place cell can respond strongly at a particular location in an environment.",
+    "probe": "Why does one lamp glow more brightly?"
+  },
+  {
+    "section": "The hexagons",
+    "stop": 2,
+    "room": "Hexagon archive",
+    "setting": "observatory",
+    "cast": "leo",
+    "action": "points from one active floor tile to the repeating lattice of distant lit tiles.",
+    "meaning": "Grid-cell firing repeats across space in an approximately hexagonal pattern, offering a metric-like code.",
+    "probe": "Why do several separated tiles respond?",
+    "supportCast": "ness",
+    "interaction": "Ness plants a brass marker on the active tile while Leo traces the repeating distant positions."
+  },
+  {
+    "section": "The rest of the committee",
+    "stop": 3,
+    "room": "Compass committee observatory",
+    "setting": "gallery",
+    "cast": "link",
+    "action": "turns one compass as different room instruments track direction, boundary, speed, and place.",
+    "meaning": "Navigation depends on several interacting cell types rather than a literal satellite GPS inside the brain.",
+    "probe": "What do the different instruments contribute?",
+    "supportCast": "ness",
+    "interaction": "Ness adjusts a boundary gauge on the same navigation table while Link turns the compass and other instruments track place and speed."
+  },
+  {
+    "section": "The taxi drivers, told properly",
+    "stop": 4,
+    "room": "Street-map gallery",
+    "setting": "hall",
+    "cast": "bruno",
+    "action": "folds a long street map into the back wall until that wall visibly thickens.",
+    "meaning": "Taxi-driver studies associate extensive navigation experience with posterior hippocampal differences; training evidence supports experience-related change.",
+    "probe": "What does the thicker back wall represent?"
+  },
+  {
+    "section": "Time, as well as space",
+    "stop": 5,
+    "room": "Stationary-clock hall",
+    "setting": "study",
+    "cast": "tya",
+    "action": "turns a wheel without moving across the floor while lamps fire in sequence.",
+    "meaning": "Hippocampal activity can track elapsed time as well as position.",
+    "probe": "Why do the lamps advance while the room stays still?"
+  }
+]

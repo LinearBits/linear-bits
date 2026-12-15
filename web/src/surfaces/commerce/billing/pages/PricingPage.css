@@ -1,0 +1,643 @@
+/**
+ * /pricing route: a compact, centered column — short hero, the weekly-first
+ * cycle pill, Free + Pro cards, trust line, then the full entitlement matrix
+ * and the FAQ, both collapsed behind disclosures.
+ *
+ * Palette: `--mk-*` marketing tokens only (the surface root carries `.mk`).
+ * Local `--pxp-*` properties below are layout/type-scale extras, never new
+ * colours.
+ */
+
+.pricing-page {
+  --pxp-fs-h1: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --pxp-gutter: var(--mk-gutter);
+  --pxp-band: clamp(1.75rem, 4vw, 2.75rem);
+  background: var(--mk-bg);
+  color: var(--mk-ink);
+  font-family: var(--mk-sans);
+}
+
+.pricing-page__scroll {
+  position: relative;
+  overflow-x: hidden;
+}
+
+.pricing-page__body {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 2 * var(--pxp-gutter), 55rem);
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 4vw, 2.75rem) clamp(1.5rem, 4vw, 2.5rem);
+}
+
+/* Header ------------------------------------------------------------------ */
+
+.pxp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  overflow-wrap: anywhere;
+}
+
+.pxp-hero > * {
+  min-width: 0;
+}
+
+.pxp-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-kick);
+  font-family: var(--mono, monospace);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pxp-hero h1 {
+  max-width: 36ch;
+  margin: 0.5rem 0 0;
+  color: var(--mk-ink);
+  font-size: var(--pxp-fs-h1);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.pxp-hero h1 span {
+  color: var(--mk-ink-2);
+}
+
+.pxp-lede {
+  max-width: 45rem;
+  margin: 0.75rem 0 0;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-fs-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.pxp-lede--small {
+  margin-top: 0.5rem;
+  font-size: var(--mk-fs-sm);
+}
+
+/* Plans ------------------------------------------------------------------- */
+
+.pxp-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.125rem;
+  border-bottom: 1px solid var(--mk-line);
+  margin-block-start: 1.125rem;
+}
+
+.pxp-nav button {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--mk-ink-2);
+  cursor: pointer;
+  font-size: var(--mk-fs-sm);
+  font-weight: 500;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+}
+
+.pxp-nav button:is(:hover, :focus-visible) {
+  border-bottom-color: var(--mk-cta);
+  color: var(--mk-ink);
+}
+
+.pxp-nav button:focus-visible,
+.pxp-plans:focus-visible,
+.pxp-section__title:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--mk-cta));
+  outline-offset: 2px;
+}
+
+.pxp-plans,
+.pxp-section__title {
+  scroll-margin-block-start: 1.25rem;
+}
+
+.pxp-plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.pxp-cycle {
+  width: 100%;
+}
+
+.pxp-plans > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pxp-cycle .cycle-toggle {
+  margin-block-end: 0;
+  text-align: start;
+}
+
+.pxp-plans .pcards--pair {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.pxp-trust {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pxp-trust li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-fs-xs);
+  font-weight: 600;
+}
+
+.pxp-trust__ok {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--mk-cta-soft);
+  color: var(--mk-cta);
+  font-size: var(--mk-fs-2xs);
+  font-weight: 800;
+}
+
+/* Subscriber status ------------------------------------------------------- */
+
+.pxp-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1rem;
+  width: 100%;
+  margin-top: 1.25rem;
+  text-align: start;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--mk-cta-soft-line);
+  border-radius: var(--mk-r);
+  background: var(--mk-cta-soft);
+}
+
+.pxp-status__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.7rem;
+  background: var(--mk-paper);
+  color: var(--mk-amber);
+  font-size: var(--mk-fs-body-lg);
+}
+
+.pxp-status__icon svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.pxp-status__copy {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.pxp-status__copy strong {
+  display: block;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-body);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.pxp-status__copy p {
+  margin: 0.2rem 0 0;
+  color: var(--mk-cta-soft-ink);
+  font-size: var(--mk-fs-sm);
+  line-height: 1.5;
+}
+
+.pxp-status__action {
+  margin-left: auto;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--mk-cta);
+  border-radius: var(--mk-r-sm);
+  background: var(--mk-cta);
+  color: var(--mk-cta-ink);
+  font-size: var(--mk-fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--mk-fast) var(--mk-ease),
+    border-color var(--mk-fast) var(--mk-ease),
+    transform var(--mk-fast) var(--mk-ease);
+}
+
+.pxp-status__action:hover {
+  border-color: var(--mk-cta-hi);
+  background: var(--mk-cta-hi);
+}
+
+.pxp-status__action:active {
+  transform: scale(0.97);
+}
+
+/* Inline messages under the cards. */
+.pxp-alert {
+  max-width: 46rem;
+  margin: 0.25rem auto 0;
+  text-align: center;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-fs-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.pxp-alert--bad {
+  color: var(--mk-bad);
+}
+
+/* Bands ------------------------------------------------------------------- */
+
+.pxp-section {
+  padding-block: var(--pxp-band) 0;
+}
+
+.pxp-section__title {
+  margin: 0 0 0.875rem;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-h3, 1.25rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-align: start;
+}
+
+/* Compare disclosure ------------------------------------------------------ */
+
+.pxp-compare {
+  container: pxp-compare / inline-size;
+  max-width: 55rem;
+  margin-inline: auto;
+  border: 1px solid var(--mk-line);
+  border-radius: 0.5rem;
+  background: var(--mk-paper);
+}
+
+.pxp-compare > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.125rem;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-sm);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pxp-compare > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pxp-compare > summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-lede);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pxp-compare[open] > summary::after {
+  content: '–';
+  color: var(--mk-cta);
+}
+
+.pxp-compare > summary:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--mk-cta));
+  outline-offset: 2px;
+  border-radius: var(--mk-r);
+}
+
+.pxp-compare .pcomp__scroll {
+  margin: 0 0.75rem 0.75rem;
+}
+
+.pcomp__scroll-note {
+  margin: 0 0.75rem 0.5rem;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-xs);
+}
+
+.pcomp__scroll:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--mk-cta));
+  outline-offset: -2px;
+}
+
+.pcomp__scroll {
+  position: relative;
+  /* Not a scroll container by default: `overflow-x: auto` would make this
+     wrapper the sticky header's scrollport (its own full-table height), so the
+     header could never pin while the page scrolls. It only becomes one when
+     its container is narrower than the table (the @container rule below). */
+  overflow: visible;
+  /* Rounds the table's corners without becoming a scroll container. */
+  clip-path: inset(0 round var(--mk-r));
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-r);
+  background: var(--mk-paper);
+}
+
+/* The table keeps a 38rem minimum; it pans sideways only when its container
+   (not the viewport — the sidebar and gutters eat into that) is narrower. */
+@container pxp-compare (max-width: 40rem) {
+  .pcomp__scroll {
+    overflow-x: auto;
+  }
+}
+
+.pcomp {
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: collapse;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-sm);
+}
+
+.pcomp th,
+.pcomp td {
+  padding: 0.8rem 1.125rem;
+  border-bottom: 1px solid var(--mk-line-2);
+  text-align: left;
+}
+
+.pcomp thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-top: 1.25rem;
+  padding-bottom: 1rem;
+  background: var(--mk-paper);
+  vertical-align: top;
+}
+
+.pcomp thead th[data-featured='true'] {
+  background: linear-gradient(
+    color-mix(in srgb, var(--mk-paper-2) 94%, var(--surface-glass, transparent)),
+    color-mix(in srgb, var(--mk-paper) 94%, var(--surface-glass, transparent))
+  );
+}
+
+.pcomp tbody tr {
+  transition: background-color var(--mk-fast) var(--mk-ease);
+}
+
+.pcomp tbody tr:hover {
+  background-color: color-mix(in srgb, var(--mk-paper-2) 65%, transparent);
+}
+
+.pcomp__corner {
+  width: 46%;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.pcomp__plan {
+  display: block;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-body-lg);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pcomp__star {
+  margin-left: 6px;
+  color: var(--mk-amber);
+  font-size: var(--mk-fs-xs);
+}
+
+.pcomp__price {
+  display: block;
+  margin-top: 3px;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-xs);
+  font-weight: 600;
+}
+
+.pcomp__group th {
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+  background: var(--mk-paper-2);
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-2xs);
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.pcomp tbody th[scope='row'] {
+  color: var(--mk-ink);
+  font-weight: 650;
+}
+
+@container pxp-compare (max-width: 40rem) {
+  .pcomp {
+    --pcomp-feature-width: clamp(7.5rem, 37cqi, 13rem);
+    min-width: max(38rem, calc(var(--pcomp-feature-width) + var(--pcomp-plan-count) * 10rem));
+    table-layout: fixed;
+  }
+
+  .pcomp :is(thead .pcomp__corner, tbody th[scope='row']) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    width: var(--pcomp-feature-width);
+    padding-inline: 0.625rem;
+    border-inline-end: 1px solid var(--mk-line-2);
+    background: var(--mk-paper);
+    overflow-wrap: anywhere;
+  }
+
+  .pcomp thead .pcomp__corner {
+    z-index: 3;
+  }
+}
+
+.pcomp__feature {
+  display: block;
+}
+
+.pcomp__hint {
+  display: block;
+  max-width: 26rem;
+  margin-top: 2px;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-xs);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.pcomp tbody td {
+  width: 20%;
+  text-align: center;
+}
+
+.pcomp tbody td svg {
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  padding: 3px;
+  border-radius: 50%;
+  vertical-align: middle;
+  stroke-width: 3.2;
+}
+
+.pcomp td[data-included='true'] svg {
+  background: var(--mk-cta-soft);
+  color: var(--mk-cta);
+}
+
+.pcomp td[data-included='false'] svg {
+  background: var(--mk-paper-2);
+  color: var(--mk-ink-3);
+}
+
+/* FAQ --------------------------------------------------------------------- */
+
+.pxp-faq {
+  background: var(--mk-paper);
+  border: 1px solid var(--mk-line);
+  border-radius: 0.5rem;
+}
+
+.pxp-faq details {
+  padding: 0.875rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.pxp-faq details + details {
+  border-top: 1px solid var(--mk-line);
+}
+
+.pxp-faq details[open] summary {
+  color: var(--mk-ink);
+}
+
+.pxp-faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--mk-ink);
+  font-size: var(--mk-fs-sm);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--mk-fast) var(--mk-ease);
+}
+
+.pxp-faq summary:hover {
+  color: var(--mk-cta, var(--mk-ink));
+}
+
+.pxp-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.pxp-faq summary::after {
+  content: '+';
+  flex: none;
+  color: var(--mk-ink-3);
+  font-size: var(--mk-fs-lede);
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    transform var(--mk-fast) var(--mk-ease),
+    color var(--mk-fast) var(--mk-ease);
+}
+
+.pxp-faq details[open] summary::after {
+  content: '–';
+  color: var(--mk-cta);
+  transform: rotate(180deg);
+}
+
+.pxp-faq summary:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--mk-cta));
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.pxp-faq p {
+  margin: 0.7rem 0 0;
+  color: var(--mk-ink-2);
+  font-size: var(--mk-fs-sm);
+  line-height: 1.6;
+}
+
+/* Responsive -------------------------------------------------------------- */
+
+@media (max-width: 47.5rem) {
+  .pricing-page {
+    --pxp-gutter: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pxp-faq details,
+  .pxp-faq summary::after,
+  .pxp-status__action {
+    transition: none;
+  }
+
+  .pxp-status__action:active,
+  .pxp-faq details[open] summary::after {
+    transform: none;
+  }
+}
+
+/* Footer ------------------------------------------------------------------ */
+
+/* The shared LandingSiteFooter is Tailwind-token driven; here it is the
+   mock's navy footer, so redefine the app tokens it reads inside the wrapper
+   (mirrors `.lp-footer` on `/` — landing.css is not shared with this route). */
+.pxp-footer {
+  --surface: var(--mk-dark);
+  --border: var(--mk-cite-rule);
+  --text: #ffffff;
+  --text-2: var(--mk-cite-ink);
+  --text-3: var(--mk-cite-ink-2);
+  --accent: var(--mk-mint);
+  --shadow-sm: none;
+  position: relative;
+  z-index: 1;
+  color: var(--mk-cite-ink);
+}
+
+.pxp-footer footer {
+  border-top: 0;
+  background: var(--mk-dark);
+}

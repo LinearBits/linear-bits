@@ -1,0 +1,230 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  isThemePreset,
+  normalizeThemePreset,
+  type ThemePreset,
+} from '@/styles/themes/themePresets';
+import { ensureThemeFontsLoaded } from './themeFonts';
+import { ensureThemePacksCssLoaded } from '@/styles/ensureThemeCss';
+import type { ShareState } from '@/store/navigation/shareState';
+import { normalizeLayoutPreset, type LayoutPreset } from '@/lib/canvas/layoutPrefs';
+import {
+  normalizeDensity,
+  normalizePalette,
+  normalizeTheme,
+  patchDefaults,
+  type Density,
+  type Palette,
+  type Theme,
+  type Tweaks,
+  type WorkspaceDefaults,
+} from './workspace';
+import type { WorkspaceAppearanceCtx } from './workspaceContextTypes';
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+/**
+ * Apply an appearance mutation, crossfading the whole surface via the View
+ * Transitions API when supported. Skipped on the initial mount (`animate`
+ * false) and under prefers-reduced-motion so only deliberate theme switches
+ * dissolve; unsupported browsers just apply the change instantly.
+ */
+function applyAppearance(mutate: () => void, animate: boolean) {
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void) => {
+      finished?: Promise<unknown>;
+      ready?: Promise<unknown>;
+      updateCallbackDone?: Promise<unknown>;
+    };
+  };
+  if (animate && typeof doc.startViewTransition === 'function' && !prefersReducedMotion()) {
+    const transition = doc.startViewTransition(mutate);
+    void transition.finished?.catch(() => undefined);
+    void transition.ready?.catch(() => undefined);
+    void transition.updateCallbackDone?.catch(() => undefined);
+  } else {
+    mutate();
+  }
+}
+
+function resolveTheme(shared: ShareState | null, saved: Partial<WorkspaceDefaults>): Theme {
+  if (shared?.theme === 'dark' || shared?.theme === 'light') return shared.theme;
+  return normalizeTheme(saved.theme);
+}
+
+function resolvePalette(shared: ShareState | null, saved: Partial<WorkspaceDefaults>): Palette {
+  if (shared?.palette === 'cb' || shared?.palette === 'default') return shared.palette;
+  return normalizePalette(saved.palette);
+}
+
+function resolveThemePreset(
+  shared: ShareState | null,
+  saved: Partial<WorkspaceDefaults>,
+): ThemePreset {
+  if (isThemePreset(shared?.themePreset)) return shared.themePreset;
+  return normalizeThemePreset(saved.themePreset);
+}
+
+/** Theme, palette, density and display tweaks, plus the document-element sync effects. */
+export function useAppearanceState(
+  shared: ShareState | null,
+  savedDefaults: Partial<WorkspaceDefaults>,
+): WorkspaceAppearanceCtx {
+  const [theme, setThemeState] = useState<Theme>(() => resolveTheme(shared, savedDefaults));
+  const [density, setDensity] = useState<Density>(normalizeDensity(savedDefaults.density));
+  const [palette, setPaletteState] = useState<Palette>(() => resolvePalette(shared, savedDefaults));
+  const [themePreset, setThemePresetState] = useState<ThemePreset>(() =>
+    resolveThemePreset(shared, savedDefaults),
+  );
+  // Slices seeded from someone else's share link render but must not persist —
+  // otherwise opening a shared URL permanently overwrites the viewer's saved
+  // appearance. A slice starts persisting once the user sets it themselves.
+  const urlSeeded = useRef({
+    theme: shared?.theme === 'dark' || shared?.theme === 'light',
+    palette: shared?.palette === 'cb' || shared?.palette === 'default',
+    themePreset: isThemePreset(shared?.themePreset),
+  });
+  // Persist directly here too: confirming the seeded value is a same-value
+  // setState, so React bails out and the persist effect would never re-run.
+  const setTheme = useCallback((t: Theme) => {
+    urlSeeded.current.theme = false;
+    setThemeState(t);
+    patchDefaults({ theme: t });
+  }, []);
+  const setPalette = useCallback((p: Palette) => {
+    urlSeeded.current.palette = false;
+    setPaletteState(p);
+    patchDefaults({ palette: p });
+  }, []);
+  const setThemePreset = useCallback((t: ThemePreset) => {
+    urlSeeded.current.themePreset = false;
+    setThemePresetState(t);
+    patchDefaults({ themePreset: t });
+  }, []);
+  const [layoutPreset, setLayoutPreset] = useState<LayoutPreset>(
+    normalizeLayoutPreset(savedDefaults.layoutPreset ?? 'TraceFocus'),
+  );
+  const [tweaks, setTweaks] = useState<Tweaks>({
+    moveLog: true,
+    caption: true,
+    controls: true,
+    animate: savedDefaults.animate !== false,
+    narrate: savedDefaults.narrate === true,
+    sound: savedDefaults.sound === true,
+  });
+
+  const cycleDensity = useCallback(() => {
+    setDensity((d) => (d === 'compact' ? 'ultra' : d === 'ultra' ? 'spacious' : 'compact'));
+  }, []);
+
+  const toggleTweak = useCallback(
+    (k: keyof Tweaks) => setTweaks((t) => ({ ...t, [k]: !t[k] })),
+    [],
+  );
+
+  const patchTweaks = useCallback((patch: Partial<Tweaks>) => {
+    setTweaks((t) => ({ ...t, ...patch }));
+  }, []);
+
+  const themeMounted = useRef(false);
+  const paletteMounted = useRef(false);
+  const presetMounted = useRef(false);
+
+  useEffect(() => {
+    applyAppearance(
+      () => document.documentElement.classList.toggle('dark', theme === 'dark'),
+      themeMounted.current,
+    );
+    themeMounted.current = true;
+  }, [theme]);
+
+  useEffect(() => {
+    applyAppearance(
+      () => document.documentElement.classList.toggle('cb', palette === 'cb'),
+      paletteMounted.current,
+    );
+    paletteMounted.current = true;
+  }, [palette]);
+
+  useEffect(() => {
+    ensureThemeFontsLoaded(themePreset);
+
+    const applyPreset = () => {
+      applyAppearance(
+        () => document.documentElement.setAttribute('data-theme', themePreset),
+        presetMounted.current,
+      );
+      presetMounted.current = true;
+    };
+
+    // Mint tokens ship in the boot CSS; other presets need the deferred pack first.
+    if (themePreset === 'mint-saas') {
+      applyPreset();
+      return;
+    }
+
+    let live = true;
+    void ensureThemePacksCssLoaded().then(() => {
+      if (live) applyPreset();
+    });
+    return () => {
+      live = false;
+    };
+  }, [themePreset]);
+
+  // Portaled dialogs sit outside every `[data-density]` host; index.css gives
+  // portal layers this density's type scale through the <html> attribute.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-ui-density', density);
+  }, [density]);
+
+  // Persist appearance so every route (and refresh) reuses the same choice.
+  // URL-seeded slices are skipped so the viewer's saved values survive.
+  useEffect(() => {
+    const seeded = urlSeeded.current;
+    patchDefaults({
+      ...(seeded.theme ? {} : { theme }),
+      ...(seeded.palette ? {} : { palette }),
+      density,
+      ...(seeded.themePreset ? {} : { themePreset }),
+      layoutPreset,
+    });
+  }, [theme, palette, density, themePreset, layoutPreset]);
+
+  // Stable context value — only re-notify appearance consumers when an
+  // appearance slice actually changes (useState setters are stable).
+  return useMemo(
+    () => ({
+      theme,
+      setTheme,
+      density,
+      setDensity,
+      cycleDensity,
+      palette,
+      setPalette,
+      themePreset,
+      setThemePreset,
+      layoutPreset,
+      setLayoutPreset,
+      tweaks,
+      toggleTweak,
+      setTweaks: patchTweaks,
+    }),
+    [
+      theme,
+      setTheme,
+      density,
+      cycleDensity,
+      palette,
+      setPalette,
+      themePreset,
+      setThemePreset,
+      layoutPreset,
+      tweaks,
+      toggleTweak,
+      patchTweaks,
+    ],
+  );
+}

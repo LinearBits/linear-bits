@@ -1,0 +1,604 @@
+/* The note family (ideaNoteFamily): the header's type chip and its popover
+   (type · paper · size), the shared size picker, the quiet header tools, and
+   the paper the text notes write on — lined by default, like a notepad. */
+
+/* ---- header: one calm row ---- */
+
+/* Card tools wait for the card to be hovered, focused or picked; an annotated
+   card keeps its annotation mark, a collapsed one its expand chevron.
+   Maximize waits for the card to be picked (a maximized card keeps Restore). */
+.idea-node__head-tools {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+}
+.idea-board__note:not(:hover):not(:focus-within):not([data-selected='true'])
+  .idea-node__head-tools
+  > .idea-node__note-btn:not(.is-annotated):not(.is-open),
+.idea-board__note:not(:hover):not(:focus-within):not([data-selected='true'])
+  .idea-node__head-tools
+  > .idea-node__max-btn,
+.idea-board__note:not(:hover):not(:focus-within):not([data-selected='true']):not(
+    [data-collapsed='true']
+  )
+  .idea-node__head-tools
+  > .idea-node__collapse-btn,
+.idea-board__note:not([data-selected='true']):not([data-maximized])
+  .idea-node__head-tools
+  > .idea-node__max-btn {
+  display: none;
+}
+/* However busy the header gets, the title keeps a readable start. */
+.idea-node__head > .idea-node__title {
+  min-width: 40px;
+}
+/* The annotate control reads as a tool, not a pill. */
+.idea-board .idea-node__head-tools > .idea-node__note-btn {
+  height: 16px;
+  min-width: 16px;
+  padding: 0 3px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-3);
+}
+.idea-board .idea-node__head-tools > .idea-node__note-btn:hover,
+.idea-board .idea-node__head-tools > .idea-node__note-btn.is-open {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+.idea-board .idea-node__head-tools > .idea-node__note-btn.is-annotated {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--idea-accent) 16%, transparent);
+  color: var(--idea-node-ink);
+}
+
+/* ---- type chip ---- */
+
+.idea-note-type {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.idea-board .idea-node__kind.idea-note-type__chip,
+.idea-node__kind.idea-note-type__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: auto;
+  min-width: 15px;
+  height: 16px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+.idea-board .idea-node__kind.idea-note-type__chip:hover,
+.idea-note-type[data-open] > .idea-note-type__chip {
+  color: var(--text);
+  background: color-mix(in srgb, var(--idea-accent) 34%, var(--panel));
+}
+/* The chip names its type when you point at it (or its popover is open); the
+   card's attention only adds the caret, so the title never gives way to it. */
+.idea-note-type__label,
+.idea-note-type__caret {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 160ms ease,
+    opacity 120ms ease;
+}
+.idea-note-type__chip:is(:hover, :focus-visible) .idea-note-type__label,
+.idea-note-type[data-open] .idea-note-type__label {
+  max-width: 76px;
+  opacity: 1;
+}
+.idea-board__note:is(:hover, :focus-within, [data-selected='true']) .idea-note-type__caret,
+.idea-note-type[data-open] .idea-note-type__caret {
+  max-width: 10px;
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-note-type__label,
+  .idea-note-type__caret {
+    transition: none;
+  }
+}
+
+/* ---- the chip's popover: type, paper, size ---- */
+
+/* While it is open the card and its header rise over their neighbours. */
+.idea-board__note:has(.idea-note-type[data-open]) {
+  z-index: 58;
+}
+.idea-node__head:has(.idea-note-type[data-open]) {
+  z-index: 30;
+}
+.idea-board .idea-note-type__menu.idea-menu,
+.idea-note-type__menu.idea-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -6px;
+  z-index: 60;
+  width: 252px;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: 4px;
+  transform-origin: 0 0;
+  /* Same size at any zoom, like the selection toolbar. */
+  scale: calc(1 / var(--idea-zoom, 1));
+  white-space: normal;
+  text-align: left;
+}
+.idea-note-type__types {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  /* Six types show; a longer family (interview tools) scrolls. */
+  max-height: 226px;
+  margin-bottom: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.idea-board .idea-note-type__option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px 4px 5px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+.idea-board .idea-note-type__option:hover:not(:disabled),
+.idea-board .idea-note-type__option:focus-visible {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  outline: none;
+}
+.idea-board .idea-note-type__option[data-current] {
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 14%, transparent);
+}
+.idea-note-type__option-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  color: var(--idea-node-ink, var(--text));
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 18%, var(--panel));
+}
+.idea-note-type__option[data-current] .idea-note-type__option-icon {
+  color: var(--dojo-skin-white, #fff);
+  background: var(--idea-accent, var(--accent));
+}
+.idea-note-type__option-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.idea-note-type__option-text strong {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.idea-note-type__option-text small {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-note-type__tick {
+  flex: none;
+  color: var(--idea-accent, var(--accent));
+}
+
+/* Paper: four swatches drawn in the paper they set. */
+.idea-note-type__papers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 2px 4px 6px;
+}
+.idea-board .idea-note-type__paper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0 3px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+}
+.idea-board .idea-note-type__paper:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.idea-board .idea-note-type__paper[aria-checked='true'] {
+  border-color: var(--idea-accent, var(--accent));
+  color: var(--text);
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 10%, transparent);
+}
+.idea-note-type__swatch {
+  --swatch-rule: color-mix(in srgb, var(--idea-accent, var(--accent)) 55%, transparent);
+  width: 34px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--idea-accent, var(--accent)) 7%, var(--panel));
+}
+.idea-note-type__swatch[data-paper='lined'] {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 6px,
+      color-mix(in srgb, var(--idea-color-rose) 70%, transparent) 6px 7px,
+      transparent 7px
+    ),
+    linear-gradient(180deg, transparent 5px, var(--swatch-rule) 5px 6px, transparent 6px);
+  background-size:
+    100% 100%,
+    100% 6px;
+}
+.idea-note-type__swatch[data-paper='grid'] {
+  background-image:
+    linear-gradient(180deg, transparent 5px, var(--swatch-rule) 5px 6px, transparent 6px),
+    linear-gradient(90deg, transparent 5px, var(--swatch-rule) 5px 6px, transparent 6px);
+  background-size: 6px 6px;
+}
+.idea-note-type__swatch[data-paper='dots'] {
+  background-image: radial-gradient(circle, var(--swatch-rule) 0.9px, transparent 1.3px);
+  background-size: 6px 6px;
+}
+
+/* ---- size picker (toolbar resize menu and the chip's popover) ---- */
+
+.idea-size {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 4px 4px;
+}
+.idea-size__presets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.idea-board .idea-size__preset,
+.idea-size__preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 0 3px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+}
+.idea-board .idea-size__preset:hover:not(:disabled),
+.idea-board .idea-size__preset:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  outline: none;
+}
+.idea-board .idea-size__preset[data-active] {
+  border-color: var(--idea-accent, var(--accent));
+  color: var(--text);
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 12%, transparent);
+}
+.idea-size__glyph {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 20px;
+}
+.idea-size__glyph > span {
+  border: 1.5px solid currentColor;
+  border-radius: 2.5px;
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 22%, transparent);
+}
+.idea-size__preset[data-active] .idea-size__glyph > span {
+  border-color: var(--idea-accent, var(--accent));
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 45%, transparent);
+}
+.idea-size__short {
+  line-height: 1;
+}
+.idea-size__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.idea-size__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  padding: 0 2px 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 750;
+}
+.idea-size__field:focus-within {
+  border-color: var(--idea-accent, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--idea-accent, var(--accent)) 22%, transparent);
+}
+.idea-board .idea-size__field input,
+.idea-size__field input {
+  width: 42px;
+  height: 22px;
+  padding: 0 2px;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.idea-size__field input::-webkit-outer-spin-button,
+.idea-size__field input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+.idea-board .idea-size__field input:focus-visible {
+  outline: none;
+}
+.idea-size__times {
+  color: var(--text-3);
+  font-size: 11px;
+}
+.idea-size__spacer {
+  flex: 1;
+}
+.idea-board .idea-size__action,
+.idea-size__action {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text-2);
+  background: var(--panel);
+}
+.idea-board .idea-size__action:hover:not(:disabled),
+.idea-board .idea-size__action[data-active] {
+  border-color: var(--idea-accent, var(--accent));
+  color: var(--text);
+  background: color-mix(in srgb, var(--idea-accent, var(--accent)) 12%, var(--panel));
+}
+.idea-node-bar__resize-menu.idea-menu {
+  width: 232px;
+}
+
+/* ---- paper: text notes are written on a notepad ---- */
+
+.idea-board__note.idea-node[data-paper] {
+  /* One ruled line per line of text; the text sizes pick their own pitch. */
+  --note-pitch: 20px;
+  /* The margin rule, from the text area's left edge; words start past it. */
+  --note-margin: 20px;
+  --note-rule: color-mix(in srgb, var(--idea-accent) 30%, transparent);
+  --note-rule-soft: color-mix(in srgb, var(--idea-accent) 18%, transparent);
+  --note-margin-ink: color-mix(in srgb, var(--idea-color-rose) 62%, transparent);
+}
+.idea-node[data-paper] .idea-text-frame[data-size='sm'] {
+  --note-pitch: 18px;
+}
+.idea-node[data-paper] .idea-text-frame[data-size='lg'] {
+  --note-pitch: 24px;
+}
+
+/* The notepad's binding: a firmer band across the top (a one-line capsule
+   keeps its own transparent pill). */
+.idea-board__note.idea-node[data-paper]:not([data-single-line]) > .idea-node__head {
+  border-bottom: 1.5px solid color-mix(in srgb, var(--idea-accent) 40%, transparent);
+  background: color-mix(in srgb, var(--idea-accent) 15%, var(--panel));
+  box-shadow: inset 0 2.5px 0 color-mix(in srgb, var(--idea-accent) 62%, transparent);
+}
+
+/* Words sit on the rules: the line height is the pitch, every block keeps it. */
+.idea-node[data-paper] .idea-text__body,
+.idea-node[data-paper] .idea-text__editor {
+  line-height: var(--note-pitch);
+}
+.idea-node[data-paper] .idea-text__rich :is(p, h1, h2, h3, blockquote, pre, ul, ol, li),
+.idea-node[data-paper]
+  .idea-text__editor
+  .dfx-body
+  :is(h1, h2, h3, h4, blockquote, pre, ul, ol, p) {
+  margin-top: 0;
+  margin-bottom: 0;
+  line-height: var(--note-pitch);
+}
+.idea-node[data-paper] .idea-text__rich :is(pre, blockquote),
+.idea-node[data-paper] .idea-text__editor .dfx-body :is(pre, blockquote) {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Text areas span the card so the rules run edge to edge. */
+.idea-node[data-paper] .idea-text--question {
+  gap: 0;
+  padding: 0;
+}
+.idea-node[data-paper] .idea-text--question > .idea-text__body {
+  padding: var(--idea-node-pad-y) var(--idea-node-pad-x);
+}
+.idea-node[data-paper] .idea-text--question > .idea-text__flag {
+  margin: 0 var(--idea-node-pad-x) var(--idea-node-pad-y);
+}
+.idea-node[data-paper] .idea-text__editor {
+  padding-right: 0;
+  padding-left: 0;
+  padding-top: var(--idea-node-pad-y);
+}
+.idea-node[data-paper] .idea-text--editing .idea-text__editor {
+  padding: 0;
+}
+.idea-node[data-paper] .idea-text__editor .dfx-body {
+  padding-right: var(--idea-node-pad-x);
+  padding-left: var(--idea-node-pad-x);
+}
+
+/* The paper itself, painted on the text area and scrolling with its words. */
+.idea-node[data-paper] .idea-text__body,
+.idea-node[data-paper] .idea-text__editor .dfx-body {
+  background-attachment: local;
+  background-origin: content-box;
+}
+.idea-board__note.idea-node[data-paper='lined'] .idea-text__body,
+.idea-board__note.idea-node[data-paper='lined'] .idea-text__editor .dfx-body {
+  padding-left: calc(var(--note-margin) + 8px);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--note-margin) - 1px),
+      var(--note-margin-ink) calc(var(--note-margin) - 1px) var(--note-margin),
+      transparent var(--note-margin)
+    ),
+    linear-gradient(
+      180deg,
+      transparent calc(var(--note-pitch) - 1px),
+      var(--note-rule) calc(var(--note-pitch) - 1px)
+    );
+  background-size:
+    100% var(--note-pitch),
+    100% var(--note-pitch);
+  background-repeat: repeat-y, repeat;
+  background-origin: padding-box, content-box;
+}
+/* Centred words keep the margin but sit in the middle of the page. */
+.idea-board__note.idea-node[data-paper='lined']
+  .idea-text-frame[data-align='center']
+  .idea-text__body {
+  padding-right: calc(var(--note-margin) + 8px);
+}
+.idea-node[data-paper='grid'] .idea-text__body,
+.idea-node[data-paper='grid'] .idea-text__editor .dfx-body {
+  background-image:
+    linear-gradient(
+      180deg,
+      transparent calc(var(--note-pitch) - 1px),
+      var(--note-rule-soft) calc(var(--note-pitch) - 1px)
+    ),
+    linear-gradient(
+      90deg,
+      transparent calc(var(--note-pitch) - 1px),
+      var(--note-rule-soft) calc(var(--note-pitch) - 1px)
+    );
+  background-size: var(--note-pitch) var(--note-pitch);
+  background-repeat: repeat;
+}
+.idea-node[data-paper='dots'] .idea-text__body,
+.idea-node[data-paper='dots'] .idea-text__editor .dfx-body {
+  background-image: radial-gradient(
+    circle at 50% calc(100% - 1px),
+    var(--note-rule) 1px,
+    transparent 1.5px
+  );
+  background-size: var(--note-pitch) var(--note-pitch);
+  background-repeat: repeat;
+}
+/* An empty note shows its prompt on the first line, not a fade. */
+.idea-node[data-paper] .idea-text__body--empty {
+  font-style: normal;
+}
+
+/* A checklist note is a to-do pad: one item per rule, its box in the margin
+   column, empty rules below for the next ones. */
+.idea-node[data-paper] .idea-work__items {
+  flex: 1;
+  gap: 0;
+  margin: 2px calc(-1 * var(--idea-node-pad-x)) 0;
+  background-attachment: local;
+}
+.idea-node[data-paper] .idea-work__item {
+  gap: 6px;
+  min-height: var(--note-pitch);
+  padding: 0 var(--idea-node-pad-x);
+  border-radius: 0;
+  line-height: var(--note-pitch);
+}
+.idea-node[data-paper='lined'] .idea-work__item {
+  /* The box sits in the margin; the words start where a written line does. */
+  gap: calc(var(--note-margin) + 8px - 4px - 13px);
+  padding-left: 4px;
+}
+.idea-node[data-paper='lined'] .idea-work__items {
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent calc(var(--note-margin) - 1px),
+      var(--note-margin-ink) calc(var(--note-margin) - 1px) var(--note-margin),
+      transparent var(--note-margin)
+    ),
+    linear-gradient(
+      180deg,
+      transparent calc(var(--note-pitch) - 1px),
+      var(--note-rule) calc(var(--note-pitch) - 1px)
+    );
+  background-size:
+    100% var(--note-pitch),
+    100% var(--note-pitch);
+  background-repeat: repeat-y, repeat;
+}
+.idea-node[data-paper='grid'] .idea-work__items {
+  background-image:
+    linear-gradient(
+      180deg,
+      transparent calc(var(--note-pitch) - 1px),
+      var(--note-rule-soft) calc(var(--note-pitch) - 1px)
+    ),
+    linear-gradient(
+      90deg,
+      transparent calc(var(--note-pitch) - 1px),
+      var(--note-rule-soft) calc(var(--note-pitch) - 1px)
+    );
+  background-size: var(--note-pitch) var(--note-pitch);
+}
+.idea-node[data-paper='dots'] .idea-work__items {
+  background-image: radial-gradient(
+    circle at 50% calc(100% - 1px),
+    var(--note-rule) 1px,
+    transparent 1.5px
+  );
+  background-size: var(--note-pitch) var(--note-pitch);
+}

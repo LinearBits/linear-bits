@@ -1,0 +1,37 @@
+meta {
+  name: Grant the educator a Pro week
+  type: http
+  seq: 9
+  tags: auth, billing, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/admin/comps
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.9
+}
+
+body:json {
+  {
+    "email": "{{educatorEmail}}",
+    "duration": "week",
+    "plan_id": "pro",
+    "note": "Bruno regression: saved learner data is Pro"
+  }
+}
+
+tests {
+  test("owner comp opens Pro for the existing educator account", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().applied).to.equal(true);
+    expect(res.getBody().status).to.equal('active');
+  });
+}

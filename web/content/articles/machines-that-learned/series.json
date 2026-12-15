@@ -1,0 +1,11 @@
+{
+  "title": "Machines That Learned",
+  "tagline": "A history of artificial intelligence, told through the problem it kept failing to solve",
+  "description": "Eighty years of a field that has been declared finished and declared imminent roughly every decade. Six parts, from a neuron written as arithmetic in 1943 to the architecture behind current language models — and the thread running through all of it, which turns out to be the same one The Spatial Mind was about.",
+  "accent": "mint",
+  "status": "complete",
+  "plannedParts": 6,
+  "category": "AI history",
+  "order": 3,
+  "emblem": "cpu"
+}

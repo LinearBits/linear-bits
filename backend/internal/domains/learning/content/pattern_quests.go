@@ -1,0 +1,26 @@
+package content
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
+)
+
+func (h *Handler) handleListPatternQuests(w http.ResponseWriter, r *http.Request) {
+	quests, err := loadPublicPatternQuests(r.Context(), func(ctx context.Context) ([]ContentPatternQuest, error) {
+		if h.repo == nil {
+			return nil, errContentStoreUnavailable
+		}
+		return h.repo.ListPatternQuests(ctx)
+	})
+	if err != nil {
+		if requestWasCanceled(r, err) {
+			return
+		}
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		return
+	}
+	setBrowseNoStore(w)
+	httputil.WriteJSON(w, http.StatusOK, quests)
+}

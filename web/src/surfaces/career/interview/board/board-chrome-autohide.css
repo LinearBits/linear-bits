@@ -1,0 +1,155 @@
+/* Auto-hiding top bars on the interview board (BoardChromeAutoHide). The bars
+   leave the page flow and stack at the top as one sliding group; the board
+   takes the freed height while they are hidden. */
+
+html[data-board-chrome] .app-header,
+html[data-board-chrome] .app-tab-strip,
+html[data-board-chrome] .interview-studio-transport {
+  position: fixed !important;
+  right: 0;
+  left: 0;
+  z-index: 70;
+  transition:
+    transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.26s ease;
+  will-change: transform;
+}
+
+html[data-board-chrome] .app-header {
+  top: var(--board-chrome-top, 0px) !important;
+}
+
+html[data-board-chrome] .app-tab-strip {
+  top: calc(var(--board-chrome-top, 0px) + var(--board-chrome-header, 0px));
+}
+
+html[data-board-chrome] .interview-studio-transport {
+  top: calc(
+    var(--board-chrome-top, 0px) + var(--board-chrome-header, 0px) + var(--board-chrome-tabs, 0px)
+  );
+}
+
+html[data-board-chrome='hidden'] .app-header,
+html[data-board-chrome='hidden'] .app-tab-strip,
+html[data-board-chrome='hidden'] .interview-studio-transport {
+  transform: translateY(
+    calc(
+      -1 *
+        (
+          var(--board-chrome-top, 0px) + var(--board-chrome-header, 0px) +
+            var(--board-chrome-tabs, 0px) + var(--board-chrome-transport, 0px)
+        ) -
+        16px
+    )
+  );
+  pointer-events: none;
+}
+
+html[data-board-chrome='shown'] .interview-studio-transport {
+  box-shadow:
+    0 14px 34px rgb(0 0 0 / 0.12),
+    0 1px 0 var(--border);
+}
+
+html[data-board-chrome='shown'] .idea-board {
+  top: var(--board-chrome-clearance, 0px);
+}
+
+html[data-board-chrome='shown'] .board-lock-overlay {
+  top: calc(12px + var(--board-chrome-clearance, 0px));
+}
+
+/* The strip at the top edge that brings the bars back, with a small handle as the hint. */
+.board-chrome-reveal {
+  position: fixed;
+  top: var(--board-chrome-top, 0px);
+  /* A band around the handle, not the full width: reaching for the board's
+     own top-corner controls must not drop the bars over them. */
+  left: 50%;
+  width: min(360px, 60vw);
+  transform: translateX(-50%);
+  z-index: 69;
+  display: flex;
+  justify-content: center;
+  height: 12px;
+}
+
+html[data-board-chrome='shown'] .board-chrome-reveal {
+  pointer-events: none;
+}
+
+.board-chrome-reveal__handle {
+  width: 56px;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--text, #111) 40%, transparent);
+  transition:
+    opacity 0.2s,
+    width 0.2s,
+    background-color 0.2s;
+}
+
+.board-chrome-reveal:hover .board-chrome-reveal__handle {
+  width: 84px;
+  background: var(--accent);
+}
+
+html[data-board-chrome='shown'] .board-chrome-reveal__handle {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-board-chrome] .app-header,
+  html[data-board-chrome] .app-tab-strip,
+  html[data-board-chrome] .interview-studio-transport,
+  .board-chrome-reveal__handle,
+  .board-chrome-coach {
+    transition: none;
+    animation: none;
+  }
+}
+
+html[data-board-presenting] .board-chrome-reveal {
+  display: none;
+}
+
+.board-chrome-coach {
+  position: fixed;
+  top: calc(var(--board-chrome-top, 0px) + 18px);
+  left: 50%;
+  z-index: 69;
+  max-width: min(460px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel, #fff);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.14);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 550;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: board-chrome-coach 5.2s ease both;
+}
+
+html[data-board-chrome='shown'] .board-chrome-coach {
+  display: none;
+}
+
+@keyframes board-chrome-coach {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}

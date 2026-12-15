@@ -1,0 +1,226 @@
+package erpbridge
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/LinearBits/linear-bits/shared/httputil"
+)
+
+type workspaceDTO struct {
+	erp.WorkspaceSummary
+	LinkSource string `json:"linkSource,omitempty"`
+}
+
+type workspaceDirectoryDTO struct {
+	Workspaces             []workspaceDTO            `json:"workspaces"`
+	Invitations            []erp.WorkspaceInvitation `json:"invitations"`
+	CanCreateWorkspace     bool                      `json:"canCreateWorkspace"`
+	CanLaunchPlatformAdmin bool                      `json:"canLaunchPlatformAdmin"`
+	CanManagePlatformAdmin bool                      `json:"canManagePlatformAdmin"`
+	ModuleCount            int                       `json:"moduleCount"`
+}
+
+func workspaceLinkSource(profileLinked bool) string {
+	if profileLinked {
+		return "profile_link"
+	}
+	return "email_match"
+}
+
+// Invitations to another company in an existing workspace still count.
+func invitationsForUnjoinedCompanies(workspaces []erp.WorkspaceSummary, pending []erp.WorkspaceInvitation) []erp.WorkspaceInvitation {
+	type companyKey struct {
+		tenantID  string
+		companyID string
+	}
+	joined := make(map[companyKey]struct{})
+	for _, ws := range workspaces {
+		for _, company := range ws.Companies {
+			joined[companyKey{ws.TenantID, company.ID}] = struct{}{}
+		}
+	}
+
+	invitations := make([]erp.WorkspaceInvitation, 0, len(pending))
+	for _, invitation := range pending {
+		if _, ok := joined[companyKey{invitation.TenantID, invitation.CompanyID}]; !ok {
+			invitations = append(invitations, invitation)
+		}
+	}
+	return invitations
+}
+
+func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
+	if !h.requireRuntime(w, r) {
+		return
+	}
+	p, ok := h.requireVerifiedMember(w, r)
+	if !ok {
+		return
+	}
+
+	workspaces, err := h.runtime.ListWorkspacesForProfile(r.Context(), p.ID, p.Email)
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load ERP workspaces")
+		return
+	}
+
+	impersonating := h.sessions != nil && h.sessions.IsImpersonating(r.Context())
+	out := make([]workspaceDTO, 0, len(workspaces))
+	for _, ws := range workspaces {
+		out = append(out, workspaceDTO{
+			WorkspaceSummary: ws,
+			LinkSource:       workspaceLinkSource(ws.ProfileLinked),
+		})
+	}
+
+	invitations := []erp.WorkspaceInvitation{}
+	if pending, err := h.runtime.ListInvitationsForEmail(r.Context(), p.Email); err != nil {
+		slog.Warn("erpbridge: list invitations failed", "profile_id", p.ID, "error", err)
+	} else {
+		invitations = invitationsForUnjoinedCompanies(workspaces, pending)
+	}
+
+	canCreate := false
+	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
+		canCreate, err = h.runtime.CanCreateWorkspaceForProfile(r.Context(), p.ID, p.Email)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to check ERP workspace creation")
+			return
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusOK, workspaceDirectoryDTO{
+		Workspaces:             out,
+		Invitations:            invitations,
+		CanCreateWorkspace:     canCreate,
+		CanLaunchPlatformAdmin: !impersonating && canLaunchPlatformAdmin(p),
+		CanManagePlatformAdmin: !impersonating && canManagePlatformAdmin(p),
+		ModuleCount:            len(h.runtime.Modules()),
+	})
+}
+
+type provisionWorkspaceInput struct {
+	StoreName        string   `json:"storeName"`
+	Host             string   `json:"host"`
+	Currency         string   `json:"currency"`
+	Timezone         string   `json:"timezone"`
+	Industry         string   `json:"industry"`
+	Country          string   `json:"country"`
+	Phone            string   `json:"phone"`
+	SalesTaxRate     *float64 `json:"salesTaxRate"`
+	PricesIncludeTax *bool    `json:"pricesIncludeTax"`
+	OwnerPOSPIN      string   `json:"ownerPosPin"`
+}
+
+func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Request) {
+	if !h.requireRuntime(w, r) {
+		return
+	}
+	p, ok := h.requireVerifiedMember(w, r)
+	if !ok {
+		return
+	}
+	owner := isPlatformOwner(p)
+	if !owner && !h.selfServeFlagOn(r.Context()) {
+		httputil.WriteErr(w, http.StatusForbidden, "self-service ERP workspace creation is not enabled")
+		return
+	}
+
+	var input provisionWorkspaceInput
+	if !decodeStrictJSON(w, r, 32<<10, &input, "invalid workspace creation payload") {
+		return
+	}
+	input.StoreName = strings.TrimSpace(input.StoreName)
+	input.Host = strings.ToLower(strings.TrimSpace(input.Host))
+	if input.StoreName == "" || input.Host == "" {
+		httputil.WriteErr(w, http.StatusBadRequest, "storeName and host are required")
+		return
+	}
+
+	res, err := h.runtime.ProvisionWorkspaceForPadUser(r.Context(), erp.ProvisionWorkspaceRequest{
+		ProfileID:        p.ID,
+		Email:            p.Email,
+		DisplayName:      p.DisplayName,
+		StoreName:        input.StoreName,
+		Host:             input.Host,
+		Currency:         input.Currency,
+		Timezone:         input.Timezone,
+		Industry:         input.Industry,
+		Country:          input.Country,
+		Phone:            input.Phone,
+		SalesTaxRate:     input.SalesTaxRate,
+		PricesIncludeTax: input.PricesIncludeTax,
+		OwnerPOSPIN:      input.OwnerPOSPIN,
+	})
+	if err != nil {
+		var clientErr *erp.ClientError
+		if errors.As(err, &clientErr) && clientErr.Status >= 400 && clientErr.Status < 500 {
+			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
+			return
+		}
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to provision ERP workspace")
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusCreated, map[string]any{
+		"workspace": res,
+	})
+}
+
+type acceptInvitationInput struct {
+	InvitationID string `json:"invitationId"`
+}
+
+// handleAcceptInvitation joins the verified Pad member to the workspace a
+// pending invitation names so the direct Pad-session workspace can open it.
+func (h *Handler) handleAcceptInvitation(w http.ResponseWriter, r *http.Request) {
+	if !h.requireRuntime(w, r) {
+		return
+	}
+	p, ok := h.requireVerifiedMember(w, r)
+	if !ok {
+		return
+	}
+	var input acceptInvitationInput
+	if !decodeStrictJSON(w, r, 4<<10, &input, "invalid invitation request") {
+		return
+	}
+	if strings.TrimSpace(input.InvitationID) == "" {
+		httputil.WriteErr(w, http.StatusBadRequest, "invitationId is required")
+		return
+	}
+	res, err := h.runtime.AcceptInvitationForEmail(r.Context(), erp.AcceptInvitationRequest{
+		ProfileID:    p.ID,
+		Email:        p.Email,
+		DisplayName:  p.DisplayName,
+		InvitationID: strings.TrimSpace(input.InvitationID),
+	})
+	if err != nil {
+		var clientErr *erp.ClientError
+		switch {
+		case errors.Is(err, erp.ErrInvitationNotFound):
+			httputil.WriteErr(w, http.StatusNotFound, "this invitation is no longer valid")
+		case errors.As(err, &clientErr) && clientErr.Status >= 400 && clientErr.Status < 500:
+			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
+		default:
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to accept ERP invitation")
+		}
+		return
+	}
+	writeInvitationAccepted(w, res)
+}
+
+// writeInvitationAccepted answers with where to open the workspace the member
+// just joined. ERP links users.pad_profile_id directly during acceptance.
+func writeInvitationAccepted(w http.ResponseWriter, res *erp.AcceptInvitationResult) {
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{
+		"tenantId":  res.TenantID,
+		"companyId": res.CompanyID,
+	})
+}

@@ -1,0 +1,595 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
+import {
+  AI_PROVIDER_CATALOG,
+  connectAIProvider,
+  getProfileIntegrations,
+  type AIProviderId,
+} from '@/platform/api/profileIntegrationsApi';
+import {
+  detectProviderFromKey,
+  normalizePastedApiKey,
+  useProviderKeyHandoff,
+  validateKeyFormatHint,
+} from '@/components/shared/aiKeyProviders';
+import { ProviderKeyHandoffSteps } from '@/components/shared/ProviderKeyHandoffSteps';
+import {
+  AI_PROVIDER_CHANGED_EVENT,
+  hasConfiguredAIProvider,
+  notifyAIProviderChanged,
+} from './aiProviderEvents';
+
+const STORAGE_PREFIX = 'linearbits:ai-key-nudge:v1:';
+export const AI_KEY_NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type AiKeyNudgeSurfaceId = 'resumes' | 'apply' | 'jobs' | 'interview' | 'learn';
+
+export interface AiKeyNudgeSurface {
+  id: AiKeyNudgeSurfaceId;
+  title: string;
+  /** One line: what the key adds here. */
+  description: string;
+}
+
+const SURFACES: Record<AiKeyNudgeSurfaceId, AiKeyNudgeSurface> = {
+  resumes: {
+    id: 'resumes',
+    title: 'Add an AI key to unlock Résumé Intelligence',
+    description: 'Parse uploads once and fill your profile, answers and preferences from them.',
+  },
+  apply: {
+    id: 'apply',
+    title: 'Add an AI key for answers, letters and AI Apply',
+    description:
+      'Draft grounded cover letters and screening answers. You pay your provider directly.',
+  },
+  jobs: {
+    id: 'jobs',
+    title: 'Add an AI key to unlock Jobs AI',
+    description: 'Fit notes, gap analysis, inbox sorting and mock interviews across Jobs.',
+  },
+  interview: {
+    id: 'interview',
+    title: 'Add an AI key for tailored interview prep',
+    description: 'Questions grounded in your résumé, with STAR feedback on your answers.',
+  },
+  learn: {
+    id: 'learn',
+    title: 'Add an AI key to unlock AI Coach',
+    description: 'Hints and explanations grounded in the problem you are working on.',
+  },
+};
+
+/**
+ * Maps the current pathname (and query) to an AI-enrichable surface, or null on
+ * non-eligible routes. The résumé editor and AI Apply are skipped: both offer
+ * their own AI setup, and the card would sit over their side panels.
+ */
+export function resolveAiKeyNudgeSurface(pathname: string, search = ''): AiKeyNudgeSurface | null {
+  const path = pathname.toLowerCase();
+  if (path.startsWith('/jobs/resumes') && /[?&]view=editor\b/.test(search)) return null;
+  // AI Apply has its own AI connections in Setup, and the card would cover its inspector.
+  if (path.startsWith('/jobs/apply/ai')) return null;
+  if (
+    path === '/' ||
+    path.startsWith('/admin') ||
+    path.startsWith('/auth') ||
+    path.startsWith('/legal') ||
+    path.startsWith('/pricing') ||
+    path.startsWith('/settings') ||
+    path.startsWith('/profile')
+  ) {
+    return null;
+  }
+  if (path.startsWith('/jobs/resumes')) return SURFACES.resumes;
+  if (path.startsWith('/jobs/apply')) return SURFACES.apply;
+  if (path.startsWith('/jobs')) return SURFACES.jobs;
+  if (path.startsWith('/interview')) return SURFACES.interview;
+  if (
+    path.startsWith('/learn') ||
+    path.startsWith('/workspace') ||
+    path.startsWith('/problems') ||
+    path.startsWith('/plans')
+  ) {
+    return SURFACES.learn;
+  }
+  return null;
+}
+
+interface StoredNudgePref {
+  status: 'dismissed' | 'snoozed';
+  until?: number;
+}
+
+export function isAiKeyNudgeSuppressed(userId: string, now = Date.now()): boolean {
+  if (!userId || typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_PREFIX + userId);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as StoredNudgePref;
+    if (parsed.status === 'dismissed') return true;
+    if (parsed.status === 'snoozed' && typeof parsed.until === 'number') {
+      return parsed.until > now;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function snoozeAiKeyNudge(userId: string, now = Date.now()): void {
+  if (!userId || typeof window === 'undefined') return;
+  try {
+    const payload: StoredNudgePref = {
+      status: 'snoozed',
+      until: now + AI_KEY_NUDGE_SNOOZE_MS,
+    };
+    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
+  } catch {
+    /* ignore storage quota errors */
+  }
+}
+
+export function dismissAiKeyNudge(userId: string): void {
+  if (!userId || typeof window === 'undefined') return;
+  try {
+    const payload: StoredNudgePref = { status: 'dismissed' };
+    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
+  } catch {
+    /* ignore storage quota errors */
+  }
+}
+
+// Per-session cache so route changes never spam `/api/profiles/me/integrations`.
+let cachedAccountKey = '';
+let cachedHasKey: boolean | null = null;
+let inflightCheck: Promise<boolean | null> | null = null;
+
+export function resetAiKeyNudgeCache(): void {
+  cachedAccountKey = '';
+  cachedHasKey = null;
+  inflightCheck = null;
+}
+
+async function checkUserHasAiKey(accountKey: string): Promise<boolean | null> {
+  if (cachedAccountKey === accountKey && cachedHasKey !== null) {
+    return cachedHasKey;
+  }
+  if (cachedAccountKey === accountKey && inflightCheck) {
+    return inflightCheck;
+  }
+  cachedAccountKey = accountKey;
+  inflightCheck = getProfileIntegrations()
+    .then((res) => {
+      if (!res.ok) return null;
+      const configured = hasConfiguredAIProvider(res.data);
+      if (cachedAccountKey === accountKey) {
+        cachedHasKey = configured;
+      }
+      return configured;
+    })
+    .catch(() => null)
+    .finally(() => {
+      if (cachedAccountKey === accountKey) {
+        inflightCheck = null;
+      }
+    });
+  return inflightCheck;
+}
+
+/**
+ * A small bottom-right card inviting signed-in members without an AI key to
+ * add one: two lines of context, then Connect (an inline form), Remind me
+ * later (7-day snooze) or × (never again).
+ */
+export function AiKeyNudgePopover({
+  pathnameOverride,
+}: {
+  /** Optional pathname override for deterministic tests. */
+  pathnameOverride?: string;
+} = {}) {
+  const auth = useAuthOptional();
+  const userId = auth && !auth.isAnonymous && !auth.loading ? (auth.userId ?? '') : '';
+  const identityEpoch = auth?.identityEpoch ?? 0;
+  const accountKey = userId ? `${identityEpoch}:${userId}` : '';
+
+  // Follows SPA route transitions through the shared address-bar subscription.
+  const livePathname = useAppPathname();
+  const liveSearch = useAppSearch();
+  const pathname = pathnameOverride ?? livePathname;
+  const search = pathnameOverride === undefined ? liveSearch : '';
+
+  const surface = useMemo(() => resolveAiKeyNudgeSurface(pathname, search), [pathname, search]);
+  const [suppressed, setSuppressed] = useState<boolean>(() =>
+    userId ? isAiKeyNudgeSuppressed(userId) : true,
+  );
+  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [view, setView] = useState<'prompt' | 'connect' | 'done'>('prompt');
+
+  // Inline quick-connect form state
+  const ids = useId().replace(/:/g, '');
+  const [providerId, setProviderId] = useState<AIProviderId>('openai');
+  const [apiKey, setApiKey] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [switchNote, setSwitchNote] = useState('');
+  const keyInputRef = useRef<HTMLInputElement>(null);
+  const hideTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+      }
+    };
+  }, []);
+
+  const provider = useMemo(
+    () => AI_PROVIDER_CATALOG.find((p) => p.id === providerId) ?? AI_PROVIDER_CATALOG[0],
+    [providerId],
+  );
+  const formatHint = useMemo(
+    () => validateKeyFormatHint(provider.id, apiKey),
+    [provider.id, apiKey],
+  );
+
+  useEffect(() => {
+    // A cross-tab account switch swaps the identity under a mounted card: the
+    // previous account's unsent key and its pending "connected" hide must not
+    // carry over to the next one.
+    if (hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    setApiKey('');
+    setShowKey(false);
+    setSwitchNote('');
+    setProviderId('openai');
+    if (!userId) {
+      setSuppressed(true);
+      setHasKey(null);
+      return;
+    }
+    setSuppressed(isAiKeyNudgeSuppressed(userId));
+    setView('prompt');
+    setError(null);
+  }, [userId, identityEpoch]);
+
+  useEffect(() => {
+    if (!accountKey || !surface || suppressed) return;
+    let alive = true;
+    void checkUserHasAiKey(accountKey).then((configured) => {
+      if (alive) setHasKey(configured);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [accountKey, surface, suppressed]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !accountKey) return;
+    let alive = true;
+    const onChanged = () => {
+      resetAiKeyNudgeCache();
+      void checkUserHasAiKey(accountKey).then((configured) => {
+        if (alive) setHasKey(configured);
+      });
+    };
+    window.addEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
+    return () => {
+      alive = false;
+      window.removeEventListener(AI_PROVIDER_CHANGED_EVENT, onChanged);
+    };
+  }, [accountKey]);
+
+  useEffect(() => {
+    if (view === 'connect') {
+      keyInputRef.current?.focus();
+    }
+  }, [view]);
+
+  const handleSnooze = useCallback(() => {
+    if (userId) snoozeAiKeyNudge(userId);
+    setSuppressed(true);
+  }, [userId]);
+
+  const handleDismiss = useCallback(() => {
+    if (userId) dismissAiKeyNudge(userId);
+    setSuppressed(true);
+  }, [userId]);
+
+  const handleKeyChange = (raw: string) => {
+    const cleaned = normalizePastedApiKey(raw);
+    setApiKey(cleaned);
+    setError(null);
+    const detected = detectProviderFromKey(cleaned);
+    if (detected && detected !== providerId) {
+      setProviderId(detected);
+      const label = AI_PROVIDER_CATALOG.find((p) => p.id === detected)?.label ?? detected;
+      setSwitchNote(`Detected ${label} key.`);
+    } else {
+      setSwitchNote('');
+    }
+  };
+
+  const connectWith = async (rawKey: string, targetId: AIProviderId) => {
+    const key = normalizePastedApiKey(rawKey);
+    if (saving || !key) return;
+    const target = AI_PROVIDER_CATALOG.find((p) => p.id === targetId) ?? provider;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await connectAIProvider({
+        provider: target.id,
+        apiKey: key,
+        model: target.defaultModel,
+        activate: true,
+      });
+      if (!res.ok) {
+        setError(
+          humanizeRequestError(res, 'Could not verify that API key. Check the key and try again.'),
+        );
+        return;
+      }
+      setApiKey('');
+      setView('done');
+      cachedHasKey = true;
+      notifyAIProviderChanged();
+      if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = window.setTimeout(() => {
+        setHasKey(true);
+      }, 1800);
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Could not verify that API key. Check the key and try again.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConnect = (event: React.FormEvent) => {
+    event.preventDefault();
+    void connectWith(apiKey, provider.id);
+  };
+
+  /** Takes a pasted or copied key: switches to its provider and connects. False when it is not a key. */
+  const adoptKey = (raw: string, fallback: AIProviderId) => {
+    const key = normalizePastedApiKey(raw);
+    const target = detectProviderFromKey(key) ?? fallback;
+    if (!key || validateKeyFormatHint(target, key)) return false;
+    handleKeyChange(key);
+    void connectWith(key, target);
+    return true;
+  };
+
+  const handoff = useProviderKeyHandoff((key, fallback) => {
+    if (saving) return;
+    adoptKey(key, fallback);
+  });
+
+  const pasteFromClipboard = async () => {
+    try {
+      const text = normalizePastedApiKey((await navigator.clipboard?.readText()) ?? '');
+      if (!text) {
+        setError('Your clipboard is empty. Copy the key first.');
+        return;
+      }
+      if (!adoptKey(text, provider.id)) {
+        handleKeyChange(text);
+        setError(validateKeyFormatHint(provider.id, text) ?? 'That does not look like an API key.');
+      }
+    } catch {
+      setError('Clipboard access was blocked. Paste with ⌘V / Ctrl+V instead.');
+    }
+  };
+
+  if (!userId || !surface || suppressed || hasKey !== false) {
+    return null;
+  }
+
+  return (
+    <aside
+      role="region"
+      aria-label="Connect your LLM API key"
+      data-testid="ai-key-nudge-popover"
+      data-surface={surface.id}
+      className={cn(
+        // Above the feedback launcher (bottom-right), never over it.
+        // Phones get no floating card: it would cover the page; Settings keeps the key setup.
+        'ai-key-nudge fixed bottom-[calc(4.25rem+var(--plan-tray-dock,0px)+env(safe-area-inset-bottom))] right-4 z-40 hidden w-[min(22rem,calc(100vw-2rem))] sm:block',
+        'max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain',
+        'rounded-xl border border-edge bg-panel p-3 text-ink shadow-lg',
+      )}
+    >
+      {view === 'done' ? (
+        <div className="flex items-start gap-3 py-1">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-ink">{provider.label} connected</p>
+            <p className="mt-0.5 text-xs text-ink2">AI tools are on across your workspace.</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-start gap-2.5">
+            <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent">
+              <Sparkles className="size-3.5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[length:var(--fs-sm,13px)] font-semibold leading-snug text-ink">
+                {surface.title}
+              </h3>
+              <p className="mt-0.5 text-xs leading-snug text-ink3">{surface.description}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              aria-label="Dismiss AI key prompt"
+              title="Don’t show again"
+              className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+
+          {view === 'prompt' ? (
+            <div className="mt-2.5 flex items-center gap-1.5 pl-[2.375rem]">
+              <button
+                type="button"
+                onClick={() => setView('connect')}
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-2.5 text-xs font-semibold text-panel shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
+              >
+                <KeyRound className="size-3.5" aria-hidden />
+                Connect key
+              </button>
+              <button
+                type="button"
+                onClick={handleSnooze}
+                className="inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-lg px-2 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Remind me later
+              </button>
+              <span
+                className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[length:var(--fs-tight,11px)] text-ink3"
+                title="Encrypted at rest · used only for your account · switch or revoke anytime"
+              >
+                <ShieldCheck className="size-3.5 text-good" aria-hidden />
+                Private
+              </span>
+            </div>
+          ) : (
+            <form onSubmit={(e) => void handleConnect(e)} className="mt-3 space-y-2.5">
+              <div>
+                <label
+                  htmlFor={`${ids}-provider`}
+                  className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
+                >
+                  AI Provider
+                </label>
+                <select
+                  id={`${ids}-provider`}
+                  value={providerId}
+                  onChange={(e) => {
+                    setProviderId(e.target.value as AIProviderId);
+                    setSwitchNote('');
+                    setError(null);
+                    handoff.reset();
+                  }}
+                  className="mt-1 h-8 w-full rounded-lg border border-edge bg-bg px-2.5 text-xs text-ink focus:border-accent focus:outline-none"
+                >
+                  {AI_PROVIDER_CATALOG.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.label} ({entry.defaultModel})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <ProviderKeyHandoffSteps
+                provider={provider.id}
+                label={provider.label}
+                handoff={handoff}
+                connecting={saving}
+                disabled={saving}
+                onPasteFromClipboard={() => void pasteFromClipboard()}
+              >
+                <div>
+                  <label
+                    htmlFor={`${ids}-key`}
+                    className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
+                  >
+                    API Key
+                  </label>
+                  <div className="relative mt-1">
+                    <input
+                      ref={keyInputRef}
+                      id={`${ids}-key`}
+                      type={showKey ? 'text' : 'password'}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder={provider.keyPlaceholder}
+                      value={apiKey}
+                      onChange={(e) => handleKeyChange(e.target.value)}
+                      onPaste={(e) => {
+                        if (adoptKey(e.clipboardData.getData('text'), provider.id)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      className="h-8 w-full rounded-lg border border-edge bg-bg pl-2.5 pr-8 text-xs text-ink placeholder:text-ink3 focus:border-accent focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowKey((s) => !s)}
+                      aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
+                    >
+                      {showKey ? (
+                        <EyeOff className="size-3.5" aria-hidden />
+                      ) : (
+                        <Eye className="size-3.5" aria-hidden />
+                      )}
+                    </button>
+                  </div>
+                  {switchNote ? (
+                    <p className="mt-1 text-[length:var(--fs-tight,11px)] text-accent">
+                      {switchNote}
+                    </p>
+                  ) : formatHint ? (
+                    <p className="mt-1 text-[length:var(--fs-tight,11px)] text-warn">
+                      {formatHint}
+                    </p>
+                  ) : null}
+                </div>
+              </ProviderKeyHandoffSteps>
+
+              {error ? (
+                <p role="alert" className="text-[length:var(--fs-tight,11px)] text-bad">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="flex items-center gap-2 pt-0.5">
+                <button
+                  type="submit"
+                  disabled={saving || !apiKey.trim()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
+                >
+                  {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
+                  {saving ? 'Verifying…' : 'Test & Connect'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setView('prompt');
+                    setError(null);
+                  }}
+                  disabled={saving}
+                  className="inline-flex h-8 items-center rounded-lg border border-edge bg-panel2 px-2.5 text-xs font-medium text-ink2 hover:text-ink"
+                >
+                  Back
+                </button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </aside>
+  );
+}

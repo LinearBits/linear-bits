@@ -1,0 +1,31 @@
+meta {
+  name: Confirm opaque unknown unsubscribe
+  type: http
+  seq: 4
+  tags: notifications, public, trust
+}
+
+post {
+  url: {{baseUrl}}/api/learning-reminders/unsubscribe
+  body: formUrlEncoded
+  auth: none
+}
+
+headers {
+  Accept: text/html
+  Content-Type: application/x-www-form-urlencoded
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.4
+}
+
+body:form-urlencoded {
+  token: {{missingToken}}
+}
+
+tests {
+  test("unknown unsubscribe tokens remain non-enumerable", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader('content-type')).to.include('text/html');
+    expect(res.getBody()).to.include('Review reminders are turned off');
+  });
+}

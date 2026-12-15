@@ -1,0 +1,24 @@
+meta {
+  name: Reject unauthenticated admin request
+  type: http
+  seq: 8
+  tags: security, authz, trust
+}
+
+get {
+  url: {{baseUrl}}/api/admin/audit
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.8
+}
+
+tests {
+  test("admin audit requires a session", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

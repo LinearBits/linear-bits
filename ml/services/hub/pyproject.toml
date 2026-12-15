@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "linearml-hub"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Ahmed Abdelmaaboud" }]
+description = "Application registry, control plane API, and operator console for the LinearBits ML platform."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.139,<1",
+  "httpx>=0.28,<1",
+  "linearml-core",
+  "pydantic-settings>=2.10,<3",
+  "uvicorn[standard]>=0.35,<1",
+]
+
+[project.scripts]
+linear-ml-hub = "linearml_hub.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/linearml_hub"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

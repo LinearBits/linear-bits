@@ -1,0 +1,31 @@
+meta {
+  name: Store dynamic problem submission
+  type: http
+  seq: 16
+  tags: learning, submission, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/learning/submissions
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"submission": {"id": "{{submissionId}}", "problemId": "two-sum-sorted", "language": "go", "verdict": "accepted", "code": "package main // {{runId}}", "casesPassed": 2, "casesTotal": 2, "runtimeMs": 1, "contentVersion": "1.0.0", "createdAt": "{{now}}"}}
+}
+
+tests {
+  test("submission persists captured code and evidence", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().submission.id).to.equal(bru.getVar('submissionId'));
+    expect(res.getBody().submission.problemId).to.equal('two-sum-sorted');
+  });
+}

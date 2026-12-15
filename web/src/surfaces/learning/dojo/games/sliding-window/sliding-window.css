@@ -1,0 +1,230 @@
+/* ==========================================================================
+   Sliding Window (Window Shopper) - Cyber Neon Beam & Caliper HUD
+   ========================================================================== */
+
+.window-board {
+  --window-banner-text: #f8fafc;
+  --window-green: #6ee7b7;
+  --window-green-strong: #34d399;
+  --window-red: #fca5a5;
+  --window-slate: #94a3b8;
+  --window-sky-fg: #e0f2fe;
+  --window-cyan: #38bdf8;
+  --window-cell-ink: #f1f5f9;
+  --window-cell-muted: #475569;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 100%;
+  user-select: none;
+}
+
+/* Holographic Telemetry Meter Banner */
+.window-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow:
+    0 0 15px rgba(56, 189, 248, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--window-banner-text);
+  transition: all 0.25s ease;
+}
+
+.window-banner--valid {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(6, 78, 59, 0.35);
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.25);
+  color: var(--window-green);
+}
+
+.window-banner--invalid {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(127, 29, 29, 0.35);
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.25);
+  color: var(--window-red);
+}
+
+.window-banner__tag {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--window-slate);
+  padding: 0.15rem 0.4rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+}
+
+.window-banner__reading {
+  font-weight: 800;
+  color: var(--window-sky-fg);
+}
+
+.window-banner__goal {
+  color: var(--window-cyan);
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+}
+
+/* Best Window Banner */
+.window-best-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1rem;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--window-slate);
+  transition: all 0.2s ease;
+}
+
+.window-best-banner--active {
+  border-color: rgba(52, 211, 153, 0.4);
+  background: rgba(6, 78, 59, 0.25);
+  color: var(--window-green);
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.15);
+}
+
+/* Stage Grid */
+.window-grid {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  background: rgba(10, 15, 29, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.45),
+    inset 0 0 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Cell Cards */
+.window-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: var(--window-cell-ink);
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Discarded - Spent behind L pointer */
+.window-cell--spent {
+  border-color: rgba(255, 255, 255, 0.04);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.015),
+    rgba(255, 255, 255, 0.015) 4px,
+    rgba(0, 0, 0, 0.3) 4px,
+    rgba(0, 0, 0, 0.3) 8px
+  );
+  color: var(--window-cell-muted);
+  opacity: 0.32;
+  transform: scale(0.96);
+  filter: grayscale(0.8);
+}
+
+/* In Active Window */
+.window-cell--active {
+  z-index: 10;
+  border-color: rgba(56, 189, 248, 0.5);
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.3) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: var(--window-sky-fg);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+.window-cell--left {
+  border-left: 3px solid var(--window-cyan);
+  box-shadow:
+    -3px 0 12px rgba(56, 189, 248, 0.5),
+    0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+.window-cell--right {
+  border-right: 3px solid var(--window-cyan);
+  box-shadow:
+    3px 0 12px rgba(56, 189, 248, 0.5),
+    0 0 14px rgba(56, 189, 248, 0.25);
+}
+
+/* In Best Window */
+.window-cell--best {
+  z-index: 12;
+  border-color: var(--window-green-strong);
+  background: linear-gradient(180deg, rgba(6, 95, 70, 0.55) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: var(--window-green);
+  box-shadow:
+    0 0 24px rgba(52, 211, 153, 0.65),
+    inset 0 0 10px rgba(52, 211, 153, 0.3);
+  opacity: 1 !important;
+  transform: scale(1.03);
+}
+
+/* Pointer Track */
+.window-pointer-track {
+  display: grid;
+  width: 100%;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+}
+
+.window-pointer-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 28px;
+}
+
+.window-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--window-cyan);
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+  animation: window-bob 1.4s infinite ease-in-out;
+}
+
+.window-indicator--complete {
+  color: var(--window-green-strong);
+  text-shadow: 0 0 10px rgba(52, 211, 153, 0.8);
+}
+
+@keyframes window-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}

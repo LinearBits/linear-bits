@@ -1,0 +1,230 @@
+.company-practice {
+  display: grid;
+  grid-template-columns: clamp(12rem, 22%, 16rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 3cqi, 2.75rem);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.company-practice__list {
+  display: grid;
+  gap: 0.125rem;
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.company-practice__list button,
+.company-practice__problems button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  text-align: start;
+  font-weight: 500;
+}
+
+.company-practice__list button {
+  min-height: 2.75rem;
+  color: var(--ink2);
+  border-radius: 0.5rem;
+}
+
+.company-practice__list button:hover,
+.company-practice__problems button:hover,
+.company-practice__actions button:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.company-practice__list button[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-weight: 650;
+}
+
+.company-practice button:focus-visible,
+.company-practice__picker:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.company-practice__picker {
+  display: none;
+}
+
+.company-practice__header,
+.company-practice__title,
+.company-practice__actions,
+.company-practice__actions button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.company-practice__header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-block: 0.125rem 1rem;
+}
+
+.company-practice__title h2 {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
+}
+
+.company-practice__title p,
+.company-practice__note,
+.company-practice__number {
+  color: var(--ink3);
+  font-size: var(--fs-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.company-practice__actions {
+  gap: 0.5rem;
+}
+
+.company-practice__actions button {
+  justify-content: center;
+  gap: 0.45rem;
+  padding-inline: 0.875rem;
+  min-height: 2.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--edge);
+  color: var(--ink2);
+  background: var(--panel);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.company-practice__actions .company-practice__create {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: transparent;
+}
+
+.company-practice__actions .company-practice__create:hover {
+  background: color-mix(in srgb, var(--accent) 90%, var(--ink));
+  color: var(--accent-contrast);
+}
+
+.company-practice__actions button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.company-practice__problems {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.company-practice__problems li + li {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 76%, transparent);
+}
+
+.company-practice__problems button {
+  min-height: 2.875rem;
+  gap: 1.25rem;
+  padding-inline: 1rem;
+}
+
+.company-practice__problems .design-chip {
+  min-height: 1.25rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+.company-practice__name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.company-practice__number {
+  min-width: 1.125rem;
+  text-align: end;
+}
+
+.company-practice__note {
+  margin-block-start: 0.85rem;
+}
+
+@container plans-hub (max-width: 44rem) {
+  .company-practice {
+    display: block;
+  }
+
+  .company-practice__list,
+  .company-practice__title > .company-avatar,
+  .company-practice__title h2 {
+    display: none;
+  }
+
+  .company-practice__picker {
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 0.75rem;
+    height: 2.75rem;
+    background: var(--panel);
+    border-radius: 0.5rem;
+    border: 1px solid var(--edge);
+  }
+
+  .company-practice__picker select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding-inline: 3rem 2.5rem;
+    appearance: none;
+    background: transparent;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 1rem;
+    outline: none;
+  }
+
+  .company-practice__picker svg {
+    pointer-events: none;
+  }
+
+  .company-practice__header {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+
+  .company-practice__problems button {
+    gap: 0.625rem;
+    padding-inline: 0.75rem;
+    min-height: 3rem;
+  }
+}
+
+@container plans-hub (max-width: 26rem) {
+  .company-practice__actions {
+    width: 100%;
+  }
+
+  .company-practice__actions button {
+    flex: 1;
+    min-height: 2.5rem;
+  }
+
+  .company-practice__number {
+    display: none;
+  }
+}

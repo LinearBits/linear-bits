@@ -1,0 +1,30 @@
+meta {
+  name: Update tech-skill category
+  type: http
+  seq: 6
+  tags: techskills, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/tech-skills/categories/{{techCategoryId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"id": "{{techCategoryId}}", "title": "Regression Category Updated {{runId}}", "summary": "Updated", "sortOrder": 998}
+}
+
+tests {
+  test("captured tech category updates", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

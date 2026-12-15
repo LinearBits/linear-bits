@@ -1,0 +1,35 @@
+meta {
+  name: Update learner settings
+  type: http
+  seq: 3
+  tags: profile, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/profiles/me/settings
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "programmingLanguage": "go",
+    "regressionRun": "{{runId}}"
+  }
+}
+
+tests {
+  test("dynamic settings round-trip", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().programmingLanguage).to.equal('go');
+    expect(res.getBody().regressionRun).to.equal(bru.getVar('runId'));
+  });
+}
+

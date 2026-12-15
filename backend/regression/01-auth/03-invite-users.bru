@@ -1,0 +1,33 @@
+meta {
+  name: Reject an invalid activation token
+  type: http
+  seq: 3
+  tags: auth, activation, negative
+}
+
+post {
+  url: {{baseUrl}}/api/auth/activate
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.3
+}
+
+body:json {
+  {
+    "token": "regression-invalid-{{runId}}"
+  }
+}
+
+tests {
+  test("invalid activation tokens fail without leaking token state", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().error).to.be.a('string');
+    expect(res.getBody().error.toLowerCase()).to.include('no longer valid');
+  });
+}

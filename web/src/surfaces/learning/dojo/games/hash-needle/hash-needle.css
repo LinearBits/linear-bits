@@ -1,0 +1,117 @@
+/*
+ * Hash Needle board (Rabin-Karp Rolling Hash Substring Search).
+ */
+
+.needle-board {
+  --needle-gold: #fbbf24;
+  --needle-gold-dim: #f59e0b;
+  --needle-cyan: #38bdf8;
+  --needle-green: #4ade80;
+  --needle-dark: #000;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.needle-board__hud {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.needle-board__pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.needle-board__pill--pattern {
+  border-color: color-mix(in srgb, var(--needle-gold-dim) 50%, var(--border));
+  color: var(--needle-gold);
+}
+
+.needle-board__pill--window {
+  border-color: color-mix(in srgb, var(--needle-cyan) 50%, var(--border));
+  color: var(--needle-cyan);
+}
+
+.needle-board__pill--match {
+  border-color: var(--needle-green);
+  color: var(--needle-green);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.25);
+}
+
+.needle-board__tape {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding: 1.5rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+}
+
+.needle-board__char {
+  display: flex;
+  width: 2.6rem;
+  height: 3.8rem;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.needle-board__char--in-window {
+  border-color: var(--needle-cyan);
+  background: color-mix(in srgb, var(--needle-cyan) 15%, var(--surface-2));
+  transform: translateY(-2px);
+}
+
+.needle-board__char--matched {
+  border-color: var(--needle-green);
+  background: color-mix(in srgb, var(--needle-green) 20%, var(--surface-2));
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.35);
+}
+
+.needle-board__letter {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.needle-board__index {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-3);
+}
+
+.needle-board__bracket {
+  position: absolute;
+  top: -12px;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--needle-cyan);
+  color: var(--needle-dark);
+  text-transform: uppercase;
+}

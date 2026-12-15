@@ -1,0 +1,248 @@
+package extkit
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/LinearBits/linear-bits/shared/pgkit"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// PGKVResourceStore stores generic JSON entity records inside the shared
+// public.extension_account_storage table, giving any module durable PostgreSQL
+// CRUD + GDPR cascade without creating custom SQL tables or migrations.
+type PGKVResourceStore struct {
+	pool        *pgxpool.Pool
+	extensionID string
+	keyPrefix   string
+}
+
+// NewPGKVStore creates a persistent Postgres KV ResourceStore for (module, entity).
+func NewPGKVStore(pool *pgxpool.Pool, moduleName, entityName string) *PGKVResourceStore {
+	return &PGKVResourceStore{
+		pool:        pool,
+		extensionID: strings.TrimSpace(moduleName),
+		keyPrefix:   "entity:" + strings.TrimSpace(entityName) + ":",
+	}
+}
+
+func (s *PGKVResourceStore) storageKey(id string) string {
+	return s.keyPrefix + id
+}
+
+func escapeLikePrefix(prefix string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(prefix)
+}
+
+func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPage[map[string]any], error) {
+	if s.pool == nil {
+		return ListPage[map[string]any]{}, errors.New("database unavailable")
+	}
+	uid, err := pgkit.ParseUUID(params.ViewerID)
+	if err != nil {
+		return ListPage[map[string]any]{}, err
+	}
+	rows, err := s.pool.Query(ctx, `
+select value
+from public.extension_account_storage
+where profile_id = $1 and extension_id = $2 and key like $3 || '%' escape '\'
+order by updated_at desc`, uid, s.extensionID, escapeLikePrefix(s.keyPrefix))
+	if err != nil {
+		return ListPage[map[string]any]{}, err
+	}
+	defer rows.Close()
+
+	var docs []map[string]any
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			return ListPage[map[string]any]{}, err
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(raw, &doc); err == nil && doc != nil {
+			docs = append(docs, doc)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return ListPage[map[string]any]{}, err
+	}
+	return queryDocuments(docs, params), nil
+}
+
+func (s *PGKVResourceStore) Get(ctx context.Context, viewerID, id string) (map[string]any, error) {
+	if s.pool == nil {
+		return nil, errors.New("database unavailable")
+	}
+	uid, err := pgkit.ParseUUID(viewerID)
+	if err != nil {
+		return nil, err
+	}
+	var raw []byte
+	err = s.pool.QueryRow(ctx, `
+select value
+from public.extension_account_storage
+where profile_id = $1 and extension_id = $2 and key = $3`,
+		uid, s.extensionID, s.storageKey(id)).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	return doc, nil
+}
+
+func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload json.RawMessage) (map[string]any, error) {
+	if s.pool == nil {
+		return nil, errors.New("database unavailable")
+	}
+	uid, err := pgkit.ParseUUID(viewerID)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := decodeObjectPayload(payload)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	id, _ := doc["id"].(string)
+	id = strings.TrimSpace(id)
+	if id == "" {
+		id, err = pgkit.NewUUID()
+		if err != nil {
+			return nil, err
+		}
+	} else if !safeIDPattern.MatchString(id) {
+		return nil, fmt.Errorf("%w: invalid id", ErrBadInput)
+	}
+	doc["id"] = id
+	if _, ok := doc["createdAt"]; !ok {
+		doc["createdAt"] = now
+	}
+	doc["updatedAt"] = now
+	encoded, err := json.Marshal(doc)
+	if err != nil {
+		return nil, err
+	}
+	safeJSON, err := pgkit.JSONBSafe(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
+	}
+	tag, err := s.pool.Exec(ctx, `
+insert into public.extension_account_storage (profile_id, extension_id, key, value, updated_at)
+values ($1, $2, $3, $4::jsonb, now())
+on conflict do nothing`, uid, s.extensionID, s.storageKey(id), string(safeJSON))
+	if err != nil {
+		return nil, err
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, ErrConflict
+	}
+	return doc, nil
+}
+
+func (s *PGKVResourceStore) Update(
+	ctx context.Context,
+	viewerID, id string,
+	payload json.RawMessage,
+	expectedUpdatedAt string,
+) (map[string]any, error) {
+	if s.pool == nil {
+		return nil, errors.New("database unavailable")
+	}
+	uid, err := pgkit.ParseUUID(viewerID)
+	if err != nil {
+		return nil, err
+	}
+	patch, err := decodeObjectPayload(payload)
+	if err != nil {
+		return nil, err
+	}
+	delete(patch, "expectedUpdatedAt")
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	var raw []byte
+	err = tx.QueryRow(ctx, `
+select value
+from public.extension_account_storage
+where profile_id = $1 and extension_id = $2 and key = $3
+for update`,
+		uid, s.extensionID, s.storageKey(id)).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	var existing map[string]any
+	if err := json.Unmarshal(raw, &existing); err != nil {
+		return nil, err
+	}
+	if existing == nil {
+		return nil, ErrNotFound
+	}
+	if expectedUpdatedAt != "" {
+		if cur, _ := existing["updatedAt"].(string); cur != "" && cur != expectedUpdatedAt {
+			return nil, ErrConflict
+		}
+	}
+	for k, v := range patch {
+		existing[k] = v
+	}
+	existing["id"] = id
+	existing["updatedAt"] = time.Now().UTC().Format(time.RFC3339Nano)
+	encoded, err := json.Marshal(existing)
+	if err != nil {
+		return nil, err
+	}
+	safeJSON, err := pgkit.JSONBSafe(encoded)
+	if err != nil {
+		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
+	}
+	if _, err := tx.Exec(ctx, `
+update public.extension_account_storage
+set value = $4::jsonb, updated_at = now()
+where profile_id = $1 and extension_id = $2 and key = $3`,
+		uid, s.extensionID, s.storageKey(id), string(safeJSON)); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return existing, nil
+}
+
+func (s *PGKVResourceStore) Delete(ctx context.Context, viewerID, id string) error {
+	if s.pool == nil {
+		return errors.New("database unavailable")
+	}
+	uid, err := pgkit.ParseUUID(viewerID)
+	if err != nil {
+		return err
+	}
+	tag, err := s.pool.Exec(ctx, `
+delete from public.extension_account_storage
+where profile_id = $1 and extension_id = $2 and key = $3`,
+		uid, s.extensionID, s.storageKey(id))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

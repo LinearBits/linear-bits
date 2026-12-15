@@ -1,0 +1,26 @@
+meta {
+  name: Read owned canvas
+  type: http
+  seq: 3
+  tags: canvas, crud, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/canvases/{{canvasId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("captured canvas is owner-readable", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('canvasId'));
+  });
+}
+

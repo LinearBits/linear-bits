@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Backpropagation was invented several times before it landed" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Backpropagation was invented several times before it landed</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Backpropagation was invented several times before it landed</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The 1986 paper is famous because of what it demonstrated, not because it was first. This is the usual shape of a</text>
+<text x="40" y="93" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">breakthrough.</text>
+<line x1="40" y1="276" x2="920" y2="276" stroke="#26332f" stroke-width="2"/>
+<line x1="126" y1="276" x2="126" y2="202" stroke="#1d3a52" stroke-width="1.5"/>
+<circle cx="126" cy="276" r="6" fill="#3987e5"/>
+<text x="126" y="184" font-size="15" fill="#3987e5" font-weight="700" text-anchor="middle" letter-spacing="0">1970</text>
+<text x="126" y="126" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Reverse-mode</text>
+<text x="126" y="144" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">automatic</text>
+<text x="126" y="162" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">differentiation</text>
+<line x1="303" y1="276" x2="303" y2="350" stroke="#1d3a52" stroke-width="1.5"/>
+<circle cx="303" cy="276" r="6" fill="#3987e5"/>
+<text x="303" y="372" font-size="15" fill="#3987e5" font-weight="700" text-anchor="middle" letter-spacing="0">1974</text>
+<text x="303" y="392" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Werbos applies it to</text>
+<text x="303" y="410" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">neural networks</text>
+<line x1="480" y1="276" x2="480" y2="202" stroke="#22483c" stroke-width="1.5"/>
+<circle cx="480" cy="276" r="6" fill="#88d7c6"/>
+<text x="480" y="184" font-size="15" fill="#88d7c6" font-weight="700" text-anchor="middle" letter-spacing="0">1986</text>
+<text x="480" y="144" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Rumelhart, Hinton and</text>
+<text x="480" y="162" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Williams make it land</text>
+<line x1="657" y1="276" x2="657" y2="350" stroke="#3a231a" stroke-width="1.5"/>
+<circle cx="657" cy="276" r="6" fill="#e0703f"/>
+<text x="657" y="372" font-size="15" fill="#e0703f" font-weight="700" text-anchor="middle" letter-spacing="0">1991</text>
+<text x="657" y="392" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">Hochreiter finds the</text>
+<text x="657" y="410" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">vanishing gradient</text>
+<line x1="834" y1="276" x2="834" y2="202" stroke="#463a21" stroke-width="1.5"/>
+<circle cx="834" cy="276" r="6" fill="#efb967"/>
+<text x="834" y="184" font-size="15" fill="#efb967" font-weight="700" text-anchor="middle" letter-spacing="0">1997</text>
+<text x="834" y="144" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">LSTM keeps error alive</text>
+<text x="834" y="162" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">across long gaps</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The gap between 1974 and 1986 is not about the mathematics.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">It is about having a machine fast enough to show the method doing something interesting, and a community willing to</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">look. Both arrived late.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Machines That Learned — Part 4</text>
+</svg>

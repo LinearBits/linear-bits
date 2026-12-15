@@ -1,0 +1,365 @@
+.interview-poker-join-page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--bg);
+}
+.interview-poker-join-page__header,
+.interview-poker-join-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.interview-poker-join-page__header {
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.interview-poker-join-page__header h1,
+.interview-poker-join-page__canvas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.interview-poker-join-page__header h1 svg,
+.interview-poker-join-page__canvas svg {
+  flex: none;
+}
+.interview-poker-join-page__actions {
+  justify-content: flex-end;
+}
+.interview-poker-join-page__canvas {
+  min-height: 40px;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+.interview-poker-join-page__canvas:hover {
+  background: var(--panel2);
+}
+.interview-poker-join-page__canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.interview-poker-join-page__body {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+
+.interview-poker-workspace {
+  --poker-ring-voted: #22d3ee;
+  --poker-ring-low: #38bdf8;
+  --poker-ring-high: #fb7185;
+  --poker-ring-consensus: #34d399;
+  --poker-badge-bg: #ecfdf5;
+  --poker-badge-check: #059669;
+  --poker-self-ink: #0e7490;
+  --poker-you-ink: #0891b2;
+  --poker-tag-default: #0f172a;
+  --poker-tag-consensus: #047857;
+  --poker-tag-low: #0369a1;
+  --poker-tag-high: #be123c;
+  --poker-tag-off: #64748b;
+  --poker-tag-text: #fff;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  background:
+    radial-gradient(
+      80% 60% at 50% 0%,
+      color-mix(in srgb, var(--poker-ring-voted) 16%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+  color: var(--text);
+}
+
+:root.dark .interview-poker-workspace {
+  --poker-badge-bg: #052e2b;
+  --poker-self-ink: #67e8f9;
+  --poker-you-ink: #a5f3fc;
+  --poker-tag-default: #e2e8f0;
+  --poker-tag-consensus: #6ee7b7;
+  --poker-tag-low: #7dd3fc;
+  --poker-tag-high: #fda4af;
+  --poker-tag-off: #94a3b8;
+  --poker-tag-text: #0f172a;
+}
+
+.interview-poker-workspace .poker {
+  min-height: 0;
+  flex: 1;
+}
+
+/* ── Planning Poker — the atom canvas ────────────────────────────────────── */
+/* Every transform in the atom rotates about the nucleus (the view-box centre)
+   or, for upright counter-rotation, the element's own local origin — both are
+   exactly what `transform-box: view-box` + a 50% 50% origin resolve to. */
+.atom-stage {
+  background: radial-gradient(
+    60% 60% at 50% 50%,
+    color-mix(in srgb, var(--poker-ring-voted) 9%, transparent),
+    transparent 70%
+  );
+}
+.atom-stage svg {
+  transform-box: view-box;
+}
+.atom-spin,
+.atom-e,
+.atom-e__r,
+.atom-e__u,
+.atom-e__counter,
+.atom-ring,
+.atom-nucleus-g {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+/* One shared slow orbit; avatars counter-spin to stay upright. The angle is
+   an animated @property (not a transform keyframe) so the rotation resolves in
+   normal style computation — composited transform animations on inner SVG
+   groups pick the wrong origin. Browsers without @property simply don't spin. */
+@property --atom-spin {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: true;
+}
+.atom-stage svg {
+  animation: atom-spin-drive 110s linear infinite;
+}
+@keyframes atom-spin-drive {
+  from {
+    --atom-spin: 0deg;
+  }
+  to {
+    --atom-spin: 360deg;
+  }
+}
+.atom-spin {
+  transform: rotate(var(--atom-spin));
+}
+.atom-e__counter {
+  transform: rotate(calc(-1 * var(--atom-spin)));
+}
+
+/* Electrons glide between shells (angle + radius are CSS transforms). */
+.atom-e,
+.atom-e__r,
+.atom-e__u {
+  transition: transform 0.85s cubic-bezier(0.25, 0.9, 0.3, 1);
+}
+
+/* Shells */
+.atom-ring {
+  fill: none;
+  stroke-width: 2;
+  animation: atom-fade 0.5s ease-out both;
+}
+.atom-ring--idle {
+  stroke: color-mix(in srgb, var(--text) 26%, transparent);
+  stroke-width: 2.5;
+}
+.atom-ring--mid {
+  stroke: rgba(34, 211, 238, 0.55);
+}
+.atom-ring--low {
+  stroke: rgba(56, 189, 248, 0.75);
+}
+.atom-ring--high {
+  stroke: rgba(251, 113, 133, 0.75);
+}
+.atom-ring--cons {
+  stroke: rgba(52, 211, 153, 0.85);
+  stroke-width: 3;
+}
+.atom-ring--off {
+  stroke: rgba(148, 163, 184, 0.5);
+  stroke-dasharray: 4 8;
+}
+@keyframes atom-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Nucleus */
+.atom-nucleus {
+  filter: drop-shadow(0 16px 34px rgba(8, 51, 68, 0.4));
+}
+.atom-nucleus-halo {
+  fill: none;
+  stroke: rgba(34, 211, 238, 0.35);
+  stroke-width: 2;
+  animation: atom-halo 2.8s ease-in-out infinite;
+}
+.atom-nucleus-halo--cons {
+  stroke: rgba(52, 211, 153, 0.5);
+}
+@keyframes atom-halo {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.035);
+  }
+}
+
+/* Electron nodes */
+.atom-e__ring {
+  fill: color-mix(in srgb, var(--surface, #fff) 88%, transparent);
+  stroke: rgba(148, 163, 184, 0.6);
+  stroke-width: 2.5;
+  transition: stroke 0.3s ease;
+}
+.atom-e__ring--voted {
+  stroke: var(--poker-ring-voted);
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.55));
+}
+.atom-e__ring--mid {
+  stroke: var(--poker-ring-voted);
+}
+.atom-e__ring--low {
+  stroke: var(--poker-ring-low);
+}
+.atom-e__ring--high {
+  stroke: var(--poker-ring-high);
+}
+.atom-e__ring--cons {
+  stroke: var(--poker-ring-consensus);
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.5));
+}
+.atom-e__ring--off {
+  stroke: rgba(148, 163, 184, 0.55);
+  stroke-dasharray: 3 5;
+}
+.atom-e__ring--self {
+  stroke-width: 3.5;
+}
+.atom-e__self-glow {
+  fill: none;
+  stroke: rgba(34, 211, 238, 0.45);
+  stroke-width: 3;
+  filter: blur(3px);
+  animation: atom-halo 2.6s ease-in-out infinite;
+}
+.atom-e__badge-g {
+  animation: atom-badge-pop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes atom-badge-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.atom-e__badge {
+  fill: var(--poker-badge-bg);
+  stroke: var(--poker-ring-consensus);
+  stroke-width: 2;
+}
+.atom-e__badge-check {
+  fill: none;
+  stroke: var(--poker-badge-check);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.atom-e__crown {
+  color: var(--warn);
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.35));
+}
+.atom-e__name {
+  fill: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: color-mix(in srgb, var(--bg, #fff) 82%, transparent);
+  stroke-width: 3px;
+}
+.atom-e__name--self {
+  fill: var(--poker-self-ink);
+}
+.atom-e__you {
+  fill: var(--poker-you-ink);
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Shell value tags — the energy-level column at 12 o'clock */
+.atom-tag {
+  fill: var(--poker-tag-default);
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.28));
+}
+.atom-tag--cons {
+  fill: var(--poker-tag-consensus);
+}
+.atom-tag--low {
+  fill: var(--poker-tag-low);
+}
+.atom-tag--high {
+  fill: var(--poker-tag-high);
+}
+.atom-tag--off {
+  fill: var(--poker-tag-off);
+}
+.atom-tag__txt {
+  fill: var(--poker-tag-text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atom-stage svg,
+  .atom-nucleus-halo,
+  .atom-e__self-glow,
+  .atom-e__badge-g,
+  .atom-ring {
+    animation: none;
+  }
+  .atom-e,
+  .atom-e__r,
+  .atom-e__u {
+    transition: none;
+  }
+}
+
+/* ── Flying reactions ──────────────────────────────────────────────────── */
+@keyframes hub-reaction-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), -46vh, 0) scale(1.25) rotate(14deg);
+    opacity: 0;
+  }
+}
+.hub-reaction-float {
+  animation: hub-reaction-rise 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  will-change: transform, opacity;
+}

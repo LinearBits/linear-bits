@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from 'react';
+import { Gauge, Loader2, Minus, Plus } from 'lucide-react';
+import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
+import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
+import { formatDateTime } from '@admin/lib/format';
+import { createOperatorIntentKey } from './operatorIntentKey';
+import { adjustLearnTokens, fetchLearnTokenWallet, type LearnTokenWallet } from './tokenEconomyApi';
+import { countLabel } from '@/lib/utils/plural';
+
+/** The server's `maxTokenAdjustment`: one correction moves at most this many tokens. */
+const MAX_TOKEN_ADJUSTMENT = 100_000;
+
+/** Ledger reasons are the priced action key, or `admin_adjust:<why>` for a correction. */
+function ledgerReasonLabel(reason: string): string {
+  return reason.startsWith('admin_adjust:')
+    ? `Adjustment — ${reason.slice('admin_adjust:'.length)}`
+    : reason.replace(/_/g, ' ');
+}
+
+/**
+ * The learn-token wallet: what an account has left this period, what it spent
+ * it on, and a signed correction when a charge was wrong. Mirrors
+ * {@link ./CreditSheet} (the jobs credit meter) so the two read the same.
+ */
+export function LearnTokenSheet({
+  open,
+  onClose,
+  userId,
+  userLabel,
+  canAdjust = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  userId: string;
+  userLabel: string;
+  /** Billing view access reads the wallet; a correction needs manage. */
+  canAdjust?: boolean;
+}) {
+  const [wallet, setWallet] = useState<LearnTokenWallet | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [amount, setAmount] = useState('10');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [note, setNote] = useState('');
+  const [pendingDeduct, setPendingDeduct] = useState<number | null>(null);
+  const [revision, setRevision] = useState(0);
+  // One key per submitted adjustment: a double-click or a retried request
+  // reuses it, so the server's ledger ref lands the correction once. It is
+  // bound to the movement — account, direction and amount — so a Deduct after a
+  // failed Grant never shares the Grant's key, and a different amount is never
+  // reported as the earlier one. Not to the reason: rewording it before a retry
+  // minted a new key, and a correction whose response was lost landed twice.
+  const intentKey = useRef(createOperatorIntentKey());
+  const sessionRef = useRef(0);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setError('');
+    setLoading(true);
+    void fetchLearnTokenWallet(userId)
+      .then((res) => {
+        if (!alive) return;
+        if (!res.ok) setError(res.error || 'Could not load the token wallet');
+        else setWallet(res.data);
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : 'Could not load the token wallet');
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, userId, revision]);
+
+  useEffect(() => {
+    sessionRef.current += 1;
+    setBusy(false);
+    if (!open) return;
+    setWallet(null);
+    setError('');
+    setNote('');
+    setReason('');
+    setPendingDeduct(null);
+    return () => {
+      sessionRef.current += 1;
+    };
+  }, [open, userId]);
+
+  const validatedAmount = (sign: 1 | -1): number | null => {
+    const n = Number(amount);
+    if (!Number.isInteger(n) || n <= 0 || n > MAX_TOKEN_ADJUSTMENT) {
+      setError(`Enter a whole amount from 1 to ${MAX_TOKEN_ADJUSTMENT.toLocaleString('en-US')}`);
+      return null;
+    }
+    if (!reason.trim()) {
+      setError('Reason is required for the token ledger');
+      return null;
+    }
+    // The server refuses a debit past zero rather than clamping it, so the
+    // confirm must never promise "goes to 0" for a request that will 409.
+    if (sign < 0 && wallet && n > wallet.balance) {
+      setError(
+        `Only ${countLabel(wallet.balance, 'token')} left — a deduction cannot go below zero.`,
+      );
+      return null;
+    }
+    return n;
+  };
+
+  const apply = async (sign: 1 | -1, n: number) => {
+    const session = sessionRef.current;
+    const auditReason = reason.trim();
+    setBusy(true);
+    setError('');
+    setNote('');
+    try {
+      const res = await adjustLearnTokens(
+        userId,
+        { delta: sign * n, reason: auditReason },
+        intentKey.current.for(`${userId}:${sign * n}`),
+      );
+      if (!res.ok) {
+        const msg = res.error || 'Could not adjust tokens';
+        if (session === sessionRef.current) setError(msg);
+        if (sign < 0) throw new Error(msg);
+        return;
+      }
+      intentKey.current.settle();
+      if (session !== sessionRef.current) return;
+      setNote(
+        `${sign > 0 ? 'Granted' : 'Deducted'} ${countLabel(n, 'token')}. New balance: ${res.data.balance}.`,
+      );
+      setReason('');
+      if (sign < 0) setPendingDeduct(null);
+      setRevision((r) => r + 1);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not adjust tokens';
+      if (session === sessionRef.current) setError(msg);
+      if (sign < 0) throw err instanceof Error ? err : new Error(msg);
+    } finally {
+      if (session === sessionRef.current) setBusy(false);
+    }
+  };
+
+  const unlimited = wallet?.unlimited === true;
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      icon={Gauge}
+      title="Learn tokens"
+      description={userLabel}
+      accent="#f97316"
+    >
+      <div className="space-y-3">
+        <div className="rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink3">Balance</p>
+          <p className="text-xl font-bold tabular-nums text-ink">
+            {unlimited ? 'Unlimited' : (wallet?.balance ?? '—')}
+          </p>
+          {wallet && !unlimited ? (
+            <p className="text-[11px] text-ink3">
+              {wallet.allowance} a period · rollover cap {wallet.cap}
+              {wallet.period_end ? ` · period ends ${formatDateTime(wallet.period_end)}` : ''}
+            </p>
+          ) : null}
+          {unlimited ? (
+            <p className="text-[11px] text-ink3">
+              This plan is never charged tokens, so there is nothing to adjust.
+            </p>
+          ) : null}
+          {loading ? <LoadingLine as="p">Loading wallet…</LoadingLine> : null}
+        </div>
+        {unlimited || !canAdjust ? null : (
+          <>
+            <Field label="Amount">
+              <input
+                className={inputCls}
+                type="number"
+                min={1}
+                value={amount}
+                max={MAX_TOKEN_ADJUSTMENT}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </Field>
+            <Field label="Reason" required hint="Written to the token ledger">
+              <input
+                className={inputCls}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. refund failed run, goodwill"
+                maxLength={200}
+                required
+                aria-invalid={Boolean(error && !reason.trim())}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={btnCls}
+                disabled={busy || !wallet}
+                onClick={() => {
+                  const n = validatedAmount(1);
+                  if (n != null) void apply(1, n);
+                }}
+              >
+                {busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                Grant
+              </button>
+              <button
+                type="button"
+                className={btnCls}
+                disabled={busy || !wallet}
+                onClick={() => {
+                  const n = validatedAmount(-1);
+                  if (n != null) setPendingDeduct(n);
+                }}
+              >
+                <Minus className="h-3.5 w-3.5" /> Deduct
+              </button>
+            </div>
+          </>
+        )}
+        {error ? (
+          <p className="break-words text-xs text-bad" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {note ? (
+          <p className="text-xs text-good" role="status">
+            {note}
+          </p>
+        ) : null}
+        {wallet && wallet.ledger.length > 0 ? (
+          <div>
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-ink3">
+              Recent ledger
+            </p>
+            <ul className="max-h-64 divide-y divide-edge overflow-y-auto rounded-lg border border-edge text-[11px]">
+              {wallet.ledger.map((entry) => (
+                <li key={entry.id} className="flex items-center justify-between gap-2 px-2 py-1">
+                  <span className="min-w-0 truncate text-ink2" title={entry.reason}>
+                    {ledgerReasonLabel(entry.reason)}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-ink3">
+                    <span className={entry.delta < 0 ? 'text-bad' : 'text-good'}>
+                      {entry.delta > 0 ? `+${entry.delta}` : entry.delta}
+                    </span>{' '}
+                    · {formatDateTime(entry.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : wallet ? (
+          <p className="text-[11px] text-ink3">No token activity yet.</p>
+        ) : null}
+        {canAdjust ? (
+          <p className="text-[10px] text-ink3">
+            Every adjustment is audited (Database → Audit log). Deductions cannot take the balance
+            below zero.
+          </p>
+        ) : null}
+      </div>
+      <ConfirmDialog
+        open={pendingDeduct != null}
+        onClose={() => setPendingDeduct(null)}
+        title="Deduct these tokens?"
+        description={
+          pendingDeduct == null
+            ? ''
+            : `Removes ${countLabel(pendingDeduct, 'token')} from ${userLabel}. ` +
+              (wallet == null
+                ? 'The current balance could not be read.'
+                : `Balance goes from ${wallet.balance} to ${wallet.balance - pendingDeduct}.`)
+        }
+        confirmLabel="Deduct"
+        destructive
+        onConfirm={async () => {
+          if (pendingDeduct != null) await apply(-1, pendingDeduct);
+        }}
+      />
+    </Sheet>
+  );
+}

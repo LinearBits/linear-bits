@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="680" viewBox="0 0 960 680" role="img" aria-label="Cell classes with spatial-navigation signals" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Cell classes with spatial-navigation signals</title>
+<rect width="960" height="680" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Several cell classes carry spatial signals</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Recorded largely in animals, these classes respond to aspects of navigation. Individual neurons may carry more</text>
+<text x="40" y="93.025" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">than one signal; they are not six independent GPS instruments.</text>
+<rect x="40.0" y="200" width="428.0" height="88" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="40.0" y="200" width="4" height="88" rx="2" fill="#3987e5"/>
+<text x="62.0" y="226" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="0.8">PLACE CELLS</text>
+<text x="446.0" y="226" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">hippocampus</text>
+<text x="62.0" y="252" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Firing tends to rise in a location-specific field.</text>
+<rect x="492.0" y="200" width="428.0" height="88" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="492.0" y="200" width="4" height="88" rx="2" fill="#e0703f"/>
+<text x="514.0" y="226" font-size="12.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="0.8">GRID CELLS</text>
+<text x="898.0" y="226" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">entorhinal cortex</text>
+<text x="514.0" y="252" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Repeated fields form an approximate lattice</text>
+<text x="514.0" y="270" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">at several measured scales.</text>
+<rect x="40.0" y="304" width="428.0" height="88" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="40.0" y="304" width="4" height="88" rx="2" fill="#3cc496"/>
+<text x="62.0" y="330" font-size="12.5" fill="#3cc496" font-weight="700" text-anchor="start" letter-spacing="0.8">HEAD-DIRECTION CELLS</text>
+<text x="446.0" y="330" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">postsubiculum &amp; beyond</text>
+<text x="62.0" y="356" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Activity depends on the direction the head faces</text>
+<text x="62.0" y="374" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">in a studied setting.</text>
+<rect x="492.0" y="304" width="428.0" height="88" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="492.0" y="304" width="4" height="88" rx="2" fill="#9085e9"/>
+<text x="514.0" y="330" font-size="12.5" fill="#9085e9" font-weight="700" text-anchor="start" letter-spacing="0.8">BORDER / BOUNDARY CELLS</text>
+<text x="898.0" y="330" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">entorhinal cortex, subiculum</text>
+<text x="514.0" y="356" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Activity relates to boundaries and their position.</text>
+<rect x="40.0" y="408" width="428.0" height="88" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="40.0" y="408" width="4" height="88" rx="2" fill="#d9a23c"/>
+<text x="62.0" y="434" font-size="12.5" fill="#d9a23c" font-weight="700" text-anchor="start" letter-spacing="0.8">SPEED CELLS</text>
+<text x="446.0" y="434" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">entorhinal cortex</text>
+<text x="62.0" y="460" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Activity varies with running speed.</text>
+<rect x="492.0" y="408" width="428.0" height="88" rx="10" fill="#131b1a" stroke="#2b3835" stroke-width="1.4"/>
+<rect x="492.0" y="408" width="4" height="88" rx="2" fill="#e66767"/>
+<text x="514.0" y="434" font-size="12.5" fill="#e66767" font-weight="700" text-anchor="start" letter-spacing="0.8">OBJECT-VECTOR CELLS</text>
+<text x="898.0" y="434" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="end" letter-spacing="0">entorhinal cortex</text>
+<text x="514.0" y="460" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Fields can recur at a displacement from objects</text>
+<text x="514.0" y="478" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">in the tested environment.</text>
+<rect x="40" y="524" width="880" height="102" rx="10" fill="#182220"/>
+<text x="62" y="558" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">A coupled set of signals, not six independent measurements.</text>
+<text x="62" y="582" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Gardner et al. (2022) found toroidal organization in recorded rat grid-cell modules across tested settings</text>
+<text x="62" y="602" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">and sleep states. This supports internal-network models without settling every source of the pattern.</text>
+<text x="40" y="658" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">O’Keefe &amp; Dostrovsky 1971 · Taube et al. 1990 · Hafting et al. 2005 · Solstad et al. 2008 · Kropff et al. 2015 · Høydal et al. 2019 · Gardner et al. 2022</text>
+</svg>

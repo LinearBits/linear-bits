@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" role="img" aria-label="Five mathematical lenses for anomaly detection: Z-score, Mahalanobis distance, Autoencoder reconstruction error, Isolation Forest path score, and Thresholding" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Five mathematical lenses for anomaly detection: Z-score, Mahalanobis distance, Autoencoder reconstruction error, Isolation Forest path score, and Thresholding</title>
+<rect x="0" y="0" width="960" height="580" fill="#131b1a"/>
+<text x="40" y="44" font-size="22" fill="#f1f4ef" font-weight="700">Anomaly Detection Mathematics: Five Lenses on One Decision</text>
+<text x="40" y="68" font-size="14" fill="#c1cbc5">Every detector maps a data point x to a real-valued surprise score s(x) and compares it against a threshold τ.</text>
+
+<!-- Panel 1: Z-Score -->
+<rect x="40" y="92" width="425" height="165" rx="10" fill="#182220" stroke="#263834" stroke-width="1.5"/>
+<text x="58" y="118" font-size="14.5" fill="#88d7c6" font-weight="700">1. Z-Score (Univariate)</text>
+<text x="58" y="146" font-size="16" fill="#f1f4ef" font-family="Menlo, Consolas, monospace">z = (x − μ) / σ</text>
+<text x="58" y="172" font-size="12.5" fill="#c1cbc5">Measures distance from the mean in standard</text>
+<text x="58" y="190" font-size="12.5" fill="#c1cbc5">deviation units. Simple and effective for a single</text>
+<text x="58" y="208" font-size="12.5" fill="#c1cbc5">feature, blind to cross-feature correlation.</text>
+<text x="58" y="238" font-size="12.5" fill="#efb967" font-family="Menlo, Consolas, monospace">Decision: |z| &gt; τ ⇒ anomaly</text>
+<path d="M 300 225 C 325 225, 340 130, 365 130 C 390 130, 405 225, 430 225" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+<line x1="330" y1="125" x2="330" y2="230" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="3 3"/>
+<line x1="400" y1="125" x2="400" y2="230" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+<!-- Panel 2: Mahalanobis -->
+<rect x="495" y="92" width="425" height="165" rx="10" fill="#182220" stroke="#263834" stroke-width="1.5"/>
+<text x="513" y="118" font-size="14.5" fill="#88d7c6" font-weight="700">2. Mahalanobis Distance (Multivariate)</text>
+<text x="513" y="146" font-size="15.5" fill="#f1f4ef" font-family="Menlo, Consolas, monospace">D² = (x − μ)ᵀ Σ⁻¹ (x − μ)</text>
+<text x="513" y="172" font-size="12.5" fill="#c1cbc5">Weights displacement by the inverse covariance</text>
+<text x="513" y="190" font-size="12.5" fill="#c1cbc5">matrix Σ⁻¹ so off-axis combinations are caught</text>
+<text x="513" y="208" font-size="12.5" fill="#c1cbc5">even when each coordinate looks normal alone.</text>
+<text x="513" y="238" font-size="12.5" fill="#efb967" font-family="Menlo, Consolas, monospace">Decision: D² &gt; τ ⇒ anomaly</text>
+<g transform="translate(845, 182) rotate(-28)">
+  <ellipse cx="0" cy="0" rx="52" ry="22" fill="none" stroke="#38bdf8" stroke-width="2"/>
+</g>
+<circle cx="818" cy="142" r="5" fill="#fb7185"/>
+
+<!-- Panel 3: Autoencoder -->
+<rect x="40" y="275" width="425" height="165" rx="10" fill="#182220" stroke="#263834" stroke-width="1.5"/>
+<text x="58" y="301" font-size="14.5" fill="#88d7c6" font-weight="700">3. Reconstruction Error (Autoencoder)</text>
+<text x="58" y="329" font-size="15" fill="#f1f4ef" font-family="Menlo, Consolas, monospace">e(x) = ‖x − x̂‖₂² = Σ (xᵢ − x̂ᵢ)²</text>
+<text x="58" y="355" font-size="12.5" fill="#c1cbc5">Compresses x through a bottleneck z = f(x) and</text>
+<text x="58" y="373" font-size="12.5" fill="#c1cbc5">decodes x̂ = g(z). Out-of-manifold inputs fail</text>
+<text x="58" y="391" font-size="12.5" fill="#c1cbc5">to reconstruct accurately.</text>
+<text x="58" y="421" font-size="12.5" fill="#efb967" font-family="Menlo, Consolas, monospace">Decision: e(x) &gt; τ ⇒ anomaly</text>
+
+<!-- Panel 4: Isolation Forest -->
+<rect x="495" y="275" width="425" height="165" rx="10" fill="#182220" stroke="#263834" stroke-width="1.5"/>
+<text x="513" y="301" font-size="14.5" fill="#88d7c6" font-weight="700">4. Isolation Score (Isolation Forest)</text>
+<text x="513" y="329" font-size="15.5" fill="#f1f4ef" font-family="Menlo, Consolas, monospace">s(x) = 2^(−E[h(x)] / c(n))</text>
+<text x="513" y="355" font-size="12.5" fill="#c1cbc5">Rare points are isolated near the root (small</text>
+<text x="513" y="373" font-size="12.5" fill="#c1cbc5">path depth h(x), s(x) → 1). Note: sklearn's</text>
+<text x="513" y="391" font-size="12.5" fill="#c1cbc5">score_samples() flips sign (lower = anomalous).</text>
+<text x="513" y="421" font-size="12.5" fill="#efb967" font-family="Menlo, Consolas, monospace">Decision: s(x) close to 1 ⇒ anomaly</text>
+
+<!-- Panel 5: Thresholding & Pipeline -->
+<rect x="40" y="456" width="880" height="96" rx="10" fill="#162422" stroke="#2f5249" stroke-width="1.5"/>
+<text x="58" y="482" font-size="14.5" fill="#efb967" font-weight="700">5. Thresholding (s(x) ≥ τ) &amp; Operational Calibration</text>
+<text x="58" y="506" font-size="13" fill="#f1f4ef">A score is a ranking; the threshold τ is a policy choice: Percentile (top 1–5% contamination), Parametric (μ + kσ), or</text>
+<text x="58" y="526" font-size="13" fill="#f1f4ef">Validation F1 maximization. Changing τ slides along the precision–recall curve without changing the underlying model.</text>
+</svg>

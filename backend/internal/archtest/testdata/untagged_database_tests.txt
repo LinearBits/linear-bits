@@ -1,0 +1,25 @@
+# Database test files without //go:build integration, because untagged tests share their helpers.
+# Shrink-only: move the shared helpers to an untagged file, tag this one, and delete its line.
+internal/app/enterprise_continuity_integration_test.go
+internal/domains/admin/admin/billing_catalog_writes_integration_test.go
+internal/domains/admin/admin/billing_override_integration_test.go
+internal/domains/admin/admin/client_errors_test.go
+internal/domains/admin/admin/freeset_test.go
+internal/domains/admin/admin/metrics_integration_test.go
+internal/domains/admin/admin/referral_rewards_paging_test.go
+internal/domains/admin/youtubestudio/youtube_studio_db_test.go
+internal/domains/admin/youtubestudio/youtube_studio_integrity_test.go
+internal/domains/admin/youtubestudio/youtube_studio_store_test.go
+internal/domains/commerce/billing/repository_concurrency_test.go
+internal/domains/learning/credential/repository_integration_test.go
+internal/domains/learning/learning/grade_lock_repository_test.go
+internal/domains/learning/learning/memory_rooms_repository_test.go
+internal/domains/learning/learning/ml_gateway_test.go
+internal/domains/learning/learning/rewards_repository_test.go
+internal/domains/learning/learning/run_quota_test.go
+internal/domains/learning/learning/soft_latch_by_ids_repository_test.go
+internal/domains/learning/learning/streak_freeze_integration_test.go
+internal/domains/learning/learning/typealong_repository_test.go
+internal/domains/commerce/entitlement/tokens_integration_test.go
+internal/domains/identity/profile/ai_export_integration_test.go
+internal/domains/identity/profile/erasure_plan_integration_test.go

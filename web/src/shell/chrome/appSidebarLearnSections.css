@@ -1,0 +1,123 @@
+/*
+ * Learn's sidebar body inside the unified rail. It borrows `.app-sidebar` for
+ * the tree's tokens and `.app-sidebar__nav` for its focus ring, but the rail
+ * owns the surface, the scrolling and the padding.
+ */
+.app-sidebar.app-sidebar--embedded {
+  --sb-row-h: var(--studio-row-h);
+  --sb-child-row-h: var(--studio-subrow-h);
+  --sb-group-h: var(--studio-subrow-h);
+  --sb-icon: var(--studio-nav-icon);
+  --sb-radius: var(--studio-control, 0.375rem);
+  --sb-gap: 0.5rem;
+  --sb-guide: var(--border);
+  --sb-guide-active: var(--sb-guide);
+  --sb-hover: var(--surface-2);
+  --sb-active-bg: var(--studio-selected);
+  --sb-active-ink: var(--text);
+  --tree-indent: 1.1rem;
+  --tree-twisty: var(--studio-subrow-h);
+  padding: 0;
+  overflow: visible;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  scrollbar-gutter: auto;
+}
+
+.app-sidebar.app-sidebar--embedded[data-density='ultra'] {
+  --sb-row-h: 1.625rem;
+  --sb-child-row-h: 1.5rem;
+}
+
+.app-sidebar.app-sidebar--embedded[data-density='spacious'] {
+  --sb-row-h: 2.25rem;
+  --sb-child-row-h: 2.125rem;
+}
+
+.app-sidebar--embedded .app-sidebar__subtree {
+  --sb-row-h: var(--sb-child-row-h);
+}
+
+.app-sidebar--embedded :is(.app-sidebar__row, .app-sidebar__topic) {
+  padding-inline: 0.5rem;
+  font-size: var(--studio-nav-font);
+}
+
+.app-sidebar--embedded :is(.app-sidebar__row, .app-sidebar__topic)[aria-current='page'] {
+  font-weight: 600;
+}
+
+.app-sidebar--embedded :is(.app-sidebar__row, .app-sidebar__topic)[aria-current='page']::before {
+  inset-block: 0.45rem;
+  inset-inline: 0 auto;
+  inline-size: 2px;
+  block-size: auto;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: none;
+}
+
+.app-sidebar--embedded .app-sidebar__row[aria-current='page'] > svg {
+  color: var(--accent);
+}
+
+.app-sidebar--embedded .app-sidebar__group {
+  margin-block-start: 0.5rem;
+}
+
+.app-sidebar--embedded :is(.app-sidebar__group-head, .app-sidebar__group-btn) {
+  min-block-size: var(--sb-group-h);
+}
+
+.app-sidebar--embedded .app-sidebar__group-btn {
+  padding-inline: 0.5rem 0.125rem;
+}
+
+.app-sidebar--embedded .app-sidebar__group-label {
+  color: var(--studio-ink, var(--text-2));
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.055em;
+}
+
+.app-sidebar--embedded
+  .app-sidebar__group-btn:is(:hover, [data-active='true'])
+  .app-sidebar__group-label {
+  color: var(--text);
+}
+
+.app-sidebar--embedded .app-sidebar__group[data-section] .app-sidebar__group-label::after {
+  content: none;
+}
+
+.app-sidebar--embedded .app-sidebar__group-caret {
+  color: var(--text-2);
+  opacity: 1;
+}
+
+.app-sidebar--embedded .app-sidebar__continue {
+  min-block-size: var(--sb-row-h);
+  border-color: var(--border);
+  border-radius: var(--sb-radius);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.app-sidebar--embedded .app-sidebar__continue:hover {
+  background: var(--sb-hover);
+}
+
+.app-sidebar--embedded .app-sidebar__continue-dot {
+  box-shadow: none;
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .app-sidebar.app-sidebar--embedded,
+  .app-sidebar.app-sidebar--embedded[data-density] {
+    --sb-row-h: var(--studio-target-h);
+    --sb-child-row-h: var(--sb-row-h);
+    --sb-group-h: var(--sb-row-h);
+  }
+}

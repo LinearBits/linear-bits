@@ -1,0 +1,185 @@
+/*
+ * Fuse Line board (sort-by-start interval sweep: extend or emit).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by IntervalMergeDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.fuse-board {
+  display: flex;
+  width: 100%;
+  max-width: 56rem;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fuse-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.fuse-board__phase {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.fuse-board__law {
+  font-family: var(--mono);
+  color: var(--text-3);
+}
+
+.fuse-board__total {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--good);
+}
+
+.fuse-board__ask {
+  font-family: var(--mono);
+  color: var(--text-3);
+}
+
+.fuse-board__svg {
+  height: auto;
+  max-height: 58vh;
+  width: 100%;
+}
+
+.fuse-board__tick {
+  stroke: var(--edge);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.fuse-board__tick-label,
+.fuse-board__lane-label,
+.fuse-board__tally {
+  fill: var(--text-3);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuse-board__lane-label {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fuse-board__empty {
+  fill: var(--text-3);
+  font-style: italic;
+}
+
+/* The tray: dashed until the row is consumed, solid once the answer is whole. */
+.fuse-board__tray {
+  fill: color-mix(in srgb, var(--surface-2) 60%, transparent);
+  stroke: var(--edge);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.fuse-board__tray--done {
+  stroke: var(--good);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.fuse-bar__rect {
+  fill: var(--surface-2);
+  stroke: var(--edge);
+  stroke-width: 1;
+  transition:
+    fill 0.18s ease,
+    stroke 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.fuse-bar__label {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The open interval: the one the sweep is still growing. */
+.fuse-bar--open .fuse-bar__rect,
+.fuse-bar--fresh .fuse-bar__rect {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.fuse-bar--open .fuse-bar__label,
+.fuse-bar--fresh .fuse-bar__label {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+/* The bar the next key will be judged on. */
+.fuse-bar--next .fuse-bar__rect {
+  fill: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.fuse-bar--next .fuse-bar__label {
+  fill: var(--text);
+  font-weight: 700;
+}
+
+/* Consumed by the sweep, or already placed by the sort: still on the board, no longer in play. */
+.fuse-bar--consumed,
+.fuse-bar--placed {
+  opacity: 0.42;
+}
+
+.fuse-bar--consumed .fuse-bar__label,
+.fuse-bar--placed .fuse-bar__label {
+  fill: var(--text-3);
+}
+
+.fuse-bar--stamped .fuse-bar__rect {
+  fill: color-mix(in srgb, var(--good) 16%, var(--surface));
+  stroke: var(--good);
+  stroke-width: 1.5;
+}
+
+.fuse-bar--stamped .fuse-bar__label {
+  fill: var(--good);
+  font-weight: 700;
+}
+
+/* Sort phase: the number key that places this bar. */
+.fuse-badge__disc {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.fuse-badge__key {
+  fill: var(--accent);
+  font-family: var(--mono);
+}

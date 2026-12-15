@@ -1,0 +1,125 @@
+.scene-book__art--photo-story {
+  isolation: isolate;
+}
+
+.scene-book__art--photo-story::before,
+.scene-book__art--photo-story::after {
+  z-index: 0;
+}
+
+.scene-book__photo-overlay {
+  --scene-photo-cream: #fff5d8;
+  --scene-photo-gold: #e7b970;
+  --scene-photo-tile-ink: #3b2717;
+  --scene-photo-apparatus-ink: #42260d;
+  --scene-photo-corner-ink: #f7cc84;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: block;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.scene-book__photo-cue,
+.scene-book__photo-input {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--scene-photo-cream);
+  background: linear-gradient(180deg, rgb(76 37 16 / 0.91), rgb(39 21 13 / 0.94));
+  border: 1px solid #cda55e;
+  box-shadow:
+    0 2px 8px rgb(15 8 5 / 0.38),
+    inset 0 1px rgb(255 229 168 / 0.2);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+.scene-book__photo-cue {
+  top: 2.5%;
+  max-width: 91%;
+  min-height: 7.5%;
+  padding: 0.15em 0.8em;
+  border-radius: 999px;
+  font-size: clamp(8px, 2.8cqi, 14px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scene-book__photo-overlay--apparatus .scene-book__photo-cue {
+  top: 1%;
+  min-height: 6%;
+  padding-block: 0.05em;
+}
+
+.scene-book__photo-input {
+  bottom: 2%;
+  max-width: 94%;
+  min-height: 9%;
+  gap: clamp(2px, 0.8cqi, 5px);
+  padding: 0.2em 0.75em;
+  border-radius: 0.38em;
+  font-size: clamp(8px, 2.6cqi, 13px);
+}
+
+.scene-book__photo-input-label {
+  margin-right: 0.25em;
+  color: var(--scene-photo-gold);
+  font-size: 0.8em;
+  letter-spacing: 0.08em;
+}
+
+.scene-book__photo-input-tile {
+  display: grid;
+  min-width: 1.45em;
+  min-height: 1.4em;
+  padding-inline: 0.2em;
+  place-items: center;
+  border: 1px solid #95652f;
+  border-radius: 0.22em;
+  color: var(--scene-photo-tile-ink);
+  background: linear-gradient(160deg, #fff1ce, #d7ad70);
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.6);
+}
+
+.scene-book__photo-apparatus {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 0.08em 0.35em;
+  border: 1px solid #b47935;
+  border-radius: 0.3em;
+  background: linear-gradient(160deg, #ffe4a9, #c98b3f);
+  box-shadow: 0 1px 4px rgb(35 17 5 / 0.45);
+  color: var(--scene-photo-apparatus-ink);
+  font:
+    750 clamp(7px, 1.6cqi, 12px)/1.2 ui-serif,
+    Georgia,
+    serif;
+  white-space: nowrap;
+}
+
+.scene-book__photo-corner {
+  position: absolute;
+  z-index: 2;
+  right: 1.5%;
+  bottom: 1.5%;
+  color: var(--scene-photo-corner-ink);
+  font:
+    italic 650 clamp(8px, 1.7cqi, 13px)/1.2 ui-serif,
+    Georgia,
+    serif;
+  text-shadow: 0 1px 3px #2e1706;
+  white-space: nowrap;
+}
+
+.scene-book__art--thumb .scene-book__photo-overlay {
+  display: none;
+}

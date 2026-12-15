@@ -1,0 +1,56 @@
+[
+  {
+    "section": "Stop illustrating. Start addressing.",
+    "stop": 1,
+    "room": "Coordinate study",
+    "setting": "study",
+    "cast": "bruno",
+    "action": "fastens an otherwise drifting claim to a fixed floor coordinate.",
+    "meaning": "The useful job of a palace is to give understood material a recoverable address, with interaction as the hook.",
+    "probe": "What does the coordinate add to the claim?"
+  },
+  {
+    "section": "Why this is not a metaphor",
+    "stop": 2,
+    "room": "Analogy-bound workshop",
+    "setting": "workshop",
+    "cast": "tya",
+    "action": "holds a vivid mirror behind a boundary so its reflection cannot replace the real mechanism.",
+    "meaning": "Build an image after understanding: it is a retrieval cue, not proof that an analogy explains the subject.",
+    "probe": "What mistake does the boundary prevent?"
+  },
+  {
+    "section": "A worked example, at length",
+    "stop": 3,
+    "room": "Two-door hotel archive",
+    "setting": "archive",
+    "cast": "ness",
+    "action": "points a key straight at one room while a second door accumulates a queue.",
+    "meaning": "Average hash lookup goes straight to a slot; collisions can force a longer search, so the two behaviors need separate stops.",
+    "probe": "Why are there two doors for one claim?",
+    "supportCast": "bruno",
+    "interaction": "Bruno holds open a crowded second door while Ness uses one key for the direct door."
+  },
+  {
+    "section": "What this will not do",
+    "stop": 4,
+    "room": "Understanding gate observatory",
+    "setting": "observatory",
+    "cast": "leo",
+    "action": "opens a recall gate while a locked reasoning gate still needs its own key.",
+    "meaning": "Mnemonic training improves the practiced recall task and does not supply understanding or broad transfer.",
+    "probe": "Which gate is still locked?"
+  },
+  {
+    "section": "The through-line",
+    "stop": 5,
+    "room": "Addressed exit gallery",
+    "setting": "gallery",
+    "cast": "link",
+    "action": "lays the route of known ideas onto a map and marks the one needed now.",
+    "meaning": "Use palaces for material you must produce cold; build flexible understanding through varied practice and correction.",
+    "probe": "When is an address worth its construction cost?",
+    "supportCast": "bruno",
+    "interaction": "Bruno retrieves the needed model from the fixed stop Link has marked on the map, then hands it back for use beyond the route."
+  }
+]

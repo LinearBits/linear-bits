@@ -1,0 +1,473 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
+import { Check, ClipboardList, Copy, Loader2, Minus, TriangleAlert, X } from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
+import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
+import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
+import { ToolbarPopover } from '@/components/shared/ToolbarPopover';
+import { shortAge } from '@/lib/utils/shortAge';
+import { RUN_VERDICT_LABELS, type RunVerdict } from '@/lib/run/runVerdict';
+import type { RunHistoryEntry } from '@/store/persistence/runHistory';
+import { SubmissionApproachChip } from './SubmissionApproachChip';
+import { submissionsApi } from './submissionsClient';
+import {
+  localSubmissionRows,
+  useSubmissionHistory,
+  type SubmissionRow,
+} from './useSubmissionHistory';
+import { hasOwn } from '@/lib/runtime/hasOwn';
+import { countLabel } from '@/lib/utils/plural';
+
+function verdictLabel(verdict: string): string {
+  if (verdict === 'unverified') return 'Ungraded run';
+  return RUN_VERDICT_LABELS[verdict as RunVerdict] ?? (verdict || 'Submitted');
+}
+
+function displayedVerdict(verdict: string, shapeOnlyCases: boolean): string {
+  return shapeOnlyCases && verdict === 'accepted' ? 'unverified' : verdict;
+}
+
+// A verdict this build does not know (or a server row with none) gets a neutral
+// mark — a red X would claim a failure the row never reported.
+function verdictIcon(verdict: string) {
+  if (verdict === 'accepted') return <Check aria-hidden />;
+  if (verdict === 'internal-error') return <TriangleAlert aria-hidden />;
+  if (!hasOwn(RUN_VERDICT_LABELS, verdict)) return <Minus aria-hidden />;
+  return <X aria-hidden />;
+}
+
+function verdictTone(verdict: string): 'passed' | 'failed' | null {
+  if (verdict === 'accepted') return 'passed';
+  return hasOwn(RUN_VERDICT_LABELS, verdict) ? 'failed' : null;
+}
+
+/** True when the submission was written in a different language than the active buffer. */
+function languageMismatch(rowLanguage: string, activeLanguage: string | undefined): boolean {
+  if (!rowLanguage || !activeLanguage) return false;
+  return (
+    (normalizeProgrammingLanguage(rowLanguage) ?? rowLanguage.toLowerCase()) !==
+    (normalizeProgrammingLanguage(activeLanguage) ?? activeLanguage.toLowerCase())
+  );
+}
+
+/**
+ * Keys of the observed rows currently on screen in `list`. Only rows marked
+ * `data-visible-key` are watched; without IntersectionObserver nothing counts as
+ * visible, so lazy work falls back to waiting for the row to be expanded.
+ */
+function useVisibleRowKeys(list: HTMLElement | null, signature: string): ReadonlySet<string> {
+  const [visible, setVisible] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (!list || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      setVisible((current) => {
+        let next: Set<string> | null = null;
+        for (const entry of entries) {
+          const key = entry.target instanceof HTMLElement ? entry.target.dataset.visibleKey : null;
+          if (!key || entry.isIntersecting === current.has(key)) continue;
+          next ??= new Set(current);
+          if (entry.isIntersecting) next.add(key);
+          else next.delete(key);
+        }
+        return next ?? current;
+      });
+    });
+    for (const row of list.querySelectorAll<HTMLElement>('[data-visible-key]')) {
+      observer.observe(row);
+    }
+    return () => observer.disconnect();
+  }, [list, signature]);
+  return visible;
+}
+
+/**
+ * The panel body, mounted only while the popover is open — the history read is a
+ * network call and the toolbar renders on every problem, so it must not fire until
+ * someone actually asks for it.
+ */
+function SubmissionHistoryPanel({
+  itemId,
+  entries,
+  shapeOnlyCases,
+  activeLanguage,
+  onRestore,
+}: {
+  itemId: string;
+  entries: RunHistoryEntry[];
+  shapeOnlyCases: boolean;
+  activeLanguage?: string | undefined;
+  onRestore: (code: string) => void;
+}) {
+  const auth = useAuthOptional();
+  const signedIn = Boolean(auth?.userId) && auth?.isAnonymous === false;
+  const { canMark, planUnresolved, requireAccount } = usePersonalizationAccess({
+    source: 'submissions',
+    title: 'Save Run submissions with Pro',
+    lede: 'Pro keeps your graded runs and source available across sessions and devices.',
+  });
+  const { rows, tier, loading, serverReachable } = useSubmissionHistory(itemId, entries, {
+    serverEnabled: !auth || (signedIn && !auth.loading && !auth.authUnavailable),
+    canSave: canMark,
+  });
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [code, setCode] = useState<Record<string, string>>({});
+  const [failedKeys, setFailedKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const [armedKey, setArmedKey] = useState<string | null>(null);
+  // One detail read per submission at a time: collapsing and reopening a row
+  // joins the read already in flight, and closing the panel aborts them all.
+  const detailReads = useRef(
+    new Map<
+      string,
+      { controller: AbortController; done: ReturnType<typeof submissionsApi.detail> }
+    >(),
+  );
+  useEffect(() => {
+    const reads = detailReads.current;
+    return () => {
+      for (const read of reads.values()) read.controller.abort();
+      reads.clear();
+    };
+  }, []);
+  const [filter, setFilter] = useState<'all' | 'passed' | 'failed'>('all');
+  const { copiedKey, copy: copySubmission } = useKeyedCopyFeedback(2000);
+
+  const sortedRows = useMemo(() => {
+    return [...rows].sort((a, b) => (b.at || 0) - (a.at || 0));
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    if (filter === 'passed')
+      return sortedRows.filter((r) => displayedVerdict(r.verdict, shapeOnlyCases) === 'accepted');
+    // Same rule as the row mark: an empty or unknown verdict is not a failure.
+    if (filter === 'failed')
+      return sortedRows.filter(
+        (r) => verdictTone(displayedVerdict(r.verdict, shapeOnlyCases)) === 'failed',
+      );
+    return sortedRows;
+  }, [sortedRows, filter, shapeOnlyCases]);
+
+  // Accepted rows get a lazy approach chip, asked for only while the row is on
+  // screen or open — never one request per row when the list mounts.
+  const [listEl, setListEl] = useState<HTMLOListElement | null>(null);
+  const observedSignature = useMemo(
+    () =>
+      filteredRows
+        .filter((row) => displayedVerdict(row.verdict, shapeOnlyCases) === 'accepted')
+        .map((row) => row.key)
+        .join('\n'),
+    [filteredRows, shapeOnlyCases],
+  );
+  const visibleRows = useVisibleRowKeys(listEl, observedSignature);
+
+  const handleCopy = useCallback(
+    (key: string, text: string) => {
+      void copySubmission(key, text);
+    },
+    [copySubmission],
+  );
+
+  const toggle = useCallback(
+    async (row: SubmissionRow) => {
+      setArmedKey(null);
+      if (openKey === row.key) {
+        setOpenKey(null);
+        return;
+      }
+      setOpenKey(row.key);
+      const markFailed = (failed: boolean) =>
+        setFailedKeys((current) => {
+          if (current.has(row.key) === failed) return current;
+          const next = new Set(current);
+          if (failed) next.add(row.key);
+          else next.delete(row.key);
+          return next;
+        });
+      markFailed(false);
+      if (row.code !== undefined) {
+        setCode((current) => ({ ...current, [row.key]: row.code ?? '' }));
+        return;
+      }
+      if (code[row.key] !== undefined) return;
+      // A local row past the device's code budget has nothing to fetch: saying so
+      // beats a "Loading code…" that never resolves.
+      if (!row.id) {
+        markFailed(true);
+        return;
+      }
+      const id = row.id;
+      let read = detailReads.current.get(id);
+      if (!read) {
+        const controller = new AbortController();
+        const done = submissionsApi
+          .detail(id, controller.signal)
+          .catch(() => null)
+          .finally(() => detailReads.current.delete(id));
+        read = { controller, done };
+        detailReads.current.set(id, read);
+      }
+      const detail = await read.done;
+      if (read.controller.signal.aborted) return;
+      if (detail?.code) setCode((current) => ({ ...current, [row.key]: detail.code }));
+      else markFailed(true);
+    },
+    [code, openKey],
+  );
+
+  return (
+    <div className="tal-run__hist">
+      <div className="tal-run__hist-head">
+        <span>{loading ? 'Loading submissions…' : `${countLabel(rows.length, 'submission')}`}</span>
+        {loading ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : null}
+      </div>
+      {rows.length > 0 && !loading ? (
+        <div
+          className="tal-run__hist-filters"
+          role="group"
+          aria-label="Filter submissions by status"
+        >
+          <button
+            type="button"
+            className={cn('tal-run__hist-filter-btn', filter === 'all' && 'is-active')}
+            onClick={() => setFilter('all')}
+            aria-pressed={filter === 'all'}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            className={cn('tal-run__hist-filter-btn', filter === 'passed' && 'is-active')}
+            onClick={() => setFilter('passed')}
+            aria-pressed={filter === 'passed'}
+          >
+            Passed
+          </button>
+          <button
+            type="button"
+            className={cn('tal-run__hist-filter-btn', filter === 'failed' && 'is-active')}
+            onClick={() => setFilter('failed')}
+            aria-pressed={filter === 'failed'}
+          >
+            Failed
+          </button>
+        </div>
+      ) : null}
+      {rows.length === 0 ? (
+        <p className="tal-run__hist-empty">
+          Run the full suite and the attempt is recorded here with its code.
+        </p>
+      ) : filteredRows.length === 0 ? (
+        <p className="tal-run__hist-empty">No {filter} submissions found.</p>
+      ) : (
+        <ol className="tal-run__hist-list" ref={setListEl}>
+          {filteredRows.map((row) => {
+            const verdict = displayedVerdict(row.verdict, shapeOnlyCases);
+            const expanded = openKey === row.key;
+            const source = code[row.key];
+            const tone = verdictTone(verdict);
+            const mismatch = languageMismatch(row.language, activeLanguage);
+            const armed = armedKey === row.key;
+            const accepted = verdict === 'accepted';
+            return (
+              <li
+                key={row.key}
+                data-status={tone ?? 'neutral'}
+                {...(accepted ? { 'data-visible-key': row.key } : {})}
+              >
+                <button
+                  type="button"
+                  className="tal-run__sub-row"
+                  aria-expanded={expanded}
+                  onClick={() => void toggle(row)}
+                >
+                  <span className={cn('tal-run__hist-icon', tone && `tal-run__hist-icon--${tone}`)}>
+                    {verdictIcon(verdict)}
+                  </span>
+                  <span className="tal-run__hist-case">
+                    {verdictLabel(verdict)}
+                    {accepted ? (
+                      <SubmissionApproachChip
+                        code={source ?? row.code}
+                        language={row.language}
+                        active={expanded || visibleRows.has(row.key)}
+                      />
+                    ) : null}
+                  </span>
+                  <span className="tal-run__hist-meta">
+                    {tier === 'mixed' && row.tier === 'local' ? 'This page · ' : ''}
+                    {row.total > 0
+                      ? `${row.passed}/${row.total}${verdict === 'unverified' ? ' returned' : ''} · `
+                      : ''}
+                    {row.runtimeMs > 0 ? `${row.runtimeMs}ms · ` : ''}
+                    {row.language ? `${row.language} · ` : ''}
+                    {row.at > 0 ? shortAge(row.at) : 'date unknown'}
+                  </span>
+                </button>
+                {expanded ? (
+                  <div className="tal-run__sub-detail">
+                    {source === undefined ? (
+                      <p>
+                        {!failedKeys.has(row.key)
+                          ? 'Loading code…'
+                          : row.tier === 'local'
+                            ? 'This device only keeps the source of the most recent submissions.'
+                            : 'That submission’s code could not be loaded.'}
+                      </p>
+                    ) : (
+                      <>
+                        <pre>{source}</pre>
+                        {mismatch ? (
+                          <p>
+                            Written in {row.language} — the editor is set to {activeLanguage}.
+                            Restoring replaces the current draft.
+                          </p>
+                        ) : null}
+                        <div className="tal-run__sub-actions">
+                          <button
+                            type="button"
+                            className="tal-run__sub-copy"
+                            onClick={() => void handleCopy(row.key, source)}
+                            aria-label={
+                              copiedKey === row.key
+                                ? 'Code copied to clipboard'
+                                : 'Copy code to clipboard'
+                            }
+                          >
+                            {copiedKey === row.key ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-400" aria-hidden />
+                                <span>Copied!</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" aria-hidden />
+                                <span>Copy code</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            className="tal-run__sub-restore"
+                            onClick={() =>
+                              mismatch && !armed ? setArmedKey(row.key) : onRestore(source)
+                            }
+                          >
+                            {mismatch && armed
+                              ? `Restore ${row.language} anyway`
+                              : 'Restore into editor'}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {/* Wait for the account read before describing where the rows are saved. */}
+      {shapeOnlyCases && rows.length > 0 ? (
+        <p className="tal-run__hist-empty">
+          These checks can confirm output shape only. They cannot verify a correct answer.
+        </p>
+      ) : null}
+      {loading ? null : (
+        <p className="tal-run__hist-empty">
+          {tier === 'server' ? (
+            'Synced to your account — available on any device.'
+          ) : canMark && signedIn ? (
+            serverReachable ? (
+              tier === 'mixed' ? (
+                'Showing saved account submissions and recent runs from this device.'
+              ) : (
+                'Recent runs from this device are not yet in your account history.'
+              )
+            ) : (
+              'Couldn’t reach your account history — showing this device’s runs.'
+            )
+          ) : planUnresolved ? (
+            'Account access could not be confirmed — showing runs from this page.'
+          ) : (
+            <>
+              {tier === 'mixed'
+                ? 'Saved account submissions are shown with runs from this page. '
+                : 'Runs from this page are available only while it stays open. '}
+              {shapeOnlyCases ? (
+                'New ungraded runs stay in local Run history.'
+              ) : (
+                <>
+                  Pro saves new submissions across sessions and devices.{' '}
+                  <button
+                    type="button"
+                    className="tal-run__hist-signin"
+                    onClick={() =>
+                      signedIn
+                        ? requireAccount()
+                        : openAuthDialog({ tab: 'signup', source: 'submissions' })
+                    }
+                  >
+                    {signedIn ? 'Explore Pro' : 'Sign in to explore Pro'}
+                  </button>
+                  .
+                </>
+              )}
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Past graded runs for this problem: verdict, language, when, and the code that
+ * was submitted — with a one-click restore back into the editor. Server-backed
+ * when the learner is signed in and the backend is reachable; otherwise the
+ * device-local run history, labelled as such rather than pretending to be durable.
+ */
+export function SubmissionHistoryPopover({
+  itemId,
+  entries,
+  shapeOnlyCases = false,
+  activeLanguage,
+  onRestore,
+}: {
+  itemId: string;
+  entries: RunHistoryEntry[];
+  shapeOnlyCases?: boolean;
+  /** Language of the editor buffer a restore would overwrite; guards cross-language restores. */
+  activeLanguage?: string | undefined;
+  onRestore: (code: string) => void;
+}) {
+  const auth = useAuthOptional();
+  const audienceKey = JSON.stringify([
+    auth?.userId ?? null,
+    auth?.identityEpoch ?? null,
+    auth?.isAnonymous ?? null,
+    auth?.loading ?? null,
+    auth?.authUnavailable ?? null,
+    Boolean(auth?.profile),
+  ]);
+  return (
+    <ToolbarPopover
+      icon={<ClipboardList aria-hidden />}
+      label="Submissions"
+      title="Submissions · past full-suite runs for this problem"
+      // The badge counts what this device knows without a request; the panel
+      // replaces it with the account history once it is opened.
+      badge={localSubmissionRows(entries).length}
+      wide
+    >
+      <SubmissionHistoryPanel
+        key={audienceKey}
+        itemId={itemId}
+        entries={entries}
+        shapeOnlyCases={shapeOnlyCases}
+        activeLanguage={activeLanguage}
+        onRestore={onRestore}
+      />
+    </ToolbarPopover>
+  );
+}

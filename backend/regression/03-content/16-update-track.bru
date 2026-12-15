@@ -1,0 +1,30 @@
+meta {
+  name: Update dynamic track
+  type: http
+  seq: 16
+  tags: content, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/content/browse/tracks/{{trackId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"summary": "Updated track {{runId}}"}
+}
+
+tests {
+  test("track update succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

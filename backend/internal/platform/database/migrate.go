@@ -1,0 +1,79 @@
+package database
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+
+	"github.com/LinearBits/linear-bits/db"
+	"github.com/LinearBits/linear-bits/shared/migrate"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// MigrationStatus is the database's ledger compared with the embedded tree.
+type MigrationStatus = migrate.Status
+
+// MigrationApproval is the per-release consent to change a production schema
+// (docs/DATABASE.md, "Production migration approval").
+type MigrationApproval = migrate.Approval
+
+// MigrationsApprovedThroughEnv names the highest migration an operator has
+// taken a restore point for.
+const MigrationsApprovedThroughEnv = migrate.ApprovedThroughEnv
+
+// ErrMigrationsNotApproved is returned, before any migration is applied, when a
+// production boot finds pending migrations the operator has not approved.
+var ErrMigrationsNotApproved = migrate.ErrNotApproved
+
+var migrationFS = mustSub(db.Migrations, "migrations")
+
+// migrations is the embedded migration tree (backend/db/migrations).
+var migrations = migrate.Tree(migrationFS)
+
+// MigrationFiles is the embedded migration tree: Pad's, Jobs' and the ERP's
+// schema history, one file per migration.
+func MigrationFiles() fs.FS {
+	return migrationFS
+}
+
+func mustSub(fsys fs.FS, dir string) fs.FS {
+	sub, err := fs.Sub(fsys, dir)
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}
+
+// Migrate applies each unrecorded embedded migration once, in order.
+func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	return migrations.Migrate(ctx, pool, MigrationApproval{})
+}
+
+// MigrateWithApproval is Migrate behind the production approval gate: when the
+// approval is required and does not cover every pending migration, it returns
+// ErrMigrationsNotApproved without applying any of them.
+func MigrateWithApproval(ctx context.Context, pool *pgxpool.Pool, approval MigrationApproval) error {
+	return migrations.Migrate(ctx, pool, approval)
+}
+
+// InspectMigrations compares the database's ledger with the embedded tree.
+func InspectMigrations(ctx context.Context, pool *pgxpool.Pool) (MigrationStatus, error) {
+	return migrations.Inspect(ctx, pool)
+}
+
+// LatestMigration is the last embedded migration.
+func LatestMigration() string {
+	return migrations.Latest()
+}
+
+// requireMigrated refuses to serve a schema with pending migrations. With
+// RUN_MIGRATIONS=false the release step (server --migrate-only, Railway's
+// pre-deploy command) migrates before the rollout. A pending migration here
+// means that step did not run or did not finish.
+func requireMigrated(status MigrationStatus) error {
+	if len(status.Pending) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%d migration(s) pending, first %s: run the release step (server --migrate-only) before serving with RUN_MIGRATIONS=false",
+		len(status.Pending), status.Pending[0])
+}

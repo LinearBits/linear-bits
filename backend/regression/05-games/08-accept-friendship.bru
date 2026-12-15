@@ -1,0 +1,29 @@
+meta {
+  name: Accept educator friendship
+  type: http
+  seq: 8
+  tags: games, friends, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/friends/{{learnerProfileId}}/accept
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: {{educatorCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("addressee accepts the pending request", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+

@@ -1,0 +1,184 @@
+{
+  "id": "graph-manor",
+  "displayOrder": 4,
+  "name": "Graph Manor",
+  "tagline": "A walk through BFS Shortest Reach",
+  "description": "Enter the foyer, walk into the Ripple Gallery, and explore Gigabyte’s hedge maze one BFS wave at a time.",
+  "atmosphere": {
+    "background": "#d6e3df",
+    "fog": [
+      3.4,
+      7.5
+    ],
+    "daylight": "afternoon"
+  },
+  "floors": [
+    {
+      "id": "graph-manor-ground",
+      "name": "Graph Manor",
+      "tagline": "Through the foyer to the hedge maze",
+      "elevation": 0,
+      "routeOrder": 0,
+      "ceiling": "flat",
+      "rooms": [
+        {
+          "locusId": "graph-manor-arrival",
+          "name": "Arrival foyer",
+          "archetype": "hall",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "graph-manor-bfs-shortest-reach",
+          "name": "The Ripple Gallery",
+          "archetype": "gallery",
+          "windowlessSides": [
+            "north",
+            "east",
+            "south",
+            "west"
+          ],
+          "plinth": false,
+          "column": 0,
+          "row": 0
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "graph-manor-arrival",
+      "title": "Welcome to Graph Manor",
+      "anchor": "A brass doorway and a small route map",
+      "metaphor": "One doorway fixes the route from the entrance to the memory you will revisit.",
+      "recallCue": "Enter, look for the next doorway, and walk toward the hedge maze.",
+      "useWhen": "Orient yourself before exploring the BFS Shortest Reach sample.",
+      "complexity": "One foyer · one problem room",
+      "pitfall": "This foyer is an orientation stop; the graph problem begins in the gallery beyond it.",
+      "skeleton": [
+        "start in the arrival foyer",
+        "look toward the doorway in the north wall",
+        "walk through to the Ripple Gallery",
+        "inspect the hedge maze and follow its waves"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Find the shared doorway and keep the gallery ahead of you",
+          "cost": "No algorithm setup at the entrance"
+        }
+      ],
+      "sensory": {
+        "sight": "warm brass, pale walls, and a long view through the doorway into the gallery",
+        "sound": "quiet footsteps give way to the imagined splash of the first ripple",
+        "touch": "the cool brass edge of a map marking the route from foyer to gallery"
+      },
+      "transition": "Leave the brass doorway behind and step north into the gallery, where Gigabyte waits inside the hedge maze.",
+      "color": "#c69754",
+      "order": 1,
+      "room": "Arrival foyer",
+      "archetype": "hall",
+      "floorId": "graph-manor-ground",
+      "floor": "Graph Manor",
+      "position": [
+        0,
+        0,
+        3.3
+      ]
+    },
+    {
+      "id": "graph-manor-bfs-shortest-reach",
+      "title": "BFS Shortest Reach",
+      "anchor": "Gigabyte sending ripples through a hedge maze",
+      "metaphor": "Each ripple reaches the next junction through a corridor of six stones; a sealed junction stays untouched.",
+      "recallCue": "Queue the source, mark on entry, and add six when the next junction is first reached.",
+      "useWhen": "Find shortest distances from one source when every graph edge has the same cost.",
+      "complexity": "O(V + E) time · O(V + E) space with an adjacency list",
+      "pitfall": "Mark each vertex when it enters the queue, not when it leaves; keep unreachable vertices at -1 and omit the source from the returned distances.",
+      "skeleton": [
+        "build an undirected adjacency list",
+        "distance = [-1] * vertex_count",
+        "distance[source] = 0; queue = [source]",
+        "while queue:",
+        "  u = queue.pop_front()",
+        "  for v in adjacency[u]:",
+        "    if distance[v] == -1:",
+        "      distance[v] = distance[u] + 6",
+        "      queue.push_back(v)",
+        "return distances in vertex order, excluding source"
+      ],
+      "preparation": [
+        {
+          "kind": "frontier",
+          "label": "Put source 1 into a FIFO queue at distance zero",
+          "cost": "O(V) queue capacity"
+        },
+        {
+          "kind": "visited",
+          "label": "Start other distances at -1 and mark each vertex as it enters the queue",
+          "cost": "O(V) distance storage"
+        },
+        {
+          "kind": "index",
+          "label": "Store each undirected connection in both adjacency lists",
+          "cost": "O(V + E) graph storage"
+        }
+      ],
+      "sensory": {
+        "sight": "Gigabyte sends concentric ripples through hedges linking 1, 2, 3, and 4; junction 5 stands apart",
+        "sound": "six stone clicks answer each ripple as it crosses one corridor",
+        "touch": "a fingertip follows six cool stones to the next junction and stops at the sealed hedge"
+      },
+      "transition": "Trace the ripples back from junction 4 to Gigabyte at junction 1, then return south to the foyer to recall the route.",
+      "color": "#66c7b1",
+      "exhibit": {
+        "kind": "graph-bfs",
+        "problemId": "imp-0-01-bfs-shortest-reach"
+      },
+      "order": 2,
+      "room": "The Ripple Gallery",
+      "archetype": "gallery",
+      "floorId": "graph-manor-ground",
+      "floor": "Graph Manor",
+      "position": [
+        0,
+        0,
+        -3.3
+      ]
+    }
+  ],
+  "contentVersion": "graph-manor-v1",
+  "building": {
+    "bay": {
+      "width": 8.2,
+      "depth": 6.6
+    },
+    "columns": 1,
+    "rows": 2,
+    "wallHeight": 2.9,
+    "storeyHeight": 4.4,
+    "wallThickness": 0.24,
+    "stairTower": null,
+    "entry": {
+      "side": "south",
+      "column": 0
+    },
+    "cutawaySides": [
+      "south"
+    ],
+    "roof": {
+      "style": "hip",
+      "rise": 2.1,
+      "overhang": 0.55,
+      "chimney": null,
+      "dormers": []
+    },
+    "terrain": {
+      "lawn": {
+        "width": 21,
+        "depth": 28
+      },
+      "terrace": false
+    }
+  }
+}

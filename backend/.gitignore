@@ -1,0 +1,9 @@
+/server
+/gameserver
+/bin/
+.codex/
+.env
+.env.*
+!.env.example
+# Local media store (FILE_UPLOAD_DIR default): members' résumé originals live here.
+/uploads/

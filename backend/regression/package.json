@@ -1,0 +1,38 @@
+{
+  "name": "linear-pad-bruno-regression",
+  "author": "Ahmed Abdelmaaboud",
+  "license": "SEE LICENSE IN LICENSE-MAP.md",
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "generate:contracts": "node scripts/generate-contract-tests.mjs --write",
+    "check:coverage": "node scripts/generate-contract-tests.mjs --check",
+    "write:run-manifest": "node scripts/write-run-manifest.mjs",
+    "summarize:reports": "node scripts/summarize-results.mjs",
+    "test:local": "bash scripts/run-local-rounds.sh",
+    "test:stress-harness": "node --test stress/*.test.mjs scripts/*.test.mjs",
+    "stress:smoke": "STRESS_PROFILE=smoke bash scripts/run-local-stress.sh",
+    "stress:local": "STRESS_PROFILE=stress bash scripts/run-local-stress.sh",
+    "stress:spike": "STRESS_PROFILE=spike bash scripts/run-local-stress.sh",
+    "stress:soak": "STRESS_PROFILE=soak bash scripts/run-local-stress.sh",
+    "stress:rate": "STRESS_MODE=rate STRESS_PROFILE=smoke bash scripts/run-local-stress.sh"
+  },
+  "devDependencies": {
+    "@usebruno/cli": "4.4.0",
+    "ws": "8.23.0"
+  },
+  "overrides": {
+    "axios": "1.20.0",
+    "form-data": "4.0.6",
+    "nanoid": "3.3.18",
+    "uuid": "11.1.1",
+    "@faker-js/faker": "10.5.0",
+    "csv-parse": "7.0.2",
+    "css-what": "8.1.0",
+    "ws": "$ws",
+    "glob": "14.0.6"
+  }
+}

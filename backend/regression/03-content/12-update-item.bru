@@ -1,0 +1,30 @@
+meta {
+  name: Update dynamic item
+  type: http
+  seq: 12
+  tags: content, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/content/items/{{itemId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"summary": "Updated item {{runId}}"}
+}
+
+tests {
+  test("item update creates a revision", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

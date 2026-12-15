@@ -1,0 +1,129 @@
+{
+  "imp-58-climbing-stairs": {
+    "invariant": "Before step i, prev counts routes to i-2 and cur counts routes to i-1; their sum counts every route to i exactly once.",
+    "nextMove": "Advance both values together: prev, cur = cur, prev+cur; after the last step, return cur.",
+    "guardrail": "Return n immediately for n=1 or n=2; preserve both old counts when advancing the pair.",
+    "recipe": "Seed the counts for steps 1 and 2, then roll the previous two counts forward through step n.",
+    "roomNote": "The jars 1, 2, 3, 5, 8 encode the recurrence; the large-head artwork is an older cue, while this Go solution builds counts bottom-up with two variables."
+  },
+  "imp-59-coin-change": {
+    "invariant": "After amount a is filled, dp[a] is the fewest coins forming a, or the unreachable sentinel; every smaller amount is already final.",
+    "roomNote": "Read Ness's numbered amount jars as a bottom-up minimum table; the older large-head cue does not describe recursion in this Go solution."
+  },
+  "imp-60-coin-change-ii": {
+    "invariant": "After processing a coin, dp[a] counts combinations forming a using only the coin types processed so far; dp[0] remains 1.",
+    "nextMove": "Choose a coin in the outer loop, then scan amounts upward and add dp[a-coin] into dp[a].",
+    "guardrail": "Coin-first loops count combinations; reversing the loops counts ordered arrangements, while scanning amounts downward prevents reusing the current coin.",
+    "recipe": "Set dp[0]=1; for each coin, visit amounts from that coin through the target and add dp[amount-coin].",
+    "roomNote": "The single jar row stores combination counts and is updated bottom-up; the large-head artwork is an older cue, and this code uses no memoized recursion."
+  },
+  "imp-62-filling-bookcase-shelves": {
+    "invariant": "dp[i] is the minimum total height for the first i books; a candidate final shelf j..i adds its tallest book to dp[j-1].",
+    "guardrail": "Keep book order, sum widths, and take the maximum height on each shelf; stop extending a shelf once its width exceeds the limit.",
+    "roomNote": "Tya's shelf groups represent candidate final shelves in a bottom-up prefix table; the older large-head artwork does not imply recursion here."
+  },
+  "imp-63-0-1-knapsack": {
+    "invariant": "While capacities descend, dp[c-weight] still belongs to the previous item pass, so taking the current item cannot reuse it.",
+    "roomNote": "The sacks encode one-use item choices; the Go solution fills capacities backward in a bottom-up array despite the older large-head cue."
+  },
+  "imp-64-perfect-squares": {
+    "invariant": "dp[i] is the fewest perfect squares summing to i; trying the final square reads an already solved smaller total.",
+    "guardrail": "Squares may repeat: 12 is 4+4+4, so taking the largest square first is not always optimal.",
+    "roomNote": "The square niches record completed minimum counts in increasing total order; the older large-head cue does not match this bottom-up implementation."
+  },
+  "imp-65-longest-common-subsequence": {
+    "invariant": "dp[i][j] is the longest common subsequence length for the first i and j characters; the top, left, and diagonal dependencies are final.",
+    "guardrail": "A mismatch takes max(up,left), not zero; a subsequence may skip characters but must preserve their order."
+  },
+  "imp-66-longest-increasing-subsequence": {
+    "invariant": "tails[k] is the smallest ending value found for an increasing subsequence of length k+1; its sorted order supports binary search.",
+    "guardrail": "Replace the first tail greater than or equal to x, so equal values do not extend a strictly increasing subsequence; tails need not itself be one subsequence."
+  },
+  "imp-67-longest-palindromic-subsequence": {
+    "invariant": "dp[i][j] is the longest palindromic subsequence length inside s[i..j]; increasing interval lengths ensure the inner and shortened intervals are ready.",
+    "guardrail": "A mismatch drops either endpoint and takes the larger answer; it does not reset to zero, because the palindrome may skip characters."
+  },
+  "imp-68-longest-string-chain": {
+    "invariant": "After shorter words are processed, dp[word] is the longest chain ending at word; every predecessor is formed by deleting exactly one character.",
+    "guardrail": "Sort by length before filling the map; deleting one character must preserve the order of all remaining characters."
+  },
+  "imp-69-longest-valid-parentheses": {
+    "invariant": "The stack stores unmatched opening indices above the last invalid boundary; after a successful closing bracket, i minus the top is the current valid suffix length.",
+    "guardrail": "Seed the stack with -1; when a closing bracket empties it, push that closing index as the new boundary before continuing."
+  },
+  "imp-70-maximal-rectangle": {
+    "invariant": "Each height counts consecutive ones ending at the current row; the stack keeps histogram indices in nondecreasing height order until their right boundary appears.",
+    "guardrail": "Reset a column height on zero; after popping a bar, its width ends at i-1 and begins after the new stack top, or at 0 if empty.",
+    "roomNote": "The bars 1, 2, 5, 6 and area 10 recall the histogram stack; rows build heights bottom-up, so the older large-head cue does not imply memoization."
+  },
+  "imp-71-maximal-square": {
+    "invariant": "dp[i][j] is the side length of the largest all-one square ending at this cell; a one extends the minimum of its three neighboring square lengths.",
+    "guardrail": "Use the minimum of top, left, and diagonal, then return the largest side squared; the requested answer is area."
+  },
+  "imp-72-maximum-and-sum-of-array": {
+    "pattern": "Memoized slot occupancy with two-bit fields",
+    "recipe": "Try every nonfull slot for the next number, add num AND slot, and memoize the best remaining score by the packed occupancy state.",
+    "invariant": "Each two-bit field stores a slot occupancy of 0, 1, or 2; their sum determines idx, so state alone identifies the remaining assignment problem.",
+    "nextMove": "For a slot holding fewer than two numbers, increment its field by 1 << (2*(slot-1)) and recurse with the next number.",
+    "guardrail": "Slots are numbered from 1 for the AND score and hold at most two numbers; extract occupancy with a two-bit shift and mask, not base-3 arithmetic.",
+    "roomNote": "The bins and switches encode occupancy; although the room metadata says base 3, this Go code uses two bits per slot, with three reachable values in each field."
+  },
+  "imp-73-maximum-number-of-points-with-cost": {
+    "invariant": "Before a new row, dp[j] is the best score ending in column j of the previous row; left and right sweeps include the one-point cost per crossed column.",
+    "guardrail": "Build both sweeps from the previous row before overwriting dp; the best predecessor may lie on either side of the current column."
+  },
+  "imp-74-minimum-path-sum": {
+    "invariant": "Every processed grid cell stores the minimum cost from the top-left corner to that cell, including the cell itself.",
+    "guardrail": "The first row and column each have only one predecessor; this implementation overwrites grid, so preserve a copy if the original values are needed."
+  },
+  "imp-75-minimum-deletions-to-make-string-balanced": {
+    "invariant": "dp is the fewest deletions making the processed prefix balanced; bCount counts every b seen in that prefix.",
+    "guardrail": "On a, choose between deleting this a and deleting all earlier b characters; do not clear bCount when the latter choice wins."
+  },
+  "imp-76-distinct-subsequences": {
+    "invariant": "dp[i][j] counts ways the first i source characters form the first j target characters; choosing different source positions creates different subsequences.",
+    "guardrail": "Always carry the ways that skip the source character, even on a match; add the diagonal for using it, and seed every empty-target count with 1."
+  },
+  "imp-77-unique-paths": {
+    "invariant": "During a row, dp[j] still holds the count from above, while dp[j-1] already holds the count from the left; their sum is the new cell count.",
+    "guardrail": "Initialize the row to ones and scan left-to-right; the first row and first column each have exactly one route."
+  },
+  "imp-78-decode-ways": {
+    "invariant": "Before reading s[i], cur counts decodings of s[:i] and prev counts decodings of s[:i-1]; the next count combines valid one- and two-digit endings.",
+    "guardrail": "Zero cannot decode alone; only pairs from 10 through 26 contribute, and both old counts must survive until the next count is complete."
+  },
+  "imp-79-partition-array-into-two-arrays-to-minimize-sum-": {
+    "recipe": "Group each half's subset sums by size; match left size k with right size n-k, then search the sorted right sums near half the total.",
+    "invariant": "Each sum remains grouped by its subset size; pairing sizes k and n-k selects exactly n of the 2n input values.",
+    "nextMove": "For each left sum of size k, binary-search right[n-k] for total/2-leftSum and test that position and its predecessor.",
+    "guardrail": "A close sum with the wrong number of selected elements is invalid; check both binary-search neighbors and compute the actual absolute difference.",
+    "time": "O(n·2^n), n = half the input length",
+    "space": "O(2^n), n = half the input length",
+    "roomNote": "The two sum runs must be paired by complementary subset counts, not just closeness; each resulting partition contains exactly half the input values."
+  },
+  "imp-80-race-car": {
+    "recipe": "Search (position,speed) states by BFS; acceleration moves and doubles speed, while reversal stays in place and sets speed to the opposite sign with magnitude 1.",
+    "invariant": "Every state in a BFS layer is reached with the same instruction count; the first acceleration reaching the target therefore uses the fewest instructions.",
+    "guardrail": "Visited keys need both position and speed; R sets speed to -1 or +1 rather than merely negating its old value."
+  },
+  "imp-81-range-sum-query-2d-immutable": {
+    "invariant": "sums[r][c] is the sum of the first r rows and first c columns, with a zero border for empty prefixes.",
+    "guardrail": "Queries use inclusive endpoints: add 1 to the bottom and right indices, subtract the top and left prefixes, then add their overlap back."
+  },
+  "imp-82-regular-expression-matching": {
+    "invariant": "The memo entry (i,j) records whether the entire suffix s[i:] matches the entire pattern suffix p[j:], including cached failures.",
+    "guardrail": "Star repeats its preceding atom zero or more times: skip both pattern characters or consume one matching source character while keeping j unchanged."
+  },
+  "imp-83-sentence-screen-fitting": {
+    "invariant": "After each row, start points to the next word boundary in the unwrapped repeated sentence; start divided by its length counts complete sentences.",
+    "guardrail": "Keep the trailing separator and back up to a word boundary when a row ends inside a word; a word must never split across rows."
+  },
+  "imp-84-student-attendance-record-ii": {
+    "invariant": "dp[a][l] counts records of the processed length with a total absences and l consecutive trailing late days, modulo 1,000,000,007.",
+    "guardrail": "Build a fresh six-state table each day; P and A reset trailing lateness, at most one A is allowed, and a third consecutive L is forbidden."
+  },
+  "imp-85-valid-palindrome-iii": {
+    "invariant": "Before updating dp[j], it holds LPS(i+1,j), dp[j-1] holds LPS(i,j-1), and prev holds the old diagonal LPS(i+1,j-1).",
+    "guardrail": "Save the old dp[j] before overwriting it; the required deletions are n minus the longest palindromic subsequence length, and may be fewer than k."
+  }
+}

@@ -1,0 +1,200 @@
+.studio-reflection {
+  min-height: 100%;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  background:
+    radial-gradient(
+      circle at 82% 8%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 34%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--panel) 94%, var(--accent) 6%), var(--bg));
+}
+
+.studio-reflection__hero,
+.studio-reflection__grid,
+.studio-reflection__confidence,
+.studio-reflection__footer {
+  width: min(100%, 58rem);
+  margin-inline: auto;
+}
+
+.studio-reflection__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+.studio-reflection__hero p {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.studio-reflection__hero p svg {
+  width: 1rem;
+}
+
+.studio-reflection__hero h2 {
+  margin: 0.4rem 0;
+  color: var(--ink);
+  font-size: clamp(1.45rem, 3vw, 2.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.studio-reflection__hero span,
+.studio-reflection__grid small {
+  color: var(--ink3);
+  line-height: 1.5;
+}
+
+.studio-reflection__signal {
+  display: grid;
+  place-items: center;
+  width: 5.25rem;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--edge));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accentbg) 80%, transparent);
+  color: var(--accent);
+  box-shadow: 0 1rem 3rem color-mix(in srgb, var(--accent) 12%, transparent);
+  text-align: center;
+}
+
+.studio-reflection__signal strong {
+  align-self: end;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.studio-reflection__signal span {
+  align-self: start;
+  font-size: 0.65rem;
+}
+
+.studio-reflection__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.studio-reflection__grid label,
+.studio-reflection__confidence {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: 0 0.6rem 1.8rem color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.studio-reflection__grid label > span,
+.studio-reflection__confidence legend {
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.studio-reflection__grid textarea {
+  min-height: 7.5rem;
+  resize: vertical;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 0.75rem;
+  line-height: 1.45;
+  outline: none;
+}
+
+.studio-reflection__grid textarea:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--edge));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.studio-reflection__confidence {
+  margin-top: 0.8rem;
+}
+
+.studio-reflection__confidence > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.studio-reflection__confidence button {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--panel2);
+  color: var(--ink2);
+}
+
+.studio-reflection__confidence button span {
+  font-size: 0.65rem;
+}
+
+.studio-reflection__confidence button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 64%, var(--edge));
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.studio-reflection__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.8rem;
+}
+
+.studio-reflection__footer > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink2);
+}
+
+.studio-reflection__footer svg {
+  width: 1.1rem;
+  color: var(--accent);
+}
+
+.studio-reflection__footer span {
+  display: grid;
+  font-size: 0.8rem;
+}
+
+.studio-reflection__footer small {
+  color: var(--ink3);
+}
+
+@media (max-width: 720px) {
+  .studio-reflection__hero,
+  .studio-reflection__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .studio-reflection__signal {
+    display: none;
+  }
+
+  .studio-reflection__confidence > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

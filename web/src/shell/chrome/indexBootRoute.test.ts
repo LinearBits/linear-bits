@@ -1,0 +1,81 @@
+// @vitest-environment happy-dom
+
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+
+const indexHtml = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), '../../../index.html'),
+  'utf8',
+);
+const bootScript = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  .map((match) => match[1] ?? '')
+  .find((body) => body.includes('data-boot-route'));
+
+function bootAt(path: string) {
+  window.history.replaceState(null, '', path);
+  document.documentElement.removeAttribute('data-boot-route');
+  for (const link of document.head.querySelectorAll('link[rel="preload"]')) link.remove();
+  new Function(bootScript ?? '')();
+  return {
+    route: document.documentElement.getAttribute('data-boot-route'),
+    heroPreloaded: document.head.querySelector('link[rel="preload"][as="image"]') != null,
+  };
+}
+
+describe('index.html boot route', () => {
+  afterEach(() => {
+    localStorage.clear();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('reads the same key the app writes for the signed-in hint', () => {
+    expect(bootScript).toContain(`'${STORAGE_KEYS.AUTH_SIGNED_IN_HINT}'`);
+  });
+
+  it('paints the platform hero on / for a visitor with no session hint, with no room preload', () => {
+    expect(bootAt('/')).toEqual({ route: 'platform', heroPreloaded: false });
+  });
+
+  it('paints the neutral skeleton on / for a returning account', () => {
+    localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT, '1');
+    expect(bootAt('/')).toEqual({ route: 'app', heroPreloaded: false });
+  });
+
+  it('keeps the platform hero on / when storage cannot be read', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      expect(bootAt('/')).toEqual({ route: 'platform', heroPreloaded: false });
+    } finally {
+      getItem.mockRestore();
+    }
+  });
+
+  it('paints Learn’s landing hero and preloads its room on /home whatever the hint says', () => {
+    expect(bootAt('/home')).toEqual({ route: 'home', heroPreloaded: true });
+    expect(bootAt('/home/')).toEqual({ route: 'home', heroPreloaded: true });
+    localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT, '1');
+    expect(bootAt('/home')).toEqual({ route: 'home', heroPreloaded: true });
+  });
+
+  it('keeps the route-specific sections and paints nothing on other routes', () => {
+    expect(bootAt('/learn')).toEqual({ route: 'learn', heroPreloaded: false });
+    expect(bootAt('/learn/memory-language/search-and-order')).toEqual({
+      route: 'memory-chapter',
+      heroPreloaded: false,
+    });
+    expect(bootAt('/pricing')).toEqual({ route: 'app', heroPreloaded: false });
+  });
+
+  it('gives every boot route the script can pick a section, except the neutral app skeleton', () => {
+    for (const route of ['platform', 'home', 'learn', 'memory-chapter']) {
+      expect(indexHtml, route).toContain(`<section class="boot-route boot-route--${route}">`);
+      expect(indexHtml, route).toContain(`html[data-boot-route='${route}'] .boot-route--${route}`);
+    }
+    expect(indexHtml).not.toContain('boot-route--app');
+  });
+});

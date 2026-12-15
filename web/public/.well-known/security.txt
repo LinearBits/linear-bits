@@ -1,0 +1,4 @@
+Contact: mailto:security@linearbits.com
+Expires: 2027-08-12T00:00:00Z
+Preferred-Languages: en
+Canonical: https://linearbits.com/.well-known/security.txt

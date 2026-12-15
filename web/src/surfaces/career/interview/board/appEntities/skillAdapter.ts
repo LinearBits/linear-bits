@@ -1,0 +1,80 @@
+/**
+ * Tech skills: the encyclopedia's entries (React, Kafka, Postgres…). The
+ * catalog comes from `/api/tech-skills` on first use (the client dedupes
+ * pulls for 30 s) and is public, so the card shows the summary.
+ */
+import { Cpu } from 'lucide-react';
+import { pagePath } from '@/lib/navigation/appRoute';
+import type { ApiTechSkillCatalog } from '@/platform/api/contentApi';
+import type { AppEntityAdapter } from './appEntityTypes';
+import { pageTail, rankByText } from './appEntityText';
+
+type Skill = ApiTechSkillCatalog['skills'][number];
+
+let catalog: Promise<ApiTechSkillCatalog> | null = null;
+
+/** The KB, pulled once per tab; a failed pull is retried on the next ask. */
+function loadSkills(): Promise<ApiTechSkillCatalog> {
+  catalog ??= import('@/platform/api/contentApi')
+    .then(({ pullTechSkills }) => pullTechSkills())
+    .then((result) => {
+      if (!result.ok || !result.data) throw new Error('tech skills unavailable');
+      return result.data;
+    })
+    .catch((error: unknown) => {
+      catalog = null;
+      throw error;
+    });
+  return catalog;
+}
+
+const skillRoot = () => pagePath('tech');
+
+export const skillAdapter: AppEntityAdapter = {
+  type: 'skill',
+  label: 'Tech skill',
+  icon: Cpu,
+  color: 'sky',
+  load: async (id) => {
+    const data = await loadSkills();
+    const skill = data.skills.find((entry) => entry.id === id);
+    if (!skill) return null;
+    const categories = new Map(data.categories.map((category) => [category.id, category.title]));
+    const category = skill.categoryIds?.map((cid) => categories.get(cid)).find(Boolean);
+    return {
+      view: {
+        title: skill.name,
+        subtitle: ['Tech', category].filter(Boolean).join(' · '),
+        blurb: skill.summary,
+        facts: [
+          skill.kind && skill.kind !== 'skill' ? skill.kind : '',
+          skill.pitfalls?.length ? `${skill.pitfalls.length} pitfalls` : '',
+          skill.interviewAngles?.length ? `${skill.interviewAngles.length} interview angles` : '',
+          skill.related?.length ? `${skill.related.length} related` : '',
+        ].filter(Boolean),
+      },
+      gate: { type: 'open' },
+    };
+  },
+  href: (id) => `${skillRoot()}/${encodeURIComponent(id)}`,
+  search: async (query, limit) => {
+    const data = await loadSkills();
+    const categories = new Map(data.categories.map((category) => [category.id, category.title]));
+    return rankByText(
+      data.skills,
+      query,
+      (skill: Skill) => [skill.name, skill.aliases?.join(' '), skill.summary],
+      limit,
+    ).map((skill) => ({
+      type: 'skill' as const,
+      id: skill.id,
+      title: skill.name,
+      detail: skill.categoryIds?.map((id) => categories.get(id)).find(Boolean),
+    }));
+  },
+  parseUrl: (url) => pageTail(url, skillRoot()),
+};
+
+export function resetSkillCacheForTests(): void {
+  catalog = null;
+}

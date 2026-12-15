@@ -1,0 +1,112 @@
+/*
+ * Signal Runner board (Dijkstra shortest path algorithm).
+ *
+ * Scoped board styles for the dijkstra dojo game.
+ */
+
+.signal-board {
+  width: 100%;
+  max-width: 52rem;
+  max-height: 58vh;
+  margin: 0 auto;
+  user-select: none;
+  filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.05));
+}
+
+/* Edges / Fiber-optic lines */
+.signal-board__edge {
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.signal-board__edge--on-path {
+  stroke: var(--accent);
+  stroke-width: 3.5px;
+  filter: drop-shadow(0 0 6px var(--accent));
+  stroke-linecap: round;
+}
+
+.signal-board__edge--relaxing {
+  stroke: var(--good);
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 5px var(--good));
+  animation: signalEdgeRelax 0.8s ease-out;
+}
+
+@keyframes signalEdgeRelax {
+  0% {
+    stroke-dasharray: 4 4;
+    stroke-dashoffset: 16;
+  }
+  100% {
+    stroke-dasharray: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+.signal-board__edge-weight {
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+
+/* Reactor Nodes */
+.signal-board__node {
+  cursor: pointer;
+  outline: none;
+}
+
+.signal-board__node:focus-visible .signal-board__node-shape {
+  stroke: var(--accent);
+  stroke-width: 3px;
+  filter: drop-shadow(0 0 10px var(--accent));
+}
+
+.signal-board__node-shape {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.signal-board__node-shape--open {
+  fill: var(--panel);
+  stroke: var(--edge);
+  stroke-width: 1.5px;
+}
+
+.signal-board__node-shape--reached {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+
+.signal-board__node-shape--improved {
+  fill: color-mix(in srgb, var(--good) 20%, var(--panel));
+  stroke: var(--good);
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--good) 60%, transparent));
+}
+
+.signal-board__node-shape--settled {
+  fill: var(--accent);
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 70%, transparent));
+}
+
+.signal-board__node-pulse {
+  animation: signalPulseRing 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  transform-origin: center;
+}
+
+@keyframes signalPulseRing {
+  0% {
+    r: 24;
+    opacity: 0.8;
+  }
+  100% {
+    r: 34;
+    opacity: 0;
+  }
+}

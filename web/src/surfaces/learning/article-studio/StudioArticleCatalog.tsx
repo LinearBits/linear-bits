@@ -1,0 +1,252 @@
+import { type MouseEvent, useEffect, useRef } from 'react';
+import { Archive, ArchiveRestore, CheckCircle2, Clock, EyeOff, Search, X, Zap } from 'lucide-react';
+import type { StudioArticleSummaryRecord } from './articleStudioApi';
+import { PrefSwitch } from './PrefSwitch';
+import type { StudioCatalogCounts, StudioCatalogFilter } from './studioCatalog';
+import { countOf, formatCount, showingOf } from './format';
+import { focusWasLost, useSlashFocus, useViewerFlag } from './viewerHooks';
+
+const STATUS_FILTERS = [
+  ['all', 'All'],
+  ['staged', 'Current'],
+  ['published', 'Published'],
+  ['review', 'Review'],
+  ['unpublished', 'Unpublished'],
+] as const satisfies ReadonlyArray<readonly [StudioCatalogFilter, string]>;
+
+const filterName = (filter: StudioCatalogFilter) =>
+  STATUS_FILTERS.find(([id]) => id === filter)?.[1] ?? 'Archived';
+
+const COMPACT_KEY = 'article-studio:studio-compact-list';
+
+/** The studio's article catalog: status filters, search and one card per article. */
+export function StudioArticleCatalog({
+  articles,
+  counts,
+  filter,
+  onFilterChange,
+  query,
+  onQueryChange,
+  activeSlug,
+  collapsed,
+  onClose,
+  onSelect,
+  onToggleStaged,
+  onToggleArchived,
+}: {
+  articles: readonly StudioArticleSummaryRecord[];
+  counts: StudioCatalogCounts;
+  filter: StudioCatalogFilter;
+  onFilterChange: (next: StudioCatalogFilter) => void;
+  query: string;
+  onQueryChange: (next: string) => void;
+  activeSlug: string | undefined;
+  collapsed: boolean;
+  onClose: () => void;
+  onSelect: (slug: string) => void;
+  onToggleStaged: (slug: string, event: MouseEvent) => void;
+  onToggleArchived: (slug: string, archived: boolean, event: MouseEvent) => void;
+}) {
+  const [compact, setCompact] = useViewerFlag(COMPACT_KEY, false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  useSlashFocus(searchRef, !collapsed);
+  const q = query.trim();
+  const narrowed = filter !== 'all' || q !== '';
+  // A card that leaves this view (archived, restored, or out of Current) takes
+  // focus with it: the card now in its place takes it, else the search box.
+  const leavingIndex = useRef<number | null>(null);
+  const holdPlace = (slug: string) => {
+    leavingIndex.current = articles.findIndex((article) => article.slug === slug);
+  };
+  useEffect(() => {
+    const index = leavingIndex.current;
+    leavingIndex.current = null;
+    if (index === null || index < 0 || !focusWasLost()) return;
+    const cards = listRef.current?.querySelectorAll<HTMLButtonElement>('.yt-card-select');
+    const next = cards?.[Math.min(index, cards.length - 1)];
+    (next ?? searchRef.current)?.focus();
+  }, [articles]);
+  return (
+    <section
+      className={`yt-articles-list-pane ${collapsed ? 'is-collapsed' : ''}`}
+      aria-label="Studio Articles Catalog"
+    >
+      <div className="yt-articles-list-head">
+        <div className="yt-articles-head-top">
+          <div>
+            <h2>Articles</h2>
+            <span>{countOf(counts.all, 'article')} · admin authored</span>
+          </div>
+          <button
+            type="button"
+            className="yt-icon-btn"
+            onClick={onClose}
+            aria-label="Close articles list"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div
+          className="yt-articles-status-pills"
+          role="group"
+          aria-label="Filter articles by status"
+        >
+          {STATUS_FILTERS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={filter === id}
+              className={`yt-status-filter-pill ${filter === id ? 'is-active' : ''}`}
+              onClick={() => onFilterChange(id)}
+              data-testid={`articles-filter-${id}`}
+            >
+              {label} ({formatCount(counts[id])})
+            </button>
+          ))}
+          {counts.archived > 0 || filter === 'archived' ? (
+            <button
+              type="button"
+              aria-pressed={filter === 'archived'}
+              className={`yt-status-filter-pill ${filter === 'archived' ? 'is-active' : ''}`}
+              onClick={() => onFilterChange(filter === 'archived' ? 'all' : 'archived')}
+              data-testid="articles-filter-archived"
+            >
+              <Archive size={11} aria-hidden="true" /> Archived ({formatCount(counts.archived)})
+            </button>
+          ) : null}
+        </div>
+
+        <label className="yt-search-field">
+          <Search size={14} aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="search"
+            aria-keyshortcuts="/"
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="Search articles, rooms, tags..."
+            aria-label="Search studio articles"
+          />
+          {query ? null : <kbd aria-hidden="true">/</kbd>}
+        </label>
+        <div className="yt-articles-list-view">
+          <span className="tabular-nums" aria-live="polite">
+            {showingOf(articles.length, counts[filter], 'article')}
+          </span>
+          <PrefSwitch checked={compact} onChange={setCompact} label="Compact list" />
+        </div>
+      </div>
+
+      <div
+        ref={listRef}
+        className="yt-articles-list-scroll"
+        data-testid="yt-articles-list-scroll"
+        data-compact={compact}
+      >
+        {articles.length === 0 ? (
+          <div className="yt-catalog-empty" role="status">
+            <p>{narrowed ? 'No articles match this view.' : 'No articles yet.'}</p>
+            {narrowed ? (
+              <p className="yt-catalog-empty-detail">
+                {[q ? `No matches for “${q}”` : null, filter === 'all' ? null : filterName(filter)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            ) : null}
+            {narrowed ? (
+              <button
+                type="button"
+                className="yt-btn yt-btn-secondary yt-btn-sm"
+                onClick={() => {
+                  onQueryChange('');
+                  onFilterChange('all');
+                  searchRef.current?.focus();
+                }}
+              >
+                Show every article
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {articles.map((art) => {
+          const isSelected = art.slug === activeSlug;
+          return (
+            <div
+              key={art.slug}
+              className={`yt-article-card ${isSelected ? 'is-active' : ''} ${art.isStaged ? 'is-staged' : ''}`}
+              data-testid={`article-card-${art.slug}`}
+            >
+              <button
+                type="button"
+                className="yt-card-select"
+                onClick={() => onSelect(art.slug)}
+                aria-current={isSelected ? 'true' : undefined}
+                aria-label={`Open article: ${art.title}`}
+                data-testid={`article-open-${art.slug}`}
+              >
+                <span className="yt-article-card-top">
+                  <span className="yt-article-cat">{art.category}</span>
+                  {art.isStaged ? (
+                    <span className="yt-staged-pill" title="In the Current story">
+                      <Zap size={10} aria-hidden="true" /> CURRENT
+                    </span>
+                  ) : null}
+                  <span className={`yt-article-status-badge status-${art.status}`}>
+                    {art.status === 'published' && <CheckCircle2 size={11} aria-hidden="true" />}
+                    {art.status === 'review' && <Clock size={11} aria-hidden="true" />}
+                    {art.status === 'unpublished' && <EyeOff size={11} aria-hidden="true" />}
+                    {art.status}
+                  </span>
+                </span>
+                <span className="yt-article-card-title">{art.title}</span>
+                {compact ? null : <span className="yt-article-card-sub">{art.subtitle}</span>}
+                {!compact && art.isStaged && art.stagedNote ? (
+                  <span className="yt-card-staged-note">{art.stagedNote}</span>
+                ) : null}
+              </button>
+              <div className="yt-article-card-meta">
+                <span className="tabular-nums">{art.readMinutes} min read</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">v{art.activeVersionNumber}</span>
+                <button
+                  type="button"
+                  className={`yt-card-action-btn ${art.isStaged ? 'is-staged' : ''}`}
+                  onClick={(e) => {
+                    holdPlace(art.slug);
+                    onToggleStaged(art.slug, e);
+                  }}
+                  title={art.isStaged ? 'Remove from Current story' : 'Add to Current story'}
+                  aria-label={`Current story: ${art.title}`}
+                  aria-pressed={Boolean(art.isStaged)}
+                  data-testid={`card-stage-article-${art.slug}`}
+                >
+                  <Zap size={11} aria-hidden="true" />
+                  <span>{art.isStaged ? 'Current' : 'Add to current'}</span>
+                </button>
+                <button
+                  type="button"
+                  className="yt-card-action-btn"
+                  onClick={(e) => {
+                    holdPlace(art.slug);
+                    onToggleArchived(art.slug, !art.isArchived, e);
+                  }}
+                  title={art.isArchived ? 'Restore from the archive' : 'Archive for reference'}
+                  aria-label={`${art.isArchived ? 'Restore' : 'Archive'} ${art.title}`}
+                  data-testid={`card-archive-article-${art.slug}`}
+                >
+                  {art.isArchived ? (
+                    <ArchiveRestore size={11} aria-hidden="true" />
+                  ) : (
+                    <Archive size={11} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

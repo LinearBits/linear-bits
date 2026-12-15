@@ -1,0 +1,46 @@
+# Scratch
+
+Scratch (`/learn/scratch` and the global Quick Scratch drawer, overlay key `scratch`) is the one
+place to edit and run a snippet, take notes, and sketch. The page and the drawer mount the same
+[ScratchWorkspace](workspace/ScratchWorkspace.tsx): a
+navigator on the left lists the library views (bookmarks, tags, problem notes, memory rooms,
+comments) and every pad grouped by type, and up to three panes on the right show any of them side by
+side; the navigator opens a tab in the focused pane (focus follows the tab, not the pane index), and
+when the workspace itself is narrower than 760px the navigator slides over a single pane instead of
+docking. Panes keep their content when panes are added or closed. A link into the page that names a
+view (`?view=tags`, a restored `?tag=` or `?q=`, or the tag editor's "collected in My Scratch")
+opens that view. Leaving Quick Scratch for another page closes the drawer first and, when the open
+happens at once, replaces the drawer's history entry. Library views are tabs too: their reserved ids
+(`view-bookmarks` and the rest, in
+[scratchViews](../../../../store/persistence/scratchViews.ts)) are accepted wherever the
+store takes a scratch id — the active tab, the panes, and `?scratch=` — and are never given to a
+stored or imported scratch. Only the page writes the marks view (`q`, `tag`, `sort`) to its URL; the
+drawer's hosts close it before they navigate. The pads are code, notes, and whiteboard scratches in
+[multiScratchStore](../../../../store/persistence/multiScratchStore.ts), whose parser is the
+only reader of stored rows: unknown fields and older rows still load, and a scratch can carry a
+problem binding, a lesson binding (lesson id, title, block id), a snippet binding, and imported
+example rows. There is one scratch per problem (`ensureScratchForProblem`) and one per lesson
+snippet (`ensureScratchForSnippet`, keyed by the snippet's certification key and language); both can
+be open as tabs, and their chips lead back to the lesson, the problem, and its Run page. A lesson's
+Edit & Run opens its snippet scratch in Quick Scratch — there is no runner dialog — and the drawer
+owns Escape, focus return, and the page's scroll lock. Code scratches run through the lesson run
+session; see [Code runner](../../../../../../docs/code-run.md#scratch). Every note surface is the block editor: the
+account-synced pad (`SCRATCH_PAD_ITEM_ID`) stores its plain-text projection first and the block
+document after it, the way interview notes keep blocks beside text, and other note tabs store blocks
+on the scratch; notes written before blocks are converted line for line on load.
+
+Scratch tabs, code, notes, and whiteboards persist on this browser under separate guest and account
+scopes. Signed-in Free and Pro accounts sync My Notes. Other Scratch pads stay in this browser. Guest
+Scratch notes stay in the guest scope on sign-in and can be exported from Scratch. Pending note
+edits flush before browser storage writes when a page is reloaded or closed. The older
+browser-wide scratch keys remain untouched and never load automatically into another profile.
+A signed-in learner can explicitly recover those unassigned tabs once from the Scratch navigator
+after confirming that the tabs are theirs; the browser-wide copy remains for manual recovery if
+needed.
+
+My Scratch honors library links and restores marks filters while it remains open in browser
+history. A delayed filter write cannot overwrite the URL restored by Back or Forward. My Notes'
+save indicator tracks notes sync separately from the other learning stores, including whether
+the server has acknowledged the save. Opening Quick Scratch starts learner sync even if the
+page behind the drawer does not use it. Closing the drawer lets the note editor flush its final
+change before sync pauses.

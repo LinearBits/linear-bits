@@ -1,0 +1,58 @@
+[
+  {
+    "section": "Two kinds of spatial knowledge",
+    "stop": 1,
+    "room": "Turn-map workshop",
+    "setting": "workshop",
+    "cast": "bruno",
+    "action": "unfolds a turn-by-turn strip into a whole map with cross streets.",
+    "meaning": "Route knowledge supports a practiced sequence; survey knowledge supports new paths between places.",
+    "probe": "What can the whole map do that the strip cannot?",
+    "supportCast": "tya",
+    "interaction": "Tya moves a route marker onto a cross street while Bruno holds the whole map open."
+  },
+  {
+    "section": "What the brain does when you stop deciding",
+    "stop": 2,
+    "room": "Silent-satnav archive",
+    "setting": "archive",
+    "cast": "tya",
+    "action": "hands over every turn so the navigator's own compass falls still.",
+    "meaning": "Following instructions can suppress the network-planning activity seen during self-directed navigation.",
+    "probe": "What stops working when every choice is supplied?"
+  },
+  {
+    "section": "The London taxi drivers, and what they actually show",
+    "stop": 3,
+    "room": "Knowledge-stair observatory",
+    "setting": "observatory",
+    "cast": "ness",
+    "action": "climbs a street-map stair whose rear wall thickens through years of practice.",
+    "meaning": "Taxi-driver evidence links sustained navigation learning with posterior hippocampal change, without proving a general intelligence gain.",
+    "probe": "What experience shaped the rear wall?",
+    "supportCast": "bruno",
+    "interaction": "Bruno lays another well-worn street-map segment beneath the stair Ness has climbed through years of navigation practice."
+  },
+  {
+    "section": "The part that is not about cities",
+    "stop": 4,
+    "room": "Unseen-entry gallery",
+    "setting": "gallery",
+    "cast": "leo",
+    "action": "opens a new doorway into a familiar topic and finds the memorized path does not start there.",
+    "meaning": "Worked examples often teach one route; varied problems and self-generated maps build more flexible relations.",
+    "probe": "Why does the old path fail at this entrance?"
+  },
+  {
+    "section": "Where the palace sits in this",
+    "stop": 5,
+    "room": "Route-and-map hall",
+    "setting": "hall",
+    "cast": "link",
+    "action": "fastens a reliable rope route onto a larger map without covering the map.",
+    "meaning": "A palace preserves an ordered route; understanding and varied application must build the survey map around it.",
+    "probe": "What does the rope contribute, and what does it leave to the map?",
+    "supportCast": "bruno",
+    "interaction": "Bruno marks a new cross-street choice on the larger map while Link fastens the memorized rope route without covering other paths."
+  }
+]

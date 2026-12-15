@@ -1,0 +1,72 @@
+# Repo-root Docker contexts, including Learn, use this file. Services with a
+# Railway Root Directory, including backend/, use that directory's .dockerignore.
+#
+# Without it `COPY web web` uploaded a developer's
+# web/.env.local into the build, where `vite build` calls loadEnv() and
+# BAKED ITS VITE_* VALUES INTO THE PRODUCTION BUNDLE. Keep the .env rules first
+# and the .env.example negations after them: last match wins.
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+
+**/node_modules
+.git
+**/.git
+**/.DS_Store
+
+# Every image builds its own dist inside the container; a stale local one would
+# only bloat the upload. The sibling linear-asset packages ship source only
+# (package.json main points at ./src/index.ts), so nothing needs a dist here.
+**/dist
+**/dist-ssr
+**/.vite
+**/coverage
+**/.lighthouseci/
+**/.node-localstorage*
+**/*.tsbuildinfo
+**/vite.config.ts.timestamp-*.mjs
+
+# 1.1 GB of walkthrough mp4s — never in any image. Local playback is retired
+# (walkthroughs are moving to YouTube; the app shows a coming-soon surface);
+# the deploy script additionally rsync-excludes them from the Railway upload.
+web/public/assets/videos/
+web/public/assets/memory-scene-previews/
+# Catalog scene art ships from assets.linearbits.com — keep SPA images lean.
+web/public/assets/memory-scenes/
+web/public/assets/mind-map-memory/
+web/public/assets/pattern-memory/
+web/public/assets/memory-language/technical-cast/
+web/public/assets/memory-language/cipher-sources/
+web/public/assets/memory-language/book-problems/
+web/public/downloads/memory-language-book.pdf
+web/public/downloads/memory-language-book.json
+web/public/downloads/memory-language-book-cover.webp
+web/public/downloads/memory-language-diagrams/
+web/src/assets/scenes/
+web/src/assets/characters/
+web/src/shell/learn/studio/notebook/scribble/specs/
+# Untracked QA report bundles inside the app root.
+web/reports/
+web/tmp/
+backend/bin/
+backend/server
+backend/.runtime/
+backend/uploads/
+backend/regression/
+ml/
+
+# Local runtime state, multi-GB Remotion renders, and planning material — never
+# part of any build. Mirrors .railwayignore so a local `docker build .` costs the
+# same as a Railway upload.
+# `**/` matters here: agent worktrees live at web/.claude/worktrees/**,
+# so a bare `.claude/` only matched the root copy and shipped whole nested
+# checkouts of this repo into the context.
+**/.local/
+**/.tmp/
+**/.claude/
+**/.agents/
+docs/
+linear-video/
+
+**/.private-error-maps

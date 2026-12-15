@@ -1,0 +1,33 @@
+meta {
+  name: Update dynamic prep plan
+  type: http
+  seq: 4
+  tags: prep, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/prep-plans/{{prepPlanId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"completedItems": ["two-sum-sorted"]}
+}
+
+tests {
+  test("prep plan update records completion without mutating generated content", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('prepPlanId'));
+    expect(res.getBody().title).to.include(bru.getVar('runId'));
+    const item = res.getBody().items.find((entry) => entry.itemId === 'two-sum-sorted');
+    expect(item.completed).to.equal(true);
+  });
+}

@@ -1,0 +1,42 @@
+@container problem-book (max-width: 760px) {
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-content: start;
+    overflow: visible;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-learning-meta__method-wrap,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-learning-meta__chip--method {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-learning-meta__chip--method
+    .problem-learning-meta__chip-pattern-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-learning-meta__scope {
+    flex: 0 0 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}

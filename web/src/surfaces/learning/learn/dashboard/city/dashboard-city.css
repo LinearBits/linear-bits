@@ -1,0 +1,253 @@
+/* ═══════════════════════════════════════════════════════════════════════ *
+ * BigO City layer for the learning dashboard.
+ *
+ * Fiction rides on top of the console; it never replaces an instrument.
+ * Every colour is an existing theme token (accent flips with the theme, so
+ * the "light level" mixes read correctly in both schemes), identity is
+ * carried by portrait + name — never by hue — and colour encodes STATE
+ * only, per the elevation/state contract documented in theme.css.
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── The header's horizon ──────────────────────────────────────────────── */
+
+.city-skyline {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 100%;
+  height: 52px;
+  pointer-events: none;
+}
+
+.city-skyline__block {
+  fill: var(--accent);
+  opacity: 0.09;
+}
+
+.city-skyline__block[data-deep='true'] {
+  opacity: 0.16;
+}
+
+.city-skyline__window {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+
+:root:not(.dark) .city-skyline__block {
+  opacity: 0.07;
+}
+
+:root:not(.dark) .city-skyline__window {
+  opacity: 0.38;
+}
+
+/* ── District map ──────────────────────────────────────────────────────── */
+
+.city-districts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.city-districts__cell {
+  display: grid;
+  min-width: 0;
+}
+
+.city-district {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.6rem 0.65rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg, 16px);
+  background: var(--panel);
+  box-shadow: var(--elev-rim), var(--elevation-1);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--viz-ease),
+    box-shadow 140ms var(--viz-ease),
+    border-color 140ms ease;
+}
+
+.city-district:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--edge));
+  box-shadow: var(--elev-rim), var(--elevation-2);
+}
+
+/* Depth encodes state: unexplored districts sit flat on the map. */
+.city-district[data-state='fresh'] {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--panel) 82%, var(--bg));
+}
+
+.city-district[data-state='fresh'] .city-guide-mark img {
+  filter: grayscale(0.7) brightness(0.85);
+}
+
+.city-district[data-state='fading'] {
+  border-color: color-mix(in srgb, var(--warn) 42%, var(--edge));
+}
+
+.city-district[data-state='mastered'] {
+  border-color: color-mix(in srgb, var(--good) 38%, var(--edge));
+}
+
+.city-district__top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.city-district__names {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.city-district__name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.83rem;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.city-district__place {
+  overflow: hidden;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.city-district__pin {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  margin-left: auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
+}
+
+.city-district__meter {
+  display: block;
+  min-width: 0;
+}
+
+.city-district__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.city-district__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.city-district__state svg {
+  width: 0.72rem;
+  height: 0.72rem;
+}
+
+.city-district__state[data-state='mastered'] {
+  color: var(--good);
+}
+
+.city-district__state[data-state='fading'] {
+  color: var(--warn);
+}
+
+.city-district__state[data-state='active'] {
+  color: color-mix(in srgb, var(--accent) 65%, var(--text));
+}
+
+.city-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0.55rem 0 0;
+  color: var(--ink3);
+  font-size: 0.68rem;
+}
+
+.city-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.city-legend svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+/* ── Patrol: guide chip inside the run-queue eyebrow ───────────────────── */
+
+.learn-runq__guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  color: var(--ink3);
+  letter-spacing: 0.05em;
+}
+
+.learn-runq__guide b {
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+  font-weight: 700;
+}
+
+/* ── Container fits, matching the console's own breakpoints ────────────── */
+
+@container learn-dash (max-width: 62rem) {
+  .city-districts {
+    grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  }
+}
+
+@container learn-dash (max-width: 40rem) {
+  .city-districts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .city-skyline {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-district,
+  .city-district:hover {
+    transform: none;
+    transition: none;
+  }
+}

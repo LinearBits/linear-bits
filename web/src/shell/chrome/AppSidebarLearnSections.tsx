@@ -1,0 +1,408 @@
+import {
+  type MouseEvent,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import { ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
+import { chromeText } from '@/shell/chromeUi';
+import { useLiveCatalog } from '@/content/catalogStore';
+import { useContentTracks, type BrowseTrack, type TrackId } from '@/content/taxonomy';
+import { microCodingCourseOrder } from '@/content/microCodingCourses';
+import { useAppSidebarPrefs } from '@/store/user-prefs/appSidebarPrefs';
+import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
+import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { readMapCourseId } from '@/lib/navigation/learnMapRoute';
+import { usePagerScopeDeps } from '@/store/study/pagerItems';
+import { reopenDataStructureTopicIntroIfUnchanged } from '@/surfaces/learning/learn/data-structures/dataStructureTopicIntroRequest';
+import { hasTopicIntroMedia } from '@/surfaces/learning/learn/data-structures/dataStructureTopicMedia';
+import { packTrackSections } from '@/lib/extensions/packTrackSections';
+import { useNavRegistry } from '@/shell/navRegistryContext';
+import { useOptimisticNavKey } from './useOptimisticNavKey';
+import { resolveSidebarProblemContext } from './sidebarProblemContext';
+import { browseNavKey, parseBrowseNavKey } from './appSidebarNavKeys';
+import { ContinueRow } from './AppSidebarContinue';
+import { ReviewsSection } from './AppSidebarReviews';
+import { TrackRows } from './AppSidebarLibrary';
+import { ProblemContextSection } from './AppSidebarProblemContext';
+import { GROUP_LABEL } from './appSidebarRow';
+import { NavRow, TreeNode } from './appSidebarTree';
+import { buildToolSections, splitTrackSections } from './sidebarSections';
+import { useLearnMapPresence } from '@/shell/learnMapPresence';
+
+import './appSidebar.css';
+import './appSidebarLearnSections.css';
+
+/**
+ * Groups docked into the sidebar footer popover (`ErpSidebarHelpPopover`), so
+ * Help & Support never clutters the scrolling sidebar body.
+ */
+const DOCKED_GROUP_IDS: ReadonlySet<string> = new Set(['support']);
+
+/**
+ * Registry groups the sidebar never lists as their own branch. Practice and
+ * Knowledge are regrouped into the Study tools / Explore sections
+ * (`buildToolSections`); Interviews open from the header's My caret and
+ * Account lives in the header's account menu, so listing them here would put
+ * the same destination in two pieces of chrome.
+ */
+const SIDEBAR_HIDDEN_GROUP_IDS: ReadonlySet<string> = new Set([
+  'practice',
+  'knowledge',
+  'interviews',
+  'account',
+]);
+
+/**
+ * The registry and course shelf, split into the sidebar's sections. One
+ * derivation per registry or catalog change: these arrays are handed to keyed
+ * children and DockGroup/LibraryBranch props, so fresh identities on every
+ * sidebar render (route change, prefs write, the SRS minute tick) re-rendered
+ * the whole dock.
+ */
+export function useSidebarTree() {
+  const { primary, sidebar, groups } = useNavRegistry();
+  const contentTracks = useContentTracks();
+  const registry = useMemo(
+    () => ({
+      // The tree keeps where you are and where you study; the dock keeps help.
+      treeGroups: groups.filter(
+        (group) => !DOCKED_GROUP_IDS.has(group.id) && !SIDEBAR_HIDDEN_GROUP_IDS.has(group.id),
+      ),
+      dockGroups: groups.filter(
+        (group) => DOCKED_GROUP_IDS.has(group.id) && !SIDEBAR_HIDDEN_GROUP_IDS.has(group.id),
+      ),
+      toolSections: buildToolSections(groups),
+      // Header pills (Library, My, Practice, …) never repeat here; sidebar-only
+      // destinations such as My Scratch join the jump-back cluster at the top.
+      // Jobs lives on the landing header, not the Learn row, so it leads here.
+      quickItems: sidebar.filter((item) => !primary.some((pill) => pill.id === item.id)),
+    }),
+    [groups, sidebar, primary],
+  );
+  // Interview prep first, then courses — each keeps the catalog's own order,
+  // with the micro-coding languages in their fixed Go → Java → Python order.
+  const trackSections = useMemo(
+    () =>
+      splitTrackSections(
+        [...contentTracks].sort(
+          (left, right) => microCodingCourseOrder(left.id) - microCodingCourseOrder(right.id),
+        ),
+        packTrackSections,
+      ),
+    [contentTracks],
+  );
+  return { ...registry, trackSections };
+}
+
+type SidebarGroups = ReturnType<typeof useSidebarTree>['treeGroups'];
+
+/**
+ * Learn's sidebar body: jump back in (Continue, due reviews, My Scratch), the
+ * open problem's topic, a compact collapsed-by-default Courses & tracks
+ * disclosure, and Study tools / Explore. Help & support lives in the compact
+ * footer `?` popover instead of consuming scrolling rows.
+ */
+export function LearnSidebarSections({
+  rail,
+  showExpanded,
+  filter = '',
+  trailingGroups,
+}: {
+  rail: boolean;
+  /** The context block renders its rows only while the panel is wide. */
+  showExpanded: boolean;
+  filter?: string;
+  /** Extra registry groups listed after the tree when explicitly requested. */
+  trailingGroups?: SidebarGroups;
+}) {
+  useLearnMapPresence();
+  const { treeGroups, toolSections, quickItems, trackSections } = useSidebarTree();
+  const [prefs, patchPrefs] = useAppSidebarPrefs();
+  const {
+    route,
+    hubPage,
+    problemFocused,
+    activeItemId,
+    activeTrackId,
+    activeCategoryId,
+    enterBrowse,
+    openProblem,
+  } = useWorkspaceNavigation();
+  const catalog = useLiveCatalog();
+  const groupLabelId = useId();
+  const tracksLabelId = useId();
+
+  // Course-to-course moves on the map route change the URL but no store state,
+  // so without this subscription the highlight would stick to the old course.
+  const readMapCourse = useCallback(() => (route === 'course' ? readMapCourseId() : null), [route]);
+  const mapCourseId = useSyncExternalStore(subscribeAppUrl, readMapCourse, () => null);
+
+  const inGallery = route === 'workspace' && hubPage === 'gallery' && !problemFocused;
+  const scopeDeps = usePagerScopeDeps();
+  const openItemId = route === 'workspace' && problemFocused && activeItemId ? activeItemId : null;
+  const problemContext = useMemo(
+    () =>
+      openItemId
+        ? resolveSidebarProblemContext(openItemId, catalog, {
+            trackId: activeTrackId,
+            categoryId: activeCategoryId,
+          })
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeCategoryId, activeTrackId, catalog, openItemId, ...scopeDeps],
+  );
+
+  const settledBrowseKey = useMemo(() => {
+    if (route === 'course' && mapCourseId) return browseNavKey(mapCourseId, null, true);
+    if (inGallery && activeTrackId) return browseNavKey(activeTrackId, activeCategoryId, false);
+    return null;
+  }, [activeCategoryId, activeTrackId, inGallery, mapCourseId, route]);
+  const { activeKey: browseKey, select: selectBrowse } = useOptimisticNavKey(settledBrowseKey);
+  const trailTrackId = problemContext?.trackId ?? null;
+  const browse = useMemo(() => parseBrowseNavKey(browseKey), [browseKey]);
+
+  // A deep-linked topic must expose its current row, opening the Courses & tracks
+  // disclosure automatically while keeping default visits sleek and compact.
+  const appliedBrowseTarget = useRef<string | null>(null);
+  useEffect(() => {
+    if (!inGallery || !activeTrackId || !activeCategoryId) {
+      appliedBrowseTarget.current = null;
+      return;
+    }
+    const target = `${activeTrackId}:${activeCategoryId}`;
+    if (appliedBrowseTarget.current === target) return;
+    appliedBrowseTarget.current = target;
+    patchPrefs({ tracksExpanded: true, openCourses: [activeTrackId] });
+  }, [activeCategoryId, activeTrackId, inGallery, patchPrefs]);
+
+  const pickCourse = (track: BrowseTrack) => {
+    const key = browseNavKey(track.id, null, false);
+    if (key === browseKey) {
+      if (hasTopicIntroMedia(track.id)) reopenDataStructureTopicIntroIfUnchanged(true, track.id);
+      return;
+    }
+    selectBrowse(key, () => enterBrowse(track.id as TrackId, null));
+  };
+  const pickTopic = (track: BrowseTrack, categoryId: string) => {
+    const key = browseNavKey(track.id, categoryId, false);
+    if (key === browseKey) {
+      if (hasTopicIntroMedia(categoryId, track.id))
+        reopenDataStructureTopicIntroIfUnchanged(true, categoryId);
+      return;
+    }
+    selectBrowse(key, () => enterBrowse(track.id as TrackId, categoryId));
+  };
+  const toggleCourse = (id: string) => {
+    patchPrefs({
+      openCourses: prefs.openCourses.includes(id) ? [] : [id],
+    });
+  };
+  const toggleGroup = (id: string) => {
+    patchPrefs({
+      closedGroups: prefs.closedGroups.includes(id)
+        ? prefs.closedGroups.filter((g) => g !== id)
+        : [...prefs.closedGroups, id],
+    });
+  };
+
+  const query = filter.trim().toLowerCase();
+  const totalTrackCount = trackSections.reduce((sum, s) => sum + s.tracks.length, 0);
+  const activeTrackIdForHighlight = browse.trackId ?? trailTrackId;
+  const anyTrackActive = trackSections.some((section) =>
+    section.tracks.some((track) => track.id === activeTrackIdForHighlight),
+  );
+  const tracksOpen = Boolean(query) || prefs.tracksExpanded;
+
+  return (
+    <>
+      {openItemId && problemContext ? (
+        <ProblemContextSection
+          itemId={openItemId}
+          context={problemContext}
+          visible={showExpanded}
+        />
+      ) : null}
+      <div className="app-sidebar__quick" role="group" aria-label="Jump back in">
+        <ContinueRow rail={rail} />
+        <ReviewsSection rail={rail} />
+        {quickItems.map((item) => (
+          <TreeNode key={item.id} depth={0}>
+            <NavRow item={item} rail={rail} />
+          </TreeNode>
+        ))}
+      </div>
+      {trackSections.length > 0 && (
+        <SidebarSection
+          id="courses-tracks"
+          label="Courses & tracks"
+          count={totalTrackCount}
+          labelId={tracksLabelId}
+          rail={rail}
+          open={tracksOpen}
+          active={anyTrackActive}
+          onToggle={() => patchPrefs({ tracksExpanded: !prefs.tracksExpanded })}
+        >
+          {trackSections.map((section) => (
+            <SidebarSection
+              key={section.id}
+              id={section.id}
+              label={section.label}
+              labelId={`${groupLabelId}-${section.id}`}
+              rail={rail}
+              open={!prefs.closedGroups.includes(section.id)}
+              active={section.tracks.some((track) => track.id === activeTrackIdForHighlight)}
+              onToggle={() => toggleGroup(section.id)}
+            >
+              <TrackRows
+                tracks={section.tracks}
+                browse={browse}
+                openCourses={prefs.openCourses}
+                activeItemId={problemContext ? null : openItemId}
+                trailTrackId={trailTrackId}
+                onPickCourse={pickCourse}
+                onPickTopic={pickTopic}
+                onToggleCourse={toggleCourse}
+                onOpenItem={openProblem}
+              />
+            </SidebarSection>
+          ))}
+        </SidebarSection>
+      )}
+      {[...toolSections, ...treeGroups, ...(trailingGroups ?? [])]
+        .map((group) => {
+          if (!query || rail) return group;
+          const items = group.items.filter((item) => item.label.toLowerCase().includes(query));
+          return { ...group, items };
+        })
+        .filter((group) => group.items.length > 0)
+        .map((group) => (
+          <SidebarSection
+            key={group.id}
+            id={group.id}
+            label={group.label}
+            labelId={`${groupLabelId}-${group.id}`}
+            rail={rail}
+            open={Boolean(query) || !prefs.closedGroups.includes(group.id)}
+            active={group.items.some((item) => item.active)}
+            onToggle={() => toggleGroup(group.id)}
+          >
+            {group.items.map((item) => (
+              <TreeNode key={item.id} depth={0}>
+                <NavRow item={item} rail={rail} />
+              </TreeNode>
+            ))}
+          </SidebarSection>
+        ))}
+    </>
+  );
+}
+
+/**
+ * Learn's compact sidebar body inside the unified rail on Learn routes.
+ * Help & Support now docks in the unified footer `?` popover (`ErpSidebarHelpPopover`),
+ * so this section stays sleek and focused on Continue, Reviews, active Problem
+ * Context, and the collapsed-by-default Courses & tracks disclosure.
+ */
+export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => void }) {
+  const { density } = useWorkspaceAppearance();
+  const closeOnDestination = onNavigate
+    ? (event: MouseEvent<HTMLDivElement>) => {
+        const target = event.target;
+        if (
+          target instanceof Element &&
+          target.closest('[data-sidebar-destination]:not([data-sidebar-destination="step"])')
+        ) {
+          onNavigate();
+        }
+      }
+    : undefined;
+  return (
+    <div
+      role="group"
+      aria-label="Learn"
+      data-app-sidebar-embedded=""
+      data-density={density}
+      onClickCapture={closeOnDestination}
+      className="app-sidebar app-sidebar__nav app-sidebar--embedded flex flex-col"
+    >
+      <LearnSidebarSections rail={false} showExpanded />
+    </div>
+  );
+}
+
+/**
+ * One titled branch of the tree. The heading is the disclosure; in the rail it
+ * is hidden and a hairline divides the sections instead, and the rows always
+ * show there — a collapsed section would otherwise leave the rail with holes
+ * the learner cannot open (the heading that opens it is not on screen).
+ */
+export function SidebarSection({
+  id,
+  label,
+  count,
+  labelId,
+  rail,
+  open,
+  active,
+  onToggle,
+  children,
+}: {
+  id: string;
+  label: string;
+  count?: number | undefined;
+  labelId: string;
+  rail: boolean;
+  open: boolean;
+  active: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const listId = `app-sidebar-group-${id}`;
+  const showRows = open || rail;
+  return (
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      className="app-sidebar__group"
+      data-section={id}
+      data-active={active ? 'true' : undefined}
+    >
+      <TreeNode depth={0} className="app-sidebar__group-head">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          data-active={active ? 'true' : undefined}
+          {...(showRows ? { 'aria-controls': listId } : {})}
+          className="app-sidebar__group-btn flex min-w-0 flex-1 items-center gap-1.5 text-left transition-colors"
+        >
+          <span id={labelId} className={GROUP_LABEL}>
+            {label}
+          </span>
+          {count !== undefined && count > 0 && (
+            <span className={cn(chromeText.xs, 'font-mono tabular-nums text-ink3')} aria-hidden="true">
+              {count}
+            </span>
+          )}
+          <span className="app-sidebar__group-caret grid shrink-0 place-items-center" aria-hidden>
+            <ChevronRight
+              className={cn('transition-transform', open && 'rotate-90')}
+              strokeWidth={2.25}
+            />
+          </span>
+        </button>
+      </TreeNode>
+      {showRows ? (
+        <div id={listId} className="flex flex-col gap-px">
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+}

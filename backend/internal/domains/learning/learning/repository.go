@@ -1,0 +1,59 @@
+package learning
+
+import (
+	"math"
+	"strings"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+)
+
+func boundedRepositoryLimit(limit, maximum int) int32 {
+	if limit <= 0 || limit > maximum {
+		limit = maximum
+	}
+	return int32(limit)
+}
+
+type Repository struct {
+	db      *database.DB
+	freeSet FreeSet
+}
+
+func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+
+func clamp01(v float64) float64 {
+	if math.IsNaN(v) || v < 0 {
+		return 0
+	}
+	if v > 1 {
+		return 1
+	}
+	return v
+}
+
+func clampPct(v int) int {
+	if v < 0 {
+		return 0
+	}
+	if v > 100 {
+		return 100
+	}
+	return v
+}
+
+func dedupeNonEmptyStrings(ids []string) []string {
+	uniq := make([]string, 0, len(ids))
+	seen := make(map[string]struct{}, len(ids))
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		uniq = append(uniq, id)
+	}
+	return uniq
+}

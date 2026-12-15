@@ -1,0 +1,163 @@
+/* Real-time Collab Overlays: Radar Pings & Active Follow Banner */
+
+.collab-radar-ping {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.radar-ping-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: radar-dot-pulse 1.8s ease-in-out infinite;
+}
+
+.radar-ping-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  border-style: solid;
+  border-width: 2px;
+  transform: translate(-50%, -50%);
+  animation: radar-ripple 2.4s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+.radar-ping-ring.ring-1 {
+  animation-delay: 0s;
+}
+
+.radar-ping-ring.ring-2 {
+  animation-delay: 0.6s;
+}
+
+.radar-ping-ring.ring-3 {
+  animation-delay: 1.2s;
+}
+
+@keyframes radar-ripple {
+  0% {
+    width: 10px;
+    height: 10px;
+    opacity: 0.95;
+  }
+  100% {
+    width: 140px;
+    height: 140px;
+    opacity: 0;
+  }
+}
+
+@keyframes radar-dot-pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.35);
+  }
+}
+
+.radar-ping-tag {
+  position: absolute;
+  left: 0;
+  top: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border-width: 1px;
+  border-style: solid;
+  color: var(--white, #ffffff);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: radar-tag-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes radar-tag-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-ping-dot,
+  .radar-ping-ring,
+  .radar-ping-tag {
+    animation: none;
+  }
+}
+
+/* Active Follow HUD Banner */
+.active-follow-banner {
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* A teammate's in-progress wire (peer colour via currentColor). */
+.peer-wire__svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.peer-wire__path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+  animation: peer-wire-flow 0.8s linear infinite;
+}
+.peer-wire__dot,
+.peer-wire__end {
+  fill: currentColor;
+}
+.peer-wire__end {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.peer-wire--valid .peer-wire__path {
+  stroke-dasharray: none;
+  stroke-width: 2.75;
+}
+.peer-wire--invalid {
+  opacity: 0.55;
+}
+.peer-wire__tag {
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: white;
+  font-weight: 500;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+@keyframes peer-wire-flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peer-wire__path {
+    animation: none;
+  }
+}

@@ -1,0 +1,349 @@
+import { createOperatorIntentKey } from './operatorIntentKey';
+import { useEffect, useRef, useState } from 'react';
+import { BriefcaseBusiness, Loader2, Minus, Plus } from 'lucide-react';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
+import { cn } from '@admin/lib/cn';
+import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
+import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
+import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
+import { adjustUserCredits, getUserCredits, type JobsCreditLedgerEntry } from './billingUserApi';
+import { countLabel } from '@/lib/utils/plural';
+
+const LEDGER_REASONS: Readonly<Record<string, string>> = {
+  monthly_grant: 'Monthly allowance',
+  email_apply: 'Email application',
+  email_apply_refund: 'Refund: email not sent',
+  assisted_apply: 'Assisted application',
+};
+
+/** A system code in words; an operator's typed reason as written. */
+function ledgerReason(reason: string): string {
+  return LEDGER_REASONS[reason] ?? reason;
+}
+
+function LedgerList({ rows }: { rows: readonly JobsCreditLedgerEntry[] }) {
+  if (rows.length === 0) {
+    return <p className="text-[11px] text-ink3">No movements yet.</p>;
+  }
+  return (
+    <ol
+      aria-label="Jobs credit ledger"
+      className="max-h-64 divide-y divide-[color:color-mix(in_srgb,var(--border)_60%,transparent)] overflow-y-auto rounded-lg border border-edge"
+    >
+      {rows.map((row) => (
+        <li key={row.id} className="flex items-start gap-2 px-2.5 py-1.5 text-xs">
+          <span
+            className={cn(
+              'min-w-10 shrink-0 text-right font-semibold tabular-nums',
+              row.delta > 0 ? 'text-good' : row.delta < 0 ? 'text-bad' : 'text-ink3',
+            )}
+          >
+            {row.delta > 0 ? `+${row.delta.toLocaleString()}` : row.delta.toLocaleString()}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words text-ink">{ledgerReason(row.reason)}</span>
+            {row.refId ? (
+              <span className="block truncate font-mono text-[10px] text-ink3" title={row.refId}>
+                {row.refId}
+              </span>
+            ) : null}
+          </span>
+          <time
+            dateTime={row.createdAt}
+            title={formatDateTime(row.createdAt, READABLE_DATE_TIME)}
+            className="shrink-0 text-[11px] tabular-nums text-ink3"
+          >
+            {relativeTime(row.createdAt)}
+          </time>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * A member's Jobs application credits: what assisted and email applications in
+ * LinearBits Jobs spend. This is the `linear_job` ledger, not Learn tokens
+ * (those have their own sheet), and not anything Stripe holds.
+ */
+export function CreditSheet({
+  open,
+  onClose,
+  userId,
+  userLabel,
+  canAdjust = true,
+}: {
+  open: boolean;
+  onClose: () => void;
+  userId: string;
+  userLabel: string;
+  /** Billing view access reads the balance; adjusting it needs manage. */
+  canAdjust?: boolean;
+}) {
+  const [balance, setBalance] = useState<number | null>(null);
+  const [ledger, setLedger] = useState<JobsCreditLedgerEntry[] | null>(null);
+  const [balanceLoading, setBalanceLoading] = useState(false);
+  const [amount, setAmount] = useState('10');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [note, setNote] = useState('');
+  const [pendingDeduct, setPendingDeduct] = useState<number | null>(null);
+  // True once an adjustment has set a fresh balance this open-session, so a
+  // slow initial GET that resolves afterwards can't overwrite it.
+  const mutatedRef = useRef(false);
+  const sessionRef = useRef(0);
+  // Only the newest ledger read lands: the refresh after an adjustment must
+  // not be overwritten by the slower first read of the same sheet.
+  const ledgerReadRef = useRef(0);
+
+  const readLedger = (rows: JobsCreditLedgerEntry[] | null | undefined, readId: number) => {
+    if (readId === ledgerReadRef.current) setLedger(rows ?? []);
+  };
+
+  useEffect(() => {
+    sessionRef.current += 1;
+    if (!open) {
+      setBusy(false);
+      return;
+    }
+    let alive = true;
+    setBusy(false);
+    setError('');
+    setNote('');
+    setBalance(null);
+    setLedger(null);
+    setBalanceLoading(true);
+    setPendingDeduct(null);
+    mutatedRef.current = false;
+    const readId = ++ledgerReadRef.current;
+    void getUserCredits(userId)
+      .then((res) => {
+        if (!alive) return;
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        if (!mutatedRef.current) setBalance(res.data.balance);
+        readLedger(res.data.ledger, readId);
+      })
+      .catch((err: unknown) => {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : 'Could not load credit balance');
+      })
+      .finally(() => {
+        if (alive) setBalanceLoading(false);
+      });
+    return () => {
+      alive = false;
+      sessionRef.current += 1;
+    };
+  }, [open, userId]);
+
+  /** Re-reads the ledger after an adjustment so the new row shows. */
+  const refreshLedger = (session: number) => {
+    const readId = ++ledgerReadRef.current;
+    void getUserCredits(userId)
+      .then((res) => {
+        if (session === sessionRef.current && res.ok) readLedger(res.data.ledger, readId);
+      })
+      .catch(() => undefined);
+  };
+
+  /** The amount both buttons agree on, or null once the reason is reported. */
+  const validatedAmount = (sign: 1 | -1): number | null => {
+    const n = Number(amount);
+    if (!Number.isInteger(n) || n <= 0) {
+      setError('Enter a positive whole amount');
+      return null;
+    }
+    if (!reason.trim()) {
+      setError('Reason is required for the credit ledger');
+      return null;
+    }
+    // The server refuses a deduction past zero rather than clamping it, so the
+    // confirm must never promise "goes to 0" for a request that will 409.
+    if (sign < 0 && balance == null) {
+      setError('Wait for the current balance to load before deducting credits.');
+      return null;
+    }
+    if (sign < 0 && balance != null && n > balance) {
+      setError(`Only ${countLabel(balance, 'credit')} left — a deduction cannot go below zero.`);
+      return null;
+    }
+    return n;
+  };
+
+  // Bound to the movement — account, direction and amount — and not to the
+  // reason: rewording it before a retry minted a new key, so an adjustment
+  // whose response was lost landed a second time.
+  const intentKey = useRef(createOperatorIntentKey());
+  const apply = async (sign: 1 | -1, n: number) => {
+    const session = sessionRef.current;
+    const auditReason = reason.trim();
+    setBusy(true);
+    setError('');
+    setNote('');
+    try {
+      const res = await adjustUserCredits(
+        userId,
+        sign * n,
+        auditReason,
+        intentKey.current.for(`${userId}:${sign * n}`),
+      );
+      if (!res.ok) {
+        const msg = res.error || 'Could not apply credits';
+        if (session === sessionRef.current) setError(msg);
+        if (sign < 0) throw new Error(msg);
+        return;
+      }
+      intentKey.current.settle();
+      if (session !== sessionRef.current) return;
+      mutatedRef.current = true;
+      setBalance(res.data.balance);
+      setNote(
+        `${sign > 0 ? 'Granted' : 'Deducted'} ${countLabel(n, 'credit')}. New balance: ${res.data.balance}.`,
+      );
+      setReason('');
+      if (sign < 0) setPendingDeduct(null);
+      refreshLedger(session);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not apply credits';
+      if (session === sessionRef.current) setError(msg);
+      if (sign < 0) throw err instanceof Error ? err : new Error(msg);
+    } finally {
+      if (session === sessionRef.current) setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      icon={BriefcaseBusiness}
+      title={canAdjust ? 'Adjust Jobs credits' : 'Jobs credits'}
+      description={userLabel}
+      accent="#fbbf24"
+    >
+      <div className="space-y-3">
+        <p className="text-[11px] leading-4 text-ink3">
+          Jobs application credits pay for applications LinearBits Jobs sends for the member: one
+          per email or assisted application, refunded when an email application is confirmed not
+          sent. Staff and uncapped plans are never limited by them. Learn tokens are a separate
+          wallet.
+        </p>
+        <div className="rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink3">
+            Jobs credit balance
+          </p>
+          <p className="text-xl font-bold tabular-nums text-ink">
+            {balance === null ? '—' : balance.toLocaleString()}
+          </p>
+          {balanceLoading ? <LoadingLine as="p">Loading balance…</LoadingLine> : null}
+        </div>
+        {canAdjust ? (
+          <>
+            <Field label="Amount">
+              <input
+                className={inputCls}
+                type="number"
+                min={1}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </Field>
+            <Field label="Reason" required hint="Required for the audit ledger">
+              <input
+                className={inputCls}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="e.g. goodwill, refund, promo"
+                maxLength={500}
+                required
+                aria-invalid={Boolean(error && !reason.trim())}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className={btnCls}
+                disabled={busy}
+                onClick={() => {
+                  const n = validatedAmount(1);
+                  if (n != null) void apply(1, n);
+                }}
+              >
+                {busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                Grant
+              </button>
+              <button
+                type="button"
+                className={btnCls}
+                disabled={busy || balanceLoading || balance === null}
+                onClick={() => {
+                  const n = validatedAmount(-1);
+                  if (n != null) setPendingDeduct(n);
+                }}
+              >
+                {busy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Minus className="h-3.5 w-3.5" />
+                )}
+                Deduct
+              </button>
+            </div>
+          </>
+        ) : null}
+        {error ? (
+          <p className="break-words text-xs text-bad" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {note ? (
+          <p className="text-xs text-good" role="status">
+            {note}
+          </p>
+        ) : null}
+        {ledger ? (
+          <section aria-label="Recent movements" className="space-y-1.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink3">
+              Recent movements
+            </h3>
+            <LedgerList rows={ledger} />
+          </section>
+        ) : null}
+        {canAdjust ? (
+          <p className="text-[10px] text-ink3">
+            Every adjustment is audited (Database → Audit log). Deductions cannot take the balance
+            below zero.
+          </p>
+        ) : null}
+      </div>
+      {/* Deducting is the only action here that takes value away from a
+          customer, so it is confirmed like every other one in this module. */}
+      <ConfirmDialog
+        open={pendingDeduct != null}
+        onClose={() => setPendingDeduct(null)}
+        title="Deduct these credits?"
+        description={
+          pendingDeduct == null
+            ? ''
+            : `Removes ${countLabel(pendingDeduct, 'Jobs credit')} from ${userLabel}. ` +
+              (balance == null
+                ? 'The current balance could not be read.'
+                : `Balance goes from ${balance} to ${balance - pendingDeduct}.`)
+        }
+        confirmLabel="Deduct"
+        destructive
+        onConfirm={async () => {
+          if (pendingDeduct != null) await apply(-1, pendingDeduct);
+        }}
+      />
+    </Sheet>
+  );
+}

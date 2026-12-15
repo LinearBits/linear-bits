@@ -1,0 +1,861 @@
+[
+  {
+    "name": "relaxed_recent",
+    "note": "R1: every eligible item is a recent pass; relaxing recent admits them (relaxed_recent).",
+    "request": {
+      "budgetMinutes": 30,
+      "seed": "seed-r1",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [],
+      "masteryBySkill": {
+        "arrays": 50
+      },
+      "progressByItem": {
+        "arr-1": {
+          "attempts": 1,
+          "mastered": false,
+          "lastAttemptAt": 1784934000000,
+          "lastCorrect": true
+        },
+        "arr-2": {
+          "attempts": 1,
+          "mastered": false,
+          "lastAttemptAt": 1784934000000,
+          "lastCorrect": true
+        }
+      }
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 10,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 0,
+        "itemId": "arr-1",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 10,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 0,
+        "itemId": "arr-2",
+        "categoryId": "arrays"
+      }
+    ],
+    "expected": {
+      "policyVersion": "session-deterministic-v1",
+      "seed": "seed-r1",
+      "budgetMinutes": 30,
+      "totalMinutes": 20,
+      "items": [
+        {
+          "itemId": "arr-1",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 10,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-2",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 10,
+          "reason": "weak_skill"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 2
+        }
+      ],
+      "warnings": [
+        "relaxed_recent",
+        "underfilled"
+      ]
+    }
+  },
+  {
+    "name": "relaxed_locked",
+    "note": "R2: recent stage is a no-op; the locked stage admits prereq-gated items (relaxed_locked).",
+    "request": {
+      "budgetMinutes": 30,
+      "seed": "seed-r2",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [],
+      "masteryBySkill": {
+        "arrays": 50
+      },
+      "progressByItem": {
+        "arr-1": {
+          "attempts": 1,
+          "mastered": false,
+          "lastAttemptAt": 1784577600000,
+          "lastCorrect": false
+        },
+        "arr-2": {
+          "attempts": 1,
+          "mastered": false,
+          "lastAttemptAt": 1784577600000,
+          "lastCorrect": false
+        }
+      }
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 10,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [
+          "arr-gate"
+        ],
+        "sortOrder": 0,
+        "itemId": "arr-1",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 10,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [
+          "arr-gate"
+        ],
+        "sortOrder": 0,
+        "itemId": "arr-2",
+        "categoryId": "arrays"
+      }
+    ],
+    "expected": {
+      "policyVersion": "session-deterministic-v1",
+      "seed": "seed-r2",
+      "budgetMinutes": 30,
+      "totalMinutes": 20,
+      "items": [
+        {
+          "itemId": "arr-1",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 10,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-2",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 10,
+          "reason": "weak_skill"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 2
+        }
+      ],
+      "warnings": [
+        "relaxed_locked",
+        "underfilled"
+      ]
+    }
+  },
+  {
+    "name": "focus_drop_jitter",
+    "note": "R4: in-focus arrays warmup consumes one jitter draw, then focus drops and out-of-focus strings continue the same RNG stream.",
+    "request": {
+      "budgetMinutes": 40,
+      "seed": "seed-r4",
+      "now": 1784937600000,
+      "focusCategories": [
+        "arrays"
+      ]
+    },
+    "signals": {
+      "dueReviewItemIds": [],
+      "masteryBySkill": {
+        "arrays": 50,
+        "strings": 55
+      },
+      "progressByItem": {
+        "arr-a": {
+          "attempts": 1,
+          "mastered": false,
+          "lastAttemptAt": 1784577600000,
+          "lastCorrect": false
+        }
+      }
+    },
+    "pool": [
+      {
+        "difficulty": "Easy",
+        "estimatedMinutes": 8,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 0,
+        "itemId": "arr-a",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 0,
+        "itemId": "str-a",
+        "categoryId": "strings"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 0,
+        "itemId": "str-b",
+        "categoryId": "strings"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 0,
+        "itemId": "str-c",
+        "categoryId": "strings"
+      }
+    ],
+    "expected": {
+      "policyVersion": "session-deterministic-v1",
+      "seed": "seed-r4",
+      "budgetMinutes": 40,
+      "totalMinutes": 32,
+      "items": [
+        {
+          "itemId": "arr-a",
+          "categoryId": "arrays",
+          "difficulty": "Easy",
+          "estimatedMinutes": 8,
+          "reason": "warmup"
+        },
+        {
+          "itemId": "str-a",
+          "categoryId": "strings",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "str-c",
+          "categoryId": "strings",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "weak_skill"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 1
+        },
+        {
+          "categoryId": "strings",
+          "count": 2
+        }
+      ],
+      "warnings": [
+        "focus_relaxed",
+        "underfilled"
+      ]
+    }
+  },
+  {
+    "name": "stretch_demote_lt70",
+    "note": "Budget 50 in [45,60), maxCatMastery 65 < 70: stretchRank 2 demotes to 1, so the stretch is Medium not Hard.",
+    "request": {
+      "budgetMinutes": 50,
+      "seed": "seed-sd1",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [
+        "arr-ghost"
+      ],
+      "masteryBySkill": {
+        "arrays": 65
+      },
+      "progressByItem": {}
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "arr-m1",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "arr-m2",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 3,
+        "itemId": "arr-m3",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Hard",
+        "estimatedMinutes": 25,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 4,
+        "itemId": "arr-h1",
+        "categoryId": "arrays"
+      }
+    ],
+    "expected": {
+      "policyVersion": "session-deterministic-v1",
+      "seed": "seed-sd1",
+      "budgetMinutes": 50,
+      "totalMinutes": 36,
+      "items": [
+        {
+          "itemId": "arr-m1",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-m2",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-m3",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "stretch"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 3
+        }
+      ],
+      "warnings": [
+        "underfilled"
+      ]
+    }
+  },
+  {
+    "name": "stretch_demote_ge70",
+    "note": "Budget 50 in [45,60), maxCatMastery 72 >= 70: stretchRank 2 is kept, so the stretch is Hard.",
+    "request": {
+      "budgetMinutes": 50,
+      "seed": "seed-sd2",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [
+        "arr-ghost"
+      ],
+      "masteryBySkill": {
+        "arrays": 72
+      },
+      "progressByItem": {}
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "arr-m1",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "arr-m2",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Hard",
+        "estimatedMinutes": 25,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 3,
+        "itemId": "arr-h1",
+        "categoryId": "arrays"
+      }
+    ],
+    "expected": {
+      "policyVersion": "session-deterministic-v1",
+      "seed": "seed-sd2",
+      "budgetMinutes": 50,
+      "totalMinutes": 49,
+      "items": [
+        {
+          "itemId": "arr-m2",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-m1",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-h1",
+          "categoryId": "arrays",
+          "difficulty": "Hard",
+          "estimatedMinutes": 25,
+          "reason": "stretch"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 3
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "name": "ml_flip",
+    "note": "Applicable padML boost on arr-b flips it ahead of arr-a within arrays coverage; policy learned; review still first.",
+    "request": {
+      "budgetMinutes": 60,
+      "seed": "seed-ml",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [
+        "arr-due"
+      ],
+      "masteryBySkill": {
+        "arrays": 50,
+        "strings": 55
+      },
+      "progressByItem": {}
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "arr-due",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "arr-a",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 3,
+        "itemId": "arr-b",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "str-a",
+        "categoryId": "strings"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "str-b",
+        "categoryId": "strings"
+      }
+    ],
+    "mlScores": {
+      "coverage:arr-b": 100
+    },
+    "expected": {
+      "policyVersion": "session-learned-rank-v1",
+      "seed": "seed-ml",
+      "budgetMinutes": 60,
+      "totalMinutes": 57,
+      "items": [
+        {
+          "itemId": "arr-due",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "overdue_review"
+        },
+        {
+          "itemId": "arr-b",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "str-a",
+          "categoryId": "strings",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-a",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 3
+        },
+        {
+          "categoryId": "strings",
+          "count": 1
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "name": "ml_present_beats_missing",
+    "note": "arr-b has an ml key (even a very low one) while arr-a has none; present beats missing so arr-b still leads arrays coverage.",
+    "request": {
+      "budgetMinutes": 60,
+      "seed": "seed-ml",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [
+        "arr-due"
+      ],
+      "masteryBySkill": {
+        "arrays": 50,
+        "strings": 55
+      },
+      "progressByItem": {}
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "arr-due",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "arr-a",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 3,
+        "itemId": "arr-b",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "str-a",
+        "categoryId": "strings"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "str-b",
+        "categoryId": "strings"
+      }
+    ],
+    "mlScores": {
+      "coverage:arr-b": -100
+    },
+    "expected": {
+      "policyVersion": "session-learned-rank-v1",
+      "seed": "seed-ml",
+      "budgetMinutes": 60,
+      "totalMinutes": 57,
+      "items": [
+        {
+          "itemId": "arr-due",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "overdue_review"
+        },
+        {
+          "itemId": "arr-b",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "str-a",
+          "categoryId": "strings",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-a",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 3
+        },
+        {
+          "categoryId": "strings",
+          "count": 1
+        }
+      ],
+      "warnings": []
+    }
+  },
+  {
+    "name": "ml_inapplicable_nonempty",
+    "note": "Nonempty score map whose keys match no pool candidate leaves ordering AND policy deterministic.",
+    "request": {
+      "budgetMinutes": 60,
+      "seed": "seed-ml",
+      "now": 1784937600000
+    },
+    "signals": {
+      "dueReviewItemIds": [
+        "arr-due"
+      ],
+      "masteryBySkill": {
+        "arrays": 50,
+        "strings": 55
+      },
+      "progressByItem": {}
+    },
+    "pool": [
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 12,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "arr-due",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "arr-a",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "arrays"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 3,
+        "itemId": "arr-b",
+        "categoryId": "arrays"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 1,
+        "itemId": "str-a",
+        "categoryId": "strings"
+      },
+      {
+        "difficulty": "Medium",
+        "estimatedMinutes": 15,
+        "skillIds": [
+          "strings"
+        ],
+        "prereqItemIds": [],
+        "sortOrder": 2,
+        "itemId": "str-b",
+        "categoryId": "strings"
+      }
+    ],
+    "mlScores": {
+      "coverage:not-in-pool": 5
+    },
+    "expected": {
+      "policyVersion": "session-deterministic-v1",
+      "seed": "seed-ml",
+      "budgetMinutes": 60,
+      "totalMinutes": 57,
+      "items": [
+        {
+          "itemId": "arr-due",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 12,
+          "reason": "overdue_review"
+        },
+        {
+          "itemId": "arr-a",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "str-a",
+          "categoryId": "strings",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        },
+        {
+          "itemId": "arr-b",
+          "categoryId": "arrays",
+          "difficulty": "Medium",
+          "estimatedMinutes": 15,
+          "reason": "weak_skill"
+        }
+      ],
+      "categoryCoverage": [
+        {
+          "categoryId": "arrays",
+          "count": 3
+        },
+        {
+          "categoryId": "strings",
+          "count": 1
+        }
+      ],
+      "warnings": []
+    }
+  }
+]

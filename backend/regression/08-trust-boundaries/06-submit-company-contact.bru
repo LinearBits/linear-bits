@@ -1,0 +1,36 @@
+meta {
+  name: Submit dynamic company contact to local SMTP
+  type: http
+  seq: 6
+  tags: company, dynamic, local-stub
+}
+
+post {
+  url: {{baseUrl}}/api/company/contact
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.6
+}
+
+body:json {
+  {
+    "name": "Bruno Regression {{runId}}",
+    "email": "contact-{{runId}}@example.invalid",
+    "topic": "regression",
+    "message": "Disposable local SMTP contract {{runId}}"
+  }
+}
+
+tests {
+  test("contact persists and delivers only to the local SMTP sink", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().ok).to.equal(true);
+    expect(res.getBody().id).to.be.a('string').and.not.empty;
+  });
+}

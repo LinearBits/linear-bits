@@ -1,0 +1,95 @@
+# LinearBits ML hub — uv workspace root (virtual; not a package itself).
+#
+# The Python services share a lockfile and install only their runtime dependencies.
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+
+[tool.uv.sources]
+linearml-core = { workspace = true }
+linearml-gateway = { workspace = true }
+linearml-hub = { workspace = true }
+linearml-pad = { workspace = true }
+linearml-resume = { workspace = true }
+linearml-news = { workspace = true }
+linearml-voice = { workspace = true }
+
+# Hub-wide dev tooling (lint/test), installed by plain `uv sync`. The
+# JupyterLab / plotting workbench lives on linearml-core's `workbench` extra
+# instead — install it with `uv sync --package linearml-core --extra workbench`.
+[dependency-groups]
+dev = [
+  "ruff>=0.12,<1",
+  "pytest>=8.4,<10",
+  "pytest-cov>=6,<8",
+  "scikit-learn>=1.5,<2",
+  "httpx>=0.28,<1",
+  "pre-commit>=3.8,<5",
+  "pip-audit>=2.7,<3",
+]
+# Native workstation CLIs + monitoring/HPO libs. Install with
+# `make sync-native` or `uv sync --all-packages --group native-mlops`.
+# (Core also exposes tracking/monitoring/hpo as optional extras for lighter syncs.)
+native-mlops = [
+  "mlflow>=3.18,<4",
+  "prefect>=3.6.28,<4",
+  "fastapi>=0.139,<0.140",
+  "dvc>=3.50,<4",
+  "evidently>=0.4.30",
+  "pandera>=0.20",
+  "optuna>=3.6,<5",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Security (Bandit S) + bugbear/simplify/ruff rules enforced across all ML services.
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "RUF",
+  "S108",
+  "S110",
+  "S112",
+  "S113",
+  "S301",
+  "S307",
+  "S324",
+  "S506",
+  "S602",
+  "S605",
+  "S606",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S108"]
+
+[tool.coverage.run]
+source = ["linearml_core"]
+branch = true
+omit = ["**/tests/**"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+  "pragma: no cover",
+  "raise NotImplementedError",
+  "if TYPE_CHECKING:",
+]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib"]

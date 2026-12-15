@@ -1,0 +1,407 @@
+{
+  "prep-arrays-find-intersection-of-two-sorted": {
+    "guardrail": "Compare values, not pointer indices. Consume both equal values once so duplicate multiplicity is the smaller input count.",
+    "space": "O(1) auxiliary; O(k) returned intersection"
+  },
+  "prep-arrays-jump-game": {
+    "invariant": "reach is the farthest index reachable from the prefix already scanned; every scanned index was reachable.",
+    "guardrail": "Never extend reach from an index beyond reach: a large jump behind an unreachable gap cannot help.",
+    "nextMove": "While i is reachable, set reach = max(reach, i + nums[i]); succeed when reach covers the last index."
+  },
+  "prep-arrays-max-product-of-subarray": {
+    "invariant": "curMax and curMin are the largest and smallest products of nonempty subarrays ending at the previous index; best covers all endings.",
+    "guardrail": "A negative value can turn the old minimum into the new maximum. Compute both new extremes from the old pair.",
+    "recipe": "For each value v, compare starting anew at v with extending either old product; update both extremes, then best."
+  },
+  "prep-arrays-max-profit-selling-stocks": {
+    "invariant": "minP is the lowest price seen so far, and best is the largest buy-before-sell profit among days already scanned.",
+    "guardrail": "Keep best at zero when every trade loses; buying and selling at the current minimum contributes only zero.",
+    "nextMove": "Update the minimum price, then compare the current price minus that minimum with best."
+  },
+  "prep-arrays-max-sum-of-subarray-size-k": {
+    "invariant": "sum is exactly the sum of the current k-element window; best is the largest complete-window sum seen.",
+    "guardrail": "Initialize best from the first window, not zero, so all-negative arrays still return a real k-element sum."
+  },
+  "prep-arrays-merge-two-sorted-arrays": {
+    "invariant": "Every slot after k already contains its final merged value; i and j mark the largest unread values.",
+    "guardrail": "Write from the right to avoid overwriting unread values in a. Continue until b is exhausted."
+  },
+  "prep-arrays-rotate-array": {
+    "invariant": "Reversing the whole array swaps the two blocks; reversing each block restores its internal order.",
+    "guardrail": "Return before k %= n when the array is empty, and reduce k modulo n before choosing the split."
+  },
+  "prep-arrays-self-exclude-product": {
+    "space": "O(1) auxiliary; O(n) returned array"
+  },
+  "prep-arrays-find-duplicate-and-missing": {
+    "invariant": "XOR cancels every correctly paired value; splitting on a differing bit leaves the duplicate and missing value in separate buckets.",
+    "guardrail": "The two XOR results are unordered. Scan the whole input to identify which occurs; do not assume value x sits at index x-1.",
+    "roomNote": "Use the picture for XOR cancellation and the split bit; the code distinguishes the two answers by a full input scan, not nums[x-1]."
+  },
+  "prep-arrays-max-rectangle-in-histogram": {
+    "invariant": "The stack contains indices with nondecreasing heights whose right boundary has not yet been found.",
+    "guardrail": "After popping, use the new stack top as the left boundary; an empty stack gives width i. The final zero-height sentinel flushes pending bars."
+  },
+  "prep-arrays-next-permutation": {
+    "invariant": "The suffix right of the first dip is non-increasing, so it is already the largest ordering of those values.",
+    "guardrail": "Swap the dip with the rightmost strictly larger value, then reverse the suffix. With no dip, reverse the whole array."
+  },
+  "prep-arrays-trap-most-water": {
+    "invariant": "best covers every pair already examined; any pair discarded with the shorter endpoint cannot improve on its current widest container.",
+    "guardrail": "Move the shorter side, not the taller one: shrinking width without raising the limiting height cannot improve the area."
+  },
+  "prep-arrays-trap-rain-water": {
+    "invariant": "leftMax and rightMax are the tallest walls seen from each end; water outside the remaining interval is already counted exactly.",
+    "guardrail": "Choose the side with the smaller running maximum, update that maximum after stepping, and add only a nonnegative height difference.",
+    "recipe": "Compare leftMax and rightMax; advance the side with the smaller maximum, raise its maximum if needed, otherwise add maximum minus height."
+  },
+  "imp-32-generate-binary-strings": {
+    "invariant": "path fixes one binary prefix; its two children enumerate all completions beginning with the next bit 0 or 1.",
+    "guardrail": "Record only when len(path) == n. Strings are immutable here, so sibling calls do not need an explicit undo."
+  },
+  "imp-38-nested-list-weight-sum": {
+    "invariant": "Each call returns the weighted sum of its entire list at the supplied depth; outermost integers have depth 1.",
+    "guardrail": "Multiply integers by the current depth, and increase depth only when entering a nested list; there are no choices to undo.",
+    "pattern": "Depth-first traversal with depth-weighted accumulation"
+  },
+  "imp-28-combination-of-subset-strings": {
+    "invariant": "path contains one choice for each completed position; every next position may use the entire character set again.",
+    "guardrail": "Repetition is allowed: do not mark letters used or advance a shared start index.",
+    "nextMove": "Try each character as the next position; record a string when the path reaches length k."
+  },
+  "imp-42-cartesian-product-of-multiple-arrays": {
+    "nextMove": "Pick one entry from the next list; at the final list, deduplicate using the length-prefixed key and copy the tuple.",
+    "guardrail": "Copy the completed tuple and use length-prefixed keys: a comma-joined key can collapse distinct string tuples.",
+    "time": "O(V + P · m · B), including key copies",
+    "space": "O(U · (m + B) + m²), including results",
+    "roomNote": "V counts visited DFS states, P completed tuples before deduplication, U unique tuples, m lists, and B the largest encoded key. Repeated key concatenation costs more than joining once."
+  },
+  "imp-29-combination-sum-ii": {
+    "invariant": "path uses increasing source indices, and target is the amount still needed; equal values are skipped only among siblings at the same depth.",
+    "guardrail": "Recurse with i+1 so each input position is used once. A duplicate value may still be used at a deeper level.",
+    "nextMove": "Sort a copy, try each distinct fitting candidate, and recurse on the remaining target; copy the path when it reaches zero."
+  },
+  "imp-27-combinations": {
+    "invariant": "path is strictly increasing, and idx is the smallest number still eligible for the next position.",
+    "guardrail": "Stop the loop at n - remainingSlots + 1 so every branch has enough numbers left; copy each completed path.",
+    "nextMove": "Try each eligible number, recurse from number+1, and record when the path has k entries."
+  },
+  "imp-30-decode-numbers": {
+    "invariant": "path decodes exactly s[:idx]; every outgoing branch consumes a dictionary key matching the next digits.",
+    "guardrail": "The default dictionary contains only 1 through 26, so zero cannot stand alone. Advance by the matched key length.",
+    "nextMove": "Try every matching key at idx, append its letter, and record only after consuming every digit."
+  },
+  "imp-39-different-ways-to-add-parentheses": {
+    "invariant": "memo[expr] contains one result for every parenthesization of that exact substring, including repeated numeric results.",
+    "guardrail": "Treat a substring with no operator as a whole number; combine every left result with every right result without deduplicating."
+  },
+  "imp-34-generate-parentheses": {
+    "invariant": "Every prefix satisfies 0 <= close <= open <= n, so no prefix closes more parentheses than it opens.",
+    "guardrail": "Add an opening only while open < n, and a closing only while close < open; record after 2n characters."
+  },
+  "imp-36-letter-combinations-of-a-phone-number": {
+    "invariant": "path contains one keypad letter for each digit before idx, in the original digit order.",
+    "guardrail": "Use only letters belonging to the current digit; the empty input returns an empty list, not a single empty string."
+  },
+  "imp-37-maximum-length-of-a-concatenated-string-with-uni": {
+    "invariant": "path is the bitwise union of chosen strings, with each letter used at most once; later choices come from later indices.",
+    "guardrail": "Reject strings with internal duplicate letters before searching, then include a mask only when path & mask == 0.",
+    "time": "O(S + 2^n), S = total input characters"
+  },
+  "imp-41-permutations": {
+    "invariant": "Positions before idx are fixed for this branch; the suffix contains exactly the elements still to place.",
+    "guardrail": "Swap back after every recursive call and copy the complete array before storing it; this version assumes distinct values."
+  },
+  "imp-43-permutations": {
+    "invariant": "Positions before low are fixed for this branch; the remaining distinct bytes can fill the suffix in every order.",
+    "guardrail": "Swap back after each child. The snippet assumes a nonempty ASCII string with distinct characters; empty input returns no permutations."
+  },
+  "imp-40-restore-ip-addresses": {
+    "invariant": "Each chosen segment is a legal octet, and idx marks the first unused digit; the final suffix must form the fourth octet.",
+    "guardrail": "Require exactly four nonempty parts, each at most 255; reject leading zeros except the single digit 0."
+  },
+  "imp-33-strobogrammatic-number-ii": {
+    "invariant": "Every filled outer pair maps to itself under a 180-degree rotation; only the inner interval remains unfilled.",
+    "guardrail": "Exclude 00 at the outer pair. A single middle position may contain only 0, 1, or 8, including n=1."
+  },
+  "imp-26-subsets": {
+    "invariant": "path selects increasing source indices, and each recursive call records that subset before adding any later element.",
+    "nextMove": "Copy the current path, then recurse once for each later element that could extend it.",
+    "roomNote": "The artwork suggests include/skip leaves; this snippet instead records at every call and extends through a start-index loop. Both enumerate the same power set."
+  },
+  "imp-44-word-search": {
+    "invariant": "The marked cells form the current non-repeating path matching word[:idx]; all other cells retain their original letters.",
+    "guardrail": "Restore a marked cell even after a successful child. This snippet assumes a nonempty rectangular letter board."
+  },
+  "imp-31-expression-add-operators": {
+    "invariant": "eval is the expression value so far, and prev is its last signed multiplicative term.",
+    "guardrail": "For multiplication replace prev with prev*val using eval-prev+prev*val; forbid multi-digit operands that start with zero.",
+    "space": "O(n²) live expression prefixes, excluding results"
+  },
+  "n-queens": {
+    "invariant": "Rows before row each contain one queen, and no two placed queens share a column or diagonal.",
+    "guardrail": "Try columns in increasing order and return the first full placement; undo only failed choices to preserve lexicographic order.",
+    "time": "O(n² · n!) conservative upper bound",
+    "roomNote": "This implementation scans earlier rows for each safety check; it does not maintain constant-time occupied-column/diagonal sets."
+  },
+  "imp-45-word-search-ii": {
+    "invariant": "The trie node matches the letters on the current grid path, whose marked cells cannot be reused.",
+    "guardrail": "Clear a found terminal word to report it once, and restore every board cell after exploring; the board must be nonempty.",
+    "time": "O(S + m·n·3^L), S = dictionary characters",
+    "space": "O(S + L) auxiliary, plus returned words"
+  },
+  "imp-48-find-smallest-letter-greater-than-target": {
+    "invariant": "res is the smallest qualifying index found so far; the remaining search can only improve it to the left.",
+    "guardrail": "The comparison is strictly greater, so equal letters go right. If no candidate exists, wrap to letters[0]."
+  },
+  "imp-52-missing-number": {
+    "invariant": "expected is the complete 0..n sum minus every input value already visited.",
+    "guardrail": "The contract requires distinct values from 0..n; use wide arithmetic for n*(n+1) before dividing by two."
+  },
+  "imp-51-missing-number-in-arithmetic-progression": {
+    "invariant": "Before the missing position, a[i] equals a[0] + i*diff; after it, each observed value is shifted by one term.",
+    "guardrail": "Compute diff across n gaps because one of n+1 terms is missing; the endpoints must still be present.",
+    "nextMove": "Find the first index that disagrees with its expected term, then return that expected value."
+  },
+  "imp-56-squares-of-a-sorted-array": {
+    "invariant": "The output suffix is already sorted and final; the largest remaining absolute value is at one of the two input ends.",
+    "guardrail": "Compare absolute values and write from the output end. Process the last remaining element instead of stopping when pointers meet."
+  },
+  "imp-53-find-first-and-last-position-of-element-in-sorte": {
+    "invariant": "The lower bound finds the first value >= target; the upper bound finds the first value > target.",
+    "guardrail": "Verify the lower-bound value equals target before returning a range; the last position is upperBound-1."
+  },
+  "imp-54-find-peak-element": {
+    "invariant": "The remaining interval contains at least one peak; the direction of the slope chooses a half that still contains one.",
+    "guardrail": "On a downward slope keep mid itself with high=mid; adjacent values must differ, and the array must be nonempty."
+  },
+  "imp-50-find-right-interval": {
+    "pattern": "Sorted starts with lower-bound search",
+    "invariant": "below is the last start strictly smaller than the current interval end; below+1 is the first possible right interval.",
+    "guardrail": "Return the original interval index through order, and accept a start equal to the end. No next slot means -1."
+  },
+  "imp-49-kth-largest-element-in-an-array": {
+    "invariant": "After partition, the pivot is at its final sorted index; only the side containing n-k can affect the answer.",
+    "guardrail": "Partitioning does not sort either side. Keep duplicates as separate positions and use 1 <= k <= n.",
+    "time": "O(n) average; O(n²) worst case",
+    "space": "O(n) copy and worst-case recursion"
+  },
+  "imp-55-leftmost-column-with-at-least-a-one": {
+    "invariant": "res is the leftmost 1 found so far; a 0 rules out every earlier column in that row, while a 1 lets the search move left.",
+    "guardrail": "This is a staircase walk, not halving: move down on 0 and left on 1, with at most rows+columns reads."
+  },
+  "imp-47-maximum-length-of-ribbon-cut": {
+    "invariant": "res is a feasible length already found; feasibility is monotone because longer pieces never produce more pieces.",
+    "guardrail": "Start at length 1 to avoid division by zero. When count >= k, keep the length and search larger; otherwise search smaller."
+  },
+  "imp-46-search-in-rotated-sorted-array": {
+    "invariant": "If the target exists, it is inside [low, high]; with distinct values, at least one half around mid is sorted.",
+    "guardrail": "Identify the sorted half before testing its target range, and move past mid after rejecting it; duplicates break this simple rule."
+  },
+  "prep-database-department-top-three-salaries": {
+    "pattern": "Group employees, rank distinct salaries, retain ties",
+    "recipe": "Join valid department IDs; sort each department's distinct salaries descending; keep employees in its top three salary levels.",
+    "nextMove": "Build the top-salary set for each department, then emit every employee whose salary belongs to it.",
+    "time": "O(d + n log n), d = departments, n = employees",
+    "space": "O(d + n)",
+    "roomNote": "DENSE_RANK describes the SQL equivalent. The displayed Go solution implements the same tie-preserving rule with maps and sorting."
+  },
+  "prep-design-design-parking-system": {
+    "invariant": "slots[type] is the remaining capacity of that exact car size after accepted arrivals.",
+    "guardrail": "A car uses only its own type. Reject a zero counter without decrementing it; valid car types are 1, 2, and 3.",
+    "recipe": "Check the requested type's counter; decrement and accept if positive, otherwise reject.",
+    "nextMove": "Inspect slots[carType], then either reserve one space or leave the state unchanged."
+  },
+  "prep-design-find-median-from-data-stream": {
+    "invariant": "Every lo value is <= every hi value, and lo has either the same number of values as hi or exactly one more.",
+    "recipe": "Push into lo, move lo's maximum to hi, then move hi's minimum back if hi becomes larger.",
+    "nextMove": "Read lo[0] for an odd count; average lo[0] and hi[0] for an even count."
+  },
+  "prep-design-insert-delete-getrandom-o1": {
+    "invariant": "nums stores each current value once, and idx[value] is its exact array position.",
+    "guardrail": "On removal, repair the moved tail value's index before deleting the removed key. GetRandom requires a nonempty set."
+  },
+  "prep-design-logger-rate-limiter": {
+    "invariant": "logs[msg] records the timestamp of that message's last accepted print, never a suppressed attempt.",
+    "guardrail": "A repeat at exactly last+10 is allowed. Rejecting a call must not reset its waiting period.",
+    "recipe": "Reject a previously printed message if timestamp < lastPrinted+10; otherwise record this timestamp and accept.",
+    "nextMove": "Look up the last accepted timestamp and compare it with the current call.",
+    "roomNote": "The room describes a next-allowed deadline; the Go map stores last-printed time, so the deadline is storedTime+10."
+  },
+  "prep-design-random-pick-with-weight": {
+    "invariant": "Index i owns exactly w[i] integer tickets between the previous prefix sum and prefix[i].",
+    "guardrail": "Draw uniformly from 1 through total, then find the first prefix >= ticket. Positive weights make prefixes strictly increasing.",
+    "recipe": "Build cumulative weights; draw a ticket in [1,total]; lower-bound that ticket in the prefix array.",
+    "nextMove": "Generate one ticket and binary-search its owning prefix interval."
+  },
+  "prep-design-rle-iterator": {
+    "invariant": "idx points to the first not-yet-skipped run, and its count is the remaining number of copies available there.",
+    "guardrail": "Consume full runs until one covers n; exact exhaustion returns that run's value, while running out early returns -1."
+  },
+  "prep-design-amount-of-new-area-painted-each-day": {
+    "invariant": "A zero jump marks an unpainted unit cell; every nonzero jump moves right across cells already known to be painted.",
+    "guardrail": "Count a cell only on its first paint. Save the old jump before repointing it, then continue from that saved destination.",
+    "recipe": "Walk each half-open day range: paint zero-jump cells once, otherwise follow the saved jump while repointing to the day end.",
+    "nextMove": "At a bare cell, count it and move right; at a painted cell, save its next hop, repoint, and follow the saved hop.",
+    "roomNote": "The scene suggests a next-unpainted find operation; this code uses an iterative jump array and repoints visited cells to the current day end."
+  },
+  "prep-design-design-in-memory-file-system": {
+    "invariant": "Each path component selects exactly one child node; directories hold children and file nodes hold their accumulated content.",
+    "guardrail": "A file listing returns its own basename; a directory listing returns sorted child names. Appending preserves earlier content.",
+    "recipe": "Split the absolute path into components, walk or create its trie nodes, and read or append at the final file node.",
+    "nextMove": "Walk the path to its final node, then perform the requested directory or file operation."
+  },
+  "prep-design-design-tic-tac-toe": {
+    "invariant": "Each line counter equals player-1 marks minus player-2 marks on that row, column, or diagonal.",
+    "guardrail": "Update both diagonals when the cell belongs to both. Absolute count n proves a full line only because moves use empty cells.",
+    "recipe": "Add +1 for player 1 or -1 for player 2 to the affected lines; return the player if any absolute counter reaches n.",
+    "nextMove": "Update the row, column, and applicable diagonals, then inspect those counters for a win."
+  },
+  "prep-design-detect-squares": {
+    "invariant": "cnt stores the multiplicity of each added point; each qualifying diagonal fixes the two other square corners.",
+    "guardrail": "Require equal nonzero coordinate gaps and multiply all three stored corner counts. The query point need not have been added."
+  },
+  "prep-design-dot-product-of-two-sparse-vectors": {
+    "invariant": "The running sum includes exactly the matching nonzero indices already consumed from the two ordered pair lists.",
+    "guardrail": "Match indices, not values. Advance the smaller index; only equal indices contribute a product.",
+    "recipe": "Store nonzero (index,value) pairs in index order; merge the two lists and multiply only at equal indices.",
+    "nextMove": "Compare the two current indices, multiply on equality, otherwise advance the smaller index.",
+    "time": "O(n) construction; O(a+b) dot product",
+    "roomNote": "The painting uses map lookup language; this Go solution stores sorted pair lists and merges them with two pointers."
+  },
+  "prep-design-exclusive-time-of-functions": {
+    "invariant": "The stack top is the running function, and prev is the first tick not yet charged to any function.",
+    "guardrail": "End timestamps are inclusive: charge ts-prev+1 and set prev=ts+1. A start charges the caller only ts-prev.",
+    "recipe": "On start, charge the current top and push the new call; on end, charge through the final tick and pop.",
+    "nextMove": "Charge the interval since prev to the running stack top, then update the stack and prev for the event."
+  },
+  "prep-design-design-an-expression-tree-with-evaluate-function": {
+    "invariant": "Each stack entry is a complete expression subtree for the postfix prefix already read.",
+    "guardrail": "An operator pops the right subtree first, then the left. Keep that order for subtraction and division; input is valid postfix."
+  },
+  "prep-design-guess-the-word": {
+    "invariant": "Every candidate is consistent with all positional match counts returned by earlier guesses.",
+    "guardrail": "Filter by positional matches, not shared letters. A full-length match ends the search; the oracle budget is ten calls."
+  },
+  "prep-design-load-balancer": {
+    "invariant": "index names the server due next; deletion preserves that next turn unless the due server itself is removed.",
+    "guardrail": "After removing an earlier slot, decrement index; wrap after deletion and never take a modulus on an empty pool."
+  },
+  "prep-design-log-analyzer": {
+    "invariant": "Total counts every ingested line; ByLevel counts nonblank lines by their normalized first token.",
+    "guardrail": "Blank lines still increase Total. Reserve TOTAL for the aggregate: this snippet cannot also report it as an input level.",
+    "recipe": "Increment Total, tokenize the line, uppercase the first token, strip one trailing colon, and increment that level.",
+    "nextMove": "Count the line once, then count its level only if a first token exists.",
+    "roomNote": "The current statement gives no reserved-level rule. If an input level normalizes to TOTAL, report() overwrites the aggregate; keep totals separate to support that level."
+  },
+  "prep-design-lru-cache": {
+    "guardrail": "A get hit or overwrite moves the existing node to the front. Evict tail.prev only for a new key at full capacity; capacity must be positive.",
+    "nextMove": "Use the map to find a node, then update its value or recency and keep the map and linked list synchronized."
+  },
+  "prep-design-phone-directory": {
+    "invariant": "Each prefix node stores all matching names in insertion order; contacts maps each complete number to its name.",
+    "guardrail": "Numbers must be unique on insertion. Suggestions return the prefix node's stored names, not a newly alphabetized list."
+  },
+  "prep-design-read-n-characters-given-read4-ii-call-multiple-times": {
+    "invariant": "buf4[i4:n4] contains exactly the already-read file bytes not yet returned to callers.",
+    "guardrail": "Refill only when i4 == n4; a short read request must leave the unused suffix intact for the next call."
+  },
+  "prep-design-sequentially-ordinal-rank-tracker": {
+    "roomNote": "The picture shows an advancing rank; this code maintains the rank boundary with a worst-first selected heap and a best-first candidate heap."
+  },
+  "prep-design-snapshot-array": {
+    "invariant": "Each index has increasing snapshot stamps, with the latest assignment for each stamp; earlier stamped values remain available.",
+    "guardrail": "Overwrite within the current snapshot, append for a new stamp, and get the last stamp <= snapId, not the first stamp >= it.",
+    "roomNote": "The code appends on the first set in a new snapshot even if the value is unchanged; it overwrites repeated sets in the same snapshot."
+  },
+  "prep-design-stock-price-fluctuation": {
+    "invariant": "records is authoritative for each timestamp; heaps may contain stale prices until a query removes them from the root.",
+    "guardrail": "A heap root is usable only when its price still matches records[timestamp]. Current uses the latest timestamp, not the latest update call.",
+    "time": "O(log u) update; O(log u) amortized extrema; O(1) current",
+    "space": "O(u), u = total updates, including stale heap entries",
+    "roomNote": "The artwork suggests price-count hooks; this implementation instead keeps two heaps and lazily discards stale timestamp-price pairs."
+  },
+  "prep-design-tiny-url": {
+    "invariant": "toShort and toLong are inverse mappings for every issued URL, and nextID advances only for a new long URL.",
+    "guardrail": "Re-encoding the same URL must reuse its earlier short link; decoding succeeds only for a full link issued by this instance."
+  },
+  "prep-hash-maps-find-k-closest-to-center": {
+    "invariant": "After sorting the copied points by squared distance, every point in the first k is no farther than any point after it.",
+    "guardrail": "Compare x*x+y*y without square roots; this version copies and sorts all points, so it is not a size-k heap algorithm."
+  },
+  "prep-hash-maps-find-most-popular-cost-books": {
+    "invariant": "costCount is the full frequency of each price; the final scan returns every book at the selected maximum-frequency price.",
+    "guardrail": "If several prices tie, Go map iteration may choose any of them. A deterministic tie rule would need an explicit comparison."
+  },
+  "prep-hash-maps-object-as-key": {
+    "invariant": "gradeOf matches the entire comparable Student record, and output follows the students list, including repeated students.",
+    "guardrail": "Both ID and Name belong to the key. Use the lookup boolean so grade zero is not mistaken for a missing record.",
+    "roomNote": "The picture uses a result-map shorthand; the Go result is a list so repeated student entries remain repeated."
+  },
+  "prep-hash-maps-find-kth-largest": {
+    "invariant": "Partition puts the pivot at its final sorted index; only the side containing target=len(a)-k remains relevant.",
+    "guardrail": "This version mutates the input and counts duplicates separately. It does not fully sort either partition.",
+    "time": "O(n) average; O(n²) worst case"
+  },
+  "prep-hash-maps-find-top-k-frequent-elements": {
+    "invariant": "buckets[f] contains exactly the distinct values with frequency f; descending buckets visit higher counts first.",
+    "guardrail": "Stop as soon as k values have been appended, including within a bucket; map iteration does not define tie order."
+  },
+  "prep-hash-maps-find-top-k-tweet-words-in-last": {
+    "invariant": "counts contains only tweets inside the inclusive interval [now-window, now]; sorted items rank by count then word.",
+    "guardrail": "Exclude future tweets too, retain both window boundaries, and break equal frequencies alphabetically.",
+    "roomNote": "The image cue omits tie-breaking: this code explicitly orders equally frequent words alphabetically."
+  },
+  "prep-hash-maps-find-x-to-make-array-sum-to-k": {
+    "invariant": "The least cap whose capped sum reaches target stays in [lo,hi]; cappedSum is nondecreasing in the cap.",
+    "guardrail": "On cappedSum(mid) >= target keep mid via hi=mid. The allowed cap begins at min(a), even if a smaller cap would also work.",
+    "space": "O(log n) sorting stack; O(1) search state"
+  },
+  "prep-hash-maps-find-year-with-most-population": {
+    "invariant": "After applying a year's deltas, pop is the number alive in that year; bestYear is the earliest maximum seen.",
+    "guardrail": "Death is inclusive, so decrement at death+1. Update the winner only on a strictly larger population to keep the earliest tie."
+  },
+  "prep-hash-maps-remove-duplicate-contacts": {
+    "invariant": "Each union-find component contains exactly the contacts connected through emails processed so far.",
+    "guardrail": "The current contact becomes the merged root, making it the last contact of that group. Emit roots in first-group encounter order; do not merge email lists.",
+    "recipe": "Index each email's first owner, union matching contacts under the current contact, then emit each component's last contact once."
+  },
+  "prep-hash-maps-sort-pairs": {
+    "invariant": "cur is the next origin in the single chain; every emitted pair is the next edge after the chain's unique start.",
+    "guardrail": "The input must have one chain without branches or cycles. Start at the key that never occurs as a destination."
+  },
+  "prep-intervals-is-square": {
+    "invariant": "A positive square has exactly four equal squared side lengths and two equal, distinct squared diagonal lengths.",
+    "guardrail": "Reject zero side length before counting distances; the four input points may arrive in any order."
+  },
+  "prep-intervals-count-intervals-range": {
+    "invariant": "rangeSum counts completed disjoint groups; [start,end] is the current connected span of covered integers.",
+    "guardrail": "These endpoints are inclusive: merge adjacency at next.start <= end+1, and add end-start+1 for each finished group."
+  },
+  "prep-intervals-distance-of-nearest-stores": {
+    "space": "O(1) auxiliary; O(c) returned distances"
+  },
+  "prep-intervals-insert-interval": {
+    "invariant": "Earlier output intervals lie strictly before the growing inserted interval; all absorbed intervals are represented by its endpoints.",
+    "guardrail": "The input is already sorted and disjoint. Endpoints are closed, so an interval starting exactly at end must be absorbed."
+  },
+  "prep-intervals-meeting-rooms-ii": {
+    "invariant": "rooms is the number of rooms allocated so far; endIdx is the earliest ending room not yet reused by a later start.",
+    "guardrail": "This code counts allocations, not current occupancy: reuse on start >= earliest end without decrementing rooms."
+  },
+  "prep-intervals-draw-skyline": {
+    "invariant": "heights counts active building heights, and currMax is the last emitted skyline height.",
+    "guardrail": "Tie order matters: starts before ends, taller starts first, shorter ends first. The code processes events individually, not in batches."
+  },
+  "prep-intervals-weighted-job-scheduler": {
+    "invariant": "dp[i] is the best total profit among jobs through i in end-time order; taking job i adds the best compatible earlier prefix.",
+    "guardrail": "A job ending exactly at the next start is compatible. This initialization assumes nonnegative profits; allowing negative profits requires an empty-set base of zero.",
+    "nextMove": "Binary-search the last compatible job, then choose the larger of skipping the current job and taking it plus that earlier optimum."
+  },
+  "prep-arrays-find-duplicate-number": {
+    "invariant": "Find duplicate number: the slow walker follows one link while the fast walker follows two in the same successor graph."
+  },
+  "prep-design-dictionary-and-spell": {
+    "invariant": "Dictionary and spell: the current node is exactly the prefix consumed so far."
+  }
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Lookup tech skill
+  type: http
+  seq: 4
+  tags: techskills, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/tech-skills/lookup
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+}
+
+body:json {
+  {"names": ["Regression Skill {{runId}}", "not-a-real-skill-{{runId}}"]}
+}
+
+tests {
+  test("disabled tech catalog fails closed before public lookup", function () {
+    expect(res.getStatus()).to.equal(503);
+    expect(res.getHeader('retry-after')).to.equal('60');
+    expect(res.getBody().error).to.equal('feature temporarily unavailable');
+  });
+}

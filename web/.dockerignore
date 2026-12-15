@@ -1,0 +1,27 @@
+node_modules
+dist
+dist-ssr
+.vite
+.node-localstorage*
+.git
+*.local
+.env
+.env.*
+!.env.example
+tsconfig.tsbuildinfo
+tsconfig.node.tsbuildinfo
+vite.config.ts.timestamp-*.mjs
+# NOTE: Railway builds use the REPO ROOT as context (.railway/railway.ts
+# dockerfilePath), so Docker only consults the root .dockerignore — the video /
+# reports / .DS_Store exclusions live THERE. This file only covers a
+# `docker build` run from inside web/.
+**/.DS_Store
+reports
+public/assets/videos
+public/assets/memory-scene-previews
+# Catalog scene art ships from assets.linearbits.com.
+src/assets/scenes
+src/assets/characters
+public/assets/mind-map-memory
+public/assets/memory-scenes
+public/assets/pattern-memory

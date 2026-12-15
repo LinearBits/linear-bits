@@ -1,0 +1,694 @@
+.plans-hub {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--border) 82%, transparent) transparent;
+  background: var(--bg);
+}
+
+.plans-hub__frame {
+  container: plans-hub / inline-size;
+  display: flex;
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  flex-direction: column;
+  gap: 1.25rem;
+  /* When a plan is open its tray pill docks over the bottom edge, so the frame
+     pads past it. `--plan-tray-dock` is published from learn-studio.css. */
+  padding: 1.25rem 1rem calc(2.5rem + var(--plan-tray-dock, 0px));
+}
+
+@media (min-width: 640px) {
+  .plans-hub__frame {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* ── Masthead ─────────────────────────────────────────────────────────────── */
+
+.plans-hub__frame > [hidden] {
+  display: none;
+}
+
+.plans-hub__masthead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.75rem;
+}
+
+.plans-hub__masthead h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.plans-hub__views {
+  display: flex;
+  gap: 0.2rem;
+  border-radius: 0.625rem;
+  background: var(--panel2);
+  padding: 0.2rem;
+}
+
+.plans-hub__views button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2rem;
+  padding-inline: 0.85rem;
+  color: var(--ink2);
+  font-size: 0.875rem;
+  font-weight: 550;
+  border-radius: 0.45rem;
+}
+
+.plans-hub__views button:hover {
+  color: var(--ink);
+}
+
+.plans-hub__views button[aria-pressed='true'] {
+  background: var(--panel);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.plans-hub__views button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.plans-hub__views button span {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+}
+
+@container plans-hub (max-width: 34rem) {
+  .plans-hub__views {
+    width: 100%;
+  }
+  .plans-hub__views button {
+    flex: 1 0 auto;
+    padding-inline: 0.25rem;
+    min-height: 2.375rem;
+  }
+}
+
+/* ── Desk: the things you act on ──────────────────────────────────────────── */
+
+.plans-hub__desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1rem;
+}
+
+@container plans-hub (min-width: 760px) {
+  .plans-hub__desk {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  }
+
+  /* Two-up: practice tools take the full row under the builder and queue. */
+  .plans-hub__tools {
+    grid-column: 1 / -1;
+  }
+}
+
+@container plans-hub (min-width: 1080px) {
+  .plans-hub__desk {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.94fr);
+  }
+
+  .plans-hub__tools {
+    grid-column: auto;
+  }
+}
+
+.plans-hub__desk > * {
+  min-width: 0;
+}
+
+.plans-hub__tools {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.plans-hub__tools > * {
+  flex: 1;
+}
+
+.plans-hub__queue {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+.plans-hub__filters {
+  display: flex;
+  align-items: stretch;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.plans-hub__filters :is(label, select, button) {
+  min-height: 2.25rem;
+  font-size: 0.8125rem;
+}
+
+.plans-hub__filters label {
+  flex-basis: 10rem;
+}
+
+.plans-hub__filters select {
+  padding-inline: 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.plans-hub__reset {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  min-height: 1.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+  color: var(--ink2);
+}
+
+.plans-hub__filters :is(button, select):focus-visible,
+.plans-hub__reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@container (max-width: 25rem) {
+  .plans-hub__filters label {
+    flex-basis: 100%;
+  }
+  .plans-hub__filters select {
+    flex: 1;
+  }
+  .plans-hub__queue .plan-row-card {
+    flex-wrap: wrap;
+  }
+  .plans-hub__queue .plan-row-card__hit {
+    flex-basis: 100%;
+  }
+  .plans-hub__queue .plan-row-card__actions {
+    width: 100%;
+    justify-content: flex-end;
+    border-top: 1px solid var(--edge);
+  }
+}
+
+.plans-hub__queue-body.studio-surface-card__body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem 0.75rem 0.8rem;
+}
+
+/* Pinned to the queue's foot so a short queue still ends on something useful. */
+.plans-hub__queue-total {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px dashed color-mix(in srgb, var(--edge, var(--border)) 80%, transparent);
+  color: var(--ink3);
+  font-size: var(--fs-xs, 0.75rem);
+}
+
+.plans-hub__queue-bar {
+  height: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel2, var(--surface-2));
+}
+
+.plans-hub__queue-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 300ms ease;
+}
+
+/* ── Catalog: the things you start from ───────────────────────────────────── */
+
+.plans-hub__catalog {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2rem;
+  padding-top: 0.25rem;
+}
+
+.plans-hub__shelf {
+  min-width: 0;
+}
+
+.plans-hub__shelf-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge, var(--border)) 75%, transparent);
+}
+
+.plans-hub__shelf-head h2 {
+  margin: 0.15rem 0 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.plans-hub__starters .plan-art-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.75rem), 1fr));
+  gap: 0.85rem;
+}
+
+/* Compact saved-plan rows for the session queue. */
+.plan-row-card {
+  --plan-art-accent: var(--accent);
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  animation: browse-rail-rise 260ms ease backwards;
+  animation-delay: calc(var(--stagger, 0) * 40ms);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.plan-row-card:hover {
+  border-color: color-mix(in srgb, var(--plan-art-accent) 42%, var(--border));
+  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--plan-art-accent) 50%, transparent);
+}
+
+.plan-row-card__hit {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.plan-row-card__hit:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+
+.plan-row-card__art {
+  position: relative;
+  width: 2.65rem;
+  height: 2.65rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0.55rem;
+  background: var(--panel2);
+}
+
+.plan-row-card__meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.plan-row-card__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.3rem 0.25rem 0;
+}
+
+.plan-row-card__actions button {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.375rem;
+  color: var(--ink3);
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    opacity 140ms ease;
+}
+
+.plan-row-card__actions button:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.plan-row-card__actions button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+  opacity: 1;
+}
+
+.plan-row-card__actions .plan-row-card__resume {
+  color: var(--accent);
+}
+
+.plan-row-card__actions .plan-row-card__delete,
+.plan-row-card__actions .plan-row-card__archive {
+  opacity: 0;
+}
+
+.plan-row-card:hover .plan-row-card__delete,
+.plan-row-card:focus-within .plan-row-card__delete,
+.plan-row-card:hover .plan-row-card__archive,
+.plan-row-card:focus-within .plan-row-card__archive,
+.plan-row-card__actions .plan-row-card__archive[data-archived='true'] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .plans-hub__filters :is(label, select, button),
+  .plans-hub__queue-body button {
+    min-height: 44px;
+  }
+
+  .plans-hub__filters input {
+    font-size: 1rem;
+  }
+
+  .plan-row-card__actions button {
+    min-width: 44px;
+  }
+
+  .plan-row-card__actions .plan-row-card__delete,
+  .plan-row-card__actions .plan-row-card__archive {
+    opacity: 1;
+  }
+}
+
+.plan-row-card__actions .plan-row-card__delete:hover {
+  color: var(--bad);
+}
+
+.plans-hub__queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.plans-hub__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem 1rem;
+  text-align: center;
+}
+
+.plans-hub__queue-body .plans-hub__empty {
+  flex: 1;
+  justify-content: center;
+}
+
+.plans-hub__empty-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.85rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--edge, var(--border)));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--ink);
+  font-size: var(--fs-sm, 0.8125rem);
+  font-weight: 600;
+  transition: background 140ms ease;
+}
+
+.plans-hub__empty-cta:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.plans-hub__empty-cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.plans-hub__empty-cta:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.plans-hub__empty-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  max-width: 10rem;
+  overflow: hidden;
+  border: 1px solid var(--edge, var(--border));
+  border-radius: 0.75rem;
+}
+
+.plans-hub__hero-art {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  /* Match the scene viewBox (320×200) so the stopwatch isn't sliced; cap so a
+     wide column doesn't turn the card into a billboard. */
+  aspect-ratio: 320 / 200;
+  max-height: 8.25rem;
+  /* Same diagonal mix as SceneBg so contain-letterboxing blends into the strip. */
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 34%, var(--surface-2)),
+    color-mix(in srgb, var(--accent) 12%, var(--surface))
+  );
+}
+
+.plans-hub__session .studio-surface-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.85rem 0.9rem 1rem;
+}
+
+/* Free Practice banner — art · copy · CTA in one row, stacked on phones. */
+.plans-hub__free-hero {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem 1.1rem;
+  padding: 0.9rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 0.9rem;
+  background:
+    radial-gradient(
+      36rem 12rem at 0% 0%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 70%
+    ),
+    var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.plans-hub__free-hero .plans-hub__hero-art {
+  align-self: start;
+  aspect-ratio: 1;
+  max-height: none;
+  border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 70%, var(--accent) 20%);
+  border-radius: 0.6rem;
+}
+
+.plans-hub__free-hero-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.plans-hub__free-hero-copy h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.plans-hub__free-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  color: var(--ink3);
+  font-size: var(--fs-xs, 0.75rem);
+}
+
+.plans-hub__free-hero-cta {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  padding: 0.6rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent-contrast);
+  box-shadow: var(--shadow-sm);
+  transition: opacity 160ms ease;
+}
+
+.plans-hub__free-hero-cta:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.plans-hub__free-hero-cta:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.plans-hub__free-hero-cta:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@container plans-hub (min-width: 760px) {
+  .plans-hub__free-hero {
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    padding: 0.85rem 1.25rem 0.85rem 0.85rem;
+  }
+
+  .plans-hub__free-hero .plans-hub__hero-art {
+    align-self: stretch;
+    aspect-ratio: auto;
+    min-height: 6.25rem;
+  }
+
+  .plans-hub__free-hero-cta {
+    grid-column: auto;
+  }
+}
+
+/* ── Plan art cards — shared shell for template + saved plan cards ────────── */
+.plan-art-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.plan-art-card {
+  --plan-art-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--plan-art-accent) 22%, var(--border));
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+  /* Backwards fill keeps delayed cards hidden before their turn without pinning
+     the transform afterwards (the card translates on hover). Inline --stagger
+     is min(index, 12) so late rows in long grids enter together. */
+  animation: browse-rail-rise 260ms ease backwards;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
+}
+
+.plan-art-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--plan-art-accent) 48%, var(--border));
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--plan-art-accent) 55%, transparent);
+}
+
+.plan-art-card:active {
+  transform: translateY(-1px) scale(0.995);
+}
+
+.plan-art-card__hit:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: inherit;
+}
+
+/* Soft fade at the base of the art region so overlaid chips stay legible on
+   loud scenes without hiding the illustration. */
+.plan-art-card__scrim {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3.5rem;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--surface) 70%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.plan-art-card__chip {
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+/* Loading placeholder while server templates stream in. */
+.plan-art-skeleton {
+  min-height: 14rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(
+        100deg,
+        transparent 35%,
+        color-mix(in srgb, var(--text) 6%, transparent) 50%,
+        transparent 65%
+      )
+      0 0 / 220% 100% no-repeat,
+    var(--surface);
+  animation: plan-art-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes plan-art-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-art-card,
+  .plan-row-card,
+  .plan-art-skeleton {
+    animation: none;
+  }
+
+  .plan-art-card:hover,
+  .plan-art-card:active {
+    transform: none;
+  }
+}

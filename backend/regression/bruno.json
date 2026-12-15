@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "name": "Linear Pad Backend Regression",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".runtime",
+    "reports"
+  ]
+}
+

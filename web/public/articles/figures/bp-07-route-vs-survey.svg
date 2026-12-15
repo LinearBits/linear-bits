@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Route knowledge and survey knowledge are not the same thing" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Route knowledge and survey knowledge are not the same thing</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Route knowledge and survey knowledge are not the same thing</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Siegel and White’s 1975 account of how spatial knowledge develops is also a description of two ways to know any</text>
+<text x="40" y="93" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">body of material.</text>
+<rect x="40" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<rect x="40" y="130" width="274.6666666666667" height="44" rx="12" fill="#3987e5"/>
+<rect x="40" y="162" width="274.6666666666667" height="12" rx="0" fill="#3987e5"/>
+<text x="62" y="158" font-size="12.5" fill="#ffffff" font-weight="700" text-anchor="start" letter-spacing="1.2">ROUTE KNOWLEDGE</text>
+<circle cx="66" cy="198" r="4" fill="#3987e5"/>
+<text x="84" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A sequence of turns: left at</text>
+<text x="84" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">the church</text>
+<circle cx="66" cy="251.575" r="4" fill="#3987e5"/>
+<text x="84" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Cheap, and works the first</text>
+<text x="84" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">time</text>
+<circle cx="66" cy="305.15" r="4" fill="#3987e5"/>
+<text x="84" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Fails when the road is</text>
+<text x="84" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">closed</text>
+<circle cx="66" cy="358.72499999999997" r="4" fill="#3987e5"/>
+<text x="84" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">In study: steps memorised</text>
+<text x="84" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">in order</text>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="44" rx="12" fill="#88d7c6"/>
+<rect x="342.6666666666667" y="162" width="274.6666666666667" height="12" rx="0" fill="#88d7c6"/>
+<text x="364.6666666666667" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">SURVEY KNOWLEDGE</text>
+<circle cx="368.6666666666667" cy="198" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A map: relations, not turns</text>
+<circle cx="368.6666666666667" cy="232" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="237" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Expensive: needs varied</text>
+<text x="386.6666666666667" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">trips</text>
+<circle cx="368.6666666666667" cy="285.575" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="290.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Lets you invent an unwalked</text>
+<text x="386.6666666666667" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">route</text>
+<circle cx="368.6666666666667" cy="339.15" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="344.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">In study: why the steps are</text>
+<text x="386.6666666666667" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">ordered so</text>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="44" rx="12" fill="#efb967"/>
+<rect x="645.3333333333334" y="162" width="274.6666666666667" height="12" rx="0" fill="#efb967"/>
+<text x="667.3333333333334" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">WHAT BUILDS THE SECOND</text>
+<circle cx="671.3333333333334" cy="198" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Arriving from different</text>
+<text x="689.3333333333334" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">directions</text>
+<circle cx="671.3333333333334" cy="251.575" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Pointing at somewhere out</text>
+<text x="689.3333333333334" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">of sight</text>
+<circle cx="671.3333333333334" cy="305.15" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Drawing it, then being</text>
+<text x="689.3333333333334" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">corrected</text>
+<circle cx="671.3333333333334" cy="358.72499999999997" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">In study: one idea from</text>
+<text x="689.3333333333334" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">several sides</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Most study produces route knowledge and is graded on survey knowledge.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">You can follow every step of a worked solution and still be unable to start an unfamiliar one, for exactly the reason</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">you can follow a satnav through a city for a year and never learn it.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 4</text>
+</svg>

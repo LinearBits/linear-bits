@@ -1,0 +1,25 @@
+meta {
+  name: Render unsubscribe confirmation
+  type: http
+  seq: 3
+  tags: notifications, public, trust
+}
+
+get {
+  url: {{baseUrl}}/api/learning-reminders/unsubscribe?token={{missingToken}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: text/html
+  X-Forwarded-For: 198.19.8.3
+}
+
+tests {
+  test("unsubscribe GET is a non-mutating confirmation page", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader('content-type')).to.include('text/html');
+    expect(res.getBody()).to.include('Turn off review reminders?');
+  });
+}

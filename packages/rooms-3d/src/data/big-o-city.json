@@ -1,0 +1,995 @@
+{
+  "id": "big-o-city",
+  "displayOrder": 3,
+  "name": "Big O City",
+  "tagline": "16 districts, our own cast",
+  "description": "The Pattern Verse cast at home. Every district of Big O City is one room, and the character who lives there performs the pattern in front of you — H and Ness closing in from both ends of the precinct, Tya halving the library, Dash lapping Buffer on the monorail. The same patterns as the Algorithms House, in a world that is ours.",
+  "atmosphere": {
+    "background": "#1c2f4a",
+    "fog": [
+      3.4,
+      7.5
+    ],
+    "daylight": "afternoon"
+  },
+  "floors": [
+    {
+      "id": "street",
+      "name": "Street level",
+      "tagline": "Enter here",
+      "elevation": 0,
+      "routeOrder": 0,
+      "ceiling": "beamed",
+      "rooms": [
+        {
+          "locusId": "city-kids-pd",
+          "name": "Kids PD Precinct",
+          "archetype": "hall",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "city-array-avenue",
+          "name": "Array Avenue",
+          "archetype": "gallery",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "city-hash-market",
+          "name": "Hash Market",
+          "archetype": "kitchen",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "locusId": "city-donut-diner",
+          "name": "Big O Donut Diner",
+          "archetype": "dining",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "locusId": "city-binary-library",
+          "name": "Binary Search Library",
+          "archetype": "library",
+          "column": 3,
+          "row": 0
+        },
+        {
+          "locusId": "city-bit-switchyard",
+          "name": "Bit Switchyard",
+          "archetype": "utility",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "city-queue-boulevard",
+          "name": "Queue Boulevard",
+          "archetype": "lounge",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "city-union-station",
+          "name": "Union Station",
+          "archetype": "workshop",
+          "column": 0,
+          "row": 0
+        }
+      ]
+    },
+    {
+      "id": "skyline",
+      "name": "Skyline",
+      "tagline": "Up the west stair",
+      "elevation": 3.05,
+      "routeOrder": 1,
+      "ceiling": "flat",
+      "rooms": [
+        {
+          "locusId": "city-monorail-loop",
+          "name": "Linked-List Line",
+          "archetype": "conservatory",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "city-link-depot",
+          "name": "Link's Coupling Depot",
+          "archetype": "workshop",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "city-heap-junkyard",
+          "name": "The Heap",
+          "archetype": "store",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "locusId": "city-gadget-loft",
+          "name": "Leo's Gadget Loft",
+          "archetype": "study",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "locusId": "city-badger-shaft",
+          "name": "Badger's Deep Shaft",
+          "archetype": "utility",
+          "column": 3,
+          "row": 0
+        },
+        {
+          "locusId": "city-quest-dig",
+          "name": "Professor Quest's Dig",
+          "archetype": "hall",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "city-clock-tower",
+          "name": "Big-O Clock Tower",
+          "archetype": "gallery",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "city-the-core",
+          "name": "The Core",
+          "archetype": "lounge",
+          "column": 0,
+          "row": 0
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "city-kids-pd",
+      "title": "Two Pointers",
+      "anchor": "H and Ness closing on one clue from both ends of the evidence hallway, the pinned cards between them in ascending order",
+      "metaphor": "The tallest detective in the city starts at the far wall, the teen starts at the door, and the two cards they stand beside add up to a number that says which of them takes the next step.",
+      "recallCue": "Sorted? Send H to the top and Ness to the bottom, and let the sum say who moves.",
+      "useWhen": "Pairs, palindromes, partitioning, or ordered scans — a sorted line and a target that only one end can fix.",
+      "complexity": "O(n) time · O(1) space",
+      "pitfall": "Sending them down the hallway before the cards are pinned in order — then the sum points nowhere and both detectives wander. Or looping while lo <= hi, so H and Ness end up on the same card and the precinct files one clue as a pair.",
+      "skeleton": [
+        "lo, hi = 0, n-1                 // Ness at the door, H at the far wall",
+        "while lo < hi:                  // never the same card",
+        "  s = a[lo] + a[hi]",
+        "  if s == target: return (lo, hi)",
+        "  if s < target: lo += 1        // Ness steps in",
+        "  else: hi -= 1                 // H steps in"
+      ],
+      "preparation": [
+        {
+          "kind": "sorted",
+          "label": "Pin the evidence down the hallway in ascending order — the sum is only a compass on sorted input",
+          "cost": "O(n log n) — free if already sorted"
+        },
+        {
+          "kind": "in-place",
+          "label": "Post Ness at index 0 and H at n-1, and move only the one on the wrong side of the target",
+          "cost": "O(1) space — two indices, no copy"
+        }
+      ],
+      "sensory": {
+        "sight": "A long bright precinct hallway with EVERY CLUE COUNTS stencilled over the door, evidence cards pinned in one ascending line along the cork wall, and at its two ends a tall dad in a navy shirt with a gold star on a chain and a lean teen in a black jacket, both facing the middle.",
+        "sound": "Two sets of footsteps out of phase — a heavy stride and a quick sneaker squeak — drawing together down the hall until there is only one card left between them.",
+        "touch": "Waxy cork under your fingertips as you trail the pin wall, and the tiny brass pinheads getting warmer the further in you walk."
+      },
+      "transition": "Both gold badges glint as H and Ness meet on the one card that adds up; leave it pinned, push out through the precinct’s east door, and Array Avenue opens ahead as a row of numbered front doors in the sun.",
+      "color": "#ffb765",
+      "order": 1,
+      "room": "Kids PD Precinct",
+      "archetype": "hall",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        -8.1,
+        0,
+        2.95
+      ]
+    },
+    {
+      "id": "city-array-avenue",
+      "title": "Prefix Sum",
+      "anchor": "Buck Quackers waddling down Array Avenue punching a running total of gold coins into a brass plate on every numbered front door",
+      "metaphor": "Each plate carries the total of every coin delivered to the street before its door, so the coins between any two houses are one plate minus the other — and the plates are screwed on, because the totals never change.",
+      "recallCue": "Range total = the plate on the door after the range minus the plate on the door before it.",
+      "useWhen": "Repeated range totals over a fixed array — many queries, no updates in between.",
+      "complexity": "O(n) prep · O(1) per query · O(n) space",
+      "pitfall": "Skipping the zero plate. Buck punches house 0’s own coins into its plate instead of a 0 on the plate before it, so every plate reads one house early and EVERY range comes up a coin short — ask for pre[r+1] - pre[l] and the duck hands you pre[r] - pre[l], the first house of the range quietly gone.",
+      "skeleton": [
+        "pre[0] = 0                      // the empty door before house 0",
+        "for i in 0..n-1:",
+        "  pre[i+1] = pre[i] + a[i]      // punch the running total",
+        "# coins in houses l..r",
+        "return pre[r+1] - pre[l]"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate pre[] of length n+1 — one slot more than the avenue has houses — with a zero at the front",
+          "cost": "O(n) space"
+        },
+        {
+          "kind": "prefix",
+          "label": "Walk the avenue once, punching pre[i+1] = pre[i] + a[i] into each plate in turn",
+          "cost": "O(n) once, before any query"
+        },
+        {
+          "kind": "none",
+          "label": "Answer every range as pre[r+1] - pre[l] — read two plates, walk nothing",
+          "cost": "O(1) per query"
+        }
+      ],
+      "sensory": {
+        "sight": "A sunlit avenue of pastel front doors numbered 0, 1, 2 … each with a brass plate whose stamped total climbs door by door, a duck in a black top hat and gold waistcoat waddling along with a number punch under one wing, and one grey house at 404 with no plate on the door at all.",
+        "sound": "Coins clinking into brass mailboxes all down the street, and a satisfied quack every time the punch rings a bigger total into the next plate.",
+        "touch": "Raised brass numerals sun-warm under your fingertip as you read two plates, and the cold milled edge of a gold coin Buck lets you hold exactly once."
+      },
+      "transition": "Subtract the two plates, hand Buck back his coin, and keep walking east; the numbered doors stop where the striped awnings begin, and Hash Market fills the street with stall bells and a boy with purple hair in the middle of it.",
+      "color": "#f4d35e",
+      "order": 2,
+      "room": "Array Avenue",
+      "archetype": "gallery",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        -2.7,
+        0,
+        2.95
+      ]
+    },
+    {
+      "id": "city-hash-market",
+      "title": "Hash Map",
+      "anchor": "Dex calling one key across Hash Market and a single stall’s shutter banging open by itself",
+      "metaphor": "Say the name and the stall you need opens at once — nobody walks the rows, because in this market the key already is the address.",
+      "recallCue": "Trade memory for a direct lookup: ask the market for the complement before you open your own stall.",
+      "useWhen": "Counts, complements, membership, grouping — any \"have I seen this before?\" answered in one step.",
+      "complexity": "O(1) average lookup · O(n) space",
+      "pitfall": "Dex opening his own stall before asking the market for the complement — the stall he then finds is the one he just opened, and the pair he reports is the same clue twice. And a key painted on a rune he later repaints: the stall keeps the old address, and that answer never opens again.",
+      "skeleton": [
+        "seen = {}                       // key -> where you saw it",
+        "for i, x in enumerate(a):",
+        "  if need(x) in seen: return (seen[need(x)], i)",
+        "  seen[x] = i                   // open your stall AFTER you ask",
+        "return none"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "Open an empty map from the value you will ask for to the index where you saw it",
+          "cost": "O(n) space"
+        },
+        {
+          "kind": "none",
+          "label": "Ask the market for need(x) BEFORE you insert x — never after",
+          "cost": "O(1) per element — the whole reason one pass is enough"
+        }
+      ],
+      "sensory": {
+        "sight": "A bright striped market of hundreds of shuttered stalls, every awning painted with a single rune, and a boy in a long rune-covered coat with wild purple hair pointing at one of them as its shutter flies up — every other stall still shut.",
+        "sound": "One shouted key, one shutter snapping open — and no footsteps at all, because nobody in Hash Market ever walks the rows.",
+        "touch": "The stiff spring of a shutter under your palm, and a purple smear across your knuckles from a rune Dex painted too fast."
+      },
+      "transition": "Pull the shutter down, pocket the matching rune, and push east through the last row of stalls; the spice smell turns to sugar, and the Big O Donut Diner’s neon is bubble-sorting its own letters over the door.",
+      "color": "#b48cff",
+      "order": 3,
+      "room": "Hash Market",
+      "archetype": "kitchen",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        2.7,
+        0,
+        2.95
+      ]
+    },
+    {
+      "id": "city-donut-diner",
+      "title": "Sort, Then Solve",
+      "anchor": "The diner counter’s donuts sliding themselves into size order while Ben waits, hands on his hips, before he sweeps one hand down the row and takes the one he came for",
+      "metaphor": "Sort once and the hard question becomes a single glance down the counter — after that, the only donut worth comparing with is the one right before it.",
+      "recallCue": "Pay O(n log n) once, then sweep the counter comparing each with the one before.",
+      "useWhen": "Order reveals duplicates, intervals, pairs, or the \"closest\" of anything.",
+      "complexity": "O(n log n) time · O(1) extra space if sorted in place",
+      "pitfall": "Ben re-sorting the whole counter every time he reaches for a donut — the sort belongs outside the loop, once, or O(n log n) becomes O(n² log n). And sorting by the wrong key: by frosting colour when the case was about size, so the sweep compares neighbours that mean nothing.",
+      "skeleton": [
+        "a.sort(key = k)                 // once, before the loop",
+        "last = none",
+        "for x in a:",
+        "  # order now guarantees the invariant",
+        "  handle(x, last)",
+        "  last = x"
+      ],
+      "preparation": [
+        {
+          "kind": "clone",
+          "label": "Sort a copy when the answer must name the original box positions",
+          "cost": "O(n) space — skip when indices do not matter"
+        },
+        {
+          "kind": "sorted",
+          "label": "Name the one key that makes the invariant true — size, start time, frequency — and sort by it once, outside every loop",
+          "cost": "O(n log n) once"
+        },
+        {
+          "kind": "none",
+          "label": "Sweep the counter once, comparing each donut only with the one before it",
+          "cost": "O(n)"
+        }
+      ],
+      "sensory": {
+        "sight": "A chrome diner counter with donuts lined up small to large in one glazed row, a broad kid in a navy hoodie with a badge grinning down at it with a pink frosted donut already in his hand, and the neon in the window swapping two letters at a time until it reads BIG O.",
+        "sound": "The neon buzzing and ticking as its letters trade places, and the squeak of glaze as the last donut slides into its slot in the row.",
+        "touch": "Sticky pink frosting on your thumb and a cold chrome counter edge under your wrist."
+      },
+      "transition": "Ben sweeps one hand down the row, takes the donut the sweep pointed at, and holds the north door for you; the sugar gives way to paper and dust, and the Binary Search Library’s shelves run off ahead in strict order.",
+      "color": "#ff8fb1",
+      "order": 4,
+      "room": "Big O Donut Diner",
+      "archetype": "dining",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        8.1,
+        0,
+        2.95
+      ]
+    },
+    {
+      "id": "city-binary-library",
+      "title": "Binary Search",
+      "anchor": "Tya on a step-stool opening the exact middle book while one whole half of the shelves goes dark behind her",
+      "metaphor": "Open the middle book; whichever half the answer cannot be in, she never looks at again.",
+      "recallCue": "Find the no … no … yes … yes boundary — the answer is the first shelf that says yes.",
+      "useWhen": "Sorted data, or any answer space where a yes/no test flips exactly once.",
+      "complexity": "O(log n) time · O(1) space",
+      "pitfall": "Tya working out mid as (lo + hi) / 2 in a library too big for one number, and pointing past the last shelf. Or shrinking with lo = mid instead of mid + 1: on the last two shelves mid rounds down to lo, and she opens the same book forever with the lights never halving again.",
+      "skeleton": [
+        "lo, hi = 0, n-1",
+        "if n == 0 or not ok(hi): return none",
+        "while lo < hi:",
+        "  mid = lo + (hi - lo) // 2     // never (lo + hi) // 2",
+        "  if ok(mid): hi = mid          // mid might still be the answer",
+        "  else: lo = mid + 1            // mid is not",
+        "return lo"
+      ],
+      "preparation": [
+        {
+          "kind": "sorted",
+          "label": "Check the shelves read no, no, no, yes, yes in one direction — a predicate that flips once, or a sort that makes it so",
+          "cost": "O(1) to reason about, O(n log n) if the shelves must be sorted first"
+        },
+        {
+          "kind": "none",
+          "label": "Fix lo and hi, and say out loud which side keeps mid before you write the shrink step",
+          "cost": "O(1) space — the invariant is the whole implementation"
+        }
+      ],
+      "sensory": {
+        "sight": "Pale wooden shelves in one strict numbered run down a bright reading hall, half of them already unlit, and the smallest detective in the city — pink hoodie, high ponytail, big dark eyes — on a step-stool with the middle book open under a single lamp.",
+        "sound": "One spine cracking open, then the soft thunk of a whole bank of shelf lamps going off at once, and a pause while Tya counts to the new middle.",
+        "touch": "The waxed rung of the step-stool under your hand, and cool cloth binding still warm at the spine where Tya held it."
+      },
+      "transition": "Tya shuts the one book left lit and hops off the stool; go west out of the reading hall, the carpet ends at a steel threshold, and the Bit Switchyard hums — a wall of giant levers with a knee-high robot in front of it.",
+      "color": "#79d5ff",
+      "order": 5,
+      "room": "Binary Search Library",
+      "archetype": "library",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        8.1,
+        0,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-bit-switchyard",
+      "title": "Bit Tricks",
+      "anchor": "Bitty at the switch wall with both stubby arms up, throwing one lever of a long row, one per bit, while its screen face shows the new number",
+      "metaphor": "Every lever is one bit; a mask says which levers you are allowed to touch, and a shift slides the whole row along by one.",
+      "recallCue": "Say what bit i means in this problem before you pick the operator.",
+      "useWhen": "Masks, parity, subsets as integers, powers of two, packing state into one word.",
+      "complexity": "O(1) per operation on a machine word",
+      "pitfall": "Bitty typing && where it meant & — the whole wall collapses into one yes-or-no lever and thirty-one bits of the case are gone. Or shifting by the width of the wall, so the bit drops off the end — or onto the top lever, the sign lever, and the screen face goes negative.",
+      "skeleton": [
+        "test:  (x >> i) & 1",
+        "set:   x |= (1 << i)",
+        "clear: x &= ~(1 << i)",
+        "flip:  x ^= (1 << i)",
+        "lowest set bit: x & -x",
+        "count bits: while x: x &= x - 1; n += 1"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Write down what lever i means — element i chosen, cell i visited — before choosing an operator; the integer IS the structure",
+          "cost": "O(1) space, no allocation of any kind"
+        },
+        {
+          "kind": "in-place",
+          "label": "Build the mask at full width (1L << i past bit 31), then set, clear or flip x directly",
+          "cost": "O(1) per operation"
+        }
+      ],
+      "sensory": {
+        "sight": "A rail-yard wall of chunky levers, one per bit, each up or down and painted teal on the up side, and a knee-high navy robot with a glowing CRT face reaching for one of them, its screen scrolling the number the wall currently spells.",
+        "sound": "A single lever clunking over, then the whole row clacking one position sideways as a shift runs down the wall like dominoes.",
+        "touch": "A cold rubber lever grip that takes both hands to throw, and the static tickle off Bitty’s screen when it leans in to check your work."
+      },
+      "transition": "Bitty throws the last lever and its face shows the pattern you wanted; leave the yard by the west gate, the hum fades, and Queue Boulevard opens as a wide bright avenue with everything on it standing in line — and something large and teal at the front.",
+      "color": "#5eead4",
+      "order": 6,
+      "room": "Bit Switchyard",
+      "archetype": "utility",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        2.7,
+        0,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-queue-boulevard",
+      "title": "Breadth-First Search",
+      "anchor": "Gigabyte at the head of Queue Boulevard eating every bug in the nearest ring before touching the ring behind it",
+      "metaphor": "Everything one block away gets eaten before anything two blocks away, so the first time Gigabyte reaches a bug is the shortest way to it.",
+      "recallCue": "Queue the frontier; first arrival is shortest in an unweighted graph.",
+      "useWhen": "Levels, nearest anything, unweighted shortest paths, \"minimum number of steps\".",
+      "complexity": "O(V + E) time · O(V) space",
+      "pitfall": "Stamping a bug as seen when Gigabyte eats it instead of when it joins the line — the same bug gets queued once from every neighbour, the line down the boulevard doubles back on itself, and the lizard is chewing the same block for the rest of the afternoon.",
+      "skeleton": [
+        "q = [start]; seen = {start}     // stamp on the way INTO the line",
+        "while q:",
+        "  for each node in this ring:   // len(q) at the top, not as it grows",
+        "    for nb in neighbours(node):",
+        "      if nb not in seen: add(seen, nb); push(q, nb)",
+        "  depth += 1"
+      ],
+      "preparation": [
+        {
+          "kind": "frontier",
+          "label": "Seed one queue with the start block and take only from its front",
+          "cost": "O(V) space"
+        },
+        {
+          "kind": "visited",
+          "label": "Stamp a block as seen when it ENTERS the queue, never when it leaves",
+          "cost": "O(V) space — the difference between O(V + E) and a queue that never empties"
+        }
+      ],
+      "sensory": {
+        "sight": "A wide boulevard of pastel blocks with distance numbers stencilled on the road in rings — 0, then 1 1 1, then 2 2 2 2 — bugs queued nose to tail down the middle, and a chubby teal lizard with purple spines and a soft green belly-glow working through the front ring, crescent eyes shut with pleasure.",
+        "sound": "A crunch, a crunch, a crunch, then a pause — the whole ring gone — and the shuffle of the next ring stepping up as one.",
+        "touch": "Road paint still tacky where the ring numbers were stencilled, and the slow thump of a thick tail on the tarmac beside your foot."
+      },
+      "transition": "Gigabyte finishes the last ring and sits back, belly glowing; walk west down the emptied boulevard toward the creak of rope, and Union Station’s iron arches rise over the tracks with the biggest man in the city standing under them.",
+      "color": "#9bf07a",
+      "order": 7,
+      "room": "Queue Boulevard",
+      "archetype": "lounge",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        -2.7,
+        0,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-union-station",
+      "title": "Union–Find",
+      "anchor": "Bruno hauling two crew-ropes hand over hand to their roots and knotting one leader’s rope under the other’s",
+      "metaphor": "Every worker is roped to a boss and every boss to a bigger one; ask who is at the top of each rope, and if it is the same name they were one crew all along.",
+      "recallCue": "Find both roots; compress the path on the way up; hang the smaller crew under the larger.",
+      "useWhen": "Dynamic connectivity — \"are these joined yet?\", counting components, spotting the edge that closes a cycle.",
+      "complexity": "Near O(1) amortized per op · O(n) space",
+      "pitfall": "Bruno checking whether two workers share a boss instead of a root — parent[a] == parent[b] says \"different crews\" when they are two rungs apart in the same one. And knotting crews together without size or rank, so a crew becomes one long line and every find walks the whole platform.",
+      "skeleton": [
+        "def find(x):",
+        "  while p[x] != x: p[x] = p[p[x]]; x = p[x]   // point at your grandboss",
+        "  return x",
+        "def union(a, b):",
+        "  ra, rb = find(a), find(b)",
+        "  if ra != rb: hang the smaller root under the larger"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Initialise parent[i] = i and size[i] = 1 for all n — every worker starts as their own crew",
+          "cost": "O(n) space and O(n) setup"
+        },
+        {
+          "kind": "index",
+          "label": "Map whatever the problem hands you — names, coordinates, grid cells — to 0..n-1 first",
+          "cost": "O(n) space — skip when the input is already integer ids"
+        },
+        {
+          "kind": "none",
+          "label": "Route every question through find(); never compare parent[] entries directly",
+          "cost": "near O(1) amortized once path compression is in find"
+        }
+      ],
+      "sensory": {
+        "sight": "Iron arches over converging monorail tracks, crews of stubby cars in coloured hi-vis each roped to its crew’s leading car, and a bald bearded giant in a black UNO tee holding two rope-ends up until both crews run to a single leader.",
+        "sound": "Rope creaking as Bruno pulls it taut hand over hand, a knot cinching tight, and one deep \"UNO!\" echoing off the station roof.",
+        "touch": "Thick warm rope burning through your fists and the grit of platform dust on the last knot."
+      },
+      "transition": "Bruno lets the joined rope go slack and nods at the stair in the west wall; climb it, the station roof falls away beneath you, and you come out on the skyline at the Linked-List Line platform, where the monorail’s cars only know NEXT.",
+      "color": "#ff7a59",
+      "order": 8,
+      "room": "Union Station",
+      "archetype": "workshop",
+      "floorId": "street",
+      "floor": "Street level",
+      "position": [
+        -8.1,
+        0,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-monorail-loop",
+      "title": "Fast & Slow",
+      "anchor": "Dash lapping Buffer on the monorail loop — the courier coming up BEHIND the tortoise on a track that only goes forward",
+      "metaphor": "Every car only knows NEXT, so nobody aboard can see the loop — but if the fast courier ever comes up behind the slow tortoise, the line must curl back on itself.",
+      "recallCue": "Send one runner at double speed: if he lands on the slow one the track is a loop; if he runs off the end it never was.",
+      "useWhen": "Linked-list cycles, the middle node, where a cycle starts, and any x = f(x) chain that might repeat.",
+      "complexity": "O(n) time · O(1) space",
+      "pitfall": "Sending Dash two cars ahead without checking that both the next car and the one after it exist. On an even-length line he leaps off the last platform into open sky — test fast and fast.next before every double step.",
+      "skeleton": [
+        "slow, fast = head, head",
+        "while fast and fast.next:",
+        "  slow = slow.next",
+        "  fast = fast.next.next",
+        "  if slow == fast: return cycle",
+        "return no cycle"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Allocate no visited set — Buffer carries no notebook; the speed gap is the whole bookkeeping",
+          "cost": "O(1) space, which is the entire point over a hash set"
+        },
+        {
+          "kind": "in-place",
+          "label": "Start Dash and Buffer on the same car and test fast and fast.next before every double hop",
+          "cost": "O(1) per step — the guard keeps an even-length line off the open sky"
+        },
+        {
+          "kind": "in-place",
+          "label": "To find where the loop begins, send one runner back to head and walk both one car at a time",
+          "cost": "O(n) — a second lap, still no extra space"
+        }
+      ],
+      "sensory": {
+        "sight": "A glass-roofed platform with the monorail curling away in a bright yellow loop, every car stencilled with one word — NEXT — and Dash a blur of orange-and-black already two cars past Buffer’s grey BUFFERING… cap.",
+        "sound": "The double clack-clack of Dash’s boots on the car roofs against the single slow thud of a tortoise foot, drifting apart, then landing on one beat.",
+        "touch": "The warm yellow rail buzzing under your palm as the fast car passes, and the cool patterned shell you steady yourself on while Buffer takes one more step."
+      },
+      "transition": "Step off the platform where Dash finally caught Buffer, follow the rail east along the skyline, and Link’s Coupling Depot opens up — the same cars, this time being turned around.",
+      "color": "#ffd166",
+      "order": 9,
+      "room": "Linked-List Line",
+      "archetype": "conservatory",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        -8.1,
+        3.05,
+        2.95
+      ]
+    },
+    {
+      "id": "city-link-depot",
+      "title": "Reverse a List",
+      "anchor": "Link, a chain in each fist, swinging one monorail car to face the other way",
+      "metaphor": "Link never lets go of the car ahead before he turns the coupling back, so the rest of the train is always still in his other hand.",
+      "recallCue": "Save next, flip the coupling, step forward — and hand back the last car, not the first.",
+      "useWhen": "In-place linked-list transformations: reverse the whole list, a sub-range, or every k nodes.",
+      "complexity": "O(n) time · O(1) space",
+      "pitfall": "Turning a car’s coupling back before Link has the next car in his other hand. The rest of the train rolls off down the skyline unhitched — and then handing the dispatcher the old front car as the new head.",
+      "skeleton": [
+        "prev, cur = null, head",
+        "while cur:",
+        "  nxt = cur.next            // the chain in the other hand",
+        "  cur.next = prev",
+        "  prev, cur = cur, nxt",
+        "return prev"
+      ],
+      "preparation": [
+        {
+          "kind": "in-place",
+          "label": "Build nothing — prev, cur and nxt are the three chains Link is holding",
+          "cost": "O(1) space; copying the cars into an array costs O(n) and misses the point"
+        },
+        {
+          "kind": "none",
+          "label": "Seed prev with null so the old front car becomes the tail, and return prev, never head",
+          "cost": "O(1) — the null seed is what ends the reversed train"
+        },
+        {
+          "kind": "aux",
+          "label": "For a sub-range, park a dummy car in front of head so position one needs no special case",
+          "cost": "O(1) space — one car you never return"
+        }
+      ],
+      "sensory": {
+        "sight": "A depot of mint-green couplings with five monorail cars up on jacks, and Link between them, goggles pushed up into his hair, a short chain in each fist, the first car already pointing back the way it came.",
+        "sound": "A heavy hitch dropping open, a chain link ringing as it swings, and the clunk of it seating on the car behind — three sounds, then Link takes one step back.",
+        "touch": "Cold oily links pinching your fingers, and the green jacket brushing past as Link edges backward along the train without ever emptying a hand."
+      },
+      "transition": "Take the last car from Link as the new head, walk east out of the depot past the flipped train, and The Heap rises ahead — the junkyard where the best of everything floats to the top.",
+      "color": "#8ee3b2",
+      "order": 10,
+      "room": "Link's Coupling Depot",
+      "archetype": "workshop",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        -2.7,
+        3.05,
+        2.95
+      ]
+    },
+    {
+      "id": "city-heap-junkyard",
+      "title": "Top K",
+      "anchor": "Hipster Pete holding his blue gem up against a floating pile of K finds, the plainest one slipping out of the bottom hatch",
+      "metaphor": "The pile holds exactly K treasures and squeezes the plainest one down to the hatch, so a new find only has to beat that one to get in.",
+      "recallCue": "Keep a MIN-heap of the winners so far; the moment it holds K+1, drop the smallest.",
+      "useWhen": "The largest, smallest, closest or most frequent K of a list or a stream — and you do not need them sorted.",
+      "complexity": "O(n log k) time · O(k) space",
+      "pitfall": "Opening a max-heap for the K largest. Pete then has to hoist every item in the junkyard into the air before he can read off K — a min-heap capped at K only ever watches the hatch, and pops it the moment size passes K.",
+      "skeleton": [
+        "heap = min-heap()",
+        "for x in finds:",
+        "  push(heap, x)",
+        "  if size(heap) > k: pop_min(heap)",
+        "return heap                  // the K best, in no order"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "If the question says most frequent, tally counts first — the heap ranks scores, not finds",
+          "cost": "O(n) time and space — skip when items already carry their score"
+        },
+        {
+          "kind": "heap",
+          "label": "Open a MIN-heap for the K largest and pop the smallest the moment size passes K",
+          "cost": "O(k) space, O(log k) per push"
+        },
+        {
+          "kind": "in-place",
+          "label": "If only the set matters and the input is all in hand, quickselect around the K-th find instead",
+          "cost": "O(n) average, O(n²) worst — and useless on a stream"
+        }
+      ],
+      "sensory": {
+        "sight": "A junkyard of bright scrap stacked into one floating blue tree, the K coolest finds riding at the top, a chipped mug easing out of the hatch at the very bottom, and Pete in beanie and flannel holding the blue gem up to see if it beats the mug.",
+        "sound": "A soft whump as a new find lands on the pile, the scrape-scrape of it bubbling up past the duller ones, and one tin cup rattling out of the hatch onto the gravel.",
+        "touch": "The upward tug of the gem in your hand, the scratch of Pete’s flannel sleeve as he leans in, and the rusty warmth of a hubcap you steady before it sinks."
+      },
+      "transition": "Leave Pete guarding his K finds, walk east past the junkyard gate, and Leo’s Gadget Loft rises at the far end of the skyline — drawers that share a shelf for as long as they share letters.",
+      "color": "#63b3ff",
+      "order": 11,
+      "room": "The Heap",
+      "archetype": "store",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        2.7,
+        3.05,
+        2.95
+      ]
+    },
+    {
+      "id": "city-gadget-loft",
+      "title": "Trie",
+      "anchor": "Leo up on an upturned toolbox filing a sprocket into drawers that fork letter by letter",
+      "metaphor": "Two labels share the same run of drawers for exactly as long as they share letters, and the first letter that differs is where the shelf splits.",
+      "recallCue": "Prefixes share a trunk; every drawer that ends a word gets its own flag.",
+      "useWhen": "Prefix lookup, autocomplete, \"does any word start with…\", and word search over a letter grid.",
+      "complexity": "O(L) per insert or lookup · O(total characters) space",
+      "pitfall": "Flagging only the drawer at the end of a run. Leo files GEAR and GEARBOX along one shelf, flags only the last drawer, and then cannot find GEAR at all — every drawer needs its own isWord flag.",
+      "skeleton": [
+        "node = root",
+        "for ch in word:",
+        "  node = child(node, ch) or newNode()",
+        "node.isWord = true",
+        "lookup walks the same path; startsWith skips the flag",
+        "return node.isWord"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Define one drawer type: a child map keyed by letter plus its own isWord flag",
+          "cost": "O(alphabet) per node — an array of 26 or a map"
+        },
+        {
+          "kind": "index",
+          "label": "Insert every word once up front, minting missing drawers as you walk the letters",
+          "cost": "O(total characters) time and space, paid before the first query"
+        },
+        {
+          "kind": "none",
+          "label": "Write search and startsWith as one walk that differs only in whether it reads the flag",
+          "cost": "O(L) each — the same path, a different last question"
+        }
+      ],
+      "sensory": {
+        "sight": "A loft of tiny orange-fronted drawers stacked like a tree, one shelf splitting in two where G-E-A-R becomes GEARS and GEARBOX, and Leo in oversized boots balanced on an upturned toolbox, huge round glasses full of reflected labels.",
+        "sound": "Small wooden drawers clicking open one letter at a time down a single shelf, then silence past the fork nobody took.",
+        "touch": "Smooth brass letter pulls under a fingertip, a little sprocket still warm from Leo’s pocket, and the wobble of the toolbox as he stretches for the top shelf."
+      },
+      "transition": "Slide the last drawer shut, turn north at the end of the loft, and the floor becomes timber boards laid over a hole — Badger’s Deep Shaft, a headlamp already bobbing somewhere below.",
+      "color": "#ffa94d",
+      "order": 12,
+      "room": "Leo's Gadget Loft",
+      "archetype": "study",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        8.1,
+        3.05,
+        2.95
+      ]
+    },
+    {
+      "id": "city-badger-shaft",
+      "title": "Depth-First Search",
+      "anchor": "Badger’s headlamp vanishing down one tunnel, a chalk mark on every fork he passed",
+      "metaphor": "Badger follows one tunnel until it ends, then backs out to the last fork he chalked and takes the next opening.",
+      "recallCue": "Go deep, chalk each fork on the way in, back out at the dead end.",
+      "useWhen": "Connected components, reachability, tree walks, and any exhaustive \"is there a path\" question.",
+      "complexity": "O(V + E) time · O(V) space",
+      "pitfall": "Digging with no chalk. One tunnel loops back into a chamber Badger has already been through, and his headlamp circles it forever — chalk a chamber the moment you enter it, not on the way out.",
+      "skeleton": [
+        "def dig(u):",
+        "  chalk(u)                  // seen, on the way IN",
+        "  for v in tunnels(u):",
+        "    if v not chalked: dig(v)",
+        "  back out to the last fork"
+      ],
+      "preparation": [
+        {
+          "kind": "visited",
+          "label": "Open a seen set and chalk the chamber the moment you enter it, before touching a tunnel",
+          "cost": "O(V) space — without it one loop never returns"
+        },
+        {
+          "kind": "aux",
+          "label": "Choose your stack: recursion when the depth is bounded, an explicit stack when it can reach V",
+          "cost": "O(V) frames either way — one of them is the call stack you do not control"
+        },
+        {
+          "kind": "none",
+          "label": "On a grid, treat the four neighbours as tunnels and bounds-check each before you chalk it",
+          "cost": "O(1) per step — the edges of the grid are walls, not cells"
+        }
+      ],
+      "sensory": {
+        "sight": "A plank-floored winch room with a square hole cut in it, a timber ladder dropping into yellow chalk-marked rock, and Badger’s striped face turned up once, headlamp round and bright, before he drops into the one tunnel not yet crossed off.",
+        "sound": "Pick strokes going away and getting fainter, a long quiet, then the same strokes coming back louder until he pops out at the last fork.",
+        "touch": "Chalk dust drying your fingertips, ladder rungs flexing under your boots, and cold damp rock on both shoulders in a tunnel exactly one badger wide."
+      },
+      "transition": "Climb back up the ladder behind Badger, walk west along the north side of the skyline, and Professor Quest’s Dig opens out — the same going-deep, only now the mark has to come back out.",
+      "color": "#f5e663",
+      "order": 13,
+      "room": "Badger's Deep Shaft",
+      "archetype": "utility",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        8.1,
+        3.05,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-quest-dig",
+      "title": "Backtracking",
+      "anchor": "Professor Quest lifting a trapdoor, planting a flag, and pulling the flag back out when the passage drops into sand",
+      "metaphor": "Every trapdoor is a choice: the Professor marks it, drops through, and if the passage dead-ends climbs out and unmarks it so the next door starts clean.",
+      "recallCue": "Choose, recurse, unchoose — and prune the doors you can already see are wrong.",
+      "useWhen": "Permutations, combinations, subsets, N-queens, sudoku — any constraint search over a tree of choices.",
+      "complexity": "Exponential in the number of choices · O(depth) space",
+      "pitfall": "Filing the live dig plan instead of a copy when a route reaches the treasure. Every route the Professor records is then the same sheet, erased back to blank by the end of the dig — snapshot at the moment of success, and pull the flag out even on an early return.",
+      "skeleton": [
+        "def dig(state):",
+        "  if complete(state): record(copy(state)); return",
+        "  for door in doors(state):",
+        "    if prune(door): continue",
+        "    plant(door); dig(state); pull(door)"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate ONE mutable frame — path, board, used[] — that every level of the dig shares",
+          "cost": "O(depth) space"
+        },
+        {
+          "kind": "in-place",
+          "label": "Pair every plant(flag) with a pull(flag) on the way out, early returns included",
+          "cost": "O(1) per node, and the pattern is wrong without it"
+        },
+        {
+          "kind": "clone",
+          "label": "Snapshot a copy of the frame the instant a route reaches the treasure",
+          "cost": "O(length) per solution — storing the live frame stores an empty one"
+        },
+        {
+          "kind": "sorted",
+          "label": "When duplicates must be skipped, sort the candidates first so equal doors sit side by side",
+          "cost": "O(n log n) once — then skip any door equal to the one you just closed"
+        }
+      ],
+      "sensory": {
+        "sight": "A long hall floored with numbered trapdoors, small khaki flags standing in the ones already tried, and the Professor hanging half out of one with goggles up on the forehead and white hair full of sand, reaching back to pull a flag out.",
+        "sound": "A trapdoor creaking open, a scramble, the muffled thud of sand, and the small pop of a flag being yanked from the boards before the next hinge creaks.",
+        "touch": "Grit in the cuff of an expedition jacket, the strap of a giant backpack hauling you upright, and a trapdoor ring worn smooth by repeated tries."
+      },
+      "transition": "Pull the last flag out of the last wrong door, walk west out of the dig, and the Big-O Clock Tower rises through the roof ahead — a face you read the way you read a loop.",
+      "color": "#e2c290",
+      "order": 14,
+      "room": "Professor Quest's Dig",
+      "archetype": "hall",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        2.7,
+        3.05,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-clock-tower",
+      "title": "Big-O Clock Tower",
+      "anchor": "The clock face swinging from a round green O(1) to a flat red O(n!) while the sorted pigeons sit on the ledge, smallest to largest",
+      "metaphor": "The hand does not tell the time; it tells how the cost grows as the input grows, and the whole city reads it in one glance.",
+      "recallCue": "Nested loop n², halving log n, one pass n, a lookup 1 — read the shape, not the line count.",
+      "useWhen": "Every problem, before you write a line: the constraints name the budget, and the face tells you whether your shape fits it.",
+      "complexity": "O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ) < O(n!)",
+      "pitfall": "Reading O(n) off a loop that calls an O(n) helper inside it. The hand jumps from amber up into orange O(n²), two rungs at once, the instant the helper runs once per element — count the cost of what the loop CALLS, not only the loop.",
+      "skeleton": [
+        "one lookup, one step of arithmetic           -> O(1)",
+        "the input halves every step                  -> O(log n)",
+        "one pass, two pointers, a window             -> O(n)",
+        "a sort, or n rounds of halving               -> O(n log n)",
+        "a loop inside a loop · every subset · order  -> O(n²) · O(2ⁿ) · O(n!)"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Read the constraint line first: n ≤ 10⁵ buys n log n, n ≤ 10³ buys n², n ≤ 20 buys 2ⁿ",
+          "cost": "O(1) — one glance before any code"
+        },
+        {
+          "kind": "none",
+          "label": "Count the loops nested over the same n, then multiply by whatever each body calls",
+          "cost": "O(1) to read, and the only way a helper’s cost shows"
+        },
+        {
+          "kind": "aux",
+          "label": "Add up the space every structure holds at once — the heap, the map, and the recursion stack",
+          "cost": "O(1) to read; the stack is the one people forget"
+        }
+      ],
+      "sensory": {
+        "sight": "A red-brick tower with a face the size of a room — green round O(1) at nine o’clock, amber O(n) at twelve, flat red O(n!) at three — and a row of pigeons on the ledge already lined up smallest to largest, the fattest on the right.",
+        "sound": "A tick that quickens as the hand climbs — one beat at O(1), a flutter by O(n²) — and a single pigeon hopping one place left to keep the row sorted.",
+        "touch": "Sun-warm brick, the throb of the mechanism through the ledge under your palms, and one feather settling on your sleeve as the row shuffles."
+      },
+      "transition": "Leave the hand resting on amber at twelve, walk west along the last stretch of the skyline, and the daylight gives way to a glow of its own — The Core, the Master Algorithm’s lattice, and the hole in the static standing beside it.",
+      "color": "#ff6b6b",
+      "order": 15,
+      "room": "Big-O Clock Tower",
+      "archetype": "gallery",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        -2.7,
+        3.05,
+        -2.95
+      ]
+    },
+    {
+      "id": "city-the-core",
+      "title": "The Core",
+      "anchor": "Mr. Null, a flat cut-out of roaring static with two blank square eyes, standing beside the one dark gap in the floating sorted lattice",
+      "metaphor": "The lattice is the city’s whole proof, sorted and complete, and the missing shard is what your code reaches for the moment it forgets to ask whether anything is there.",
+      "recallCue": "Null, empty, base case — guard before you index.",
+      "useWhen": "The first lines of every function: a null head, an empty array, a single node, k larger than n, a leaf, depth zero.",
+      "complexity": "O(1) per guard · the difference between an answer and a crash",
+      "pitfall": "Reaching for head.next on a list that came in empty. Mr. Null is already standing where the first car should be, and everything the pointer touches after that forgets itself — return before you dereference, not after.",
+      "skeleton": [
+        "if not head: return …            // nothing to walk",
+        "if n == 0 or k > n: return …     // nothing to pick",
+        "if node is leaf: return base     // the recursion floor",
+        "while cur and cur.next: …        // both, before a double step",
+        "only now: index, dereference, recurse"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Write the null and empty-input returns as the first lines of the function, above the loop",
+          "cost": "O(1) each, paid once per call"
+        },
+        {
+          "kind": "none",
+          "label": "Name the base case of every recursion out loud — leaf, depth zero, empty range — before the recursive call",
+          "cost": "O(1) — and the whole call tree ends because of it"
+        },
+        {
+          "kind": "none",
+          "label": "Run the smallest inputs by hand — [], [x], and two nodes — before trusting the loop on n",
+          "cost": "O(1) — three cases that catch most off-by-ones"
+        }
+      ],
+      "sensory": {
+        "sight": "A round chamber lit by its own lattice of pale glass shards floating sorted in mid-air, every shard bright except one black gap near the middle — and beside it, flat as paper and casting no shadow, a child-shaped cut-out of black-and-white static with two blank white squares for eyes.",
+        "sound": "The lattice ringing one clean chord, and under it a hiss of static that grows the closer you stand to the gap.",
+        "touch": "Cold in the air where the shard should be, static lifting the hair on your forearm, and the smooth edge of the nearest whole shard, still warm from the tower."
+      },
+      "transition": "Step back from the gap without touching it, take the west stair down past the monorail platform to the street, and look up: every district from Kids PD to The Core is lit, the hand rests on amber, the pigeons are sorted — the whole of Big O City in one glance, every clue counted.",
+      "color": "#d946ef",
+      "order": 16,
+      "room": "The Core",
+      "archetype": "lounge",
+      "floorId": "skyline",
+      "floor": "Skyline",
+      "position": [
+        -8.1,
+        3.05,
+        -2.95
+      ]
+    }
+  ],
+  "contentVersion": "big-o-city-v1",
+  "building": {
+    "bay": {
+      "width": 5.4,
+      "depth": 5.9
+    },
+    "columns": 4,
+    "rows": 2,
+    "wallHeight": 2.9,
+    "storeyHeight": 3.25,
+    "wallThickness": 0.2,
+    "stairTower": {
+      "side": "west",
+      "width": 2.5
+    },
+    "entry": {
+      "side": "south",
+      "column": 0
+    },
+    "cutawaySides": [
+      "south",
+      "east"
+    ],
+    "roof": {
+      "style": "hip",
+      "rise": 1.1,
+      "overhang": 0.5,
+      "chimney": null,
+      "dormers": []
+    },
+    "terrain": {
+      "lawn": {
+        "width": 31,
+        "depth": 21
+      },
+      "terrace": false
+    }
+  }
+}

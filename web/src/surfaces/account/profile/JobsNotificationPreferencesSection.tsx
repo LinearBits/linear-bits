@@ -1,0 +1,439 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  ArrowRightLeft,
+  BellRing,
+  BriefcaseBusiness,
+  CalendarCheck,
+  Globe2,
+  MessageSquareReply,
+  MoonStar,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react';
+import { platformFetchStatus } from '@linearbits/shared/api/client';
+import { Button } from '@/components/shared/formControls';
+import { Skeleton } from '@linearbits/design/components';
+import { cn } from '@/lib/utils/cn';
+import { chromeText } from '@/shell/chromeUi';
+import { useAuth } from '@/platform/session/authContext';
+import { DeviceTimeZoneAction } from './DeviceTimeZoneAction';
+import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
+import { CardHeader, DirtyMark, ToggleRow } from '@/components/shared/profileUi';
+
+type Cadence = 'immediate' | 'daily' | 'weekly' | 'off';
+
+/** One row of `/api/jobs/notifications/preferences`; fields this page does not edit round-trip. */
+interface JobsNotificationPreference {
+  event: string;
+  channel: string;
+  cadence: Cadence;
+  enabled: boolean;
+  timezone: string;
+  quietHoursStart?: string | null;
+  quietHoursEnd?: string | null;
+  [key: string]: unknown;
+}
+
+const PATH = '/api/jobs/notifications/preferences';
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const EVENT_LABELS: Record<string, string> = {
+  '*': 'All job-search activity',
+  reply: 'Employer replies',
+  interview: 'Interview requests',
+  stage_change: 'Application stage changes',
+  job_match: 'New matching roles',
+};
+const EVENT_ICONS: Record<string, LucideIcon> = {
+  '*': BellRing,
+  reply: MessageSquareReply,
+  interview: CalendarCheck,
+  stage_change: ArrowRightLeft,
+  job_match: Sparkles,
+};
+const CHANNEL_LABELS: Record<string, string> = {
+  in_app: 'In app',
+  email: 'Email',
+  web_push: 'Browser push',
+};
+// Browser push needs a provider key this deployment may not have; offer it only then.
+const WEB_PUSH_AVAILABLE = Boolean(import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY?.trim());
+
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone?.trim() || 'UTC';
+  } catch {
+    return 'UTC';
+  }
+}
+
+function validTimeZone(value: string): boolean {
+  if (!value.trim()) return false;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: value.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+interface Draft {
+  rows: JobsNotificationPreference[];
+  timezone: string;
+  quiet: boolean;
+  quietStart: string;
+  quietEnd: string;
+}
+
+function draftFrom(rows: JobsNotificationPreference[]): Draft {
+  const first = rows[0];
+  return {
+    rows,
+    timezone: first?.timezone?.trim() || browserTimeZone(),
+    quiet: Boolean(first?.quietHoursStart || first?.quietHoursEnd),
+    quietStart: first?.quietHoursStart || '22:00',
+    quietEnd: first?.quietHoursEnd || '07:00',
+  };
+}
+
+function rowsForSave(draft: Draft): JobsNotificationPreference[] {
+  return draft.rows.map(({ quietHoursStart: _start, quietHoursEnd: _end, ...row }) => ({
+    ...row,
+    timezone: draft.timezone.trim(),
+    // Quiet hours that are off are omitted, never sent as null.
+    ...(draft.quiet ? { quietHoursStart: draft.quietStart, quietHoursEnd: draft.quietEnd } : {}),
+  }));
+}
+
+/**
+ * The Jobs group of Profile › Notifications: which job-search events reach the
+ * candidate, on which channel, and how often. Employer (Hiring) notifications
+ * are per organization and stay in Hiring › Settings.
+ */
+export function JobsNotificationPreferencesSection({
+  readOnly = false,
+  compact = false,
+}: {
+  readOnly?: boolean;
+  /** Jobs settings: a flat section header and small save button to match its neighbours. */
+  compact?: boolean;
+}) {
+  const ids = useId();
+  const auth = useAuth();
+  const accountId = !auth.isAnonymous && !auth.loading ? (auth.profile?.id ?? null) : null;
+  const [saved, setSaved] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const audience = `${accountId ?? ''}:${auth.identityEpoch}`;
+  const audienceRef = useRef(audience);
+  audienceRef.current = audience;
+
+  useEffect(() => {
+    setSaved(null);
+    setDraft(null);
+    setError('');
+    setMessage('');
+    setSaving(false);
+    if (!accountId) return;
+    const controller = new AbortController();
+    void platformFetchStatus<{ preferences?: JobsNotificationPreference[] }>(PATH, {
+      signal: controller.signal,
+    }).then((result) => {
+      if (controller.signal.aborted) return;
+      if (!result.ok) {
+        setError(humanizeRequestError(result, 'Could not load job-search notifications.'));
+        return;
+      }
+      const next = draftFrom(result.data.preferences ?? []);
+      setSaved(next);
+      setDraft(next);
+    });
+    return () => controller.abort();
+  }, [accountId, auth.identityEpoch, reloadKey]);
+
+  const dirty = useMemo(
+    () => Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved)),
+    [draft, saved],
+  );
+  const timezoneValid = draft ? validTimeZone(draft.timezone) : true;
+  const quietValid =
+    !draft?.quiet || (TIME_PATTERN.test(draft.quietStart) && TIME_PATTERN.test(draft.quietEnd));
+
+  const edit = (patch: Partial<Draft>) => {
+    setDraft((current) => (current ? { ...current, ...patch } : current));
+    setMessage('');
+  };
+
+  const setCadence = (index: number, cadence: Cadence) => {
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            rows: current.rows.map((row, at) =>
+              at === index ? { ...row, cadence, enabled: cadence !== 'off' } : row,
+            ),
+          }
+        : current,
+    );
+    setMessage('');
+  };
+
+  const save = async () => {
+    if (!draft || readOnly || saving || !timezoneValid || !quietValid) return;
+    setSaving(true);
+    setError('');
+    setMessage('');
+    const requestAudience = audienceRef.current;
+    const result = await platformFetchStatus<{ preferences?: JobsNotificationPreference[] }>(PATH, {
+      method: 'PUT',
+      body: JSON.stringify({ preferences: rowsForSave(draft) }),
+    });
+    if (audienceRef.current !== requestAudience) return;
+    setSaving(false);
+    if (!result.ok) {
+      setError(humanizeRequestError(result, 'Could not save job-search notifications.'));
+      return;
+    }
+    const next = draftFrom(result.data.preferences ?? []);
+    setSaved(next);
+    setDraft(next);
+    setMessage('Job-search notifications saved.');
+  };
+
+  return (
+    <section
+      aria-labelledby={`${ids}-title`}
+      className={compact ? 'jobs-card flex min-w-0 flex-col gap-2 p-3' : 'pf-card'}
+    >
+      {compact ? (
+        <div className="flex min-w-0 items-start gap-2">
+          <BellRing aria-hidden className="mt-0.5 size-3.5 shrink-0 text-ink3" />
+          <div className="min-w-0 flex-1">
+            <h2
+              id={`${ids}-title`}
+              className="text-[length:var(--fs-sm)] font-semibold leading-5 text-ink"
+            >
+              Notifications
+            </h2>
+            <p className="text-[length:var(--fs-xs)] leading-snug text-ink3">
+              Replies, interviews, stage changes and new matches.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <CardHeader
+          icon={BriefcaseBusiness}
+          title="Job search"
+          titleId={`${ids}-title`}
+          description="Replies, interview requests, stage changes and new matching roles from Jobs."
+        />
+      )}
+
+      {!accountId ? (
+        <p className={cn('mt-4 text-ink3', chromeText.sm)}>
+          Sign in to manage these notifications.
+        </p>
+      ) : !draft ? (
+        error ? null : (
+          <Skeleton
+            ariaLabel="Loading job-search notifications"
+            className="mt-4 h-28 rounded-[var(--pf-radius-ctl)]"
+          />
+        )
+      ) : draft.rows.length === 0 ? (
+        <p className={cn('mt-4 text-ink3', chromeText.sm)}>
+          No job-search notifications are set up for this account yet.
+        </p>
+      ) : (
+        <>
+          {/* A plain list: one hairline row per notification, the cadence on the right. */}
+          <ul
+            className={cn(
+              compact ? '' : 'pf-card__body',
+              '@container/notices divide-y divide-[var(--pf-hairline,var(--border))]',
+            )}
+          >
+            {draft.rows.map((row, index) => {
+              const event = EVENT_LABELS[row.event] ?? row.event;
+              const channel = CHANNEL_LABELS[row.channel] ?? row.channel;
+              const pushOff = row.channel === 'web_push' && !WEB_PUSH_AVAILABLE;
+              const on = row.enabled && row.cadence !== 'off';
+              return (
+                <li
+                  key={`${row.event}:${row.channel}`}
+                  data-on={on || undefined}
+                  className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 py-2 @xs/notices:grid-cols-[auto_minmax(0,1fr)_auto]"
+                >
+                  {(() => {
+                    const Icon = EVENT_ICONS[row.event] ?? BellRing;
+                    return (
+                      <Icon
+                        className={cn('size-4 shrink-0', on ? 'text-[var(--ph-ink)]' : 'text-ink3')}
+                        aria-hidden
+                      />
+                    );
+                  })()}
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={cn(
+                        'block font-medium text-ink [overflow-wrap:anywhere]',
+                        chromeText.sm,
+                      )}
+                    >
+                      {event}
+                    </span>
+                    <span className={cn('block text-ink3 [overflow-wrap:anywhere]', chromeText.xs)}>
+                      {channel}
+                      {pushOff ? ' · not available on this site' : ''}
+                    </span>
+                  </span>
+                  <select
+                    aria-label={`${event}, ${channel}`}
+                    className="pf-select col-start-2 !h-9 !w-auto min-w-0 @xs/notices:col-start-3 pointer-coarse:!h-11"
+                    value={row.enabled ? row.cadence : 'off'}
+                    disabled={readOnly || saving || pushOff}
+                    onChange={(changeEvent) =>
+                      setCadence(index, changeEvent.target.value as Cadence)
+                    }
+                  >
+                    <option value="immediate">Right away</option>
+                    <option value="daily">Daily digest</option>
+                    <option value="weekly">Weekly digest</option>
+                    <option value="off">Off</option>
+                  </select>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div
+            className={cn(
+              'grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]',
+              compact ? 'mt-2' : 'mt-5',
+            )}
+          >
+            <div className="min-w-0">
+              <label className="block">
+                <span className="pf-subhead mb-2 flex items-center gap-1.5">
+                  <Globe2 className="size-3.5 text-[var(--ph-ink)]" aria-hidden />
+                  Time zone
+                </span>
+                <input
+                  className="pf-input"
+                  id={`${ids}-timezone`}
+                  value={draft.timezone}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  disabled={readOnly || saving}
+                  aria-invalid={!timezoneValid}
+                  aria-describedby={timezoneValid ? undefined : `${ids}-timezone-error`}
+                  onChange={(event) => edit({ timezone: event.target.value })}
+                />
+              </label>
+              {!timezoneValid ? (
+                <span
+                  id={`${ids}-timezone-error`}
+                  className={cn('mt-1.5 block text-bad', chromeText.xs)}
+                >
+                  Use a time zone like America/Chicago.
+                </span>
+              ) : null}
+              <DeviceTimeZoneAction
+                value={draft.timezone}
+                inputId={`${ids}-timezone`}
+                disabled={saving || readOnly}
+                onSelect={(zone) => edit({ timezone: zone })}
+              />
+            </div>
+            <fieldset className="min-w-0">
+              <legend className="pf-subhead mb-2 flex items-center gap-1.5">
+                <MoonStar className="size-3.5 text-[var(--ph-ink)]" aria-hidden />
+                Quiet hours
+              </legend>
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5">
+                <ToggleRow
+                  className="!py-2"
+                  title="Hold notifications overnight"
+                  input={{
+                    checked: draft.quiet,
+                    disabled: readOnly || saving,
+                    onChange: (event) => edit({ quiet: event.target.checked }),
+                  }}
+                />
+                {draft.quiet ? (
+                  <span className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="time"
+                      aria-label="Quiet hours start"
+                      className="pf-input !h-9 min-w-0 flex-[1_1_6rem] pointer-coarse:!h-11"
+                      value={draft.quietStart}
+                      aria-invalid={!TIME_PATTERN.test(draft.quietStart)}
+                      aria-describedby={!quietValid ? `${ids}-quiet-error` : undefined}
+                      disabled={readOnly || saving}
+                      onChange={(event) => edit({ quietStart: event.target.value })}
+                    />
+                    <span className={cn('text-ink3', chromeText.xs)}>to</span>
+                    <input
+                      type="time"
+                      aria-label="Quiet hours end"
+                      className="pf-input !h-9 min-w-0 flex-[1_1_6rem] pointer-coarse:!h-11"
+                      value={draft.quietEnd}
+                      aria-invalid={!TIME_PATTERN.test(draft.quietEnd)}
+                      aria-describedby={!quietValid ? `${ids}-quiet-error` : undefined}
+                      disabled={readOnly || saving}
+                      onChange={(event) => edit({ quietEnd: event.target.value })}
+                    />
+                  </span>
+                ) : null}
+                {!quietValid ? (
+                  <p id={`${ids}-quiet-error`} role="alert" className="text-xs text-bad">
+                    Enter both a start and an end time.
+                  </p>
+                ) : null}
+              </div>
+            </fieldset>
+          </div>
+
+          <div
+            className={compact ? 'flex flex-wrap items-center justify-end gap-2' : 'pf-card__foot'}
+          >
+            <span className="min-w-0">
+              <DirtyMark show={dirty} />
+            </span>
+            <Button
+              variant="primary"
+              size={compact ? 'sm' : 'md'}
+              loading={saving}
+              disabled={readOnly || !dirty || !timezoneValid || !quietValid}
+              onClick={() => void save()}
+            >
+              {compact ? 'Save' : 'Save job-search notifications'}
+            </Button>
+          </div>
+        </>
+      )}
+      {error ? (
+        <p role="alert" className={cn('mt-3 text-bad', chromeText.sm)}>
+          {error}{' '}
+          {!draft ? (
+            <button
+              type="button"
+              className="font-semibold underline"
+              onClick={() => setReloadKey((key) => key + 1)}
+            >
+              Try again
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {message ? (
+        <p role="status" className={cn('mt-3 text-good', chromeText.sm)}>
+          {message}
+        </p>
+      ) : null}
+    </section>
+  );
+}

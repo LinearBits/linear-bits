@@ -1,0 +1,127 @@
+import { readdirSync, readFileSync } from 'node:fs';
+
+type SeedValue = string | number | boolean | null;
+
+const MIGRATIONS_DIR = new URL('../../../../backend/db/migrations/', import.meta.url);
+
+/** The baselines seed in pg_dump's one-row form: `INSERT INTO t (a, "b") VALUES (…) ON CONFLICT DO NOTHING;`. */
+const INSERT_ROW = /^INSERT INTO (\S+) \(([^)]*)\) VALUES \((.*)\) ON CONFLICT DO NOTHING;$/;
+const DELETE_WHERE =
+  /^DELETE FROM (\S+)\s+WHERE\s+("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)';$/i;
+const UPDATE_WHERE =
+  /^UPDATE (\S+)\s+SET\s+([\s\S]+?)\s+WHERE\s+("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)';$/i;
+const BARE_VALUE = /^(?:NULL|true|false|-?\d+(?:\.\d+)?)(?=, |$)/;
+
+let migrations: { name: string; lines: string[] }[] | undefined;
+
+function migrationLines() {
+  const order = (name: string) => Number(/^\d+/.exec(name)![0]);
+  migrations ??= readdirSync(MIGRATIONS_DIR)
+    .filter((name) => /^\d+_.+\.sql$/.test(name))
+    .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
+    .map((name) => ({
+      name,
+      lines: readFileSync(new URL(name, MIGRATIONS_DIR), 'utf8').split('\n'),
+    }));
+  return migrations;
+}
+
+function sqlValues(text: string): SeedValue[] {
+  const values: SeedValue[] = [];
+  let rest = text;
+  for (;;) {
+    if (rest.startsWith("'")) {
+      let value = '';
+      let index = 1;
+      for (;;) {
+        const quote = rest.indexOf("'", index);
+        if (quote < 0) throw new Error(`Unterminated SQL string in: ${text.slice(0, 80)}`);
+        value += rest.slice(index, quote);
+        index = quote + 1;
+        if (rest[index] !== "'") break;
+        value += "'";
+        index += 1;
+      }
+      values.push(value);
+      rest = rest.slice(index);
+    } else {
+      const token = BARE_VALUE.exec(rest)?.[0];
+      if (token === undefined) throw new Error(`Unreadable SQL value: ${rest.slice(0, 80)}`);
+      values.push(token === 'NULL' ? null : (JSON.parse(token) as number | boolean));
+      rest = rest.slice(token.length);
+    }
+    if (!rest) return values;
+    if (!rest.startsWith(', ')) throw new Error(`Unreadable SQL value: ${rest.slice(0, 80)}`);
+    rest = rest.slice(2);
+  }
+}
+
+/**
+ * Every row `backend/db/migrations` seeds into `table` (schema-qualified), in apply
+ * order, keyed by column. Any other top-level write to the table — UPDATE,
+ * DELETE, COPY, or an INSERT in another shape — throws, naming the file and
+ * line: a seed change this reader cannot see would let the seed drift from its
+ * TypeScript source with every check still green.
+ */
+export function migrationSeedRows(table: string): Readonly<Record<string, SeedValue>>[] {
+  const writes = new RegExp(
+    String.raw`^(?:insert\s+into|update|delete\s+from|copy|truncate(?:\s+table)?)\s+(?:only\s+)?${table.replaceAll('.', '\\.')}\b`,
+    'i',
+  );
+  const rows: Record<string, SeedValue>[] = [];
+  for (const { name, lines } of migrationLines()) {
+    lines.forEach((line, index) => {
+      if (!writes.test(line)) return;
+      if (/^delete\s+from\s+/i.test(line)) {
+        const stmt = line.trim().endsWith(';')
+          ? line.trim()
+          : `${line.trim()} ${(lines[index + 1] ?? '').trim()}`;
+        const del = DELETE_WHERE.exec(stmt);
+        if (del?.[1] === table) {
+          const column = del[2]!.replaceAll('"', '');
+          const value = del[3]!.replaceAll("''", "'");
+          for (let i = rows.length - 1; i >= 0; i -= 1) {
+            if (rows[i]?.[column] === value) rows.splice(i, 1);
+          }
+          return;
+        }
+      }
+      if (/^update\s+/i.test(line)) {
+        const parts = [line.trim()];
+        let cursor = index;
+        while (!parts[parts.length - 1]!.endsWith(';') && cursor + 1 < lines.length) {
+          cursor += 1;
+          parts.push(lines[cursor]!.trim());
+        }
+        const upd = UPDATE_WHERE.exec(parts.join(' '));
+        if (upd?.[1] === table) {
+          const column = upd[3]!.replaceAll('"', '');
+          const value = upd[4]!.replaceAll("''", "'");
+          const setMatches = [
+            ...upd[2]!.matchAll(/("?[a-z_][a-z0-9_]*"?)\s*=\s*'((?:[^']|'')*)'/gi),
+          ];
+          for (const row of rows) {
+            if (row[column] !== value) continue;
+            for (const m of setMatches) {
+              row[m[1]!.replaceAll('"', '')] = m[2]!.replaceAll("''", "'");
+            }
+          }
+          return;
+        }
+      }
+      const match = INSERT_ROW.exec(line);
+      const columns = match?.[1] === table ? match[2]!.split(', ') : [];
+      const values = match?.[1] === table ? sqlValues(match[3]!) : [];
+      if (!columns.length || columns.length !== values.length) {
+        throw new Error(
+          `${name}:${index + 1} writes ${table} in a shape migrationSeedRows cannot read; teach it that shape.`,
+        );
+      }
+      rows.push(
+        Object.fromEntries(columns.map((column, i) => [column.replaceAll('"', ''), values[i]!])),
+      );
+    });
+  }
+  if (!rows.length) throw new Error(`No migration seeds ${table}.`);
+  return rows;
+}

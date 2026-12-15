@@ -1,0 +1,372 @@
+.premium-upgrade-dialog {
+  position: fixed;
+  inset: 0;
+  /* AuthPopover uses --z-auth. Keep the plan chooser below it so a guest can
+     authenticate in place, then let the --z-checkout Stripe pane replace this
+     shell. Sit above --z-modal so a house overlay cannot cover the chooser. */
+  z-index: calc(var(--z-modal) + 4);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+}
+
+/* The global feedback launcher sits at z-70 so it can clear ordinary app
+   chrome. Hide it while this chooser is open; otherwise its mobile bubble
+   floats over the cadence card while the auth popover still needs --z-auth. */
+body[data-premium-upgrade-open='true'] .lb-fb-launcher {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.premium-upgrade-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(7 17 31 / 60%);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+}
+
+.premium-upgrade-dialog__panel {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  /* The body scrolls, not the panel, so the close button stays in view on a
+     short (landscape phone) viewport. */
+  display: flex;
+  flex-direction: column;
+  width: min(30rem, 100%);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: min(92dvh, 46rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-xl);
+}
+
+.premium-upgrade-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.premium-upgrade-dialog__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.premium-upgrade-dialog__close:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.premium-upgrade-dialog__close svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.premium-upgrade-dialog__body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 1.1rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.premium-upgrade-dialog__brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.premium-upgrade-dialog__mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--border));
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.premium-upgrade-dialog__mark svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.premium-upgrade-dialog__tag {
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.375rem;
+  background: var(--text);
+  color: var(--surface);
+  font-family: inherit;
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+}
+
+.premium-upgrade-dialog__unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.premium-upgrade-dialog__unlock-chip svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.premium-upgrade-dialog__story h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.premium-upgrade-dialog__lede {
+  margin: 0.4rem 0 0;
+  color: var(--text-2);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.premium-upgrade-dialog__benefits {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.premium-upgrade-dialog__benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.premium-upgrade-dialog__benefits li > span {
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: color-mix(in srgb, var(--accent) 58%, var(--text));
+}
+
+.premium-upgrade-dialog__benefits svg {
+  width: 0.68rem;
+  height: 0.68rem;
+  stroke-width: 3;
+}
+
+.premium-upgrade-dialog__offer {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.premium-upgrade-dialog__offer .cycle-toggle {
+  display: block;
+  margin: 0;
+}
+
+.premium-upgrade-dialog__offer .cycle-toggle__track {
+  display: flex;
+  width: 100%;
+}
+
+.premium-upgrade-dialog__offer .cycle-toggle__option {
+  flex: 1 1 0;
+  justify-content: center;
+  padding-inline: 0.4rem;
+}
+
+/* The terms line below states the selected cycle; the pill's own note would repeat it. */
+.premium-upgrade-dialog__offer .cycle-toggle__note {
+  display: none;
+}
+
+.premium-upgrade-dialog__terms {
+  min-height: 1.1rem;
+  margin: 0.6rem 0 0;
+  color: var(--text-3);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.premium-upgrade-dialog__primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.375rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  flex-wrap: wrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.premium-upgrade-dialog__primary small {
+  padding-left: 0.55rem;
+  border-left: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  font-weight: 750;
+  opacity: 0.86;
+}
+
+.premium-upgrade-dialog__primary:disabled {
+  opacity: 0.62;
+  cursor: default;
+  box-shadow: none;
+}
+
+.premium-upgrade-dialog__spinner {
+  width: 1rem;
+  height: 1rem;
+  animation: premium-upgrade-spin 800ms linear infinite;
+}
+
+/* Promo disclosure sits under the CTA, at the dialog's type size. */
+.promo-field.premium-upgrade-dialog__promo {
+  margin: 0.55rem auto 0;
+  max-width: none;
+  font-size: 0.76rem;
+  text-align: center;
+}
+
+.premium-upgrade-dialog__message {
+  margin: 0.6rem 0 0;
+  color: var(--text-3);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.premium-upgrade-dialog__message--error {
+  color: var(--bad);
+}
+
+.premium-upgrade-dialog__trust {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 0.75rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  color: var(--text-3);
+  font-size: 0.66rem;
+  list-style: none;
+}
+
+.premium-upgrade-dialog__trust li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.premium-upgrade-dialog__trust svg {
+  width: 0.74rem;
+  height: 0.74rem;
+  color: var(--accent);
+}
+
+@keyframes premium-upgrade-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .premium-upgrade-dialog__close {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+@media (max-height: 320px) {
+  .premium-upgrade-dialog__panel {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 40rem) {
+  .premium-upgrade-dialog {
+    place-items: end center;
+    padding: 0;
+  }
+
+  .premium-upgrade-dialog__panel {
+    width: 100%;
+    max-height: 94dvh;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 0.75rem 0.75rem 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .premium-upgrade-dialog__body {
+    padding: 1.15rem 1rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-upgrade-dialog__spinner {
+    animation: none;
+  }
+}

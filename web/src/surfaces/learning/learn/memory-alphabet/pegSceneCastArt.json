@@ -1,0 +1,8 @@
+{
+  "tya": { "source": "tya-detective", "height": 964, "viewBox": "357 16 262 562" },
+  "leo": { "source": "leo-inventor", "height": 931, "viewBox": "410 30 239 530" },
+  "ness": { "source": "ness-detective", "height": 945, "viewBox": "422 24 206 552" },
+  "link": { "source": "link-lincoln", "height": 949, "viewBox": "350 20 270 545" },
+  "bruno": { "source": "bruno-uno", "height": 942, "viewBox": "266 36 363 480" },
+  "buffer": { "source": "buffer", "height": 948, "viewBox": "794 174 380 288" }
+}

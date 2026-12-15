@@ -1,0 +1,38 @@
+meta {
+  name: Save safe reminder opt-out
+  type: http
+  seq: 2
+  tags: notifications, dynamic, trust
+}
+
+put {
+  url: {{baseUrl}}/api/learning-reminders/preferences
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.8.2
+}
+
+body:json {
+  {
+    "optedIn": false,
+    "cadence": "weekly",
+    "timezone": "America/Chicago",
+    "quietHoursStart": "22:00",
+    "quietHoursEnd": "07:00"
+  }
+}
+
+tests {
+  test("reminder opt-out round-trips on captured learner", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().optedIn).to.equal(false);
+    expect(res.getBody().cadence).to.equal('weekly');
+  });
+}

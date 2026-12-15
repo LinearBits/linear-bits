@@ -1,0 +1,68 @@
+[
+  {
+    "section": "This series, in one sentence",
+    "stop": 1,
+    "room": "Turnstile hall",
+    "setting": "hall",
+    "cast": "tya",
+    "action": "pins a loose fact to the road under the turnstile, and the road keeps it in place.",
+    "meaning": "The series tests whether spatial addresses help recover ideas that otherwise have no retrieval cue.",
+    "probe": "What does the road give the loose fact?"
+  },
+  {
+    "section": "Two tests, two different limits",
+    "stop": 2,
+    "room": "Keyless library",
+    "setting": "study",
+    "cast": "ness",
+    "action": "reaches a crowded library whose shelves are full but whose only key has vanished.",
+    "meaning": "A small working-memory span does not set the limit for long-term recognition; a cue can help when material is difficult to retrieve.",
+    "probe": "What is missing when the shelves are already full?",
+    "supportCast": "tya",
+    "interaction": "Tya opens an empty key box while Ness reaches for the locked full shelves; the stored books are present but the way in is missing."
+  },
+  {
+    "section": "The chart everyone quotes and nobody reads",
+    "stop": 3,
+    "room": "Savings clock room",
+    "setting": "workshop",
+    "cast": "leo",
+    "action": "turns a clock while faded blank tiles settle back into their original places faster on a second pass.",
+    "meaning": "Ebbinghaus measured savings on relearning nonsense syllables; his curve is not a universal percentage of all memories lost.",
+    "probe": "What did the clock measure besides immediate recall?"
+  },
+  {
+    "section": "Why I care about this, and why you might",
+    "stop": 4,
+    "room": "Polished mirror archive",
+    "setting": "archive",
+    "cast": "link",
+    "action": "raises a shining book to a mirror that reflects an empty hand.",
+    "meaning": "Familiarity with a text can survive after the ability to reconstruct its argument has gone.",
+    "probe": "Why does the shining book fail the cold test?",
+    "supportCast": "tya",
+    "interaction": "Tya reaches behind the mirror with an empty hand while Link holds up the familiar shining book; the book's glow does not put the idea in her hand."
+  },
+  {
+    "section": "What is coming",
+    "stop": 5,
+    "room": "Six-door gallery",
+    "setting": "observatory",
+    "cast": "bruno",
+    "action": "opens the first of six doors linked by one continuous floor route.",
+    "meaning": "The series moves from memory mechanisms to spatial maps and finally to a usable scene-building method.",
+    "probe": "Where does this route end?"
+  },
+  {
+    "section": "The one thing to take from Part 1",
+    "stop": 6,
+    "room": "Exit key room",
+    "setting": "gallery",
+    "cast": "tya",
+    "action": "fastens an unmoored idea to a permanent hook beside the exit.",
+    "meaning": "A stable place can act as a cue that lets you find and rebuild an idea later.",
+    "probe": "What does the fixed hook supply?",
+    "supportCast": "ness",
+    "interaction": "Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook."
+  }
+]

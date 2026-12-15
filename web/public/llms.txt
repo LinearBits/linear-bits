@@ -1,0 +1,147 @@
+# LinearBits
+
+> LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.
+
+Linear Learn, at /home: LinearBits is a memory system for data structures and algorithms, built for the gap between solving a problem and still being able to write it months later. Every pattern gets a place — a guide and a district in BigO City — and every problem an illustrated room. LinearBits takes the notes away, checks whether the move can be rebuilt in an in-browser code studio, and returns each concept on a spaced-repetition schedule so it can be recalled on interview day.
+
+LinearBits is an interactive single-page app. Every learning URL listed below
+serves pre-rendered semantic learning content before JavaScript runs;
+personalized practice surfaces hydrate in the browser. This file is the
+authoritative plain-text map of the public learning experience.
+
+Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
+
+## Product
+
+- [LinearBits — Tech Interview Preparation and Career Platform](https://linearbits.com/): LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.
+- [LinearBits — Remember the pattern on interview day](https://linearbits.com/home): The product pitch: you solved it once — can you still write it? LinearBits gives every pattern a room, takes the notes away, grades the rebuild in a real editor, and reviews it as the forgetting curve starts to take it.
+- [BigO City transit atlas — complexity subway map](https://linearbits.com/big-o-atlas): Visual transit subway map of algorithmic complexities and memory rooms.
+- [Algorithm recall blindspot diagnostic](https://linearbits.com/blindspot-test): Interactive diagnostic test measuring algorithm invariant retention and spatial recall decay curves.
+- [Code-to-pattern memory anchor](https://linearbits.com/code-to-pattern): Text pattern matcher mapping common computational bottlenecks to memory palace rooms.
+- [Company-specific DSA pattern prep](https://linearbits.com/company-prep): Company-specific DSA pattern focus and the memory rooms to walk for each pattern.
+- [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
+- [BigO City memory showcases](https://linearbits.com/showcase): What a BigO City recall portfolio records, shown with illustrative sample profiles rather than real candidates or verified interview outcomes.
+- [Problem drills vs memory rooms](https://linearbits.com/vs-coding-drills): A comparison of problem drills and memory room practice.
+- [Why you blank on coding problems](https://linearbits.com/why-you-blank): Cognitive analysis and tactile memory fixes for interview mental blanks.
+- [Anki vs a memory room](https://linearbits.com/anki-vs-memory-room): FSRS schedules when to ask. A LinearBits room is the cue and the rebuild. Keep cards for names; put algorithm moves in a room you can walk.
+- [Daily BigO paradox post](https://linearbits.com/integrations/discord): Daily algorithm riddle webhook template for Discord and Slack study communities.
+- [Spaced repetition for interviews](https://linearbits.com/spaced-repetition): How LinearBits uses a spaced ladder on memory rooms so a two-to-eight-week interview window reviews what you already solved.
+- [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
+- [Why you forget solved problems](https://linearbits.com/why-you-forget): Why finished problem lists still fail mocks: they train recognition. LinearBits schedules retrieval with a memory room and a notes-away rebuild.
+- [About](https://linearbits.com/about): Company profile, mission, product principles, and the memory-first method behind LinearBits.
+
+## Learning surfaces
+
+- [Memory Dojo duel — solo drill against a bot](https://linearbits.com/dojo/duel): Solo algorithm invariant recall drill against a practice bot.
+- [Memory system](https://linearbits.com/learn/memory): Choose a city district, a memory palace, a room, or a mind map to practice recall.
+- [Memory language](https://linearbits.com/learn/memory-language): Memory language: Read the signs of BigO City through picture quizzes, then use the pattern in a practice room.
+- [Memory House](https://linearbits.com/learn/memory-rooms): The Memory House: explore algorithm patterns in illustrated rooms that are free to visit.
+- [BigO City](https://linearbits.com/learn/memory/city): Visit Big O City to connect algorithms with familiar places and visual cues.
+- [Memory palaces](https://linearbits.com/learn/memory/palaces): Practice recall by revisiting the places where you stored each idea.
+- [Memory gallery](https://linearbits.com/learn/problems): Practice interview problems across patterns with reference solutions, visual explanations, and Memory Rooms.
+- [Game Dojos](https://linearbits.com/learn/dojo): Hands-on pattern games for recognizing algorithm moves under time pressure. Play published sessions free with results saved in this browser, or save them to your account with Pro.
+- [Course map](https://linearbits.com/learn/map): The Course map: Every course, topic by topic: lessons to learn, problems to practice, and checks that prove it stuck. Browse them all with no account.
+- [Memory alphabet](https://linearbits.com/learn/memory-alphabet): Memory alphabet: One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.
+- [Mind maps](https://linearbits.com/learn/mind-maps): Mind maps: See the whole chapter as one picture — the moves, the traps, which room sits where. Every map is free to explore.
+- [City cast](https://linearbits.com/learn/pattern-verse): City cast: Meet a guide. See their world. Remember the pattern. Free to explore without an account.
+- [Scene Book](https://linearbits.com/learn/scenes): The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.
+- [Certifications](https://linearbits.com/learn/certifications): Practice DSA tracks free with progress saved in this browser. Pro saves progress to your account and supports shareable awards after verified solves, courses, streaks, and reviews.
+- [Arrays course](https://linearbits.com/learn/map/arrays): Searching, two pointers, and array manipulation.
+- [Strings course](https://linearbits.com/learn/map/strings): Character arrays, parsing, and string algorithms.
+- [Hash Maps course](https://linearbits.com/learn/map/hash-maps): Key–value lookups, counting, and frequency maps.
+- [Linked Lists course](https://linearbits.com/learn/map/linked-lists): Rewiring nodes, fast & slow pointers, and list tricks.
+- [Stacks & Queues course](https://linearbits.com/learn/map/stacks-queues): LIFO/FIFO structures and monotonic patterns.
+- [Trees course](https://linearbits.com/learn/map/trees): Traversals, BSTs, and recursive tree walks.
+- [Tries course](https://linearbits.com/learn/map/tries): Prefix trees for autocomplete and word search.
+- [Heaps course](https://linearbits.com/learn/map/heaps): Priority queues, heap operations, and top-K.
+- [Matrices course](https://linearbits.com/learn/map/matrices): 2-D grids, traversal, and matrix manipulation.
+- [Database course](https://linearbits.com/learn/map/database): SQL-style queries and relational patterns.
+- [Backtracking course](https://linearbits.com/learn/map/backtracking): Explore decision trees depth-first, undo dead ends.
+- [Graphs course](https://linearbits.com/learn/map/graphs): Traverse, color, order, and search weighted graphs.
+- [Binary Search course](https://linearbits.com/learn/map/binary-search): Halve the search space on sorted data.
+- [Dynamic Programming course](https://linearbits.com/learn/map/dynamic-programming): Tabulate overlapping subproblems for optimal answers.
+- [Greedy course](https://linearbits.com/learn/map/greedy): Make locally optimal choices for global solutions.
+- [Sliding Window course](https://linearbits.com/learn/map/sliding-window): Maintain a window over arrays and strings.
+- [Sorting course](https://linearbits.com/learn/map/sorting): Comparison sorts, merge sort, quicksort, and heap sort.
+- [Intervals course](https://linearbits.com/learn/map/intervals): Merge, insert, and schedule interval problems.
+- [Prefix Sum course](https://linearbits.com/learn/map/prefix-sum): Precompute cumulative sums for range queries.
+- [Math course](https://linearbits.com/learn/map/math): Number theory, combinatorics, and arithmetic tricks.
+- [Streams & I/O course](https://linearbits.com/learn/map/streams-io): Merge streams, iterators, and sequential data.
+- [System Design course](https://linearbits.com/learn/map/design): Design data structures and APIs for real-world systems.
+- [Algorithm Patterns course](https://linearbits.com/learn/map/algorithm-patterns): The reusable moves behind interview problems — recognize each pattern, run it, and prove why it works.
+- [Two-Pointer Memory Class course](https://linearbits.com/learn/map/pointer-memory-class): A short inference course from LCA III through 24 related pointer problems.
+- [Go (Micro) course](https://linearbits.com/learn/map/golang-tiny): Master the tiny Go code shapes that combine into full algorithms and data-structure solutions.
+- [Java (Micro) course](https://linearbits.com/learn/map/java-micro-coding): Master the small Java code shapes that combine into full algorithms and data-structure solutions.
+- [Calculus course](https://linearbits.com/learn/map/ext-math-calculus): Calculus for CS and ML: limits, derivatives, integrals and series, plus the discrete math and probability behind algorithms.
+- [Python (Micro) course](https://linearbits.com/learn/map/python-micro-coding): Master the small Python code shapes that combine into full algorithms and data-structure solutions.
+- [Two Sum II - Input Array Is Sorted](https://linearbits.com/learn/problems/two-sum-sorted): Two Sum II - Input Array Is Sorted: a Arrays problem whose memory room is part of Pro.
+- [Two Sum](https://linearbits.com/learn/problems/prep-arrays-two-sum): Two Sum: a public Arrays memory-room preview and recall check — no account needed.
+- [Valid Palindrome](https://linearbits.com/learn/problems/valid-palindrome-core): Valid Palindrome: a public Strings memory-room preview and recall check — no account needed.
+- [Build a Frequency Table](https://linearbits.com/learn/problems/frequency-counts-core): Build a Frequency Table: a public Hash Maps memory-room preview and recall check — no account needed.
+- [Reverse Linked List](https://linearbits.com/learn/problems/reverse-linked-list): Reverse Linked List: a public Linked Lists memory-room preview and recall check — no account needed.
+- [Valid Parentheses](https://linearbits.com/learn/problems/validate-parentheses-core): Valid Parentheses: a public Stacks & Queues memory-room preview and recall check — no account needed.
+- [Tree Traversals](https://linearbits.com/learn/problems/tree-traversals): Tree Traversals: a public Trees memory-room preview and recall check — no account needed.
+- [Implement Trie (Prefix Tree)](https://linearbits.com/learn/problems/trie-methods-core): Implement Trie (Prefix Tree): a Tries problem whose memory room is part of Pro.
+- [Heap Operations](https://linearbits.com/learn/problems/heap-operations): Heap Operations: a Heaps problem whose memory room is part of Pro.
+- [Search a Sorted Matrix](https://linearbits.com/learn/problems/sorted-matrix-search-core): Search a Sorted Matrix: a Matrices problem whose memory room is part of Pro.
+- [Department Top Three Salaries](https://linearbits.com/learn/problems/department-salaries-core): Department Top Three Salaries: a Database problem whose memory room is part of Pro.
+- [Subsets](https://linearbits.com/learn/problems/subsets): Subsets: a Backtracking problem whose memory room is part of Pro.
+- [Number of Islands](https://linearbits.com/learn/problems/number-of-islands): Number of Islands: a Graphs problem whose memory room is part of Pro.
+- [Topological Sort (DFS Post-Order)](https://linearbits.com/learn/problems/topological-sort): Topological Sort (DFS Post-Order): a Graphs problem whose memory room is part of Pro.
+- [Binary Search](https://linearbits.com/learn/problems/binary-search): Binary Search: a public Binary Search memory-room preview and recall check — no account needed.
+- [Climbing Stairs](https://linearbits.com/learn/problems/climbing-stairs): Climbing Stairs: a public Dynamic Programming memory-room preview and recall check — no account needed.
+- [Edit Distance](https://linearbits.com/learn/problems/edit-distance): Edit Distance: a Dynamic Programming problem whose memory room is part of Pro.
+- [Interval Scheduling (Activity Selection)](https://linearbits.com/learn/problems/interval-scheduling): Interval Scheduling (Activity Selection): a Greedy problem whose memory room is part of Pro.
+- [Minimum Window Substring](https://linearbits.com/learn/problems/minimum-window-substring-core): Minimum Window Substring: a Sliding Window problem whose memory room is part of Pro.
+- [3Sum](https://linearbits.com/learn/problems/3sum): 3Sum: a Sorting problem whose memory room is part of Pro.
+- [Merge Intervals](https://linearbits.com/learn/problems/merge-intervals-core): Merge Intervals: a Intervals problem whose memory room is part of Pro.
+- [Subarray Sum Equals K](https://linearbits.com/learn/problems/subarray-sum-k-core): Subarray Sum Equals K: a Prefix Sum problem whose memory room is part of Pro.
+- [Pow(x, n)](https://linearbits.com/learn/problems/powx-n-core): Pow(x, n): a Math problem whose memory room is part of Pro.
+- [File Line Iterator](https://linearbits.com/learn/problems/file-line-iterator-core): File Line Iterator: a Streams & I/O problem whose memory room is part of Pro.
+- [LRU Cache](https://linearbits.com/learn/problems/lru-cache-core): LRU Cache: a System Design problem whose memory room is part of Pro.
+- [Read the first movement](https://linearbits.com/learn/memory-language/keepers-and-first-signs): Chapter 1 · Keepers and first signs: Read breadth, depth, recursion, and memoization from how work moves.
+- [Tell the searches apart](https://linearbits.com/learn/memory-language/search-and-order): Chapter 2 · Search and order: Use the number of windows, the discarded space, and the room architecture.
+- [Read cycles and ordered state](https://linearbits.com/learn/memory-language/motion-and-state): Chapter 3 · Motion and state: Compare two cycle tests, the two stack pop rules, and ordered data against a heap.
+- [Recognize strategy shapes](https://linearbits.com/learn/memory-language/strategy-shapes): Chapter 4 · Strategy shapes: Tell finished order, active sorting, greedy commitment, and failed return apart.
+- [Know the room on sight](https://linearbits.com/learn/memory-language/structure-rooms): Chapter 5 · Structure rooms: Finish by reading the architecture before any character begins to move.
+- [Read the strategy signs](https://linearbits.com/learn/memory-language/paradigm-signs): Chapter 6 · Paradigm signs: Name the strategy from helpers, sheets, baskets, barriers, and machines.
+- [Read the signs in the field](https://linearbits.com/learn/memory-language/field-signs): Chapter 7 · Field signs: Boards, weighted paths, movement and piles: working signs that carry a technique into a scene.
+- [Helper steps and working rooms](https://linearbits.com/learn/memory-language/helper-steps-and-rooms): Chapter 8 · Helpers and rooms: Subordinate steps drawn into the data, then the first rooms: read the structure off the walls.
+- [Rooms of record and machines](https://linearbits.com/learn/memory-language/rooms-of-record): Chapter 9 · Rooms of record: Shelves, boards, conveyors, panels and benches: the structures that keep the score.
+- [Props of the run](https://linearbits.com/learn/memory-language/props-of-the-run): Chapter 10 · Run props: Pegs, lids, vessels and racks along the pantry run and the letter rail.
+- [Props of cabinets and chains](https://linearbits.com/learn/memory-language/props-of-cabinets-and-chains): Chapter 11 · Cabinet props: Tags, hooks, rings and carabiners: the small hardware of maps, lists, landings and stacks.
+- [Props of boards and floors](https://linearbits.com/learn/memory-language/props-of-boards-and-floors): Chapter 12 · Board props: Corkboards, tiles, drawers and spacers: state written onto the surfaces of the room.
+- [Props of shelves and machines](https://linearbits.com/learn/memory-language/props-of-shelves-and-machines): Chapter 13 · Machine props: Troughs, flaps, levers and mirrored shelves: the moving parts of streams, heaps and designs.
+- [Read between the clues](https://linearbits.com/learn/memory-language/read-between-the-clues): Chapter 14 · Inference cues: Read visible cause and effect: reuse, stale answers, shared work, limits, state changes, and time.
+- [Separate the signals](https://linearbits.com/learn/memory-language/separate-the-signals): Chapter 15 · Core signals: Read the body for DP direction, count rug stripes for difficulty, and read the environment for runtime.
+- [Arrays mind map](https://linearbits.com/learn/mind-maps/arrays): Arrays mind map: Indices are state; exploit order, adjacency, and in-place writes. Mnemonic: Scan → partition → write.
+- [Strings mind map](https://linearbits.com/learn/mind-maps/strings): Strings mind map: Choose the unit—character, token, or prefix—then treat text as a structured sequence. Mnemonic: Normalize → bound → parse.
+- [Hash Maps mind map](https://linearbits.com/learn/mind-maps/hash-maps): Hash Maps mind map: Trade memory for an O(1) question: what must I know about what I have already seen? Mnemonic: Key → ask → remember.
+- [Linked Lists mind map](https://linearbits.com/learn/mind-maps/linked-lists): Linked Lists mind map: Node identity matters; save next before changing any arrow. Mnemonic: Save → rewire → advance.
+- [Stacks & Queues mind map](https://linearbits.com/learn/mind-maps/stacks-queues): Stacks & Queues mind map: Ask who must wait: newest unfinished work uses a stack; oldest ready work uses a queue. Mnemonic: Push → resolve → process.
+- [Trees mind map](https://linearbits.com/learn/mind-maps/trees): Trees mind map: Define what one subtree returns; traversal order follows from when that answer is needed. Mnemonic: Define return → order → combine.
+- [Tries mind map](https://linearbits.com/learn/mind-maps/tries): Tries mind map: When many strings share prefixes, store the prefix once as a path. Mnemonic: Share prefix → descend → mark.
+- [Heaps mind map](https://linearbits.com/learn/mind-maps/heaps): Heaps mind map: Use a heap when you need the best next item repeatedly, not a fully sorted collection. Mnemonic: Push frontier → pop best → repair.
+- [Matrices mind map](https://linearbits.com/learn/mind-maps/matrices): Matrices mind map: Make coordinates explicit: bounds, neighbors, visited state, and direction. Mnemonic: Coordinate → bound → visit.
+- [Database mind map](https://linearbits.com/learn/mind-maps/database): Database mind map: Shape rows in this order: filter → relate → aggregate → rank. Mnemonic: Filter → join → group → rank.
+- [Backtracking mind map](https://linearbits.com/learn/mind-maps/backtracking): Backtracking mind map: Model a decision tree: choose → explore → unchoose; prune as soon as the partial answer cannot win. Mnemonic: Choose → recurse → undo.
+- [Graphs mind map](https://linearbits.com/learn/mind-maps/graphs): Graphs mind map: Name the nodes and edges; then ask reachability, order, connectivity, or cheapest path. Mnemonic: Model → mark → traverse.
+- [Binary Search mind map](https://linearbits.com/learn/mind-maps/binary-search): Binary Search mind map: Find a monotonic yes/no boundary while preserving which side can still contain the answer. Mnemonic: Invariant → mid → discard.
+- [Dynamic Programming mind map](https://linearbits.com/learn/mind-maps/dynamic-programming): Dynamic Programming mind map: State is the smallest reusable question; transition is the last choice. Mnemonic: State → transition → order.
+- [Greedy mind map](https://linearbits.com/learn/mind-maps/greedy): Greedy mind map: Take a local move only when an exchange or stay-ahead argument says an optimum can include it. Mnemonic: Prove safe → commit → never revisit.
+- [Sliding Window mind map](https://linearbits.com/learn/mind-maps/sliding-window): Sliding Window mind map: Contiguous range + incremental add/remove + repairable validity equals a window. Mnemonic: Expand → repair → record.
+- [Sorting mind map](https://linearbits.com/learn/mind-maps/sorting): Sorting mind map: Sort when order turns distant relationships into neighbors or enables a one-pass invariant. Mnemonic: Choose key → order → sweep.
+- [Intervals mind map](https://linearbits.com/learn/mind-maps/intervals): Intervals mind map: Normalize endpoints and sort; every relationship becomes gap, touch, or overlap. Mnemonic: Sort → compare endpoints → fold.
+- [Prefix Sum mind map](https://linearbits.com/learn/mind-maps/prefix-sum): Prefix Sum mind map: Store the aggregate before each position so a range becomes the difference of two histories. Mnemonic: Accumulate → subtract → answer.
+- [Math mind map](https://linearbits.com/learn/mind-maps/math): Math mind map: Replace simulation with an invariant, identity, or cycle. Mnemonic: Model → reduce → prove.
+- [Streams & I/O mind map](https://linearbits.com/learn/mind-maps/streams-io): Streams & I/O mind map: Data arrives once; keep only the summary or frontier future items require. Mnemonic: Consume → retain minimum state → resume.
+- [System Design mind map](https://linearbits.com/learn/mind-maps/design): System Design mind map: Turn requirements into operations, then choose state and indexes that meet their cost. Mnemonic: Contract → state → policy → scale.
+
+## Optional
+
+- [Help](https://linearbits.com/help): Member help: free vs Pro, cancelling, refunds, account deletion and export, status.
+- [Privacy policy](https://linearbits.com/privacy): Privacy policy, including analytics and consent handling.
+- [Terms of service](https://linearbits.com/terms): Terms of service.
+- [Refund and cancellation policy](https://linearbits.com/pages/refunds): Refund and cancellation policy.
+- [Cookie policy](https://linearbits.com/pages/cookies): Cookie policy and consent-mode behavior.
+- [Sub-processors](https://linearbits.com/pages/subprocessors): Sub-processor list: every provider that handles personal data, and for what.

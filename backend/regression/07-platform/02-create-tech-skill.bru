@@ -1,0 +1,31 @@
+meta {
+  name: Create tech skill
+  type: http
+  seq: 2
+  tags: techskills, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/tech-skills
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"id": "{{techSkillId}}", "name": "Regression Skill {{runId}}", "summary": "Dynamic Bruno skill", "categoryIds": ["{{techCategoryId}}"]}
+}
+
+tests {
+  test("editor creates run-scoped tech skill", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('techSkillId'));
+  });
+}
+

@@ -1,0 +1,56 @@
+[
+  {
+    "section": "Why the ancient version starts the same way",
+    "stop": 1,
+    "room": "Quiet threshold",
+    "setting": "hall",
+    "cast": "tya",
+    "action": "tests the handle of a door at the start of a quiet hall.",
+    "meaning": "The ancient instructions arrange distinct locations in a series so they can cue images in order.",
+    "probe": "What comes after this doorway on Tya's chosen path?"
+  },
+  {
+    "section": "Choosing the place",
+    "stop": 2,
+    "room": "Three-place study",
+    "setting": "study",
+    "cast": "ness",
+    "action": "lays a lived-in house, a walked path, and an invented building on one table.",
+    "meaning": "A familiar path may already be easy to picture; a newly learned or imagined layout must be tested for clear stops.",
+    "probe": "Which model could Ness traverse without learning a new layout?"
+  },
+  {
+    "section": "The survey walk",
+    "stop": 3,
+    "room": "One-path workshop",
+    "setting": "workshop",
+    "cast": "leo",
+    "action": "stretches one rope past distinct fixtures while Tya secures it to a stool.",
+    "meaning": "Choose one traversal, mark distinct stops, and test the empty sequence before adding a list.",
+    "probe": "How will Leo and Tya know which fixture comes next?",
+    "supportCast": "tya",
+    "interaction": "Tya secures the rope at the next empty fixture while Leo holds the unbranched route taut."
+  },
+  {
+    "section": "How many stops, and how many palaces",
+    "stop": 4,
+    "room": "Three-door archive",
+    "setting": "archive",
+    "cast": "link",
+    "action": "tests one of three archive doors with a ring of keys while the others stay closed.",
+    "meaning": "When old and new lists compete at the same stops, test both or give them separate routes; there is no universal reset interval.",
+    "probe": "What should Link check before using the same door for a new list?"
+  },
+  {
+    "section": "What you should have at the end of today",
+    "stop": 5,
+    "room": "Empty observatory",
+    "setting": "observatory",
+    "cast": "bruno",
+    "action": "sets one empty chair at the final stop of an otherwise prepared route.",
+    "meaning": "For this first exercise, the route is ready when Tya can retrieve its stops; images can be added next.",
+    "probe": "What is ready before Tya adds her first image?",
+    "supportCast": "tya",
+    "interaction": "Tya follows the floor markers toward the empty chair Bruno sets at the last stop."
+  }
+]

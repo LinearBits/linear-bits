@@ -1,0 +1,26 @@
+meta {
+  name: Read item revision history
+  type: http
+  seq: 20
+  tags: content, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/content/admin/items/{{itemId}}/revisions
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("admin revision history records dynamic updates", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().revisions.length >= 1).to.equal(true);
+  });
+}
+

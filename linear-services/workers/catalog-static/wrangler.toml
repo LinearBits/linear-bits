@@ -1,0 +1,7 @@
+name = "linearbits-catalog"
+compatibility_date = "2026-10-16"
+workers_dev = true
+
+[assets]
+directory = "./public"
+run_worker_first = false

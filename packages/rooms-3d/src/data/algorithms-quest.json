@@ -1,0 +1,1851 @@
+{
+  "id": "algorithms-quest",
+  "displayOrder": 2,
+  "name": "Algorithms Quest",
+  "tagline": "24 rooms, 24 locked doors",
+  "description": "The Algorithms House as a game. Walk in, open the door, pick the object up, name the pattern, and take the key to the next room.",
+  "atmosphere": {
+    "background": "#0d1418",
+    "fog": [
+      3.4,
+      7.5
+    ],
+    "daylight": "dusk"
+  },
+  "floors": [
+    {
+      "id": "ground",
+      "name": "Ground floor",
+      "tagline": "Enter here",
+      "elevation": 0,
+      "routeOrder": 0,
+      "ceiling": "beamed",
+      "rooms": [
+        {
+          "locusId": "q-two-pointers",
+          "name": "Front hall",
+          "archetype": "hall",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "q-sliding-window",
+          "name": "Living room",
+          "archetype": "lounge",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "q-prefix-sum",
+          "name": "Kitchen counter",
+          "archetype": "kitchen",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "locusId": "q-hash-map",
+          "name": "Post room",
+          "archetype": "gallery",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "locusId": "q-sort-then-solve",
+          "name": "Laundry room",
+          "archetype": "utility",
+          "column": 3,
+          "row": 0
+        },
+        {
+          "locusId": "q-binary-search",
+          "name": "Library",
+          "archetype": "library",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "q-monotonic-stack",
+          "name": "Store room",
+          "archetype": "store",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "q-merge-intervals",
+          "name": "Dining room",
+          "archetype": "dining",
+          "column": 0,
+          "row": 0
+        }
+      ]
+    },
+    {
+      "id": "upper",
+      "name": "Upper floor",
+      "tagline": "Up the stair",
+      "elevation": 2.85,
+      "routeOrder": 1,
+      "ceiling": "sloped",
+      "rooms": [
+        {
+          "locusId": "q-top-k",
+          "name": "Trophy landing",
+          "archetype": "store",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "q-fast-slow-pointers",
+          "name": "Clock room",
+          "archetype": "study",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "q-reverse-linked-list",
+          "name": "Bedroom",
+          "archetype": "sleeping",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "locusId": "q-trie",
+          "name": "Balcony garden",
+          "archetype": "conservatory",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "locusId": "q-bit-manipulation",
+          "name": "Switch room",
+          "archetype": "utility",
+          "column": 3,
+          "row": 0
+        },
+        {
+          "locusId": "q-breadth-first-search",
+          "name": "Gallery",
+          "archetype": "gallery",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "q-depth-first-search",
+          "name": "Secret passage",
+          "archetype": "hall",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "q-graph-coloring",
+          "name": "Playroom",
+          "archetype": "lounge",
+          "column": 0,
+          "row": 0
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "name": "Garden level",
+      "tagline": "Down to the terrace",
+      "elevation": -2.85,
+      "routeOrder": 2,
+      "ceiling": "vaulted",
+      "rooms": [
+        {
+          "locusId": "q-topological-sort",
+          "name": "Workshop",
+          "archetype": "workshop",
+          "column": 0,
+          "row": 1
+        },
+        {
+          "locusId": "q-union-find",
+          "name": "Tool wall",
+          "archetype": "store",
+          "column": 1,
+          "row": 1
+        },
+        {
+          "locusId": "q-minimum-spanning-tree",
+          "name": "Garden room",
+          "archetype": "conservatory",
+          "column": 2,
+          "row": 1
+        },
+        {
+          "locusId": "q-dijkstra",
+          "name": "Lantern walk",
+          "archetype": "gallery",
+          "column": 3,
+          "row": 1
+        },
+        {
+          "locusId": "q-greedy-choice",
+          "name": "Pantry",
+          "archetype": "kitchen",
+          "column": 3,
+          "row": 0
+        },
+        {
+          "locusId": "q-backtracking",
+          "name": "Walk-in closet",
+          "archetype": "utility",
+          "column": 2,
+          "row": 0
+        },
+        {
+          "locusId": "q-dynamic-programming",
+          "name": "Home office",
+          "archetype": "study",
+          "column": 1,
+          "row": 0
+        },
+        {
+          "locusId": "q-divide-and-conquer",
+          "name": "Lower dining room",
+          "archetype": "dining",
+          "column": 0,
+          "row": 0
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "q-two-pointers",
+      "title": "Two Pointers",
+      "anchor": "Two brass hands",
+      "metaphor": "Two hands move inward until they meet at the exact key.",
+      "recallCue": "Sorted? Start at both ends and let the sum tell you which hand moves.",
+      "useWhen": "Pairs, palindromes, partitioning, or ordered scans.",
+      "complexity": "O(n) time · O(1) space",
+      "pitfall": "Reaching for two pointers on unsorted input, or looping while lo <= hi so an element gets paired with itself.",
+      "skeleton": [
+        "lo, hi = 0, n-1",
+        "while lo < hi:",
+        "  s = a[lo] + a[hi]",
+        "  if s == target: return (lo, hi)",
+        "  if s < target: lo += 1",
+        "  else: hi -= 1"
+      ],
+      "preparation": [
+        {
+          "kind": "sorted",
+          "label": "Sort ascending — the sum is only a compass on ordered input",
+          "cost": "O(n log n) — free if already sorted"
+        },
+        {
+          "kind": "in-place",
+          "label": "Put lo at 0 and hi at n-1 and walk them inward",
+          "cost": "O(1) space"
+        }
+      ],
+      "sensory": {
+        "sight": "two brass pull-handles, one on each leaf of the front door, catching the porch light",
+        "sound": "the soft double click of both latches meeting in the middle",
+        "touch": "cold polished brass warming under your palm"
+      },
+      "transition": "Draw both brass hands inward, the Front hall door falls shut behind you, and you step east into the Living room.",
+      "color": "#ffb765",
+      "order": 1,
+      "room": "Front hall",
+      "archetype": "hall",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        -7.5,
+        0,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-two-pointers",
+        "sourceId": "two-pointers",
+        "nextLocusId": "q-sliding-window",
+        "composition": "converge",
+        "secondaryColor": "#6dd6ff",
+        "entryCue": "Paired footprints begin at opposite skirting boards.",
+        "heroTableau": "Two investigators advance toward the same brass key from opposite ends.",
+        "signatureProps": [
+          "mirrored footprints",
+          "paired brass handles",
+          "meeting-point key"
+        ],
+        "soundCue": "Alternating heel clicks collapse into one latch click.",
+        "transitionCue": "The joined key throws a line of light toward the living-room door.",
+        "masteryEffect": "Both trails lock into a single gold line."
+      }
+    },
+    {
+      "id": "q-sliding-window",
+      "title": "Sliding Window",
+      "anchor": "A glowing picture window",
+      "metaphor": "A window glides across a shelf and keeps only the useful view.",
+      "recallCue": "Extend to learn; shrink to repair the invariant.",
+      "useWhen": "Contiguous ranges, substrings, or bounded running state.",
+      "complexity": "O(n) time · O(k) space",
+      "pitfall": "Shrinking with an if instead of a while, so the window is still invalid, or scoring the answer before the invariant is repaired.",
+      "skeleton": [
+        "left, best = 0, 0",
+        "for right in 0..n-1:",
+        "  add(a[right])",
+        "  while invalid(): remove(a[left]); left += 1",
+        "  best = max(best, right - left + 1)",
+        "return best"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Leave the order alone — a window only means something on the sequence as given",
+          "cost": "O(1) — sorting here destroys the problem"
+        },
+        {
+          "kind": "aux",
+          "label": "Allocate the running window state: one sum, or a count map keyed by element",
+          "cost": "O(k) space"
+        },
+        {
+          "kind": "in-place",
+          "label": "Park left at 0, advance right, and shrink with a while so the invariant is repaired",
+          "cost": "O(1) extra — each index enters and leaves once"
+        }
+      ],
+      "sensory": {
+        "sight": "a wide sash window whose bright rectangle creeps slowly across the rug",
+        "sound": "the counterweight rumbling down inside the window frame",
+        "touch": "sun-warm glass under your fingertips, a cold draught at the sill"
+      },
+      "transition": "Slide the sash shut, follow its strip of light along the Living room wall, and carry on east to the Kitchen counter.",
+      "color": "#72d8d2",
+      "order": 2,
+      "room": "Living room",
+      "archetype": "lounge",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        -2.5,
+        0,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-sliding-window",
+        "sourceId": "sliding-window",
+        "nextLocusId": "q-prefix-sum",
+        "composition": "frame",
+        "secondaryColor": "#b8f3e8",
+        "entryCue": "A narrow rectangle of light scans the rug.",
+        "heroTableau": "A portrait frame glides over a mural while its illuminated contents update.",
+        "signatureProps": [
+          "moving frame rail",
+          "validity lamps",
+          "left-edge counterweight"
+        ],
+        "soundCue": "A sash rolls forward, then ratchets back until the bell clears.",
+        "transitionCue": "The valid frame projects its final rectangle toward the kitchen.",
+        "masteryEffect": "The frame settles around one perfect glowing interval."
+      }
+    },
+    {
+      "id": "q-prefix-sum",
+      "title": "Prefix Sum",
+      "anchor": "A row of numbered jars",
+      "metaphor": "Each jar remembers every coin poured before it.",
+      "recallCue": "Range total equals the later jar minus the jar before the range.",
+      "useWhen": "Repeated range totals and cumulative differences.",
+      "complexity": "O(n) prep · O(1) query",
+      "pitfall": "Dropping the leading zero jar, so every query is off by one and the first element of the range silently disappears.",
+      "skeleton": [
+        "pre[0] = 0",
+        "for i in 0..n-1:",
+        "  pre[i+1] = pre[i] + a[i]",
+        "# total of a[l..r]",
+        "return pre[r+1] - pre[l]"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate pre[] of length n+1 with a leading zero",
+          "cost": "O(n) space"
+        },
+        {
+          "kind": "prefix",
+          "label": "Fill pre[i+1] = pre[i] + a[i] in one pass",
+          "cost": "O(n) once"
+        },
+        {
+          "kind": "none",
+          "label": "Answer any range as pre[r+1] - pre[l]",
+          "cost": "O(1) per query"
+        }
+      ],
+      "sensory": {
+        "sight": "twelve labelled jars along the counter, each holding everything poured before it",
+        "sound": "a coin dropping into glass",
+        "touch": "cold glass, warm brass lids"
+      },
+      "transition": "Set the last jar back on the Kitchen counter and carry the running total east into the Post room.",
+      "color": "#f9d56e",
+      "order": 3,
+      "room": "Kitchen counter",
+      "archetype": "kitchen",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        2.5,
+        0,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-prefix-sum",
+        "sourceId": "prefix-sum",
+        "nextLocusId": "q-hash-map",
+        "composition": "accumulate",
+        "secondaryColor": "#fff0a6",
+        "entryCue": "Coin trails thicken from jar to jar along the counter.",
+        "heroTableau": "A meticulous collector pours each running total into the next numbered vessel.",
+        "signatureProps": [
+          "leading-zero jar",
+          "numbered glass vessels",
+          "subtraction scoop"
+        ],
+        "soundCue": "Single coin drops build into a bright cascading chime.",
+        "transitionCue": "Two selected jars cast a difference-shaped beam into the post room.",
+        "masteryEffect": "Every jar reveals its cumulative engraving at once."
+      }
+    },
+    {
+      "id": "q-hash-map",
+      "title": "Hash Map",
+      "anchor": "A wall of tiny mailboxes",
+      "metaphor": "Name a key and the matching compartment springs open.",
+      "recallCue": "Trade memory for a direct lookup of what you have already seen.",
+      "useWhen": "Counts, complements, membership, and grouping.",
+      "complexity": "O(1) average lookup",
+      "pitfall": "Inserting the current value before checking for its complement, so an element matches itself — and using a key you later mutate.",
+      "skeleton": [
+        "seen = {}",
+        "for i, x in enumerate(a):",
+        "  if need(x) in seen: return (seen[need(x)], i)",
+        "  seen[x] = i",
+        "return none"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "Open an empty map from the value you will search for to where you saw it",
+          "cost": "O(n) space"
+        },
+        {
+          "kind": "none",
+          "label": "Probe for the complement BEFORE inserting the current element, never after",
+          "cost": "O(1) per element — the whole reason one pass is enough"
+        }
+      ],
+      "sensory": {
+        "sight": "a wall of brass pigeonholes, every one with a name card slotted into its face",
+        "sound": "one small door springing open the instant you say the name",
+        "touch": "a stiff spring hinge and the soft paper edge of a name card"
+      },
+      "transition": "Post the last envelope, turn north out of the Post room, and duck through the door into the Laundry room.",
+      "color": "#f58f85",
+      "order": 4,
+      "room": "Post room",
+      "archetype": "gallery",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        7.5,
+        0,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-hash-map",
+        "sourceId": "hash-map",
+        "nextLocusId": "q-sort-then-solve",
+        "composition": "index",
+        "secondaryColor": "#ffbdad",
+        "entryCue": "Labeled pigeonholes twitch as the player crosses the threshold.",
+        "heroTableau": "A young archivist names a key and the matching compartment answers instantly.",
+        "signatureProps": [
+          "key-label carousel",
+          "brass pigeonhole grid",
+          "complement envelope"
+        ],
+        "soundCue": "One spoken key triggers one crisp spring-open snap.",
+        "transitionCue": "The matched envelopes fly north in a sorted ribbon.",
+        "masteryEffect": "Every occupied key glows without opening unrelated drawers."
+      }
+    },
+    {
+      "id": "q-sort-then-solve",
+      "title": "Sort, Then Solve",
+      "anchor": "Color-sorted laundry piles",
+      "metaphor": "Chaos becomes useful once every pile sits in order.",
+      "recallCue": "Pay O(n log n) once to unlock a simpler scan.",
+      "useWhen": "Order reveals duplicates, intervals, or pair structure.",
+      "complexity": "O(n log n) time",
+      "pitfall": "Sorting by the wrong key — or by string order on numbers — and re-sorting inside the loop, which turns O(n log n) into O(n² log n).",
+      "skeleton": [
+        "a.sort(key = k)",
+        "last = none",
+        "for x in a:",
+        "  # order now guarantees the invariant",
+        "  handle(x, last)",
+        "  last = x"
+      ],
+      "preparation": [
+        {
+          "kind": "clone",
+          "label": "Sort a copy when the caller still needs the original positions",
+          "cost": "O(n) space — skip when indices do not matter"
+        },
+        {
+          "kind": "sorted",
+          "label": "Name the one key that makes the invariant true — start, end, length, frequency",
+          "cost": "O(n log n) once, hoisted outside every loop"
+        },
+        {
+          "kind": "none",
+          "label": "Now sweep once, comparing each element only with the one before it",
+          "cost": "O(n)"
+        }
+      ],
+      "sensory": {
+        "sight": "three squared-off piles on the folding table — whites, colours, darks",
+        "sound": "the dryer drum settling into an even rhythm",
+        "touch": "warm cotton, still faintly damp at the folds"
+      },
+      "transition": "Leave the sorted piles on the Laundry room table and cross west into the Library.",
+      "color": "#c5a7ff",
+      "order": 5,
+      "room": "Laundry room",
+      "archetype": "utility",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        7.5,
+        0,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-sort-then-solve",
+        "sourceId": "sort-then-solve",
+        "nextLocusId": "q-binary-search",
+        "composition": "order",
+        "secondaryColor": "#e7d1ff",
+        "entryCue": "A chaotic shoe trail becomes progressively ordered across the tiles.",
+        "heroTableau": "A patient sorter arranges the room before making one decisive linear pass.",
+        "signatureProps": [
+          "unsorted shoe heap",
+          "comparison ribbon",
+          "ordered display rail"
+        ],
+        "soundCue": "Scattered scuffs resolve into an even metronome.",
+        "transitionCue": "The ordered rail points west to the library shelves.",
+        "masteryEffect": "All objects snap into ascending height with one final shimmer."
+      }
+    },
+    {
+      "id": "q-binary-search",
+      "title": "Binary Search",
+      "anchor": "A bookcase split by a beam",
+      "metaphor": "Open the middle book; an entire half vanishes.",
+      "recallCue": "Find a monotonic yes/no boundary, not only an exact value.",
+      "useWhen": "Sorted collections and answer-space searches.",
+      "complexity": "O(log n) time",
+      "pitfall": "Recomputing mid as (lo+hi)/2 on a huge range overflows; and an off-by-one in the shrink step loops forever.",
+      "skeleton": [
+        "lo, hi = 0, n-1",
+        "if n == 0 or not ok(hi): return none",
+        "while lo < hi:",
+        "  mid = lo + (hi-lo)//2",
+        "  if ok(mid): hi = mid",
+        "  else: lo = mid+1",
+        "return lo"
+      ],
+      "preparation": [
+        {
+          "kind": "sorted",
+          "label": "Check the predicate is monotonic across the space — no, no, no, yes, yes",
+          "cost": "O(1) to reason about, O(n log n) if the data must be sorted first"
+        },
+        {
+          "kind": "none",
+          "label": "Fix the bounds and say which side stays a candidate before you write mid",
+          "cost": "O(1) space — the invariant is the whole implementation"
+        }
+      ],
+      "sensory": {
+        "sight": "one oak beam splitting the bookcase, the half you discard already in shadow",
+        "sound": "a single spine cracking open in a silent room",
+        "touch": "cool cloth binding and the dry grain of the shelf edge"
+      },
+      "transition": "Close the middle book, slip west past the beam out of the Library, and unlatch the Store room door.",
+      "color": "#83b9ff",
+      "order": 6,
+      "room": "Library",
+      "archetype": "library",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        2.5,
+        0,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-binary-search",
+        "sourceId": "binary-search",
+        "nextLocusId": "q-monotonic-stack",
+        "composition": "halve",
+        "secondaryColor": "#79d5ff",
+        "entryCue": "A spotlight illuminates only the middle bookcase bay.",
+        "heroTableau": "A detective dismisses half the suspects after every comparison.",
+        "signatureProps": [
+          "ordered suspect cards",
+          "midpoint spotlight",
+          "discarded-half shutters"
+        ],
+        "soundCue": "Each decision closes half the wooden shutters with a deep clap.",
+        "transitionCue": "The final card slides west beneath the store-room door.",
+        "masteryEffect": "Nested midpoint marks remain etched across the shelf."
+      }
+    },
+    {
+      "id": "q-monotonic-stack",
+      "title": "Monotonic Stack",
+      "anchor": "A leaning tower of crates",
+      "metaphor": "Wrong-sized crates pop away until order is restored.",
+      "recallCue": "Each item enters and leaves the stack at most once.",
+      "useWhen": "Next greater/smaller values, spans, and histogram bounds.",
+      "complexity": "O(n) amortized time",
+      "pitfall": "Stacking the value when you needed the index, and popping without settling the popped item — whatever is still on the stack at the end also needs an answer.",
+      "skeleton": [
+        "ans = [-1] * n",
+        "stack = []",
+        "for i in 0..n-1:",
+        "  while stack and a[top(stack)] < a[i]:",
+        "    ans[pop(stack)] = i",
+        "  push(stack, i)",
+        "return ans"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate ans[] prefilled with the not-found default for whatever never pops",
+          "cost": "O(n) space"
+        },
+        {
+          "kind": "monotonic",
+          "label": "Open an empty stack of INDICES and pick its direction: decreasing for next-greater",
+          "cost": "O(n) space worst case"
+        }
+      ],
+      "sensory": {
+        "sight": "crates stacked widest at the floor, one narrow crate wobbling on top",
+        "sound": "a wrong-sized crate scraping off the pile and thumping onto the boards",
+        "touch": "splintery pine edges and a cold iron corner brace"
+      },
+      "transition": "Steady the last crate, back west out of the Store room, and push through into the Dining room.",
+      "color": "#9bd68a",
+      "order": 7,
+      "room": "Store room",
+      "archetype": "store",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        -2.5,
+        0,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-monotonic-stack",
+        "sourceId": "monotonic-stack",
+        "nextLocusId": "q-merge-intervals",
+        "composition": "stack",
+        "secondaryColor": "#ff8f78",
+        "entryCue": "Crates rise in a strict staircase beside the doorway.",
+        "heroTableau": "Oversized blocks eject every smaller obstruction before joining the ordered tower.",
+        "signatureProps": [
+          "height-gauge wall",
+          "ordered crate tower",
+          "popped-block chute"
+        ],
+        "soundCue": "Low wooden thumps are punctuated by sharp rejection buzzes.",
+        "transitionCue": "The surviving top crate rolls west toward the dining room.",
+        "masteryEffect": "The tower becomes a clean unbroken skyline."
+      }
+    },
+    {
+      "id": "q-merge-intervals",
+      "title": "Merge Intervals",
+      "anchor": "Overlapping paper ribbons",
+      "metaphor": "Touching ribbons melt into one longer strip.",
+      "recallCue": "Sort by start, then compare with the last merged end.",
+      "useWhen": "Schedules, ranges, reservations, and coverage.",
+      "complexity": "O(n log n) time",
+      "pitfall": "Merging before sorting by start, and treating touching intervals like [1,3] and [3,5] as disjoint when the problem counts them as one.",
+      "skeleton": [
+        "if not a: return []",
+        "a.sort(by start)",
+        "out = [a[0]]",
+        "for iv in a[1:]:",
+        "  if iv.start <= out[-1].end:",
+        "    out[-1].end = max(out[-1].end, iv.end)",
+        "  else: append(out, iv)",
+        "return out"
+      ],
+      "preparation": [
+        {
+          "kind": "sorted",
+          "label": "Sort by START ascending — sorting by end is a different pattern and a wrong answer",
+          "cost": "O(n log n)"
+        },
+        {
+          "kind": "none",
+          "label": "Decide now whether touching ends like [1,3] and [3,5] count as one interval",
+          "cost": "O(1) — it is the difference between < and <="
+        },
+        {
+          "kind": "aux",
+          "label": "Seed an output list with the first interval and only ever extend its last entry",
+          "cost": "O(n) space"
+        }
+      ],
+      "sensory": {
+        "sight": "paper ribbons laid down the table, two of them overlapping into one longer strip",
+        "sound": "scissors closing on the seam where two ribbons meet",
+        "touch": "smooth crepe paper and a tacky line of glue"
+      },
+      "transition": "Gather the merged ribbon, leave the Dining room by its west door, and climb the stair tower to the Trophy landing.",
+      "color": "#ff9eb6",
+      "order": 8,
+      "room": "Dining room",
+      "archetype": "dining",
+      "floorId": "ground",
+      "floor": "Ground floor",
+      "position": [
+        -7.5,
+        0,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-merge-intervals",
+        "sourceId": "merge-intervals",
+        "nextLocusId": "q-top-k",
+        "composition": "merge",
+        "secondaryColor": "#ffcf7a",
+        "entryCue": "Overlapping ribbons cross the dining table in different colors.",
+        "heroTableau": "Four musicians pull intersecting tracks into one continuous golden phrase.",
+        "signatureProps": [
+          "interval music strips",
+          "overlap lamps",
+          "merged master reel"
+        ],
+        "soundCue": "Separate motifs resolve into one sustained chord.",
+        "transitionCue": "The master reel winds down the stair toward the trophy landing.",
+        "masteryEffect": "Every overlap seam disappears from the final ribbon."
+      }
+    },
+    {
+      "id": "q-top-k",
+      "title": "Top K",
+      "anchor": "A tiny winners podium",
+      "metaphor": "Only the strongest K trophies fit on the podium.",
+      "recallCue": "Keep a min-heap of the winners seen so far.",
+      "useWhen": "Largest, smallest, or most frequent K items.",
+      "complexity": "O(n log k) time",
+      "pitfall": "Reaching for a max-heap to get the k largest — you want a min-heap capped at k, popped the moment it grows past k.",
+      "skeleton": [
+        "heap = min-heap()",
+        "for x in a:",
+        "  push(heap, x)",
+        "  if size(heap) > k: pop_min(heap)",
+        "return heap"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "If the question says most frequent, tally counts first — the heap ranks scores, not items",
+          "cost": "O(n) time and space — skip when items already carry their score"
+        },
+        {
+          "kind": "heap",
+          "label": "Open a MIN-heap for the k largest and pop the smallest the moment size passes k",
+          "cost": "O(k) space, O(log k) per push"
+        }
+      ],
+      "sensory": {
+        "sight": "a three-step podium on the landing, one cup already nudged off the bottom step",
+        "sound": "the smallest trophy sliding off and ringing on bare floorboards",
+        "touch": "cold plated cup and a felt base gritty with dust"
+      },
+      "transition": "Set the last cup on the podium, walk east off the Trophy landing, and the ticking draws you into the Clock room.",
+      "color": "#f4cd64",
+      "order": 9,
+      "room": "Trophy landing",
+      "archetype": "store",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        -7.5,
+        2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-top-k",
+        "sourceId": "top-k",
+        "nextLocusId": "q-fast-slow-pointers",
+        "composition": "podium",
+        "secondaryColor": "#ffe36e",
+        "entryCue": "Scores climb across a tiny courtside display.",
+        "heroTableau": "A champion keeps only the highest-scoring balls on a compact winners podium.",
+        "signatureProps": [
+          "scoreboard heap",
+          "rejected-ball return",
+          "three-tier podium"
+        ],
+        "soundCue": "A buzzer sounds only when a new score enters the winners set.",
+        "transitionCue": "The lowest winning ball rolls east into the clock room.",
+        "masteryEffect": "The podium crowns exactly the requested number of winners."
+      }
+    },
+    {
+      "id": "q-fast-slow-pointers",
+      "title": "Fast & Slow",
+      "anchor": "A longcase clock with two hands",
+      "metaphor": "The fast hand laps the slow one, and they can only meet where the dial loops.",
+      "recallCue": "Different speeds expose cycles or the middle.",
+      "useWhen": "Linked-list cycles, midpoints, and repeated transforms.",
+      "complexity": "O(n) time · O(1) space",
+      "pitfall": "Advancing fast by two without first checking fast and fast.next, so an even-length list dereferences null one step before the end.",
+      "skeleton": [
+        "slow, fast = head, head",
+        "while fast and fast.next:",
+        "  slow = slow.next",
+        "  fast = fast.next.next",
+        "  if slow == fast: return cycle",
+        "return no cycle"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Allocate no visited set at all — the speed difference is the bookkeeping",
+          "cost": "O(1) space, which is the entire point over a hash set"
+        },
+        {
+          "kind": "in-place",
+          "label": "Start slow and fast both at head, and test fast and fast.next before every double step",
+          "cost": "O(1) — the guard is what keeps an even-length list from dereferencing null"
+        }
+      ],
+      "sensory": {
+        "sight": "a longcase dial where the fast hand gains a whole lap on the slow one",
+        "sound": "two escapements ticking out of step, then landing on the same beat",
+        "touch": "the cold pendulum bob and a winding key still warm from your pocket"
+      },
+      "transition": "Wait for the two hands to overlap, then leave the Clock room east through the connecting door into the Bedroom.",
+      "color": "#ffb765",
+      "order": 10,
+      "room": "Clock room",
+      "archetype": "study",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        -2.5,
+        2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-fast-slow-pointers",
+        "sourceId": "fast-slow-pointers",
+        "nextLocusId": "q-reverse-linked-list",
+        "composition": "cycle",
+        "secondaryColor": "#82f0c6",
+        "entryCue": "Two luminous tracks orbit the longcase clock at different speeds.",
+        "heroTableau": "A sprinter and a patient tortoise circle until the faster path catches the slower.",
+        "signatureProps": [
+          "circular brass track",
+          "fast blue marker",
+          "slow amber marker"
+        ],
+        "soundCue": "Rapid ticks lap a slower wooden tock.",
+        "transitionCue": "Their meeting spark jumps east onto the bedroom necklace.",
+        "masteryEffect": "The collision point becomes a steady emerald seal."
+      }
+    },
+    {
+      "id": "q-reverse-linked-list",
+      "title": "Reverse a List",
+      "anchor": "A necklace on the dresser",
+      "metaphor": "Each bead turns its clasp toward the bead behind it.",
+      "recallCue": "Save next before redirecting current.next.",
+      "useWhen": "In-place linked-list transformations.",
+      "complexity": "O(n) time · O(1) space",
+      "pitfall": "Rewriting current.next before saving the following node, which severs the rest of the list — and returning head instead of prev at the end.",
+      "skeleton": [
+        "prev, cur = null, head",
+        "while cur:",
+        "  nxt = cur.next",
+        "  cur.next = prev",
+        "  prev, cur = cur, nxt",
+        "return prev"
+      ],
+      "preparation": [
+        {
+          "kind": "in-place",
+          "label": "Build nothing — three pointers prev, cur, nxt ARE the data structure",
+          "cost": "O(1) space; a copied array would cost O(n) and miss the point"
+        },
+        {
+          "kind": "none",
+          "label": "Start prev at null so the old head becomes the tail, and return prev, not head",
+          "cost": "O(1) — the null seed is what terminates the reversed list"
+        }
+      ],
+      "sensory": {
+        "sight": "a bead necklace laid out on the dresser, every clasp turned back on the bead behind it",
+        "sound": "beads clicking over one at a time as the strand flips",
+        "touch": "cool glass beads and fine thread biting into your fingertip"
+      },
+      "transition": "Coil the reversed necklace on the dresser, cross the Bedroom, and step east through the french doors onto the Balcony garden.",
+      "color": "#f58f85",
+      "order": 11,
+      "room": "Bedroom",
+      "archetype": "sleeping",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        2.5,
+        2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-reverse-linked-list",
+        "sourceId": "reverse-linked-list",
+        "nextLocusId": "q-trie",
+        "composition": "reverse",
+        "secondaryColor": "#b7e9ff",
+        "entryCue": "A necklace snakes forward across the dresser, arrows visible on every clasp.",
+        "heroTableau": "An ice sculptor walks backward through the chain and turns each connection around.",
+        "signatureProps": [
+          "linked crystal beads",
+          "reversal frost trail",
+          "new-head clasp"
+        ],
+        "soundCue": "Each clasp flips with a glassy click moving backward through the chain.",
+        "transitionCue": "The new head lifts a branch-shaped frost path toward the balcony.",
+        "masteryEffect": "All arrows point cleanly toward the former beginning."
+      }
+    },
+    {
+      "id": "q-trie",
+      "title": "Trie",
+      "anchor": "A tree with lettered branches",
+      "metaphor": "Every letter chooses the next branch of a shared path.",
+      "recallCue": "Prefixes share a trunk; word endings get a marker.",
+      "useWhen": "Prefix lookup, dictionaries, and autocomplete.",
+      "complexity": "O(word length)",
+      "pitfall": "Marking only leaves as words, so a prefix that is itself a word — \"car\" inside \"cart\" — is never found; every node needs its own end flag.",
+      "skeleton": [
+        "node = root",
+        "for ch in word:",
+        "  node = child(node, ch) or newNode()",
+        "node.isWord = true",
+        "# lookup walks the same path",
+        "return node.isWord"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Define one node type: a child map keyed by character plus its own isWord flag",
+          "cost": "O(alphabet) per node"
+        },
+        {
+          "kind": "index",
+          "label": "Insert every word once up front, minting missing children as you walk the letters",
+          "cost": "O(total characters) time and space, paid before the first query"
+        }
+      ],
+      "sensory": {
+        "sight": "an espaliered tree on the balcony, each branch tagged with a single painted letter",
+        "sound": "leaves rustling only along the one branch you are following",
+        "touch": "damp bark and a cold enamel letter tag swinging on wire"
+      },
+      "transition": "Trace one lettered branch to its tip, step in from the Balcony garden, and turn north into the Switch room.",
+      "color": "#88d29a",
+      "order": 12,
+      "room": "Balcony garden",
+      "archetype": "conservatory",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        7.5,
+        2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-trie",
+        "sourceId": "trie",
+        "nextLocusId": "q-bit-manipulation",
+        "composition": "branch",
+        "secondaryColor": "#9af0a8",
+        "entryCue": "Letter tiles split into branching paths underfoot.",
+        "heroTableau": "A wise gardener reveals shared prefixes before the tiny branch keepers diverge.",
+        "signatureProps": [
+          "root letter stone",
+          "prefix branches",
+          "word-ending lanterns"
+        ],
+        "soundCue": "Shared syllables whisper together until each word reaches its leaf bell.",
+        "transitionCue": "Binary fruit drops through the north door into the switch room.",
+        "masteryEffect": "Complete words glow while unfinished prefixes remain softly lit."
+      }
+    },
+    {
+      "id": "q-bit-manipulation",
+      "title": "Bit Tricks",
+      "anchor": "A bank of binary switches",
+      "metaphor": "Tiny switches flip, mask, and combine whole states.",
+      "recallCue": "Ask what one bit means before choosing the operator.",
+      "useWhen": "Masks, parity, compact state, and powers of two.",
+      "complexity": "O(1) per machine word",
+      "pitfall": "Writing && where you meant &, and shifting by the word width or into the sign bit, where the result is undefined or goes negative.",
+      "skeleton": [
+        "test:  (x >> i) & 1",
+        "set:   x |= (1 << i)",
+        "clear: x &= ~(1 << i)",
+        "flip:  x ^= (1 << i)",
+        "lowest set bit: x & -x"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Say what bit i means in this problem before choosing an operator — the integer IS the structure",
+          "cost": "O(1) space, no allocation of any kind"
+        },
+        {
+          "kind": "in-place",
+          "label": "Build the mask at full width — 1L << i past bit 31 — then set, clear, or flip x directly",
+          "cost": "O(1) per operation"
+        }
+      ],
+      "sensory": {
+        "sight": "a grey panel of toggle switches, a handful flicked up into a deliberate pattern",
+        "sound": "the whole bank snapping over in one quick run of clicks",
+        "touch": "hard bakelite toggles and the faint buzz of the panel behind them"
+      },
+      "transition": "Flip the last switch, the corridor lamps come up, and you walk west out of the Switch room into the Gallery.",
+      "color": "#83b9ff",
+      "order": 13,
+      "room": "Switch room",
+      "archetype": "utility",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        7.5,
+        2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-bit-manipulation",
+        "sourceId": "bit-manipulation",
+        "nextLocusId": "q-breadth-first-search",
+        "composition": "binary",
+        "secondaryColor": "#7cffb2",
+        "entryCue": "Rows of zero and one floor lamps alternate across the threshold.",
+        "heroTableau": "A digital illusionist flips, masks, and shifts giant luminous bits by hand.",
+        "signatureProps": [
+          "bit switch bank",
+          "mask stencil",
+          "shift conveyor"
+        ],
+        "soundCue": "Electrical snaps pan left and right with every shift.",
+        "transitionCue": "The resulting bit pattern expands west into concentric gallery rings.",
+        "masteryEffect": "The final register burns steady in emerald light."
+      }
+    },
+    {
+      "id": "q-breadth-first-search",
+      "title": "Breadth-First Search",
+      "anchor": "Doors opening in rings",
+      "metaphor": "Every nearby doorway opens before the next ring begins.",
+      "recallCue": "Queue the frontier; first arrival is shortest in an unweighted graph.",
+      "useWhen": "Levels, nearest targets, and unweighted shortest paths.",
+      "complexity": "O(V + E) time",
+      "pitfall": "Marking a node visited when you dequeue instead of when you enqueue, so the same node joins the frontier many times and the queue blows up.",
+      "skeleton": [
+        "q = [start]; seen = {start}",
+        "while q:",
+        "  for each node in the current level:",
+        "    for nb in neighbours(node):",
+        "      if nb not in seen: add(seen, nb); push(q, nb)",
+        "  depth += 1"
+      ],
+      "preparation": [
+        {
+          "kind": "frontier",
+          "label": "Seed a queue with the start node",
+          "cost": "O(V) space"
+        },
+        {
+          "kind": "visited",
+          "label": "Mark visited when you ENQUEUE, not when you dequeue",
+          "cost": "O(V) space"
+        }
+      ],
+      "sensory": {
+        "sight": "gallery doors down both walls swinging open in one ring, then the ring beyond it",
+        "sound": "a row of latches releasing together, then a fainter row further off",
+        "touch": "brass handles all set at the same height, every one still cold"
+      },
+      "transition": "Let the nearest ring of doors swing shut behind you, leave the Gallery westward, and slip into the Secret passage.",
+      "color": "#72d8d2",
+      "order": 14,
+      "room": "Gallery",
+      "archetype": "gallery",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        2.5,
+        2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-breadth-first-search",
+        "sourceId": "breadth-first-search",
+        "nextLocusId": "q-depth-first-search",
+        "composition": "wave",
+        "secondaryColor": "#64d9ff",
+        "entryCue": "Concentric distance rings spread across the gallery floor.",
+        "heroTableau": "A colossal explorer sends one level-wide shockwave after another through a miniature city.",
+        "signatureProps": [
+          "frontier ring",
+          "queued city blocks",
+          "distance markers"
+        ],
+        "soundCue": "A bass pulse returns as evenly spaced neighborhood echoes.",
+        "transitionCue": "The last frontier opens one narrow passage west.",
+        "masteryEffect": "Every block displays the ring on which it was first reached."
+      }
+    },
+    {
+      "id": "q-depth-first-search",
+      "title": "Depth-First Search",
+      "anchor": "A spool of red thread",
+      "metaphor": "Follow one tunnel to its end, then rewind the thread.",
+      "recallCue": "Go deep, mark visited, and backtrack.",
+      "useWhen": "Components, reachability, trees, and exhaustive paths.",
+      "complexity": "O(V + E) time",
+      "pitfall": "Recursing with no visited set, so one cycle never returns; and on a deep graph, blowing the call stack where an explicit stack would have held.",
+      "skeleton": [
+        "def dfs(u):",
+        "  add(seen, u)",
+        "  for v in neighbours(u):",
+        "    if v not in seen: dfs(v)",
+        "  finish(u)"
+      ],
+      "preparation": [
+        {
+          "kind": "visited",
+          "label": "Open a seen set and mark u the moment you enter it, before touching a neighbour",
+          "cost": "O(V) space — without it one cycle never returns"
+        },
+        {
+          "kind": "aux",
+          "label": "Choose your stack: recursion when depth is bounded, an explicit stack when it can reach V",
+          "cost": "O(V) frames either way — one of them is the call stack you do not control"
+        }
+      ],
+      "sensory": {
+        "sight": "red thread paying out ahead of you down a narrow panelled tunnel",
+        "sound": "your footsteps coming back flat, then the spool ticking as you rewind",
+        "touch": "rough cotton thread over your knuckle, cold plaster against both shoulders"
+      },
+      "transition": "Rewind the thread to the last fork, duck out of the Secret passage, and push west into the Playroom.",
+      "color": "#c5a7ff",
+      "order": 15,
+      "room": "Secret passage",
+      "archetype": "hall",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        -2.5,
+        2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-depth-first-search",
+        "sourceId": "depth-first-search",
+        "nextLocusId": "q-graph-coloring",
+        "composition": "depth",
+        "secondaryColor": "#ffb26b",
+        "entryCue": "One red thread ignores every side passage and runs deep into darkness.",
+        "heroTableau": "An adventurer follows a single tunnel to its end before rewinding to the last fork.",
+        "signatureProps": [
+          "red traversal thread",
+          "stacked trail markers",
+          "backtrack spool"
+        ],
+        "soundCue": "Footsteps recede deeply, pause, then return to the nearest fork.",
+        "transitionCue": "The rewound thread emerges west beside the playroom paint pots.",
+        "masteryEffect": "Visited tunnels retain a fine golden outline."
+      }
+    },
+    {
+      "id": "q-graph-coloring",
+      "title": "Graph Coloring",
+      "anchor": "Red and blue paint buckets",
+      "metaphor": "Neighbors refuse to wear the same paint.",
+      "recallCue": "Alternate colors; a conflict proves the graph is not bipartite.",
+      "useWhen": "Bipartite checks and two-group constraints.",
+      "complexity": "O(V + E) time",
+      "pitfall": "Colouring one component and declaring the whole graph bipartite — you must restart from every uncoloured node, and re-check neighbours that already have a colour.",
+      "skeleton": [
+        "color = {}",
+        "for start in nodes:",
+        "  if start in color: continue",
+        "  bfs from start, alternating colors",
+        "  if a neighbour already has my color: return false",
+        "return true"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate color[] filled with uncoloured — a boolean seen[] cannot say WHICH side",
+          "cost": "O(V) space, and it doubles as the visited set"
+        },
+        {
+          "kind": "frontier",
+          "label": "Loop over every node and seed a fresh traversal from each one still uncoloured",
+          "cost": "O(V) — one component proves nothing about a disconnected graph"
+        }
+      ],
+      "sensory": {
+        "sight": "red and blue buckets on the playroom floor, every touching brick the opposite colour",
+        "sound": "a loaded brush slapping the rim of a tin",
+        "touch": "sticky poster paint drying tight across your fingers"
+      },
+      "transition": "Leave both buckets by the Playroom door, take the west stair down two flights, and land on the sawdust of the Workshop.",
+      "color": "#ff9eb6",
+      "order": 16,
+      "room": "Playroom",
+      "archetype": "lounge",
+      "floorId": "upper",
+      "floor": "Upper floor",
+      "position": [
+        -7.5,
+        2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-graph-coloring",
+        "sourceId": "graph-coloring",
+        "nextLocusId": "q-topological-sort",
+        "composition": "palette",
+        "secondaryColor": "#ff70a6",
+        "entryCue": "Neighboring floor regions refuse to share the same glow.",
+        "heroTableau": "A calm painter assigns colors while checking every adjacent region before the next stroke.",
+        "signatureProps": [
+          "graph floor map",
+          "conflict bell",
+          "separated paint pots"
+        ],
+        "soundCue": "Soft brush strokes stop whenever the conflict bell rings.",
+        "transitionCue": "A conflict-free color path pours down the stair to the workshop.",
+        "masteryEffect": "All adjacent regions hold distinct saturated colors."
+      }
+    },
+    {
+      "id": "q-topological-sort",
+      "title": "Topological Sort",
+      "anchor": "A half-built bicycle",
+      "metaphor": "Each part unlocks only after every prerequisite part is fitted.",
+      "recallCue": "Process zero-indegree nodes or record reverse DFS finish order.",
+      "useWhen": "Dependencies, course schedules, and build systems.",
+      "complexity": "O(V + E) time",
+      "pitfall": "Returning an order without counting it — if fewer than V nodes come out, the graph has a cycle and no valid order exists at all.",
+      "skeleton": [
+        "indeg = incoming edge counts",
+        "q = [nodes with indeg 0]",
+        "while q:",
+        "  u = pop(q); append(order, u)",
+        "  for v in neighbours(u): if --indeg[v] == 0: push(q, v)",
+        "return order if len(order) == V else cycle"
+      ],
+      "preparation": [
+        {
+          "kind": "index",
+          "label": "Walk the edges once to build BOTH the adjacency list and the indegree table",
+          "cost": "O(V + E) space — the indegree table is the part everyone forgets"
+        },
+        {
+          "kind": "frontier",
+          "label": "Seed the queue with every node whose indegree is already zero, not just one of them",
+          "cost": "O(V) space"
+        },
+        {
+          "kind": "none",
+          "label": "Keep a counter of emitted nodes — fewer than V at the end is your cycle detector",
+          "cost": "O(1), and the only cycle check you get"
+        }
+      ],
+      "sensory": {
+        "sight": "a bicycle up on the stand, front wheel still off because the fork is not bolted yet",
+        "sound": "a ratchet spanner clicking through one bolt at a time",
+        "touch": "cold grease on the chain and a rubber grip tacky in your palm"
+      },
+      "transition": "Hang the spanner back up, wheel the half-built bicycle east across the Workshop, and stop at the Tool wall.",
+      "color": "#f4cd64",
+      "order": 17,
+      "room": "Workshop",
+      "archetype": "workshop",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        -7.5,
+        -2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-topological-sort",
+        "sourceId": "topological-sort",
+        "nextLocusId": "q-union-find",
+        "composition": "sequence",
+        "secondaryColor": "#f4c56a",
+        "entryCue": "Prerequisite dominoes wait in visibly dependent rows.",
+        "heroTableau": "Each task falls only after every incoming dependency has cleared.",
+        "signatureProps": [
+          "dependency arrows",
+          "zero-indegree gate",
+          "ordered task rail"
+        ],
+        "soundCue": "Domino clicks advance only when a gate gives a clean chime.",
+        "transitionCue": "The final ordered task rolls east to the tool wall.",
+        "masteryEffect": "The entire dependency line stands numbered in valid order."
+      }
+    },
+    {
+      "id": "q-union-find",
+      "title": "Union–Find",
+      "anchor": "Color-coded extension cords",
+      "metaphor": "Plug cords together and ask whether two sockets share a source.",
+      "recallCue": "Compress paths; attach the smaller tree to the larger.",
+      "useWhen": "Dynamic connectivity and cycle detection.",
+      "complexity": "Near O(1) amortized",
+      "pitfall": "Comparing parent[a] == parent[b] instead of find(a) == find(b), and unioning without rank or size so the trees degrade into long chains.",
+      "skeleton": [
+        "def find(x):",
+        "  while p[x] != x: p[x] = p[p[x]]; x = p[x]",
+        "  return x",
+        "def union(a, b):",
+        "  ra, rb = find(a), find(b)",
+        "  if ra != rb: attach the smaller root under the larger"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Initialise parent[i] = i and rank[i] = 1 for all n nodes — every node is its own set",
+          "cost": "O(n) space and O(n) setup"
+        },
+        {
+          "kind": "index",
+          "label": "Map whatever the problem gives you — names, coordinates, cells — to 0..n-1 first",
+          "cost": "O(n) space — skip when the input is already integer ids"
+        },
+        {
+          "kind": "none",
+          "label": "Route every question through find(); never compare parent[] entries directly",
+          "cost": "near O(1) amortized once path compression is in find"
+        }
+      ],
+      "sensory": {
+        "sight": "coiled extension cords on the wall, each plug banded with the colour of the socket it traces back to",
+        "sound": "two plugs snapping together and a socket humming awake across the room",
+        "touch": "stiff rubber cable and the warm brass pins of a plug"
+      },
+      "transition": "Hang the joined cord back on the Tool wall and carry its far end east into the Garden room.",
+      "color": "#9bd68a",
+      "order": 18,
+      "room": "Tool wall",
+      "archetype": "store",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        -2.5,
+        -2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-union-find",
+        "sourceId": "union-find",
+        "nextLocusId": "q-minimum-spanning-tree",
+        "composition": "clusters",
+        "secondaryColor": "#ff9b72",
+        "entryCue": "Small tool families cluster around separate colored leaders.",
+        "heroTableau": "A crew chief joins groups by their roots and shortens every path to the family leader.",
+        "signatureProps": [
+          "root badges",
+          "family chains",
+          "path-compression pulleys"
+        ],
+        "soundCue": "Loose chains rattle, join, then pull taut toward one root bell.",
+        "transitionCue": "The united chain feeds east into a spool of copper cable.",
+        "masteryEffect": "Every member points directly to the final leader."
+      }
+    },
+    {
+      "id": "q-minimum-spanning-tree",
+      "title": "Minimum Spanning Tree",
+      "anchor": "A reel of copper cable",
+      "metaphor": "Wire every bench in the glasshouse with the cheapest cable and never close a loop.",
+      "recallCue": "Choose the cheapest safe edge or grow from the cheapest frontier.",
+      "useWhen": "Minimum-cost network connectivity.",
+      "complexity": "O(E log V) time",
+      "pitfall": "Taking the cheapest edge without a union-find check, which closes a cycle — and stopping before V-1 edges on a graph that was never connected.",
+      "skeleton": [
+        "total, picked = 0, 0",
+        "edges.sort(by weight)",
+        "for (u, v, w) in edges:",
+        "  if find(u) != find(v):",
+        "    union(u, v); total += w; picked += 1",
+        "  if picked == V-1: break",
+        "if picked != V-1: return no spanning tree",
+        "return total"
+      ],
+      "preparation": [
+        {
+          "kind": "sorted",
+          "label": "Flatten the graph to an edge list and sort by weight ascending (Kruskal)",
+          "cost": "O(E log E)"
+        },
+        {
+          "kind": "aux",
+          "label": "Initialise a union-find over the V nodes — it is the cycle test, not an optimisation",
+          "cost": "O(V) space"
+        },
+        {
+          "kind": "none",
+          "label": "Count the edges you keep and stop at V-1; finishing short means it was never connected",
+          "cost": "O(1), and your only disconnection check"
+        }
+      ],
+      "sensory": {
+        "sight": "a reel of bright copper on the potting bench, one run of cable to each glasshouse lamp",
+        "sound": "cutters biting through the strand that would have closed the loop",
+        "touch": "cold copper springing back against your grip, wet compost under your nails"
+      },
+      "transition": "Pay the last cable out through the Garden room doors and follow it east onto the Lantern walk.",
+      "color": "#88d29a",
+      "order": 19,
+      "room": "Garden room",
+      "archetype": "conservatory",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        2.5,
+        -2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-minimum-spanning-tree",
+        "sourceId": "minimum-spanning-tree",
+        "nextLocusId": "q-dijkstra",
+        "composition": "network",
+        "secondaryColor": "#80e8ff",
+        "entryCue": "Miniature towers stand disconnected among too many possible cable routes.",
+        "heroTableau": "A web engineer connects every tower while rejecting costly cycles.",
+        "signatureProps": [
+          "weighted cable reels",
+          "cycle warning lamps",
+          "connected skyline"
+        ],
+        "soundCue": "Cable zips between towers; rejected loops answer with a muted thud.",
+        "transitionCue": "The lightest final cable points east along the lantern walk.",
+        "masteryEffect": "Exactly one lean glowing network spans every tower."
+      }
+    },
+    {
+      "id": "q-dijkstra",
+      "title": "Dijkstra",
+      "anchor": "Numbered lanterns on a gravel walk",
+      "metaphor": "The nearest unlit lantern lights first, and only then improves its neighbours.",
+      "recallCue": "A min-heap works only when edge weights are non-negative.",
+      "useWhen": "Weighted shortest paths without negative edges.",
+      "complexity": "O((V + E) log V)",
+      "pitfall": "Running it with a negative edge, where a settled node can still improve; and never skipping stale heap entries, so an old distance overwrites a better one.",
+      "skeleton": [
+        "dist[src] = 0; pq = [(0, src)]",
+        "while pq:",
+        "  (d, u) = pop_min(pq)",
+        "  if d > dist[u]: continue",
+        "  for (v, w) in neighbours(u):",
+        "    if d+w < dist[v]: dist[v] = d+w; push(pq, (dist[v], v))"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Confirm every weight is non-negative — one negative edge and this is the wrong pattern",
+          "cost": "O(E) to check, and cheaper than a silently wrong answer"
+        },
+        {
+          "kind": "aux",
+          "label": "Fill dist[] with infinity, then write dist[src] = 0",
+          "cost": "O(V) space"
+        },
+        {
+          "kind": "heap",
+          "label": "Push (0, src) onto a min-heap keyed by distance and skip any pop where d > dist[u]",
+          "cost": "O(E) entries, O(log V) per pop"
+        }
+      ],
+      "sensory": {
+        "sight": "lanterns down the gravel walk with their distances painted on the glass, the nearest one flaring first",
+        "sound": "gravel grinding under your heel and the soft pop of a wick catching",
+        "touch": "hot lantern glass and a cold iron hook"
+      },
+      "transition": "Lift the nearest lit lantern off its hook, turn north at the end of the Lantern walk, and open the Pantry door.",
+      "color": "#83b9ff",
+      "order": 20,
+      "room": "Lantern walk",
+      "archetype": "gallery",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        7.5,
+        -2.85,
+        2.75
+      ],
+      "scene": {
+        "locusId": "q-dijkstra",
+        "sourceId": "dijkstra",
+        "nextLocusId": "q-greedy-choice",
+        "composition": "route",
+        "secondaryColor": "#ffd56a",
+        "entryCue": "Numbered lanterns reveal competing road costs across the gravel.",
+        "heroTableau": "A determined traveler settles the cheapest frontier road and relaxes every neighboring route.",
+        "signatureProps": [
+          "distance lanterns",
+          "priority signpost",
+          "relaxation road tiles"
+        ],
+        "soundCue": "The cheapest lantern rings first; updated routes answer with lighter tones.",
+        "transitionCue": "The settled road turns north toward the pantry coin line.",
+        "masteryEffect": "The shortest route remains gold while alternatives dim."
+      }
+    },
+    {
+      "id": "q-greedy-choice",
+      "title": "Greedy Choice",
+      "anchor": "A row of shining fruit",
+      "metaphor": "Take the best-looking safe choice and never put it back.",
+      "recallCue": "Prove the local choice can be exchanged into an optimal answer.",
+      "useWhen": "Intervals, canonical choices, and exchange arguments.",
+      "complexity": "Usually O(n log n)",
+      "pitfall": "Trusting the locally best pick with no exchange argument — most greedy proofs only hold after sorting by the one right key.",
+      "skeleton": [
+        "a.sort(by greedy key)",
+        "taken = []",
+        "for x in a:",
+        "  if feasible(x, taken): take(x)",
+        "# a taken item is never reconsidered",
+        "return taken"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Write the exchange argument in one line first: why a taken item is never given back",
+          "cost": "free — and the only thing between you and a plausible wrong answer"
+        },
+        {
+          "kind": "sorted",
+          "label": "Sort by the key that argument needs — earliest end, best ratio, largest first",
+          "cost": "O(n log n), and the wrong key silently breaks the proof"
+        }
+      ],
+      "sensory": {
+        "sight": "a shelf of polished apples, the ripest already in your hand",
+        "sound": "a stem snapping as you lift the fruit off the bowl rim",
+        "touch": "waxy skin under your thumb, cold cellar air on your wrist"
+      },
+      "transition": "Bite the fruit you chose, pull the Pantry door to, and slide west through the louvred door of the Walk-in closet.",
+      "color": "#ffb765",
+      "order": 21,
+      "room": "Pantry",
+      "archetype": "kitchen",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        7.5,
+        -2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-greedy-choice",
+        "sourceId": "greedy-choice",
+        "nextLocusId": "q-backtracking",
+        "composition": "pick",
+        "secondaryColor": "#ffe56b",
+        "entryCue": "A descending row of coins makes the locally largest choice impossible to miss.",
+        "heroTableau": "An eager collector takes the best available reward without reopening earlier choices.",
+        "signatureProps": [
+          "ranked coin row",
+          "choice claw",
+          "irreversible till"
+        ],
+        "soundCue": "One bright till bell follows each largest-first grab.",
+        "transitionCue": "A rejected small coin rolls west toward the closet maze.",
+        "masteryEffect": "Chosen coins form a clean descending ledger."
+      }
+    },
+    {
+      "id": "q-backtracking",
+      "title": "Backtracking",
+      "anchor": "A maze of hanging string",
+      "metaphor": "Choose a corridor, explore it, then rewind the string cleanly.",
+      "recallCue": "Choose, recurse, unchoose—and prune impossible branches early.",
+      "useWhen": "Permutations, combinations, boards, and constraint search.",
+      "complexity": "Problem-dependent exponential",
+      "pitfall": "Recording the live partial solution instead of a copy, so every stored answer ends up empty — and returning early without undoing the choice.",
+      "skeleton": [
+        "def solve(state):",
+        "  if complete(state): record(copy(state)); return",
+        "  for choice in options(state):",
+        "    if prune(choice): continue",
+        "    apply(choice); solve(state); undo(choice)"
+      ],
+      "preparation": [
+        {
+          "kind": "aux",
+          "label": "Allocate ONE mutable frame — path, board, used[] — shared by every recursive call",
+          "cost": "O(depth) space"
+        },
+        {
+          "kind": "in-place",
+          "label": "Pair every apply(choice) with an undo(choice) on the way out, early returns included",
+          "cost": "O(1) per node, and the pattern is wrong without it"
+        },
+        {
+          "kind": "clone",
+          "label": "Snapshot a copy of the frame at the instant you record a complete solution",
+          "cost": "O(length) per solution — storing the live frame stores an empty one"
+        }
+      ],
+      "sensory": {
+        "sight": "strings hung floor to ceiling between the rails, one corridor followed to a dead end",
+        "sound": "a wooden hanger knocked sideways, then nudged straight again",
+        "touch": "waxed string dragging across your cheek, wool sleeves closing in on both sides"
+      },
+      "transition": "Untie the last string, back out of the Walk-in closet the way you came, and cross west into the Home office.",
+      "color": "#c5a7ff",
+      "order": 22,
+      "room": "Walk-in closet",
+      "archetype": "utility",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        2.5,
+        -2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-backtracking",
+        "sourceId": "backtracking",
+        "nextLocusId": "q-dynamic-programming",
+        "composition": "maze",
+        "secondaryColor": "#d7a5ff",
+        "entryCue": "Chalk arrows enter several closet doors, with dead ends crossed out.",
+        "heroTableau": "A curious explorer chooses, tests, undoes, and tries the next branch.",
+        "signatureProps": [
+          "choice-door maze",
+          "undo ribbon",
+          "dead-end chalk marks"
+        ],
+        "soundCue": "Door creaks advance, then reverse in exact order after each wrong bell.",
+        "transitionCue": "The successful ribbon continues west into the home office.",
+        "masteryEffect": "Wrong routes fade while the surviving choice path glows."
+      }
+    },
+    {
+      "id": "q-dynamic-programming",
+      "title": "Dynamic Programming",
+      "anchor": "Labeled puzzle drawers",
+      "metaphor": "Solved puzzle pieces are filed once and reused whenever needed.",
+      "recallCue": "Name the state, recurrence, base case, and evaluation order.",
+      "useWhen": "Overlapping subproblems with optimal substructure.",
+      "complexity": "States × work per transition",
+      "pitfall": "Filling the table in an order where a cell reads a neighbour that is not computed yet, or skipping the base row so every answer inherits garbage.",
+      "skeleton": [
+        "dp[base] = known value",
+        "for state in evaluation order:",
+        "  dp[state] = best over transitions of",
+        "    combine(dp[smaller state], cost)",
+        "return dp[goal]"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Say the state out loud before any code: dp[i][j] = the best over the first i with j left",
+          "cost": "free, and it is the step that actually decides the problem"
+        },
+        {
+          "kind": "aux",
+          "label": "Allocate the table over that state and write the base cases in before the first loop",
+          "cost": "O(states) space"
+        },
+        {
+          "kind": "in-place",
+          "label": "Sweep in an order where every cell reads only cells already filled — then reuse one row",
+          "cost": "O(states × transitions) time; a rolling row cuts space to one dimension"
+        }
+      ],
+      "sensory": {
+        "sight": "a wall of small labelled drawers, each already holding one finished piece",
+        "sound": "a drawer rolling out on its runner and stopping short with a knock",
+        "touch": "worn brass pulls and card labels curling up at the corners"
+      },
+      "transition": "Slide the last drawer shut, leave the Home office by its west door, and take a seat in the Lower dining room.",
+      "color": "#f58f85",
+      "order": 23,
+      "room": "Home office",
+      "archetype": "study",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        -2.5,
+        -2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-dynamic-programming",
+        "sourceId": "dynamic-programming",
+        "nextLocusId": "q-divide-and-conquer",
+        "composition": "cache",
+        "secondaryColor": "#78e6ff",
+        "entryCue": "Previously solved blueprint drawers shine before any new work begins.",
+        "heroTableau": "An inventor reuses completed subassemblies instead of rebuilding them.",
+        "signatureProps": [
+          "memo drawers",
+          "state grid",
+          "reused suit panels"
+        ],
+        "soundCue": "A drawer-open chime replaces the heavier sound of repeated fabrication.",
+        "transitionCue": "Completed panels slide west toward the lower dining table.",
+        "masteryEffect": "The entire state table lights in dependency order."
+      }
+    },
+    {
+      "id": "q-divide-and-conquer",
+      "title": "Divide & Conquer",
+      "anchor": "A many-layered cake",
+      "metaphor": "Slice the cake, solve each separate piece, then plate them together.",
+      "recallCue": "Independent subproblems split, recurse, and combine.",
+      "useWhen": "Merge sort, partitioning, geometry, and recursive decomposition.",
+      "complexity": "Often O(n log n)",
+      "pitfall": "A split that leaves one side empty never shrinks the problem, and a combine step heavier than the recursion throws away everything the split bought you.",
+      "skeleton": [
+        "def solve(lo, hi):",
+        "  if hi - lo <= 1: return base(lo)",
+        "  mid = (lo + hi) // 2",
+        "  left = solve(lo, mid)",
+        "  right = solve(mid, hi)",
+        "  return combine(left, right)"
+      ],
+      "preparation": [
+        {
+          "kind": "none",
+          "label": "Check the halves are independent — if they share state this is DP, not divide and conquer",
+          "cost": "free, and it picks the pattern for you"
+        },
+        {
+          "kind": "in-place",
+          "label": "Pick a split that always shrinks BOTH sides, and a base case for length 0 and 1",
+          "cost": "O(log n) stack — a split that leaves one side empty never terminates"
+        },
+        {
+          "kind": "aux",
+          "label": "Give combine its own scratch buffer: a merge cannot write into the array it is reading",
+          "cost": "O(n) space, allocated once and reused"
+        }
+      ],
+      "sensory": {
+        "sight": "a tall cake cut clean down the middle, each half already halved again",
+        "sound": "the knife going through sponge and touching the plate underneath",
+        "touch": "sticky icing on the blade, cold marble under your forearm"
+      },
+      "transition": "Plate the reassembled cake, leave the Lower dining room, and climb the west stair all the way back up to the Front hall where the walk began.",
+      "color": "#f9d56e",
+      "order": 24,
+      "room": "Lower dining room",
+      "archetype": "dining",
+      "floorId": "garden",
+      "floor": "Garden level",
+      "position": [
+        -7.5,
+        -2.85,
+        -2.75
+      ],
+      "scene": {
+        "locusId": "q-divide-and-conquer",
+        "sourceId": "divide-and-conquer",
+        "nextLocusId": null,
+        "composition": "split",
+        "secondaryColor": "#ff7c78",
+        "entryCue": "One large floor puzzle fractures into four clearly bounded quarters.",
+        "heroTableau": "A commanding figure solves independent pieces, then recombines them into one whole.",
+        "signatureProps": [
+          "split puzzle table",
+          "subproblem stations",
+          "recombination seam"
+        ],
+        "soundCue": "Four separate work rhythms resolve into one final locking chord.",
+        "transitionCue": "The completed table projects the full twenty-four-room route around the walls.",
+        "masteryEffect": "Every seam closes and a route-wide completion halo appears."
+      }
+    }
+  ],
+  "contentVersion": "algorithms-quest-v1",
+  "building": {
+    "bay": {
+      "width": 5,
+      "depth": 5.5
+    },
+    "columns": 4,
+    "rows": 2,
+    "wallHeight": 2.7,
+    "storeyHeight": 3.05,
+    "wallThickness": 0.2,
+    "stairTower": {
+      "side": "west",
+      "width": 2.5
+    },
+    "entry": {
+      "side": "south",
+      "column": 0
+    },
+    "cutawaySides": [
+      "south",
+      "east"
+    ],
+    "roof": {
+      "style": "gable",
+      "rise": 2.6,
+      "overhang": 0.42,
+      "chimney": {
+        "column": 3,
+        "row": 0
+      },
+      "dormers": [
+        1,
+        2
+      ]
+    },
+    "terrain": {
+      "lawn": {
+        "width": 28,
+        "depth": 20
+      },
+      "terrace": true
+    }
+  }
+}

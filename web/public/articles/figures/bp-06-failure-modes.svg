@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Six ways a palace fails, and what each one is telling you" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Six ways a palace fails, and what each one is telling you</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Six ways a palace fails, and what each one is telling you</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Almost every failure is diagnostic. The symptom names the rule that got skipped.</text>
+<rect x="40" y="124" width="880" height="44" rx="9" fill="#182220"/>
+<circle cx="68" cy="146" r="13" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="68" y="151" font-size="13" fill="#e0703f" font-weight="700" text-anchor="middle" letter-spacing="0">1</text>
+<text x="96" y="151" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The stop is there, the image is gone</text>
+<text x="910" y="151" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">The image had no interaction</text>
+<rect x="40" y="176" width="880" height="44" rx="9" fill="#131b1a"/>
+<circle cx="68" cy="198" r="13" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="68" y="203" font-size="13" fill="#e0703f" font-weight="700" text-anchor="middle" letter-spacing="0">2</text>
+<text x="96" y="203" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The image is there, the meaning is gone</text>
+<text x="910" y="203" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">You encoded a pun, not the fact</text>
+<rect x="40" y="228" width="880" height="44" rx="9" fill="#182220"/>
+<circle cx="68" cy="250" r="13" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="68" y="255" font-size="13" fill="#e0703f" font-weight="700" text-anchor="middle" letter-spacing="0">3</text>
+<text x="96" y="255" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Two stops keep swapping</text>
+<text x="910" y="255" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">They look alike — re-survey the route</text>
+<rect x="40" y="280" width="880" height="44" rx="9" fill="#131b1a"/>
+<circle cx="68" cy="302" r="13" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="68" y="307" font-size="13" fill="#3987e5" font-weight="700" text-anchor="middle" letter-spacing="0">4</text>
+<text x="96" y="307" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The route drifts to a different room</text>
+<text x="910" y="307" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">The empty walk was never automatic</text>
+<rect x="40" y="332" width="880" height="44" rx="9" fill="#182220"/>
+<circle cx="68" cy="354" r="13" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="68" y="359" font-size="13" fill="#3987e5" font-weight="700" text-anchor="middle" letter-spacing="0">5</text>
+<text x="96" y="359" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Old content bleeds into new</text>
+<text x="910" y="359" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">One palace reused too soon</text>
+<rect x="40" y="384" width="880" height="44" rx="9" fill="#131b1a"/>
+<circle cx="68" cy="406" r="13" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<text x="68" y="411" font-size="13" fill="#efb967" font-weight="700" text-anchor="middle" letter-spacing="0">6</text>
+<text x="96" y="411" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">You recall the walk but fail the exam</text>
+<text x="910" y="411" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="end" letter-spacing="0">Retention was never the missing skill</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The last row is the one worth sitting with.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A palace fixes retrieval. If the real problem was that you never understood the material, a perfect walk through it</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">changes nothing.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 3</text>
+</svg>

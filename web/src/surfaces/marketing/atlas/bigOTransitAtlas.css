@@ -1,0 +1,277 @@
+/* BigO City Transit Atlas Styling */
+.atlas-page {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #09090b;
+  color: var(--dojo-skin-zinc-bright);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+.atlas-header {
+  padding: 3.5rem 1.5rem 2.5rem;
+  background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12), transparent 75%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.atlas-header__wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.atlas-badge {
+  display: inline-block;
+  padding: 0.25rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--dojo-skin-ice);
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 9999px;
+  margin-bottom: 1rem;
+}
+
+.atlas-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 1rem;
+  color: var(--dojo-skin-white);
+}
+
+.atlas-subtitle {
+  font-size: 1.15rem;
+  color: var(--dojo-skin-zinc-muted);
+  max-width: 680px;
+  margin: 0 auto 2rem;
+  line-height: 1.6;
+}
+
+.atlas-lines-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.atlas-line-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--dojo-skin-zinc-light);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.atlas-line-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--dojo-skin-white);
+}
+
+.atlas-line-chip.is-active {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: var(--dojo-skin-ice);
+  color: var(--dojo-skin-ice);
+}
+
+.atlas-line-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.atlas-body {
+  flex: 1;
+  max-width: 900px;
+  width: 100%;
+  margin: 2.5rem auto;
+  padding: 0 1.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  box-sizing: border-box;
+}
+
+.atlas-map-container {
+  background: rgba(24, 24, 27, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.atlas-map-frame {
+  width: 100%;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #09090b;
+}
+
+.atlas-map-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.atlas-station-detail-card {
+  background: rgba(24, 24, 27, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1rem;
+  padding: 2rem;
+}
+
+.atlas-station-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.atlas-station-category {
+  font-size: 0.85rem;
+  color: var(--dojo-skin-ice);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.atlas-station-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--dojo-skin-white);
+  margin: 0.25rem 0 0;
+}
+
+.atlas-complexity-pill-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.atlas-pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+}
+
+.atlas-pill--time {
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: var(--dojo-skin-ice);
+}
+
+.atlas-pill--space {
+  background: rgba(192, 132, 252, 0.15);
+  border: 1px solid rgba(192, 132, 252, 0.3);
+  color: var(--dojo-skin-violet);
+}
+
+.atlas-station-desc {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--dojo-skin-zinc-light);
+  margin: 0 0 1.5rem;
+}
+
+.atlas-station-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.atlas-walk-btn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 0.5rem;
+  background: #38bdf8;
+  color: var(--dojo-skin-black);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.atlas-walk-btn:hover {
+  background: #7dd3fc;
+  transform: translateY(-1px);
+}
+
+.atlas-stations-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--dojo-skin-white);
+  margin: 0;
+}
+
+.stations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.station-list-card {
+  background: rgba(24, 24, 27, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  padding: 1.15rem;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: inherit;
+}
+
+.station-list-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(56, 189, 248, 0.3);
+}
+
+.station-list-card.is-active {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: var(--dojo-skin-ice);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+}
+
+.station-list-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.station-list-card__title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--dojo-skin-white);
+}
+
+.station-list-card__time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  color: var(--dojo-skin-ice);
+  font-weight: 700;
+}
+
+.station-list-card__room {
+  font-size: 0.85rem;
+  color: var(--dojo-skin-zinc-muted);
+}

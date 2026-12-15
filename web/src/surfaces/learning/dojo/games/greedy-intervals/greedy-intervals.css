@@ -1,0 +1,70 @@
+/*
+ * Meeting Mania board (Interval Scheduling Greedy Choice).
+ *
+ * Scoped board styles for the greedy-intervals dojo game.
+ */
+
+.schedule-board {
+  width: 100%;
+  max-width: 56rem;
+  min-width: 0;
+  margin: 0 auto;
+  user-select: none;
+  filter: drop-shadow(0 0 20px rgba(0, 240, 255, 0.05));
+}
+
+.schedule-board__timeline-line {
+  stroke: color-mix(in srgb, var(--accent) 30%, var(--border));
+  stroke-width: 1px;
+  stroke-dasharray: 2 4;
+}
+
+/* Meeting Block SVG elements */
+.schedule-board__block {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.schedule-board__block--open {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1px;
+}
+
+.schedule-board__block--hint {
+  fill: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  stroke: var(--accent);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 40%, transparent));
+}
+
+.schedule-board__block--booked {
+  fill: color-mix(in srgb, var(--good) 22%, var(--surface-2));
+  stroke: var(--good);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--good) 45%, transparent));
+}
+
+.schedule-board__block--blocked {
+  fill: var(--surface-1);
+  stroke: var(--border);
+  stroke-width: 1px;
+  opacity: 0.35;
+}
+
+/* Calendar Shelf */
+.schedule-board__calendar-shelf {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1px;
+  stroke-dasharray: 4 4;
+  transition:
+    stroke 0.3s,
+    stroke-width 0.3s;
+}
+
+.schedule-board__calendar-shelf--complete {
+  stroke: var(--good);
+  stroke-width: 2px;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--good) 50%, transparent));
+}

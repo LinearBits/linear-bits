@@ -1,0 +1,24 @@
+meta {
+  name: Delete tech-skill category
+  type: http
+  seq: 15
+  tags: techskills, crud, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/tech-skills/categories/{{techCategoryId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("captured tech category cleanup succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

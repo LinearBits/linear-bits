@@ -1,0 +1,15 @@
+export const BUILTIN_EDITOR_LANGUAGES = [
+  'javascript',
+  'typescript',
+  'python',
+  'go',
+  'java',
+  'cpp',
+  'c',
+  'rust',
+  'kotlin',
+  'csharp',
+  'ruby',
+  'swift',
+  'text',
+] as const;

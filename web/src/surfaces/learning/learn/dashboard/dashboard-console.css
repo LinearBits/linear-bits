@@ -1,0 +1,681 @@
+/* My Learning console — the workbench leads, followed by the learner profile
+   and a 12-column deck of supporting widgets. The card, the widget
+   shell, the deck grid and the drawers live in widgets/learn-widgets.css,
+   which loads after this file; what stays here is the run-queue connector
+   geometry, the shared chip vocabulary and the SVG bar. The arcade showcase
+   above the console lives in arcade/learn-arcade.css.
+
+   Elevation budget: exactly ONE level, and it belongs to `.lw`. The run queue
+   dropped its own card when the Today widget became its surface.
+
+   Type budget: display mono-800 is reserved for exactly two numbers page-wide —
+   the readiness count and the Reviews due count. Everything else is body scale,
+   and headings are sentence case (no uppercase shouting). */
+
+.learning-dashboard-body {
+  /* --ink2 was only defined by the removed book chrome; alias it for the studio base styles. */
+  --ink2: var(--text-2);
+  container: learn-dash / inline-size;
+  padding: 0.6rem clamp(0.75rem, 1.5vw, 1.1rem) 1.25rem;
+  background: var(--bg);
+}
+
+.learn-dash-loading {
+  display: grid;
+  place-content: center;
+  gap: 0.5rem;
+  min-height: 18rem;
+  color: var(--ink3, var(--text-3));
+  text-align: center;
+}
+
+.learn-dash-loading h1 {
+  margin: 0;
+  color: var(--ink, var(--text));
+  font-size: 1.4rem;
+}
+
+.learn-dash-loading p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.learning-dashboard-body .learning-command {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 88rem);
+  margin-inline: auto;
+}
+
+.learn-studio-profile {
+  display: grid;
+  gap: 0.65rem;
+}
+
+/* ── Status chips ──────────────────────────────────────────────────────── */
+/* The chip vocabulary. Their layout — the band grid, the readiness ring, the
+   rail — lives in widgets/learn-widgets.css. */
+
+.learn-strip__chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.32rem;
+  max-width: 100%;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius, 0.5rem);
+  color: var(--ink2);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.learn-strip__chip[data-tone='warn'] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.learn-strip__chip[data-tone='bad'] {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.learn-strip__chip svg {
+  width: 0.82rem;
+  height: 0.82rem;
+  flex: 0 0 auto;
+  align-self: center;
+}
+
+.learn-strip__chip[data-hot='true'] svg {
+  color: var(--warn);
+}
+
+.learn-strip__chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.learn-strip__chip-count {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+
+.learn-strip__meter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.32rem;
+  min-width: 0;
+}
+
+.learn-strip__chip--action {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
+  background: var(--accent-bg);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.learn-strip__chip--action:hover {
+  border-color: var(--accent);
+}
+
+.learn-strip__how {
+  flex-basis: 100%;
+}
+
+.learn-strip__how summary {
+  color: var(--ink3);
+  font-size: 0.68rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.learn-strip__how summary:hover {
+  color: var(--ink);
+}
+
+.learn-strip__how p {
+  margin: 0.25rem 0 0;
+  color: var(--ink2);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Studio chrome hosted inside a widget: NotesLibraryPanel and the plan editor
+   still emit .learning-command__* markup (learn-studio.css is shared with
+   /learn/scratch and must not be touched), so the dashboard restyles it here
+   rather than renaming anything there. */
+
+.learning-dashboard-body .learning-command__panel--signal {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Sentence case: shared panel titles stop shouting on this page, and match
+   the widget title scale. */
+.learning-dashboard-body .learning-command__section-title > span,
+.learning-dashboard-body .learning-command__coach p {
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.learning-dashboard-body .learning-command__section-title > span svg {
+  display: none;
+}
+
+/* ── The Sequence ──────────────────────────────────────────────────────── */
+
+.learn-runq-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.625rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--edge);
+  font-size: 0.75rem;
+  color: var(--ink2);
+}
+
+.learn-runq-filter__progress {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(3rem, 1fr) auto;
+  flex: 1 1 7rem;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-runq-filter button {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+}
+
+.learn-runq-filter button svg {
+  opacity: 0.4;
+}
+
+.learn-runq-filter button:hover {
+  background: var(--panel2);
+}
+
+.learn-runq-filter button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--ink);
+}
+
+.learn-runq-filter button[aria-pressed='true'] svg {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .learn-runq-filter button,
+  .learn-runq button {
+    min-height: 44px;
+  }
+}
+
+.learn-runq {
+  position: relative;
+  display: grid;
+  margin: 0;
+  padding: 0 0 0 0.15rem;
+  list-style: none;
+}
+
+.learn-runq__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 0.3rem;
+  padding: 0.3rem 0;
+  min-width: 0;
+}
+
+/* Connector: solid behind the active node, dashed road ahead. */
+.learn-runq__step::before,
+.learn-runq__step::after {
+  content: '';
+  position: absolute;
+  left: calc(1.05rem - 1px);
+  width: 2px;
+  background: var(--good);
+}
+
+.learn-runq__step::before {
+  top: 0;
+  height: calc(0.3rem + 2px);
+}
+
+.learn-runq__step::after {
+  top: calc(0.3rem + 20px);
+  bottom: 0;
+}
+
+.learn-runq__step[data-road='ahead']::before,
+.learn-runq__step[data-road='ahead']::after,
+.learn-runq__step[data-state='active']::after {
+  background: none;
+  border-left: 2px dashed var(--edge-active);
+}
+
+.learn-runq__step:first-child::before,
+.learn-runq__step:last-child::after {
+  display: none;
+}
+
+.learn-runq__node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: calc(1.05rem - 10px);
+  border: 1.5px solid var(--edge-active);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink2);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.learn-runq__node svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.learn-runq__step[data-state='done'] .learn-runq__node {
+  border-color: var(--good);
+  background: var(--good);
+  color: var(--good-contrast);
+}
+
+.learn-runq__step[data-state='active'] .learn-runq__node {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 0 4px var(--accent-bg);
+}
+
+/* The pulse is a ring scaled and faded on its own layer: animating the node's
+   box-shadow repainted it every frame for as long as the dashboard was open. */
+.learn-runq__step[data-state='active'] .learn-runq__node::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-8px - 1.5px);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+  animation: learn-runq-pulse 2.4s ease-in-out infinite;
+}
+
+.learn-runq__step[data-state='locked'] .learn-runq__node {
+  border-style: dashed;
+  border-color: var(--ink3);
+  color: var(--ink3);
+}
+
+@keyframes learn-runq-pulse {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.learn-runq__body {
+  display: grid;
+  gap: 0.12rem;
+  min-width: 0;
+  padding-right: 0.35rem;
+}
+
+.learn-runq__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.learn-runq__eyebrow svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  color: var(--accent);
+}
+
+.learn-runq__minutes {
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill, 999px);
+  color: var(--ink2);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.learn-runq__title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.learn-runq__step[data-state='active'] .learn-runq__title {
+  font-size: 0.92rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.learn-runq__step[data-state='done'] .learn-runq__title {
+  color: var(--ink2);
+  font-weight: 650;
+}
+
+.learn-runq__detail {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink2);
+  font-size: 0.74rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+}
+
+.learn-runq__start {
+  /* Accent OUTLINE, not fill. The learner card's CTA is the page's one filled
+     button; a second solid accent in the queue made the page ask twice. */
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+  padding: 0.3rem 0.68rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius, 0.5rem);
+  background: transparent;
+  color: var(--ink, var(--text));
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms var(--viz-ease, ease);
+}
+
+.learn-runq__start:hover {
+  background: var(--accent-bg);
+}
+
+.learn-runq__start svg {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+.learn-runq__jump {
+  align-self: center;
+  padding: 0.26rem 0.58rem;
+  border: 1px solid var(--edge-active);
+  border-radius: var(--radius, 0.5rem);
+  background: transparent;
+  color: var(--ink2);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.learn-runq__jump:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.learn-runq__jump:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.learn-runq__jump--quiet {
+  border-color: transparent;
+  color: var(--ink3);
+}
+
+/* The one promoted side action: setting an interview date when none exists. */
+.learn-runq__jump--primary {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--ink, var(--text));
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.learn-runq__jump--primary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--ink, var(--text));
+}
+
+.learn-runq__leg-actions {
+  display: inline-flex;
+  align-self: center;
+  gap: 0.3rem;
+}
+
+.learn-runq__step--leg {
+  padding-block: 0.35rem;
+}
+
+.learn-runq__node--leg {
+  border-style: solid;
+  color: var(--ink2);
+}
+
+.learn-runq__node--leg svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.learn-runq__leg-meter {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 26rem;
+}
+
+.learn-runq__step--waypoint .learn-runq__node--waypoint {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* ── Destination ───────────────────────────────────────────────────────── */
+
+.learn-runq__step--destination {
+  padding-bottom: 0.35rem;
+  grid-template-columns: 2.1rem minmax(0, 1fr);
+}
+
+.learn-runq__node--destination {
+  width: 14px;
+  height: 14px;
+  margin-left: calc(1.05rem - 7px);
+  margin-top: 0.45rem;
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+  background: var(--accent-bg);
+  transform: rotate(45deg);
+}
+
+.learn-runq__dest {
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+}
+
+/* No interview date yet: the plan footer is the loudest secondary element on
+   the page — setting a date is the highest-leverage new-user action. */
+.learn-runq__step--destination[data-promoted='true'] .learn-runq__dest {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--edge));
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--accent) 18%, var(--panel)),
+    var(--panel) 70%
+  );
+}
+
+.learn-runq__dest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.learn-runq__countdown {
+  margin: 0.08rem 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.learn-runq__plan {
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--edge-active);
+}
+
+/* The embedded plan editor keeps its own two-panel layout but sheds card chrome. */
+.learn-runq__plan .learn-dash-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+
+.learn-runq__plan .learning-command__panel,
+.learn-runq__plan .learning-command__coach {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The coach brief folds away by default — settings are the panel's job. */
+.learning-command__coach-fold summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ink2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.learning-command__coach-fold summary:hover {
+  color: var(--ink);
+}
+
+.learning-command__coach-fold summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.learning-command__coach-fold summary svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--accent);
+}
+
+.learning-command__coach-fold[open] summary {
+  margin-bottom: 0.6rem;
+}
+
+/* ── Collapse ──────────────────────────────────────────────────────────── */
+
+@container learn-dash (max-width: 40rem) {
+  .learn-runq__step {
+    grid-template-columns: 1.9rem minmax(0, 1fr);
+  }
+
+  .learn-runq__step::before,
+  .learn-runq__step::after {
+    left: calc(0.95rem - 1px);
+  }
+
+  .learn-runq__node {
+    margin-left: calc(0.95rem - 10px);
+  }
+
+  .learn-runq__node--destination {
+    margin-left: calc(0.95rem - 7px);
+  }
+
+  .learn-runq__dest-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .learn-runq__dest-head .learn-runq__jump {
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .learn-runq__jump,
+  .learn-runq__leg-actions {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-runq__step[data-state='active'] .learn-runq__node::after {
+    animation: none;
+  }
+
+  .learn-strip__chip--action,
+  .learn-runq__start {
+    transition: none;
+  }
+
+  .learn-runq__start:hover {
+    transform: none;
+  }
+}

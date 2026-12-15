@@ -1,0 +1,1085 @@
+/* Scribble explainer — a portalled sheet of notebook paper that teaches a
+   problem in doodled steps. Like the notebook quiz it cannot lean on the
+   .lesson-surface cascade: the sheet wears .overview-book-spread inside an
+   .overview-book-shell for the book's paper tokens and re-declares its own
+   pencil palette here, on the element that carries data-book-theme. */
+
+/* ---- scrim + shell ---- */
+
+.sx-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.5rem, 2.4vh, 2rem) clamp(0.5rem, 2.4vw, 2rem);
+  background: color-mix(in srgb, #241a08 60%, transparent);
+  backdrop-filter: blur(3px);
+  animation: sx-scrim-in 160ms ease-out both;
+}
+
+.sx-shell {
+  display: flex;
+  width: 100%;
+  max-width: 78rem;
+  height: 100%;
+  max-height: 56rem;
+  min-height: 0;
+}
+
+/* ---- the sheet ---- */
+
+.sx-dialog {
+  --notebook-hand: 'Excalifont', 'Comic Sans MS', 'Segoe Print', cursive;
+  --sx-ink: var(--ink);
+  --sx-paper: var(--book-paper, var(--panel));
+  --sx-card: color-mix(in srgb, var(--sx-paper) 55%, #fffdf6);
+  --sx-faint: color-mix(in srgb, var(--sx-ink) 52%, transparent);
+  --sx-faint-text: color-mix(in srgb, var(--sx-ink) 64%, var(--sx-paper));
+  --sx-rule: color-mix(in srgb, #74a8d8 30%, transparent);
+  --sx-margin: color-mix(in srgb, #e0607e 42%, transparent);
+  --sx-tape: color-mix(in srgb, #efe6c8 72%, transparent);
+  --sx-sticky: #fff1a6;
+  --sx-sticky-ink: #3b3006;
+  --sx-pink: #d34f8d;
+  --sx-blue: #3d7dc4;
+  --sx-orange: #e08a1e;
+  --sx-green: #5d9c3f;
+  --sx-purple: #8a63b8;
+  --sx-teal: #1a8a84;
+  --sx-yellow: #f2c230;
+  --sx-red: #d9472b;
+  --sx-on-tone: #fff;
+  --sx-pink-text: color-mix(in srgb, var(--sx-pink) 72%, var(--sx-ink));
+  --sx-blue-text: color-mix(in srgb, var(--sx-blue) 66%, var(--sx-ink));
+  --sx-orange-text: color-mix(in srgb, var(--sx-orange) 58%, var(--sx-ink));
+  --sx-green-text: color-mix(in srgb, var(--sx-green) 60%, var(--sx-ink));
+  --sx-purple-text: color-mix(in srgb, var(--sx-purple) 72%, var(--sx-ink));
+  --sx-teal-text: color-mix(in srgb, var(--sx-teal) 74%, var(--sx-ink));
+  --sx-yellow-text: color-mix(in srgb, var(--sx-yellow) 45%, var(--sx-ink));
+  --sx-red-text: color-mix(in srgb, var(--sx-red) 74%, var(--sx-ink));
+  --sx-tone: var(--sx-t, var(--sx-pink));
+  --sx-pitch: calc(1.85rem * var(--book-type-scale, 1));
+  --sx-gutter: 3.4rem;
+  --sx-wobble: 255px 18px 225px 16px / 16px 225px 18px 255px;
+
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: visible;
+  border: 1.5px solid color-mix(in srgb, var(--sx-ink) 22%, transparent);
+  border-radius: 0.7rem;
+  background: var(--sx-paper);
+  color: var(--sx-ink);
+  font-family: var(--notebook-hand);
+  box-shadow:
+    0 2px 0 rgb(var(--hl, 255 250 238) / 0.2),
+    0 18px 36px -14px rgb(var(--sh, 46 33 16) / 0.5),
+    0 44px 80px -32px rgb(var(--sh, 46 33 16) / 0.55);
+  animation: sx-sheet-pop 240ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+/* Dim the stationery on dark paper (night, or dark app + paper/unset). */
+.sx-dialog[data-book-theme='night'],
+:root.dark .sx-dialog[data-book-theme='paper'],
+:root.dark .sx-dialog:not([data-book-theme]) {
+  --sx-card: color-mix(in srgb, var(--sx-paper) 88%, #fff);
+  --sx-rule: color-mix(in srgb, #74a8d8 15%, transparent);
+  --sx-margin: color-mix(in srgb, #e0607e 26%, transparent);
+  --sx-tape: color-mix(in srgb, #6b6250 45%, transparent);
+  --sx-sticky: #4a4220;
+  --sx-sticky-ink: #fff4c4;
+  --sx-yellow: #d8ac2a;
+}
+
+/* One tone map for everything that carries data-tone (the sheet, trail stops,
+   chips, highlights, code lines): --sx-t is the hue, --sx-t-text its ink. */
+.sx-dialog[data-tone='pink'],
+.sx-dialog [data-tone='pink'] {
+  --sx-t: var(--sx-pink);
+  --sx-t-text: var(--sx-pink-text);
+}
+
+.sx-dialog[data-tone='blue'],
+.sx-dialog [data-tone='blue'] {
+  --sx-t: var(--sx-blue);
+  --sx-t-text: var(--sx-blue-text);
+}
+
+.sx-dialog[data-tone='orange'],
+.sx-dialog [data-tone='orange'] {
+  --sx-t: var(--sx-orange);
+  --sx-t-text: var(--sx-orange-text);
+}
+
+.sx-dialog[data-tone='green'],
+.sx-dialog [data-tone='green'] {
+  --sx-t: var(--sx-green);
+  --sx-t-text: var(--sx-green-text);
+}
+
+.sx-dialog[data-tone='purple'],
+.sx-dialog [data-tone='purple'] {
+  --sx-t: var(--sx-purple);
+  --sx-t-text: var(--sx-purple-text);
+}
+
+.sx-dialog[data-tone='teal'],
+.sx-dialog [data-tone='teal'] {
+  --sx-t: var(--sx-teal);
+  --sx-t-text: var(--sx-teal-text);
+}
+
+.sx-dialog[data-tone='yellow'],
+.sx-dialog [data-tone='yellow'] {
+  --sx-t: var(--sx-yellow);
+  --sx-t-text: var(--sx-yellow-text);
+}
+
+.sx-dialog[data-tone='red'],
+.sx-dialog [data-tone='red'] {
+  --sx-t: var(--sx-red);
+  --sx-t-text: var(--sx-red-text);
+}
+
+/* Three punched holes down the binding edge. */
+.sx-dialog::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.75rem;
+  z-index: 2;
+  width: 1.05rem;
+  background: radial-gradient(
+      circle at 50% 50%,
+      rgb(var(--sh, 46 33 16) / 0.32) 0 0.36rem,
+      rgb(var(--sh, 46 33 16) / 0.1) 0.38rem,
+      transparent 0.48rem
+    )
+    0 50% / 1.05rem 33.33% repeat-y;
+  pointer-events: none;
+}
+
+.sx-dialog__tape {
+  position: absolute;
+  top: -0.75rem;
+  z-index: 3;
+  width: 5.5rem;
+  height: 1.6rem;
+  background: var(--sx-tape);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sx-ink) 10%, transparent);
+  pointer-events: none;
+}
+
+.sx-dialog__tape--left {
+  left: 2.4rem;
+  transform: rotate(-4deg);
+}
+
+.sx-dialog__tape--right {
+  right: 2.4rem;
+  transform: rotate(3.5deg);
+}
+
+/* ---- header ---- */
+
+.sx-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex: none;
+  padding: 1.05rem 1.25rem 0.75rem var(--sx-gutter);
+  border-bottom: 2.5px dashed color-mix(in srgb, var(--sx-ink) 18%, transparent);
+}
+
+.sx-banner {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+  margin-inline-end: auto;
+}
+
+.sx-banner__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.42em;
+  margin: 0;
+  font-family: var(--notebook-hand);
+  font-size: calc(1.7rem * var(--book-type-scale, 1));
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.sx-banner__a {
+  color: var(--sx-pink-text);
+}
+
+.sx-banner__b {
+  color: var(--sx-blue-text);
+}
+
+.sx-banner__title > span:nth-child(3) {
+  position: relative;
+  color: var(--sx-ink);
+  background: linear-gradient(
+      100deg,
+      transparent 1%,
+      color-mix(in srgb, var(--sx-yellow) 55%, transparent) 4% 94%,
+      transparent 97%
+    )
+    0 72% / 100% 55% no-repeat;
+}
+
+.sx-banner__kicker {
+  margin: 0;
+  color: var(--sx-faint-text);
+  font-size: calc(0.95rem * var(--book-type-scale, 1));
+}
+
+/* Method picker: one chip per solution the problem ships. */
+.sx-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.sx-method {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 2.1rem;
+  padding: 0.15rem 0.8rem 0.15rem 0.3rem;
+  border: 2px solid color-mix(in srgb, var(--sx-ink) 45%, transparent);
+  border-radius: var(--sx-wobble);
+  background: var(--sx-card);
+  color: var(--sx-ink);
+  font-family: var(--notebook-hand);
+  font-size: calc(0.95rem * var(--book-type-scale, 1));
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.sx-method:hover {
+  border-color: var(--sx-ink);
+  transform: rotate(-1deg);
+}
+
+.sx-method[aria-pressed='true'] {
+  border-color: var(--sx-ink);
+  background: color-mix(in srgb, var(--sx-tone) 22%, var(--sx-card));
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--sx-ink) 70%, transparent);
+  transform: none;
+  cursor: default;
+}
+
+.sx-method[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.sx-method__n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.sx-method__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-dialog__close {
+  display: inline-grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+  border: 2px solid color-mix(in srgb, var(--sx-ink) 70%, transparent);
+  border-radius: var(--sx-wobble);
+  background: var(--sx-card);
+  color: var(--sx-ink);
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.sx-dialog__close svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.sx-dialog__close:hover {
+  background: color-mix(in srgb, var(--sx-red) 16%, var(--sx-card));
+  transform: rotate(-6deg);
+}
+
+/* ---- body: ruled paper with a red margin line ---- */
+
+.sx-dialog__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.1rem 1.4rem 1.2rem var(--sx-gutter);
+  background:
+    linear-gradient(
+        90deg,
+        transparent calc(var(--sx-gutter) - 0.85rem),
+        var(--sx-margin) calc(var(--sx-gutter) - 0.85rem),
+        var(--sx-margin) calc(var(--sx-gutter) - 0.85rem + 1.5px),
+        transparent calc(var(--sx-gutter) - 0.85rem + 1.5px)
+      )
+      0 0 / 100% 100% no-repeat local,
+    repeating-linear-gradient(
+        180deg,
+        transparent 0,
+        transparent calc(var(--sx-pitch) - 1px),
+        var(--sx-rule) calc(var(--sx-pitch) - 1px),
+        var(--sx-rule) var(--sx-pitch)
+      )
+      local;
+}
+
+.sx-sheet {
+  min-height: 100%;
+}
+
+.sx-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
+  gap: 1.3rem 1.6rem;
+  align-items: start;
+}
+
+/* The doodle is a sheet taped onto the page; its paper is the card. */
+.sx-stage {
+  --sx-paper: var(--sx-card);
+
+  position: relative;
+  padding: 0.55rem;
+  border: 1.5px solid color-mix(in srgb, var(--sx-ink) 14%, transparent);
+  border-radius: 0.5rem 0.9rem 0.6rem 0.8rem / 0.8rem 0.5rem 0.9rem 0.6rem;
+  background: var(--sx-card);
+  box-shadow: 0 10px 22px -16px rgb(var(--sh, 46 33 16) / 0.55);
+  transform: rotate(-0.35deg);
+}
+
+.sx-stage::before,
+.sx-stage::after {
+  content: '';
+  position: absolute;
+  top: -0.6rem;
+  width: 3.6rem;
+  height: 1.2rem;
+  background: var(--sx-tape);
+  pointer-events: none;
+}
+
+.sx-stage::before {
+  left: 12%;
+  transform: rotate(-5deg);
+}
+
+.sx-stage::after {
+  right: 12%;
+  transform: rotate(4deg);
+}
+
+/* ---- the doodle kit ---- */
+
+.sx-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--notebook-hand);
+  user-select: none;
+}
+
+.sx-scene .sx-ink,
+.sx-scene .sx-dash,
+.sx-code__frame .sx-ink {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sx-scene .sx-dash {
+  stroke-dasharray: 6 7;
+}
+
+.sx-scene .sx-hand {
+  font-family: var(--notebook-hand);
+}
+
+.sx-card--lost {
+  opacity: 0.55;
+}
+
+/* ---- caption: handwriting on the ruled lines ---- */
+
+.sx-caption {
+  display: grid;
+  gap: 0.55rem;
+  align-content: start;
+  min-width: 0;
+  font-size: calc(1.08rem * var(--book-type-scale, 1));
+  line-height: var(--sx-pitch);
+}
+
+.sx-caption__count {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--sx-faint-text);
+  font-size: calc(0.95rem * var(--book-type-scale, 1));
+}
+
+.sx-caption__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2rem;
+  height: 2.2rem;
+  border: 2.5px solid var(--sx-tone);
+  border-radius: 52% 48% 55% 45% / 47% 55% 45% 53%;
+  background: color-mix(in srgb, var(--sx-tone) 16%, transparent);
+  color: var(--sx-ink);
+  font-size: calc(1.35rem * var(--book-type-scale, 1));
+  line-height: 1;
+  transform: rotate(-4deg);
+}
+
+.sx-caption__title {
+  margin: 0;
+  color: var(--sx-ink);
+  font-family: var(--notebook-hand);
+  font-size: calc(1.65rem * var(--book-type-scale, 1));
+  font-weight: 400;
+  line-height: 1.15;
+  text-decoration: underline wavy color-mix(in srgb, var(--sx-tone) 70%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.32em;
+}
+
+.sx-caption__body p {
+  margin: 0 0 0.35rem;
+}
+
+.sx-caption__body b {
+  font-weight: 400;
+  color: var(--sx-pink-text);
+}
+
+.sx-caption__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.sx-caption__hint {
+  margin: 0;
+  color: var(--sx-faint-text);
+  font-size: calc(0.92rem * var(--book-type-scale, 1));
+  line-height: 1.35;
+}
+
+.sx-hl {
+  --sx-hl: var(--sx-t, var(--sx-yellow));
+
+  padding: 0 0.12em;
+  border-radius: 0.2em;
+  background: linear-gradient(
+      100deg,
+      transparent 1%,
+      color-mix(in srgb, var(--sx-hl) 40%, transparent) 4% 95%,
+      transparent 98%
+    )
+    0 78% / 100% 62% no-repeat;
+  color: inherit;
+}
+
+/* `code` spans inside captions, notes and line explanations. */
+.sx-rich-code {
+  padding: 0.02em 0.28em;
+  border-radius: 0.25em;
+  background: color-mix(in srgb, var(--sx-ink) 8%, transparent);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+/* Sticky note that sums up the step. */
+.sx-note {
+  position: relative;
+  margin-top: 0.4rem;
+  padding: 0.95rem 1rem 0.8rem;
+  border-radius: 0.15rem 0.15rem 0.9rem 0.2rem;
+  background: var(--sx-sticky);
+  color: var(--sx-sticky-ink);
+  font-size: calc(1.02rem * var(--book-type-scale, 1));
+  line-height: 1.4;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.05),
+    0 12px 18px -14px rgb(var(--sh, 46 33 16) / 0.7);
+  transform: rotate(0.9deg);
+}
+
+.sx-note b {
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.18em;
+}
+
+.sx-note__tape {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  width: 3.4rem;
+  height: 1.1rem;
+  background: var(--sx-tape);
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+/* Hand-drawn pill (the "watch it fill" control). */
+.sx-chip {
+  --sx-chip: var(--sx-t, var(--sx-tone));
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.3rem;
+  padding: 0.25rem 0.95rem;
+  border: 2px solid var(--sx-ink);
+  border-radius: var(--sx-wobble);
+  background: color-mix(in srgb, var(--sx-chip) 20%, var(--sx-card));
+  color: var(--sx-ink);
+  font-family: var(--notebook-hand);
+  font-size: calc(1rem * var(--book-type-scale, 1));
+  cursor: pointer;
+  box-shadow: 2px 3px 0 color-mix(in srgb, var(--sx-ink) 75%, transparent);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.sx-chip:hover {
+  transform: translate(-1px, -1px) rotate(-1deg);
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--sx-ink) 75%, transparent);
+}
+
+.sx-chip:active,
+.sx-chip[aria-pressed='true'] {
+  transform: translate(1px, 2px);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--sx-ink) 75%, transparent);
+}
+
+/* Move player for walk-through scenes. */
+.sx-frames {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sx-frames__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 2px solid var(--sx-ink);
+  border-radius: var(--sx-wobble);
+  background: var(--sx-card);
+  color: var(--sx-ink);
+  font-size: calc(0.85rem * var(--book-type-scale, 1));
+  cursor: pointer;
+  box-shadow: 1.5px 2px 0 color-mix(in srgb, var(--sx-ink) 75%, transparent);
+}
+
+.sx-frames__btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sx-tone) 22%, var(--sx-card));
+}
+
+.sx-frames__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: none;
+}
+
+.sx-frames__btn:focus-visible {
+  outline: 3px dashed var(--sx-blue);
+  outline-offset: 3px;
+}
+
+.sx-frames__count {
+  min-width: 5.6rem;
+  color: var(--sx-faint-text);
+  font-size: calc(0.95rem * var(--book-type-scale, 1));
+  text-align: center;
+}
+
+/* ---- code page ---- */
+
+.sx-code {
+  position: relative;
+  margin: 0;
+  padding: 1.1rem 1.2rem 1rem;
+}
+
+.sx-code__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sx-code__lines {
+  display: grid;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.sx-code__line {
+  --sx-hl: transparent;
+
+  display: grid;
+  grid-template-columns: max-content minmax(10rem, 1fr);
+  align-items: baseline;
+  gap: 0.2rem 1rem;
+  min-height: 1.7rem;
+}
+
+.sx-code__line code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  background: linear-gradient(
+      100deg,
+      transparent 0.5%,
+      color-mix(in srgb, var(--sx-hl) 30%, transparent) 2% 97%,
+      transparent 99.5%
+    )
+    0 60% / 100% 80% no-repeat;
+  color: var(--sx-ink);
+  font-family: var(--mono);
+  font-size: calc(0.82rem * var(--book-type-scale, 1));
+  white-space: pre;
+}
+
+.sx-code__line[data-tone] {
+  --sx-hl: var(--sx-t);
+  --sx-hl-text: var(--sx-t-text);
+}
+
+.sx-code__note {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  color: var(--sx-hl-text, var(--sx-faint-text));
+  font-size: calc(0.98rem * var(--book-type-scale, 1));
+  line-height: 1.25;
+}
+
+.sx-code__note--why {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: calc(0.98rem * var(--book-type-scale, 1));
+  text-align: start;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.sx-code__note--why:hover,
+.sx-code__note--why[aria-expanded='true'] {
+  text-decoration-style: solid;
+}
+
+.sx-code__note--why:focus-visible {
+  outline: 2px solid var(--sx-hl-text, var(--sx-ink));
+  outline-offset: 2px;
+  border-radius: 0.2rem;
+}
+
+.sx-code__glyph {
+  flex: none;
+  align-self: center;
+  width: 1em;
+  height: 1em;
+}
+
+.sx-code__why {
+  grid-column: 1 / -1;
+  max-width: 44rem;
+  margin: 0.1rem 0 0.35rem 1.4rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--sx-hl, var(--sx-ink));
+  color: var(--sx-ink);
+  font-size: calc(0.92rem * var(--book-type-scale, 1));
+  line-height: 1.35;
+}
+
+.sx-code__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sx-code__cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+  border-top: 2px dashed color-mix(in srgb, var(--sx-ink) 18%, transparent);
+  font-size: calc(1rem * var(--book-type-scale, 1));
+}
+
+.sx-code__cost b {
+  font-weight: 400;
+  color: var(--sx-pink-text);
+}
+
+/* ---- footer: the step trail + paging ---- */
+
+.sx-dialog__foot {
+  display: grid;
+  gap: 0.55rem;
+  flex: none;
+  padding: 0.7rem 1.25rem 0.85rem var(--sx-gutter);
+  border-top: 2.5px dashed color-mix(in srgb, var(--sx-ink) 18%, transparent);
+}
+
+.sx-trail {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.sx-trail ol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 0.3rem 0.2rem;
+  list-style: none;
+}
+
+.sx-trail__stop {
+  --sx-stop: var(--sx-t, var(--sx-pink));
+
+  display: inline-flex;
+  align-items: center;
+}
+
+.sx-trail__link {
+  width: 1.9rem;
+  height: 0.8rem;
+  flex: none;
+}
+
+.sx-trail__wave {
+  stroke: color-mix(in srgb, var(--sx-ink) 28%, transparent);
+}
+
+.sx-trail__wave--done {
+  stroke: var(--sx-stop);
+}
+
+.sx-trail__dot {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  padding: 0;
+  border: 2px dashed color-mix(in srgb, var(--sx-ink) 38%, transparent);
+  border-radius: 52% 48% 55% 45% / 47% 55% 45% 53%;
+  background: var(--sx-paper);
+  color: var(--sx-faint-text);
+  font-family: var(--notebook-hand);
+  font-size: calc(1rem * var(--book-type-scale, 1));
+  cursor: pointer;
+  transition:
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.sx-trail__stop[data-state='seen'] .sx-trail__dot {
+  border-style: solid;
+  border-color: var(--sx-stop);
+  background: color-mix(in srgb, var(--sx-stop) 14%, var(--sx-paper));
+  color: var(--sx-ink);
+}
+
+.sx-trail__stop[data-state='current'] .sx-trail__dot {
+  border: 2.5px solid var(--sx-ink);
+  background: var(--sx-stop);
+  color: var(--sx-on-tone);
+  box-shadow:
+    0 0 0 3px var(--sx-paper),
+    0 0 0 5px color-mix(in srgb, var(--sx-stop) 55%, transparent);
+  transform: scale(1.14) rotate(-5deg);
+}
+
+.sx-trail__dot:hover {
+  transform: translateY(-2px) rotate(4deg);
+}
+
+.sx-trail__dot:focus-visible,
+.sx-nav__btn:focus-visible,
+.sx-chip:focus-visible,
+.sx-method:focus-visible,
+.sx-dialog__close:focus-visible {
+  outline: 3px dashed var(--sx-blue);
+  outline-offset: 3px;
+}
+
+.sx-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.sx-nav__where {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--sx-faint-text);
+  font-size: calc(1rem * var(--book-type-scale, 1));
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sx-nav__btn {
+  min-height: 2.6rem;
+  padding: 0.3rem 1.2rem;
+  border: 2px solid var(--sx-ink);
+  border-radius: var(--sx-wobble);
+  background: var(--sx-card);
+  color: var(--sx-ink);
+  font-family: var(--notebook-hand);
+  font-size: calc(1.1rem * var(--book-type-scale, 1));
+  cursor: pointer;
+  box-shadow: 2px 3px 0 color-mix(in srgb, var(--sx-ink) 80%, transparent);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.sx-nav__next {
+  background: color-mix(in srgb, var(--sx-tone) 28%, var(--sx-card));
+}
+
+.sx-nav__btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px) rotate(-1deg);
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--sx-ink) 80%, transparent);
+}
+
+.sx-nav__btn:active:not(:disabled) {
+  transform: translate(1px, 2px);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--sx-ink) 80%, transparent);
+}
+
+.sx-nav__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  box-shadow: none;
+}
+
+/* ---- motion: pencil draw-on, only when motion is welcome ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .sx-sheet {
+    animation: sx-sheet-in 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+  }
+
+  .sx-scene .sx-ink {
+    stroke-dasharray: 1 1.02;
+    animation: sx-draw var(--sx-dur, 0.5s) cubic-bezier(0.45, 0.05, 0.3, 1) var(--sx-d, 0s) both;
+  }
+
+  .sx-scene .sx-dash,
+  .sx-scene .sx-wash {
+    animation: sx-fade 320ms ease-out var(--sx-d, 0s) both;
+  }
+
+  .sx-scene .sx-hand {
+    animation: sx-write var(--sx-dur, 0.45s) ease-out var(--sx-d, 0s) both;
+  }
+
+  .sx-code__frame .sx-ink {
+    stroke-dasharray: 1 1.02;
+    animation: sx-draw 900ms cubic-bezier(0.45, 0.05, 0.3, 1) both;
+  }
+
+  .sx-code__line {
+    animation: sx-fade 300ms ease-out calc(0.25s + var(--sx-i, 0) * 0.12s) both;
+  }
+
+  .sx-note {
+    animation: sx-stick 380ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.25s both;
+  }
+}
+
+@keyframes sx-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-sheet-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) rotate(-0.6deg) scale(0.98);
+  }
+}
+
+@keyframes sx-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) rotate(0.5deg);
+  }
+}
+
+@keyframes sx-draw {
+  from {
+    stroke-dashoffset: 1.01;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sx-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-write {
+  from {
+    opacity: 0.15;
+    clip-path: inset(-20% 100% -20% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-20% -2% -20% 0);
+  }
+}
+
+@keyframes sx-stick {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) rotate(-3deg) scale(1.04);
+  }
+}
+
+/* ---- narrow sheets ---- */
+
+@media (max-width: 860px) {
+  .sx-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sx-dialog {
+    --sx-gutter: 2.2rem;
+  }
+
+  .sx-dialog::before {
+    left: 0.4rem;
+    width: 0.9rem;
+  }
+
+  .sx-code__line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 0.2rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .sx-scrim {
+    padding: 0.35rem;
+  }
+
+  .sx-dialog__head {
+    padding-right: 0.85rem;
+  }
+
+  /* One swipeable row of methods, so the header stays short on a phone. */
+  .sx-methods {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+    scrollbar-width: none;
+  }
+
+  .sx-method {
+    flex: none;
+    max-width: none;
+    min-height: 1.9rem;
+    font-size: calc(0.88rem * var(--book-type-scale, 1));
+  }
+
+  .sx-dialog__body {
+    padding-right: 0.85rem;
+  }
+
+  .sx-dialog__foot {
+    padding-right: 0.85rem;
+  }
+
+  .sx-nav__where {
+    display: none;
+  }
+
+  .sx-nav {
+    justify-content: space-between;
+  }
+
+  .sx-dialog__tape--right {
+    display: none;
+  }
+
+  /* The drawing is the point on a phone: let the taped sheet run over the
+     margin so the doodles get every pixel of width. */
+  .sx-stage {
+    z-index: 3;
+    margin-inline: calc(0.35rem - var(--sx-gutter)) -0.45rem;
+    padding: 0.2rem;
+    transform: none;
+  }
+}

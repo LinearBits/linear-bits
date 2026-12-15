@@ -1,0 +1,129 @@
+/* Gold disc + dark letter — same recipe as the Jumble J. */
+
+.kind-mark,
+.lesson-mark,
+.problem-mark {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+  filter: drop-shadow(0 1px 0.5px rgb(40 21 7 / 0.28));
+}
+
+.kind-name,
+.lesson-name,
+.problem-name {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.kind-name__text,
+.lesson-name__text,
+.problem-name__text {
+  min-width: 0;
+}
+
+.lesson-book-masthead__title-lockup,
+.lesson-hero__title-lockup {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lesson-book-masthead__mark {
+  width: calc(1.35rem * var(--book-type-scale, 1));
+  height: calc(1.35rem * var(--book-type-scale, 1));
+}
+
+.lesson-hero__mark {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+.nb-masthead__mark {
+  width: 2.2rem;
+  height: 2.2rem;
+  margin-top: 0.04rem;
+  align-self: flex-start;
+}
+
+.problem-book-masthead__mark {
+  width: calc(1.35rem * var(--book-type-scale, 1));
+  height: calc(1.35rem * var(--book-type-scale, 1));
+}
+
+.studio-library-table__lesson-mark,
+.studio-library-table__kind-mark {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Title glyphs live in their own box. Anonymous text inside inline-flex
+   shrinks space characters when the row is tight. */
+.studio-library-table__open-text,
+.studio-library-hover__title-text,
+.studio-gallery-typeahead__title-text,
+.grid-card__title-text {
+  min-width: 0;
+  letter-spacing: 0.01em;
+  word-spacing: 0.18em;
+}
+
+.studio-library-table__open-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-library-hover__title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.studio-library-hover__title .kind-mark,
+.studio-gallery-typeahead__title .kind-mark {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.studio-gallery-typeahead__title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.grid-card__titles strong {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.32rem;
+}
+
+.studio-gallery-typeahead__title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-card__kind-mark {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.pattern-focus__identity h2,
+.pattern-focus__summary-head h3 {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pattern-focus__lesson-mark {
+  width: 1.1rem;
+  height: 1.1rem;
+}

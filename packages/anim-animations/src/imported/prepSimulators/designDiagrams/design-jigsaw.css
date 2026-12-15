@@ -1,0 +1,431 @@
+.design-jigsaw {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 12px 14px 14px;
+}
+
+/* ── header ─────────────────────────────────────────────────────── */
+.jig-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex: none;
+}
+
+/* Doubled selectors out-rank the shell's `.board-area svg { width: 100% }`. */
+.design-jigsaw .jig-head__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: color-mix(in srgb, var(--accent, #34d399) 85%, var(--ink3));
+}
+
+.jig-head__text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jig-head__prompt {
+  color: var(--ink2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.jig-head__progress {
+  color: color-mix(in srgb, var(--accent, #34d399) 80%, var(--ink3));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.jig-head__reset {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  color: var(--ink3);
+  cursor: pointer;
+  transition:
+    color 0.2s var(--viz-ease, ease),
+    border-color 0.2s var(--viz-ease, ease);
+}
+.jig-head__reset:hover {
+  border-color: color-mix(in srgb, var(--accent, #34d399) 45%, var(--border));
+  color: var(--ink);
+}
+.design-jigsaw .jig-head__reset svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ── rows: clue piece + socket ──────────────────────────────────── */
+.jig-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.jig-row {
+  display: flex;
+  align-items: center;
+}
+
+.jig-clue {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  line-height: 0;
+}
+
+/* pull the socket under the clue's tab so matching pairs interlock */
+.jig-socket {
+  position: relative;
+  z-index: 1;
+  margin-left: -16px;
+  padding: 0;
+  border: none;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+}
+.jig-socket:disabled {
+  cursor: default;
+}
+
+.design-jigsaw .jig-svg {
+  display: block;
+  /* width:auto defers to the svg's width attribute (piece geometry). */
+  width: auto;
+  height: auto;
+}
+
+.jig-shape {
+  stroke-width: 1.25;
+  transition:
+    fill 0.25s var(--viz-ease, ease),
+    stroke 0.25s var(--viz-ease, ease);
+}
+
+.jig-svg--clue .jig-shape {
+  fill: color-mix(in srgb, var(--accent, #34d399) 9%, var(--panel));
+  stroke: color-mix(in srgb, var(--accent, #34d399) 38%, var(--border));
+}
+
+.jig-svg--answer .jig-shape {
+  fill: color-mix(in srgb, var(--panel) 94%, transparent);
+  stroke: color-mix(in srgb, var(--border) 90%, transparent);
+}
+
+.jig-svg--socket .jig-shape {
+  fill: color-mix(in srgb, var(--panel) 34%, transparent);
+  stroke: color-mix(in srgb, var(--ink3) 46%, transparent);
+  stroke-dasharray: 5 4;
+}
+
+.jig-socket.is-target .jig-svg--socket .jig-shape {
+  stroke: color-mix(in srgb, var(--accent, #34d399) 68%, var(--border));
+  fill: color-mix(in srgb, var(--accent, #34d399) 7%, transparent);
+}
+
+.jig-socket.is-locked .jig-svg--answer .jig-shape,
+.jig-row-wrap.is-locked .jig-svg--clue .jig-shape {
+  fill: color-mix(in srgb, var(--good, #4ade80) 10%, var(--panel));
+  stroke: color-mix(in srgb, var(--good, #4ade80) 48%, var(--border));
+}
+
+.jig-socket.is-reject .jig-svg--socket .jig-shape {
+  stroke: color-mix(in srgb, var(--bad, #f87171) 66%, var(--border));
+  fill: color-mix(in srgb, var(--bad, #f87171) 8%, transparent);
+}
+
+/* text inside pieces (foreignObject) */
+.jig-text {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.005em;
+  overflow: hidden;
+}
+.jig-svg--clue .jig-text {
+  color: color-mix(in srgb, var(--ink) 82%, var(--accent, #34d399));
+}
+
+/* ── row feedback lines ─────────────────────────────────────────── */
+.jig-why {
+  max-width: 560px;
+  margin: 4px 0 0 16px;
+  padding-left: 11px;
+  border-left: 2px solid color-mix(in srgb, var(--good, #4ade80) 55%, transparent);
+  color: color-mix(in srgb, var(--good, #4ade80) 52%, var(--ink2));
+  font-size: 12px;
+  line-height: 1.4;
+}
+.jig-why--no {
+  border-left-color: color-mix(in srgb, var(--bad, #f87171) 55%, transparent);
+  color: color-mix(in srgb, var(--bad, #f87171) 55%, var(--ink2));
+}
+
+/* ── tray ───────────────────────────────────────────────────────── */
+.jig-tray {
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.jig-tray__label {
+  display: block;
+  margin-bottom: 8px;
+  color: color-mix(in srgb, var(--ink3) 78%, var(--accent, #34d399));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.jig-tray__pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.jig-piece {
+  padding: 0;
+  border: none;
+  background: none;
+  line-height: 0;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    transform 0.18s var(--viz-ease, ease),
+    opacity 0.18s var(--viz-ease, ease),
+    filter 0.18s var(--viz-ease, ease);
+}
+.jig-piece:hover {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 3px 8px color-mix(in srgb, var(--ink) 18%, transparent));
+}
+.jig-piece.is-selected {
+  transform: translateY(-3px);
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--accent, #34d399) 30%, transparent));
+}
+.jig-piece.is-selected .jig-shape {
+  stroke: color-mix(in srgb, var(--accent, #34d399) 72%, var(--border));
+  fill: color-mix(in srgb, var(--accent, #34d399) 8%, var(--panel));
+}
+.jig-piece.is-dragging {
+  opacity: 0.3;
+  cursor: grabbing;
+}
+
+/* ── drag ghost ─────────────────────────────────────────────────── */
+.jig-ghost {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+  transform: translate(-50%, -62%) rotate(-2deg);
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--ink) 30%, transparent));
+}
+
+/* ── reveal panel ───────────────────────────────────────────────── */
+.jig-reveal {
+  margin-top: 14px;
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent, #34d399) 34%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent, #34d399) 7%, transparent);
+}
+
+.jig-reveal__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: color-mix(in srgb, var(--ink) 86%, var(--accent, #34d399));
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.design-jigsaw .jig-reveal__icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--accent, #34d399) 90%, var(--ink));
+}
+
+.jig-reveal__code {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  color: var(--ink2);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.jig-reveal__chip {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--good, #4ade80) 50%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--good, #4ade80) 12%, transparent);
+  color: color-mix(in srgb, var(--good, #4ade80) 90%, var(--ink));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.jig-reveal__traps {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.jig-reveal__trap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 7px;
+}
+
+.jig-reveal__trap-label {
+  color: color-mix(in srgb, var(--bad, #f87171) 65%, var(--ink2));
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: line-through;
+}
+
+.jig-reveal__trap-why {
+  color: var(--ink3);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+/* ── celebration confetti ───────────────────────────────────────── */
+.jig-confetti {
+  position: absolute;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.jig-confetti__bit {
+  position: absolute;
+  top: -20px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: jig-confetti-fall;
+  animation-timing-function: cubic-bezier(0.25, 0.4, 0.45, 1);
+  animation-fill-mode: forwards;
+}
+
+.jig-confetti__bit--t0 {
+  background: var(--accent, #34d399);
+}
+.jig-confetti__bit--t1 {
+  background: var(--good, #4ade80);
+}
+.jig-confetti__bit--t2 {
+  background: #fbbf24;
+}
+.jig-confetti__bit--t3 {
+  background: #f472b6;
+}
+.jig-confetti__bit--t4 {
+  background: #60a5fa;
+}
+
+@keyframes jig-confetti-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--jig-drift, 0px), 720px, 0) rotateZ(var(--jig-spin, 540deg))
+      rotateX(660deg);
+    opacity: 0;
+  }
+}
+
+/* ── motion ─────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .jig-socket.is-locked .jig-svg--answer {
+    animation: jig-pop 0.4s var(--viz-ease, ease) both;
+  }
+  .jig-socket.is-reject {
+    animation: jig-shake 0.4s ease-in-out both;
+  }
+  .jig-socket.is-target .jig-svg--socket .jig-shape {
+    animation: jig-breathe 1.6s ease-in-out infinite;
+  }
+  .jig-why {
+    animation: jig-rise 0.32s var(--viz-ease, ease) both;
+  }
+  .jig-reveal {
+    animation: jig-rise 0.45s var(--viz-ease, ease) both;
+  }
+}
+
+@keyframes jig-pop {
+  from {
+    transform: scale(0.88);
+  }
+  55% {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes jig-shake {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes jig-breathe {
+  50% {
+    stroke-dashoffset: 9;
+  }
+}
+
+@keyframes jig-rise {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

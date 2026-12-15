@@ -1,0 +1,218 @@
+/*
+ * Tier Queue board (queue level order).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by LevelOrderDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.tiers-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.tiers-board__band {
+  fill: color-mix(in srgb, var(--accent) 9%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 30%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.tiers-board__edge {
+  stroke: color-mix(in srgb, var(--text-3) 60%, transparent);
+  stroke-width: 2;
+}
+
+.tiers-board__edge--owed {
+  stroke: var(--accent);
+}
+
+.tiers-board__node {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.tiers-board__node--queued {
+  stroke: color-mix(in srgb, var(--accent) 70%, var(--border));
+  fill: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+}
+
+.tiers-board__node--popped {
+  fill: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+  stroke: var(--accent);
+}
+
+.tiers-board__node--current {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.tiers-board__node--settled {
+  fill: color-mix(in srgb, var(--good) 20%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--good) 70%, var(--border));
+}
+
+.tiers-board__node--recorded {
+  fill: color-mix(in srgb, var(--good) 34%, var(--surface-2));
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.tiers-board__owed {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+
+.tiers-board__value {
+  fill: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.tiers-board__strip {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.45rem 0.6rem 0.55rem;
+}
+
+.tiers-board__strip-label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-2);
+}
+
+.tiers-board__cells {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tiers-board__cellwrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tiers-board__divider {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.tiers-board__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* One closed or open level: the L-tag, the cells list, and the side-view note. */
+.tiers-board__row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tiers-board__row--open {
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  padding: 0.15rem 0.3rem;
+}
+
+.tiers-board__rowtag {
+  min-width: 1.6rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.tiers-board__rowtag--open {
+  color: var(--accent);
+}
+
+.tiers-board__note {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-style: italic;
+  color: var(--text-3);
+}
+
+.tiers-board__empty {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-style: italic;
+  color: var(--text-3);
+}
+
+.tiers-cell {
+  display: grid;
+  min-width: 1.9rem;
+  place-items: center;
+  border-radius: 0.375rem;
+  border: 1.5px solid var(--border);
+  padding: 0.12rem 0.35rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+
+.tiers-cell--head {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Pushed while draining this level: it belongs to the next snapshot. */
+.tiers-cell--next {
+  border-style: dashed;
+  color: var(--text-2);
+}
+
+.tiers-cell--slot {
+  border-style: dashed;
+  color: var(--text-3);
+}
+
+.tiers-cell--closed {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+}
+
+.tiers-cell--last {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  border-style: solid;
+}
+
+.tiers-cell--recorded {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+}

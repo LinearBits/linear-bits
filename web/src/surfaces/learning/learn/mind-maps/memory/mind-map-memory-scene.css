@@ -1,0 +1,310 @@
+.mind-map-memory-scene-button {
+  /* Anchored inside .puzzle-piece__content (position: relative + clip-path). */
+  position: absolute;
+  z-index: 6;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  padding: 0;
+  color: var(--atlas-on-accent, color-mix(in srgb, black 78%, var(--atlas-accent)));
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, white 22%, var(--atlas-accent)),
+    var(--atlas-accent) 48%,
+    var(--atlas-accent-2)
+  );
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 40%, transparent) inset,
+    0 0 0 2px color-mix(in srgb, var(--surface) 70%, transparent),
+    0 8px 16px -8px color-mix(in srgb, var(--ink) 50%, transparent);
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.mind-map-memory-scene-button:hover,
+.mind-map-memory-scene-button[aria-expanded='true'] {
+  color: var(--atlas-on-accent, color-mix(in srgb, black 78%, var(--atlas-accent)));
+  border-color: color-mix(in srgb, var(--atlas-accent) 40%, var(--edge));
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, white 30%, var(--atlas-accent)),
+    var(--atlas-accent) 44%,
+    var(--atlas-accent-2)
+  );
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 34%, transparent) inset,
+    0 8px 18px -8px color-mix(in srgb, var(--atlas-accent) 48%, transparent);
+  transform: translateY(-1px);
+}
+
+.mind-map-memory-scene-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--atlas-accent) 70%, white);
+  outline-offset: 2px;
+}
+
+.mind-map-memory-scene-button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  overflow: visible;
+}
+
+.mind-map-memory-scene-button svg path,
+.mind-map-memory-scene-button svg circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.mind-map-memory-scene__scrim {
+  /* Above topic mind-map dialog (z-index 80) and its siblings. */
+  position: fixed;
+  z-index: var(--z-modal);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.55rem, 2.5vw, 2rem);
+  background: rgb(8 10 15 / 0.76);
+  backdrop-filter: blur(7px) saturate(0.8);
+  overscroll-behavior: contain;
+  animation: mind-map-memory-scrim-in 180ms ease-out both;
+}
+
+.mind-map-memory-scene__dialog {
+  /* Tones arrive via the data-atlas-tone contract (atlasTones.css), so light
+     mode gets the deeper accents that read on paper. */
+  --mm-mem-accent: var(--atlas-accent, #0891b2);
+  --mm-mem-paper: color-mix(in srgb, var(--panel, #fffdf7) 97%, #fff);
+  --mm-mem-ink: var(--ink, #211f1a);
+  --mm-mem-muted: color-mix(in srgb, var(--mm-mem-ink) 64%, transparent);
+  --mm-mem-line: color-mix(in srgb, var(--mm-mem-ink) 15%, transparent);
+  position: relative;
+  display: flex;
+  width: min(42rem, 100%);
+  max-height: min(48rem, calc(100dvh - clamp(1.1rem, 5vw, 4rem)));
+  min-height: 0;
+  overflow: hidden;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--mm-mem-accent) 38%, var(--mm-mem-line));
+  border-radius: 1.25rem 1.05rem 1.4rem 1.15rem / 1.15rem 1.35rem 1.08rem 1.28rem;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--mm-mem-accent) 8%, transparent),
+      transparent 42%
+    ),
+    var(--mm-mem-paper);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 40%, transparent) inset,
+    0 36px 90px -36px rgb(0 0 0 / 0.85);
+  color: var(--mm-mem-ink);
+  font-family: var(--sans, ui-sans-serif, system-ui, sans-serif);
+  animation: mind-map-memory-dialog-in 260ms cubic-bezier(0.2, 0.85, 0.25, 1.08) both;
+}
+
+:root.dark .mind-map-memory-scene__dialog {
+  --mm-mem-paper: color-mix(in srgb, var(--panel, #17191e) 96%, #090b10);
+  --mm-mem-ink: var(--ink, #f2eee5);
+  --mm-mem-muted: color-mix(in srgb, var(--mm-mem-ink) 68%, transparent);
+  --mm-mem-line: color-mix(in srgb, var(--mm-mem-ink) 13%, transparent);
+  color-scheme: dark;
+}
+
+.mind-map-memory-scene__heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.mind-map-memory-scene__eyebrow {
+  display: flex;
+  margin: 0 0 0.25rem;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--mm-mem-accent);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mind-map-memory-scene__heading h2 {
+  margin: 0;
+  font-family: var(--display, var(--sans, system-ui, sans-serif));
+  font-size: clamp(1.25rem, 2.8vw, 1.85rem);
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.mind-map-memory-scene__location {
+  display: flex;
+  margin-top: 0.65rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.mind-map-memory-scene__location > span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.28rem 0.58rem;
+  border: 1px solid var(--mm-mem-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mm-mem-accent) 8%, transparent);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.mind-map-memory-scene__location small {
+  color: var(--mm-mem-muted);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.mind-map-memory-scene__scroll {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.95rem clamp(0.95rem, 2.6vw, 1.6rem) 1.25rem;
+  overscroll-behavior: contain;
+}
+
+.mind-map-memory-scene__figure {
+  margin: 0 0 0.95rem;
+}
+
+.mind-map-memory-scene__art {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--mm-mem-accent) 28%, var(--mm-mem-line));
+  border-radius: 1rem 0.85rem 1.1rem 0.9rem;
+  background: color-mix(in srgb, var(--mm-mem-ink) 88%, #05070c);
+  aspect-ratio: 16 / 10;
+}
+
+.mind-map-memory-scene__art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.mind-map-memory-scene__art-fallback {
+  display: grid;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  place-items: center;
+  color: color-mix(in srgb, white 88%, var(--mm-mem-accent));
+  font-size: 1.05rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.mind-map-memory-scene__recall {
+  display: grid;
+  margin: 0.7rem 0 0;
+  gap: 0.2rem;
+}
+
+.mind-map-memory-scene__recall > span {
+  color: var(--mm-mem-accent);
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.mind-map-memory-scene__recall > strong {
+  font-size: 1.02rem;
+  font-weight: 720;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.mind-map-memory-scene__metaphor {
+  margin: 0 0 0.95rem;
+  color: var(--mm-mem-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.mind-map-memory-scene__cues {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.mind-map-memory-scene__cue {
+  display: grid;
+  gap: 0.28rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--mm-mem-line);
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--mm-mem-accent) 6%, transparent);
+}
+
+.mind-map-memory-scene__cue > span {
+  color: var(--mm-mem-accent);
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.mind-map-memory-scene__cue > p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+@keyframes mind-map-memory-scrim-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mind-map-memory-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mind-map-puzzle[data-layout='stacked']
+  .mind-map-puzzle__piece--branch:has(
+    .mind-map-memory-scene-button:is(:hover, :focus-visible, [aria-expanded='true'])
+  ) {
+  z-index: 5;
+}
+
+@media (max-width: 520px) {
+  .mind-map-memory-scene-button {
+    width: 1.9rem;
+    height: 1.9rem;
+    right: 6px;
+    bottom: 6px;
+  }
+}

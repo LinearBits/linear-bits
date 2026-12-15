@@ -1,0 +1,129 @@
+/*
+ * Fault Line board (bridge-finding DFS survey).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by BridgesDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.faultline-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.faultline-board__line {
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.faultline-board__chip {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.faultline-board__aside {
+  color: var(--text-3);
+}
+
+/* A tunnel nobody has looked at yet. */
+.faultline-board__edge {
+  stroke: color-mix(in srgb, var(--text-3) 40%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  transition:
+    stroke 0.18s ease,
+    stroke-width 0.18s ease;
+}
+
+.faultline-board__edge--tree {
+  stroke: color-mix(in srgb, var(--text-3) 75%, transparent);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+
+/* A tunnel recorded with b: it lands on a cavern already numbered, whether that
+   cavern sits above the crew or is a finished one below it. */
+.faultline-board__edge--back {
+  stroke: color-mix(in srgb, var(--good) 70%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+/* The tunnels the crew is standing inside right now. */
+.faultline-board__edge--stack {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+}
+
+.faultline-board__edge--bridge {
+  stroke: var(--bad);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+/* The tunnel just climbed, waiting on a verdict. */
+.faultline-board__edge--pending {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-dasharray: 7 4;
+}
+
+.faultline-board__node {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+  transition:
+    fill 0.18s ease,
+    stroke 0.18s ease;
+}
+
+.faultline-board__node--seen {
+  fill: color-mix(in srgb, var(--good) 18%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--good) 55%, var(--border));
+}
+
+.faultline-board__node--here {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.faultline-board__node--judged {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+}
+
+.faultline-board__id {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.faultline-board__stamp {
+  fill: var(--text-2);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+}

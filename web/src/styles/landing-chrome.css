@@ -1,0 +1,192 @@
+/* Landing-critical chrome extracted from theme.css so the boot CSS stays lean. */
+
+.app-hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at var(--hero-glow-accent-pos, 16% 0%),
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at var(--hero-glow-gold-pos, 88% 12%),
+      var(--glow-gold, rgba(248, 214, 121, 0.12)),
+      transparent 26rem
+    );
+}
+.app-hero-glow--faint {
+  opacity: 0.66;
+}
+.app-hero-glow--mobile {
+  --hero-glow-accent-pos: 50% 0%;
+  --hero-glow-gold-pos: 90% 86%;
+}
+
+.shared-label {
+  font-family: var(--mono);
+  letter-spacing: 0.12em;
+}
+
+.shared-hint {
+  color: var(--text-3);
+}
+
+.shared-input {
+  min-height: 36px;
+  border-color: color-mix(in oklab, var(--border) 90%, var(--text));
+  border-radius: var(--studio-control);
+  background: var(--surface);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.shared-input:hover:not(:disabled),
+.shared-input:focus {
+  border-color: var(--studio-active);
+}
+
+.shared-input:focus {
+  outline: 2px solid var(--studio-active);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--studio-active) 16%, transparent);
+}
+
+.shared-input[data-invalid='true'],
+.shared-input[aria-invalid='true'] {
+  border-color: var(--bad);
+  outline-color: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+.shared-input:disabled {
+  background: var(--studio-rail);
+  cursor: not-allowed;
+}
+
+.shared-text-area {
+  line-height: 1.55;
+}
+
+.shared-field {
+  min-width: 0;
+}
+
+.shared-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--text-2);
+  font-family: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.shared-field__hint {
+  max-width: 52ch;
+}
+
+.shared-btn {
+  position: relative;
+  isolation: isolate;
+}
+
+.shared-btn__icon {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+}
+
+.shared-text-area {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink3, #9aa3ad) 34%, transparent) transparent;
+}
+
+.design-empty-state {
+  border: 1px dashed color-mix(in oklab, var(--border) 90%, var(--text));
+  border-radius: var(--studio-card);
+  background: var(--studio-rail);
+}
+
+.design-empty-state--inline {
+  border-style: solid;
+}
+
+.design-empty-state__action :is(button, a) {
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.design-empty-state__title {
+  letter-spacing: -0.01em;
+}
+
+.design-empty-state__hint {
+  line-height: 1.5;
+}
+
+.ui-button {
+  position: relative;
+  isolation: isolate;
+  min-height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--studio-control);
+}
+
+.ui-button--xs {
+  min-height: 28px;
+}
+
+.ui-button--primary,
+.ui-button--good {
+  border-color: color-mix(in srgb, currentColor 16%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.ui-button--primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.ui-button--good {
+  background: var(--good);
+  color: var(--good-contrast);
+}
+
+.ui-button--ghost {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.ui-button--ghost:hover,
+.ui-button--quiet:hover {
+  background: var(--studio-selected);
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  .ui-button,
+  .shared-input {
+    min-block-size: 2.75rem;
+  }
+}
+
+.ui-button--danger {
+  border-color: color-mix(in srgb, var(--border) 72%, var(--bad) 28%);
+}
+
+.ui-button--danger:hover {
+  background: color-mix(in srgb, var(--bad-bg) 54%, transparent);
+}
+
+.ui-button:focus-visible {
+  outline: 2px solid var(--studio-active);
+  outline-offset: 2px;
+}
+
+.chrome-bar-shell {
+  border-color: var(--border);
+  background: var(--studio-rail);
+}

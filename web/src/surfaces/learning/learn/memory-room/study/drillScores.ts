@@ -1,0 +1,314 @@
+/**
+ * The drill log: how the rooms held up under the three drills.
+ *
+ * Learning state, sharing the boundary `recallGrades` draws — kept out of
+ * `studyPrefs`, which is viewing habits. One store for all three drills rather
+ * than three, because they are the same kind of evidence (a timed attempt with
+ * a result against one room) and three stores would mean three quota budgets
+ * to reason about instead of one.
+ *
+ *  - `dots`  — place the cue on the plate; score is 1 minus the normalised
+ *              miss distance, averaged over the round's cues.
+ *  - `pairs` — two rooms that are easily confused; score is the hit rate.
+ *  - `blitz` — name the turn against the clock; ONE ROW PER ROOM swept, not
+ *              one per sweep, so a weak room is visible whichever drill found
+ *              it. The sweep's own summary rides the reserved house id.
+ *
+ * Distinct from the recall log on purpose: recall is the room rebuilt from
+ * memory in full, and its four verdicts drive the Leitner boxes. A drill is a
+ * narrower probe and must not reschedule anything.
+ */
+import { useCallback, useSyncExternalStore } from 'react';
+import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
+import { canonicalItemId } from '@/lib/content/itemAliases';
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+// Storage goes through `@/store/persistence/storage`, not bare `localStorage`:
+// a blocked or full write was swallowed here, so the learner's work silently
+// failed to persist with nothing to say so. These helpers record the failure
+// for `StorageWriteFailureNotice`. Keys and JSON format are unchanged.
+import { readStorageText, removeStorageValue, writeStorageText } from '@/store/persistence/storage';
+import { keepUnchangedRooms } from './keepUnchangedRooms';
+import { announceStudyLocalWrite } from './studySyncLedger';
+
+export const MEMORY_ROOM_DRILL_SCORES_KEY = STORAGE_KEYS.MEMORY_ROOM_DRILL_SCORES;
+
+export type MemoryRoomDrillKind = 'dots' | 'pairs' | 'blitz';
+
+/**
+ * The id a whole-house result is filed under. Not a real item id, and
+ * deliberately shaped so it cannot collide with one.
+ */
+export const MEMORY_ROOM_HOUSE_SCORE_ID = '__house__';
+
+export type MemoryRoomDrillScore = Readonly<{
+  /** Epoch millis the attempt finished. */
+  at: number;
+  kind: MemoryRoomDrillKind;
+  /** 0–1. Fraction right, or 1 minus the normalised miss for a placement. */
+  score: number;
+  /** Prompts in the attempt — a 1-of-1 and a 9-of-10 are not the same evidence. */
+  rounds: number;
+  /** Elapsed milliseconds, for the drills that are timed. */
+  ms?: number | undefined;
+}>;
+
+type DrillLog = Readonly<Record<string, readonly MemoryRoomDrillScore[]>>;
+let temporaryLog: DrillLog = {};
+
+/** Attempts kept per room — enough to read a trend, small enough to never matter. */
+const MAX_SCORES = 20;
+/**
+ * Rooms kept at all. The house is ~381 doors; the cap is the backstop for a
+ * store that would otherwise only ever grow, and it evicts the LEAST RECENTLY
+ * scored room rather than whichever key happened to be written first.
+ */
+const MAX_ROOMS = 400;
+
+const DRILL_KINDS = new Set<string>(['dots', 'pairs', 'blitz']);
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+onAccountStateCleared(() => {
+  temporaryLog = {};
+  emit();
+});
+
+function onStorageEvent(event: StorageEvent) {
+  if (event.key === MEMORY_ROOM_DRILL_SCORES_KEY || event.key === null) emit();
+}
+
+function subscribe(listener: Listener) {
+  if (listeners.size === 0) window.addEventListener('storage', onStorageEvent);
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener('storage', onStorageEvent);
+  };
+}
+
+function isScore(value: unknown): value is MemoryRoomDrillScore {
+  if (typeof value !== 'object' || value === null) return false;
+  const score = value as { at?: unknown; kind?: unknown; score?: unknown; rounds?: unknown };
+  return (
+    typeof score.at === 'number' &&
+    Number.isFinite(score.at) &&
+    typeof score.kind === 'string' &&
+    DRILL_KINDS.has(score.kind) &&
+    typeof score.score === 'number' &&
+    Number.isFinite(score.score) &&
+    typeof score.rounds === 'number' &&
+    Number.isFinite(score.rounds)
+  );
+}
+
+/** Garbage in storage must not reach state — normalize on read. */
+function readLog(): DrillLog {
+  let raw: string | null = null;
+  try {
+    raw = readStorageText(MEMORY_ROOM_DRILL_SCORES_KEY);
+  } catch {
+    return {};
+  }
+  if (!raw) return {};
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+  const log: Record<string, readonly MemoryRoomDrillScore[]> = {};
+  for (const [rawItemId, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (!Array.isArray(value)) continue;
+    const scores = value.filter(isScore);
+    if (!scores.length) continue;
+    // A legacy alias id folds onto its curated twin, where every reader looks;
+    // the next write stores the folded log.
+    const itemId = canonicalItemId(rawItemId);
+    const held = log[itemId];
+    log[itemId] = (held ? foldScores(held, scores) : scores).slice(-MAX_SCORES);
+  }
+  return log;
+}
+
+/** One room's scores from two keys, in time order, without a score twice. */
+function foldScores(
+  held: readonly MemoryRoomDrillScore[],
+  incoming: readonly MemoryRoomDrillScore[],
+): MemoryRoomDrillScore[] {
+  const byKey = new Map<string, MemoryRoomDrillScore>();
+  for (const score of [...held, ...incoming]) byKey.set(`${score.at}:${score.kind}`, score);
+  return [...byKey.values()].sort((a, b) => a.at - b.at);
+}
+
+function writeLog(log: DrillLog): void {
+  try {
+    writeStorageText(MEMORY_ROOM_DRILL_SCORES_KEY, JSON.stringify(log));
+  } catch {
+    // Private mode or a full quota: the drill still ran, it is just not
+    // remembered. Losing a score is not worth breaking the drill over.
+  }
+  cacheRaw = undefined;
+  emit();
+}
+
+/** Most recent first. */
+export function drillScoresFor(itemId: string): readonly MemoryRoomDrillScore[] {
+  return drillLogCache()[canonicalItemId(itemId)] ?? EMPTY_SCORES;
+}
+
+/**
+ * Evict by last-scored time, never by insertion order: a room drilled every
+ * day is the last one that should fall out because it was first written.
+ */
+function evict(log: Record<string, readonly MemoryRoomDrillScore[]>): void {
+  const ids = Object.keys(log);
+  if (ids.length <= MAX_ROOMS) return;
+  const lastAt = (id: string) => log[id]?.[log[id]!.length - 1]?.at ?? 0;
+  const doomed = ids.sort((a, b) => lastAt(a) - lastAt(b)).slice(0, ids.length - MAX_ROOMS);
+  for (const id of doomed) delete log[id];
+}
+
+export function recordDrillScore(
+  rawItemId: string,
+  score: MemoryRoomDrillScore,
+  savePersonalization = true,
+): void {
+  if (!rawItemId) return;
+  const itemId = canonicalItemId(rawItemId);
+  const log = { ...(savePersonalization ? readLog() : temporaryLog) };
+  const kept = [...(log[itemId] ?? []), score].slice(-MAX_SCORES);
+  log[itemId] = kept;
+  evict(log);
+  if (savePersonalization) {
+    writeLog(log);
+    announceStudyLocalWrite();
+  } else {
+    temporaryLog = log;
+    emit();
+  }
+}
+
+/** The best score seen for one drill on one room, or null if it never ran. */
+export function bestDrillScore(
+  scores: readonly MemoryRoomDrillScore[],
+  kind: MemoryRoomDrillKind,
+): MemoryRoomDrillScore | null {
+  let best: MemoryRoomDrillScore | null = null;
+  for (const score of scores) {
+    if (score.kind !== kind) continue;
+    if (!best || score.score > best.score) best = score;
+  }
+  return best;
+}
+
+/**
+ * How shaky a room looks, 0 (solid) to 1 (never held up) — or null when
+ * nothing has probed it. Averaged over the last few attempts of any kind, so
+ * one bad night does not condemn a room and one lucky round does not clear it.
+ */
+export function drillWeakness(scores: readonly MemoryRoomDrillScore[]): number | null {
+  const recent = scores.slice(-5);
+  if (!recent.length) return null;
+  const total = recent.reduce((sum, score) => sum + score.score, 0);
+  return 1 - total / recent.length;
+}
+
+const EMPTY_SCORES: readonly MemoryRoomDrillScore[] = [];
+const EMPTY_LOG: DrillLog = {};
+
+/**
+ * Identity-stable snapshots: getSnapshot must return the same reference until
+ * the store actually changes, or React re-renders forever.
+ *
+ * `undefined` means "re-read": no storage read returns it. A write used to
+ * reset this to `null`, which IS a read result (key absent), so an account
+ * cleanup that removed the key before the next read served the previous
+ * account's log.
+ */
+let cacheRaw: string | null | undefined;
+let cacheParsed: DrillLog = {};
+function drillLogCache(): DrillLog {
+  let raw: string | null = null;
+  try {
+    raw = readStorageText(MEMORY_ROOM_DRILL_SCORES_KEY);
+  } catch {
+    raw = null;
+  }
+  if (raw !== cacheRaw) {
+    cacheRaw = raw;
+    cacheParsed = keepUnchangedRooms(cacheParsed, { ...readLog() }, sameScore);
+  }
+  return cacheParsed;
+}
+function sameScore(held: MemoryRoomDrillScore, fresh: MemoryRoomDrillScore): boolean {
+  return (
+    held.at === fresh.at &&
+    held.kind === fresh.kind &&
+    held.score === fresh.score &&
+    held.rounds === fresh.rounds &&
+    held.ms === fresh.ms
+  );
+}
+
+export function useDrillScores(rawItemId: string): readonly MemoryRoomDrillScore[] {
+  const { canSave } = usePersonalizationAccess();
+  const itemId = canonicalItemId(rawItemId);
+  const read = useCallback(
+    () => (canSave ? drillLogCache()[itemId] : temporaryLog[itemId]) ?? EMPTY_SCORES,
+    [canSave, itemId],
+  );
+  return useSyncExternalStore(subscribe, read, () => EMPTY_SCORES);
+}
+
+/** The whole log, for the surfaces that rank rooms against each other. */
+export function useDrillLog(): DrillLog {
+  const { canSave } = usePersonalizationAccess();
+  const read = useCallback(() => (canSave ? drillLogCache() : temporaryLog), [canSave]);
+  return useSyncExternalStore(subscribe, read, () => EMPTY_LOG);
+}
+
+/** Sync surface: the whole log as stored. */
+export function readDrillLogForSync(): Readonly<Record<string, readonly MemoryRoomDrillScore[]>> {
+  return readLog();
+}
+
+/**
+ * Sync surface: replace the browser copy with a merged or account-held log.
+ * Not a learner write — no announce, and no room eviction: the account's rooms
+ * are not this device's to drop.
+ */
+export function applyDrillLogFromSync(
+  log: Readonly<Record<string, readonly MemoryRoomDrillScore[]>>,
+): void {
+  if (Object.keys(log).length === 0) {
+    try {
+      removeStorageValue(MEMORY_ROOM_DRILL_SCORES_KEY);
+    } catch {
+      // Nothing to clear.
+    }
+    cacheRaw = undefined;
+    emit();
+    return;
+  }
+  writeLog(log);
+}
+
+/** Test hygiene: clear the log and notify subscribers. */
+export function resetMemoryRoomDrillScoresForTests(): void {
+  try {
+    removeStorageValue(MEMORY_ROOM_DRILL_SCORES_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+  cacheRaw = undefined;
+  cacheParsed = {};
+  temporaryLog = {};
+  emit();
+}

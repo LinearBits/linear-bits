@@ -1,0 +1,43 @@
+meta {
+  name: Admin login
+  type: http
+  seq: 1
+  tags: smoke, auth, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.1
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  const rawCookie = res.getHeader('set-cookie');
+  const cookie = Array.isArray(rawCookie) ? rawCookie[0] : rawCookie;
+  const body = res.getBody();
+  if (cookie) bru.setVar('adminCookie', cookie.split(';')[0]);
+  if (body && body.profile_id) bru.setVar('adminProfileId', body.profile_id);
+}
+
+tests {
+  test("bootstrap admin signs in", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().profile.is_admin).to.equal(true);
+    expect(res.getHeader('set-cookie')).to.exist;
+  });
+}
+

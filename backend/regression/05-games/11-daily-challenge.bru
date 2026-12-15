@@ -1,0 +1,31 @@
+meta {
+  name: Start daily challenge attempt
+  type: http
+  seq: 11
+  tags: games, daily, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/daily-challenge
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.attempt) bru.setVar('dailyNonce', body.attempt.nonce);
+}
+
+tests {
+  test("signed-in learner receives a one-shot nonce", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().attempt.nonce).to.be.a('string').and.not.empty;
+  });
+}
+

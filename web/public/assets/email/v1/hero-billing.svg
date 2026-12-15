@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 45 1200 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#123b36"/>
+      <stop offset="0.55" stop-color="#061615"/>
+      <stop offset="1" stop-color="#0b2522"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="600" cy="200" r="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4fd3c4" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#4fd3c4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="180" cy="40" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#58d1c3" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#58d1c3" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#e5fff9" stroke-opacity="0.055" stroke-width="1.5"/>
+    </pattern>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.31 0 0 0 0 0.83 0 0 0 0 0.77 0 0 0 0.45 0"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1200" height="400" fill="url(#bg)"/>
+  <rect width="1200" height="400" fill="url(#grid)"/>
+  <rect width="1200" height="400" fill="url(#glowB)"/>
+  <rect width="1200" height="400" fill="url(#glowA)"/>
+  <line x1="842" y1="398" x2="1198" y2="42" stroke="#e5fff9" stroke-opacity="0.07" stroke-width="10" stroke-linecap="round"/>
+  <rect x="860" y="352" width="22" height="22" rx="3" fill="#4fd3c4" opacity="0.100"/>
+  <rect x="904" y="308" width="22" height="22" rx="3" fill="#3ad07f" opacity="0.135"/>
+  <rect x="948" y="264" width="22" height="22" rx="3" fill="#4fd3c4" opacity="0.170"/>
+  <rect x="992" y="220" width="22" height="22" rx="3" fill="#3ad07f" opacity="0.205"/>
+  <rect x="1036" y="176" width="22" height="22" rx="3" fill="#4fd3c4" opacity="0.240"/>
+  <rect x="1080" y="132" width="22" height="22" rx="3" fill="#3ad07f" opacity="0.275"/>
+  <rect x="1124" y="88" width="22" height="22" rx="3" fill="#4fd3c4" opacity="0.310"/>
+  <rect x="96" y="300" width="18" height="18" rx="3" fill="#4fd3c4" opacity="0.16"/>
+  <rect x="140" y="256" width="18" height="18" rx="3" fill="#3ad07f" opacity="0.12"/>
+  <rect x="184" y="212" width="18" height="18" rx="3" fill="#4fd3c4" opacity="0.08"/>
+  <g filter="url(#soft)" transform="translate(600 195) scale(0.82) translate(-600 -200)"><rect x="440" y="110" width="290" height="180" rx="22" fill="#0b2522" stroke="#e5fff9" stroke-width="8"/>
+      <rect x="440" y="150" width="290" height="30" fill="#4fd3c4" opacity="0.55"/>
+      <rect x="470" y="206" width="54" height="40" rx="8" fill="#f8d679"/>
+      <rect x="548" y="214" width="120" height="10" rx="5" fill="#e5fff9" opacity="0.4"/>
+      <rect x="548" y="234" width="80" height="10" rx="5" fill="#e5fff9" opacity="0.25"/>
+      <circle cx="736" cy="276" r="46" fill="#3ad07f" stroke="#061615" stroke-width="8"/>
+      <path d="M714 276 l16 16 l28 -30" fill="none" stroke="#061615" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

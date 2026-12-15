@@ -1,0 +1,266 @@
+/*
+ * Mirror Swap board (in-place reversal).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by ReversalDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.flip-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.flip-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.flip-board__phase {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.flip-board__mode {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.flip-board__ask {
+  font-family: var(--mono);
+  color: var(--text-3);
+}
+
+/* The row: one tile per column, the marker rail underneath in the same grid. */
+.flip-board__row {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  flex-shrink: 0;
+  justify-content: center;
+  column-gap: 0.25rem;
+  row-gap: 0.2rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.55rem 0.5rem 0.35rem;
+  transition: border-color 0.18s ease;
+}
+
+.flip-board__row--solved {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+}
+
+.flip-tile {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  border-radius: 0.375rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+/* Part of a segment still ahead on the ladder: not this loop's business yet. */
+.flip-tile--idle {
+  border-style: dashed;
+  color: var(--text-3);
+  opacity: 0.55;
+}
+
+/* Outside the markers: this tile is where the algorithm will leave it. */
+.flip-tile--settled {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+  background: color-mix(in srgb, var(--good) 12%, transparent);
+  opacity: 1;
+}
+
+/* Under a marker, still in its original order. */
+.flip-tile--live {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/* Under a marker, swapped and waiting for the close. */
+.flip-tile--swapped {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--good));
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+}
+
+/* The one tile both markers landed on: its own mirror. */
+.flip-tile--met {
+  border-color: var(--text-2);
+  border-style: dashed;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.flip-board__marker-slot {
+  display: grid;
+  place-items: center;
+}
+
+.flip-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.flip-marker--swapped {
+  color: color-mix(in srgb, var(--accent) 60%, var(--good));
+}
+
+.flip-marker--met {
+  color: var(--text-2);
+}
+
+/* The segment ladder: rotate's three reversals, reverse-words' whole-then-each. */
+.flip-board__ladder {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flip-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  padding: 0.1rem 0.5rem 0.1rem 0.25rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  color: var(--text-3);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.flip-seg__num {
+  display: grid;
+  width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-2);
+}
+
+.flip-seg__note {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--text-3);
+}
+
+.flip-seg--active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+}
+
+.flip-seg--active .flip-seg__num {
+  background: var(--accent);
+  color: var(--dojo-on-accent, #fff);
+}
+
+.flip-seg--done {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+  color: var(--text-2);
+}
+
+.flip-seg--done .flip-seg__num {
+  background: color-mix(in srgb, var(--good) 30%, transparent);
+  color: var(--text);
+}
+
+/* The row the ladder ends on, small, so "done" is a thing the player can see. */
+.flip-board__goal {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.flip-board__goal-label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.flip-board__goal-cells {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+}
+
+.flip-goal-cell {
+  display: grid;
+  min-width: 1.3rem;
+  place-items: center;
+  border-radius: 0.25rem;
+  border: 1px dashed var(--border);
+  padding: 0 0.2rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  color: var(--text-3);
+  transition:
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.flip-goal-cell--hit {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+  color: var(--text-2);
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "section": "Z-score (Univariate)",
+    "stop": 1,
+    "room": "Bell-gauge metrology hall",
+    "setting": "hall",
+    "cast": "ness",
+    "action": "slides twin brass caliper gates outward from a central plumb line until a lone red glass bead rolls past the outer sigma gate.",
+    "meaning": "The univariate Z-score measures distance from the mean in standard deviation units and flags points beyond the threshold |z| > tau.",
+    "probe": "What unit do the brass caliper gates measure along the track?",
+    "supportCast": "tya",
+    "interaction": "Tya holds the central mean plumb line steady while Ness slides the sigma caliper gates to test where the red bead crosses tau."
+  },
+  {
+    "section": "Mahalanobis Distance (Multivariate)",
+    "stop": 2,
+    "room": "Tilted-ellipse drafting study",
+    "setting": "study",
+    "cast": "tya",
+    "action": "rotates a tilted brass covariance hoop around a diagonal cluster of blue pins so an off-axis red pin falls outside the ring.",
+    "meaning": "Mahalanobis distance weights displacement by the inverse covariance matrix so points that violate feature correlation are caught even when each axis looks normal.",
+    "probe": "Why does the tilted brass hoop catch the red pin that a circle would miss?",
+    "supportCast": "ness",
+    "interaction": "Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly."
+  },
+  {
+    "section": "Reconstruction Error (Autoencoder)",
+    "stop": 3,
+    "room": "Bottleneck casting workshop",
+    "setting": "workshop",
+    "cast": "ness",
+    "action": "presses a complex sculpture through a narrow brass die slot and measures the gap between the original piece and its reshaped cast.",
+    "meaning": "An autoencoder compresses input x through a low-dimensional bottleneck z and flags anomalies when the squared reconstruction error ||x - x_hat||_2^2 exceeds tau.",
+    "probe": "Why does the anomalous sculpture lose its shape after passing through the narrow slot?",
+    "supportCast": "leo",
+    "interaction": "Leo feeds the narrow bottleneck die while Ness measures the squared residual gap between the input sculpture and its reconstructed cast."
+  },
+  {
+    "section": "Isolation-Based Anomaly Score (Isolation Forest)",
+    "stop": 4,
+    "room": "Partition-gate archive",
+    "setting": "archive",
+    "cast": "leo",
+    "action": "drops two wooden divider slats across a sorting table, isolating a lone red marble at depth two while a dense blue cluster needs many more cuts.",
+    "meaning": "Isolation Forest isolates rare, distinct points in very few random splits, producing a short average path length E[h(x)] and an anomaly score s(x) close to 1.",
+    "probe": "Why does the lone red marble stop after only two divider slats?",
+    "supportCast": "ness",
+    "interaction": "Ness records the short branch depth h=2 on the root ledger while Leo continues subdividing the crowded cluster of normal marbles."
+  },
+  {
+    "section": "Thresholding and Python Implementation",
+    "stop": 5,
+    "room": "Calibration weir observatory",
+    "setting": "observatory",
+    "cast": "ness",
+    "action": "raises and lowers a horizontal brass weir bar across a vertical glass tube of floating beads to separate top-scoring coral beads from blue ones.",
+    "meaning": "Thresholding converts continuous anomaly scores into binary decisions using a percentile budget, a mean-plus-k-sigma cutoff, or a validation F1 maximum.",
+    "probe": "What changes when Ness moves the brass weir bar up or down without moving the beads?",
+    "supportCast": "bruno",
+    "interaction": "Bruno sets the five-percent contamination dial on the Python control drum while Ness adjusts the horizontal threshold weir bar tau."
+  }
+]

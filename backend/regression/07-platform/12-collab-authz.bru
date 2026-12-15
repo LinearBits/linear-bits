@@ -1,0 +1,31 @@
+meta {
+  name: Authorize collab relay
+  type: http
+  seq: 12
+  tags: collab, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/collab/authz
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  X-Collab-Secret: {{collabSecret}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"document": "{{roomCode}}", "sub": "{{learnerProfileId}}"}
+}
+
+tests {
+  test("relay secret authorizes captured subject and document", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().allowed).to.equal(true);
+  });
+}
+

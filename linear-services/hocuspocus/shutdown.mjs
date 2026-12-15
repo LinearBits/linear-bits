@@ -1,0 +1,61 @@
+import { withTimeout } from './timeout.mjs';
+
+const DEFAULT_TOTAL_TIMEOUT_MS = 20_000;
+const DEFAULT_PHASE_TIMEOUT_MS = 8_000;
+
+export async function completeShutdown({
+  flushPending,
+  destroyServer,
+  closePool,
+  onError,
+  timeoutMs = DEFAULT_TOTAL_TIMEOUT_MS,
+  phaseTimeoutMs = DEFAULT_PHASE_TIMEOUT_MS,
+  now = Date.now,
+}) {
+  let failed = false;
+  const startedAt = now();
+  // Start draining pending stores while the server closes, so a slow or stuck
+  // destroy does not eat the time the flush needs. The flush phase below runs
+  // again after the destroy (joining this one if it is still going) to write
+  // what the closing connections stored, and reports any failure.
+  if (flushPending && destroyServer) {
+    Promise.resolve()
+      .then(flushPending)
+      .catch(() => {});
+  }
+  const phases = [
+    ['server shutdown', destroyServer],
+    ['pending store flush', flushPending],
+    ['Postgres pool shutdown', closePool],
+  ];
+
+  for (const [phase, action] of phases) {
+    if (!action) continue;
+    try {
+      const remainingMs = Math.max(1, timeoutMs - (now() - startedAt));
+      await withTimeout(
+        Promise.resolve().then(action),
+        Math.max(1, Math.min(phaseTimeoutMs, remainingMs)),
+        phase,
+      );
+    } catch (err) {
+      failed = true;
+      onError(`[hocuspocus] ${phase} failed:`, err);
+    }
+  }
+
+  return failed ? 1 : 0;
+}
+
+/**
+ * Route SIGTERM and SIGINT to `shutdown` for the life of the process.
+ *
+ * `process.once` removed the handler after the first signal, so a second one —
+ * Ctrl-C under `npm start`, which delivers SIGINT from the terminal and again
+ * from npm, or a repeated SIGTERM during a slow drain — fell back to Node's
+ * default action and killed the relay mid-flush, losing every pending store.
+ * `shutdown` itself ignores calls after the first.
+ */
+export function installShutdownSignals(shutdown, { target = process, signals = ['SIGTERM', 'SIGINT'] } = {}) {
+  for (const signal of signals) target.on(signal, () => void shutdown(signal));
+}

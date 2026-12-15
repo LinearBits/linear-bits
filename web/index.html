@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en" data-theme="mint-saas">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!--__LINEAR_LEARN_GOOGLE_VERIFICATION__-->
+  <!--
+      Consent bootstrap (GTM Consent Mode v2, advanced consent mode).
+
+      Analytics storage and every advertising consent field default to denied
+      before GTM is loaded. On non-sensitive visitor routes, the container then
+      loads so Google can send privacy-limited cookieless pings while those
+      settings stay denied. A stored or new consent decision updates measurement
+      permissions; ad personalization always remains denied.
+
+      Runs before paint because the stored decision has to be applied before any
+      tag could fire. `window.__lpConsent` is the seam the React banner in
+      src/shell/consent/ reads and writes; the storage key is mirrored in
+      src/store/storageKeys.ts as CONSENT.
+    -->
+  <script>
+    (function () {
+      var KEY = 'linear-pad:consent';
+      var GTM_ID = '__LINEAR_LEARN_GTM_ID__';
+      var GTM_ORIGIN = __LINEAR_LEARN_GTM_ORIGIN__;
+      var w = window;
+      w.dataLayer = w.dataLayer || [];
+      function gtag() {
+        w.dataLayer.push(arguments);
+      }
+      w.gtag = gtag;
+      gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+      });
+      gtag('set', 'ads_data_redaction', true);
+      var loaded = false;
+      function mayLoadGtm() {
+        if (!/^GTM-[A-Z0-9]+$/.test(GTM_ID)) return false;
+        if (location.origin !== GTM_ORIGIN) return false;
+        if (/^\/(?:admin|activate|redeem|reset-password)(?:\/|$)/.test(location.pathname))
+          return false;
+        return !/(?:^|[?&#])(access_token|refresh_token|id_token|[a-z_]*token|code)=/i.test(
+          location.search + '&' + location.hash,
+        );
+      }
+      function loadGtm() {
+        if (loaded) return;
+        loaded = true;
+        // Consent Mode is honoured by Google's own tags. A custom HTML/JS tag,
+        // or a third-party pixel someone adds to the container later, is not
+        // bound by it and would set storage for a visitor who has not answered
+        // the banner — the container's contents live in GTM, not in this repo,
+        // so nothing here can verify them. Until there IS an accept, the
+        // container is told to refuse those categories outright. The blocklist
+        // is read once at container load, so an accept taken later in this
+        // document lifts it only on the next page load; measurement tags are
+        // unaffected either way.
+        if (!decision || !decision.analytics)
+          w.dataLayer.push({
+            'gtm.blocklist': ['customScripts', 'html', 'customPixels', 'nonGoogleScripts'],
+          });
+        w.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        var first = document.getElementsByTagName('script')[0];
+        var tag = document.createElement('script');
+        tag.async = true;
+        tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM_ID;
+        first.parentNode.insertBefore(tag, first);
+      }
+      function apply(analytics) {
+        // One accept covers measurement, both product and ads: ad_storage /
+        // ad_user_data let the Google Ads conversion tag in GTM count a
+        // sign-up against the click that brought the visitor. Without them
+        // the tag can only send privacy-limited cookieless measurements that
+        // Google may use for modeling. ad_personalization stays denied — the
+        // banner promises measurement, not remarketing.
+        gtag('consent', 'update', {
+          analytics_storage: analytics ? 'granted' : 'denied',
+          ad_storage: analytics ? 'granted' : 'denied',
+          ad_user_data: analytics ? 'granted' : 'denied',
+          ad_personalization: 'denied',
+        });
+        // A sensitive URL keeps the container out of the document at load, and
+        // nothing else would ever start it — so a visitor who accepts there
+        // (the gift-activation link strips its token before the banner is
+        // answered) would stay unmeasured for the whole session, conversion
+        // events included. Re-read the URL now: /admin still refuses.
+        if (analytics && mayLoadGtm()) loadGtm();
+      }
+      function syncConsentChrome() {
+        var visible = !decision && !/^\/admin(?:\/|$)/.test(location.pathname);
+        document.documentElement.setAttribute('data-consent-visible', visible ? 'true' : 'false');
+      }
+      // The ask waits a minute after open so the first screen can land
+      // first. Reopening from Cookie settings shows it immediately.
+      var REVEAL_MS = 60000;
+      function revealConsent(now) {
+        if (now) {
+          document.documentElement.setAttribute('data-consent-due', '');
+          return;
+        }
+        w.setTimeout(function () {
+          document.documentElement.setAttribute('data-consent-due', '');
+        }, REVEAL_MS);
+      }
+      var decision = null;
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.v === 1 && typeof parsed.analytics === 'boolean')
+            decision = parsed;
+        }
+      } catch (e) { }
+      if (decision) apply(!!decision.analytics);
+      if (mayLoadGtm()) loadGtm();
+      syncConsentChrome();
+      revealConsent(false);
+      w.__lpConsent = {
+        get: function () {
+          return decision;
+        },
+        set: function (analytics) {
+          decision = { v: 1, analytics: !!analytics, ts: Date.now() };
+          try {
+            localStorage.setItem(KEY, JSON.stringify(decision));
+          } catch (e) { }
+          apply(!!analytics);
+          syncConsentChrome();
+          // The React store caches its snapshot; a pre-hydration click that
+          // lands between module evaluation and mount is otherwise missed.
+          w.dispatchEvent(new Event('linear-pad:consent-storage'));
+          return decision;
+        },
+        clear: function () {
+          // Reopens the banner. Consent is withdrawn immediately; a container
+          // already injected this page load cannot be unloaded, but Consent
+          // Mode stops it using storage until the visitor answers again.
+          decision = null;
+          try {
+            localStorage.removeItem(KEY);
+          } catch (e) { }
+          gtag('consent', 'update', {
+            analytics_storage: 'denied',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+          });
+          syncConsentChrome();
+          revealConsent(true);
+          w.dispatchEvent(new Event('linear-pad:consent-storage'));
+        },
+      };
+      w.addEventListener('storage', function (event) {
+        if (event.key !== KEY) return;
+        var next = null;
+        try {
+          var parsed = event.newValue ? JSON.parse(event.newValue) : null;
+          if (parsed && parsed.v === 1 && typeof parsed.analytics === 'boolean') next = parsed;
+        } catch (e) { }
+        decision = next;
+        apply(!!(decision && decision.analytics));
+        syncConsentChrome();
+        w.dispatchEvent(new Event('linear-pad:consent-storage'));
+      });
+    })();
+  </script>
+  <!--
+      First-touch campaign. Runs before the boot-shell CTA can navigate away
+      and drop utm_* from the address bar. Only the closed campaign names
+      below are stored — never a raw UTM string. The React module
+      `acquisitionCampaign.ts` must keep this allowlist and key.
+    -->
+  <script>
+    (function () {
+      var KEY = 'linear-pad:acquisition';
+      var REFERRAL_KEY = 'linear-pad:referral';
+      var ALLOWED = {
+        'deadline_v1': 1,
+        'shorts_v1': 1,
+        'reddit_v1': 1,
+        'outbound_v1': 1,
+        'seo': 1,
+        'email_drip': 1,
+        'referral_v1': 1,
+      };
+      var SOURCE = {
+        google: 'deadline_v1',
+        youtube: 'shorts_v1',
+        reddit: 'reddit_v1',
+        linkedin: 'outbound_v1',
+        twitter: 'outbound_v1',
+        x: 'outbound_v1',
+      };
+      var PATHS = {
+        '/why-you-forget': 'seo',
+        '/spaced-repetition': 'seo',
+        '/anki-vs-memory-room': 'seo',
+      };
+      // Own keys only: UTM text is visitor-controlled, and `constructor` or
+      // `__proto__` would otherwise pass for an allowlisted campaign.
+      var own = Object.prototype.hasOwnProperty;
+      try {
+        var params = new URLSearchParams(location.search);
+        // A share link's code: parked for the claim after sign-up, and a
+        // campaign of its own when nothing else attributed the visit.
+        var ref = (params.get('ref') || '').trim().toUpperCase();
+        var referral = /^[A-Z0-9]{8}$/.test(ref) ? ref : '';
+        if (referral && !localStorage.getItem(REFERRAL_KEY)) {
+          localStorage.setItem(REFERRAL_KEY, referral);
+        }
+        if (localStorage.getItem(KEY)) return;
+        var campaign = (params.get('utm_campaign') || '').trim().toLowerCase();
+        if (!own.call(ALLOWED, campaign)) {
+          var source = (params.get('utm_source') || '').trim().toLowerCase();
+          campaign = own.call(SOURCE, source) ? SOURCE[source] : '';
+        }
+        if (!own.call(ALLOWED, campaign) && referral) campaign = 'referral_v1';
+        if (!own.call(ALLOWED, campaign)) {
+          var path = (location.pathname || '').replace(/\/+$/, '') || '/';
+          campaign = own.call(PATHS, path) ? PATHS[path] : '';
+        }
+        if (!own.call(ALLOWED, campaign)) return;
+        localStorage.setItem(KEY, JSON.stringify({ v: 1, campaign: campaign, ts: Date.now() }));
+      } catch (e) { }
+    })();
+  </script>
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var theme = null;
+        var palette = null;
+        var preset = null;
+        var params = new URLSearchParams(location.search);
+        var urlTheme = params.get('theme');
+        var urlPalette = params.get('palette');
+        var urlPreset = params.get('themePreset');
+        var isCreativeStudio =
+          (params.get('boardMode') || params.get('mode')) === 'video-creatives';
+        if (urlTheme === 'dark' || urlTheme === 'light') theme = urlTheme;
+        if (urlPalette === 'cb' || urlPalette === 'default') palette = urlPalette;
+        if (urlPreset) preset = urlPreset;
+        var fromUrl = theme !== null;
+        if (!theme && isCreativeStudio) {
+          var creativeStoredTheme = null;
+          try {
+            creativeStoredTheme = sessionStorage.getItem('linear-pad:creative-studio-theme');
+          } catch (e) { }
+          theme = creativeStoredTheme === 'light' ? 'light' : 'dark';
+        }
+        if (!theme || !palette || !preset) {
+          var raw = localStorage.getItem('linear-pad:defaults');
+          if (raw) {
+            var d = JSON.parse(raw);
+            if (!theme && d && (d.theme === 'dark' || d.theme === 'light')) theme = d.theme;
+            if (!palette && d && (d.palette === 'cb' || d.palette === 'default'))
+              palette = d.palette;
+            if (!preset && d && typeof d.themePreset === 'string' && d.themePreset)
+              preset = d.themePreset;
+          }
+        }
+        var migrated = 'learn-theme-migrated-light-v1';
+        if (
+          !fromUrl &&
+          !isCreativeStudio &&
+          theme === 'dark' &&
+          localStorage.getItem(migrated) !== '1'
+        ) {
+          theme = 'light';
+          var stored = localStorage.getItem('linear-pad:defaults');
+          if (stored) {
+            var next = JSON.parse(stored);
+            if (next && typeof next === 'object') {
+              next.theme = 'light';
+              localStorage.setItem('linear-pad:defaults', JSON.stringify(next));
+            }
+          }
+        }
+        var root = document.documentElement;
+        if (theme === 'dark') root.classList.add('dark');
+        else root.classList.remove('dark');
+        if (palette === 'cb') root.classList.add('cb');
+        if (preset) root.setAttribute('data-theme', preset);
+        var path = location.pathname.replace(/\/+$/, '');
+        // '/' is the company platform; Learn's landing hero lives at '/home'.
+        var isHome = path === '/home';
+        var bootRoute = isHome ? 'home' : 'app';
+        if (path === '') {
+          // A returning account opens '/' on the unified home, not the platform
+          // marketing hero: paint the neutral skeleton instead.
+          // The key mirrors STORAGE_KEYS.AUTH_SIGNED_IN_HINT.
+          bootRoute = 'platform';
+          try {
+            if (localStorage.getItem('linear-pad:auth-signed-in-hint') === '1') bootRoute = 'app';
+          } catch (e) { }
+        } else if (path === '/learn/memory-language/search-and-order') {
+          bootRoute = 'memory-chapter';
+        } else if (path === '/learn') {
+          bootRoute = 'learn';
+        }
+        // Only My Learning says "My Learning". No section matches 'app', so
+        // every other route paints no copy before its own route skeleton.
+        root.setAttribute('data-boot-route', bootRoute);
+        if (isHome) {
+          var heroHref = '/assets/landing/two-sum-sorted-room-1536.webp';
+          var heroMobileHref = '/assets/landing/two-sum-sorted-room-800.avif';
+          var useMobileHero = matchMedia('(max-width: 900px)').matches;
+          var selectedHeroHref = useMobileHero ? heroMobileHref : heroHref;
+          var pre = document.createElement('link');
+          pre.rel = 'preload';
+          pre.as = 'image';
+          pre.type = useMobileHero ? 'image/avif' : 'image/webp';
+          pre.href = selectedHeroHref;
+          pre.fetchPriority = 'high';
+          document.head.appendChild(pre);
+        }
+      } catch (e) { }
+    })();
+  </script>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfc" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="LinearBits" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="/assets/apple-touch-icon.png" />
+
+  <!--
+      The static head describes the site root, the company platform: verbatim
+      copies of PLATFORM_TITLE and PLATFORM_DESCRIPTION in src/lib/seo/site.ts
+      (pinned by indexHtml.test.ts). Learn's landing at /home gets its own head
+      from the generated route shell (public/seo-route-shells.json).
+    -->
+  <title>LinearBits — Tech Interview Preparation and Career Platform</title>
+  <meta name="description"
+    content="Master Data Structures, System Design, Full-Stack prep, and Company Loops in one platform — with Jobs, Resumes, and Pipeline built in, plus Linear ERP." />
+  <meta name="author" content="Ahmed Abdelmaaboud" />
+  <link rel="canonical" href="__LINEAR_LEARN_PUBLIC_URL__/" />
+
+  <!-- Attributes used when the app is referenced/shared (Open Graph + Twitter) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LinearBits" />
+  <meta property="og:url" content="__LINEAR_LEARN_PUBLIC_URL__/" />
+  <meta property="og:title" content="LinearBits — Tech Interview Preparation and Career Platform" />
+  <meta property="og:description"
+    content="Master Data Structures, System Design, Full-Stack prep, and Company Loops in one platform — with Jobs, Resumes, and Pipeline built in, plus Linear ERP." />
+  <meta property="og:image" content="__LINEAR_LEARN_PUBLIC_URL__/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <!-- Mirrors OG_IMAGE_ALT in src/lib/seo/site.ts; pinned by LandingMetadata.test.ts. -->
+  <meta property="og:image:alt" content="LinearBits — remember the pattern on interview day" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LinearBits — Tech Interview Preparation and Career Platform" />
+  <meta name="twitter:description"
+    content="Master Data Structures, System Design, Full-Stack prep, and Company Loops in one platform — with Jobs, Resumes, and Pipeline built in, plus Linear ERP." />
+  <meta name="twitter:image" content="__LINEAR_LEARN_PUBLIC_URL__/og-image.png" />
+  <meta name="twitter:image:alt" content="LinearBits — remember the pattern on interview day" />
+  <!-- Site-wide Organization + WebSite graph, generated from src/lib/seo by the
+         `linear-learn-public-url` Vite plugin. Routes add their own graph in a
+         separate `data-page-seo` tag, which never touches this one. -->
+  <script type="application/ld+json">
+      __LINEAR_LEARN_SITE_JSONLD__
+    </script>
+  <!-- Catalog image CDN — the landing hero and most dashboard/gallery art load
+         from here, so the connection should already be warm by the time those
+         <img> tags resolve. Token replaced by the linear-learn-public-url
+         plugin so local/staging builds pointing at a different host still get
+         the hint (see vite.config.ts assetsUrl). -->
+  <link rel="preconnect" href="__LINEAR_LEARN_ASSETS_URL__" crossorigin />
+  <link rel="dns-prefetch" href="__LINEAR_LEARN_ASSETS_URL__" />
+  <style>
+    :root {
+      color: #0f2926;
+      background: #f7faf9;
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(61, 154, 143, 0.18), transparent 30rem),
+        radial-gradient(circle at 85% 15%, rgba(248, 214, 121, 0.14), transparent 26rem),
+        linear-gradient(135deg, #f7faf9 0%, #eef6f4 52%, #e4f0ed 100%);
+    }
+
+    .boot-shell {
+      box-sizing: border-box;
+      position: fixed;
+      inset: 0;
+      min-height: 100vh;
+      overflow: auto;
+      padding: clamp(7rem, 16vh, 9rem) 1rem 2rem;
+      font-family:
+        'DM Sans',
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        sans-serif;
+      color: #0f2926;
+    }
+
+    html[data-consent-visible='false'] #consent-root {
+      display: none;
+    }
+
+    html:not([data-consent-due]) #consent-root {
+      display: none;
+    }
+
+    html[data-consent-visible='true']:not([data-core-styles-ready]) [data-boot-consent] {
+      visibility: hidden;
+    }
+
+    [data-boot-consent] {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 90;
+      display: flex;
+      justify-content: center;
+      padding: 8px 12px;
+      pointer-events: none
+    }
+
+    [data-boot-consent]>div {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(100%, 48rem);
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #fff;
+      color: #0f2926;
+      pointer-events: auto
+    }
+
+    [data-boot-consent] p {
+      margin: 0;
+      flex: 1;
+      min-width: 0;
+      font: 11px/1.25 system-ui
+    }
+
+    [data-boot-consent] p>span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
+    }
+
+    [data-boot-consent] p>a {
+      display: inline-block;
+      margin-top: 2px
+    }
+
+    [data-boot-consent]>div>div:last-child {
+      display: flex;
+      flex: none;
+      gap: 6px
+    }
+
+    [data-boot-consent] button {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px
+    }
+
+    [data-boot-consent] button:last-child {
+      background: #2f7660;
+      color: #fff
+    }
+
+    .cookie-consent-shell {
+      font-family:
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        sans-serif;
+    }
+
+    .boot-route {
+      display: none;
+      width: min(100%, 42rem);
+      margin: 0 auto;
+    }
+
+    .boot-room-preview,
+    .boot-chapter-preview {
+      display: block;
+      width: 100%;
+      object-fit: cover;
+      border-radius: 1rem;
+    }
+
+    .boot-room-preview {
+      height: auto;
+      aspect-ratio: 16 / 9;
+      margin-top: 1rem;
+    }
+
+    .boot-chapter-preview {
+      height: 17rem;
+      margin-top: 1.5rem;
+    }
+
+    .boot-route--platform {
+      width: min(100%, 48rem);
+    }
+
+    .boot-route.boot-route--platform h1 {
+      max-width: none;
+      font-size: clamp(2rem, 6vw, 3rem);
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+    }
+
+    .boot-route__actions a+a {
+      margin-left: 0.5rem;
+    }
+
+    .boot-route__link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 0.5rem;
+      padding: 0 1.1rem;
+      border: 1px solid rgba(15, 41, 38, 0.18);
+      border-radius: 14px;
+      color: #0f2926;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .boot-route+.seo-prerender {
+      margin-top: 3rem;
+    }
+
+    @media (max-width: 900px) {
+      html[data-boot-route='home'] .boot-shell {
+        padding-top: 2rem;
+      }
+
+      html[data-boot-route='memory-chapter'] .boot-shell {
+        padding-top: 2rem;
+      }
+    }
+
+    html[data-boot-route='platform'] .boot-route--platform,
+    html[data-boot-route='home'] .boot-route--home,
+    html[data-boot-route='learn'] .boot-route--learn,
+    html[data-boot-route='memory-chapter'] .boot-route--memory-chapter {
+      display: block;
+    }
+
+    .boot-route__eyebrow {
+      margin: 0 0 0.75rem;
+      color: rgba(15, 41, 38, 0.66);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .boot-route h1 {
+      max-width: 11ch;
+      margin: 0;
+      font-size: clamp(3.5rem, 15vw, 5rem);
+      font-weight: 700;
+      letter-spacing: -0.065em;
+      line-height: 0.92;
+    }
+
+    .boot-route__summary {
+      max-width: 34rem;
+      margin: 1.1rem 0 0;
+      color: rgba(15, 41, 38, 0.7);
+      font-size: 1rem;
+      line-height: 1.5;
+    }
+
+    .boot-route__actions {
+      margin: 1.6rem 0 0;
+    }
+
+    .boot-route__cta {
+      display: inline-flex;
+      align-items: center;
+      min-height: 52px;
+      gap: 8px;
+      box-sizing: border-box;
+      padding: 16px 28px;
+      border-radius: 14px;
+      background: #2f7660;
+      box-shadow:
+        0 1px 0 rgba(0, 0, 0, 0.12),
+        0 8px 20px -10px rgba(47, 118, 96, 0.9);
+      color: #fff;
+      font-size: 1.0625rem;
+      font-weight: 650;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .boot-route__cta:hover {
+      background: #2c6d56;
+    }
+
+    .boot-route__cta:focus-visible {
+      outline: 2px solid #0f2926;
+      outline-offset: 3px;
+    }
+
+    .seo-prerender-shell {
+      padding: clamp(1.25rem, 4vw, 3rem);
+    }
+
+    @media (max-width: 640px) {
+      html[data-lcp-chapter-shell] .seo-prerender-shell {
+        padding: 10px;
+      }
+    }
+
+    .seo-prerender {
+      width: min(100%, 64rem);
+      margin: 0 auto;
+      color: #0f2926;
+      line-height: 1.5;
+    }
+
+    .seo-prerender * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    .seo-prerender :where(h2, h3, h4, h5, h6) {
+      font: inherit;
+    }
+
+    .seo-prerender h1 {
+      margin: 0.75rem 0 1rem;
+      font-size: clamp(2.25rem, 8vw, 4.5rem);
+      line-height: 0.98;
+      letter-spacing: -0.05em;
+    }
+
+    .seo-prerender p,
+    .seo-prerender li {
+      line-height: 1.55;
+    }
+
+    .seo-prerender a {
+      color: #2f7660;
+      font-weight: 700;
+    }
+
+    .seo-prerender img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 36rem;
+      object-fit: contain;
+      border-radius: 1rem;
+    }
+
+    .boot-card {
+      width: min(100%, 32rem);
+      margin: 0 auto;
+      padding: 1.75rem;
+      border: 1px solid rgba(15, 41, 38, 0.12);
+      border-radius: 1.25rem;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 18px 48px -28px rgba(15, 41, 38, 0.45);
+      text-align: center;
+    }
+
+    .boot-card h1 {
+      margin: 0.9rem 0 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .boot-card p {
+      margin: 0.6rem 0 0;
+      color: rgba(15, 41, 38, 0.7);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .boot-mark {
+      display: inline-grid;
+      width: 2.75rem;
+      height: 2.75rem;
+      place-items: center;
+      border-radius: 0.9rem;
+      background: #3d9a8f;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .boot-card__detail {
+      margin-top: 0.9rem;
+      text-align: left;
+      font-size: 0.78rem;
+    }
+
+    .boot-card__detail summary {
+      cursor: pointer;
+      color: #5b6b68;
+    }
+
+    .boot-card__detail code {
+      display: block;
+      overflow-wrap: anywhere;
+      margin-top: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.75rem;
+      background: rgba(15, 41, 38, 0.06);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .boot-card__reload {
+      margin-top: 1.1rem;
+      padding: 0.6rem 1.25rem;
+      border: 0;
+      border-radius: 999px;
+      background: #3d9a8f;
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .noscript-shell {
+      box-sizing: border-box;
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 2rem;
+      font-family:
+        'DM Sans',
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        sans-serif;
+      color: #0f2926;
+      text-align: center;
+    }
+
+    .noscript-card {
+      width: min(100%, 30rem);
+      padding: 2rem;
+      border: 1px solid rgba(15, 41, 38, 0.1);
+      border-radius: 1.5rem;
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 2rem 5rem rgba(15, 41, 38, 0.1);
+      backdrop-filter: blur(18px);
+    }
+
+    .noscript-card h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.5rem, 4vw, 2.25rem);
+      line-height: 1.05;
+    }
+
+    .noscript-card p {
+      margin: 0;
+      color: rgba(15, 41, 38, 0.68);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- No GTM <noscript> iframe: JavaScript must establish the denied Consent
+         Mode defaults before the container is allowed to load. -->
+  <div id="consent-root" class="ph-no-capture" data-analytics-sensitive="true">
+    <div data-boot-consent role="dialog" aria-modal="false" aria-label="Cookie preferences"
+      class="cookie-consent-shell pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div
+        class="pointer-events-auto flex w-full max-w-3xl items-center gap-2.5 rounded-xl border border-edge/70 bg-panel px-2.5 py-1.5 shadow-theme-lg">
+        <!-- Verbatim mirror of CONSENT_BANNER_BODY in src/shell/consent/consentCopy.ts.
+               HTML cannot import it; consentCopy.test.ts fails if they drift.
+               Change one and change the other in the same commit. -->
+        <p class="min-w-0 flex-1 text-[11px] leading-tight text-ink2">
+          <span class="block truncate">We use cookies for analytics and ad measurement to improve lessons.</span>
+          <a href="/pages/cookies" class="mt-0.5 inline-block font-medium text-ink underline underline-offset-2">Cookie
+            policy</a>
+        </p>
+        <!-- These are the PRE-HYDRATION buttons. They used to be inert, so a
+               click during the first paint (or with JS disabled) did nothing at
+               all. They now drive the same `window.__lpConsent` bootstrap the
+               React banner uses, and hide the banner immediately. -->
+        <div class="flex shrink-0 gap-1.5">
+          <button type="button" onclick="
+                window.__lpConsent && window.__lpConsent.set(false);
+                document.documentElement.setAttribute('data-consent-visible', 'false');
+              "
+            class="whitespace-nowrap rounded-full border border-edge px-2.5 py-1 text-xs font-medium text-ink2 transition hover:border-accent hover:text-accent">
+            Reject
+          </button>
+          <button type="button" onclick="
+                window.__lpConsent && window.__lpConsent.set(true);
+                document.documentElement.setAttribute('data-consent-visible', 'false');
+              "
+            class="whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-[var(--accent-contrast)] transition hover:opacity-90">
+            Accept
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="consent-react-root"></div>
+  </div>
+  <div id="root">
+    <main class="boot-shell" aria-label="Loading LinearBits">
+      <!--
+          The site root's first paint for a signed-out visitor: a verbatim copy
+          of the company landing hero in
+          src/surfaces/marketing/company-site/sections/Hero.tsx (chip, heading,
+          paragraph, CTAs), so hydration swaps in the same words. Plain anchors,
+          because nothing has hydrated yet. Pinned by LandingMetadata.test.ts;
+          change one and change the other together.
+        -->
+      <section class="boot-route boot-route--platform">
+        <p class="boot-route__eyebrow">Tech Interview Prep · Career and Offer Flow</p>
+        <h1>Prepare every round. Land the offer.</h1>
+        <p class="boot-route__summary">
+          LinearBits unites Data Structures, System Design, a 160-skill Full-Stack Tech Hub, Company Loops, and Career Tracking in one uncluttered flow. Also running a business? Linear ERP lives separately at /erp.
+        </p>
+        <p class="boot-route__actions">
+          <a class="boot-route__cta" href="/learn">Start preparing free <span aria-hidden="true">→</span></a>
+          <a class="boot-route__link" href="/#products">Explore tracks</a>
+        </p>
+      </section>
+      <!--
+          Learn's landing (/home). The eyebrow, heading, and summary below are
+          verbatim copies of SITE_TAGLINE, SITE_NAME, and DEFAULT_DESCRIPTION in
+          src/lib/seo/site.ts. HTML cannot import them, so they are mirrored by
+          hand: this markup is what a slow first paint reads, and build-seo-assets
+          lifts this section into the /home crawler shell, so it has to say the
+          same thing as that shell's meta tags and JSON-LD. Change one and change
+          the other in the same commit.
+        -->
+      <section class="boot-route boot-route--home">
+        <p class="boot-route__eyebrow">Remember the pattern on interview day</p>
+        <h1>LinearBits</h1>
+        <p class="boot-route__summary">
+          You solved it once. Can you still write it? Walk a memory room, rebuild the code
+          notes-away, and review on a schedule so interview day isn’t blank.
+        </p>
+        <!--
+            A paid click should never land on a headline with nothing to press.
+            Label and target mirror PRIMARY_CTA and the `onboarding` route in
+            src/surfaces/marketing/home/LandingExperience.tsx, so the real hero replaces this
+            with the same words rather than swapping under the cursor; pinned by
+            LandingMetadata.test.ts. It is a plain anchor because nothing has
+            hydrated yet — a button here would be dead until the bundle lands.
+          -->
+        <p class="boot-route__actions">
+          <a class="boot-route__cta" href="/start#room">Try free room <span aria-hidden="true">→</span></a>
+        </p>
+        <!--
+            The room plate is Learn's LCP on /home only. Its sources ride in data-*
+            attributes so the hidden section costs nothing on '/', and the script
+            below promotes them on /home; build-seo-assets writes them back as
+            src/srcset in the /home crawler shell.
+          -->
+        <picture>
+          <source media="(max-width: 900px)" data-srcset="/assets/landing/two-sum-sorted-room-800.avif" type="image/avif" />
+          <source media="(min-width: 901px)" data-srcset="/assets/landing/two-sum-sorted-room-1536.webp" type="image/webp" />
+          <img class="boot-room-preview" data-src="/assets/landing/two-sum-sorted-room-800.webp" width="1536" height="864" alt="Two Pointers Hall memory room with a sorted rod rack and a brass caliper" fetchpriority="high" data-boot-preload />
+        </picture>
+        <script>
+          if (location.pathname.replace(/\/+$/, '') === '/home')
+            for (var el of document.currentScript.previousElementSibling.querySelectorAll('[data-src],[data-srcset]'))
+              el.dataset.src ? (el.src = el.dataset.src) : (el.srcset = el.dataset.srcset);
+        </script>
+      </section>
+      <section class="boot-route boot-route--learn">
+        <p class="boot-route__eyebrow">Remember the pattern on interview day</p>
+        <h1>My Learning</h1>
+        <p class="boot-route__summary">
+          Walk a memory room, rebuild the code notes-away, and review on a schedule so interview
+          day isn’t blank.
+        </p>
+      </section>
+      <section class="boot-route boot-route--memory-chapter">
+        <p class="boot-route__eyebrow">Chapter 2 · Search and order</p>
+        <h1>Tell the searches apart</h1>
+        <p class="boot-route__summary">Use the number of windows, the discarded space, and the room architecture.</p>
+        <img class="boot-chapter-preview" width="768" height="429" alt="Seven jars ordered from frost to steam" />
+        <script>
+          if (location.pathname.replace(/\/+$/, '') === '/learn/memory-language/search-and-order') {
+            var chapterPreview = document.currentScript.previousElementSibling;
+            chapterPreview.setAttribute('data-boot-preload', '');
+            chapterPreview.src = '/assets/memory-language/quiz/too-hot-too-cold-768.webp';
+          }
+        </script>
+      </section>
+    </main>
+  </div>
+  <noscript>
+    <div class="noscript-shell">
+      <section class="noscript-card">
+        <h1>LinearBits</h1>
+        <p>
+          LinearBits is an interactive platform and needs JavaScript enabled to run. Please
+          enable JavaScript and reload.
+        </p>
+      </section>
+    </div>
+  </noscript>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
+</html>

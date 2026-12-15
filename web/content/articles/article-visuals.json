@@ -1,0 +1,185 @@
+{
+  "style": "learn-memory-room-3d",
+  "articles": {
+    "why-you-remember-the-road": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Library threshold",
+      "motif": "A loose page acquires a fixed address on the exit route.",
+      "focalAction": "Ness passes Tya a loose page from full shelves; Tya fixes it to a permanent hook on the exit route while Leo steadies the return clock.",
+      "glimpses": [2, 3, 6],
+      "probe": "What new cue does Tya give the page by placing it?",
+      "alt": "Tya fixes a loose page to a hook on a library route as Ness hands her another page and Leo tends a clock."
+    },
+    "how-a-memory-is-made": {
+      "lead": "ness",
+      "support": ["leo", "link"],
+      "room": "Memory-making workshop",
+      "motif": "A selected seed is fastened, rested, and later reopened.",
+      "focalAction": "Ness plants one marked seed in a wooden memory frame; Leo tightens its two clockwork braces while Link carefully opens a seam to recover and reshape it.",
+      "glimpses": [1, 2, 4],
+      "probe": "Why is the finished memory something the group builds and later reopens?",
+      "alt": "Ness plants a selected seed in a wooden frame while Leo braces it and Link reopens a seam."
+    },
+    "recognition-is-not-recall": {
+      "lead": "tya",
+      "support": ["link", "bruno"],
+      "room": "Blank-answer study",
+      "motif": "A glowing book stands beside a blank answer desk.",
+      "focalAction": "Link holds the glowing book while Bruno offers Tya a blank sheet; Tya tries writing the answer from memory.",
+      "glimpses": [3, 4, 8],
+      "probe": "What can Tya produce before she sees the answer, and what should she check next?",
+      "alt": "Bruno offers a blank page to Tya as Link holds a glowing book; she tries to write from memory."
+    },
+    "your-mind-is-a-map": {
+      "lead": "ness",
+      "support": ["leo", "link"],
+      "room": "Walkable coordinate hall",
+      "motif": "A place tile sits inside a wider grid with direction and time.",
+      "focalAction": "Ness steps onto one floor tile; Leo fits a hexagonal lattice around that position while Link turns a compass toward the next doorway.",
+      "glimpses": [1, 2, 3],
+      "probe": "How does one location become part of a navigable map?",
+      "alt": "Ness stands on a position tile as Leo fits a floor grid and Link sets a compass toward a doorway."
+    },
+    "the-map-is-not-only-for-places": {
+      "lead": "ness",
+      "support": ["leo", "tya"],
+      "room": "Bird-relation study",
+      "motif": "Relations between bird models become a floor route.",
+      "focalAction": "Ness moves a bird model between neighboring floor positions; Leo places a second bird by shared features while Tya follows the route to the matching shelf.",
+      "glimpses": [1, 2, 6],
+      "probe": "What lets a bird be found on a map with no landscape?",
+      "alt": "Ness and Leo arrange bird models by shared features while Tya follows the resulting floor route."
+    },
+    "engineering-memory-scenes": {
+      "lead": "leo",
+      "support": ["tya", "bruno"],
+      "room": "Piano-door observatory",
+      "motif": "A memorable action is attached to a fixed stop and tested by walking back.",
+      "focalAction": "Leo wedges a lamp against a piano at a marked doorway while Tya braces the door and Bruno turns back along the route to test what remains.",
+      "glimpses": [3, 4, 5],
+      "probe": "Why do the fixed doorway, collision, and return walk belong together?",
+      "alt": "Leo wedges a lamp into a piano by a fixed doorway as Tya braces it and Bruno walks back to test the cue."
+    },
+    "choose-your-first-palace": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Empty-route workshop",
+      "motif": "A rope fixes the order of distinct, empty stops.",
+      "focalAction": "Tya pulls a rope between empty stools while Ness guides it around a chair and Leo holds its far end.",
+      "glimpses": [2, 3, 5],
+      "probe": "What is complete before any fact is placed?",
+      "alt": "Tya pulls a rope past empty stools; Ness guides it around a chair while Leo holds the far end."
+    },
+    "learning-by-moving": {
+      "lead": "bruno",
+      "support": ["tya", "ness"],
+      "room": "Branching navigation hall",
+      "motif": "A rehearsed rope route opens onto a wider map with choices.",
+      "focalAction": "Bruno lifts a straight route rope over a branching floor map; Tya chooses a new passage herself while Ness folds away a passive turn-by-turn guide.",
+      "glimpses": [1, 2, 5],
+      "probe": "What can Tya do after she stops merely following the rope?",
+      "alt": "Bruno reveals a branching floor map beneath a route rope while Tya chooses a new passage and Ness puts away directions."
+    },
+    "palaces-for-abstract-material": {
+      "lead": "bruno",
+      "support": ["tya", "ness"],
+      "room": "Two-door distinction archive",
+      "motif": "Two easily confused ideas receive separate physical addresses.",
+      "focalAction": "Bruno holds apart two similar doors; Tya places a different object behind each while Ness returns with empty hands to produce the distinction without the objects.",
+      "glimpses": [1, 3, 4],
+      "probe": "What do the separate doors cue, and what must Ness still understand?",
+      "alt": "Bruno holds two similar doors apart as Tya assigns different objects and Ness tests the distinction without looking."
+    },
+    "the-encoding-grammar": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Interaction gallery",
+      "motif": "One collision makes the image recoverable at a fixed address.",
+      "focalAction": "Tya wedges a lamp into a piano beside one doorway; Ness tries to pull the joined objects apart while Leo returns to that doorway and remembers the action.",
+      "glimpses": [1, 2, 3],
+      "probe": "Why is the joined action stronger than two odd objects standing apart?",
+      "alt": "Tya wedges a lamp into a piano beside a doorway while Ness tests the connection and Leo returns to recall it."
+    },
+    "walking-the-route-again": {
+      "lead": "bruno",
+      "support": ["tya", "ness"],
+      "room": "Rehearsal corridor",
+      "motif": "An initially blank stop is recovered, checked, and repaired.",
+      "focalAction": "Bruno reaches a blank door before looking at its covered image; Tya opens a widening-time calendar behind him while Ness repairs the single weak hook revealed by the test.",
+      "glimpses": [1, 2, 4],
+      "probe": "Why must Bruno try the blank door before Ness repairs it?",
+      "alt": "Bruno attempts a blank doorway from memory as Tya spaces a return visit and Ness repairs one weak hook."
+    },
+    "the-neuron-that-was-not-alive": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Threshold computation workshop",
+      "motif": "Separate logical, learning, and behavioral mechanisms share one workbench.",
+      "focalAction": "Tya closes a threshold switch only when enough weighted cords pull together; Ness tightens one cord after repeated use while Leo tests the machine's output at a separate door.",
+      "glimpses": [2, 3, 4],
+      "probe": "Which part computes, which part changes, and which part is judged from outside?",
+      "alt": "Tya operates a weighted threshold switch, Ness strengthens a cord, and Leo tests the output beyond a door."
+    },
+    "the-perceptron-and-the-line": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Separation study",
+      "motif": "A successful straight boundary meets an opposite-corner failure.",
+      "focalAction": "Tya stretches a straight rope that separates two floor groups; Ness places opposite-corner objects that defeat the same rope while Leo opens a deeper room with movable partitions.",
+      "glimpses": [2, 3, 5],
+      "probe": "Why does the first rope work, then fail at the corners?",
+      "alt": "Tya holds a straight separating rope as Ness tests opposite corners and Leo opens a room of deeper partitions."
+    },
+    "two-winters": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Cold-promise workshop",
+      "motif": "Two grand promises freeze while one narrow working tool remains warm.",
+      "focalAction": "Tya rescues a small working tool from a bench as two oversized machines behind her ice over; Ness and Leo hold the failing machines apart so the useful tool can keep operating.",
+      "glimpses": [1, 3, 4],
+      "probe": "What survives after the large promises fail?",
+      "alt": "Tya protects a small working tool while Ness and Leo hold apart two frost-covered failed machines."
+    },
+    "who-is-to-blame": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Backward-error archive",
+      "motif": "A visible output error travels back through hidden gears to earlier causes.",
+      "focalAction": "Tya pulls an error-marked chain backward from a failed output; Ness exposes the hidden gears it passes through while Leo holds a gate open so the signal does not fade.",
+      "glimpses": [1, 4, 5],
+      "probe": "How can a hidden gear receive a share of the final error?",
+      "alt": "Tya pulls a failed output's chain backward through gears while Ness exposes a hidden connection and Leo holds a gate."
+    },
+    "why-2012": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Shared-benchmark workshop",
+      "motif": "Old parts become powerful when data, parallel work, and a common test meet.",
+      "focalAction": "Tya assembles familiar learning gears; Ness feeds them a large orderly stack of picture cards while Leo turns several parallel cranks toward one shared scoring table.",
+      "glimpses": [1, 2, 3],
+      "probe": "What changed if the learning gears themselves were already known?",
+      "alt": "Tya joins familiar gears as Ness supplies picture cards and Leo powers parallel cranks toward a common test."
+    },
+    "attention-is-a-memory-machine": {
+      "lead": "tya",
+      "support": ["ness", "leo"],
+      "room": "Matching-key bridge study",
+      "motif": "A question-shaped key selects useful stored material across different mechanisms.",
+      "focalAction": "Tya offers a shaped query key to many drawers; Ness supplies a partial remembered object from one side and Leo passes a matched machine value from another, while the mechanisms remain visibly separate.",
+      "glimpses": [1, 2, 3],
+      "probe": "What shared problem do the separate drawers solve?",
+      "alt": "Tya tests a shaped key against many drawers while Ness and Leo bring relevant material from distinct memory mechanisms."
+    },
+    "anomaly-detection-mathematics": {
+      "lead": "ness",
+      "support": ["tya", "leo"],
+      "room": "Metrology & covariance observatory",
+      "motif": "Five physical gauges measure surprise across one axis, tilted ellipses, a compression slot, partition gates, and a threshold bar.",
+      "focalAction": "Ness slides brass sigma calipers and a threshold weir bar while Tya rotates a tilted Mahalanobis covariance hoop around a diagonal pin cluster and Leo drops isolation divider slats.",
+      "glimpses": [1, 2, 4],
+      "probe": "Why does the off-diagonal red pin look normal on each ruler yet fail inside the tilted brass hoop?",
+      "alt": "Ness calibrates brass sigma calipers and a threshold weir while Tya rotates a tilted covariance ellipse hoop and Leo isolates an outlier with wooden gates."
+    }
+  }
+}

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="The expert system, and the wall it hit" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>The expert system, and the wall it hit</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">The expert system, and the wall it hit</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Knowledge as explicit rules, written down by interviewing people who had it. MYCIN diagnosed blood infections</text>
+<text x="40" y="93" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">this way in the 1970s, and did it well.</text>
+<rect x="40" y="175.59" width="161.6" height="197.82" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="56" y="203.59" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">01</text>
+<text x="56" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Interview an</text>
+<text x="56" y="247.79" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">expert</text>
+<text x="56" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Extract what they</text>
+<text x="56" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">know as if-then</text>
+<text x="56" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">rules. Slow, and</text>
+<text x="56" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">they cannot always</text>
+<text x="56" y="343.126" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">say.</text>
+<line x1="205.6" y1="274.5" x2="215.6" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="219.6" y="175.59" width="161.6" height="197.82" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="235.6" y="203.59" font-size="12.5" fill="#3987e5" font-weight="700" text-anchor="start" letter-spacing="1">02</text>
+<text x="235.6" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Store the rule</text>
+<text x="235.6" y="247.79" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">base</text>
+<text x="235.6" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A few hundred to a</text>
+<text x="235.6" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">few thousand rules</text>
+<text x="235.6" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">in one narrow</text>
+<text x="235.6" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">domain.</text>
+<line x1="385.2" y1="274.5" x2="395.2" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="399.2" y="175.59" width="161.6" height="197.82" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="415.2" y="203.59" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">03</text>
+<text x="415.2" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Chain the rules</text>
+<text x="415.2" y="259.78999999999996" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">An inference engine</text>
+<text x="415.2" y="276.07399999999996" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">matches facts to</text>
+<text x="415.2" y="292.35799999999995" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">rules and derives</text>
+<text x="415.2" y="308.64199999999994" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">conclusions.</text>
+<line x1="564.8" y1="274.5" x2="574.8" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="578.8" y="175.59" width="161.6" height="197.82" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="594.8" y="203.59" font-size="12.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1">04</text>
+<text x="594.8" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Explain the</text>
+<text x="594.8" y="247.79" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">answer</text>
+<text x="594.8" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">It could show its</text>
+<text x="594.8" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">reasoning —</text>
+<text x="594.8" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">something later</text>
+<text x="594.8" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">systems gave up.</text>
+<line x1="744.4" y1="274.5" x2="754.4" y2="274.5" stroke="#8fa099" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="758.4" y="175.59" width="161.6" height="197.82" rx="12" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="774.4" y="203.59" font-size="12.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1">05</text>
+<text x="774.4" y="229.59" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Then: an unseen</text>
+<text x="774.4" y="247.79" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">case</text>
+<text x="774.4" y="277.99" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">No rule matches. It</text>
+<text x="774.4" y="294.274" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">does not degrade</text>
+<text x="774.4" y="310.558" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">gracefully. It</text>
+<text x="774.4" y="326.842" font-size="11.8" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">simply has nothing.</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Brittleness was the diagnosis, and hand-authoring was the disease.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Every rule cost expert time, and the world kept producing cases nobody had written a rule for. The alternative was to</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">stop writing rules and start fitting them to data.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Machines That Learned — Part 3</text>
+</svg>

@@ -1,0 +1,144 @@
+/*
+ * Melody Machine board (Topological sort & Kahn's DAG ordering).
+ *
+ * Scoped board styles for the toposort dojo game.
+ */
+
+.topo-board {
+  position: relative;
+  margin: 0 auto;
+  width: fit-content;
+  user-select: none;
+}
+
+/* Synthesizer Melody Sequencer Ribbon */
+.topo-board__melody-strip {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 80%, black);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 0 16px rgba(0, 240, 255, 0.06);
+}
+
+.topo-board__melody-slot {
+  display: grid;
+  height: 1.875rem;
+  width: 2.125rem;
+  place-items: center;
+  border-radius: calc(var(--radius) * 0.5);
+  border: 1px dashed var(--border);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  background: var(--surface-1);
+}
+
+.topo-board__melody-slot--filled {
+  display: flex;
+  height: 1.875rem;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0 0.5rem;
+  border-radius: calc(var(--radius) * 0.5);
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+  color: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Dependency SVG Edges */
+.topo-board__edge {
+  transition:
+    opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    stroke 0.3s;
+}
+
+/* Node Action Key Chips */
+.topo-board__node-chip {
+  position: relative;
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.5rem 0.875rem;
+  text-align: left;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+/* In-Degree = 0: Radiant pulse */
+.topo-board__node-chip--ready {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface-2));
+  box-shadow:
+    0 0 0 1px var(--good),
+    0 0 18px color-mix(in srgb, var(--good) 45%, transparent);
+  animation: topoReadyPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes topoReadyPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px var(--good),
+      0 0 12px color-mix(in srgb, var(--good) 35%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px var(--good),
+      0 0 22px color-mix(in srgb, var(--good) 65%, transparent);
+  }
+}
+
+.topo-board__node-chip--locked {
+  border-color: var(--border);
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+
+.topo-board__node-chip--waiting {
+  border-color: var(--border);
+  background: var(--surface-1);
+}
+
+/* In-degree Badge */
+.topo-board__indeg-badge {
+  position: absolute;
+  right: -0.4rem;
+  top: -0.4rem;
+  display: grid;
+  height: 1.15rem;
+  width: 1.15rem;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.topo-board__indeg-badge--ready {
+  border-color: var(--good);
+  background: var(--good);
+  color: white;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--good) 60%, transparent);
+}
+
+.topo-board__indeg-badge--locked {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text-3);
+}

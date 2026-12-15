@@ -1,0 +1,29 @@
+meta {
+  name: Request disposable admin friendship
+  type: http
+  seq: 9
+  tags: games, friends, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/friends
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"friend_profile_id": "{{adminProfileId}}"}
+}
+
+tests {
+  test("second pending request is isolated", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+

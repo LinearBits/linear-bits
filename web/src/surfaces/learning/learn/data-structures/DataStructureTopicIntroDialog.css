@@ -1,0 +1,523 @@
+.data-structure-topic-intro__scrim {
+  /* The card docks bottom-right, exactly where the feedback launcher floats
+     (its 40px bubble on an 18px / safe-area inset, lifted over a docked plan
+     tray). Stand the card clear of it instead of covering it. */
+  --ds-intro-launcher-clearance: calc(
+    max(18px, env(safe-area-inset-bottom)) + var(--plan-tray-dock, 0px) + 3rem
+  );
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: end;
+  padding: max(4.35rem, calc(env(safe-area-inset-top) + 1rem)) max(1rem, env(safe-area-inset-right))
+    var(--ds-intro-launcher-clearance) max(15.5rem, env(safe-area-inset-left));
+  pointer-events: none;
+  background: none;
+}
+
+/* The shell's notice + compact scrim dims the page and catches clicks at
+   (0,3,0), which beat the rule above and left the map unclickable behind this
+   non-modal card. Out-rank it here so chunk order cannot decide. */
+.memory-room-dialog-shell__scrim.data-structure-topic-intro__scrim[data-shell-mode='notice'][data-presentation] {
+  pointer-events: none;
+  background: none;
+  backdrop-filter: none;
+}
+
+/*
+ * Width is set by the picture, not the other way round. Every catalog plate is
+ * 16:9, so the panel is as wide as it must be to show one whole: 40rem × 9/16
+ * is the same media height the old 30rem × 4/3 box had, so the panel grew
+ * sideways instead of the painting losing its top and bottom.
+ */
+.data-structure-topic-intro {
+  --ds-intro-on-dark: #f3f7f4;
+  --ds-intro-eyebrow: #b8d4c5;
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto;
+  width: min(24rem, 100%);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, white);
+  border-radius: 1.1rem;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, white 10%, transparent) inset,
+    0 1rem 2.4rem -0.9rem rgba(8, 14, 20, 0.32),
+    0 0.3rem 0.9rem rgba(8, 14, 20, 0.08);
+  transform-origin: 100% 100%;
+  animation: data-structure-topic-intro-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.data-structure-topic-intro .memory-room-dialog-shell__chrome {
+  background: linear-gradient(110deg, #102926, #111e27);
+  color: var(--ds-intro-on-dark);
+}
+
+.data-structure-topic-intro .memory-room-dialog-shell__control {
+  border-color: rgb(235 248 241 / 0.34);
+  background: rgb(6 21 24 / 0.4);
+  color: var(--ds-intro-on-dark);
+}
+
+.data-structure-topic-intro .memory-room-dialog-shell__control:hover {
+  background: rgb(43 78 74 / 0.9);
+  color: var(--ds-intro-on-dark);
+}
+
+/*
+ * Hover enlarges the panel by half again so the art can be studied without
+ * opening anything. The factor comes from JS (`useMemoryRoomZoom`), which caps
+ * it to what actually fits the viewport — a blind 1.5 runs off the top of a
+ * short window and clips the picture.
+ *
+ * Entrance animates `translate` only, so this `scale` stays independent of it.
+ */
+.data-structure-topic-intro {
+  z-index: var(--memory-room-z, auto);
+  scale: var(--memory-room-zoom, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .data-structure-topic-intro {
+    transition:
+      scale 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 260ms ease;
+  }
+}
+
+/* Lift it above sibling chrome only while it is enlarged. */
+.data-structure-topic-intro:hover,
+.data-structure-topic-intro:focus-within {
+  --memory-room-z: 1;
+
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, white 12%, transparent) inset,
+    0 1.6rem 3.6rem -1rem rgba(8, 14, 20, 0.42),
+    0 0.4rem 1.2rem rgba(8, 14, 20, 0.12);
+}
+
+.data-structure-topic-intro__chrome {
+  display: flex;
+  min-height: 3.15rem;
+  align-items: center;
+  gap: 0.55rem 0.7rem;
+  padding: 0.45rem 0.5rem 0.45rem 0.95rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(1.12);
+}
+
+.data-structure-topic-intro__identity {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.data-structure-topic-intro__eyebrow::after {
+  content: '';
+  display: inline-block;
+  width: 0.22rem;
+  height: 0.22rem;
+  margin: 0 0 0.12rem 0.5rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
+  vertical-align: middle;
+}
+
+.data-structure-topic-intro__eyebrow {
+  margin: 0;
+  color: var(--ds-intro-eyebrow);
+  font-size: 0.62rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.data-structure-topic-intro__identity h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-structure-topic-intro__hide {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-height: 2.15rem;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.data-structure-topic-intro__hide input {
+  width: 0.95rem;
+  height: 0.95rem;
+  accent-color: var(--accent);
+}
+
+.data-structure-topic-intro__close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.15rem;
+  height: 2.15rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--panel2) 82%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.data-structure-topic-intro__close:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--panel2) 70%, var(--accent));
+  transform: scale(1.04);
+}
+
+.data-structure-topic-intro__close svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.data-structure-topic-intro__media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #0b1218;
+}
+
+.data-structure-topic-intro__media-toggle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: inherit;
+}
+
+/*
+ * The video is opt-in, so its control is always visible over the still —
+ * a hover-only affordance for the one action here would simply not be found.
+ * It fades back once the video is running so the picture leads again.
+ */
+.data-structure-topic-intro__media-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 2;
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
+  background: rgba(5, 12, 18, 0.72);
+  color: white;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  opacity: 1;
+  transition:
+    opacity 160ms ease,
+    scale 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.data-structure-topic-intro__media-hint[data-state='playing'] {
+  opacity: 0;
+}
+
+.data-structure-topic-intro__media-toggle:hover .data-structure-topic-intro__media-hint,
+.data-structure-topic-intro__media-toggle:focus-visible .data-structure-topic-intro__media-hint {
+  opacity: 1;
+  scale: 1.08;
+}
+
+.data-structure-topic-intro__media-hint svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/*
+ * `contain`, never `cover`: the panel is sized to the plate's own 16:9, so a
+ * whole painting fills it edge to edge and an odd-ratio one letterboxes rather
+ * than losing a side. These are mnemonics — a cropped-off clock or sign is the
+ * detail the learner was meant to remember.
+ */
+.data-structure-topic-intro__media img,
+.data-structure-topic-intro__media-video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  margin: 0;
+  object-fit: contain;
+  object-position: center;
+  animation: data-structure-topic-intro-media-in 820ms 90ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.data-structure-topic-intro__media-video {
+  border: 0;
+  background: #0b1218;
+}
+
+.data-structure-topic-intro__media-fallback {
+  display: grid;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 1.15rem;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.data-structure-topic-intro__retry {
+  position: absolute;
+  inset-inline-start: 0.7rem;
+  inset-block-end: 0.7rem;
+  z-index: 3;
+  min-height: 2.35rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid rgb(255 255 255 / 0.34);
+  border-radius: 0.6rem;
+  background: #101b22;
+  color: white;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.data-structure-topic-intro__retry:hover {
+  background: #234036;
+}
+
+.data-structure-topic-intro__video-button {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  z-index: 1;
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 50%;
+  background: rgba(5, 12, 18, 0.72);
+  color: white;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  transition:
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.data-structure-topic-intro__video-button:hover {
+  background: rgba(5, 12, 18, 0.9);
+  transform: scale(1.06);
+}
+
+.data-structure-topic-intro__video-button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.data-structure-topic-intro__video-scrim {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  background: rgb(8 12 16 / 0.58);
+  animation: data-structure-topic-intro-veil 220ms ease-out both;
+}
+
+.data-structure-topic-intro__video-dialog {
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 2rem minmax(0, 1fr);
+  width: min(56rem, 100%);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, white);
+  border-radius: 1.15rem;
+  background: linear-gradient(var(--bg), var(--bg)), #f4f4f1;
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, white 10%, transparent) inset,
+    0 1.5rem 3.5rem -1.2rem rgba(8, 14, 20, 0.45);
+  animation: data-structure-topic-intro-up 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.data-structure-topic-intro__video-chrome {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.3rem 0 0.7rem;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(var(--bg), var(--bg)), #f4f4f1;
+  color: var(--ink);
+}
+
+.data-structure-topic-intro__video-chrome h2 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-structure-topic-intro__video-dialog .data-structure-topic-intro__video-close {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--panel2);
+}
+
+.data-structure-topic-intro__video-close svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.data-structure-topic-intro__video-dialog video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(68dvh, 36rem);
+  background: #03070a;
+}
+
+.data-structure-topic-intro button:focus-visible,
+.data-structure-topic-intro input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 68%, white);
+  outline-offset: 3px;
+}
+
+@media (max-width: 720px) {
+  .data-structure-topic-intro__scrim {
+    padding: max(0.7rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right))
+      var(--ds-intro-launcher-clearance) max(0.7rem, env(safe-area-inset-left));
+  }
+
+  .data-structure-topic-intro {
+    width: 100%;
+    height: auto;
+    transform-origin: 50% 100%;
+    animation-name: data-structure-topic-intro-up;
+  }
+
+  .data-structure-topic-intro__chrome {
+    flex-wrap: wrap;
+    padding: 0.55rem 0.6rem 0.6rem 0.85rem;
+  }
+
+  .data-structure-topic-intro__identity {
+    flex: 1 1 calc(100% - 2.7rem);
+  }
+
+  .data-structure-topic-intro__hide {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-structure-topic-intro,
+  .data-structure-topic-intro__media img,
+  .data-structure-topic-intro__media-video,
+  .data-structure-topic-intro__close {
+    animation: none;
+    transition: none;
+  }
+
+  /* The hook already declines to enlarge under reduced motion; belt and braces
+     in case a stale custom property survives a preference change mid-session. */
+  .data-structure-topic-intro,
+  .data-structure-topic-intro:hover,
+  .data-structure-topic-intro:focus-within {
+    scale: 1;
+  }
+
+  .data-structure-topic-intro__close:hover {
+    transform: none;
+  }
+}
+
+@keyframes data-structure-topic-intro-veil {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes data-structure-topic-intro-in {
+  from {
+    opacity: 0;
+    translate: 1.1rem calc(100% + 1.1rem);
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes data-structure-topic-intro-up {
+  from {
+    opacity: 0;
+    translate: 0 1.15rem;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes data-structure-topic-intro-media-in {
+  from {
+    opacity: 0;
+    translate: 0 0.7rem;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

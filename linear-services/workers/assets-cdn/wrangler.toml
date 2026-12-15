@@ -1,0 +1,22 @@
+# Public catalog objects from R2. The Learn hub uses the verified static catalog
+# as its primary upstream; this R2 Worker remains an alternate origin. Do not
+# attach a custom domain; Cloudflare's Workers custom-domain edge (188.114)
+# times out from some networks.
+#
+# Deploy:  cd linear-services/workers/assets-cdn && npx wrangler@4 deploy
+# Requires: wrangler login; set CLOUDFLARE_ACCOUNT_ID when the login has several accounts
+# Create bucket once: npx wrangler@4 r2 bucket create linearbits-assets
+
+name = "linear-pad-assets-cdn"
+main = "worker.js"
+compatibility_date = "2026-07-19"
+workers_dev = true
+
+# No custom_domain. The hub can use this workers.dev URL as an alternate.
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "linearbits-assets"
+
+[images]
+binding = "IMAGES"

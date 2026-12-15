@@ -1,0 +1,86 @@
+.algorithm-step__photo-header {
+  display: flex;
+  min-height: 0;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  color: var(--ink3);
+  font: 700 0.53rem/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.algorithm-step__photo-header code {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink2);
+  font: 650 0.62rem/1.05 var(--font-mono);
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.algorithm-step__photo-note {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ink2);
+  font: 600 0.62rem/1.3 var(--font-sans);
+  letter-spacing: -0.005em;
+  text-transform: none;
+}
+
+.algorithm-step__visual {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  border-radius: 0.34rem;
+  pointer-events: none;
+}
+
+.algorithm-step__visual--photo {
+  width: 100%;
+}
+
+.algorithm-step__fit,
+.algorithm-step__self-fit {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.algorithm-step__self-fit {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+}
+
+.algorithm-step__visual :is(.viz-rail, .viz-delta-strip) {
+  display: none !important;
+}
+
+.algorithm-step__visual .viz-stage {
+  --viz-rail-w: 0px;
+  gap: 0 !important;
+}
+
+.algorithm-step__visual :is(*, *::before, *::after) {
+  animation: none !important;
+  transition: none !important;
+}
+
+.algorithm-step__fallback {
+  display: grid;
+  min-height: 100%;
+  flex: 1;
+  place-items: center;
+  color: var(--ink3);
+  font: 650 0.55rem/1.2 var(--font-sans);
+}

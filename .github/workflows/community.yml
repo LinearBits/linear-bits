@@ -1,0 +1,255 @@
+name: Community setup
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    if:
+      github.event_name == 'workflow_dispatch' || github.ref_name ==
+      github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: linear-bits-oss
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: linear-bits-oss
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: linear-bits-oss/.nvmrc
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: linear-bits-oss/backend/go.mod
+          cache-dependency-path: linear-bits-oss/backend/go.sum
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run: echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+      - uses: ./linear-bits-oss/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
+          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+      - name: Check documentation and compact the checkout
+        run: |
+          npm run check:docs
+          git sparse-checkout set --no-cone '/.github/actions/checkout-workspace/' '/.nvmrc' '/backend/go.mod' '/backend/go.sum' '/scripts/prepare-source-export.mjs'
+          df -h "$RUNNER_TEMP"
+      - name: Start and verify a source export
+        shell: bash
+        env:
+          PAD_DEV_ADMIN_EMAIL: owner@fork.example
+          PAD_DEV_WEB_PORT: 14431
+          PAD_DEV_API_PORT: 18170
+          PAD_DEV_CATALOG_PORT: 14490
+        run: |
+          source_dir="$RUNNER_TEMP/linear-bits-oss-source"
+          mkdir "$source_dir"
+          node scripts/prepare-source-export.mjs --revision HEAD --directory "$source_dir"
+          if [[ -d "$GITHUB_WORKSPACE/linear-courses-oss" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-courses-oss" "$RUNNER_TEMP/linear-courses-oss"
+          fi
+          if [[ -d "$GITHUB_WORKSPACE/linear-encyclopedia-oss" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-encyclopedia-oss" "$RUNNER_TEMP/linear-encyclopedia-oss"
+          fi
+          if [[ -d "$GITHUB_WORKSPACE/linear-erp-oss" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-erp-oss" "$RUNNER_TEMP/linear-erp-oss"
+          fi
+          if [[ -d "$GITHUB_WORKSPACE/linear-job-oss" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-job-oss" "$RUNNER_TEMP/linear-job-oss"
+          fi
+          if [[ -d "$GITHUB_WORKSPACE/linear-browser-extension-oss" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-browser-extension-oss" "$RUNNER_TEMP/linear-browser-extension-oss"
+          fi
+          if [[ -d "$GITHUB_WORKSPACE/linear-memory-language-oss" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-memory-language-oss" "$RUNNER_TEMP/linear-memory-language-oss"
+          fi
+          for seed in backend/db/seeds/achievement_seed.sql backend/db/seeds/content_seed.sql backend/db/seeds/enrichment_seed.sql backend/db/seeds/jobtrace_seed.sql backend/db/seeds/memory_room_seed.sql; do
+            git show "HEAD:$seed" | cmp - "$source_dir/$seed"
+          done
+          git ls-tree -r -z --name-only HEAD -- web/content web/src/content |
+            while IFS= read -r -d '' curriculum_file; do
+              if [[ "$curriculum_file" == web/src/content/companyInterviews.data.json ]]; then
+                continue
+              fi
+              if [[ ! -f "$source_dir/$curriculum_file" ]]; then
+                printf 'Curriculum file missing from the source export: %s\n' "$curriculum_file" >&2
+                exit 1
+              fi
+            done
+          du -sh "$GITHUB_WORKSPACE/linear-bits-oss/.git"
+          rm -rf -- "$GITHUB_WORKSPACE/linear-bits-oss/.git"
+          df -h "$RUNNER_TEMP"
+          cd "$source_dir"
+          node scripts/check-docs.mjs --source-export
+          node scripts/check-oss-proof.mjs --source-export
+          node --test scripts/node-runtime-contract.test.mjs
+          bash scripts/check-migrations.sh
+          GOWORK=off go -C backend test ./internal/domains/admin/admin
+          for path in 'Claude outputs' agent-queue output backend/private/books \
+            backend/private/memory-language backend/private/youtube-studio/{assets,bin,data,transcripts} \
+            backend/private/youtube-studio/js/data/{curated-bundle,linear-video-imports,merged-transcripts,transcript-review-ledger,videos-origin,videos-vision}.js \
+            backend/private/youtube-studio/scripts/generate_data.py \
+            web/public/downloads/memory-language-{book.pdf,book.json,book-cover.webp,diagrams} \
+            web/scripts/data/company-interviews/{coverage,snapshot}.json \
+            web/src/content/companyInterviews.data.json; do
+            if [[ -e "$path" || -L "$path" ]]; then
+              printf 'Excluded input present in the source export: %s\n' "$path" >&2
+              exit 1
+            fi
+          done
+          mkdir -p .local/piston-linode
+          printf 'CODE_RUNNER_URL=http://127.0.0.1:1\n' > .local/piston-linode/state.env
+          chmod 644 .local/piston-linode/state.env
+          bash scripts/community-dev.sh >"$RUNNER_TEMP/community.log" 2>&1 &
+          launcher=$!
+          trap '
+            status=$?
+            kill "$launcher" 2>/dev/null || true
+            wait "$launcher" || true
+            if (( status != 0 )); then
+              tail -120 "$RUNNER_TEMP/community.log"
+              if [[ -f "$source_dir/.local/community/api.log" ]]; then
+                tail -120 "$source_dir/.local/community/api.log"
+              fi
+              df -h "$RUNNER_TEMP"
+            fi
+          ' EXIT
+          for _ in {1..600}; do
+            if grep -q '^Learn: ' "$RUNNER_TEMP/community.log"; then
+              node scripts/community-smoke.mjs
+              rm -- .local/piston-linode/state.env
+              exit 0
+            fi
+            if ! kill -0 "$launcher" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          exit 1
+      - name: Check independent packages from the source export
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/linear-bits-oss-source"
+          npm run test:shared
+          npm run test:realtime
+          npm run test:sdk
+          npm run build --workspace @linearbits/sdk
+          npm run test:animations
+          npm run typecheck:animations
+          npm --prefix web run check:generated-wiring
+          npm --prefix web run check-orphans
+          npm --prefix web run check:company-interviews
+          npm exec --workspace web -- vitest run src/content/companyInterviews.test.ts
+          if [[ -d ../linear-job-oss ]]; then
+            npm exec --workspace web -- vitest run --config vitest.jobs.config.ts \
+              workSearchExport.test.ts WorkSearchExportDialog.test.tsx
+          fi
+          df -h "$RUNNER_TEMP"
+          npm --prefix linear-services/hocuspocus test
+          npm run test:db-backup
+          npm run test:edge-workers
+          npm run test:piston-image-pin
+          npm run test:piston-runtime-contract
+          node --test scripts/generate-runner-keys.test.mjs
+          node --test web/scripts/productionServer.test.mjs web/scripts/productionServerImage.test.mjs
+      - name: Build Learn and verify the exported API
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/linear-bits-oss-source"
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          export GOWORK=off
+          export VITE_PUBLIC_APP_URL=https://learn.example.test
+          export VITE_API_SERVER_URL=/
+          export VITE_DISABLE_EXTERNAL_ANALYTICS=1
+          export VITE_PUBLIC_OPERATOR='{"name":"Example Education","productName":"Example Learn","tagline":"Practice with recall","description":"A forked learning library for programmers.","securityEmail":"security@example.test","logoPath":"/assets/logo-icon-256.webp","icon192Path":"/assets/favicon-192.png","shareImagePath":"/og-image.png"}'
+          make build
+          node web/scripts/gates/strip-private-memory-language-2026-10-24.mjs --verify
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const dist = (name) => readFileSync(`web/dist/${name}`, 'utf8');
+          const html = dist('index.html');
+          assert.ok(html.includes('rel="canonical" href="https://learn.example.test/"'));
+          assert.ok(html.includes('property="og:site_name" content="Example Learn"'));
+          assert.ok(html.includes('<title>Example Learn — Practice with recall</title>'));
+          assert.match(html, /name="description"\s+content="A forked learning library for programmers\."/);
+          assert.ok(html.includes('property="og:image" content="https://learn.example.test/og-image.png"'));
+          assert.ok(!html.includes('name="author"'));
+          assert.ok(!html.includes('name="google-site-verification"'));
+          assert.ok(!html.includes('GTM-TLLQ6NR3'));
+          assert.ok(dist('sitemap.xml').includes('<loc>https://learn.example.test/</loc>'));
+          assert.ok(dist('articles/feed.xml').includes('href="https://learn.example.test/articles/feed.xml"'));
+          assert.ok(dist('llms.txt').startsWith('# Example Learn\n'));
+          assert.match(dist('.well-known/security.txt'), /^Contact: mailto:security@example.test$/m);
+          const manifest = JSON.parse(dist('manifest.webmanifest'));
+          assert.equal(manifest.name, 'Example Learn');
+          assert.ok(manifest.icons.some(({ src }) => src === '/assets/favicon-192.png'));
+          const serviceWorker = dist('sw.js');
+          assert.ok(serviceWorker.includes('url:"assets/logo-icon-256.webp"'));
+          assert.ok(serviceWorker.includes('url:"assets/favicon-192.png"'));
+          const shells = JSON.parse(dist('seo-route-shells.json'));
+          assert.equal(shells['/privacy'].html, undefined);
+          assert.equal(shells['/learn/problems'].canonical, 'https://learn.example.test/learn/problems');
+          assert.ok(shells['/learn/problems'].title.endsWith('· Example Learn'));
+          const { applySeoRouteShell } = await import('./web/scripts/productionServer.mjs');
+          const problem = '/learn/problems/two-sum-sorted';
+          assert.ok(applySeoRouteShell(html, problem).includes(`href="https://learn.example.test${problem}"`));
+          NODE
+          npm --prefix web run check:bundle-budget
+          npm --prefix web run check:pwa-budget
+          make backend-check
+
+  ml:
+    name: Standalone ML services
+    if:
+      github.event_name == 'workflow_dispatch' || github.ref_name ==
+      github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ml
+            scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: ml/.python-version
+      - name: Verify lockfile and run the light suites
+        working-directory: ml
+        run: |
+          docker compose --env-file .env.example --profile '*' config --quiet
+          LINEAR_ML_COMPOSE_PAD_URL=https://models.example.test \
+            RESUME_PARSER_API_KEY=resume-fixture-key \
+            VOICE_ML_API_KEY=voice-fixture-key \
+            docker compose --env-file .env.example --profile '*' config --format json |
+            python -c '
+          import json, sys
+          services = json.load(sys.stdin)["services"]
+          assert services["hub-api"]["environment"]["LINEAR_ML_HUB__PAD_URL"] == "https://models.example.test"
+          assert services["resume-api"]["environment"]["RESUME_PARSER_API_KEY"] == "resume-fixture-key"
+          assert services["voice-api"]["environment"]["VOICE_ML_API_KEY"] == "voice-fixture-key"
+          '
+          for path in artifacts/.gitkeep artifacts/{education,skills,resume_sections}/.gitkeep; do
+            test -f "$path"
+          done
+          python -m pip install uv==0.13.6
+          uv lock --check
+          make test

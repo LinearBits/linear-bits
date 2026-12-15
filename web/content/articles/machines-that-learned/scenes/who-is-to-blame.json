@@ -1,0 +1,58 @@
+[
+  {
+    "section": "The answer",
+    "stop": 1,
+    "room": "Backward-chain archive",
+    "setting": "archive",
+    "cast": "tya",
+    "action": "pulls the output error back through linked layers one connection at a time.",
+    "meaning": "Backpropagation applies the chain rule in reverse to assign gradients to hidden weights.",
+    "probe": "Which direction does the error travel?",
+    "supportCast": "ness",
+    "interaction": "Ness opens a hidden gear case so Tya can pull the error chain backward through that connection."
+  },
+  {
+    "section": "Invented, and invented, and invented",
+    "stop": 2,
+    "room": "Three-notebook observatory",
+    "setting": "observatory",
+    "cast": "ness",
+    "action": "opens three notebooks from different years that trace the same backward path.",
+    "meaning": "Reverse-mode differentiation appeared in 1970, neural-network application in 1974, and a persuasive representation-learning demonstration in 1986.",
+    "probe": "What changed between the notebooks?",
+    "supportCast": "tya",
+    "interaction": "Tya threads the same backward cord through three notebooks that Ness opens at successive positions on the workbench."
+  },
+  {
+    "section": "Why the gap, really",
+    "stop": 3,
+    "room": "Idle-blueprint gallery",
+    "setting": "gallery",
+    "cast": "leo",
+    "action": "holds a ready blueprint beside a bench too weak to run it at useful scale.",
+    "meaning": "Disciplinary separation and limited computation delayed recognition and demonstration of an older method.",
+    "probe": "What was missing besides the idea?"
+  },
+  {
+    "section": "The next wall, immediately",
+    "stop": 4,
+    "room": "Fading-stair hall",
+    "setting": "hall",
+    "cast": "link",
+    "action": "sends a signal down a long stair until it nearly disappears.",
+    "meaning": "Repeated small derivatives can make gradients vanish across deep layers or long time spans.",
+    "probe": "Why does the signal shrink?",
+    "supportCast": "tya",
+    "interaction": "Tya reaches for the nearly faded signal at the foot of Link's long staircase while Link sends it through many small gates."
+  },
+  {
+    "section": "The gate",
+    "stop": 5,
+    "room": "Holding-gate study",
+    "setting": "study",
+    "cast": "bruno",
+    "action": "shuts a holding gate around one stored parcel while smaller gates control access.",
+    "meaning": "LSTM cells preserve state across time and learn what to write, retain, and read.",
+    "probe": "What does the closed gate protect?"
+  }
+]

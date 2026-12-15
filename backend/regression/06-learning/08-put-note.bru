@@ -1,0 +1,30 @@
+meta {
+  name: Store dynamic note
+  type: http
+  seq: 8
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/notes
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"notes": [{"itemId": "two-sum-sorted", "kind": "note", "body": "Regression {{runId}}", "updatedAt": "{{now}}"}]}
+}
+
+tests {
+  test("note is stored on captured item", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().notes.some((note) => note.itemId === 'two-sum-sorted')).to.equal(true);
+  });
+}

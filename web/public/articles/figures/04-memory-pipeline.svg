@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" role="img" aria-label="How a memory is made" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>How a memory is made</title>
+<rect width="960" height="620" fill="#131b1a"/>
+<defs>
+<marker id="ar-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#3987e5"/></marker>
+<marker id="ar-or" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#e0703f"/></marker>
+<marker id="ar-aq" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#3cc496"/></marker>
+</defs>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">A memory is not a recording. It is a build.</text>
+<text x="40" y="72.0" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Four related processes; recall can sometimes reopen a memory for change.</text>
+<rect x="40.0" y="150" width="270.6666666666667" height="236" rx="12" fill="#131b1a" stroke="#2b3835" stroke-width="1.5"/>
+<rect x="40.0" y="150" width="270.6666666666667" height="5" rx="2" fill="#3987e5"/>
+<circle cx="74.0" cy="194" r="17" fill="#3987e5"/>
+<text x="74.0" y="200" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">1</text>
+<text x="102.0" y="192" font-size="14.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0.8">ENCODE</text>
+<text x="102.0" y="210" font-size="12" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">During experience</text>
+<text x="62.0" y="246" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">In mouse fear learning, a sparse</text>
+<text x="62.0" y="265" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">dentate-gyrus ensemble was</text>
+<text x="62.0" y="284" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">tagged. Around 2–4% of cells</text>
+<text x="62.0" y="303" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">can be active in this region in</text>
+<text x="62.0" y="322" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">studied contexts.</text>
+<path d="M 316.6666666666667 268.0 L 338.6666666666667 268.0" fill="none" stroke="#c1cbc5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 338.6666666666667 263.0 L 346.6666666666667 268.0 L 338.6666666666667 273.0 Z" fill="#c1cbc5"/>
+<rect x="344.6666666666667" y="150" width="270.6666666666667" height="236" rx="12" fill="#131b1a" stroke="#2b3835" stroke-width="1.5"/>
+<rect x="344.6666666666667" y="150" width="270.6666666666667" height="5" rx="2" fill="#3cc496"/>
+<circle cx="378.6666666666667" cy="194" r="17" fill="#3cc496"/>
+<text x="378.6666666666667" y="200" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">2</text>
+<text x="406.6666666666667" y="192" font-size="14.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0.8">CONSOLIDATE</text>
+<text x="406.6666666666667" y="210" font-size="12" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Hours to years</text>
+<text x="366.6666666666667" y="246" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Synaptic changes and shifts</text>
+<text x="366.6666666666667" y="265" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">across brain networks unfold</text>
+<text x="366.6666666666667" y="284" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">over time. Sleep can support</text>
+<text x="366.6666666666667" y="303" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">some forms of consolidation.</text>
+<path d="M 621.3333333333334 268.0 L 643.3333333333334 268.0" fill="none" stroke="#c1cbc5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 643.3333333333334 263.0 L 651.3333333333334 268.0 L 643.3333333333334 273.0 Z" fill="#c1cbc5"/>
+<rect x="649.3333333333334" y="150" width="270.6666666666667" height="236" rx="12" fill="#131b1a" stroke="#2b3835" stroke-width="1.5"/>
+<rect x="649.3333333333334" y="150" width="270.6666666666667" height="5" rx="2" fill="#e0703f"/>
+<circle cx="683.3333333333334" cy="194" r="17" fill="#e0703f"/>
+<text x="683.3333333333334" y="200" font-size="15" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0">3</text>
+<text x="711.3333333333334" y="192" font-size="14.5" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0.8">RETRIEVE</text>
+<text x="711.3333333333334" y="210" font-size="12" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">During recall</text>
+<text x="671.3333333333334" y="246" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Remembering draws on stored</text>
+<text x="671.3333333333334" y="265" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">information and current cues.</text>
+<text x="671.3333333333334" y="284" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Details can be reconstructed;</text>
+<text x="671.3333333333334" y="303" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">there is no guaranteed perfect</text>
+<text x="671.3333333333334" y="322" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">copy of the first experience.</text>
+<path d="M 784.6666666666667 394 C 784.6666666666667 462 175.33333333333334 462 175.33333333333334 394" fill="none" stroke="#9085e9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6"/>
+<path d="M 170.33333333333334 402 L 175.33333333333334 392 L 180.33333333333334 402 Z" fill="#9085e9"/>
+<rect x="386.86525000000006" y="450.75" width="186.26949999999997" height="22.5" rx="11.25" fill="#9085e9"/>
+<text x="480.00000000000006" y="466.14" font-size="11.5" fill="#ffffff" font-weight="700" text-anchor="middle" letter-spacing="0.8">4 · RECONSOLIDATION</text>
+<rect x="40" y="490" width="880" height="102" rx="10" fill="#182220"/>
+<text x="62" y="524" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Some reactivated memories need restabilisation.</text>
+<text x="62" y="548" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Nader et al. (2000): after a fear-memory reminder, protein-synthesis blockade reduced later freezing.</text>
+<text x="62" y="568" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The same treatment without reactivation or six hours later did not have that effect.</text>
+<text x="40" y="598" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Melton (1963) · Nader, Schafe &amp; LeDoux (2000) Nature 406:722 · Liu et al. (2012) Nature 484:381</text>
+</svg>

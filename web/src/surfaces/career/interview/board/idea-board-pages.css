@@ -1,0 +1,442 @@
+/* Page tabs along the board's foot, right of the zoom pill. */
+.idea-pages {
+  position: absolute;
+  z-index: 30;
+  left: var(--idea-pages-left, 320px);
+  bottom: calc(14px + var(--idea-bottom-inset, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  /* The pin tray follows the tabs; the minimap keeps the right corner. */
+  max-width: max(180px, calc(62% - var(--idea-pages-left, 320px)));
+  height: 32px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 999px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+}
+.idea-pages--study {
+  top: 12px;
+  bottom: auto;
+  left: 60px;
+  max-width: min(760px, calc(100% - 420px));
+  height: 42px;
+  padding: 0 4px 0 0;
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  border-radius: 12px 12px 4px 4px;
+  background: color-mix(in srgb, var(--panel) 94%, var(--bg));
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--text) 10%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.idea-pages__list {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1px;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.idea-pages__list::-webkit-scrollbar {
+  display: none;
+}
+.idea-pages__tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 160px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    color 0.1s ease;
+}
+.idea-pages__tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.idea-pages__tab[aria-selected='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 650;
+}
+.idea-pages__tab:focus-visible,
+.idea-pages__icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* A card dragged over a tab: drop to move it there. */
+.idea-pages__tab[data-drop-over] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.idea-pages__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-pages__glyph {
+  flex: none;
+  color: var(--text-3);
+  stroke-width: 1.9;
+}
+.idea-pages__tab[aria-selected='true'] .idea-pages__glyph {
+  color: var(--accent);
+}
+.idea-pages__count {
+  flex: none;
+  min-width: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: var(--text-3);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 15px;
+  text-align: center;
+}
+.idea-pages__tab[aria-selected='true'] .idea-pages__count {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.idea-pages__peers {
+  display: inline-flex;
+  flex: none;
+}
+.idea-pages__peers span {
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--panel);
+  border-radius: 50%;
+}
+.idea-pages__peers span + span {
+  margin-left: -3px;
+}
+.idea-pages__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text-2);
+  background: transparent;
+  cursor: pointer;
+}
+.idea-pages__icon:hover:not(:disabled) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.idea-pages__icon:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.idea-pages__rename {
+  flex: none;
+  width: 130px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  outline: none;
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+  font-size: 12px;
+}
+.idea-pages--study .idea-pages__list {
+  align-self: stretch;
+  gap: 3px;
+  padding-right: 9px;
+  border-right: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+}
+.idea-pages--study .idea-pages__tab {
+  position: relative;
+  max-width: 224px;
+  height: 100%;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 11px 11px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 620;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+.idea-pages--study .idea-pages__tab:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+.idea-pages--study .idea-pages__tab[aria-selected='true'] {
+  z-index: 1;
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--border) 90%, transparent);
+  background: var(--panel);
+  box-shadow: 0 -4px 14px color-mix(in srgb, var(--text) 7%, transparent);
+  font-weight: 700;
+}
+.idea-pages--study .idea-pages__tab[aria-selected='true']::before {
+  position: absolute;
+  bottom: 0;
+  right: 12px;
+  left: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+  content: '';
+}
+.idea-pages--study .idea-pages__tab[data-drop-over] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.idea-pages--study .idea-pages__glyph {
+  width: 15px;
+  height: 15px;
+}
+.idea-pages--study .idea-pages__tab[aria-selected='true'] .idea-pages__glyph {
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+}
+.idea-pages--study .idea-pages__count {
+  min-width: 19px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 19px;
+}
+.idea-pages--study .idea-pages__tab[aria-selected='true'] .idea-pages__count {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+}
+.idea-pages--study .idea-pages__icon {
+  width: 30px;
+  height: 30px;
+  margin-left: 3px;
+  border-radius: 8px;
+}
+.idea-pages--study .idea-pages__icon:focus-visible,
+.idea-pages--study .idea-pages__tab:focus-visible {
+  outline-offset: -3px;
+}
+.idea-pages--study .idea-pages__rename {
+  align-self: center;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.idea-pages__menu.idea-menu {
+  position: fixed;
+  top: auto;
+}
+.idea-pages--study .idea-pages__menu.idea-menu {
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+}
+
+.idea-board[data-presenting] .idea-pages {
+  display: none;
+}
+
+/* One bottom bar: zoom, pages, then the pin tray right after the tabs. */
+.idea-board .idea-pages ~ .idea-pins {
+  left: calc(var(--idea-pages-right, 50%) + 4px);
+  max-width: calc(100% - var(--idea-pages-right, 50%) - 230px);
+  transform: none;
+  animation: idea-pages-pins-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes idea-pages-pins-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+@media (max-width: 699px) {
+  .idea-pages {
+    left: 60px;
+    bottom: calc(56px + var(--idea-bottom-inset, 0px));
+    max-width: calc(100% - 74px);
+  }
+  .idea-board .idea-pages ~ .idea-pins {
+    left: 50%;
+    max-width: min(72%, 760px);
+    transform: translateX(-50%);
+    animation: none;
+  }
+}
+@media (max-width: 899px) {
+  .idea-pages--study {
+    top: calc(var(--idea-top-inset, 50px) + 8px);
+    bottom: auto;
+    left: 60px;
+    max-width: calc(100% - 74px);
+  }
+}
+@media (max-width: 430px) {
+  .idea-pages--study .idea-pages__tab {
+    gap: 4px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  .idea-pages--study .idea-pages__glyph {
+    width: 13px;
+    height: 13px;
+  }
+  .idea-pages--study .idea-pages__count {
+    display: none;
+  }
+  .idea-pages--study .idea-pages__icon {
+    width: 26px;
+    height: 26px;
+    margin-left: 1px;
+  }
+}
+.idea-pages__more {
+  position: relative;
+  display: inline-flex;
+}
+.idea-pages__more-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-md, 0 8px 20px rgb(0 0 0 / 0.16));
+}
+.idea-pages--study .idea-pages__more-menu {
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+.idea-pages__more-menu button {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The Similarity tab's controls: what every tree card shows, and how the tree stands. */
+.idea-tree-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  margin-left: 8px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 4%, var(--panel));
+}
+.idea-tree-switch__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+}
+.idea-tree-switch__divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--border) 90%, transparent);
+}
+.idea-tree-switch__label {
+  padding: 0 6px 0 7px;
+  color: var(--text-3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.idea-tree-switch__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-2);
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 620;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+.idea-tree-switch__option:hover:not(:disabled) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.idea-tree-switch__option:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.idea-tree-switch__option[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 2px 6px color-mix(in srgb, var(--text) 10%, transparent);
+}
+.idea-tree-switch__option[aria-pressed='true'] svg {
+  color: var(--accent);
+}
+.idea-tree-switch__option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .idea-tree-switch__option {
+    transition: none;
+  }
+}
+/* Narrower windows keep the icons (each names itself in its tooltip). */
+@media (max-width: 1280px) {
+  .idea-tree-switch__label,
+  .idea-tree-switch__option span {
+    display: none;
+  }
+  .idea-tree-switch__option {
+    padding: 0 7px;
+  }
+}
+/* The tree controls ride in the study tab bar: give the tabs room beside them. */
+.idea-pages--study:has(.idea-tree-switch) {
+  max-width: min(1060px, calc(100% - 420px));
+}
+.idea-pages--study:has(.idea-tree-switch) .idea-pages__tab {
+  flex: none;
+}

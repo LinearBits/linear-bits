@@ -1,0 +1,342 @@
+/* Data Structures Cabin gallery dialog.
+
+   The media chrome carries a local token layer. The photo stage, the video
+   letterbox, and the control that floats on top of them sit over photographic
+   content, so their ground and veil stay the same in both themes — inverting
+   them would wash the photograph out rather than match it. Naming the values
+   keeps them out of the property values the token gate reads, keeps the four
+   uses in one place, and leaves a theme or the colourblind layer somewhere to
+   reach. Anything painting a THEMED surface in this sheet uses a real token
+   (`--panel`, `--border`, `--pm-accent`) and must keep doing so. */
+
+.data-memory-cabin-dialog,
+.pattern-memory-scene__dialog.data-memory-cabin-dialog {
+  --cabin-media-ground: #05090d;
+  --cabin-media-edge: rgb(255 255 255 / 0.34);
+  --cabin-media-veil: rgb(5 11 16 / 0.76);
+  --cabin-dialog-shade: rgb(8 14 20 / 0.32);
+  --cabin-dialog-shade-soft: rgb(8 14 20 / 0.08);
+}
+
+.data-memory-cabin-button {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.72rem;
+  border: 1px solid color-mix(in srgb, var(--dp-mint, #42cfa2) 44%, var(--border));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--panel) 91%, var(--dp-mint, #42cfa2));
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 750;
+  line-height: 1;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    translate 150ms ease;
+}
+
+.data-memory-cabin-button strong {
+  color: var(--muted-foreground);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.data-memory-cabin-button:hover,
+.data-memory-cabin-button[aria-expanded='true'] {
+  border-color: var(--dp-mint, #42cfa2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dp-mint, #42cfa2) 13%, transparent);
+  translate: 0 -1px;
+}
+
+.data-memory-cabin-button:focus-visible,
+.data-memory-cabin-dialog button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--dp-mint, #42cfa2) 58%, white);
+  outline-offset: 2px;
+}
+
+.data-memory-cabin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.data-memory-cabin-dialog__host {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: end;
+  padding: max(4.35rem, calc(env(safe-area-inset-top) + 1rem)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(15.5rem, env(safe-area-inset-left));
+  pointer-events: none;
+  background: none;
+}
+
+.pattern-memory-scene__dialog.data-memory-cabin-dialog {
+  pointer-events: auto;
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  width: min(24.5rem, 100%);
+  max-height: min(72dvh, 34rem);
+  height: auto;
+  border-radius: 1.1rem;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, white 10%, transparent) inset,
+    0 1rem 2.4rem -0.9rem var(--cabin-dialog-shade),
+    0 0.3rem 0.9rem var(--cabin-dialog-shade-soft);
+  backdrop-filter: blur(22px) saturate(1.18);
+  transform-origin: 100% 100%;
+  animation: data-memory-cabin-dialog-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.data-memory-cabin-dialog__scroll {
+  display: grid;
+  gap: 0;
+}
+
+.data-memory-cabin-dialog__hero,
+.data-memory-cabin-dialog__hero--lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(0.85rem, 2vw, 1.45rem);
+}
+
+.data-memory-cabin-dialog--lesson,
+.pattern-memory-scene__dialog.data-memory-cabin-dialog--lesson {
+  width: min(24.5rem, 100%);
+}
+
+.data-memory-cabin-dialog .pattern-memory-scene__heading h2 {
+  font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+}
+
+.data-memory-cabin-dialog .pattern-memory-scene__scroll {
+  min-height: 0;
+  overflow: auto;
+}
+
+.data-memory-cabin-dialog__directory {
+  min-width: 0;
+  border: 1px solid var(--pm-line);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--pm-paper-raised) 93%, transparent);
+  overflow: hidden;
+}
+
+.data-memory-cabin-dialog__directory > p {
+  margin: 0;
+  padding: 0.72rem 0.8rem;
+  border-bottom: 1px solid var(--pm-line);
+  color: var(--pm-muted);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.data-memory-cabin-dialog__tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--pm-line);
+}
+
+.data-memory-cabin-dialog__tabs button {
+  display: grid;
+  min-width: 0;
+  gap: 0.13rem;
+  padding: 0.62rem 0.66rem;
+  border: 0;
+  background: var(--pm-paper);
+  color: var(--pm-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.data-memory-cabin-dialog__tabs button:hover {
+  background: color-mix(in srgb, var(--pm-paper) 91%, var(--pm-accent));
+}
+
+.data-memory-cabin-dialog__tabs button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--pm-paper) 82%, var(--pm-accent));
+  box-shadow: inset 3px 0 0 var(--pm-accent);
+}
+
+.data-memory-cabin-dialog__tabs span,
+.data-memory-cabin-dialog__tabs small {
+  color: var(--pm-muted);
+  font-size: 0.61rem;
+}
+
+.data-memory-cabin-dialog__tabs strong {
+  overflow: hidden;
+  font-size: 0.73rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-memory-cabin-dialog__image-fallback {
+  display: grid;
+  width: 100%;
+  min-height: 20rem;
+  place-content: center;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 2rem;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--pm-accent) 13%, transparent), transparent),
+    var(--pm-paper-raised);
+  color: var(--pm-ink);
+  text-align: center;
+}
+
+.data-memory-cabin-dialog__image-fallback svg {
+  width: 2rem;
+  color: var(--pm-accent);
+}
+
+.data-memory-cabin-dialog__image-fallback span {
+  color: var(--pm-muted);
+  font-size: 0.8rem;
+}
+
+.data-memory-cabin-dialog .pattern-memory-scene__art-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--cabin-media-ground);
+}
+
+.data-memory-cabin-dialog__video-button {
+  position: absolute;
+  z-index: 2;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  display: inline-flex;
+  min-height: 2.6rem;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cabin-media-edge);
+  border-radius: 999px;
+  background: var(--cabin-media-veil);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 800;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+}
+
+.data-memory-cabin-dialog__video-button svg {
+  width: 0.95rem;
+}
+
+.data-memory-cabin-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem clamp(0.85rem, 2vw, 1.45rem) 1rem;
+  border-top: 1px solid var(--pm-line);
+}
+
+.data-memory-cabin-dialog__footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0.68rem;
+  border: 1px solid var(--pm-line);
+  border-radius: 0.65rem;
+  background: var(--pm-paper-raised);
+  color: var(--pm-ink);
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.data-memory-cabin-dialog__footer button:hover {
+  border-color: var(--pm-accent);
+}
+
+.data-memory-cabin-dialog__footer svg {
+  width: 1rem;
+}
+
+.data-memory-cabin-dialog__footer > span {
+  color: var(--pm-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .data-memory-cabin-actions {
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .data-memory-cabin-button {
+    justify-content: center;
+  }
+
+  .data-memory-cabin-dialog__host {
+    padding: max(0.7rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right))
+      max(0.7rem, env(safe-area-inset-bottom)) max(0.7rem, env(safe-area-inset-left));
+  }
+
+  .pattern-memory-scene__dialog.data-memory-cabin-dialog,
+  .pattern-memory-scene__dialog.data-memory-cabin-dialog--lesson {
+    width: 100%;
+    height: auto;
+    max-height: min(78dvh, 42rem);
+    animation-name: data-memory-cabin-dialog-up;
+  }
+
+  .data-memory-cabin-dialog__tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 460px) {
+  .data-memory-cabin-dialog__tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pattern-memory-scene__dialog.data-memory-cabin-dialog {
+    animation: none;
+  }
+}
+
+@keyframes data-memory-cabin-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(1.1rem, calc(100% + 1.1rem), 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes data-memory-cabin-dialog-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.15rem, 0) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

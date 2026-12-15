@@ -1,0 +1,39 @@
+/* Long-term progress visuals on the dashboard progress panel:
+   26-week activity heatmap. */
+
+.learn-progress-heatmap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 0.5rem;
+  grid-template-rows: repeat(7, 0.5rem);
+  gap: 0.16rem;
+  justify-content: start;
+  padding-bottom: 0.1rem;
+  overflow-x: auto;
+}
+
+.learn-progress-heatmap__cell {
+  display: block;
+  border-radius: 0.14rem;
+  background: color-mix(in srgb, var(--edge) 60%, transparent);
+}
+
+.learn-progress-heatmap__cell--1 {
+  background: color-mix(in srgb, var(--good) 30%, var(--edge));
+}
+
+.learn-progress-heatmap__cell--2 {
+  background: color-mix(in srgb, var(--good) 52%, var(--edge));
+}
+
+.learn-progress-heatmap__cell--3 {
+  background: color-mix(in srgb, var(--good) 76%, var(--edge));
+}
+
+.learn-progress-heatmap__cell--4 {
+  background: var(--good);
+}
+
+.learn-progress-heatmap__cell--future {
+  visibility: hidden;
+}

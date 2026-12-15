@@ -1,0 +1,214 @@
+/*
+ * A code scratch wears the Run stage's instrument (typealong.css `tal-run__*`):
+ * the same bar, run button, case rows, trio and state line. These rules only
+ * fit that instrument into a scratch pane — the drawer, a split column, or the
+ * Scratch page — and add the pieces only Scratch has (title, binding chips,
+ * the learner's own input under the trio).
+ */
+
+.scratch-run {
+  background: var(--panel);
+}
+
+.scratch-run > .scratch-run__bar {
+  /* typealong.css loads after this file; the doubled class keeps the bar
+     wrapping in a narrow pane instead of scrolling its controls over the title. */
+  /* typealong.css turns the bar into a column under 720px of container width;
+     in a column the identity's 14rem basis became height and pushed the
+     editor off the pane. A scratch bar always stays a wrapping row. */
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 0.4rem 0.6rem;
+  min-height: 2.3rem;
+  overflow: visible;
+  padding: 0.3rem 0.6rem;
+}
+
+.scratch-run__identity {
+  display: flex;
+  min-width: min(100%, 14rem);
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scratch-run__title {
+  min-width: 8rem;
+  max-width: 16rem;
+  height: 1.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  padding: 0 0.35rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-sm, 0.875rem);
+  font-weight: 650;
+  outline: none;
+}
+
+.scratch-run__title:hover {
+  border-color: color-mix(in srgb, var(--edge) 80%, transparent);
+}
+
+.scratch-run__title:focus-visible {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--panel2) 60%, transparent);
+}
+
+.scratch-run__bar > .tal-run__bar-actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.scratch-run__bar .tal-run__bar-trail {
+  width: auto;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+
+.scratch-run__bar .tal-run__ctrl[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  color: var(--accent);
+}
+
+.scratch-run__lang {
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  border-radius: 0.35rem;
+  padding: 0.12rem 0.4rem;
+  color: var(--ink3);
+  font-size: max(0.7rem, var(--fs-2xs));
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scratch-run__goal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 68%, transparent);
+  padding: 0.4rem 0.75rem;
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  color: var(--ink2);
+}
+
+.scratch-run__goal > svg {
+  margin-top: 0.1rem;
+  color: var(--accent);
+}
+
+.scratch-run .scratch-editor-pane {
+  background: var(--bg);
+}
+
+/* "Looks like Python — switch?" after a paste: one slim line under the editor. */
+.scratch-run__lang-hint {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 68%, transparent);
+  padding: 0.3rem 0.75rem;
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  color: var(--ink2);
+  font-size: var(--fs-2xs);
+}
+
+.scratch-run__lang-hint > [role='status'] {
+  margin-right: auto;
+}
+
+/* The console is the bottom of the column: a bounded strip, never a second page. */
+.scratch-run__console {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  max-height: min(46%, 22rem);
+  min-height: 9rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 82%, transparent);
+  background: var(--panel);
+}
+
+.scratch-run__console .tal-run__io-head {
+  padding: 0.22rem 0.35rem;
+}
+
+.scratch-run__body {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 0.45rem;
+  overflow-y: auto;
+  padding: 0.5rem 0.6rem 0.6rem;
+}
+
+.scratch-run__stdin {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.scratch-run__stdin > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.scratch-run__stdin > label small {
+  color: var(--ink3);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.scratch-run__stdin > textarea {
+  min-height: 3.6rem;
+  resize: vertical;
+  border: 1px dashed color-mix(in srgb, var(--edge) 90%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.5rem;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs, 0.75rem);
+  outline: none;
+}
+
+.scratch-run__stdin > textarea:focus-visible {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+/* Narrow panes (a split column, a phone): the bar wraps and the console takes
+   a little more of the column, still below the editor. */
+@container run-studio (max-width: 34rem) {
+  .scratch-run__bar > .tal-run__bar-actions {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .scratch-run__console {
+    max-height: 55%;
+  }
+
+  .scratch-run__console > .tal-run__io-main > .tal-run__io-head {
+    flex-wrap: wrap;
+  }
+}
+
+.scratch-binding-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* A run that cannot happen (locked item, no engine, wallet pending) reads as off. */
+.scratch-run .tal-run__run-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  filter: saturate(0.4);
+}

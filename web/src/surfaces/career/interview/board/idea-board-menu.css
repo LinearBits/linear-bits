@@ -1,0 +1,283 @@
+/* =========================================================================
+   Board menus — the one stylesheet for every `.idea-menu`: the right-click
+   menu (stage, card, section, link), a card's ⋯ overflow, a section's add /
+   phase menus. Dense by design: 24px rows, tight tiles, no inner slack.
+   ========================================================================= */
+
+.idea-menu {
+  position: fixed;
+  z-index: 100;
+  width: max-content;
+  min-width: 196px;
+  max-width: min(300px, calc(100vw - 24px));
+  max-height: min(78vh, 600px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+  border: 1px solid var(--idea-elevated-border);
+  border-radius: 9px;
+  background: var(--idea-elevated);
+  box-shadow: var(--idea-elevated-shadow);
+  font-size: 12px;
+  animation: idea-menu-in 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+  cursor: default;
+}
+@keyframes idea-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(3px);
+  }
+}
+
+.idea-menu__heading {
+  padding: 3px 6px 2px;
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Quick-insert tiles: icon over label, sized to the label, no inner padding. */
+.idea-menu__quick-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px 1px 3px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.idea-menu__quick-btn {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 1px 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    color 0.1s ease;
+}
+.idea-menu__quick-btn:hover:not(:disabled),
+.idea-menu__quick-btn:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  outline: none;
+}
+.idea-menu__quick-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.idea-menu__quick-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.idea-menu__swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 2px 6px 4px;
+}
+.idea-menu__swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.idea-menu__swatch:hover:not(:disabled) {
+  transform: scale(1.15);
+}
+.idea-menu__swatch[data-active='true'] {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.idea-menu__segment {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 1px;
+  margin: 0 3px 3px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+}
+.idea-menu__segment button {
+  min-height: 20px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.idea-menu__segment button[aria-pressed='true'] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.idea-menu__group {
+  display: flex;
+  flex-direction: column;
+  padding-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.idea-menu__group + .idea-menu__group {
+  margin-top: 2px;
+}
+.idea-menu__group-label {
+  padding: 3px 6px 1px;
+  color: var(--text-3);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.idea-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.idea-menu__item:hover:not(:disabled),
+.idea-menu__item:focus-visible {
+  background: color-mix(in srgb, var(--accent) 14%, var(--idea-elevated));
+  outline: none;
+}
+.idea-menu__item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.idea-menu__item[data-danger] {
+  color: var(--bad);
+}
+.idea-menu__item[data-danger]:hover:not(:disabled),
+.idea-menu__item[data-danger]:focus-visible {
+  background: color-mix(in srgb, var(--bad) 14%, var(--idea-elevated));
+}
+
+.idea-menu__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+}
+.idea-menu__icon svg {
+  width: 14px;
+  height: 14px;
+}
+.idea-menu__item[data-danger] .idea-menu__icon,
+.idea-menu__item[aria-pressed='true'] .idea-menu__icon,
+.idea-menu__item[aria-checked='true'] .idea-menu__icon {
+  color: inherit;
+}
+.idea-menu__item[aria-pressed='true'] .idea-menu__icon,
+.idea-menu__item[aria-checked='true'] .idea-menu__icon {
+  color: var(--accent);
+}
+
+.idea-menu__text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.idea-menu__text strong {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 560;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.idea-menu__text small {
+  color: var(--text-3);
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.idea-menu__kbd {
+  flex: none;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+/* A folded group: one row that opens its items in place, indented beneath it. */
+.idea-menu__fold-row .idea-menu__fold-chevron {
+  transition: transform 0.12s ease;
+}
+.idea-menu__fold-row[aria-expanded='true'] .idea-menu__fold-chevron {
+  transform: rotate(90deg);
+}
+.idea-menu__fold-row[aria-expanded='true'] .idea-menu__text strong {
+  font-weight: 650;
+}
+.idea-menu__count {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.idea-menu__fold {
+  display: flex;
+  flex-direction: column;
+  margin-left: 10px;
+  padding-left: 4px;
+  border-left: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-menu {
+    animation: none;
+  }
+  .idea-menu__fold-chevron {
+    transition: none;
+  }
+}

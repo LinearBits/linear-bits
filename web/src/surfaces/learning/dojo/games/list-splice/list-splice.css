@@ -1,0 +1,346 @@
+/*
+ * Splice Bench board (pointer splice on linked lists).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by ListSpliceDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.splice-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 46rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.7rem;
+}
+
+.splice-board--ring {
+  align-items: center;
+}
+
+.splice-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.splice-board__owed {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--bad) 55%, transparent);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.splice-board__ask {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}
+
+/* The list itself: head first, wrapping when a row runs long. */
+.splice-board__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.2rem;
+}
+
+.splice-node {
+  position: relative;
+  display: grid;
+  min-width: 3.2rem;
+  grid-template-areas: 'cell' 'ptrs';
+  justify-items: center;
+  gap: 0.15rem;
+  transition: opacity 0.18s ease;
+}
+
+.splice-node__cell {
+  grid-area: cell;
+  display: grid;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.15rem 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--text);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.splice-node__key {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 600;
+  color: var(--text-3);
+}
+
+.splice-node__sentinel {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.splice-node--sentinel .splice-node__cell {
+  border-style: dashed;
+  background: transparent;
+}
+
+.splice-node--cursor .splice-node__cell {
+  border-color: var(--accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+}
+
+.splice-node--count .splice-node__cell {
+  border-color: color-mix(in srgb, var(--good) 65%, transparent);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface-2));
+}
+
+.splice-node--stale .splice-node__cell {
+  border-color: color-mix(in srgb, var(--bad) 65%, transparent);
+}
+
+.splice-node--dead {
+  opacity: 0.38;
+}
+
+.splice-node--dead .splice-node__cell {
+  border-style: dotted;
+  text-decoration: line-through;
+}
+
+.splice-node__ptrs {
+  grid-area: ptrs;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0.9rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1.15;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.splice-node__ptr--stale {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.splice-node__tag {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: var(--accent);
+  padding: 0 0.35rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--accent-contrast, var(--surface));
+}
+
+/* Hand, map, op strip and capacity gauge under the row. */
+.splice-board__strips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.splice-board__strip {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.splice-board__strip-label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+
+.splice-board__empty {
+  font-size: var(--fs-xs, 0.75rem);
+  font-style: italic;
+  color: var(--text-3);
+}
+
+.splice-board__cells {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.splice-hand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.55rem;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  padding: 0.2rem 0.55rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.splice-hand__ptrs {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 400;
+  color: var(--text-3);
+}
+
+.splice-map {
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.1rem 0.4rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.splice-op {
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  padding: 0.05rem 0.5rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.splice-op--done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.splice-op--live {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.splice-gauge {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.7rem;
+  border-radius: 0.2rem;
+  border: 1px solid var(--border);
+  background: transparent;
+}
+
+.splice-gauge--full {
+  border-color: color-mix(in srgb, var(--good) 65%, transparent);
+  background: color-mix(in srgb, var(--good) 40%, var(--surface-2));
+}
+
+.splice-gauge--over {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 45%, var(--surface-2));
+}
+
+/* Rings: every seat sits on a circle, the count or the held value in the middle. */
+.splice-ring {
+  /* The radius grows with the seat count: a seat needs an adjacent chord of
+     roughly its own box width, so a fixed radius buries the "→ next" readouts
+     this game is teaching once a ring passes ~8 seats. */
+  --splice-r: max(6.4rem, calc(var(--splice-n, 6) * 0.62rem));
+  position: relative;
+  width: calc(var(--splice-r) * 2 + 4.4rem);
+  height: calc(var(--splice-r) * 2 + 4.4rem);
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .splice-ring {
+    --splice-r: max(5.2rem, calc(var(--splice-n, 6) * 0.56rem));
+  }
+
+  /* A crowded ring on a narrow screen shrinks its seats rather than its radius,
+     so the whole circle still fits and no seat covers its neighbour's pointer. */
+  .splice-board--ring .splice-node {
+    min-width: 2.6rem;
+  }
+
+  .splice-board--ring .splice-node__cell {
+    min-width: 2rem;
+    min-height: 2rem;
+    font-size: 0.8125rem;
+  }
+
+  .splice-board--ring .splice-node__ptrs {
+    font-size: 0.625rem;
+  }
+}
+
+.splice-ring__seat {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(calc(var(--splice-i) * 360deg / var(--splice-n) - 90deg))
+    translate(var(--splice-r)) rotate(calc(90deg - var(--splice-i) * 360deg / var(--splice-n)));
+  transition: transform 0.22s ease;
+}
+
+.splice-ring__centre {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.splice-ring__big {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.splice-ring__small {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}

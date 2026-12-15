@@ -1,0 +1,89 @@
+'area: curriculum':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/src/content/**'
+          - 'web/content/**'
+
+'area: animations':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/anim-*/**'
+
+'area: memory-rooms':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/src/surfaces/learning/rooms-studio/**'
+          - 'packages/rooms-3d/**'
+
+'area: articles':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/content/articles/**'
+          - 'web/scripts/article-studio/**'
+
+'area: sdk':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'packages/sdk/**'
+          - 'scripts/sync-installed-packs.mjs'
+          - 'web/src/core/panelExtensions.ts'
+          - 'web/src/surfaces/learning/panels/extensions/**'
+          - 'web/src/surfaces/account/settings/extensions/**'
+          - 'web/src/surfaces/platform/admin/modules/extensions/**'
+          - 'web/src/lib/extensions/**'
+          - 'web/src/shell/extensions/**'
+
+# Mirrors EXTENSION_ZONES in scripts/contributor-preflight.mjs.
+'extension':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'web/src/modules/**'
+          - 'extensions/**'
+          - 'web/src/content/community/entries/**'
+          - 'web/src/surfaces/learning/rooms-studio/rooms/**'
+          - 'web/content/articles/**'
+          - 'packages/anim-animations/src/*/**'
+          - 'backend/internal/domains/*/ext_*/**'
+          - 'backend/internal/app/ext_*.go'
+          - 'backend/db/migrations/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_*.sql'
+
+# At least one changed file sits outside every extension zone (docs and tests excluded),
+# so the change needs core-maintainer review.
+'touches-core':
+  - changed-files:
+      - all-globs-to-any-file:
+          - '**'
+          - '!**/*.md'
+          - '!**/*.test.*'
+          - '!**/__tests__/**'
+          - '!web/src/modules/**'
+          - '!extensions/**'
+          - '!web/src/content/community/entries/**'
+          - '!web/src/surfaces/learning/rooms-studio/rooms/**'
+          - '!web/content/articles/**'
+          - '!packages/anim-animations/src/*/**'
+          - '!backend/internal/domains/*/ext_*/**'
+          - '!backend/internal/app/ext_*.go'
+          - '!backend/db/migrations/[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_*.sql'
+
+'area: backend':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'backend/**'
+
+'area: database':
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'backend/db/**'
+
+'area: docs':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '*.md'
+          - 'docs/**'
+
+'area: ci-and-tooling':
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+          - 'scripts/**'

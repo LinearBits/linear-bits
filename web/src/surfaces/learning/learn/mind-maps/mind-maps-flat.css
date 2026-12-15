@@ -1,0 +1,249 @@
+/* Flat mind-map styling: basic colors + plain contrast-safe surfaces for both modes. */
+
+:where([data-atlas-tone]) {
+  --atlas-on-accent: #ffffff;
+  --atlas-chip-bg: var(--surface);
+  --atlas-chip-bg-strong: var(--surface-2);
+  --atlas-chip-border: var(--edge);
+  --atlas-chip-text: var(--text);
+  --atlas-fill-start: var(--surface-2);
+  --atlas-fill-end: var(--surface);
+  --atlas-core-fill-start: var(--surface);
+  --atlas-core-fill-end: var(--surface-2);
+  --atlas-visual-wash: var(--surface);
+  --atlas-visual-surface: var(--surface-2);
+  --atlas-visual-accent-fill: var(--atlas-accent);
+  --atlas-visual-muted: var(--text);
+  --atlas-visual-faint: var(--text-3);
+  --atlas-visual-soft: var(--ink);
+}
+
+:root.dark :where([data-atlas-tone]) {
+  --atlas-on-accent: color-mix(in srgb, black 78%, var(--atlas-accent));
+  --atlas-chip-text: var(--ink);
+  --atlas-fill-start: var(--surface-2);
+  --atlas-fill-end: var(--surface);
+}
+
+/* ---------------------------- Mind-map deck ---------------------------- */
+
+.mind-map-deck {
+  background-image: none;
+  background-color: var(--bg);
+}
+
+.mind-map-deck__bar {
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom-color: var(--edge);
+  box-shadow: none;
+}
+
+.mind-map-deck__badge {
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.mind-map-deck__identity small {
+  color: var(--text-2);
+}
+
+.mind-map-deck__jump select,
+.mind-map-deck__recall,
+.mind-map-deck__dot,
+.mind-map-deck__pager button,
+.mind-map-deck__keys kbd {
+  background: var(--surface-2);
+  border-color: var(--edge);
+}
+
+.mind-map-deck__slide {
+  border-color: var(--edge);
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--edge);
+}
+
+.mind-map-deck__slide[data-dir='prev'],
+.mind-map-deck__slide[data-dir='next'] {
+  animation: none;
+}
+
+.mind-map-deck__arrow {
+  background: var(--surface-2);
+  border-color: var(--edge);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.mind-map-deck__dots {
+  border-color: var(--edge);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.mind-map-deck__dot::before {
+  background: var(--text-3);
+}
+
+.mind-map-deck__dot:hover::before {
+  background: var(--text-2);
+}
+
+.mind-map-deck__dot[data-active]::before {
+  background: var(--atlas-accent);
+  box-shadow: none;
+  width: 8px;
+}
+
+/* ---------------------------- Board + piece chrome ---------------------------- */
+
+.mind-map-puzzle {
+  background: var(--surface);
+  background-image: none;
+  color: var(--ink);
+}
+
+.mind-map-puzzle[data-layout='assembled']::before {
+  display: none;
+}
+
+.puzzle-piece__chrome {
+  filter: none;
+}
+
+.puzzle-piece__fill-start,
+.puzzle-piece__fill-end,
+.mind-map-puzzle__core .puzzle-piece__fill-start,
+.mind-map-puzzle__core .puzzle-piece__fill-end {
+  stop-color: var(--atlas-fill-start);
+}
+
+.puzzle-piece__fill-end,
+.mind-map-puzzle__core .puzzle-piece__fill-end {
+  stop-color: var(--atlas-fill-end);
+}
+
+.puzzle-piece__stroke,
+.puzzle-piece__fill,
+.puzzle-piece__rim,
+.puzzle-piece__seam {
+  stroke: var(--edge);
+}
+
+.puzzle-piece__rim.is-open,
+.puzzle-piece__rim.is-hot,
+.puzzle-piece__rim.is-locked {
+  filter: none;
+}
+
+.puzzle-piece__rim.is-hot {
+  stroke-width: 2;
+}
+
+.puzzle-piece__rim.is-open {
+  animation: none;
+}
+
+.puzzle-piece--ghost .puzzle-piece__fill-start {
+  stop-color: var(--surface-2);
+}
+
+.puzzle-piece--ghost .puzzle-piece__fill-end {
+  stop-color: var(--surface);
+}
+
+.mind-map-puzzle__core-orbit {
+  border-color: var(--edge);
+  background: transparent;
+  box-shadow: none;
+}
+
+.mind-map-puzzle__core-orbit > span {
+  background: var(--text-3);
+  box-shadow: none;
+}
+
+.mind-map-puzzle__core > small {
+  color: var(--text-3);
+}
+
+.mind-map-puzzle__core-icon {
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--text);
+}
+
+.mind-map-puzzle__core > div span,
+.mind-map-puzzle__examples > span,
+.mind-map-puzzle__checked,
+.mind-map-puzzle__branch-hook,
+.mind-map-puzzle__branch-line strong {
+  border-color: var(--edge);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.mind-map-puzzle__core > div span:first-child,
+.mind-map-puzzle__checked,
+.mind-map-puzzle__branch-hook,
+.mind-map-puzzle__branch-line strong {
+  color: var(--text);
+}
+
+.mind-map-puzzle__core > div span:last-child {
+  color: var(--text-3);
+}
+
+.mind-map-puzzle__branch h3,
+.mind-map-puzzle__core h2,
+.mind-map-puzzle__core h3 {
+  color: var(--ink);
+}
+
+.mind-map-puzzle__branch {
+  border: none;
+}
+
+.mind-map-puzzle .mind-map-branch-visual {
+  border-color: var(--edge);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.mind-map-puzzle .mind-map-branch-visual::before,
+.mind-map-puzzle .mind-map-branch-visual::after {
+  display: none;
+}
+
+.mind-map-puzzle__recall-prompt {
+  border-color: var(--edge);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+/* ---------------------------- Memory scene button/dialog ---------------------------- */
+
+.mind-map-memory-scene-button,
+.mind-map-memory-scene__location > span {
+  background: var(--surface-2);
+  border-color: var(--edge);
+  box-shadow: none;
+}
+
+.mind-map-memory-scene__dialog {
+  border-color: var(--edge);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.mind-map-memory-scene__scrim {
+  background: rgb(8 10 15 / 0.72);
+}
+
+.mind-map-memory-scene__art {
+  border-color: var(--edge);
+  background: var(--surface);
+}

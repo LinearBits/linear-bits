@@ -1,0 +1,50 @@
+{
+  "// why": [
+    "The build and gate tree was in no tsc program at all. `typecheck` is the",
+    "root tsconfig, whose `include` is `src` — so roughly 51k lines of scripts",
+    "that emit shipped artifacts and decide whether a release is green were",
+    "typechecked by nothing. They still ran through vite-node, which strips",
+    "types without reading them, so a renamed field or a union that gained a",
+    "member surfaced as a generator crash or, worse, as silently wrong output.",
+    "",
+    "This program is deliberately a notch looser than the app's. Two of the",
+    "app's strictest flags are off HERE ONLY, and never in `src`:",
+    "",
+    "  exactOptionalPropertyTypes — build scripts assemble option bags and",
+    "  generator records by spreading partials, where `{ x: undefined }` and a",
+    "  missing `x` are the same thing to the JSON that comes out the far end.",
+    "  Satisfying the flag would mean conditional spreads through call chains",
+    "  that exist to write a file.",
+    "",
+    "  noUncheckedIndexedAccess — these scripts index into arrays and records",
+    "  they have just built or just validated, and a non-null assertion on every",
+    "  such read is noise that hides the assertions that mean something.",
+    "",
+    "Everything else stays on: `strict`, `noImplicitReturns`, `noUnusedLocals`,",
+    "`noUnusedParameters`, `noFallthroughCasesInSwitch`. `src` files pulled in",
+    "as dependencies are checked here too, which is free — they already pass the",
+    "stricter program.",
+    "",
+    "`allowJs` is on so the `.mjs` halves of this tree infer real types instead",
+    "of resolving to `any`: several `.mts` gates import helpers that live in",
+    "`.mjs`, and without it every value crossing that line was untyped — the",
+    "opposite of what this program is for. `checkJs` stays off, so the `.mjs`",
+    "files are read for inference but not themselves reported on."
+  ],
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowJs": true,
+    "exactOptionalPropertyTypes": false,
+    "noUncheckedIndexedAccess": false
+  },
+  "include": [
+    "scripts/**/*.ts",
+    "scripts/**/*.mts",
+    "server/**/*.mts",
+    // Ambient declarations only, no app source: these carry the vite client
+    // types that the packages these scripts import expect to be in scope.
+    "src/**/*.d.ts",
+    "node_modules/vite-plugin-pwa/client.d.ts"
+  ]
+}

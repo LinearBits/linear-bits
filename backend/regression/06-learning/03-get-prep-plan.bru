@@ -1,0 +1,26 @@
+meta {
+  name: Read dynamic prep plan
+  type: http
+  seq: 3
+  tags: prep, crud, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/prep-plans/{{prepPlanId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("captured prep plan is readable", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('prepPlanId'));
+  });
+}
+

@@ -1,0 +1,607 @@
+.dp-mind-map-page {
+  --dp-map-blue: var(--accent);
+  --dp-map-amber: var(--warn);
+  --dp-map-mint: var(--good);
+  --dp-map-violet: color-mix(in srgb, var(--accent) 68%, var(--info, #7c6df2));
+  --dp-map-pink: color-mix(in srgb, var(--bad) 58%, var(--accent));
+  --dp-map-lime: color-mix(in srgb, var(--good) 74%, var(--warn));
+  --dp-map-rose: color-mix(in srgb, var(--bad) 76%, var(--accent));
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 50% 46%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 23rem
+    ),
+    radial-gradient(
+      circle at 8% 12%,
+      color-mix(in srgb, var(--good) 5%, transparent),
+      transparent 20rem
+    ),
+    radial-gradient(
+      circle at 92% 88%,
+      color-mix(in srgb, var(--warn) 5%, transparent),
+      transparent 22rem
+    ),
+    var(--bg);
+  color: var(--ink);
+}
+
+.dp-mind-map-page .react-flow__background {
+  color: color-mix(in srgb, var(--ink3) 28%, transparent);
+}
+
+.dp-mind-map-page .react-flow__node-dp-core {
+  width: 310px;
+  border: 0;
+  background: transparent;
+}
+
+.dp-mind-map-page .react-flow__node-dp-branch {
+  width: 282px;
+  border: 0;
+  background: transparent;
+}
+
+.dp-mind-map-handle {
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 1px !important;
+  min-height: 1px !important;
+  border: 0 !important;
+  background: transparent !important;
+  opacity: 0 !important;
+}
+
+.dp-mind-map-core {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  min-height: 214px;
+  gap: 0.38rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--edge));
+  border-radius: 34px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 52%),
+    color-mix(in srgb, var(--panel) 96%, var(--surface) 4%);
+  box-shadow:
+    0 22px 48px color-mix(in srgb, var(--bg) 58%, transparent),
+    inset 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
+  padding: 1rem 1.05rem 0.9rem;
+  text-align: center;
+}
+
+.dp-mind-map-core::before,
+.dp-mind-map-core::after {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.dp-mind-map-core::before {
+  top: 8px;
+  left: 8px;
+  border-top: 1px solid;
+  border-left: 1px solid;
+  border-radius: 22px 0 0;
+}
+
+.dp-mind-map-core::after {
+  right: 8px;
+  bottom: 8px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  border-radius: 0 0 22px;
+}
+
+.dp-mind-map-core__mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto 0.05rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--edge));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.dp-mind-map-core__eyebrow {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dp-mind-map-core h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.18rem;
+  font-weight: 710;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  word-spacing: 0.12em;
+}
+
+.dp-mind-map-core > p {
+  max-width: 25rem;
+  margin: 0 auto;
+  color: var(--ink2);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+.dp-mind-map-core__route {
+  display: grid;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+}
+
+.dp-mind-map-core__route li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 0.05rem;
+  padding: 0.32rem 0.18rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 28%, var(--edge));
+}
+
+.dp-mind-map-core__route li:not(:last-child)::after {
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  width: 7px;
+  height: 7px;
+  border-top: 1px solid var(--accent);
+  border-right: 1px solid var(--accent);
+  content: '';
+  transform: rotate(45deg);
+}
+
+.dp-mind-map-core__route li > span {
+  position: absolute;
+  top: -0.5rem;
+  left: calc(50% - 0.45rem);
+  display: grid;
+  width: 0.9rem;
+  height: 0.9rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink, var(--bg));
+  font: 700 0.46rem/1 var(--mono);
+}
+
+.dp-mind-map-core__route strong {
+  margin-top: 0.18rem;
+  color: var(--ink);
+  font-size: 0.64rem;
+  font-weight: 680;
+}
+
+.dp-mind-map-core__route small {
+  overflow: hidden;
+  color: var(--ink3);
+  font: 500 0.5rem/1.2 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-mind-map-branch {
+  --branch-accent: var(--accent);
+  position: relative;
+  display: grid;
+  width: 282px;
+  min-height: 196px;
+  gap: 0.45rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--branch-accent) 30%, var(--edge));
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--branch-accent) 9%, transparent),
+      transparent 46%
+    ),
+    color-mix(in srgb, var(--panel) 96%, var(--surface) 4%);
+  box-shadow:
+    0 10px 28px color-mix(in srgb, var(--bg) 50%, transparent),
+    inset 0 1px color-mix(in srgb, var(--ink) 5%, transparent);
+  padding: 0.72rem 0.78rem 0.68rem;
+  color: var(--ink);
+  text-align: left;
+  transition:
+    border-color 170ms ease,
+    box-shadow 170ms ease,
+    transform 170ms ease;
+}
+
+.dp-mind-map-branch::before {
+  position: absolute;
+  inset-block: 0.8rem;
+  left: 0;
+  width: 2px;
+  border-radius: 0 999px 999px 0;
+  background: var(--branch-accent);
+  content: '';
+  opacity: 0.78;
+}
+
+.dp-mind-map-branch:hover {
+  border-color: color-mix(in srgb, var(--branch-accent) 52%, var(--edge));
+  box-shadow:
+    0 15px 34px color-mix(in srgb, var(--bg) 56%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--branch-accent) 12%, transparent);
+  transform: translateY(-2px);
+}
+
+.dp-mind-map-branch:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--branch-accent) 76%, var(--ink));
+  outline-offset: 3px;
+}
+
+.dp-mind-map-branch[data-active] {
+  border-color: color-mix(in srgb, var(--branch-accent) 72%, var(--edge));
+  box-shadow:
+    0 18px 38px color-mix(in srgb, var(--bg) 58%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--branch-accent) 12%, transparent);
+}
+
+.dp-mind-map-branch[data-accent='blue'] {
+  --branch-accent: var(--dp-map-blue);
+}
+
+.dp-mind-map-branch[data-accent='amber'] {
+  --branch-accent: var(--dp-map-amber);
+}
+
+.dp-mind-map-branch[data-accent='mint'] {
+  --branch-accent: var(--dp-map-mint);
+}
+
+.dp-mind-map-branch[data-accent='violet'] {
+  --branch-accent: var(--dp-map-violet);
+}
+
+.dp-mind-map-branch[data-accent='pink'] {
+  --branch-accent: var(--dp-map-pink);
+}
+
+.dp-mind-map-branch[data-accent='lime'] {
+  --branch-accent: var(--dp-map-lime);
+}
+
+.dp-mind-map-branch[data-accent='rose'] {
+  --branch-accent: var(--dp-map-rose);
+}
+
+.dp-mind-map-branch__head {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.48rem;
+}
+
+.dp-mind-map-branch__icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--branch-accent) 38%, var(--edge));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--branch-accent) 11%, transparent);
+  color: var(--branch-accent);
+}
+
+.dp-mind-map-branch__identity {
+  display: grid;
+  min-width: 0;
+  gap: 0.08rem;
+}
+
+.dp-mind-map-branch__identity small {
+  color: var(--branch-accent);
+  font: 650 0.55rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dp-mind-map-branch__identity strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 690;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-mind-map-branch__count {
+  display: grid;
+  min-width: 30px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--branch-accent) 30%, var(--edge));
+  border-radius: 999px;
+  color: var(--ink3);
+  font: 650 0.54rem/1 var(--mono);
+}
+
+.dp-mind-map-branch__question {
+  color: var(--ink2);
+  font-size: 0.67rem;
+  line-height: 1.35;
+}
+
+.dp-mind-map-branch > code {
+  display: block;
+  overflow: hidden;
+  border-left: 2px solid color-mix(in srgb, var(--branch-accent) 62%, transparent);
+  background: color-mix(in srgb, var(--branch-accent) 7%, var(--panel2));
+  padding: 0.25rem 0.38rem;
+  color: color-mix(in srgb, var(--ink2) 88%, var(--branch-accent));
+  font: 550 0.58rem/1.2 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-mind-map-branch__chips {
+  display: flex;
+  min-height: 44px;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.24rem;
+}
+
+.dp-mind-map-branch__chips > span {
+  display: inline-flex;
+  min-height: 17px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.1rem 0.34rem;
+  font: 550 0.5rem/1.1 var(--mono);
+}
+
+.dp-mind-map-branch__chips > span[data-scope='learn'] {
+  border: 1px solid color-mix(in srgb, var(--branch-accent) 36%, var(--edge));
+  background: color-mix(in srgb, var(--branch-accent) 11%, transparent);
+  color: var(--ink2);
+}
+
+.dp-mind-map-branch__chips > span[data-scope='frontier'] {
+  border: 1px dashed color-mix(in srgb, var(--branch-accent) 30%, var(--edge));
+  color: var(--ink3);
+}
+
+.dp-mind-map-branch__recall {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px dashed color-mix(in srgb, var(--branch-accent) 40%, var(--edge));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--branch-accent) 5%, transparent);
+  padding: 0.45rem;
+  color: var(--ink3);
+  font: 550 0.56rem/1.3 var(--mono);
+  text-align: center;
+}
+
+.dp-mind-map-branch[data-concealed] {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 9px,
+      color-mix(in srgb, var(--branch-accent) 3%, transparent) 9px,
+      color-mix(in srgb, var(--branch-accent) 3%, transparent) 18px
+    ),
+    color-mix(in srgb, var(--panel) 97%, var(--surface) 3%);
+}
+
+.dp-mind-map-edge .react-flow__edge-path {
+  stroke-width: 2;
+  stroke-opacity: 0.68;
+}
+
+.dp-mind-map-edge.is-blue .react-flow__edge-path {
+  stroke: var(--dp-map-blue);
+}
+
+.dp-mind-map-edge.is-amber .react-flow__edge-path {
+  stroke: var(--dp-map-amber);
+}
+
+.dp-mind-map-edge.is-mint .react-flow__edge-path {
+  stroke: var(--dp-map-mint);
+}
+
+.dp-mind-map-edge.is-violet .react-flow__edge-path {
+  stroke: var(--dp-map-violet);
+}
+
+.dp-mind-map-edge.is-pink .react-flow__edge-path {
+  stroke: var(--dp-map-pink);
+}
+
+.dp-mind-map-edge.is-lime .react-flow__edge-path {
+  stroke: var(--dp-map-lime);
+}
+
+.dp-mind-map-edge.is-rose .react-flow__edge-path {
+  stroke: var(--dp-map-rose);
+}
+
+.dp-mind-map-page__chrome {
+  max-width: calc(100% - 12rem);
+}
+
+.dp-mind-map-page__tools {
+  display: flex;
+}
+
+.dp-mind-map-recall-toggle {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 93%, transparent);
+  box-shadow: var(--shadow-sm);
+  padding: 0.3rem 0.62rem;
+  color: var(--ink2);
+  font-family: var(--mono);
+  font-size: var(--fs-tight);
+  backdrop-filter: blur(8px);
+}
+
+.dp-mind-map-recall-toggle:hover,
+.dp-mind-map-recall-toggle[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 11%, var(--panel));
+  color: var(--ink);
+}
+
+.dp-mind-map-page__sources {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: var(--shadow-sm);
+  padding: 0.28rem 0.55rem;
+  color: var(--ink3);
+  font-size: var(--fs-tight);
+  backdrop-filter: blur(8px);
+}
+
+.dp-mind-map-legend,
+.dp-mind-map-research {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dp-mind-map-legend i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 0.25rem;
+  border-radius: 50%;
+}
+
+.dp-mind-map-legend i[data-scope='learn'] {
+  background: var(--accent);
+}
+
+.dp-mind-map-legend i[data-scope='frontier'] {
+  border: 1px dashed var(--ink3);
+}
+
+.dp-mind-map-research {
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--edge);
+  font-family: var(--mono);
+}
+
+.dp-mind-map-research a {
+  color: var(--ink3);
+  text-decoration: none;
+}
+
+.dp-mind-map-research a + a {
+  padding-left: 0.3rem;
+  border-left: 1px solid var(--edge);
+}
+
+.dp-mind-map-research a:hover {
+  color: var(--ink);
+}
+
+.dp-mind-map-page .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.dp-mind-map-page .react-flow__controls-button {
+  border-color: var(--edge);
+  background: transparent;
+  color: var(--ink2);
+}
+
+.dp-mind-map-page .react-flow__controls-button:hover {
+  background: var(--panel2);
+}
+
+.dp-mind-map-page .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+@media (max-width: 1023px) {
+  .dp-mind-map-page .experiments-chrome-strip__trailing {
+    display: none;
+  }
+
+  .dp-mind-map-page__chrome {
+    max-width: calc(100% - 10rem);
+  }
+
+  .dp-mind-map-research {
+    display: none;
+  }
+}
+
+@media (max-width: 719px) {
+  .dp-mind-map-page__chrome {
+    max-width: calc(100% - 3.25rem);
+    margin-left: 2.55rem;
+  }
+
+  .dp-mind-map-page__chrome .experiments-chrome-strip {
+    max-width: 100%;
+  }
+
+  .dp-mind-map-page__chrome .experiments-chrome-strip__identity strong {
+    max-width: 12rem;
+  }
+
+  .dp-mind-map-page__tools {
+    margin-top: 5.2rem;
+  }
+
+  .dp-mind-map-page__sources {
+    max-width: calc(100vw - 5.5rem);
+  }
+
+  .dp-mind-map-legend {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-mind-map-branch {
+    transition: none;
+  }
+
+  .dp-mind-map-edge .react-flow__edge-path {
+    animation: none !important;
+  }
+}

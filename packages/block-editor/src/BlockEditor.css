@@ -1,0 +1,325 @@
+/**
+ * BlockEditor.css
+ *
+ * Tailwind CSS is now installed and generates all utility classes
+ * (w-*, h-*, flex, gap-*, etc.).  This file provides Scoped overrides
+ * that need explicit dark-mode values or specificity boosts.
+ *
+ * Rule: target with `.block-editor-root` ancestor so these never
+ * bleed into the rest of the app.
+ */
+
+/* ── 1. Focus ───────────────────────────────────────────────────── */
+/* Editable text shows its caret, not a ring. Every other control keeps a
+   visible keyboard ring (WCAG 2.4.7), whatever outline utility it carries. */
+.block-editor-root [contenteditable]:focus,
+.block-editor-root [contenteditable]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.block-editor-root :focus-visible:not([contenteditable]) {
+  outline: 2px solid var(--focus-ring, var(--accent, #3b82f6)) !important;
+  outline-offset: 2px !important;
+}
+
+/* ── 2. Block row layout ────────────────────────────────────────── */
+.block-editor-root .group\/block {
+  display: flex !important;
+  align-items: flex-start !important;
+  position: relative !important;
+  border-radius: 6px !important;
+  background-color: transparent !important;
+  transition: background-color 150ms ease !important;
+}
+
+/* Hover tint — adaptive to light/dark themes */
+.block-editor-root .group\/block:hover {
+  background-color: rgba(0, 0, 0, 0.015) !important;
+}
+
+.dark .block-editor-root .group\/block:hover {
+  background-color: rgba(255, 255, 255, 0.025) !important;
+}
+
+/* ── 3. Side controls (+ button / drag handle) ──────────────────── */
+/* Controls wrapper — positioned cleanly inside the left-padding gutter so it never overlaps text */
+.block-editor-root .group\/block > .block-side-controls,
+.block-editor-root .group\/block > div.absolute:first-child {
+  position: absolute !important;
+  inset-inline-start: -30px !important;
+  top: 3px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 1px !important;
+  z-index: 10 !important;
+  height: 18px !important;
+  width: auto !important;
+}
+
+/* Hidden by default, shown on block hover or keyboard focus. Scoped to the
+   side controls: plugins' own `opacity-0` parts (file-input overlays, hover
+   toolbars) keep their own behaviour. */
+.block-editor-root .group\/block .block-side-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 120ms ease !important;
+}
+
+.block-editor-root .group\/block:hover .block-side-controls,
+.block-editor-root .group\/block .block-side-controls:focus-within {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* Control buttons (+ / grip) — compact 14x18px so both fit inside the 30px left gutter */
+.block-editor-root .group\/block > div.absolute button {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 1px !important;
+  border-radius: 3px !important;
+  color: var(--text-3) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  width: 14px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  transition: all 150ms ease !important;
+}
+
+.block-editor-root .group\/block > div.absolute button svg {
+  width: 11px !important;
+  height: 11px !important;
+  flex-shrink: 0 !important;
+}
+
+.block-editor-root .group\/block > div.absolute button:hover {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  color: var(--text) !important;
+}
+
+.dark .block-editor-root .group\/block > div.absolute button:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text) !important;
+}
+
+/* ── 5. Editable block content ──────────────────────────────────── */
+.block-editor-root [id^='editor-block-'] {
+  min-height: 1.5em;
+  color: var(--text);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Base size only: zero specificity, so a block's own text-* size (headings) wins. */
+:where(.block-editor-root [id^='editor-block-']) {
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+.dark .block-editor-root [id^='editor-block-'] {
+  color: var(--text) !important;
+}
+
+/* Placeholder via data-placeholder attribute */
+.block-editor-root [data-placeholder]:empty::before {
+  content: attr(data-placeholder) !important;
+  color: var(--text-3) !important;
+  opacity: 0.6 !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  pointer-events: none !important;
+}
+
+.dark .block-editor-root [data-placeholder]:empty::before {
+  color: var(--text-3) !important;
+}
+
+/* ── 6. Block type typography overrides ─────────────────────────── */
+/* Headings */
+.block-editor-root .text-3xl {
+  color: var(--text) !important;
+  font-weight: 700 !important;
+}
+.block-editor-root .text-2xl {
+  color: var(--text) !important;
+  font-weight: 700 !important;
+}
+.block-editor-root .text-xl {
+  color: var(--text) !important;
+  font-weight: 600 !important;
+}
+
+.dark .block-editor-root .text-3xl {
+  color: var(--text) !important;
+}
+.dark .block-editor-root .text-2xl {
+  color: var(--text) !important;
+}
+.dark .block-editor-root .text-xl {
+  color: var(--text) !important;
+}
+
+/* Bullet / numbered list prefix positioning */
+.block-editor-root .absolute.inset-s-3 {
+  position: absolute !important;
+  inset-inline-start: 1rem !important;
+}
+
+/* ── 7. Slash command menu ──────────────────────────────────────── */
+[data-slash-menu] {
+  position: fixed !important;
+  z-index: 9999 !important;
+  width: 320px !important;
+  max-height: 380px !important;
+  background-color: var(--panel) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.dark [data-slash-menu] {
+  background-color: var(--panel) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6) !important;
+}
+
+[data-slash-menu] .sticky {
+  background-color: var(--panel) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+.dark [data-slash-menu] .sticky {
+  background-color: var(--panel) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+[data-slash-menu] .overflow-y-auto {
+  padding: 4px !important;
+  overflow-y: auto !important;
+}
+
+/* Slash menu items */
+[data-slash-menu] button {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  border: none !important;
+  background: transparent !important;
+  text-align: left !important;
+  color: var(--text) !important;
+  cursor: pointer !important;
+  transition: background-color 100ms ease !important;
+}
+
+.dark [data-slash-menu] button {
+  color: var(--text) !important;
+}
+
+[data-slash-menu] button:hover,
+[data-slash-menu] button[aria-selected='true'] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+.dark [data-slash-menu] button:hover,
+.dark [data-slash-menu] button[aria-selected='true'] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+[data-slash-menu] button[aria-selected='true'] {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+  color: var(--accent) !important;
+}
+
+.dark [data-slash-menu] button[aria-selected='true'] {
+  background-color: rgba(59, 130, 246, 0.2) !important;
+  color: var(--accent) !important;
+}
+
+/* ── 9. Status bar ───────────────────────────────────────────────── */
+.block-editor-root .block-editor-status-bar {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 8px 16px !important;
+  background-color: rgba(244, 244, 245, 0.8) !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+.dark .block-editor-root .block-editor-status-bar {
+  background-color: rgba(24, 24, 27, 0.5) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ── 10. Context / dropdown menu ─────────────────────────────────── */
+.block-editor-context-menu {
+  background-color: var(--panel) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+  z-index: 9999 !important;
+  color: var(--text) !important;
+}
+
+.dark .block-editor-context-menu {
+  background-color: var(--panel) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+  color: var(--text) !important;
+}
+
+.block-editor-context-menu [role='menuitem'] {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  padding: 6px 8px !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: background 100ms ease !important;
+  border: none !important;
+  background: transparent !important;
+  color: inherit !important;
+}
+
+.block-editor-context-menu [role='menuitem']:hover,
+.block-editor-context-menu [role='menuitem']:focus {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+.dark .block-editor-context-menu [role='menuitem']:hover,
+.dark .block-editor-context-menu [role='menuitem']:focus {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+.block-editor-context-menu [role='menuitem'].text-red-600 {
+  color: var(--bad) !important;
+}
+
+.block-editor-context-menu [role='menuitem'].text-red-600:hover {
+  background-color: rgba(239, 68, 68, 0.08) !important;
+}
+
+.dark .block-editor-context-menu [role='menuitem'].text-red-600 {
+  color: var(--bad) !important;
+}
+
+.dark .block-editor-context-menu [role='menuitem'].text-red-600:hover {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* ── 11. Dragging state ──────────────────────────────────────────── */
+/* Tailwind generates opacity-60, scale-[1.01], ring-2, shadow-xl
+   via the JIT engine — no override needed here. */

@@ -1,0 +1,29 @@
+/**
+ * Every lazy edge from Learn into the Memory Language UI (the reader, the
+ * memory rooms and the Memory House), in one leaf module. Route-table warmers,
+ * surface slots and the `@/lib/memory` hosts load the suite only through these,
+ * so no other host file imports it.
+ */
+import { memoizedImport } from './memoizedImport';
+
+export const prefetchMemoryLanguagePage = memoizedImport(
+  () => import('@memory/reader/MemoryLanguagePage'),
+);
+export const loadMemoryLanguageQuizDialog = memoizedImport(
+  () => import('@memory/reader/MemoryLanguageQuizDialog'),
+);
+export const prefetchMemoryRoomsPage = memoizedImport(
+  () => import('@memory/house/MemoryRoomsPage'),
+);
+/** The guest-visible Memory Rooms body (room walk + spec shards + artwork). */
+export const prefetchMemoryRooms = memoizedImport(() => import('@memory/house/MemoryRoomsContent'));
+export const loadProblemMemoryRoomButton = memoizedImport(
+  () => import('@memory/rooms/MemoryRoomDialog'),
+);
+/** The room decoder behind a memory room's expanded key (mind maps, room dialogs). */
+export const loadMemoryRoomKeyExplorer = memoizedImport(
+  () => import('@memory/rooms/MemoryRoomExpandedKeyExplorer'),
+);
+export const loadProblemSimilarDialog = memoizedImport(
+  () => import('@memory/similar/ProblemSimilarDialog'),
+);

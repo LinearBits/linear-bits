@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">LinearBits social preview</title>
+  <desc id="desc">A LinearBits preview card with a visual algorithm learning path.</desc>
+  <defs>
+    <linearGradient id="bg" x1="90" y1="20" x2="1110" y2="610" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#123b36" />
+      <stop offset="0.52" stop-color="#061615" />
+      <stop offset="1" stop-color="#0b2522" />
+    </linearGradient>
+    <linearGradient id="path" x1="174" y1="475" x2="1020" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e5fff9" />
+      <stop offset="0.46" stop-color="#58d1c3" />
+      <stop offset="1" stop-color="#f8d679" />
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-35%" width="140%" height="170%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="18" result="blur" />
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.227 0 0 0 0 0.604 0 0 0 0 0.561 0 0 0 0.55 0" />
+      <feMerge>
+        <feMergeNode />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V56" fill="none" stroke="#e5fff9" stroke-opacity="0.06" />
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect width="1200" height="630" fill="url(#grid)" />
+  <circle cx="260" cy="76" r="210" fill="#3d9a8f" opacity="0.25" />
+  <circle cx="1004" cy="118" r="250" fill="#f8d679" opacity="0.12" />
+  <circle cx="1008" cy="528" r="230" fill="#58d1c3" opacity="0.12" />
+
+  <path d="M174 475C270 439 307 353 353 272C406 178 476 123 561 144C636 162 664 257 725 294C810 346 903 257 1020 132" fill="none" stroke="#1f5f57" stroke-width="36" stroke-linecap="round" opacity="0.34" />
+  <path d="M174 475C270 439 307 353 353 272C406 178 476 123 561 144C636 162 664 257 725 294C810 346 903 257 1020 132" fill="none" stroke="url(#path)" stroke-width="16" stroke-linecap="round" filter="url(#glow)" />
+
+  <circle cx="174" cy="475" r="22" fill="#e5fff9" />
+  <circle cx="561" cy="144" r="20" fill="#f8d679" />
+  <circle cx="725" cy="294" r="20" fill="#58d1c3" />
+  <circle cx="1020" cy="132" r="22" fill="#e5fff9" />
+
+  <!-- The Sampled Line mark, identical to public/brand-mark.svg and EagleMark. -->
+  <g transform="translate(84 76) scale(1.375)">
+    <rect width="64" height="64" rx="14" fill="#0b2522" />
+    <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#e5fff9" stroke-opacity="0.16" stroke-width="1.5" />
+    <line x1="8" y1="56" x2="56" y2="8" stroke="#e5fff9" stroke-width="6" stroke-linecap="round" />
+    <rect x="10" y="42" width="12" height="12" rx="1.5" fill="#4fd3c4" />
+    <rect x="26" y="26" width="12" height="12" rx="1.5" fill="#3ad07f" />
+    <rect x="42" y="10" width="12" height="12" rx="1.5" fill="#4fd3c4" />
+  </g>
+
+  <g fill="#e5fff9" font-family="'DM Sans', 'Outfit', system-ui, sans-serif">
+    <text x="84" y="234" font-size="92" font-weight="700" letter-spacing="-5">LinearBits</text>
+    <text x="88" y="306" font-size="34" font-weight="600" fill="#f8d679">Master interview patterns. Remember them.</text>
+    <text x="88" y="376" font-size="30" fill="#c6e9e4">Guided lessons, visual practice, and spaced review for durable recall.</text>
+  </g>
+
+  <g transform="translate(88 528)" font-family="'Space Mono', 'Geist Mono', monospace" font-size="18" font-weight="700">
+    <rect width="178" height="50" rx="25" fill="#e5fff9" fill-opacity="0.1" stroke="#e5fff9" stroke-opacity="0.16" />
+    <text x="28" y="33" fill="#e5fff9">guided lessons</text>
+    <rect x="198" width="178" height="50" rx="25" fill="#e5fff9" fill-opacity="0.1" stroke="#e5fff9" stroke-opacity="0.16" />
+    <text x="226" y="33" fill="#e5fff9">visual practice</text>
+    <rect x="396" width="198" height="50" rx="25" fill="#e5fff9" fill-opacity="0.1" stroke="#e5fff9" stroke-opacity="0.16" />
+    <text x="424" y="33" fill="#e5fff9">spaced review</text>
+  </g>
+</svg>

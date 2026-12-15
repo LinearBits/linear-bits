@@ -1,0 +1,261 @@
+.algorithm-motion-page {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 18% 0%,
+      color-mix(in srgb, var(--warn) 8%, transparent),
+      transparent 28rem
+    ),
+    var(--bg);
+  color: var(--ink);
+}
+
+.algorithm-motion-page .react-flow__background {
+  color: color-mix(in srgb, var(--ink3) 30%, transparent);
+}
+
+.algorithm-motion-page > .react-flow > .react-flow__renderer .react-flow__node-algorithm-card {
+  width: 420px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+
+.algorithm-motion-page
+  > .react-flow
+  > .react-flow__renderer
+  .react-flow__node-algorithm-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 3px;
+}
+
+.algorithm-card.is-amber {
+  --experiment-accent: var(--warn);
+}
+.algorithm-card.is-violet {
+  --experiment-accent: color-mix(in srgb, var(--accent) 70%, #8064ff);
+}
+.algorithm-card.is-pink {
+  --experiment-accent: color-mix(in srgb, var(--bad) 55%, var(--accent));
+}
+.algorithm-card.is-mint {
+  --experiment-accent: var(--good);
+}
+.algorithm-card.is-cyan {
+  --experiment-accent: color-mix(in srgb, var(--good) 55%, var(--accent));
+}
+
+.algorithm-card-canvas .react-flow__background {
+  color: color-mix(in srgb, var(--ink3) 28%, transparent);
+}
+
+.algorithm-card-canvas .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--experiment-accent) 48%, var(--ink3));
+}
+
+.algorithm-card-canvas.is-duplicate-missing {
+  height: 257px;
+}
+
+.algorithm-card-canvas.is-duplicate-missing > .react-flow {
+  height: 205px;
+}
+
+.algorithm-card-canvas.is-floyd-duplicate {
+  height: 136px;
+}
+
+.algorithm-card-canvas.is-floyd-duplicate > .react-flow {
+  height: 98px;
+}
+
+.algorithm-card-canvas.is-floyd-duplicate .algorithm-card-canvas-readout {
+  right: 0.45rem;
+  bottom: 0.4rem;
+  left: 0.45rem;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.6rem;
+}
+
+.algorithm-card-canvas.is-floyd-duplicate .algorithm-card-canvas-readout span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.algorithm-card-canvas.is-floyd-duplicate .algorithm-card-canvas-readout strong {
+  white-space: nowrap;
+}
+
+.algorithm-card-canvas.is-duplicate-missing .algorithm-card-canvas-readout {
+  right: 0.45rem;
+  bottom: 0.4rem;
+  left: 0.45rem;
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.6rem;
+}
+
+.algorithm-card-canvas.is-duplicate-missing .algorithm-card-canvas-readout span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.algorithm-card-canvas.is-duplicate-missing .algorithm-card-canvas-readout strong {
+  white-space: nowrap;
+}
+
+.algorithm-scene-node.is-array {
+  min-width: 194px;
+  padding: 0.35rem 0.4rem;
+}
+
+.algorithm-scene-node.is-group {
+  min-width: 92px;
+  padding: 0.35rem;
+}
+
+.algorithm-card-canvas .react-flow__node-scene-node {
+  cursor: grab;
+}
+
+.algorithm-card-canvas .react-flow__node-scene-node.dragging {
+  cursor: grabbing;
+}
+
+.algorithm-scene-resize-handle {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--bg);
+  border-radius: 2px;
+  background: var(--experiment-accent);
+}
+
+.algorithm-scene-resize-line {
+  border-color: color-mix(in srgb, var(--experiment-accent) 72%, transparent);
+}
+
+.algorithm-scene-node__items {
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+}
+
+.algorithm-scene-node__item {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  place-items: center;
+  gap: 0.05rem;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  padding: 0.18rem 0.25rem;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.algorithm-scene-node__item em {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: calc(var(--fs-2xs) * var(--scene-text-scale, 1));
+  font-style: normal;
+  text-transform: uppercase;
+}
+
+.algorithm-scene-node__item b {
+  font-family: var(--mono);
+  font-size: calc(0.68rem * var(--scene-text-scale, 1));
+  font-weight: 650;
+}
+
+.algorithm-scene-node__item.is-active {
+  border-color: color-mix(in srgb, var(--experiment-accent) 64%, var(--border));
+  background: color-mix(in srgb, var(--experiment-accent) 17%, var(--panel));
+}
+
+.algorithm-scene-node__item.is-bad {
+  border-color: color-mix(in srgb, var(--bad) 58%, var(--border));
+  background: color-mix(in srgb, var(--bad) 13%, var(--panel));
+}
+
+.algorithm-scene-node__item.is-good {
+  border-color: color-mix(in srgb, var(--good) 58%, var(--border));
+  background: color-mix(in srgb, var(--good) 13%, var(--panel));
+}
+
+.algorithm-scene-node__item[data-marker]::before {
+  position: absolute;
+  top: calc(-0.8rem * var(--scene-text-scale, 1));
+  left: 50%;
+  color: var(--experiment-accent);
+  font-family: var(--mono);
+  font-size: calc(var(--fs-2xs) * var(--scene-text-scale, 1));
+  content: attr(data-marker);
+  transform: translateX(-50%);
+  text-transform: uppercase;
+}
+
+.algorithm-card-samples {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.35rem;
+}
+
+.algorithm-card-samples button {
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--experiment-accent) 18%);
+  border-radius: 999px;
+  background: transparent;
+  padding: 0.16rem 0.48rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+}
+
+.algorithm-card-samples button.is-active {
+  border-color: color-mix(in srgb, var(--experiment-accent) 62%, var(--border));
+  background: color-mix(in srgb, var(--experiment-accent) 13%, var(--panel));
+  color: var(--ink);
+}
+
+.algorithm-card-caption {
+  display: -webkit-box;
+  min-height: 2.35em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.algorithm-card-complexity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.algorithm-card-complexity > span {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, var(--experiment-accent) 22%);
+  border-radius: 999px;
+  padding: 0.1rem 0.45rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+}

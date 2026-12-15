@@ -1,0 +1,58 @@
+.settings-dialog .settings-dialog__group {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-block: 0;
+}
+
+.settings-dialog .settings-dialog__body > .settings-dialog__section {
+  margin-block: 0;
+  padding-block: 0.75rem;
+}
+
+.settings-dialog .settings-dialog__section + .settings-dialog__section {
+  border-block-start: 1px solid var(--border);
+}
+
+.settings-dialog .settings-dialog__section--toggles {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.settings-dialog .settings-segmented__button {
+  min-height: 1.875rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.settings-dialog .settings-dialog__tab {
+  min-height: 1.875rem;
+}
+
+@media (pointer: coarse) {
+  .settings-dialog
+    :is(
+      .settings-segmented__button,
+      .settings-dialog__tab,
+      .settings-dialog__save,
+      .settings-dialog__cancel
+    ) {
+    min-height: 2.75rem;
+  }
+}
+
+@media (max-height: 320px) {
+  .settings-dialog[role='dialog'] {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .settings-dialog .settings-dialog__body {
+    max-height: none;
+    overflow: visible;
+  }
+}

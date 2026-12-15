@@ -1,0 +1,189 @@
+/*
+ * Root Nursery board (rebuilding a tree in recursion order).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by TreeBuildDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.plant-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.plant-board__svg {
+  display: block;
+}
+
+.plant-board__source {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.plant-board__source-label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.plant-board__cells {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+/* The list is a chain: each cell points at the next. */
+.plant-board__cells--list .plant-board__cellwrap + .plant-board__cellwrap::before {
+  content: '→';
+  position: absolute;
+  left: -0.42rem;
+  top: 0.32rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}
+
+.plant-board__cellwrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.plant-board__index {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}
+
+.plant-cell {
+  display: grid;
+  min-width: 2.1rem;
+  place-items: center;
+  border-radius: 0.375rem;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.15rem 0.35rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.plant-cell--null {
+  border-style: dashed;
+  color: var(--text-3);
+}
+
+/* Inside the live range: the values this hole is responsible for. */
+.plant-cell--live {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+}
+
+/* Owned by some other subtree right now. */
+.plant-cell--out {
+  color: var(--text-3);
+  opacity: 0.55;
+}
+
+/* Already handed out by the head or the stream index. */
+.plant-cell--used {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+.plant-cell--head {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--text);
+  opacity: 1;
+}
+
+.plant-cell--picker {
+  border-color: var(--accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--text);
+}
+
+.plant-board__edge {
+  stroke: color-mix(in srgb, var(--text-3) 60%, transparent);
+  stroke-width: 2;
+}
+
+.plant-board__hole {
+  fill: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  stroke: color-mix(in srgb, var(--text-3) 80%, transparent);
+  stroke-width: 1.5;
+}
+
+.plant-board__null {
+  fill: var(--surface-2);
+  stroke: color-mix(in srgb, var(--bad) 45%, var(--border));
+  stroke-width: 1.5;
+}
+
+.plant-board__null-mark {
+  fill: var(--text-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.plant-board__node {
+  fill: color-mix(in srgb, var(--good) 24%, var(--surface-2));
+  stroke: var(--good);
+  stroke-width: 1.5;
+}
+
+/* Inorder: the node exists before its value does. */
+.plant-board__node--pending {
+  fill: var(--surface-2);
+  stroke: color-mix(in srgb, var(--accent) 60%, var(--border));
+  stroke-dasharray: 3 3;
+}
+
+.plant-board__node--cursor {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.plant-board__cursor {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+
+.plant-board__value {
+  fill: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}

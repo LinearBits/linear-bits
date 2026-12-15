@@ -1,0 +1,188 @@
+# Native (non-Docker) ML workstation processes.
+# Install: brew install process-compose
+# Or use: make native-*  (falls back to scripts/native/stack.sh)
+#
+# Profiles via process selection:
+#   process-compose up mlflow prefect
+#   process-compose up mlflow prefect hub
+#   process-compose up pad resume news voice
+#   process-compose up mlflow prefect hub jupyter
+
+version: "0.5"
+
+log_level: info
+log_location: .local/logs/process-compose.log
+
+environment:
+  - "LINEAR_ML_MLFLOW_TRACKING_URI=http://127.0.0.1:5001"
+  - "LINEAR_ML_MLFLOW__TRACKING_URI=http://127.0.0.1:5001"
+  - "PREFECT_HOME=.local/prefect"
+  - "PREFECT_API_URL=http://127.0.0.1:4200/api"
+
+processes:
+  prepare:
+    description: Ensure .local runtime directories exist
+    command: ./scripts/native/prepare.sh
+    availability:
+      restart: "no"
+
+  mlflow:
+    description: MLflow tracking server (SQLite + local artifacts) :5001
+    command: >
+      uv run --group native-mlops mlflow server
+      --backend-store-uri sqlite:///./.local/mlflow/mlflow.db
+      --default-artifact-root ./.local/mlflow/artifacts
+      --host 127.0.0.1
+      --port 5001
+    depends_on:
+      prepare:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /health
+        port: 5001
+      initial_delay_seconds: 2
+      period_seconds: 5
+      failure_threshold: 12
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  prefect:
+    description: Prefect server (SQLite under PREFECT_HOME) :4200
+    command: uv run --group native-mlops python -m linearml_core.prefect_server --host 127.0.0.1 --port 4200
+    depends_on:
+      prepare:
+        condition: process_completed_successfully
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /api/health
+        port: 4200
+      initial_delay_seconds: 3
+      period_seconds: 5
+      failure_threshold: 12
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  gateway:
+    description: Unified Python ML Gateway :8088 (pad + resume; replaces hub on this port)
+    disabled: true
+    command: >
+      uv run --no-sync --package linearml-gateway
+      uvicorn linearml_gateway.app:create_app --factory --host 127.0.0.1 --port 8088
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8088
+      initial_delay_seconds: 2
+      period_seconds: 5
+      failure_threshold: 12
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  hub:
+    description: ML control plane + operator console :8088
+    command: uv run linear-ml-hub
+    depends_on:
+      mlflow:
+        condition: process_started
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8088
+      initial_delay_seconds: 2
+      period_seconds: 5
+      failure_threshold: 12
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  pad:
+    description: Pad intelligence API :8092
+    command: uv run linear-ml-pad serve
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8092
+      initial_delay_seconds: 2
+      period_seconds: 5
+      failure_threshold: 12
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  resume:
+    description: Resume intelligence API :8091
+    command: |
+      uv run --package linearml-resume python -m uvicorn linearml_resume.main:app --host 127.0.0.1 --port 8091
+    environment:
+      - "RESUME_PARSER_ALLOWED_ORIGINS=http://localhost:4331,http://127.0.0.1:4331"
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8091
+      initial_delay_seconds: 5
+      period_seconds: 5
+      failure_threshold: 24
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  news:
+    description: Deterministic news API :8094
+    command: uv run linear-ml-news serve
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8094
+      initial_delay_seconds: 2
+      period_seconds: 5
+      failure_threshold: 12
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  voice:
+    description: Voice compatibility API :8095
+    command: make voice-serve
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8095
+      initial_delay_seconds: 5
+      period_seconds: 5
+      failure_threshold: 120
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  jupyter:
+    description: JupyterLab over notebooks/ :8888
+    command: >
+      bash -lc 'TOKEN="${LINEAR_ML_JUPYTER_TOKEN:-}";
+      if [ -z "$TOKEN" ]; then TOKEN=$(openssl rand -hex 16); echo "Jupyter token: $TOKEN" >&2; fi;
+      uv run --package linearml-core --extra workbench
+      python -m jupyterlab --notebook-dir notebooks
+      --ip 127.0.0.1 --port 8888 --no-browser
+      --ServerApp.token="$TOKEN"'
+    availability:
+      restart: on_failure
+      backoff_seconds: 2

@@ -1,0 +1,40 @@
+meta {
+  name: Update interview session
+  type: http
+  seq: 8
+  tags: interview, crud, dynamic
+}
+
+patch {
+  url: {{baseUrl}}/api/interviews/{{interviewId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "guestLinkEnabled": true,
+    "canvasLocked": false,
+    "brief": {"runId": "{{runId}}"},
+    "questions": [],
+    "rubric": [],
+    "timeline": [],
+    "settings": {}
+  }
+}
+
+tests {
+  test("interview patch applies to captured session", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('interviewId'));
+    expect(res.getBody().guestLinkEnabled).to.equal(true);
+  });
+}
+

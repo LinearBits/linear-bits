@@ -1,0 +1,220 @@
+/**
+ * @vitest-environment happy-dom
+ */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  AI_KEY_NUDGE_SNOOZE_MS,
+  AiKeyNudgePopover,
+  dismissAiKeyNudge,
+  isAiKeyNudgeSuppressed,
+  resetAiKeyNudgeCache,
+  resolveAiKeyNudgeSurface,
+  snoozeAiKeyNudge,
+} from './AiKeyNudgePopover';
+
+const mockUseAuthOptional = vi.fn();
+const mockGetProfileIntegrations = vi.fn();
+const mockConnectAIProvider = vi.fn();
+
+vi.mock('@/platform/session/authContext', () => ({
+  useAuthOptional: () => mockUseAuthOptional(),
+}));
+
+vi.mock('@/platform/api/profileIntegrationsApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/platform/api/profileIntegrationsApi')>();
+  return {
+    ...actual,
+    getProfileIntegrations: (...args: unknown[]) => mockGetProfileIntegrations(...args),
+    connectAIProvider: (...args: unknown[]) => mockConnectAIProvider(...args),
+  };
+});
+
+describe('AiKeyNudgePopover', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    resetAiKeyNudgeCache();
+    mockUseAuthOptional.mockReset();
+    mockGetProfileIntegrations.mockReset();
+    mockConnectAIProvider.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('resolves tailored surfaces for AI-enrichable routes and skips non-eligible pages', () => {
+    expect(resolveAiKeyNudgeSurface('/jobs/resumes/123')?.id).toBe('resumes');
+    expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=editor&resume=r1')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=library')?.id).toBe('resumes');
+    expect(resolveAiKeyNudgeSurface('/jobs/apply/profile')?.id).toBe('apply');
+    expect(resolveAiKeyNudgeSurface('/jobs/apply/ai')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/search')?.id).toBe('jobs');
+    expect(resolveAiKeyNudgeSurface('/interview/session-1')?.id).toBe('interview');
+    expect(resolveAiKeyNudgeSurface('/learn/studio/two-sum')?.id).toBe('learn');
+
+    expect(resolveAiKeyNudgeSurface('/')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/admin/users')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/settings')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/pricing')).toBeNull();
+  });
+
+  it('tracks account-scoped 7-day snooze and permanent dismiss in localStorage', () => {
+    const now = 1_700_000_000_000;
+    expect(isAiKeyNudgeSuppressed('user-1', now)).toBe(false);
+
+    snoozeAiKeyNudge('user-1', now);
+    expect(isAiKeyNudgeSuppressed('user-1', now + 1000)).toBe(true);
+    expect(isAiKeyNudgeSuppressed('user-1', now + AI_KEY_NUDGE_SNOOZE_MS + 1)).toBe(false);
+    expect(isAiKeyNudgeSuppressed('user-2', now + 1000)).toBe(false);
+
+    dismissAiKeyNudge('user-1');
+    expect(isAiKeyNudgeSuppressed('user-1', now + AI_KEY_NUDGE_SNOOZE_MS * 100)).toBe(true);
+  });
+
+  it('stays hidden for signed-out or anonymous users', () => {
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'guest-1',
+      isAnonymous: true,
+      loading: false,
+      identityEpoch: 1,
+    });
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
+    expect(mockGetProfileIntegrations).not.toHaveBeenCalled();
+  });
+
+  it('stays hidden when an AI provider key is already configured', async () => {
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-configured',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 1,
+    });
+    mockGetProfileIntegrations.mockResolvedValue({
+      ok: true,
+      data: {
+        openai: { configured: false },
+        ai: {
+          activeProvider: 'openai',
+          providers: [{ provider: 'openai', configured: true, active: true, model: 'gpt-4o' }],
+        },
+        storage: { providers: [] },
+      },
+    });
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    await waitFor(() => expect(mockGetProfileIntegrations).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
+  });
+
+  it('renders slide-over prompt, supports snooze, and allows inline BYOK connection', async () => {
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-nokey',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 1,
+    });
+    mockGetProfileIntegrations.mockResolvedValue({
+      ok: true,
+      data: {
+        openai: { configured: false },
+        ai: { providers: [] },
+        storage: { providers: [] },
+      },
+    });
+    mockConnectAIProvider.mockResolvedValue({
+      ok: true,
+      data: {
+        openai: { configured: false },
+        ai: {
+          activeProvider: 'anthropic',
+          providers: [
+            {
+              provider: 'anthropic',
+              configured: true,
+              active: true,
+              model: 'claude-sonnet-4-6',
+            },
+          ],
+        },
+        storage: { providers: [] },
+      },
+    });
+
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    const popover = await screen.findByTestId('ai-key-nudge-popover');
+    expect(popover.getAttribute('data-surface')).toBe('resumes');
+    expect(screen.getByText(/unlock Résumé Intelligence/i)).toBeTruthy();
+    expect(screen.getByTestId('ai-key-nudge-popover').classList.contains('bg-panel')).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
+    const keyInput = screen.getByLabelText(/^API Key$/i);
+    fireEvent.change(keyInput, { target: { value: 'sk-ant-api03-test-key-1234567890' } });
+    expect(screen.getByText(/Detected Anthropic/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Test & Connect/i }));
+    await waitFor(() =>
+      expect(mockConnectAIProvider).toHaveBeenCalledWith({
+        provider: 'anthropic',
+        apiKey: 'sk-ant-api03-test-key-1234567890',
+        model: 'claude-sonnet-4-6',
+        activate: true,
+      }),
+    );
+    expect(await screen.findByText(/connected/i)).toBeTruthy();
+  });
+
+  it('snoozes when clicking Remind me later', async () => {
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-snooze',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 1,
+    });
+    mockGetProfileIntegrations.mockResolvedValue({
+      ok: true,
+      data: {
+        openai: { configured: false },
+        ai: { providers: [] },
+        storage: { providers: [] },
+      },
+    });
+
+    render(<AiKeyNudgePopover pathnameOverride="/learn/studio/two-sum" />);
+    await screen.findByTestId('ai-key-nudge-popover');
+    fireEvent.click(screen.getByRole('button', { name: /Remind me later/i }));
+    expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
+    expect(isAiKeyNudgeSuppressed('user-snooze')).toBe(true);
+  });
+
+  it("never hands one account's unsent key to the next account in the same card", async () => {
+    const noKey = {
+      ok: true,
+      data: { openai: { configured: false }, ai: { providers: [] }, storage: { providers: [] } },
+    };
+    mockGetProfileIntegrations.mockResolvedValue(noKey);
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-a',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 1,
+    });
+    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    await screen.findByTestId('ai-key-nudge-popover');
+    fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
+    fireEvent.change(screen.getByLabelText(/^API Key$/i), {
+      target: { value: 'sk-ant-api03-account-a-secret' },
+    });
+
+    mockUseAuthOptional.mockReturnValue({
+      userId: 'user-b',
+      isAnonymous: false,
+      loading: false,
+      identityEpoch: 2,
+    });
+    view.rerender(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    await screen.findByTestId('ai-key-nudge-popover');
+    fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
+    expect((screen.getByLabelText(/^API Key$/i) as HTMLInputElement).value).toBe('');
+  });
+});

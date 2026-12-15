@@ -1,0 +1,1073 @@
+/* Big Fat Notebook lesson skin. Every rule is scoped under
+   .lesson-surface[data-lesson-skin='notebook'] so nothing leaks into other
+   book surfaces; the chunk itself only loads with the lazy NotebookLessonView. */
+
+/* Excalifont — vendored from @excalidraw/excalidraw dist (SIL OFL 1.1).
+   Subsets + unicode ranges match the package's runtime FontFace registration. */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+100-130, U+132-137, U+139-149, U+14c-151, U+154-17e, U+192, U+1fc-1ff, U+218-21b, U+237,
+    U+1e80-1e85, U+1ef2-1ef3, U+2113;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] {
+  --notebook-hand: 'Excalifont', 'Comic Sans MS', 'Segoe Print', cursive;
+  --nb-rule: color-mix(in srgb, #74a8d8 32%, transparent);
+  --nb-tab: #ffd94a;
+  --nb-tab-ink: #4a3a05;
+  --nb-graph: color-mix(in srgb, #74a8d8 18%, transparent);
+  --nb-tape: color-mix(in srgb, #efe6c8 72%, transparent);
+  --nb-pink: #d34f8d;
+  --nb-blue: #3d7dc4;
+  --nb-orange: #e08a1e;
+  --nb-green: #5d9c3f;
+  --nb-purple: #8a63b8;
+  --nb-on-ribbon: #fff;
+  --nb-rule-pitch: calc(1.7em * var(--book-type-scale, 1));
+}
+
+/* Dim the stationery hues only when the SPREAD paper is actually dark: the night
+   book theme, or app dark mode with the 'paper'/unset theme (book-chrome keeps
+   white/gray paper light even under :root.dark, so they keep the light palette). */
+.lesson-surface[data-lesson-skin='notebook'] .overview-book-spread[data-book-theme='night'],
+:root.dark
+  .lesson-surface[data-lesson-skin='notebook']
+  .overview-book-spread[data-book-theme='paper'],
+:root.dark
+  .lesson-surface[data-lesson-skin='notebook']
+  .overview-book-spread:not([data-book-theme]) {
+  --nb-rule: color-mix(in srgb, #74a8d8 16%, transparent);
+  --nb-tab: #b8912a;
+  --nb-tab-ink: #241b02;
+  --nb-graph: color-mix(in srgb, #74a8d8 10%, transparent);
+  --nb-tape: color-mix(in srgb, #6b6250 45%, transparent);
+}
+
+/* ---- A1: ruled paper ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-page {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--nb-rule-pitch) - 1px),
+    var(--nb-rule) calc(var(--nb-rule-pitch) - 1px),
+    var(--nb-rule) var(--nb-rule-pitch)
+  );
+  background-origin: border-box;
+}
+
+/* ---- A2: handwriting type (code stays mono) ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-heading,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-prose,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks ul,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks ol,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks figcaption,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-book-masthead__title,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-book-masthead__summary,
+.lesson-surface[data-lesson-skin='notebook'] .book-section-shelf button {
+  font-family: var(--notebook-hand);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-prose,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks li {
+  font-size: max(0.8125rem, var(--fs-sm));
+  line-height: 1.6;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks code,
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks pre,
+.lesson-surface[data-lesson-skin='notebook'] .cm-editor {
+  font-family: var(--mono);
+  font-size: max(0.8125rem, var(--fs-sm));
+}
+
+/* Keep the highlighted-keyword mark reading like a yellow marker swipe. */
+.lesson-surface[data-lesson-skin='notebook'] .lesson-article__blocks mark {
+  background: color-mix(in srgb, var(--nb-tab) 55%, transparent);
+  border-radius: 2px;
+  padding-inline: 0.15em;
+}
+
+/* ---- shared hand-drawn bits ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] {
+  --nb-ink: var(--ink);
+  --nb-paper: var(--book-paper, var(--panel));
+  --nb-wobble: 0.9rem 0.5rem 1.05rem 0.45rem / 0.5rem 1rem 0.45rem 0.9rem;
+}
+
+/* Re-resolve themed vars on the spread itself: custom props capture var() values at
+   the declaring element, and the book theme (data-book-theme) + --book-type-scale
+   live on the spread — without this, night mode inherits light-mode ink/paper and
+   the rule pitch ignores the user's type-size setting. */
+.lesson-surface[data-lesson-skin='notebook'] .overview-book-spread {
+  --nb-ink: var(--ink);
+  --nb-paper: var(--book-paper, var(--panel));
+  --nb-rule-pitch: calc(1.7em * var(--book-type-scale, 1));
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-banner {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1em 1.1em 0.14em 0.65em;
+  clip-path: polygon(0 0, calc(100% - 0.7em) 0, 100% 50%, calc(100% - 0.7em) 100%, 0 100%);
+  color: var(--nb-on-ribbon);
+  font-family: var(--notebook-hand);
+  font-size: max(0.75rem, var(--fs-xs));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-0.8deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-banner--pink {
+  background: var(--nb-pink);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-banner--blue {
+  background: var(--nb-blue);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-banner--green {
+  background: var(--nb-green);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-code {
+  padding: 0.05em 0.35em;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--nb-blue) 12%, transparent);
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: max(0.8125rem, 0.85em);
+}
+
+/* ---- hand-drawn chips ----
+   One wobbly pill geometry for every small label and masthead control. Tone
+   flows through --nb-chip-tone so border, wash, and ink-mixed text move
+   together and stay legible on light and night paper alike. */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip {
+  --nb-chip-tone: var(--nb-blue);
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: calc(1.4rem * var(--book-type-scale, 1));
+  align-items: center;
+  gap: 0.32em;
+  padding: 0.08rem 0.6em;
+  border: 1.5px solid color-mix(in srgb, var(--nb-chip-tone) 62%, transparent);
+  border-radius: 999px 600px 999px 700px / 700px 999px 600px 999px;
+  background: color-mix(in srgb, var(--nb-chip-tone) 8%, transparent);
+  box-shadow: none;
+  color: color-mix(in srgb, var(--nb-chip-tone) 34%, var(--nb-ink));
+  font-family: var(--notebook-hand);
+  font-size: max(0.75rem, var(--fs-xs));
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip svg {
+  width: 0.95em;
+  height: 0.95em;
+  flex: 0 0 auto;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--blue {
+  --nb-chip-tone: var(--nb-blue);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--orange {
+  --nb-chip-tone: var(--nb-orange);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--green {
+  --nb-chip-tone: var(--nb-green);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--purple {
+  --nb-chip-tone: var(--nb-purple);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--pink {
+  --nb-chip-tone: var(--nb-pink);
+}
+
+/* Highlighter index tab: yellow marker wash, ink lettering. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--tab {
+  --nb-chip-tone: var(--nb-orange);
+  border-color: color-mix(in srgb, var(--nb-ink) 34%, transparent);
+  background: color-mix(in srgb, var(--nb-tab) 34%, transparent);
+  color: var(--nb-ink);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Offset ghost stroke — the second pass of a pencil outline. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--sketch {
+  box-shadow: 0.11rem 0.13rem 0 -0.03rem color-mix(in srgb, var(--nb-chip-tone) 28%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button {
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    translate 140ms ease;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button:hover {
+  border-color: color-mix(in srgb, var(--nb-chip-tone) 85%, transparent);
+  background: color-mix(in srgb, var(--nb-tab) 34%, transparent);
+  color: var(--nb-ink);
+  translate: 0 -1px;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button:active {
+  translate: 0 1px;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nb-chip-tone) 60%, transparent);
+  outline-offset: 2px;
+}
+
+/* Marked read, or an open popover: fill the chip with its own marker tone. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button.nb-chip--on,
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button.problem-brief-guided__toggle--on {
+  border-color: color-mix(in srgb, var(--nb-chip-tone) 85%, transparent);
+  background: color-mix(in srgb, var(--nb-chip-tone) 22%, transparent);
+  box-shadow: none;
+  color: color-mix(in srgb, var(--nb-chip-tone) 34%, var(--nb-ink));
+  font-weight: 700;
+}
+
+/* A chip for something this reader cannot open yet. It stays a real, clickable
+   chip in its real place — the click opens the ask — so it is dimmed rather
+   than disabled: a dead control whose tooltip says "sign in" with no way to do
+   it is worse than no control at all. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button[data-memory-room-locked] {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--button[data-memory-room-locked]:hover {
+  opacity: 1;
+}
+
+/* The base toggle marks "open" with an accent dot; the fill already says it. */
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-chip--button.problem-brief-guided__toggle--on::before {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-surface[data-lesson-skin='notebook'] .nb-chip--button,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-chip--button:hover,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-chip--button:active {
+    transition: none;
+    translate: none;
+  }
+}
+
+/* ---- A3: chapter-header masthead ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+  color: var(--ink2);
+  font-family: var(--notebook-hand);
+  font-size: max(0.75rem, var(--fs-xs));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__tab-mark {
+  width: 1.1em;
+  height: 1.1em;
+  flex: 0 0 auto;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__topic {
+  overflow: hidden;
+  max-width: 22ch;
+  text-overflow: ellipsis;
+}
+
+/* Chips read as pinned by hand: alternate a hair of rotation along each row. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__eyebrow > .nb-chip:nth-child(odd),
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__folio .nb-chip:nth-child(odd) {
+  transform: rotate(-0.8deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__eyebrow > .nb-chip:nth-child(even),
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__folio .nb-chip:nth-child(even) {
+  transform: rotate(0.7deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.2rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__title-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  align-self: center;
+  max-width: 100%;
+}
+
+/* Beat `.nb-chip` padding so the memory-room brain stays a compact icon. */
+.lesson-surface[data-lesson-skin='notebook'] .problem-memory-room-button.nb-chip {
+  width: 1.55rem;
+  height: 1.55rem;
+  min-width: 1.55rem;
+  min-height: 1.55rem;
+  padding: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__title-actions
+  .lesson-book-masthead__scene.problem-memory-room-button {
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  border: none;
+  border-radius: 0.5rem 0.42rem 0.55rem 0.45rem / 0.42rem 0.55rem 0.45rem 0.5rem;
+  color: color-mix(in srgb, var(--nb-orange) 34%, var(--nb-ink));
+  background: color-mix(in srgb, var(--nb-orange) 22%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__title-actions
+  .lesson-book-masthead__scene.problem-memory-room-button:hover,
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__title-actions
+  .lesson-book-masthead__scene.problem-memory-room-button[aria-expanded='true'] {
+  color: color-mix(in srgb, var(--nb-orange) 28%, var(--nb-ink));
+  background: color-mix(in srgb, var(--nb-orange) 34%, var(--nb-paper, var(--panel)));
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__title {
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  width: 100%;
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: calc(var(--fs-title) * 1.5);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: normal;
+  /* pretty (not balance): balance + a crushed leaf width collapses to one
+     word per line; pretty still soft-wraps once the leaf has real width. */
+  text-wrap: pretty;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-squiggle {
+  display: block;
+  width: min(16rem, 70%);
+  height: 0.6rem;
+  margin-top: 0.2rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__folio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Book masthead pins Aa/Read to a fixed height for the paired chrome;
+   notebook chips size themselves — keep height:auto so runtime/quiz rows
+   don't collide with overflowing tool chips. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__meta .lesson-book-masthead__appearance,
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__meta .lesson-book-masthead__complete {
+  height: auto;
+  min-height: calc(1.4rem * var(--book-type-scale, 1));
+}
+
+/* Catalog pager on the binding — letterpress folio, not a toolbar chip. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager.studio-command__pager {
+  flex-shrink: 0;
+  gap: 0.1rem;
+  padding: 0.16rem 0.28rem 0.14rem;
+  border: 1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nb-paper, var(--book-paper, var(--panel))) 94%, #fff) 0%,
+    color-mix(in srgb, var(--nb-paper, var(--book-paper, var(--panel))) 78%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent),
+    0 0.5px 0 color-mix(in srgb, var(--nb-ink) 8%, transparent);
+  transform: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .hub-spine-bar__btn {
+  width: 1.875rem;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--nb-ink) 72%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .hub-spine-bar__btn--jump {
+  width: 1.875rem;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  height: 1.875rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__pager
+  .hub-spine-bar__btn:hover:not([aria-disabled='true']) {
+  color: var(--nb-ink);
+  background: color-mix(in srgb, var(--nb-tab) 38%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .hub-spine-bar__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 1.75;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__pager
+  .hub-spine-bar__btn--jump
+  .hub-spine-bar__icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-folio {
+  min-width: 3.1rem;
+  padding: 0.02rem 0.32rem 0.08rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-label {
+  min-width: 0;
+  gap: 0.3em;
+  padding: 0;
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: max(0.75rem, var(--fs-xs));
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-index {
+  font-weight: 700;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-sep {
+  color: color-mix(in srgb, var(--nb-ink) 52%, transparent);
+  font-family: var(--notebook-hand);
+  font-size: 0.64em;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-total {
+  color: color-mix(in srgb, var(--nb-ink) 78%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-rail {
+  height: 2px;
+  background: color-mix(in srgb, var(--nb-ink) 12%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__pager .studio-command__pager-rail-fill {
+  background: var(--nb-tab);
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .overview-book-spread[data-book-theme='night']
+  .nb-masthead__pager.studio-command__pager,
+:root.dark
+  .lesson-surface[data-lesson-skin='notebook']
+  .overview-book-spread[data-book-theme='paper']
+  .nb-masthead__pager.studio-command__pager,
+:root.dark
+  .lesson-surface[data-lesson-skin='notebook']
+  .overview-book-spread:not([data-book-theme])
+  .nb-masthead__pager.studio-command__pager {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nb-paper, var(--book-paper, var(--panel))) 88%, #fff 8%) 0%,
+    color-mix(in srgb, var(--nb-paper, var(--book-paper, var(--panel))) 70%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+    0 0.5px 0 color-mix(in srgb, var(--nb-ink) 18%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__badge {
+  gap: 0.45em;
+  margin: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__badge-kicker {
+  color: color-mix(in srgb, var(--nb-chip-tone, var(--nb-blue)) 32%, var(--nb-ink));
+  font-size: max(0.75rem, 0.92em);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The lesson number itself gets the marker swipe the pencil ring used to draw. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-chip--index .nb-masthead__badge-number {
+  padding: 0.1em 0.34em 0.06em;
+  border-radius: 0.5rem 0.3rem 0.45rem 0.28rem / 0.3rem 0.5rem 0.26rem 0.45rem;
+  background: color-mix(in srgb, var(--nb-tab) 52%, transparent);
+  color: var(--nb-ink);
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__badge-total {
+  color: color-mix(in srgb, var(--nb-ink) 78%, transparent);
+  font-size: max(0.75rem, 0.92em);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Runtime + quiz sit on their own folio row under the lesson badge / tools. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__signals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  flex-basis: 100%;
+}
+
+/* Quiz chip: the only way into the CHECK YOUR KNOWLEDGE sheet, so it wears the
+   question count (or the best score once the lesson's quiz has been taken). */
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__quiz-mark {
+  width: 1.25em;
+  height: 1.25em;
+  flex: 0 0 auto;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__quiz-badge {
+  margin-left: 0.15em;
+  padding: 0.02em 0.45em;
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--nb-chip-tone) 18%, transparent);
+  font-size: max(0.75rem, var(--fs-2xs));
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__quiz.nb-chip--on
+  .nb-masthead__quiz-badge {
+  background: color-mix(in srgb, var(--nb-chip-tone) 32%, transparent);
+}
+
+/* Book chrome draws a hairline between the appearance and read buttons; each
+   chip now carries its own outline. */
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-masthead__meta
+  .lesson-book-masthead__appearance
+  + .lesson-book-masthead__complete::before {
+  content: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__summary {
+  margin: 0.45rem 0 0;
+  color: var(--ink2);
+  font-family: var(--notebook-hand);
+  font-size: max(0.8125rem, var(--fs-sm));
+  line-height: 1.5;
+}
+
+/* ---- B5: definition box ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox {
+  margin-bottom: 0.45rem;
+  padding: 0.8rem 0.95rem;
+  border: 2.5px solid var(--nb-pink);
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--nb-pink) 5%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox__body {
+  margin: 0 0 0.55rem;
+  color: var(--ink2);
+  font-family: var(--notebook-hand);
+  font-size: max(0.8125rem, 1.02em);
+  line-height: 1.6;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox__keyword {
+  padding: 0 0.2em;
+  background: color-mix(in srgb, var(--nb-tab) 60%, transparent);
+  border-radius: 2px;
+  color: var(--nb-ink);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox__examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox__example-items {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+/* ---- section headings: hand-lettered + wavy underline (drop the gradient rail) ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-heading--primary {
+  padding-left: 0;
+  letter-spacing: 0.01em;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: color-mix(in srgb, var(--nb-tab) 85%, var(--nb-orange));
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.28em;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-heading--primary::before {
+  content: none;
+}
+
+/* ---- C12: callouts as hand-drawn tinted note boxes ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-width: 2.5px;
+  border-style: solid;
+  border-radius: var(--nb-wobble);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout__mark {
+  display: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout--note {
+  border-color: var(--nb-blue);
+  background: color-mix(in srgb, var(--nb-blue) 7%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout--remember {
+  border-color: var(--nb-green);
+  background: color-mix(in srgb, var(--nb-green) 8%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout--warn {
+  border-color: var(--nb-pink);
+  background: color-mix(in srgb, var(--nb-pink) 7%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout > div > strong {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-bottom: 0.4rem;
+  padding: 0.08em 1.1em 0.12em 0.6em;
+  clip-path: polygon(0 0, calc(100% - 0.7em) 0, 100% 50%, calc(100% - 0.7em) 100%, 0 100%);
+  color: var(--nb-on-ribbon);
+  font-family: var(--notebook-hand);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-0.8deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout--note > div > strong {
+  background: var(--nb-blue);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout--remember > div > strong {
+  background: var(--nb-green);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout--warn > div > strong {
+  background: var(--nb-pink);
+}
+
+/* Math keeps its own case and spacing inside hand-lettered text. */
+.lesson-surface[data-lesson-skin='notebook'] .lesson-math {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* ---- A4: code sits on a taped graph-paper scrap ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap {
+  position: relative;
+  margin: 1.4rem 0 1.2rem;
+  padding: 1.1rem 0.85rem 0.7rem;
+  background-color: color-mix(in srgb, var(--nb-graph) 32%, transparent);
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 13px,
+      var(--nb-graph) 13px,
+      var(--nb-graph) 14px
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent 13px,
+      var(--nb-graph) 13px,
+      var(--nb-graph) 14px
+    );
+  border-radius: 0.4rem;
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--nb-ink) 14%, transparent);
+  transform: rotate(-0.35deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap__tape {
+  position: absolute;
+  top: -0.5rem;
+  width: 3.2rem;
+  height: 1.05rem;
+  background: var(--nb-tape);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--nb-ink) 15%, transparent);
+  opacity: 0.85;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap__tape--left {
+  left: 8%;
+  transform: rotate(-6deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap__tape--right {
+  right: 8%;
+  transform: rotate(5deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap .lesson-block--code figure {
+  margin: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap .lesson-block--code figure > div {
+  background: none;
+  box-shadow: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap .lesson-runner {
+  border: 2px solid color-mix(in srgb, var(--nb-ink) 70%, transparent);
+  border-radius: var(--nb-wobble);
+  background: var(--nb-paper);
+}
+
+/* ---- C9: TRY THIS as an arrow banner ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-runner__challenge {
+  background: color-mix(in srgb, var(--nb-orange) 8%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-runner__challenge-head > span {
+  width: fit-content;
+  padding: 0.08em 1.1em 0.12em 0.6em;
+  clip-path: polygon(0 0, calc(100% - 0.7em) 0, 100% 50%, calc(100% - 0.7em) 100%, 0 100%);
+  background: var(--nb-orange);
+  color: var(--nb-on-ribbon);
+  font-family: var(--notebook-hand);
+  letter-spacing: 0.1em;
+  transform: rotate(-0.8deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-runner__challenge p {
+  font-family: var(--notebook-hand);
+  font-size: max(0.8125rem, var(--fs-sm));
+}
+
+/* ---- B8 (interim): flatten the mental-model / quick-syntax cards onto the paper ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .go-lesson-visual {
+  border: 2.5px solid var(--nb-blue);
+  border-radius: var(--nb-wobble);
+  background: transparent;
+  box-shadow: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .go-lesson-visual__model,
+.lesson-surface[data-lesson-skin='notebook'] .go-lesson-visual__syntax {
+  border: 1.5px dashed color-mix(in srgb, var(--nb-blue) 45%, transparent);
+  border-radius: 0.6rem;
+  background: transparent;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .go-lesson-visual__syntax-meaning {
+  font-family: var(--notebook-hand);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .go-lesson-visual__syntax-gutter {
+  color: var(--nb-orange);
+  font-family: var(--notebook-hand);
+  font-weight: 700;
+}
+
+/* Page-number corner tabs: real elements appended after each leaf's last block
+   (NOT ::after — the base .lesson-page::after is the footer-clearance spacer).
+   Sticky pins them to the scrollport bottom while the leaf scrolls. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-page-corner {
+  position: sticky;
+  bottom: 0.4rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 1.7rem;
+  width: fit-content;
+  margin-top: 0.6rem;
+  padding: 0.05rem 0.4rem;
+  background: var(--nb-tab);
+  border-radius: 0.25rem 0.55rem 0.3rem 0.6rem / 0.5rem 0.3rem 0.55rem 0.3rem;
+  color: var(--nb-tab-ink);
+  font-family: var(--notebook-hand);
+  font-size: max(0.75rem, var(--fs-xs));
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-page-corner--left {
+  margin-right: auto;
+  transform: rotate(-1.2deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-page-corner--right {
+  margin-left: auto;
+  transform: rotate(1.2deg);
+}
+
+@container lesson-surface (max-width: 48rem) {
+  .lesson-surface[data-lesson-skin='notebook'] .nb-page-corner {
+    display: none;
+  }
+
+  /* Keep runtime/quiz on their own folio row. flex-basis:auto put every
+     nowrap chip on one intrinsic row and blew out the capped folio track. */
+  .lesson-surface[data-lesson-skin='notebook'] .nb-masthead__signals {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+
+  .lesson-surface[data-lesson-skin='notebook'] .nb-masthead__folio {
+    gap: 0.3rem 0.4rem;
+  }
+
+  /* Narrow book chrome bumps complete/appearance to 2.5rem for the paired
+     control; notebook chips must stay compact so rows don't overlap. */
+  .lesson-surface[data-lesson-skin='notebook'] .nb-masthead__meta .lesson-book-masthead__appearance,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-masthead__meta .lesson-book-masthead__complete {
+    min-height: calc(1.4rem * var(--book-type-scale, 1));
+  }
+}
+
+/* ---- B8: handwritten quick-syntax cheat sheet ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet {
+  padding: 0.75rem 0.9rem;
+  border: 2.5px solid var(--nb-green);
+  border-radius: var(--nb-wobble);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__list li {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(9rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  background: color-mix(in srgb, var(--nb-tab) 60%, transparent);
+  border-radius: 0.4rem 0.55rem 0.35rem 0.6rem / 0.55rem 0.35rem 0.6rem 0.4rem;
+  color: var(--nb-tab-ink);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__meaning {
+  color: var(--ink2);
+  font-family: var(--notebook-hand);
+  font-size: max(0.8125rem, var(--fs-sm));
+  line-height: 1.45;
+}
+
+@media (max-width: 40rem) {
+  .lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__list li {
+    grid-template-columns: 1.4rem minmax(0, 1fr);
+  }
+
+  .lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__meaning {
+    grid-column: 2;
+  }
+}
+
+/* ---- figure stack + mascots + comic moral ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-block--nb-figures {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.2rem 0 0.55rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-block--nb-defbox {
+  position: relative;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox-mascot {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.55rem;
+  z-index: 2;
+  width: 2.2rem;
+  height: auto;
+  transform: rotate(-5deg);
+  pointer-events: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic-moral {
+  margin-top: 0.9rem;
+}
+
+/* ---- compact pass: tighten the whole spread ----
+   notebook-skin.css loads after the per-diagram css (import order in
+   NotebookLessonView), so these equal-specificity overrides win. */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__title {
+  font-size: calc(var(--fs-title) * 1.22);
+  line-height: 1.1;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-squiggle {
+  width: min(12rem, 55%);
+  height: 0.45rem;
+  margin-top: 0.1rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-masthead__summary {
+  margin-top: 0.25rem;
+  line-height: 1.35;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox {
+  margin-bottom: 0.35rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-defbox__body {
+  margin-bottom: 0.35rem;
+  font-size: 1em;
+  line-height: 1.45;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-block--nb-figures {
+  gap: 0.45rem;
+  margin: 0.15rem 0 0.45rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-scrap {
+  margin: 0.7rem 0 0.55rem;
+  padding: 0.75rem 0.55rem 0.45rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet {
+  padding: 0.45rem 0.6rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-cheatsheet__list {
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .lesson-callout {
+  margin: 0.45rem 0;
+  padding: 0.55rem 0.7rem;
+}
+
+/* Beat book-pages heading reset so the notebook stack stays tight. */
+.lesson-surface[data-lesson-skin='notebook'] .lesson-block--heading .lesson-heading--primary {
+  margin: 0.35rem 0 0.15rem;
+  text-underline-offset: 0.18em;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-anatomy,
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles,
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow,
+.lesson-surface[data-lesson-skin='notebook'] .nb-comic {
+  padding: 0;
+}
+
+/* Print (and any context where the reveal observer never fires): force every
+   ink-reveal element into its final visible state. */
+@media print {
+  .lesson-surface[data-lesson-skin='notebook'] [data-inked],
+  .lesson-surface[data-lesson-skin='notebook'] [data-inked] * {
+    animation: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

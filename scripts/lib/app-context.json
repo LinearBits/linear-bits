@@ -1,0 +1,53 @@
+{
+  "directories": [
+    "backend",
+    "web",
+    "extensions",
+    "packages",
+    "linear-services/hocuspocus"
+  ],
+  "files": [
+    "Dockerfile",
+    "LICENSE",
+    "LICENSE-AGPL",
+    "NOTICE",
+    "LICENSE-MAP.md",
+    "LICENSE-CANVAS.md",
+    "LICENSE-CONTENT.md",
+    "ATTRIBUTIONS.md",
+    "TRADEMARKS.md",
+    "COMMERCIAL-LICENSE.md",
+    "CLA.md",
+    "go.work",
+    "package.json",
+    "package-lock.json",
+    ".npmrc",
+    "tsconfig.base.json",
+    "scripts/postinstall.mjs",
+    "scripts/build-workspaces.mjs",
+    "scripts/ensure-content-sync.mjs",
+    "scripts/sync-installed-packs.mjs",
+    "scripts/add-import-extensions.mjs",
+    "scripts/lib/siblingCourses.mjs",
+    "scripts/stage-release-dependencies.mjs"
+  ],
+  "excludedAppTrees": [
+    "backend/server",
+    "backend/backups",
+    "web/public/assets/videos",
+    "web/public/assets/memory-language/technical-cast",
+    "web/public/assets/memory-language/cipher-sources",
+    "web/public/assets/memory-language/book-problems",
+    "web/public/downloads",
+    "web/public/mockups",
+    "web/public/two-pointer-memory-class-preview.html",
+    "web/public/og/problems",
+    "web/src/assets/scenes",
+    "web/src/assets/characters",
+    "web/src/surfaces/learning/learn/studio/notebook/scribble/specs",
+    "backend/private/youtube-studio/bin",
+    "backend/private/youtube-studio/native",
+    "backend/private/youtube-studio/scripts",
+    "backend/private/youtube-studio/transcripts"
+  ]
+}

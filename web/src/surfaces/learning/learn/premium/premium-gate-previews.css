@@ -1,0 +1,83 @@
+.problem-scenes-preview__deck {
+  position: relative;
+  min-height: 190px;
+}
+
+.problem-scenes-preview__card {
+  position: absolute;
+  left: 50%;
+  width: min(78%, 280px);
+  min-height: 144px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 92%, var(--accent) 8%);
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.18);
+}
+
+.problem-scenes-preview__card--back {
+  top: 18px;
+  transform: translateX(-42%) rotate(7deg);
+  color: var(--text-3);
+}
+
+.problem-scenes-preview__card--middle {
+  top: 10px;
+  transform: translateX(-58%) rotate(-6deg);
+  color: var(--text-2);
+}
+
+.problem-scenes-preview__card--front {
+  z-index: 2;
+  top: 28px;
+  display: grid;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+
+.problem-scenes-preview__card--front strong {
+  font-size: 17px;
+}
+
+.problem-scenes-preview__card--front i {
+  width: 84%;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-2) 20%, transparent);
+}
+
+.problem-scenes-preview__card--front i:last-child {
+  width: 58%;
+}
+
+.problem-scenes-preview__prompts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.problem-scenes-preview__prompts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--accent) 20%);
+  border-radius: 12px;
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.problem-scenes-preview__prompts b {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 10px;
+}

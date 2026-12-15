@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "workspaceFile": "../linear-bits.code-workspace",
+  "nodeVersion": "24.19.0",
+  "repositories": [
+    {
+      "id": "linear-bits-oss",
+      "role": "core",
+      "path": ".",
+      "description": "Core platform monorepo: Web SPA, Go API, packages/, SDK extensions/, linear-services/, and ml/."
+    },
+    {
+      "id": "linear-courses-oss",
+      "role": "content",
+      "path": "../linear-courses-oss",
+      "description": "Open-source curriculum monorepo containing all seven @linearbits/course-* packs (Algorithms, Data Structures, System Design, Go, Java, Calculus, and Python; code AGPL-3.0-or-later, content CC-BY-NC-SA-4.0).",
+      "verifyCommands": [["npm", "run", "check"]]
+    },
+    {
+      "id": "linear-encyclopedia-oss",
+      "role": "content",
+      "path": "../linear-encyclopedia-oss",
+      "description": "Tech Encyclopedia (@linearbits/encyclopedia): 160 technical guides, comparisons, stacks, roadmaps, and lesson links (code AGPL-3.0-or-later, content CC-BY-NC-SA-4.0).",
+      "verifyCommands": [
+        ["npm", "run", "typecheck"],
+        ["npm", "test"]
+      ]
+    },
+    {
+      "id": "linear-runtime-oss",
+      "role": "sdk-mirror",
+      "path": "../linear-runtime-oss",
+      "description": "Public npm mirror for the LinearBits animation runtime (@linearbits/runtime).",
+      "mirrorPackages": ["packages/anim-runtime"],
+      "verifyCommands": [
+        ["npm", "run", "typecheck"],
+        ["npm", "test"],
+        ["npm", "run", "build"]
+      ]
+    },
+    {
+      "id": "linear-erp-oss",
+      "role": "suite",
+      "path": "../linear-erp-oss",
+      "description": "LinearBits ERP enterprise suite (Go module github.com/LinearBits/linear-erp, erp-shared, data add-ons, web apps/erp & modules, ERP ML; BSL 1.1 application, separate Canvas and package terms).",
+      "verifyCommands": [
+        ["go", "-C", "backend", "vet", "./..."],
+        [
+          "go",
+          "-C",
+          "backend",
+          "test",
+          "./internal/quality/...",
+          "./internal/suites/...",
+          "./internal/platform/pluginkit/...",
+          "./internal/platform/plugincaps/...",
+          "-count=1"
+        ],
+        ["go", "-C", "backend", "build", "./..."]
+      ]
+    },
+    {
+      "id": "linear-job-oss",
+      "role": "suite",
+      "path": "../linear-job-oss",
+      "description": "LinearBits Jobs vertical suite (Go module github.com/LinearBits/linear-job implementing jobcontract.Runtime, sqlc queries, web apps/jobs, jobsPlatform admin console, and career-jobs module; BSL 1.1 application, separate Canvas terms).",
+      "verifyCommands": [
+        ["node", "scripts/check-arch.mjs"],
+        ["go", "-C", "backend", "vet", "./..."],
+        ["go", "-C", "backend", "test", "-short", "./..."],
+        ["go", "-C", "backend", "build", "./..."]
+      ]
+    },
+    {
+      "id": "linear-memory-language-oss",
+      "role": "content",
+      "path": "../linear-memory-language-oss",
+      "description": "The Memory Language: the Memory Room Grammar, its illustrated book, the room specs, the Designed-Asset catalog workstation, authoring art, and Big O City (city/). Learn reads these sources and keeps the UI and generated files.",
+      "verifyCommands": [["make", "check"]]
+    },
+    {
+      "id": "linear-mobile-oss",
+      "role": "mobile",
+      "path": "../linear-mobile-oss",
+      "description": "Unified Expo/React Native iOS and Android app (Linear Bits: Learn + ERP) compiling shared rules from linear-bits and bundled ERP shared contracts.",
+      "verifyCommands": [
+        ["npm", "run", "arch"],
+        ["npm", "run", "typecheck"],
+        ["npm", "test"],
+        ["npm", "run", "parity"]
+      ]
+    },
+    {
+      "id": "linear-browser-extension-oss",
+      "role": "extensions",
+      "path": "../linear-browser-extension-oss",
+      "description": "LinearBits Chrome MV3 browser extensions (Creators, Job Companion, and LeetCode Spatial Memory Rooms) and the self-hosted AI Apply worker (services/ai-apply-worker; AGPL-3.0-or-later).",
+      "verifyCommands": [
+        ["npm", "run", "check"],
+        ["npm", "run", "build"],
+        ["npm", "test"]
+      ]
+    }
+  ]
+}

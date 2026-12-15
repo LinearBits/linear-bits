@@ -1,0 +1,247 @@
+/* ==========================================================================
+   Binary Search (Bisect) - Cyber Neon Beam & Caliper HUD
+   ========================================================================== */
+
+.bisect-board {
+  --bisect-banner-text: #f8fafc;
+  --bisect-green: #6ee7b7;
+  --bisect-green-strong: #34d399;
+  --bisect-gold: #fcd34d;
+  --bisect-slate: #94a3b8;
+  --bisect-cyan: #38bdf8;
+  --bisect-cell-ink: #f1f5f9;
+  --bisect-cell-muted: #475569;
+  --bisect-sky-fg: #e0f2fe;
+  --bisect-amber: #f59e0b;
+  --bisect-mystery: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 100%;
+  user-select: none;
+}
+
+/* Holographic Telemetry Target Banner */
+.bisect-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.4rem;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  box-shadow:
+    0 0 15px rgba(56, 189, 248, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--bisect-banner-text);
+  transition: all 0.25s ease;
+}
+
+.bisect-banner--found {
+  border-color: rgba(52, 211, 153, 0.5);
+  background: rgba(6, 78, 59, 0.35);
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.25);
+  color: var(--bisect-green);
+}
+
+.bisect-banner--empty {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(120, 53, 15, 0.35);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);
+  color: var(--bisect-gold);
+}
+
+.bisect-banner__tag {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--bisect-slate);
+  padding: 0.15rem 0.4rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+}
+
+.bisect-banner__target {
+  color: var(--bisect-cyan);
+  font-weight: 800;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+}
+
+/* Stage Grid */
+.bisect-grid {
+  position: relative;
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  background: rgba(10, 15, 29, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.45),
+    inset 0 0 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Cards & Cells */
+.bisect-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.85) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: var(--bisect-cell-ink);
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Discarded Cell - Electric Grid Mask */
+.bisect-cell--discarded {
+  border-color: rgba(255, 255, 255, 0.04);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.015),
+    rgba(255, 255, 255, 0.015) 4px,
+    rgba(0, 0, 0, 0.3) 4px,
+    rgba(0, 0, 0, 0.3) 8px
+  );
+  color: var(--bisect-cell-muted);
+  opacity: 0.32;
+  transform: scale(0.96);
+  filter: grayscale(0.8);
+}
+
+/* In Active Range */
+.bisect-cell--in-range {
+  border-color: rgba(56, 189, 248, 0.3);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.12);
+}
+
+/* Probed Midpoint Cell - High-Voltage Laser Beacon */
+.bisect-cell--probed {
+  z-index: 10;
+  border-color: var(--bisect-cyan);
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.4) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: var(--bisect-sky-fg);
+  box-shadow:
+    0 0 22px rgba(56, 189, 248, 0.45),
+    inset 0 0 12px rgba(56, 189, 248, 0.25);
+  transform: translateY(-2px) scale(1.04);
+  animation: bisect-pulse 1.8s infinite ease-in-out;
+}
+
+/* Target Found Cell */
+.bisect-cell--found {
+  z-index: 12;
+  border-color: var(--bisect-green-strong);
+  background: linear-gradient(180deg, rgba(6, 95, 70, 0.6) 0%, rgba(15, 23, 42, 0.95) 100%);
+  color: var(--bisect-green);
+  box-shadow:
+    0 0 28px rgba(52, 211, 153, 0.65),
+    inset 0 0 14px rgba(52, 211, 153, 0.35);
+  transform: translateY(-3px) scale(1.06);
+}
+
+/* Candidate Target */
+.bisect-cell--candidate {
+  border-color: var(--bisect-amber);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
+}
+
+/* Face-down cards mystery pattern */
+.bisect-cell__mystery {
+  color: var(--bisect-mystery);
+  font-size: 1.1em;
+  opacity: 0.6;
+}
+
+/* Caliper HUD Brackets */
+.bisect-caliper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  pointer-events: none;
+  border-radius: 2px;
+}
+
+.bisect-caliper--lo {
+  left: -2px;
+  background: linear-gradient(180deg, var(--dojo-skin-ice), transparent);
+  box-shadow: -2px 0 8px rgba(56, 189, 248, 0.6);
+}
+
+.bisect-caliper--hi {
+  right: -2px;
+  background: linear-gradient(180deg, var(--dojo-skin-ice), transparent);
+  box-shadow: 2px 0 8px rgba(56, 189, 248, 0.6);
+}
+
+/* Bottom Pointer Track */
+.bisect-pointer-track {
+  display: grid;
+  width: 100%;
+  gap: 0.375rem;
+  padding: 0 0.75rem;
+}
+
+.bisect-pointer-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 28px;
+}
+
+.bisect-mid-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--bisect-cyan);
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75rem;
+  font-weight: 700;
+  animation: bisect-beam-bob 1.5s infinite ease-in-out;
+}
+
+.bisect-beam-icon {
+  line-height: 1;
+  font-size: 0.85rem;
+}
+
+@keyframes bisect-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 20px rgba(56, 189, 248, 0.4),
+      inset 0 0 10px rgba(56, 189, 248, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 30px rgba(56, 189, 248, 0.7),
+      inset 0 0 16px rgba(56, 189, 248, 0.4);
+  }
+}
+
+@keyframes bisect-beam-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}

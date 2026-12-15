@@ -1,0 +1,720 @@
+.design-problems-page {
+  --design-blue: var(--accent);
+  --design-violet: color-mix(in srgb, var(--accent) 72%, var(--bad));
+  --design-amber: var(--warn);
+  --design-mint: var(--good);
+  --design-pink: color-mix(in srgb, var(--bad) 54%, var(--accent));
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      circle at 12% 2%,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 30rem
+    ),
+    radial-gradient(
+      circle at 90% 18%,
+      color-mix(in srgb, var(--good) 6%, transparent),
+      transparent 34rem
+    ),
+    var(--bg);
+  color: var(--ink);
+}
+
+.design-problems-page > .react-flow > .react-flow__renderer .react-flow__node-design-problem-card {
+  width: 628px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+}
+
+.design-problems-page .react-flow__background {
+  color: color-mix(in srgb, var(--ink3) 29%, transparent);
+}
+
+.design-problem-card {
+  --design-accent: var(--design-blue);
+  position: relative;
+  height: 232px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 7px;
+  background: var(--panel);
+  box-shadow:
+    0 12px 34px color-mix(in srgb, var(--bg) 46%, transparent),
+    inset 0 1px color-mix(in srgb, var(--ink) 3%, transparent);
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.design-problem-card.is-blue {
+  --design-accent: var(--design-blue);
+}
+.design-problem-card.is-violet {
+  --design-accent: var(--design-violet);
+}
+.design-problem-card.is-amber {
+  --design-accent: var(--design-amber);
+}
+.design-problem-card.is-mint {
+  --design-accent: var(--design-mint);
+}
+.design-problem-card.is-pink {
+  --design-accent: var(--design-pink);
+}
+
+.react-flow__node-design-problem-card:hover .design-problem-card {
+  box-shadow:
+    0 18px 48px color-mix(in srgb, var(--bg) 56%, transparent),
+    inset 0 1px color-mix(in srgb, var(--ink) 4%, transparent);
+  transform: translateY(-2px);
+}
+
+.react-flow__node-design-problem-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--design-accent) 62%, transparent);
+  outline-offset: 3px;
+}
+
+.design-problem-card__header {
+  position: relative;
+  display: flex;
+  height: 41px;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.3rem 0.45rem 0.3rem 0.66rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: color-mix(in srgb, var(--surface) 36%, transparent);
+}
+
+.design-problem-card__header::before {
+  position: absolute;
+  inset-block: 0.48rem;
+  left: 0;
+  width: 2px;
+  border-radius: 0 999px 999px 0;
+  background: var(--design-accent);
+  content: '';
+}
+
+.design-problem-card__index {
+  color: color-mix(in srgb, var(--design-accent) 74%, var(--ink3));
+  font-family: var(--mono);
+  font-size: var(--fs-tight);
+  font-weight: 750;
+}
+
+.design-problem-card__title {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0;
+}
+
+.design-problem-card__title small {
+  overflow: hidden;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.design-problem-card__title strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 680;
+  letter-spacing: -0.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-problem-card__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  flex-shrink: 0;
+}
+
+.design-problem-card__header button {
+  display: inline-flex;
+  min-height: 24px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  border: 1px solid color-mix(in srgb, var(--border) 62%, var(--design-accent) 38%);
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--design-accent) 11%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  font-size: var(--fs-tight);
+  font-weight: 650;
+  padding: 0.16rem 0.5rem;
+  transition: all 0.16s ease;
+}
+
+.design-problem-card__btn-icon {
+  width: 24px;
+  padding: 0 !important;
+  color: var(--ink3) !important;
+}
+
+.design-problem-card__btn-icon:hover:not(:disabled) {
+  color: var(--ink) !important;
+  border-color: color-mix(in srgb, var(--design-accent) 58%, var(--border)) !important;
+  background: color-mix(in srgb, var(--design-accent) 17%, transparent) !important;
+}
+
+.design-problem-card__btn-primary.is-active {
+  border-color: color-mix(in srgb, var(--design-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--design-accent) 22%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--design-accent) 35%, transparent);
+}
+
+.design-problem-card__header button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--design-accent) 58%, var(--border));
+  background: color-mix(in srgb, var(--design-accent) 17%, transparent);
+}
+
+.design-problem-card__header button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  border-color: color-mix(in srgb, var(--border) 80%, transparent);
+  background: transparent;
+}
+
+.design-problem-card.is-running .design-problem-card__header button.is-active svg {
+  animation: design-run-pulse 620ms ease-in-out infinite alternate;
+}
+
+.design-problem-card__body {
+  display: grid;
+  height: 189px;
+  grid-template-columns: 142px minmax(0, 1fr);
+}
+
+/* Bespoke per-problem animation fills the whole body (no illustration split). */
+.design-problem-card__body.is-anim {
+  position: relative;
+  display: block;
+}
+
+.design-problem-illustration {
+  position: relative;
+  overflow: hidden;
+  border-right: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background:
+    radial-gradient(
+      circle at 50% 52%,
+      color-mix(in srgb, var(--design-accent) 13%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--panel2) 87%, var(--surface) 13%);
+  color: var(--design-accent);
+}
+
+.design-problem-illustration > svg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  opacity: 0.88;
+}
+
+.design-problem-illustration::after {
+  position: absolute;
+  right: 9px;
+  bottom: 7px;
+  color: color-mix(in srgb, var(--ink3) 70%, transparent);
+  content: 'MODEL';
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.design-problem-illustration__scene {
+  position: absolute;
+  inset: 43px 13px 25px;
+}
+
+.design-problem-illustration__scene span {
+  position: absolute;
+  display: block;
+  border: 1px solid color-mix(in srgb, var(--border) 74%, transparent);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    background 220ms ease,
+    opacity 220ms ease;
+}
+
+.design-problem-illustration__scene span.is-lit {
+  border-color: color-mix(in srgb, var(--design-accent) 66%, var(--border));
+  background: color-mix(in srgb, var(--design-accent) 22%, var(--panel));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--design-accent) 15%, transparent);
+  animation: design-illustration-pop 260ms ease-out both;
+}
+
+.design-problem-illustration.is-interval .design-problem-illustration__scene span {
+  left: 4px;
+  width: calc(40px + var(--design-span, 0px));
+  height: 10px;
+  border-radius: 2px;
+}
+.design-problem-illustration.is-interval .design-problem-illustration__scene span:nth-child(1) {
+  top: 6px;
+  width: 68px;
+}
+.design-problem-illustration.is-interval .design-problem-illustration__scene span:nth-child(2) {
+  top: 26px;
+  left: 30px;
+  width: 72px;
+}
+.design-problem-illustration.is-interval .design-problem-illustration__scene span:nth-child(3) {
+  top: 46px;
+  width: 92px;
+}
+.design-problem-illustration.is-interval .design-problem-illustration__scene span:nth-child(4) {
+  top: 66px;
+  left: 18px;
+  width: 82px;
+}
+.design-problem-illustration.is-interval .design-problem-illustration__scene span:nth-child(5) {
+  top: 86px;
+  width: 58px;
+}
+.design-problem-illustration.is-interval .design-problem-illustration__scene span:nth-child(6) {
+  top: 106px;
+  left: 42px;
+  width: 62px;
+}
+
+.design-problem-illustration.is-tree .design-problem-illustration__scene span,
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.design-problem-illustration.is-tree .design-problem-illustration__scene span:nth-child(1) {
+  top: 4px;
+  left: 44px;
+}
+.design-problem-illustration.is-tree .design-problem-illustration__scene span:nth-child(2) {
+  top: 45px;
+  left: 15px;
+}
+.design-problem-illustration.is-tree .design-problem-illustration__scene span:nth-child(3) {
+  top: 45px;
+  left: 75px;
+}
+.design-problem-illustration.is-tree .design-problem-illustration__scene span:nth-child(4) {
+  top: 91px;
+  left: 0;
+}
+.design-problem-illustration.is-tree .design-problem-illustration__scene span:nth-child(5) {
+  top: 91px;
+  left: 45px;
+}
+.design-problem-illustration.is-tree .design-problem-illustration__scene span:nth-child(6) {
+  top: 91px;
+  left: 90px;
+}
+
+.design-problem-illustration.is-grid .design-problem-illustration__scene {
+  display: grid;
+  align-content: center;
+  grid-template-columns: repeat(3, 25px);
+  justify-content: center;
+  gap: 8px;
+}
+.design-problem-illustration.is-grid .design-problem-illustration__scene span {
+  position: static;
+  width: 25px;
+  height: 25px;
+  border-radius: 4px;
+}
+
+.design-problem-illustration.is-balance .design-problem-illustration__scene span {
+  bottom: 16px;
+  width: 16px;
+  border-radius: 3px 3px 0 0;
+}
+.design-problem-illustration.is-balance .design-problem-illustration__scene span:nth-child(1) {
+  left: 2px;
+  height: 38px;
+}
+.design-problem-illustration.is-balance .design-problem-illustration__scene span:nth-child(2) {
+  left: 22px;
+  height: 70px;
+}
+.design-problem-illustration.is-balance .design-problem-illustration__scene span:nth-child(3) {
+  left: 42px;
+  height: 52px;
+}
+.design-problem-illustration.is-balance .design-problem-illustration__scene span:nth-child(4) {
+  left: 65px;
+  height: 82px;
+}
+.design-problem-illustration.is-balance .design-problem-illustration__scene span:nth-child(5) {
+  left: 85px;
+  height: 46px;
+}
+.design-problem-illustration.is-balance .design-problem-illustration__scene span:nth-child(6) {
+  left: 105px;
+  height: 63px;
+}
+
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span:nth-child(1) {
+  top: 2px;
+  left: 45px;
+}
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span:nth-child(2) {
+  top: 28px;
+  left: 85px;
+}
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span:nth-child(3) {
+  top: 77px;
+  left: 85px;
+}
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span:nth-child(4) {
+  top: 100px;
+  left: 45px;
+}
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span:nth-child(5) {
+  top: 77px;
+  left: 5px;
+}
+.design-problem-illustration.is-cycle .design-problem-illustration__scene span:nth-child(6) {
+  top: 28px;
+  left: 5px;
+}
+
+.design-problem-illustration.is-stream .design-problem-illustration__scene span {
+  top: 50%;
+  width: 18px;
+  height: 34px;
+  border-radius: 4px;
+  transform: translateY(-50%);
+}
+.design-problem-illustration.is-stream .design-problem-illustration__scene span:nth-child(1) {
+  left: 0;
+}
+.design-problem-illustration.is-stream .design-problem-illustration__scene span:nth-child(2) {
+  left: 20px;
+  height: 56px;
+}
+.design-problem-illustration.is-stream .design-problem-illustration__scene span:nth-child(3) {
+  left: 40px;
+  height: 76px;
+}
+.design-problem-illustration.is-stream .design-problem-illustration__scene span:nth-child(4) {
+  left: 60px;
+  height: 54px;
+}
+.design-problem-illustration.is-stream .design-problem-illustration__scene span:nth-child(5) {
+  left: 80px;
+  height: 86px;
+}
+.design-problem-illustration.is-stream .design-problem-illustration__scene span:nth-child(6) {
+  left: 100px;
+  height: 40px;
+}
+
+.design-problem-illustration.is-server .design-problem-illustration__scene span {
+  left: 9px;
+  width: 95px;
+  height: 14px;
+  border-radius: 3px;
+}
+.design-problem-illustration.is-server .design-problem-illustration__scene span:nth-child(1) {
+  top: 2px;
+}
+.design-problem-illustration.is-server .design-problem-illustration__scene span:nth-child(2) {
+  top: 23px;
+}
+.design-problem-illustration.is-server .design-problem-illustration__scene span:nth-child(3) {
+  top: 44px;
+}
+.design-problem-illustration.is-server .design-problem-illustration__scene span:nth-child(4) {
+  top: 65px;
+}
+.design-problem-illustration.is-server .design-problem-illustration__scene span:nth-child(5) {
+  top: 86px;
+}
+.design-problem-illustration.is-server .design-problem-illustration__scene span:nth-child(6) {
+  top: 107px;
+}
+
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span {
+  width: 88px;
+  height: 48px;
+  border-radius: 5px;
+  transform: translate(calc(var(--snapshot-x, 0px)), calc(var(--snapshot-y, 0px)));
+}
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span:nth-child(1) {
+  top: 60px;
+  left: 2px;
+}
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span:nth-child(2) {
+  top: 49px;
+  left: 8px;
+}
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span:nth-child(3) {
+  top: 38px;
+  left: 14px;
+}
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span:nth-child(4) {
+  top: 27px;
+  left: 20px;
+}
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span:nth-child(5) {
+  top: 16px;
+  left: 26px;
+}
+.design-problem-illustration.is-snapshot .design-problem-illustration__scene span:nth-child(6) {
+  top: 5px;
+  left: 32px;
+}
+
+.design-problem-card__motion {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 0.5px),
+      color-mix(in srgb, var(--border) 64%, transparent) 50%,
+      transparent calc(50% + 0.5px)
+    ),
+    color-mix(in srgb, var(--panel2) 90%, var(--surface) 10%);
+}
+
+.design-problem-card__motion::before,
+.design-problem-card__motion::after {
+  position: absolute;
+  top: 7px;
+  z-index: 4;
+  color: color-mix(in srgb, var(--ink3) 75%, transparent);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  text-transform: uppercase;
+}
+
+.design-problem-card__motion::before {
+  left: 10px;
+  content: 'SIGNAL';
+}
+.design-problem-card__motion::after {
+  left: calc(50% + 10px);
+  content: 'STATE';
+}
+
+.design-problem-card__motion .react-flow__background {
+  color: color-mix(in srgb, var(--ink3) 25%, transparent);
+}
+
+.design-motion-node {
+  display: flex;
+  width: 84px;
+  min-height: 40px;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--panel) 95%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--bg) 52%, transparent);
+  color: var(--ink);
+  padding: 5px 6px;
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms ease;
+}
+
+.design-motion-node > span {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink3) 42%, transparent);
+}
+
+.design-motion-node strong {
+  overflow: hidden;
+  font-size: 8px;
+  font-weight: 660;
+  line-height: 1.12;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-motion-node.is-state > span {
+  border-radius: 2px;
+}
+
+.design-motion-node.is-visited {
+  border-color: color-mix(in srgb, var(--design-accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--design-accent) 7%, var(--panel));
+}
+
+.design-motion-node.is-active {
+  border-color: color-mix(in srgb, var(--design-accent) 72%, var(--border));
+  background: color-mix(in srgb, var(--design-accent) 16%, var(--panel));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--design-accent) 9%, transparent);
+  transform: translateY(-2px);
+}
+
+.design-motion-node.is-active > span {
+  background: var(--design-accent);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--design-accent) 62%, transparent);
+}
+
+.design-motion-node .react-flow__handle {
+  width: 5px;
+  height: 5px;
+  border: 1px solid color-mix(in srgb, var(--panel) 88%, transparent);
+  background: color-mix(in srgb, var(--design-accent) 68%, var(--ink3));
+  opacity: 0.72;
+}
+
+.design-problem-card__motion .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--ink3) 48%, transparent);
+}
+
+.design-problem-card__motion .design-motion-edge.is-active .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--design-accent) 76%, var(--ink2));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--design-accent) 32%, transparent));
+}
+
+.design-problem-card__motion .design-motion-edge.is-state.is-active .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--good) 64%, var(--design-accent));
+}
+
+.design-problem-card__footer {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.design-problem-card__stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  background: color-mix(in srgb, var(--panel) 85%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.design-problem-card__pip {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, var(--ink3) 40%, transparent);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.design-problem-card__pip:hover {
+  transform: scale(1.4);
+  background: color-mix(in srgb, var(--design-accent) 70%, var(--ink3));
+}
+
+.design-problem-card__pip.is-visited {
+  background: color-mix(in srgb, var(--design-accent) 50%, var(--ink3));
+}
+
+.design-problem-card__pip.is-active {
+  background: var(--design-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--design-accent) 70%, transparent);
+  transform: scale(1.2);
+}
+
+.design-problem-card__step-num {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--ink3);
+  margin-left: 2px;
+}
+
+.design-problem-card__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  height: 2px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.design-problem-card__progress > span {
+  display: block;
+  height: 100%;
+  background: var(--design-accent);
+  transition: width 210ms ease;
+}
+
+@keyframes design-illustration-pop {
+  from {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes design-run-pulse {
+  from {
+    transform: translateX(0);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateX(2px);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .design-problems-page .experiments-chrome-strip__trailing,
+  .design-problems-page .experiments-chrome-caption {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .design-problem-card,
+  .design-motion-node,
+  .design-problem-illustration__scene span,
+  .design-problem-card__progress > span {
+    transition: none;
+  }
+
+  .design-problem-card.is-running .design-problem-card__header button svg,
+  .design-problem-illustration__scene span.is-lit,
+  .design-problem-card__motion .react-flow__edge-path {
+    animation: none;
+  }
+}

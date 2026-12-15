@@ -1,0 +1,476 @@
+.mas-room {
+  --room-ink: var(--text, #e8eaec);
+  --room-muted: var(--text-2, #b6bcc2);
+  --room-surface: var(--surface, #14181c);
+  --room-wash: var(--surface-2, #1b2025);
+  --room-border: var(--border, #2b3339);
+  --room-accent: var(--accent, #5ee09a);
+  --room-handle-fill: #b3a171;
+  color: var(--room-ink);
+  min-width: 0;
+}
+.mas-room *,
+.mas-room *::before,
+.mas-room *::after {
+  box-sizing: border-box;
+}
+.mas-room h2,
+.mas-room h3,
+.mas-room p {
+  margin: 0;
+}
+.mas-room button,
+.mas-room input,
+.mas-room select,
+.mas-room textarea {
+  font: inherit;
+}
+.mas-room button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 9px 12px;
+  color: var(--room-ink);
+  background: var(--room-wash);
+  border: 1px solid var(--room-border);
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.mas-room button svg {
+  flex-shrink: 0;
+}
+.mas-room button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--room-accent) 65%, var(--room-border));
+}
+.mas-room button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.mas-room :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--room-accent);
+  outline-offset: 3px;
+}
+.mas-room input,
+.mas-room select,
+.mas-room textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  color: var(--room-ink);
+  background: var(--room-surface);
+  border: 1px solid var(--room-border);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.mas-room textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+.mas-room input:disabled {
+  opacity: 0.6;
+}
+.mas-room__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+.mas-room__header > button {
+  flex-shrink: 0;
+}
+.mas-room__header h2 {
+  margin: 7px 0;
+  font-size: clamp(21px, 2.5vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.mas-room__header p {
+  color: var(--room-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 570px;
+}
+.mas-room__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--room-accent) 65%, var(--room-ink));
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.mas-room__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(310px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.mas-room__stage {
+  min-width: 0;
+  position: sticky;
+  top: 20px;
+}
+.mas-room__stage > .mas-room__field {
+  max-width: 380px;
+  margin-bottom: 15px;
+}
+.mas-room__map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 600 / 440;
+  background: var(--room-surface);
+  overflow: clip;
+  border: 1px solid var(--room-border);
+  border-radius: 18px;
+  isolation: isolate;
+}
+.mas-room__architecture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mas-room__back {
+  fill: color-mix(in srgb, #8d9bad 8%, var(--room-surface));
+}
+.mas-room__wall {
+  fill: color-mix(in srgb, #83939e 13%, var(--room-surface));
+}
+.mas-room__wall--right {
+  fill: color-mix(in srgb, #9eb9b7 8%, var(--room-surface));
+}
+.mas-room__floor {
+  fill: color-mix(in srgb, #c2a981 10%, var(--room-surface));
+}
+.mas-room__trim,
+.mas-room__floor-line {
+  fill: none;
+  stroke: var(--room-border);
+  stroke-width: 1.5;
+}
+.mas-room__floor-line {
+  opacity: 0.55;
+}
+.mas-room__window {
+  fill: color-mix(in srgb, #b8d9ef 20%, var(--room-surface));
+  stroke: color-mix(in srgb, #b8d9ef 35%, var(--room-border));
+  stroke-width: 3;
+}
+.mas-room__door,
+.mas-room__fixture {
+  fill: color-mix(in srgb, #a98962 18%, var(--room-surface));
+  stroke: color-mix(in srgb, #a98962 30%, var(--room-border));
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.mas-room__handle {
+  fill: var(--room-handle-fill);
+}
+.mas-room__rug {
+  fill: color-mix(in srgb, var(--room-accent) 8%, var(--room-surface));
+  stroke: color-mix(in srgb, var(--room-accent) 20%, var(--room-border));
+  stroke-width: 2;
+}
+.mas-room button.mas-room__slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 19%;
+  max-width: 108px;
+  min-width: 56px;
+  min-height: 54px;
+  padding: 5px;
+  background: color-mix(in srgb, var(--room-surface) 92%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--room-muted) 40%, var(--room-border));
+  border-radius: 12px;
+  font-size: 10px;
+}
+.mas-room button.mas-room__slot[aria-pressed='true'] {
+  border: 2px solid var(--room-accent);
+  box-shadow: 0 3px 18px rgb(0 0 0 / 12%);
+  z-index: 1;
+}
+.mas-room__slot > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.mas-room__slot-number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--room-muted);
+  background: var(--room-wash);
+}
+.mas-room__slot-label {
+  max-width: 100%;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.mas-room__slot-time {
+  color: var(--room-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 9px;
+}
+.mas-room__count {
+  margin-top: 11px !important;
+  color: var(--room-muted);
+  font-size: 11px;
+  text-align: end;
+}
+.mas-room__editor {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--room-border);
+  border-radius: 18px;
+  background: var(--room-surface);
+}
+.mas-room__preview {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--room-border);
+}
+.mas-room__preview > svg {
+  flex-shrink: 0;
+  display: block;
+  width: 146px;
+  height: 146px;
+}
+.mas-room__preview > p {
+  color: var(--room-muted);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.mas-room__fields {
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mas-room__field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.mas-room__pair {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.65fr) minmax(0, 1.4fr);
+  gap: 10px;
+}
+.mas-room__cue-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.mas-room__cues {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.mas-room__cues button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 4px;
+  font-size: 10px;
+  font-weight: 550;
+}
+.mas-room__cues button > svg {
+  display: block;
+  width: 50px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.mas-room__cues button > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5em;
+}
+.mas-room__cues button[aria-pressed='true'],
+.mas-room__times button[aria-pressed='true'] {
+  border-color: var(--room-accent);
+  box-shadow: inset 0 0 0 1px var(--room-accent);
+  background: color-mix(in srgb, var(--room-accent) 7%, var(--room-wash));
+}
+.mas-room__hint {
+  color: var(--room-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.mas-room__error {
+  color: var(--danger, #e68b86);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mas-room__times {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.mas-room__times button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 7px 3px;
+  font-size: 9px;
+  font-weight: 550;
+}
+.mas-room__times button > svg {
+  width: 28px;
+  height: 28px;
+}
+.mas-room__times small {
+  display: block;
+  font-size: 9px;
+  color: var(--room-muted);
+}
+.mas-room__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mas-room button.mas-room__primary {
+  background: color-mix(in srgb, var(--room-accent) 18%, var(--room-surface));
+  border-color: color-mix(in srgb, var(--room-accent) 55%, var(--room-border));
+}
+.mas-room__save {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--room-border);
+}
+.mas-room__confirm,
+.mas-room__notice {
+  padding: 13px;
+  border: 1px solid var(--room-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--room-accent) 7%, var(--room-surface));
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mas-room__notice {
+  margin: 15px 0 !important;
+}
+.mas-room__confirm {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 13px;
+}
+.mas-room__confirm p {
+  flex-basis: 100%;
+}
+.mas-room__walk {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 18px;
+  font-size: 12px;
+}
+.mas-room__walk button {
+  width: 44px;
+  padding: 8px;
+}
+.mas-room[dir='rtl'] .mas-room__walk svg {
+  transform: scaleX(-1);
+}
+.mas-room__memory {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+}
+.mas-room__memory > span {
+  color: var(--room-muted);
+  font-size: 11px;
+}
+.mas-room__memory h3 {
+  font-size: 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .mas-room__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mas-room__stage {
+    position: static;
+  }
+  .mas-room__map {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .mas-room__editor {
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+@media (max-width: 600px) {
+  .mas-room__header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .mas-room__editor {
+    padding: 13px;
+  }
+  .mas-room__preview {
+    gap: 10px;
+  }
+  .mas-room__preview > svg {
+    width: 118px;
+    height: 118px;
+  }
+  .mas-room__preview > p {
+    font-size: 11px;
+  }
+  .mas-room__map {
+    aspect-ratio: 600 / 480;
+  }
+  .mas-room__slot-label {
+    font-size: 9px;
+  }
+  .mas-room__slot-time {
+    font-size: 8px;
+  }
+  .mas-room__slot-number {
+    width: 24px;
+    height: 24px;
+  }
+  .mas-room__actions button {
+    flex-grow: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mas-room * {
+    scroll-behavior: auto;
+  }
+}

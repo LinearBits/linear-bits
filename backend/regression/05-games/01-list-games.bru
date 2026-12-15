@@ -1,0 +1,30 @@
+meta {
+  name: List games and capture one
+  type: http
+  seq: 1
+  tags: games, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/games
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+}
+
+script:post-response {
+  const games = res.getBody();
+  if (Array.isArray(games) && games[0]) bru.setVar('gameId', games[0].id);
+}
+
+tests {
+  test("seeded game catalog is available", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().length >= 1).to.equal(true);
+  });
+}
+

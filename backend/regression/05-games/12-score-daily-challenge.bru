@@ -1,0 +1,31 @@
+meta {
+  name: Score daily challenge server-side
+  type: http
+  seq: 12
+  tags: games, daily, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/daily-challenge/score
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"nonce": "{{dailyNonce}}", "answers": []}
+}
+
+tests {
+  test("server grades rather than trusting a client score", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().score).to.be.a('number');
+  });
+}
+

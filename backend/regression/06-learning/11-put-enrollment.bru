@@ -1,0 +1,33 @@
+meta {
+  name: Store dynamic enrollment
+  type: http
+  seq: 11
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/enrollments
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"enrollments": [{"courseId": "{{courseId}}", "enrolledAt": "{{now}}", "lastItemId": "{{itemId}}", "progress": 1, "updatedAt": "{{now}}"}]}
+}
+
+tests {
+  test("enrollment stores position but strips client completion", function () {
+    expect(res.getStatus()).to.equal(200);
+    const row = res.getBody().enrollments.find((entry) => entry.courseId === bru.getVar('courseId'));
+    expect(row).to.exist;
+    expect(row.progress).to.equal(0);
+    expect(row.lastItemId).to.equal(bru.getVar('itemId'));
+  });
+}

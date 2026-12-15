@@ -1,0 +1,165 @@
+site_name: Linear Pad Documentation
+site_description: Developer guides, source maps, and reference documentation for Linear Pad.
+site_author: Ahmed Abdelmaaboud
+site_url: !ENV [LINEAR_DOCS_SITE_URL, 'http://127.0.0.1:8124/']
+repo_url: https://github.com/LinearBits/linear-bits-oss
+repo_name: LinearBits/linear-bits-oss
+copyright: Created by Ahmed Abdelmaaboud
+
+docs_dir: content
+site_dir: ../.local/docs-site/site
+strict: true
+
+theme:
+  name: material
+  logo: assets/linear-pad.png
+  favicon: assets/linear-pad.png
+  font: false
+  features:
+    - navigation.tabs
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark theme
+    - scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light theme
+
+plugins:
+  - search
+  - offline:
+      enabled: !ENV [LINEAR_DOCS_OFFLINE, false]
+hooks:
+  - source_pages.py
+extra_css:
+  - assets/documentation.css
+extra_javascript:
+  - assets/documentation-navigation.js
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tasklist
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Project overview: project-overview.md
+      - Development: docs/DEVELOPMENT.md
+      - Documentation index: docs/README.md
+      - Contributing: CONTRIBUTING.md
+      - Code of conduct: CODE_OF_CONDUCT.md
+      - Security reporting: SECURITY.md
+      - Attribution and license: ATTRIBUTIONS.md
+  - Application:
+      - Module and source map: docs/MODULES.md
+      - System architecture: docs/ARCHITECTURE.md
+      - Learn and curriculum:
+          - Learn shell: web/src/surfaces/learning/learn/README.md
+          - Problem catalog: web/docs/problem-catalog/README.md
+          - Full problem index: web/docs/problem-catalog/ALL_PROBLEMS.md
+          - Solution methods: web/docs/problem-catalog/METHOD_GUIDES.md
+          - Problem topics:
+              - Arrays: web/docs/problem-catalog/arrays.md
+              - Backtracking: web/docs/problem-catalog/backtracking.md
+              - Binary search: web/docs/problem-catalog/binary-search.md
+              - Database: web/docs/problem-catalog/database.md
+              - Dynamic programming: web/docs/problem-catalog/dynamic-programming.md
+              - Graphs: web/docs/problem-catalog/graphs.md
+              - Greedy: web/docs/problem-catalog/greedy.md
+              - Hash maps: web/docs/problem-catalog/hash-maps.md
+              - Heaps: web/docs/problem-catalog/heaps.md
+              - Intervals: web/docs/problem-catalog/intervals.md
+              - Linked lists: web/docs/problem-catalog/linked-lists.md
+              - Math: web/docs/problem-catalog/math.md
+              - Matrices: web/docs/problem-catalog/matrices.md
+              - Prefix sums: web/docs/problem-catalog/prefix-sum.md
+              - Sliding windows: web/docs/problem-catalog/sliding-window.md
+              - Sorting: web/docs/problem-catalog/sorting.md
+              - Stacks and queues: web/docs/problem-catalog/stacks-queues.md
+              - Streams and I/O: web/docs/problem-catalog/streams-i-o.md
+              - Strings: web/docs/problem-catalog/strings.md
+              - System design: web/docs/problem-catalog/system-design.md
+              - Trees: web/docs/problem-catalog/trees.md
+              - Tries: web/docs/problem-catalog/tries.md
+      - Clients and extensions:
+          - SDK: packages/sdk/README.md
+          - Product surfaces: web/src/surfaces/README.md
+      - Animations:
+          - Runtime: packages/anim-runtime/README.md
+          - Animation catalog: packages/anim-animations/README.md
+      - Services:
+          - Pad API: backend/README.md
+          - Database inputs: backend/db/README.md
+          - Articles Studio: web/content/articles/README.md
+      - Machine learning:
+          - ML hub: ml/README.md
+          - Architecture: ml/docs/architecture.md
+          - Local runtime: ml/docs/local-native.md
+          - Control plane: ml/docs/control-plane.md
+          - Serving contract: ml/docs/serving-contract.md
+          - Adding a service: ml/docs/adding-a-service.md
+          - Deployment: ml/docs/deploy.md
+          - ML contributing: ml/CONTRIBUTING.md
+          - ML security: ml/SECURITY.md
+  - Build and extend:
+      - Build artifacts: docs/BUILD.md
+      - Testing: docs/TESTING.md
+      - Extension authoring: docs/EXTENDING.md
+      - Database and migrations: docs/DATABASE.md
+      - Deployment: docs/DEPLOYMENT.md
+      - Release checklist: docs/RELEASE_CHECKLIST.md
+  - Operations:
+      - Admin console: docs/ADMIN-CONSOLE.md
+      - Feature flags: docs/FEATURE-FLAGS.md
+      - Billing engine: docs/BILLING-ENGINE.md
+      - Code runner: docs/code-run.md
+      - Piston service: linear-services/piston/README.md
+      - Content quality: docs/RUNBOOK-CONTENT-QA.md
+      - Database restore: docs/RUNBOOK-DB-RESTORE.md
+      - Encryption key rotation: docs/SECRETS_ENCRYPTION_KEY_ROTATION.md
+      - Analytics operations: docs/POSTHOG-OPERATIONS.md
+      - Asset Worker: linear-services/workers/assets-cdn/README.md
+
+extra:
+  public_pages:
+    - index.md
+    - project-overview.md
+    - CONTRIBUTING.md
+    - CODE_OF_CONDUCT.md
+    - SECURITY.md
+    - ATTRIBUTIONS.md
+    - docs/MODULES.md
+    - docs/DEVELOPMENT.md
+    - docs/EXTENDING.md
+    - docs/BUILD.md
+    - docs/TESTING.md
+    - web/src/surfaces/learning/learn/README.md
+    - web/src/surfaces/README.md
+    - web/docs/problem-catalog/README.md
+    - web/docs/problem-catalog/METHOD_GUIDES.md
+    - packages/sdk/README.md
+    - packages/anim-runtime/README.md
+    - packages/anim-animations/README.md
+    - backend/README.md
+    - backend/db/README.md
+    - ml/docs/serving-contract.md

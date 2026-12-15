@@ -1,0 +1,439 @@
+/**
+ * Plan cards, shared by /pricing, /store, the landing pricing band, the
+ * onboarding upgrade step and the profile's billing section.
+ *
+ * Palette contract: every colour is read through a `--pcard-*` local token
+ * that prefers the marketing layer (`--mk-*`, present on any `.mk` surface)
+ * and falls back to the app theme tokens elsewhere (profile), so the card is
+ * the mock's white paper card on marketing pages and a themed card in-app.
+ */
+
+.pcards {
+  /* Flex over grid: a plan that wraps alone fills the row instead of leaving a gap. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.pcards--pair {
+  max-width: 55rem;
+}
+
+.pcards--pair .pcard {
+  flex: 1 1 18rem;
+}
+
+.pcard {
+  --pcard-paper: var(--mk-paper, var(--surface));
+  --pcard-paper-2: var(--mk-paper-2, var(--surface-2));
+  --pcard-ink: var(--mk-ink, var(--text));
+  --pcard-ink-2: var(--mk-ink-2, var(--text-2));
+  --pcard-ink-3: var(--mk-ink-3, var(--text-3));
+  --pcard-line: var(--mk-line, var(--border));
+  --pcard-line-2: var(--mk-line-2, var(--border));
+  --pcard-feature: var(--mk-cta-soft, var(--accent-bg, var(--surface-2)));
+  --pcard-feature-ink: var(--pcard-cta-soft-ink);
+  --pcard-cta: var(--mk-cta, var(--accent));
+  --pcard-cta-hi: var(--mk-cta-hi, var(--accent));
+  --pcard-cta-ink: var(--mk-cta-ink, var(--accent-contrast));
+  --pcard-cta-soft: var(--mk-cta-soft, var(--accent-bg, var(--surface-2)));
+  /* Outside a `.mk` ancestor (profile billing) the app's `--accent` is a light
+     mint and `--accent-contrast` is tuned for text ON the accent, not on its
+     tint — so ink-on-tint and accent-as-text fall back to an ink-mixed accent
+     that reads on paper in every theme preset. */
+  --pcard-cta-soft-ink: var(--mk-cta-soft-ink, color-mix(in srgb, var(--accent) 45%, var(--text)));
+  --pcard-cta-text: var(--mk-cta, color-mix(in srgb, var(--accent) 55%, var(--text)));
+  --pcard-shadow-cta: var(--mk-shadow-cta, var(--shadow-sm));
+  --pcard-r: 0.5rem;
+  --pcard-r-cta: 0.375rem;
+  --pcard-fs-name: var(--mk-fs-lede, 1.1875rem);
+  --pcard-fs-price: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
+  --pcard-fs-body: var(--mk-fs-sm, 0.906rem);
+  --pcard-fs-note: var(--mk-fs-xs, 0.8125rem);
+  --pcard-fs-tag: 0.656rem;
+  --pcard-ease: var(--mk-ease, ease);
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 17rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: clamp(1rem, 3vw, 1.375rem);
+  border: 1px solid var(--pcard-line);
+  border-radius: var(--pcard-r);
+  background: var(--pcard-paper);
+  color: var(--pcard-ink);
+  transition:
+    transform var(--mk-fast, 160ms) var(--pcard-ease),
+    border-color var(--mk-fast, 160ms) var(--pcard-ease),
+    box-shadow var(--mk-fast, 160ms) var(--pcard-ease);
+}
+
+.pcard[data-featured='true'] {
+  border-color: color-mix(in srgb, var(--pcard-cta) 65%, var(--pcard-line));
+}
+
+.pcard[data-current='true'] {
+  border-color: var(--pcard-cta);
+  box-shadow: inset 0 0 0 1px var(--pcard-cta);
+}
+
+.pcard[data-compact='true'] {
+  gap: 0.2rem;
+  padding: 1.05rem;
+}
+
+.pcard[data-compact='true'] .pcard__price {
+  margin-top: 0.45rem;
+}
+
+.pcard[data-compact='true'] .pcard__price strong {
+  font-size: clamp(1.65rem, 1.45rem + 0.7vw, 2rem);
+}
+
+.pcard[data-compact='true'] .pcard__features {
+  gap: 0.38rem;
+  margin-top: 0.7rem;
+}
+
+.pcard[data-compact='true'] .pcard__features li {
+  font-size: var(--pcard-fs-note);
+  line-height: 1.3;
+}
+
+.pcard[data-compact='true'] .pcard__cta {
+  margin-top: 0.75rem;
+  padding: 0.65rem 1rem;
+}
+
+.pcard:not([data-current], [data-featured]):hover {
+  border-color: var(--pcard-ink-3);
+}
+
+.pcard__tag {
+  position: absolute;
+  top: -11px;
+  right: 20px;
+  padding: 4px 8px;
+  border: 1px solid var(--pcard-line);
+  border-radius: 0.375rem;
+  background: var(--pcard-feature);
+  color: var(--pcard-feature-ink);
+  font-size: var(--pcard-fs-tag);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pcard__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+}
+
+.pcard__name {
+  color: var(--pcard-ink);
+  font-size: var(--pcard-fs-name);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.pcard__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-width: 0;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.pcard__badge {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--pcard-line);
+  border-radius: 0.375rem;
+  color: var(--pcard-ink-2);
+  font-size: var(--pcard-fs-tag);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pcard__badge--save,
+.pcard__badge--current {
+  border-color: var(--pcard-cta-soft);
+  background: var(--pcard-cta-soft);
+  color: var(--pcard-cta-soft-ink);
+}
+
+.pcard__price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.35rem;
+  margin: 0.75rem 0 0;
+  color: var(--pcard-ink);
+  line-height: 1;
+}
+
+.pcard__price strong {
+  color: var(--pcard-ink);
+  font-size: var(--pcard-fs-price);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.pcard__price .pcard__price-unavailable {
+  max-width: 16rem;
+  font-size: var(--pcard-fs-name);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.pcard__price small {
+  color: var(--pcard-ink-3);
+  font-size: var(--pcard-fs-body);
+  font-weight: 650;
+}
+
+.pcard__was {
+  margin-left: 0.35rem;
+  color: var(--pcard-ink-3);
+  font-size: var(--mk-fs-body, 1rem);
+  font-weight: 600;
+  text-decoration: line-through;
+  text-decoration-thickness: 0.09em;
+}
+
+.pcard__note {
+  margin: 0.25rem 0 0;
+  color: var(--pcard-ink-3);
+  font-size: var(--pcard-fs-note);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.pcard__note--muted {
+  font-weight: 500;
+}
+
+/* An applied promo code: the trial terms read in the success ink. */
+.pcard__note--promo {
+  color: var(--mk-good, var(--good));
+}
+
+.pcard__cycnote {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.35rem;
+  margin: 0.5rem 0 0;
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.375rem;
+  background: var(--pcard-cta-soft);
+  color: var(--pcard-cta-soft-ink);
+  font-size: var(--mk-fs-2xs, 0.72rem);
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.pcard__features {
+  /* Grows to fill equal-height rows so the CTA (and any manage link below it)
+     docks to the card bottom instead of floating mid-card. */
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pcard__features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  color: var(--pcard-ink-2);
+  font-size: var(--pcard-fs-body);
+  line-height: 1.4;
+}
+
+.pcard__features svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  margin-top: 0.1rem;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--pcard-cta-soft);
+  color: var(--pcard-cta-text);
+  stroke-width: 3.2;
+  transition: transform var(--mk-fast, 160ms) var(--pcard-ease);
+}
+
+.pcard__features li:hover svg {
+  transform: scale(1.12);
+}
+
+.pcard__lead {
+  color: var(--pcard-ink);
+  font-weight: 650;
+}
+
+.pcard__offnote {
+  margin: -0.25rem 0 0;
+  color: var(--pcard-ink-3);
+  font-size: var(--mk-fs-xs, 0.8125rem);
+}
+
+.pcard__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--pcard-line);
+  border-radius: var(--pcard-r-cta);
+  background: var(--pcard-paper);
+  color: var(--pcard-ink);
+  font-size: var(--mk-fs-body, 1rem);
+  font-weight: 650;
+  line-height: 1.3;
+  cursor: pointer;
+  transition:
+    background-color var(--mk-fast, 160ms) var(--pcard-ease),
+    border-color var(--mk-fast, 160ms) var(--pcard-ease),
+    transform var(--mk-fast, 160ms) var(--pcard-ease);
+}
+
+.pcard__cta:hover:not(:disabled) {
+  border-color: var(--pcard-ink-3);
+  transform: translateY(-1px);
+}
+
+.pcard__cta:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.pcard[data-plan='pro'] .pcard__cta,
+.pcard[data-featured='true'] .pcard__cta {
+  border-color: var(--pcard-cta);
+  background: var(--pcard-cta);
+  color: var(--pcard-cta-ink);
+  box-shadow: var(--pcard-shadow-cta);
+}
+
+.pcard[data-plan='pro'] .pcard__cta:hover:not(:disabled),
+.pcard[data-featured='true'] .pcard__cta:hover:not(:disabled) {
+  border-color: var(--pcard-cta-hi);
+  background: var(--pcard-cta-hi);
+}
+
+.pcard__cta svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: currentColor;
+}
+
+.pcard__cta:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--pcard-cta));
+  outline-offset: 3px;
+}
+
+.pcard__cta:disabled {
+  opacity: 0.68;
+  cursor: default;
+}
+
+.pcard[data-current='true'] .pcard__cta:disabled {
+  opacity: 1;
+  border-color: var(--pcard-cta-soft);
+  background: var(--pcard-cta-soft);
+  color: var(--pcard-cta-soft-ink);
+  box-shadow: none;
+}
+
+.pcard__spin {
+  animation: pcard-spin 900ms linear infinite;
+}
+
+.pcard__manage {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  align-self: center;
+  margin-top: 0.6rem;
+  color: var(--pcard-ink-2);
+  font-size: var(--pcard-fs-note);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+  transition:
+    color var(--mk-fast, 160ms) var(--pcard-ease),
+    transform var(--mk-fast, 160ms) var(--pcard-ease);
+}
+
+.pcard__manage:hover {
+  color: var(--pcard-ink);
+}
+
+.pcard__manage:active {
+  transform: scale(0.97);
+}
+
+.pcard__manage:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--pcard-cta));
+  outline-offset: 3px;
+  border-radius: 0.375rem;
+}
+
+@keyframes pcard-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .pcard:hover,
+  .pcard__cta:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard,
+  .pcard__cta,
+  .pcard__manage,
+  .pcard__features svg {
+    transition: none;
+  }
+
+  .pcard:hover,
+  .pcard__cta:hover:not(:disabled),
+  .pcard__cta:active:not(:disabled),
+  .pcard__manage:active,
+  .pcard__features li:hover svg {
+    transform: none;
+  }
+
+  .pcard__spin {
+    animation: none;
+  }
+}

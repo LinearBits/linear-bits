@@ -1,0 +1,269 @@
+# Linearbits workspace process dashboard (process-compose TUI).
+# Install: brew install f1bonacc1/tap/process-compose
+# Launch:  make workspace-tui
+# Detached: make workspace-up / make workspace-down
+#
+# Default (enabled): learn :4321 + pad-api :8070 (collab at /collab)
+#   + ml-resume :8091 and ml-pad :8092.
+# The API waits for the Python helpers to start. Learn can run while they
+# are unavailable. Other services can be started from the TUI:
+#   process-compose -f process-compose.workspace.yaml -p 19090 -U --disable-dotenv up ml-gateway
+#
+# WARNING: `process-compose project update -f …` re-applies disabled:true from this
+# file and will stop CLI-started processes. Prefer process restart / stop+start for
+# individual services after editing commands here.
+#
+# Port band 4321–4337 is dense — Vite apps must use strictPort: true so a conflict
+# fails loudly instead of stealing the next port.
+#
+# Unified runtime: `learn` (:4321) serves /, /admin, /jobs, /erp/*, and /collab;
+# `pad-api` (:8070) embeds Go ERP from ../linear-erp-oss and Go Jobs from ../linear-job-oss;
+# `ml-gateway` :8088 mounts the Pad and Resume Python services by default.
+# Legacy satellite apps live outside linearbits/ under ../../archived/.
+
+version: "0.5"
+
+log_level: info
+log_location: .local/logs/process-compose.workspace.log
+
+processes:
+  # ---------------------------------------------------------------------------
+  # Core (enabled) — same as `make start`
+  # ---------------------------------------------------------------------------
+  learn:
+    description: Learning hub Vite :4321
+    namespace: pad
+    command: npm run dev --prefix web
+    working_dir: .
+    environment:
+      - "VITE_HOCUSPOCUS_URL=ws://localhost:8070/collab"
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  pad-api:
+    description: Unified Go Pad + ERP + Jobs API :8070
+    namespace: pad
+    command: >
+      bash -lc 'relay="$${COLLAB_RELAY_EMBEDDED-}"; insecure="$${HOCUSPOCUS_ALLOW_INSECURE-}";
+      set -a && [ -f .env ] && . ./.env; set +a;
+      if [ -n "$$relay" ]; then export COLLAB_RELAY_EMBEDDED="$$relay"; fi;
+      if [ -n "$$insecure" ]; then export HOCUSPOCUS_ALLOW_INSECURE="$$insecure"; fi;
+      if [ -z "$${PAD_EXTENSION_CATALOG:-}" ]; then if [ -f packs/catalog.json ]; then export PAD_EXTENSION_CATALOG="$$(pwd)/packs/catalog.json"; elif [ -f course-packs/catalog.json ]; then export PAD_EXTENSION_CATALOG="$$(pwd)/course-packs/catalog.json"; fi; fi;
+      tags="ext_study_journal";
+      if [ -f ../../linear-erp-oss/backend/go.mod ] && grep -q "github\.com/LinearBits/linear-erp" go.mod; then tags="erp_embedded $$tags"; else tags="no_erp $$tags"; fi;
+      if [ -f ../../linear-job-oss/backend/go.mod ] && grep -q "github\.com/LinearBits/linear-job" go.mod; then tags="$$tags jobs_embedded"; else tags="$$tags no_jobs"; fi;
+      exec env PORT=8070 ALLOWED_ORIGINS="$${ALLOWED_ORIGINS:+$${ALLOWED_ORIGINS},}http://localhost:4325,http://127.0.0.1:4325,http://localhost:4336,http://127.0.0.1:4336,http://localhost:5174,http://127.0.0.1:5174,http://admin.localhost:5174"
+      go run -tags "$$tags" ./cmd/server'
+    working_dir: backend
+    environment:
+      - "ERP_ENABLED=true"
+      - "COLLAB_RELAY_EMBEDDED=true"
+      - "HOCUSPOCUS_ALLOW_INSECURE=true"
+      - "RESUME_PARSER_API_URL=http://127.0.0.1:8091/api"
+      - "RESUME_PARSER_TIMEOUT_SECONDS=35"
+      - "RESUME_PARSER_COMPARE_TIMEOUT_SECONDS=50"
+      - "VOICE_ML_API_URL=http://127.0.0.1:8095"
+      - "VOICE_CLONE_DATA_DIR=../.tmp/voice-clone"
+      - "ERP_FRONTEND_URL=http://localhost:5174"
+      - "AUTHORING_ENABLED=true"
+    depends_on:
+      # process_started, not process_healthy: a model service that never gets
+      # healthy must not keep Learn's API from starting.
+      ml-resume:
+        condition: process_started
+      ml-pad:
+        condition: process_started
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  hocuspocus:
+    description: Standalone Yjs relay :1234 (off; the Pad API serves /collab)
+    namespace: pad
+    disabled: true
+    command: npm run hocuspocus --prefix web
+    working_dir: .
+    environment:
+      - "HOCUSPOCUS_PORT=1234"
+      # Local relay has no token secret; bind loopback so :1234 is not LAN-open.
+      - "HOCUSPOCUS_BIND=127.0.0.1"
+      - "HOCUSPOCUS_ALLOW_INSECURE=true"
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  # ERP UI (/erp/*), Jobs UI (/jobs/*), and Go ERP/Jobs APIs (from ../linear-erp-oss
+  # via -tags erp_embedded and ../linear-job-oss via -tags jobs_embedded) run inside
+  # the unified `pad-api` (:8070) and `learn` (:4321) processes.
+  # Media routes mount on `pad-api` when LINEAR_ASSET_SERVICE_TOKEN and SIGNING_SECRET are set.
+
+  # ---------------------------------------------------------------------------
+  # ML native stack — mirrors ml/process-compose.yaml (ml-resume + ml-pad enabled)
+  # ---------------------------------------------------------------------------
+  ml-prepare:
+    description: Ensure ML .local runtime directories
+    namespace: ml
+    disabled: true
+    command: ./scripts/native/prepare.sh
+    working_dir: ml
+    availability:
+      restart: "no"
+
+  mlflow:
+    description: MLflow tracking :5001
+    namespace: ml
+    disabled: true
+    command: >
+      uv run --group native-mlops mlflow server
+      --backend-store-uri sqlite:///./.local/mlflow/mlflow.db
+      --default-artifact-root ./.local/mlflow/artifacts
+      --host 127.0.0.1
+      --port 5001
+    working_dir: ml
+    environment:
+      - "LINEAR_ML_MLFLOW_TRACKING_URI=http://127.0.0.1:5001"
+      - "LINEAR_ML_MLFLOW__TRACKING_URI=http://127.0.0.1:5001"
+    depends_on:
+      ml-prepare:
+        condition: process_completed_successfully
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  prefect:
+    description: Prefect server :4200
+    namespace: ml
+    disabled: true
+    command: uv run --group native-mlops prefect server start --host 127.0.0.1 --port 4200
+    working_dir: ml
+    environment:
+      - "PREFECT_HOME=.local/prefect"
+      - "PREFECT_API_URL=http://127.0.0.1:4200/api"
+    depends_on:
+      ml-prepare:
+        condition: process_completed_successfully
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  ml-gateway:
+    description: Python gateway :8088 (pad + resume; replaces ml-hub on this port)
+    namespace: ml
+    disabled: true
+    command: >
+      uv run --locked --package linearml-gateway
+      uvicorn linearml_gateway.app:create_app --factory --host 127.0.0.1 --port 8088
+    working_dir: ml
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  ml-hub:
+    description: Python service directory and console :8088
+    namespace: ml
+    disabled: true
+    command: uv run --package linearml-hub linear-ml-hub
+    working_dir: ml
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  ml-pad:
+    description: Pad Python helpers :8092 (same as make pad-ml-dev)
+    namespace: ml
+    command: >
+      uv sync --frozen --inexact --package linearml-pad
+      && exec uv run --no-sync --package linearml-pad
+      linear-ml-pad serve --host 127.0.0.1 --port 8092
+    working_dir: ml
+    environment:
+      - "LINEAR_ML_ENVIRONMENT=development"
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8092
+      initial_delay_seconds: 3
+      period_seconds: 3
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 60
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  ml-resume:
+    description: Resume intelligence API :8091
+    namespace: ml
+    command: uv run --package linearml-resume python -m uvicorn linearml_resume.main:app --host 127.0.0.1 --port 8091
+    working_dir: ml
+    environment:
+      # Pin explicitly: parent shells often export pad ALLOWED_ORIGINS (432x) which
+      # must not become the resume CORS allowlist.
+      - "RESUME_PARSER_ALLOWED_ORIGINS=http://localhost:4321,http://127.0.0.1:4321"
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /readyz
+        port: 8091
+      initial_delay_seconds: 2
+      period_seconds: 2
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 30
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  ml-news:
+    description: Deterministic News API :8094
+    namespace: ml
+    disabled: true
+    command: uv run --package linearml-news linear-ml-news serve --host 127.0.0.1 --port 8094
+    working_dir: ml
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  ml-voice:
+    description: Voice compatibility API :8095
+    namespace: ml
+    disabled: true
+    command: uv run --locked --package linearml-voice python -m uvicorn linearml_voice.main:app --host 127.0.0.1 --port 8095
+    working_dir: ml
+    environment:
+      - "VOICE_ML_DATA_DIR=../.tmp/voice-clone"
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  jupyter:
+    description: JupyterLab :8888
+    namespace: ml
+    disabled: true
+    command: >
+      bash -c 'TOKEN="$${LINEAR_ML_JUPYTER_TOKEN:-}";
+      if [ -z "$$TOKEN" ]; then TOKEN=$$(openssl rand -hex 16); echo "Jupyter token: $$TOKEN" >&2; fi;
+      exec uv run --package linearml-core --extra workbench
+      python -m jupyterlab --notebook-dir notebooks
+      --ip 127.0.0.1 --port 8888 --no-browser
+      --ServerApp.token="$$TOKEN"'
+    working_dir: ml
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  # ---------------------------------------------------------------------------
+  # Optional Docker helpers (disabled)
+  # ---------------------------------------------------------------------------
+  piston:
+    description: Piston code runner Docker :2000
+    namespace: infra
+    disabled: true
+    command: make piston-up
+    working_dir: .
+    availability:
+      restart: "no"

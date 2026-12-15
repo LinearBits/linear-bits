@@ -1,0 +1,262 @@
+package billing
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/httproute"
+	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/stripe/stripe-go/v82"
+)
+
+// SetPromoCodes wires the promo-code store. Optional: nil leaves codes off.
+func (h *Handler) SetPromoCodes(store PromoCodes) { h.promos = store }
+
+func (h *Handler) registerPromoRoutes(mux httproute.Router) {
+	mux.HandleFunc("GET /api/billing/promo-codes/{code}", h.handlePromoCodePreview)
+}
+
+// optionalProfile returns the signed-in, non-anonymous caller or nil.
+func (h *Handler) optionalProfile(r *http.Request) *identitykit.Profile {
+	if h == nil || h.auth == nil {
+		return nil
+	}
+	p, code, _ := h.auth.ProfileFromRequest(r.Context(), r)
+	if code != 0 || p == nil || p.IsAnonymous || strings.TrimSpace(p.ID) == "" {
+		return nil
+	}
+	return p
+}
+
+// evaluatePromo loads a normalized code and decides whether p may apply it to
+// planID/interval ("" skips that check). It returns the code (nil when
+// unknown) and the reason it is not applicable, "" when it is.
+func (h *Handler) evaluatePromo(ctx context.Context, code, planID, interval string, p *identitykit.Profile) (*PromoCode, string, error) {
+	if h == nil || h.promos == nil {
+		return nil, PromoReasonUnknown, nil
+	}
+	c, err := h.promos.FindPromoCode(ctx, code)
+	if err != nil {
+		return nil, "", err
+	}
+	if c == nil {
+		return nil, PromoReasonUnknown, nil
+	}
+	profileID := ""
+	if p != nil {
+		profileID = p.ID
+	}
+	usage, err := h.promos.PromoCodeUsage(ctx, c.ID, profileID)
+	if err != nil {
+		return nil, "", err
+	}
+	paidBefore := false
+	if profileID != "" && c.NewCustomersOnly {
+		if paidBefore, err = h.promos.CustomerPaidBefore(ctx, profileID); err != nil {
+			return nil, "", err
+		}
+	}
+	reason := promoIneligibility(c, promoCheck{
+		PlanID: planID, Interval: interval, Now: time.Now().UTC(), Usage: usage,
+		SignedIn: profileID != "", PaidBefore: paidBefore,
+	})
+	return c, reason, nil
+}
+
+// handlePromoCodePreview answers whether a code applies, for the pricing page.
+func (h *Handler) handlePromoCodePreview(w http.ResponseWriter, r *http.Request) {
+	code, ok := NormalizePromoCode(r.PathValue("code"))
+	if !ok {
+		httputil.WriteErr(w, http.StatusNotFound, "promo code not found")
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	q := r.URL.Query()
+	planID := ""
+	if raw := strings.TrimSpace(q.Get("plan_id")); raw != "" {
+		planID = NormalizePlanID(raw)
+	}
+	interval := ""
+	invalidInterval := false
+	if raw := strings.TrimSpace(q.Get("interval")); raw != "" {
+		interval = normalizeInterval(raw)
+		invalidInterval = interval == ""
+	}
+	c, reason, err := h.evaluatePromo(r.Context(), code, planID, interval, h.optionalProfile(r))
+	if err != nil {
+		w.Header().Set("Retry-After", "30")
+		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "promo codes are temporarily unavailable")
+		return
+	}
+	if reason == "" && invalidInterval {
+		reason = PromoReasonIntervalNotEligible
+	}
+	if reason != "" {
+		httputil.WriteJSON(w, http.StatusOK, map[string]any{
+			"valid": false, "code": code, "reason": reason, "message": PromoReasonMessage(reason),
+		})
+		return
+	}
+	var expiresAt *string
+	if c.ExpiresAt != nil {
+		s := c.ExpiresAt.UTC().Format(time.RFC3339)
+		expiresAt = &s
+	}
+	httputil.WriteJSON(w, http.StatusOK, map[string]any{
+		"valid":         true,
+		"code":          c.Code,
+		"trial_days":    c.TrialDays,
+		"headline":      PromoHeadline(c.TrialDays),
+		"description":   c.Description,
+		"plan_ids":      nonNilStrings(c.PlanIDs),
+		"intervals":     nonNilStrings(c.Intervals),
+		"card_required": true,
+		"expires_at":    expiresAt,
+	})
+}
+
+func nonNilStrings(v []string) []string {
+	if v == nil {
+		return []string{}
+	}
+	return v
+}
+
+// writePromoRejection answers a checkout whose code cannot be applied.
+func writePromoRejection(w http.ResponseWriter, reason string) {
+	httputil.WriteJSON(w, http.StatusUnprocessableEntity, map[string]any{
+		"error":  PromoReasonMessage(reason),
+		"reason": reason,
+	})
+}
+
+func (h *Handler) reservePromoForCheckout(ctx context.Context, p *identitykit.Profile, promo *PromoCode, planID, interval string, trialDays int) (string, error) {
+	if h.promos == nil {
+		return "", &PromoRejection{Reason: PromoReasonUnknown}
+	}
+	paidBefore := false
+	if promo.NewCustomersOnly {
+		var err error
+		if paidBefore, err = h.promos.CustomerPaidBefore(ctx, p.ID); err != nil {
+			return "", err
+		}
+	}
+	id, reason, err := h.promos.ReservePromoRedemption(ctx, PromoReservation{
+		PromoCodeID: promo.ID, ProfileID: p.ID, PlanID: planID, Interval: interval, TrialDays: trialDays,
+	}, func(locked *PromoCode, usage PromoUsage) string {
+		return promoIneligibility(locked, promoCheck{
+			PlanID: planID, Interval: interval, Now: time.Now().UTC(), Usage: usage,
+			SignedIn: true, PaidBefore: paidBefore,
+		})
+	})
+	if err != nil {
+		return "", err
+	}
+	if reason != "" {
+		return "", &PromoRejection{Reason: reason}
+	}
+	return id, nil
+}
+
+func (h *Handler) releasePromoReservation(ctx context.Context, id string) {
+	if h.promos == nil || id == "" {
+		return
+	}
+	if err := h.promos.ReleasePromoRedemption(context.WithoutCancel(ctx), id); err != nil {
+		slog.Warn("billing: release promo reservation failed", "redemption", id, "error", err)
+	}
+}
+
+func (h *Handler) attachPromoSession(ctx context.Context, id, sessionID string) {
+	if h.promos == nil || id == "" || sessionID == "" {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	if err := h.promos.AttachPromoCheckoutSession(ctx, id, sessionID); err != nil {
+		slog.Warn("billing: attach promo checkout session failed",
+			"redemption", id, "session", sessionID, "error", err)
+		return
+	}
+	older, err := h.promos.SupersedePromoSessions(ctx, id)
+	if err != nil {
+		slog.Warn("billing: supersede promo checkouts failed", "redemption", id, "error", err)
+		return
+	}
+	if h.secret == "" || len(older) == 0 {
+		return
+	}
+	goDetachedStripeSweep(func() {
+		for _, old := range older {
+			if old == "" || old == sessionID {
+				continue
+			}
+			sctx, cancel := boundStripeContext(ctx)
+			params := &stripe.CheckoutSessionExpireParams{}
+			params.Context = sctx
+			if _, err := h.stripe.checkoutSessions.Expire(old, params); err != nil {
+				slog.Info("billing: could not expire superseded promo checkout",
+					"session", old, "error", err)
+			}
+			cancel()
+		}
+	})
+}
+
+func (h *Handler) recordPromoCheckoutCompleted(ctx context.Context, sess *stripe.CheckoutSession) {
+	if h == nil || h.promos == nil || sess == nil || sess.Mode != stripe.CheckoutSessionModeSubscription {
+		return
+	}
+	promoID := promoMetaID(sess.Metadata)
+	if promoID == "" || strings.TrimSpace(sess.ID) == "" {
+		return
+	}
+	profileID := validProfileID(sess.ClientReferenceID)
+	if profileID == "" {
+		profileID = validProfileID(sess.Metadata["profile_id"])
+	}
+	subID := ""
+	if sess.Subscription != nil {
+		subID = strings.TrimSpace(sess.Subscription.ID)
+	}
+	trialDays := 0
+	_, _ = fmt.Sscanf(sess.Metadata[metaPromoTrialDays], "%d", &trialDays)
+	interval := normalizeInterval(sess.Metadata[metaPromoInterval])
+	if interval == "" {
+		interval = IntervalMonth
+	}
+	if err := h.promos.MarkPromoTrialing(ctx, PromoTrialStart{
+		CheckoutSessionID: sess.ID, StripeSubscriptionID: subID, PromoCodeID: promoID,
+		ProfileID: profileID, PlanID: NormalizePlanID(sess.Metadata["plan_id"]),
+		Interval: interval, TrialDays: trialDays,
+	}); err != nil {
+		slog.Warn("billing: promo redemption trialing update failed",
+			"session", sess.ID, "promo_code_id", promoID, "error", err)
+	}
+}
+
+func (h *Handler) recordPromoSubscriptionOutcome(ctx context.Context, sub *stripe.Subscription, deleted bool) {
+	if h == nil || h.promos == nil || sub == nil || strings.TrimSpace(sub.ID) == "" {
+		return
+	}
+	promoID := promoMetaID(sub.Metadata)
+	if promoID == "" {
+		return
+	}
+	outcome := promoSubscriptionOutcome(sub.Status, deleted)
+	if outcome == "" {
+		return
+	}
+	profileID := ""
+	if sub.Metadata != nil {
+		profileID = validProfileID(sub.Metadata["profile_id"])
+	}
+	if err := h.promos.MarkPromoSubscription(ctx, sub.ID, promoID, profileID, outcome); err != nil {
+		slog.Warn("billing: promo redemption outcome update failed",
+			"subscription", sub.ID, "promo_code_id", promoID, "outcome", outcome, "error", err)
+	}
+}

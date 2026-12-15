@@ -1,0 +1,150 @@
+/* Mind map accent tones as a shareable attribute contract. Every surface
+   showing a mind map (the deck page, topic study lab, topic dialog) sets
+   data-atlas-tone to light up --atlas-accent* — this file is the only place
+   the hexes live.
+
+   Light mode uses deeper accents so text/chips read on bright paper; dark mode
+   lifts them just enough to stay visible, then keeps piece fills on charcoal so
+   the accents do not wash the board. Shared --atlas-* helpers keep on-accent,
+   chip, and diagram contrast consistent. */
+
+[data-atlas-tone] {
+  --atlas-on-accent: color-mix(in srgb, black 78%, var(--atlas-accent));
+  --atlas-chip-bg: color-mix(in srgb, var(--atlas-accent) 16%, var(--surface));
+  --atlas-chip-bg-strong: color-mix(in srgb, var(--atlas-accent) 28%, var(--surface-2));
+  --atlas-chip-border: color-mix(in srgb, var(--atlas-accent) 52%, var(--edge));
+  --atlas-chip-text: color-mix(in srgb, var(--atlas-accent) 62%, var(--ink));
+  --atlas-fill-start: color-mix(in srgb, var(--atlas-accent) 28%, var(--surface-2));
+  --atlas-fill-end: color-mix(in srgb, var(--atlas-accent-2) 22%, var(--surface));
+  --atlas-core-fill-start: color-mix(in srgb, var(--atlas-accent) 38%, var(--surface-2));
+  --atlas-core-fill-end: color-mix(in srgb, var(--atlas-accent-2) 30%, var(--surface));
+  --atlas-visual-wash: color-mix(in srgb, var(--atlas-accent) 14%, var(--surface-2));
+  --atlas-visual-surface: color-mix(in srgb, var(--surface) 78%, white);
+  --atlas-visual-accent-fill: color-mix(in srgb, var(--atlas-accent) 38%, var(--surface));
+  --atlas-visual-muted: color-mix(in srgb, var(--ink) 58%, transparent);
+  --atlas-visual-faint: color-mix(in srgb, var(--ink) 26%, transparent);
+  --atlas-visual-soft: color-mix(in srgb, var(--atlas-accent) 72%, var(--ink));
+}
+
+:root.dark [data-atlas-tone] {
+  --atlas-on-accent: color-mix(in srgb, black 78%, var(--atlas-accent));
+  --atlas-chip-bg: color-mix(in srgb, var(--atlas-accent) 10%, var(--surface));
+  --atlas-chip-bg-strong: color-mix(in srgb, var(--atlas-accent) 14%, var(--surface-2));
+  --atlas-chip-border: color-mix(in srgb, var(--atlas-accent) 28%, var(--edge));
+  --atlas-chip-text: var(--ink);
+  /* Charcoal pieces with a whisper of hue — 30%+ neon into --surface-2 is what
+     turned amber/lime maps into mustard and olive washes. */
+  --atlas-fill-start: color-mix(in srgb, var(--atlas-accent) 9%, var(--surface-2));
+  --atlas-fill-end: color-mix(in srgb, var(--atlas-accent-2) 6%, var(--surface));
+  --atlas-core-fill-start: color-mix(in srgb, var(--atlas-accent) 12%, var(--surface-2));
+  --atlas-core-fill-end: color-mix(in srgb, var(--atlas-accent-2) 8%, var(--surface));
+  --atlas-visual-wash: color-mix(in srgb, var(--atlas-accent) 8%, var(--surface-2));
+  /* Diagram cells stay on the dark surface. Glyphs are ink-derived (near-white);
+     mixing white into the cell is what dropped digits toward 2.5:1. */
+  --atlas-visual-surface: var(--surface-2);
+  /* Near-solid accent so the dark --atlas-on-accent digits clear 3:1, the same
+     solid-accent/on-accent pairing the badges use. */
+  --atlas-visual-accent-fill: color-mix(in srgb, var(--atlas-accent) 86%, var(--surface));
+  --atlas-visual-muted: color-mix(in srgb, var(--ink) 82%, transparent);
+  --atlas-visual-faint: color-mix(in srgb, var(--ink) 40%, transparent);
+  --atlas-visual-soft: color-mix(in srgb, var(--atlas-accent) 62%, var(--ink));
+}
+
+/* Light: deeper accents for contrast on paper. */
+[data-atlas-tone='cyan'] {
+  --atlas-accent: #0891b2;
+  --atlas-accent-rgb: 8, 145, 178;
+  --atlas-accent-2: #0f766e;
+}
+
+[data-atlas-tone='blue'] {
+  --atlas-accent: #2563eb;
+  --atlas-accent-rgb: 37, 99, 235;
+  --atlas-accent-2: #4f46e5;
+}
+
+[data-atlas-tone='violet'] {
+  --atlas-accent: #7c3aed;
+  --atlas-accent-rgb: 124, 58, 237;
+  --atlas-accent-2: #c026d3;
+}
+
+[data-atlas-tone='pink'] {
+  --atlas-accent: #db2777;
+  --atlas-accent-rgb: 219, 39, 119;
+  --atlas-accent-2: #e11d48;
+}
+
+[data-atlas-tone='amber'] {
+  --atlas-accent: #d97706;
+  --atlas-accent-rgb: 217, 119, 6;
+  --atlas-accent-2: #c2410c;
+}
+
+[data-atlas-tone='orange'] {
+  --atlas-accent: #ea580c;
+  --atlas-accent-rgb: 234, 88, 12;
+  --atlas-accent-2: #ca8a04;
+}
+
+[data-atlas-tone='mint'] {
+  --atlas-accent: #059669;
+  --atlas-accent-rgb: 5, 150, 105;
+  --atlas-accent-2: #0e7490;
+}
+
+[data-atlas-tone='lime'] {
+  --atlas-accent: #65a30d;
+  --atlas-accent-rgb: 101, 163, 13;
+  --atlas-accent-2: #047857;
+}
+
+/* Dark: lifted enough to read on charcoal, but jewel-toned rather than
+   Tailwind-400 neon (electric cyan / traffic-cone yellow / highlighter lime). */
+:root.dark [data-atlas-tone='cyan'] {
+  --atlas-accent: #3dc4d4;
+  --atlas-accent-rgb: 61, 196, 212;
+  --atlas-accent-2: #2eb8a8;
+}
+
+:root.dark [data-atlas-tone='blue'] {
+  --atlas-accent: #6b9ef0;
+  --atlas-accent-rgb: 107, 158, 240;
+  --atlas-accent-2: #7b8ee8;
+}
+
+:root.dark [data-atlas-tone='violet'] {
+  --atlas-accent: #9b88e6;
+  --atlas-accent-rgb: 155, 136, 230;
+  --atlas-accent-2: #c97dd8;
+}
+
+:root.dark [data-atlas-tone='pink'] {
+  --atlas-accent: #de7eaa;
+  --atlas-accent-rgb: 222, 126, 170;
+  --atlas-accent-2: #d97888;
+}
+
+:root.dark [data-atlas-tone='amber'] {
+  --atlas-accent: #d6a84a;
+  --atlas-accent-rgb: 214, 168, 74;
+  --atlas-accent-2: #c9863c;
+}
+
+:root.dark [data-atlas-tone='orange'] {
+  --atlas-accent: #e09056;
+  --atlas-accent-rgb: 224, 144, 86;
+  --atlas-accent-2: #d0a24a;
+}
+
+:root.dark [data-atlas-tone='mint'] {
+  --atlas-accent: #3dcc9e;
+  --atlas-accent-rgb: 61, 204, 158;
+  --atlas-accent-2: #2eb8c8;
+}
+
+:root.dark [data-atlas-tone='lime'] {
+  --atlas-accent: #a4c04e;
+  --atlas-accent-rgb: 164, 192, 78;
+  --atlas-accent-2: #4aaa7a;
+}

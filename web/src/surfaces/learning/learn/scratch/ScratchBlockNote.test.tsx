@@ -1,0 +1,64 @@
+/**
+ * @vitest-environment happy-dom
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { setGuestScratchNote } from '@/store/persistence/multiScratchStore';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+import { ScratchBlockNote } from './ScratchBlockNote';
+
+afterEach(cleanup);
+
+describe('ScratchBlockNote', () => {
+  it.each(['beforeunload', 'pagehide'])('persists the pending guest edit on %s', async (event) => {
+    const onChange = vi.fn((json: string) => setGuestScratchNote('default-scratch-note', json));
+    const key = STORAGE_KEYS.MULTI_SCRATCH_SCOPED('guest', 'store');
+    const value = JSON.stringify([{ id: 'p1', type: 'paragraph', content: 'Before', props: {} }]);
+    render(<ScratchBlockNote value={value} onChange={onChange} label="Scratch note" />);
+    const paragraph = await waitFor(() => {
+      const block = document.getElementById('editor-block-p1');
+      expect(block).not.toBeNull();
+      return block!;
+    });
+
+    const edit = `Pending edit before ${event}`;
+    paragraph.innerHTML = edit;
+    fireEvent.input(paragraph);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(localStorage.getItem(key) ?? '').not.toContain(edit);
+    fireEvent(window, new Event(event));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(key)).toContain(edit);
+  });
+
+  it('saves the last keystrokes before the host reconciles a skipped pull on focus leave', async () => {
+    const onChange = vi.fn();
+    const onFocusLeave = vi.fn();
+    const value = JSON.stringify([{ id: 'p1', type: 'paragraph', content: 'Before', props: {} }]);
+    render(
+      <>
+        <ScratchBlockNote
+          value={value}
+          onChange={onChange}
+          onFocusLeave={onFocusLeave}
+          label="Scratch note"
+        />
+        <button type="button">Elsewhere</button>
+      </>,
+    );
+    await waitFor(() => expect(document.getElementById('editor-block-p1')).not.toBeNull());
+    const paragraph = document.getElementById('editor-block-p1') as HTMLElement;
+
+    paragraph.innerHTML = 'Before, then mine';
+    fireEvent.input(paragraph);
+    fireEvent.blur(paragraph, { relatedTarget: screen.getByRole('button', { name: 'Elsewhere' }) });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(onChange.mock.calls[0]![0])[0].content).toBe('Before, then mine');
+    expect(onFocusLeave).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.invocationCallOrder[0]!).toBeLessThan(
+      onFocusLeave.mock.invocationCallOrder[0]!,
+    );
+  });
+});

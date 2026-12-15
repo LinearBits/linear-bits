@@ -1,0 +1,33 @@
+/**
+ * Sync plugin metadata lookup — no animation loaders.
+ * Safe for catalog boot and other eager paths that only need titles/tags.
+ */
+import { PLUGIN_META, type PluginMetaEntry } from '../plugins/_generated/pluginMeta';
+import { getPackProblemMeta } from './packProblemMeta';
+
+export type { PluginMetaEntry } from '../plugins/_generated/pluginMeta';
+
+function normalizePluginId(id: string): string {
+  return id.trim().toLowerCase();
+}
+
+const metaById = new Map<string, PluginMetaEntry>();
+for (const m of PLUGIN_META) {
+  const id = normalizePluginId(m.id);
+  if (!id) continue;
+  if (metaById.has(id)) {
+    // Plain member access: `import.meta.env?.DEV` defeats Vite's define
+    // replacement and inlines the whole env object into the chunk.
+    if (import.meta.env.DEV) {
+      console.warn(`[core/pluginMetaLookup] Duplicate plugin id "${m.id}" ignored`);
+    }
+    continue;
+  }
+  metaById.set(id, m);
+}
+
+/** One plugin's metadata (sync), or undefined if the id is unknown. */
+export function getPluginMeta(id: string): PluginMetaEntry | undefined {
+  const key = normalizePluginId(id);
+  return metaById.get(key) ?? getPackProblemMeta(key);
+}

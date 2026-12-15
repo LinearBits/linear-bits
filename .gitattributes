@@ -1,0 +1,22 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Source snapshots omit local work products if present in a developer checkout.
+/.local export-ignore
+/Claude[[:space:]]outputs export-ignore
+/agent-queue export-ignore
+/output export-ignore
+
+
+
+/web/public/assets/memory-language/cipher-sources export-ignore
+/web/public/assets/memory-language/book-problems export-ignore

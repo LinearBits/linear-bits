@@ -1,0 +1,292 @@
+/*
+ * Prefix Grove board (trie walk).
+ *
+ * Board styles for the cyber prefix trie tree visualizer & character scanner HUD.
+ * Loaded lazily when the Trie game is mounted.
+ */
+
+.grove-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 48rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  position: relative;
+}
+
+/* Operation / Target HUD Banner */
+.grove-board__banner {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--panel) 92%, black);
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.grove-board__op-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--ink2);
+}
+
+.grove-board__op-kind {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  padding: 0.1rem 0.6rem;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.grove-board__op-word {
+  font-family: var(--font-mono, monospace);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* Word scanner ribbon */
+.grove-board__ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.grove-board__ribbon-char {
+  display: grid;
+  height: 2rem;
+  width: 2rem;
+  place-items: center;
+  border-radius: var(--radius, 6px);
+  border: 1px solid var(--edge);
+  background: var(--panel2);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink3);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.grove-board__ribbon-char--done {
+  border-color: color-mix(in srgb, var(--good) 60%, transparent);
+  background: color-mix(in srgb, var(--good) 15%, var(--panel2));
+  color: var(--good);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--good) 30%, transparent);
+}
+
+.grove-board__ribbon-char--next {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel2));
+  color: var(--accent);
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--accent) 60%, transparent),
+    inset 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
+  transform: scale(1.1);
+  animation: groveCharPulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes groveCharPulse {
+  0% {
+    box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 80%, transparent);
+  }
+}
+
+.grove-board__ribbon-char--pending {
+  opacity: 0.65;
+}
+
+/* Tree Canvas Frame */
+.grove-board__canvas-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: var(--radius-lg, 12px);
+  background: radial-gradient(
+    ellipse at 30% 50%,
+    color-mix(in srgb, var(--accent) 6%, transparent) 0%,
+    color-mix(in srgb, var(--panel2) 40%, transparent) 70%,
+    transparent 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 4px 16px rgba(0, 0, 0, 0.4);
+  padding: 0.85rem 0.5rem;
+  overflow: auto;
+  position: relative;
+}
+
+.grove-board__canvas-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--edge) 12%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--edge) 12%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 26px 26px;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.grove-board__svg {
+  position: relative;
+  z-index: 1;
+  max-height: 48vh;
+  user-select: none;
+}
+
+/* Edge conduits */
+.grove-board__edge {
+  stroke: color-mix(in srgb, var(--edge) 75%, var(--panel2));
+  stroke-width: 2px;
+  stroke-linecap: round;
+  transition:
+    stroke 0.25s ease,
+    stroke-width 0.25s ease;
+}
+
+.grove-board__edge--active {
+  stroke: var(--accent);
+  stroke-width: 3px;
+  filter: drop-shadow(0 0 6px var(--accent));
+  stroke-dasharray: 6 3;
+  animation: groveLaserPulse 1s linear infinite;
+}
+
+@keyframes groveLaserPulse {
+  0% {
+    stroke-dashoffset: 18;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Nodes */
+.grove-board__node {
+  cursor: default;
+}
+
+.grove-board__node-circle {
+  fill: var(--panel2);
+  stroke: var(--edge);
+  stroke-width: 1.5px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.grove-board__node-circle--word {
+  fill: color-mix(in srgb, var(--good) 18%, var(--panel2));
+  stroke: var(--good);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--good) 45%, transparent));
+}
+
+.grove-board__node-circle--cursor {
+  fill: color-mix(in srgb, var(--accent) 26%, var(--panel2));
+  stroke: var(--accent);
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 10px var(--accent));
+}
+
+.grove-board__node-circle--root {
+  stroke-dasharray: 2 2;
+  stroke: color-mix(in srgb, var(--ink3) 80%, transparent);
+}
+
+/* Rotating reticle around current walk position */
+.grove-board__cursor-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+  animation: groveReticleSpin 4s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes groveReticleSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.grove-board__letter {
+  fill: var(--ink);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.875rem;
+  font-weight: 700;
+  user-select: none;
+  transition: fill 0.2s ease;
+}
+
+.grove-board__letter--cursor {
+  fill: var(--accent);
+}
+
+.grove-board__letter--word {
+  fill: var(--good);
+}
+
+/* Action legend footer */
+.grove-board__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--ink3);
+}
+
+.grove-board__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.grove-board__legend-key {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-sm, 4px);
+  border: 1px solid var(--edge);
+  background: var(--panel2);
+  color: var(--ink2);
+}

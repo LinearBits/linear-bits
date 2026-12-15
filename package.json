@@ -1,0 +1,113 @@
+{
+  "name": "linear-bits",
+  "author": "Ahmed Abdelmaaboud",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE-MAP.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LinearBits/linear-bits-oss.git"
+  },
+  "workspaces": [
+    "web",
+    "packages/*",
+    "extensions/*"
+  ],
+  "engines": {
+    "node": "24.19.0"
+  },
+  "overrides": {
+    "adm-zip": "^0.6.0",
+    "immutable": "3.8.4",
+    "katex": "0.18.2",
+    "linkify-it": "5.0.2",
+    "lodash-es": "^4.18.1",
+    "@draft-js-plugins/hashtag": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
+    },
+    "react-custom-scrollbars-2": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
+    },
+    "react-popper": {
+      "react": "19.3.1",
+      "react-dom": "19.3.1"
+    },
+    "glob": "14.0.6"
+  },
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "build:ci-core": "npm run build -w web",
+    "build:all": "npm run build -w web",
+    "build:workspaces": "node scripts/build-workspaces.mjs",
+    "typecheck:ci-core": "npm run typecheck -w web",
+    "typecheck:all": "npm run typecheck -w web && npm run typecheck:shared && npm run typecheck:realtime && npm run typecheck:sdk && npm run typecheck:animations",
+    "typecheck:shared": "npm run typecheck -w @linearbits/shared",
+    "typecheck:realtime": "npm run typecheck -w @linearbits/realtime",
+    "typecheck:sdk": "npm run typecheck -w @linearbits/sdk",
+    "typecheck:animations": "npm run typecheck -w @linear-anim/runtime && npm run typecheck -w @linear-anim/animations",
+    "test:shared": "npm test -w @linearbits/shared",
+    "test:realtime": "npm test -w @linearbits/realtime",
+    "test:sdk": "npm test -w @linearbits/sdk",
+    "test:animations": "npm run test -w @linear-anim/runtime && npm run test -w @linear-anim/animations",
+    "dev:anim-hub": "echo 'Animation Hub is http://localhost:4321/learn/animation-hub'",
+    "dev:anim-server": "echo 'Authoring is the Pad API. make start sets AUTHORING_ENABLED=true.'",
+    "assets:sync-designed-rooms": "node scripts/sync-designed-memory-rooms.mjs",
+    "assets:promote-reviewed-room-images": "node scripts/promote-reviewed-room-images.mjs",
+    "check:reviewed-room-images": "node scripts/promote-reviewed-room-images.mjs --check",
+    "assets:render-corrections": "node scripts/render-catalog-corrections.mjs",
+    "generate:cheatsheets": "node scripts/generate-visual-cheatsheets.mjs output/cheatsheets",
+    "test:cheatsheets": "node --test scripts/generate-visual-cheatsheets.test.mjs",
+    "check:designed-rooms": "node scripts/sync-designed-memory-rooms.mjs --check",
+    "big-o-city:import": "node scripts/import-big-o-city-release.mjs",
+    "check:big-o-city-release": "node scripts/import-big-o-city-release.mjs --check",
+    "assets:publish": "node scripts/assets-publish.mjs",
+    "assets:static:deploy": "node scripts/assets-static-deploy.mjs",
+    "assets:manifest": "node scripts/assets-publish.mjs --manifest-only",
+    "assets:serve": "node scripts/assets-serve.mjs",
+    "assets:pull": "node scripts/assets-pull.mjs",
+    "assets:evict": "node scripts/assets-evict.mjs",
+    "test:assets-publish": "node --test scripts/assets-publish.test.mjs scripts/assets-pull.test.mjs && node scripts/lib/run-private.mjs test-assets-remote-proof",
+    "test:railway-deploy": "node scripts/lib/run-private.mjs test-railway-deploy",
+    "test:edge-workers": "node --test linear-services/workers/*/worker.test.mjs && node linear-services/scripts/check-worker-layout.mjs && node linear-services/scripts/check-worker-routes.mjs",
+    "test:migration-numbering": "node --test scripts/check-migrations.test.mjs",
+    "test:check-docs": "node --test scripts/check-docs.test.mjs",
+    "test:stripe-webhook": "node --test scripts/check-stripe-webhook.test.mjs",
+    "test:launch-state": "node scripts/lib/run-private.mjs test-launch-state",
+    "check:launch-state": "node scripts/lib/run-private.mjs check-launch-state",
+    "test:db-backup": "node --test linear-services/db-backup/backup.test.mjs",
+    "test:piston-runtime-contract": "node --test scripts/piston-runtime-contract.test.mjs",
+    "test:piston-image-pin": "./linear-services/piston/scripts/check-image-pin.sh",
+    "test:scaffolds": "node --test scripts/scaffold/scaffolds.test.mjs",
+    "test:workspace": "node --test scripts/workspace/workspace.test.mjs",
+    "test:scripts": "node --test scripts/assets-delete-stale-objects.test.mjs scripts/learn-doctor.test.mjs scripts/sync-designed-memory-rooms.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs",
+    "workspace:list": "node scripts/workspace/verify-workspace.mjs --list",
+    "workspace:sync": "node scripts/workspace/sync-workspace.mjs",
+    "workspace:check-sync": "node scripts/workspace/sync-workspace.mjs --check",
+    "workspace:verify": "node scripts/workspace/verify-workspace.mjs --check-sync",
+    "test:release-contracts": "npm run test:railway-deploy && npm run test:launch-state && npm run test:scaffolds && npm run test:scripts && node --test scripts/backend-release-readiness.test.mjs scripts/verify-pg18-snapshot.test.mjs scripts/check-stripe-webhook.test.mjs scripts/import-big-o-city-release.test.mjs scripts/migrate-db.test.mjs scripts/piston-runtime-contract.test.mjs scripts/node-runtime-contract.test.mjs scripts/check-docs.test.mjs && npm run test:piston-image-pin",
+    "check:docs": "node scripts/check-docs.mjs",
+    "check:oss-proof": "node scripts/check-oss-proof.mjs",
+    "check:linearbits-sdk-api": "node scripts/check-linearbits-sdk-api.mjs",
+    "test:linearbits-sdk-api": "node --test scripts/check-linearbits-sdk-api.test.mjs",
+    "test:sync-installed-packs": "node --test scripts/sync-installed-packs.test.mjs",
+    "contributor:check": "node scripts/contributor-preflight.mjs",
+    "source-export:prepare-repo": "node scripts/source-export-push.mjs",
+    "check:retired-hosts": "node scripts/check-retired-hosts.mjs && node --test scripts/check-retired-hosts.test.mjs",
+    "smoke:anim": "echo 'Animations ship inside Learn. Use the Learn checks.'",
+    "sync:content": "npm --workspace @linear-anim/animations run build:manifest && npm --prefix web run build-plugin-meta",
+    "new-migration": "node scripts/scaffold/new-migration.mjs",
+    "new-backend-module": "node scripts/scaffold/new-backend-module.mjs",
+    "postinstall": "node scripts/postinstall.mjs",
+    "check:railway-config": "node scripts/lib/run-private.mjs check-railway-config"
+  },
+  "dependencies": {
+    "@linearbits/credentials-contracts": "*"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.12",
+    "railway": "3.22.0",
+    "@linearbits/arch-tools": "*"
+  }
+}

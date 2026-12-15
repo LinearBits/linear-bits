@@ -1,0 +1,23 @@
+# Hub-wide pre-commit hooks (ruff format/lint + basic hygiene) across
+# packages/core + all services/*. This is in addition to, not a replacement
+# for, services/erp/.pre-commit-config.yaml's local mypy hook — that one
+# stays scoped to the erp package since it's the only one with a mypy config.
+#
+# Install once per clone: `uv run pre-commit install` (or `make precommit`).
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.15.2
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-merge-conflict
+      - id: check-toml

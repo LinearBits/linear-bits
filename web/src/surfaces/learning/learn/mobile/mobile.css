@@ -1,0 +1,1545 @@
+/* Mobile Mode — swipe deck chrome, card transitions, and little flourishes. */
+
+.mobile-frame {
+  /* Keep chrome clear of the notch / status bar and the home indicator in
+     standalone (installed) PWA mode. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mobile-app-shell {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--edge) 18%, transparent) 0 1px,
+      transparent 1px 32px
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--edge) 14%, transparent) 0 1px,
+      transparent 1px 32px
+    ),
+    var(--bg);
+}
+
+.mobile-home {
+  scroll-behavior: smooth;
+}
+
+.mobile-landing-hero {
+  position: relative;
+  display: grid;
+  min-height: 430px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--edge));
+  border-radius: 32px;
+  background:
+    radial-gradient(
+      circle at 78% 15%,
+      color-mix(in srgb, var(--accent) 25%, transparent),
+      transparent 27%
+    ),
+    radial-gradient(
+      circle at 92% 84%,
+      color-mix(in srgb, var(--good) 19%, transparent),
+      transparent 30%
+    ),
+    linear-gradient(135deg, color-mix(in srgb, var(--panel) 96%, var(--accent-bg)), var(--panel));
+  box-shadow: 0 28px 80px color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.mobile-landing-hero::before {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--edge) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--edge) 22%, transparent) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(90deg, transparent 5%, black 75%);
+  content: '';
+  opacity: 0.62;
+}
+
+.mobile-landing-hero__copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 42px;
+}
+
+.mobile-landing-eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-bg) 78%, transparent);
+  padding: 7px 11px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.mobile-landing-eyebrow__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.mobile-landing-title {
+  max-width: 640px;
+  margin-top: 18px;
+  color: var(--ink);
+  font-size: clamp(38px, 5.2vw, 64px);
+  font-weight: 720;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+}
+
+.mobile-landing-title span {
+  color: var(--accent);
+}
+
+.mobile-landing-subtitle {
+  max-width: 570px;
+  margin-top: 18px;
+  color: var(--ink2);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.mobile-landing-access {
+  max-width: 570px;
+  margin-top: 10px;
+  color: var(--ink3);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mobile-landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.mobile-landing-primary,
+.mobile-landing-secondary {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 12px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    box-shadow 180ms ease,
+    background 180ms ease;
+}
+
+.mobile-landing-primary {
+  min-width: 206px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.mobile-landing-primary span {
+  display: grid;
+  text-align: left;
+}
+
+.mobile-landing-primary small {
+  font-size: 10px;
+  font-weight: 550;
+  opacity: 0.72;
+}
+
+.mobile-landing-secondary {
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  color: var(--ink);
+}
+
+.mobile-landing-primary:hover,
+.mobile-landing-secondary:hover {
+  box-shadow: 0 14px 28px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.mobile-landing-progress {
+  width: min(100%, 440px);
+  margin-top: 26px;
+}
+
+.mobile-landing-progress__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  color: var(--ink3);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-landing-progress__labels span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink2);
+}
+
+.mobile-value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.mobile-value-grid article {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mobile-value-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.mobile-value-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.mobile-value-grid strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.mobile-value-grid p {
+  margin-top: 2px;
+  color: var(--ink3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.mobile-library {
+  margin-top: 46px;
+  scroll-margin-top: 24px;
+}
+
+.mobile-library__heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.mobile-library__heading p {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.mobile-library__heading h2 {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.mobile-library__count {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  padding: 10px 12px;
+  color: var(--ink3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-library__count svg {
+  width: 17px;
+  color: var(--accent);
+}
+
+.mobile-library__count strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.mobile-library__search {
+  margin-top: 20px;
+}
+
+.mobile-library__search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.mobile-header__control {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: var(--ink3);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.mobile-header__control:hover,
+.mobile-header__control:active {
+  background-color: var(--panel2);
+  color: var(--ink);
+}
+
+.mobile-home .course-tree__toolbar {
+  margin-bottom: 4px;
+}
+
+.mobile-home .course-tree__bulk-toggle {
+  border-radius: 999px;
+  padding: 7px 11px;
+}
+
+.mobile-home .course-tree__tracks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.mobile-home .course-tree__track {
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+
+.mobile-home .course-tree__track[data-state='open'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+}
+
+.mobile-home .course-tree__track-trigger {
+  min-height: 78px;
+  padding: 13px;
+}
+
+.mobile-home .course-tree__track-icon {
+  border-radius: 8px;
+}
+
+.mobile-home .course-tree__track-body {
+  border-left: 0;
+  padding-left: 0;
+}
+
+@media (max-width: 799px) {
+  .mobile-landing-hero {
+    min-height: 0;
+  }
+
+  .mobile-landing-hero__copy {
+    padding: 34px 28px 24px;
+  }
+
+  .mobile-value-grid,
+  .mobile-home .course-tree__tracks {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .mobile-landing-hero {
+    border-radius: 26px;
+  }
+
+  .mobile-landing-hero__copy {
+    padding: 26px 20px 18px;
+  }
+
+  .mobile-landing-title {
+    margin-top: 15px;
+    font-size: 38px;
+  }
+
+  .mobile-landing-subtitle {
+    margin-top: 14px;
+    font-size: 14px;
+  }
+
+  .mobile-landing-actions,
+  .mobile-landing-primary,
+  .mobile-landing-secondary {
+    width: 100%;
+  }
+
+  .mobile-value-grid article {
+    padding: 13px;
+  }
+
+  .mobile-library {
+    margin-top: 34px;
+  }
+
+  .mobile-library__heading {
+    align-items: flex-start;
+  }
+
+  .mobile-library__count {
+    padding: 8px;
+  }
+
+  .mobile-home .course-tree__track-trigger {
+    min-height: 70px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-home {
+    scroll-behavior: auto;
+  }
+
+  .mobile-landing-primary,
+  .mobile-landing-secondary {
+    transition: none;
+  }
+}
+
+.mobile-card-shell {
+  min-height: 0;
+}
+
+/* Visible keyboard focus for every interactive element in the deck. */
+.mobile-frame button:focus-visible,
+.mobile-frame [role='button']:focus-visible,
+.mobile-frame input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mobile-home .course-tree__track-trigger:focus-visible,
+.mobile-home .mobile-library li button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------- memorize card */
+
+.mobile-memorize-plate {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  max-height: 46vh;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+
+.mobile-memorize-plate--loading {
+  animation: mobileMemorizePulse 1.2s ease-in-out infinite;
+}
+
+@keyframes mobileMemorizePulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.mobile-memorize-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+/* Blurred cover backdrop behind the contained still — same treatment as the
+   Scene Book plates, scoped to the deck. */
+.mobile-memorize-art:not(.mobile-memorize-art--drawn)::before,
+.mobile-memorize-art:not(.mobile-memorize-art--drawn)::after {
+  position: absolute;
+  content: '';
+  background-image: var(--mobile-scene-image);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.mobile-memorize-art:not(.mobile-memorize-art--drawn)::before {
+  inset: -0.75rem;
+  background-size: cover;
+  filter: blur(10px) brightness(0.72) saturate(0.72);
+  transform: scale(1.04);
+}
+
+.mobile-memorize-art:not(.mobile-memorize-art--drawn)::after {
+  inset: 0;
+  background-size: contain;
+}
+
+.mobile-memorize-art--drawn {
+  display: grid;
+  place-items: center;
+}
+
+.mobile-memorize-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 1;
+  display: grid;
+  gap: 1px;
+  padding: 18px 12px 9px;
+  background: linear-gradient(transparent, hsl(0 0% 0% / 0.62));
+  color: hsl(0 0% 100%);
+}
+
+.mobile-memorize-caption strong {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mobile-memorize-caption small {
+  font-size: var(--fs-2xs);
+  opacity: 0.85;
+}
+
+.mobile-memorize-mnemonic {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-bg) 60%, transparent);
+  padding: 10px 12px;
+  color: var(--accent);
+}
+
+.mobile-memorize-mnemonic > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mobile-memorize-mnemonic strong {
+  color: var(--text);
+  font-size: var(--fs);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.mobile-memorize-complexity {
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-memorize-steps {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 0 2px;
+  counter-reset: memorize-step;
+}
+
+.mobile-memorize-steps li {
+  position: relative;
+  padding-left: 26px;
+  color: var(--text-2);
+  counter-increment: memorize-step;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.mobile-memorize-steps li::before {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-3);
+  content: counter(memorize-step);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobile-memorize-trap {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin-top: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bad-bg, var(--surface-2)) 45%, transparent);
+  padding: 8px 10px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.mobile-memorize-trap svg {
+  margin-top: 2px;
+  color: var(--bad);
+}
+
+.mobile-memorize-fallback {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  gap: 12px;
+  border: 1px dashed var(--border);
+  border-radius: 20px;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.mobile-memorize-upsell {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 34ch;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.mobile-memorize-upsell svg {
+  color: var(--accent);
+}
+
+.mobile-deck-viewport {
+  /* Horizontal pans drive the deck; vertical still scrolls card content. */
+  overscroll-behavior: contain;
+}
+
+.mobile-progress-step-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 32%, transparent);
+}
+
+.mobile-progress-step-wrap--quiz {
+  background: color-mix(in srgb, var(--good) 24%, transparent);
+}
+
+.mobile-progress-step-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 15%, transparent),
+    transparent
+  );
+  opacity: 0;
+  transform: translateX(-100%);
+}
+
+/* The shimmer lives on the WRAP's own pseudo (the only one with content) —
+   targeting the inner step's ::after generated no box and never rendered. */
+.mobile-progress-step-wrap.animate::after {
+  opacity: 1;
+  animation: mobileStepShine 1.1s linear infinite;
+}
+
+.mobile-progress-step-wrap--quiz::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--good) 18%, transparent),
+    transparent
+  );
+}
+
+.mobile-progress-step--quiz {
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+}
+
+/* card swap (direction-aware) */
+@keyframes mobileCardNext {
+  from {
+    opacity: 0;
+    transform: translateX(24px) scale(0.985);
+    filter: blur(0.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: none;
+  }
+}
+@keyframes mobileCardPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-24px) scale(0.985);
+    filter: blur(0.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    filter: none;
+  }
+}
+.mobile-card-enter-next {
+  animation: mobileCardNext 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mobile-card-enter-prev {
+  animation: mobileCardPrev 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mobileStepShine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.mobile-progress-step {
+  position: relative;
+  transition:
+    width 0.32s ease,
+    background-color 0.32s ease;
+}
+
+.mobile-progress-step--active {
+  animation: mobileProgressPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mobileProgressPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+}
+
+.mobile-choice {
+  position: relative;
+  overflow: hidden;
+  /* `will-change: transform, filter` used to sit here permanently, on every
+     choice button (4+ per card). It promoted a layer for the life of the deck,
+     and `filter` is not even in the transition list below. */
+  transition:
+    transform 0.16s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.mobile-choice::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    transparent 70%
+  );
+  transition: opacity 0.2s ease;
+}
+
+.mobile-choice:hover::after {
+  opacity: 1;
+}
+
+.mobile-choice:active {
+  transform: translateY(1px);
+}
+
+.mobile-choice-correct {
+  animation: mobileChoiceCorrect 0.42s ease-out;
+}
+
+.mobile-choice-wrong {
+  animation: mobileChoiceWrong 0.32s cubic-bezier(0.2, 0.8, 0.4, 1);
+}
+
+.mobile-choice-dim {
+  opacity: 0.52;
+}
+
+@keyframes mobileChoiceCorrect {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 20%, transparent);
+  }
+  40% {
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--good) 20%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes mobileChoiceWrong {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* quiz explanation reveal */
+@keyframes mobileExplainIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.mobile-explain {
+  animation: mobileExplainIn 220ms ease-out;
+}
+
+/* correct-answer confetti */
+.mobile-confetti {
+  position: absolute;
+  top: -14px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: mobileConfetti;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+  animation-iteration-count: 1;
+}
+@keyframes mobileConfetti {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(460px) rotate(440deg);
+    opacity: 0;
+  }
+}
+
+/* the reassemble pane fills the card and stretches to the viewport bottom */
+.mobile-reassemble-card {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-reassemble,
+.piece-drag-ghost {
+  /* Classic VS Code editor cell tokens (Light+) */
+  --vscode-cell-bg: #ffffff;
+  --vscode-cell-border: #cecece;
+  --vscode-gutter-bg: #ffffff;
+  --vscode-gutter-fg: #237893;
+  --vscode-cell-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  --vscode-hl-keyword: #0000ff;
+  --vscode-hl-string: #a31515;
+  --vscode-hl-comment: #008000;
+  --vscode-hl-number: #098658;
+  --vscode-hl-punct: #000000;
+  --vscode-hl-text: #000000;
+  --vscode-hl-func: #795e26;
+  --vscode-hl-type: #267f99;
+  --vscode-hl-entry: #0e639c;
+}
+
+.mobile-reassemble {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:root.dark .mobile-reassemble,
+:root.dark .piece-drag-ghost {
+  /* Dark+ */
+  --vscode-cell-bg: #1e1e1e;
+  --vscode-cell-border: #3c3c3c;
+  --vscode-gutter-bg: #1e1e1e;
+  --vscode-gutter-fg: #858585;
+  --vscode-hl-keyword: #569cd6;
+  --vscode-hl-string: #ce9178;
+  --vscode-hl-comment: #6a9955;
+  --vscode-hl-number: #b5cea8;
+  --vscode-hl-punct: #d4d4d4;
+  --vscode-hl-text: #d4d4d4;
+  --vscode-hl-func: #dcdcaa;
+  --vscode-hl-type: #4ec9b0;
+  --vscode-hl-entry: #4fc1ff;
+}
+
+.mobile-reassemble .code-studio-reassemble {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
+.mobile-reassemble .reassemble-bar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 4;
+  background: var(--bg);
+}
+.mobile-reassemble .reassemble-bar-btn {
+  touch-action: manipulation;
+}
+
+.mobile-reassemble .reassemble-body--scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.mobile-reassemble .code-studio-reassemble .assembled {
+  flex: 0 0 auto;
+  min-height: 48px;
+  max-height: none;
+  overflow: visible;
+  padding: 6px;
+  margin-bottom: 0;
+  background: color-mix(in srgb, var(--vscode-cell-bg) 72%, var(--surface-2));
+  border: 1px dashed var(--vscode-cell-border);
+  border-radius: 4px;
+  gap: 6px;
+}
+.mobile-reassemble .reassemble-tray-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+.mobile-reassemble
+  .code-studio-reassemble:has(.code-blueprint-panel--inline)
+  .reassemble-tray-wrap {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+/* Inline blueprint panel — fits inside the mobile reassemble card */
+.mobile-reassemble .code-blueprint-panel--inline {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  box-shadow: none;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-header {
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-title {
+  font-size: 12px;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-title-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-close {
+  width: 24px;
+  height: 24px;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-2);
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-overview-section {
+  grid-template-columns: minmax(0, 1fr) 4.25rem;
+  padding: var(--space-1);
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-overview-glyph {
+  font-size: 1.5rem;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-overview-caption {
+  font-size: 8px;
+  line-height: 1.3;
+  -webkit-line-clamp: 3;
+}
+.mobile-reassemble .code-blueprint-panel--inline .piece-code {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* Full-screen blueprint overlay (mobile + desktop portal) */
+.code-blueprint-overlay {
+  padding: var(--space-2);
+}
+.code-blueprint-overlay .code-blueprint-panel {
+  max-width: 100%;
+}
+.code-blueprint-overlay .code-blueprint-panel .code-overview-section {
+  grid-template-columns: minmax(0, 1fr) 4.5rem;
+}
+.code-blueprint-overlay .code-blueprint-panel .code-overview-glyph {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+@media (max-width: 480px) {
+  .code-blueprint-overlay .code-blueprint-panel .code-overview-section .piece-code {
+    font-size: 13px;
+  }
+}
+
+.mobile-reassemble .piece.placed {
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  overflow: visible;
+  font-family: var(--vscode-cell-mono);
+  font-size: 12px;
+  line-height: 18px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.mobile-reassemble .next-slot {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--vscode-cell-border);
+  border-radius: var(--radius);
+  opacity: 0.6;
+}
+.mobile-reassemble .next-slot-text {
+  font-family: var(--vscode-cell-mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-3);
+  font-style: italic;
+  padding: 0;
+}
+
+/* Syntax token colors — shared editor palette */
+/* Soft-wrap long lines: the tray deals two fixed columns on phones, and
+   `pre` clipped every tail past ~22 characters into unreadable code. */
+.mobile-reassemble .piece-code-line {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.mobile-reassemble .piece-code .hl-keyword {
+  color: var(--vscode-hl-keyword);
+}
+.mobile-reassemble .piece-code .hl-string {
+  color: var(--vscode-hl-string);
+}
+.mobile-reassemble .piece-code .hl-comment {
+  color: var(--vscode-hl-comment);
+  font-style: italic;
+}
+.mobile-reassemble .piece-code .hl-number {
+  color: var(--vscode-hl-number);
+}
+.mobile-reassemble .piece-code .hl-punct {
+  color: var(--vscode-hl-punct);
+}
+.mobile-reassemble .piece-code .hl-sig-kw {
+  color: var(--vscode-hl-keyword);
+  font-weight: 400;
+}
+.mobile-reassemble .piece-code .hl-sig-name {
+  color: var(--vscode-hl-entry);
+  font-weight: 400;
+}
+.mobile-reassemble .piece-code .hl-sig-name-func {
+  color: var(--vscode-hl-func);
+  font-weight: 400;
+}
+.mobile-reassemble .piece-code-line.hl-line-entry {
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+.mobile-reassemble .piece-code-line.hl-line-func {
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+.mobile-reassemble .assembled-empty {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  text-align: center;
+  padding: var(--space-2);
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.mobile-reassemble .hint-line {
+  flex-shrink: 0;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.mobile-reassemble .tray-piece {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  font-family: var(--vscode-cell-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--vscode-hl-text);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  transition: opacity 0.12s ease;
+}
+.mobile-reassemble .tray-piece .blk-face {
+  background: var(--vscode-cell-bg);
+}
+.mobile-reassemble .tray-piece .piece-code {
+  flex: none;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  min-height: auto;
+  overflow: visible;
+  white-space: normal;
+  color: var(--vscode-hl-text);
+}
+.mobile-reassemble .piece.placed .piece-code {
+  overflow: visible;
+  white-space: normal;
+  color: var(--vscode-hl-text);
+}
+.mobile-reassemble .code-studio-reassemble .assembled.blk-board {
+  align-items: stretch;
+  background: var(--vscode-cell-bg);
+  gap: 0;
+  padding: calc(6px + var(--blk-d, 12px)) 10px calc(6px + var(--blk-d, 12px));
+}
+.mobile-reassemble .assembled.blk-board .piece.placed {
+  width: 100%;
+  max-width: 100%;
+}
+.mobile-reassemble .assembled.blk-board .next-slot {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mobile-reassemble .code-studio-reassemble .assembled:not(.blk-board) {
+  gap: 6px;
+}
+.mobile-reassemble .assembled.assembled-drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface-2));
+}
+.mobile-reassemble .tray {
+  flex: 0 0 auto;
+  overflow: visible;
+  display: block;
+  padding-bottom: 4px;
+}
+
+.mobile-reassemble .code-studio-reassemble .blk-face {
+  padding: calc(var(--blk-d, 12px) + 10px) 12px calc(var(--blk-d, 12px) + 10px);
+}
+.mobile-reassemble .code-studio-reassemble .piece-code-line {
+  min-height: 1.6em;
+}
+
+.mobile-reassemble .tray-grid-balanced {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 5px;
+  align-items: flex-start;
+  min-height: 0;
+}
+
+.mobile-reassemble .tray-column {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+
+.mobile-reassemble .tray-column .tray-piece {
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.mobile-reassemble .tray-grid:not(.tray-grid-balanced) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: flex-start;
+  align-content: flex-start;
+  width: 100%;
+}
+.mobile-reassemble .tray-grid:not(.tray-grid-balanced) .tray-piece {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: calc(50% - 3px);
+}
+
+.mobile-reassemble .tray-piece:active {
+  transform: scale(0.98);
+}
+.mobile-reassemble .tray-piece-dragging {
+  opacity: 0.45;
+}
+.mobile-reassemble .assembled.assembled-has-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 48px;
+}
+
+/* Portaled drag ghost — inherits vscode tokens from shared block above */
+.piece-drag-ghost {
+  position: fixed;
+  z-index: var(--z-drag);
+  pointer-events: none;
+  opacity: 0.96;
+  font-family: var(--vscode-cell-mono, var(--mono));
+  font-size: 12px;
+  line-height: 18px;
+}
+.piece-drag-ghost .blk-face {
+  background: var(--vscode-cell-bg);
+}
+.piece-drag-ghost .piece-code {
+  color: var(--vscode-hl-text);
+}
+.piece-drag-ghost .hl-keyword {
+  color: var(--vscode-hl-keyword);
+}
+.piece-drag-ghost .hl-string {
+  color: var(--vscode-hl-string);
+}
+.piece-drag-ghost .hl-comment {
+  color: var(--vscode-hl-comment);
+  font-style: italic;
+}
+.piece-drag-ghost .hl-number {
+  color: var(--vscode-hl-number);
+}
+.piece-drag-ghost .hl-punct {
+  color: var(--vscode-hl-punct);
+}
+.piece-drag-ghost .hl-sig-kw {
+  color: var(--vscode-hl-keyword);
+}
+.piece-drag-ghost .hl-sig-name {
+  color: var(--vscode-hl-entry);
+}
+.piece-drag-ghost .hl-sig-name-func {
+  color: var(--vscode-hl-func);
+}
+
+/* problem context strip (gist + quiz + reassemble cards) */
+
+/* enlarged explain box on wrong answer */
+
+@keyframes mobileExplainWrong {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* reassemble hint strip */
+
+/* read card — recall-first Go Course: concept text + colored code. Tabs on a
+   narrow phone, two side-by-side columns once the card is wide enough. */
+.mobile-read-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+.mobile-read-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: var(--fs-tight);
+  font-weight: 600;
+  color: var(--text-3);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.mobile-read-tab[data-on='true'] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.mobile-read-split {
+  container-type: inline-size;
+}
+.mobile-read-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+.mobile-read-pane {
+  display: none;
+  min-width: 0;
+  min-height: 0;
+}
+.mobile-read-pane[data-active='true'] {
+  display: block;
+  overflow: auto;
+}
+.mobile-read-codepane[data-active='true'] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mobile-read-codeframe {
+  font-size: var(--fs-2xs);
+  line-height: 1.55;
+}
+.mobile-read-codeframe .highlighted-code.piece-code {
+  font-size: var(--fs-2xs);
+  line-height: 1.55;
+}
+/* Keep tokens intact — scroll the frame horizontally rather than wrap mid-word. */
+.mobile-read-codeframe .highlighted-code .piece-code-line {
+  white-space: pre;
+  word-break: normal;
+  gap: 0.55rem;
+}
+.mobile-read-codeframe .highlighted-code .piece-code-text {
+  flex: none;
+}
+/* Two columns once the card is wide enough — drop the tabs, show both panes.
+   The mobile deck caps card width near 470px, so the threshold sits just under
+   that: narrow phones keep the Concept/Code tabs, roomier ones split. */
+@container (min-width: 420px) {
+  .mobile-read-tabs {
+    display: none;
+  }
+  .mobile-read-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .mobile-read-pane {
+    display: block;
+    overflow: auto;
+  }
+  .mobile-read-codepane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+/* Design-course viz card — board + transport (design diagrams/animations only) */
+.mobile-viz-board {
+  min-height: 180px;
+  padding: 4px;
+}
+/* Compact / board-only animations: keep VizFitBox's center alignment so short
+   boards sit in the middle of the slot instead of pinning to the top-left. */
+.mobile-viz-board > .relative,
+.mobile-viz-board > .viz-fit-box {
+  justify-content: center;
+  align-items: center;
+}
+/* Staged rail boards: stretch to fill so the rail can pin flush right. */
+.mobile-viz-board > .viz-fit-box:has(.viz-stage:not(.viz-stage--compact)),
+.mobile-viz-board > .relative:has(.viz-stage:not(.viz-stage--compact)) {
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.mobile-viz-board .viz-fit-box__content > .flip-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+/* Mobile rail: compact column pinned to the right edge of the board. */
+.mobile-viz-board .viz-stage {
+  --viz-rail-w: clamp(96px, 26%, 120px);
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+/* Compact stages hug their content; the fit box centers the unit. */
+.mobile-viz-board .viz-stage.viz-stage--compact {
+  width: max-content;
+  max-width: 100%;
+  height: max-content;
+  align-items: flex-start;
+}
+.mobile-viz-board .viz-fit-box__content:has(.viz-stage--compact) > .flip-frame {
+  height: max-content;
+}
+.mobile-viz-board .viz-stage.viz-stage--compact > .viz-stage-main,
+.mobile-viz-board .viz-stage.viz-stage--compact > .viz-rail {
+  align-self: flex-start;
+}
+.mobile-viz-board .viz-stage:has(.viz-statstrip) {
+  --viz-rail-w: clamp(88px, 24%, 108px);
+  gap: 6px;
+}
+.mobile-viz-board .viz-stage-main {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+}
+.mobile-viz-board .viz-rail {
+  flex: 0 0 var(--viz-rail-w);
+  width: var(--viz-rail-w);
+  margin-left: auto;
+  min-width: 0;
+  align-self: stretch;
+}
+.mobile-viz-board .viz-rail-scroll {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding: 2px 2px 2px 6px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Slightly tighter stat typography on small screens. */
+.mobile-viz-board .viz-statstrip {
+  padding-top: 6px;
+}
+.mobile-viz-board .viz-statstrip-group {
+  gap: 7px;
+  padding: 0 6px;
+}
+.mobile-viz-board .viz-statstrip-item .viz-rail-stat-k {
+  font-size: var(--node-fs-2xs, 9px);
+}
+.mobile-viz-board .viz-statstrip-item .viz-rail-stat-v {
+  font-size: 11px;
+  line-height: 1.28;
+}
+@keyframes mobile-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-card-enter-next,
+  .mobile-card-enter-prev,
+  .mobile-memorize-plate--loading,
+  .mobile-progress-step-wrap.animate::after,
+  .mobile-progress-step--active,
+  .mobile-choice-correct,
+  .mobile-choice-wrong,
+  .mobile-explain,
+  .mobile-confetti,
+  .mobile-reassemble .tray-piece:active {
+    animation: none;
+    transform: none;
+  }
+  .mobile-confetti {
+    display: none;
+  }
+  .mobile-reassemble .tray-piece {
+    transition: none;
+  }
+}

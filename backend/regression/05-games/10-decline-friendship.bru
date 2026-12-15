@@ -1,0 +1,29 @@
+meta {
+  name: Decline disposable friendship
+  type: http
+  seq: 10
+  tags: games, friends, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/friends/{{learnerProfileId}}/decline
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("addressee can decline a pending request", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+

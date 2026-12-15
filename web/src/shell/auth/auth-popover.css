@@ -1,0 +1,50 @@
+.auth-popover-panel__inner {
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+
+.auth-popover-panel :is(button, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.auth-field__input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.auth-field__input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.auth-popover-error {
+  border-color: color-mix(in srgb, var(--bad) 34%, var(--border));
+  background: var(--bad-bg);
+}
+
+.auth-popover-link {
+  color: var(--text-2);
+}
+
+.auth-popover-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+@media (pointer: coarse) {
+  .auth-popover-panel
+    :is(
+      .auth-google-button,
+      .auth-provider-button,
+      .auth-popover-submit,
+      .auth-more-toggle,
+      .auth-field__input,
+      [role='tab']
+    ) {
+    min-height: 44px;
+  }
+
+  .auth-field__input {
+    font-size: 1rem;
+  }
+}

@@ -1,0 +1,38 @@
+meta {
+  name: Persist dynamic room
+  type: http
+  seq: 3
+  tags: games, crud, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/rooms/{{roomCode}}
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "title": "Regression Room {{runId}}",
+    "game_id": "{{gameId}}",
+    "mode": "duel",
+    "capacity": 2,
+    "is_public": true
+  }
+}
+
+tests {
+  test("room is owned by the authenticated learner", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().code).to.equal(bru.getVar('roomCode'));
+    expect(res.getBody().host_profile_id).to.equal(bru.getVar('learnerProfileId'));
+  });
+}
+

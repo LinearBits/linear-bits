@@ -1,0 +1,515 @@
+/* Above-the-fold dashboard shell sizing — full styling loads with
+   dashboard-console.css and widgets/learn-widgets.css.
+
+   Hand-maintained mirror: each rule below names its twin. Keep them in sync;
+   there is no drift test. Every deferred theme alias carries a base-token
+   fallback because this file paints before theme.css lands. --space-* needs
+   none: src/index.css declares it eagerly. */
+
+.learning-dashboard-body {
+  width: 100%;
+  min-height: 0;
+}
+
+/* Twin: dashboard-console.css `.learning-dashboard-body .learning-command`.
+   `margin-inline: auto` exists ONLY here — the console file's
+   higher-specificity rule does not redeclare it, so dropping it would
+   left-align the 88rem page with nothing failing. */
+.learning-command {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 88rem);
+  margin-inline: auto;
+}
+
+/* Twin: widgets/learn-widgets.css `.learn-card` — the page's largest element,
+   so its geometry has to be right on the first paint or everything reflows. */
+.learn-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  overflow: hidden;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--edge, var(--border));
+  border-radius: var(--studio-card, 0.5rem);
+  background: var(--panel, var(--surface));
+}
+
+.learn-card__face {
+  grid-row: 1 / -1;
+  --pfc-hero-size: clamp(3.5rem, 7.5cqi, 5.25rem);
+}
+
+/* Twin: widgets/learn-widgets.css `.learn-deck`. */
+.learn-deck {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+/* Twin: widgets/learn-widgets.css `.learn-card__cta` — the one filled button. */
+.learn-card__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.95rem;
+  padding: 0.42rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Approximates the container queries in both twins: the dashboard body is the
+   container, and at these viewports it is narrower than the query width. */
+@media (max-width: 1040px) {
+  .learn-deck {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .learn-card {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .learn-card__face {
+    grid-row: auto;
+    --pfc-hero-size: clamp(4rem, 22cqi, 6.5rem);
+  }
+}
+
+@media (max-width: 680px) {
+  .learn-deck {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Route-shaped placeholders live in the critical bundle so a cold Library or
+   Studio entry paints useful structure while utility and route chunks stream. */
+.route-shell-skeleton {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.route-shell-skeleton__line,
+.route-shell-skeleton__filters > span,
+.route-shell-skeleton__studio-bar > span,
+.route-shell-skeleton__chips > span,
+.route-shell-skeleton__code > span {
+  display: block;
+  border-radius: 0.5rem;
+  background: var(--edge);
+}
+
+.route-shell-skeleton__library {
+  height: 100%;
+  padding: 1.25rem;
+}
+
+.route-shell-skeleton__library-head {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.route-shell-skeleton__line {
+  height: 0.8rem;
+}
+
+.route-shell-skeleton__line--title,
+.route-shell-skeleton__line--heading {
+  width: 50%;
+  height: 1.5rem;
+}
+
+.route-shell-skeleton__line--copy {
+  width: 70%;
+}
+
+.route-shell-skeleton__line--card {
+  width: 80%;
+}
+
+.route-shell-skeleton__line--short {
+  width: 45%;
+  margin-top: 0.5rem;
+}
+
+.route-shell-skeleton__filters {
+  display: flex;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.route-shell-skeleton__filters > span {
+  width: 6rem;
+  height: 2rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.route-shell-skeleton__card {
+  height: 11rem;
+  padding: 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__card-art {
+  display: block;
+  height: 7rem;
+  margin-bottom: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--surface-2, var(--panel));
+}
+
+/* Studio: the problem book spread. Box sizes follow .overview-book-shell
+   (padding, crumb bar, rounded spread) so the real book lands on the same
+   lines. */
+.route-shell-skeleton__studio {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.35rem 0.75rem 0.4rem;
+}
+
+.route-shell-skeleton__studio-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  height: 2.75rem;
+}
+
+.route-shell-skeleton__studio-bar > span {
+  width: 12rem;
+  height: 1.25rem;
+}
+
+.route-shell-skeleton__studio-bar > span:nth-child(2) {
+  width: 7rem;
+}
+
+.route-shell-skeleton__studio-bar > span:last-child {
+  width: 5rem;
+}
+
+.route-shell-skeleton__notebook {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 0.55rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__notebook-masthead {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1rem 1rem;
+}
+
+.route-shell-skeleton__notebook-masthead > .route-shell-skeleton__line--heading {
+  width: min(28rem, 45%);
+  height: 1.75rem;
+}
+
+.route-shell-skeleton__chips {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.route-shell-skeleton__chips > span {
+  width: 4.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+}
+
+.route-shell-skeleton__notebook-page {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0.25rem 1rem 1rem;
+}
+
+.route-shell-skeleton__notebook-page + .route-shell-skeleton__notebook-page {
+  border-left: 1px solid var(--edge);
+}
+
+.route-shell-skeleton__notebook-page > .route-shell-skeleton__line {
+  height: 0.8rem;
+}
+
+.route-shell-skeleton__notebook-page > .route-shell-skeleton__line:nth-child(3n + 1) {
+  width: 92%;
+}
+
+.route-shell-skeleton__notebook-page > .route-shell-skeleton__line:nth-child(3n + 2) {
+  width: 80%;
+}
+
+.route-shell-skeleton__notebook-page > .route-shell-skeleton__line:nth-child(3n) {
+  width: 64%;
+}
+
+.route-shell-skeleton__figure {
+  display: block;
+  aspect-ratio: 16 / 7;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+
+.route-shell-skeleton__code {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-height: 10rem;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+
+.route-shell-skeleton__code > span {
+  width: 70%;
+  height: 0.65rem;
+}
+
+.route-shell-skeleton__code > span:nth-child(even) {
+  width: 52%;
+}
+
+.route-shell-skeleton__box {
+  display: block;
+  min-height: 5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+
+.route-shell-skeleton__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.route-shell-skeleton__tile {
+  display: block;
+  height: 5.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.6rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__tiles--tall > .route-shell-skeleton__tile {
+  height: 8.5rem;
+}
+
+/* Lesson: the reading page, its body column beside the guide rail, inside the
+   same crumb bar and rounded book as the studio spread. */
+.route-shell-skeleton__lesson-book {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 0.55rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 2rem;
+  padding: 1.75rem 2rem;
+}
+
+.route-shell-skeleton__lesson-main,
+.route-shell-skeleton__lesson-rail {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.route-shell-skeleton__lesson-main > .route-shell-skeleton__line--heading {
+  width: 60%;
+  height: 2.25rem;
+}
+
+.route-shell-skeleton__lesson-main > .route-shell-skeleton__line:nth-child(odd):not(:first-child) {
+  width: 88%;
+}
+
+.route-shell-skeleton__lesson-rail > .route-shell-skeleton__box {
+  min-height: 7rem;
+}
+
+/* Notebook lesson: the two pages alone (the lesson masthead sits on page one). */
+.route-shell-skeleton__notebook--lesson {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.route-shell-skeleton__notebook--lesson > .route-shell-skeleton__notebook-page {
+  padding-top: 1.25rem;
+}
+
+/* Checkpoint: summary card beside the question card. */
+.route-shell-skeleton__checkpoint {
+  display: grid;
+  grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+  height: 100%;
+  padding: 2.5rem clamp(1rem, 4vw, 3rem);
+}
+
+.route-shell-skeleton__checkpoint-side,
+.route-shell-skeleton__checkpoint-question {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__option {
+  display: block;
+  height: 2.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+
+/* My Learning: header, open-tools row, then the widget deck band. */
+.route-shell-skeleton__dashboard,
+.route-shell-skeleton__plans {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  height: 100%;
+  padding: 1.25rem;
+}
+
+.route-shell-skeleton__band {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.route-shell-skeleton__band .route-shell-skeleton__tile {
+  background: var(--bg);
+}
+
+/* Practice: header with stats, plan cards beside the daily-training panel. */
+.route-shell-skeleton__plans-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.route-shell-skeleton__plans-head > .route-shell-skeleton__library-head {
+  flex: 1;
+}
+
+.route-shell-skeleton__plans-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  align-items: start;
+  gap: 1rem;
+}
+
+.route-shell-skeleton__box--panel {
+  min-height: 22rem;
+}
+
+@media (min-width: 1024px) {
+  .aside-widget-deck__slot[data-widget-id='sample-code']:first-child {
+    min-height: min(29rem, calc(100dvh - 12rem));
+  }
+}
+
+@media (max-width: 900px) {
+  .route-shell-skeleton__grid,
+  .route-shell-skeleton__tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .route-shell-skeleton__lesson,
+  .route-shell-skeleton__checkpoint,
+  .route-shell-skeleton__plans-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .route-shell-skeleton__lesson {
+    padding: 1.25rem 1rem;
+  }
+
+  .route-shell-skeleton__plans-head {
+    flex-direction: column;
+  }
+
+  .route-shell-skeleton__plans-head > .route-shell-skeleton__library-head {
+    width: 100%;
+  }
+}
+
+/* Below md the book stacks its pages, as problem-panel__columns does. */
+@media (max-width: 767px) {
+  .route-shell-skeleton__notebook {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    align-content: start;
+  }
+
+  .route-shell-skeleton__notebook-page + .route-shell-skeleton__notebook-page {
+    border-left: 0;
+  }
+
+  .route-shell-skeleton__notebook-masthead {
+    flex-wrap: wrap;
+  }
+
+  .route-shell-skeleton__notebook-masthead > .route-shell-skeleton__line--heading {
+    width: 85%;
+  }
+
+  .route-shell-skeleton__studio-bar > span {
+    width: 6rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .route-shell-skeleton__grid,
+  .route-shell-skeleton__tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

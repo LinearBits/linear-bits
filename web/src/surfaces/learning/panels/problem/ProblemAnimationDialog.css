@@ -1,0 +1,1272 @@
+.problem-animation-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: clamp(0.45rem, 2vw, 1.25rem);
+}
+
+.problem-animation-dialog__backdrop {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border: 0;
+  background: rgba(3, 10, 8, 0.72);
+  backdrop-filter: blur(10px) saturate(0.85);
+  cursor: pointer;
+}
+
+.problem-animation-dialog__panel {
+  --bg: #060f0c;
+  --panel: #0a1712;
+  --panel2: #10241c;
+  --surface: #0c1a15;
+  --surface-2: #11241d;
+  --surface-glass: rgba(12, 26, 21, 0.92);
+  --text: #e9f5ee;
+  --text-2: #c3dacd;
+  --text-3: #86a698;
+  --ink: #e9f5ee;
+  --ink2: #c3dacd;
+  --ink3: #86a698;
+  --muted-foreground: #86a698;
+  --edge: rgba(126, 214, 170, 0.16);
+  --edge-active: #4fdc9b;
+  --border: rgba(126, 214, 170, 0.16);
+  --border-strong: rgba(126, 214, 170, 0.26);
+  --accent: #4fdc9b;
+  --accent-bg: rgba(79, 220, 155, 0.14);
+  --accentbg: #0f2c22;
+  --accent-contrast: #04150e;
+  --ring: rgba(79, 220, 155, 0.22);
+  --good: #4fdc9b;
+  --good-bg: rgba(79, 220, 155, 0.14);
+  --bad: #ff8272;
+  --bad-bg: rgba(255, 130, 114, 0.26);
+  --warn: #f3c469;
+  --warn-bg: rgba(243, 196, 105, 0.16);
+  --team0-bg: #11241d;
+  --team0-stroke: rgba(126, 214, 170, 0.22);
+  /* Board-only tokens. Team 1 (grid `visited`) is sky so it never reads as the
+     `path` the walk is drawing, and team 2 is the studio's violet, not `--bad`'s
+     coral, so a settled node or `hi` bound does not read as an error. */
+  --team1-bg: rgba(92, 184, 245, 0.16);
+  --team1-stroke: #5cb8f5;
+  --team1-text: #a6d8fa;
+  --team2-bg: rgba(169, 139, 255, 0.18);
+  --team2-stroke: #a98bff;
+  --team2-text: #cdbdff;
+  --radius: 0.8rem;
+  --viz-arow-cell: 42px;
+
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: min(74rem, calc(100vw - 1.5rem));
+  /* 44rem: at 38rem a bar board with a stack or lane row under it (and an
+     alternate method's scope line above) was squeezed into its meta strip. */
+  height: min(44rem, calc(100dvh - 1.5rem));
+  max-width: 100%;
+  max-height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(126, 214, 170, 0.16);
+  border-radius: 1.55rem;
+  background: linear-gradient(180deg, #0a1712 0%, #071310 100%);
+  box-shadow:
+    0 30px 80px rgba(1, 8, 5, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  color: var(--ink);
+  color-scheme: dark;
+  isolation: isolate;
+}
+
+:root.cb[data-theme] .problem-animation-dialog__panel {
+  --team1-bg: #06304f;
+  --team1-stroke: #56b4e9;
+  --team1-text: #bfe2f7;
+  --team2-bg: #4a2400;
+  --team2-stroke: #e69f00;
+  --team2-text: #f7d9a8;
+  --edge-active: #f0e442;
+  --ring: rgba(240, 228, 66, 0.24);
+  --border-strong: #56b4e9;
+  --good: #56b4e9;
+  --good-bg: #06304f;
+  --bad: #e69f00;
+  --bad-bg: #4a2400;
+  --warn: #f0e442;
+  --warn-bg: #3b3500;
+  --accent: #56b4e9;
+  --accent-bg: #06304f;
+  --accent-contrast: #07131c;
+}
+
+/* Board states. The card's mint is also `--good`, so a board that pointed its
+   cursor (`--accent`, `--edge-active`, `--ring`) at it drew the moving pointer,
+   a match and a found cell in one colour. Inside the stage the cursor turns
+   gold; mint stays for good, coral for bad. The colour-blind palette keeps its
+   own mapping, set on the panel above. */
+:root:not(.cb[data-theme]) .problem-animation-dialog__stage {
+  --accent: #f5c451;
+  --accent-bg: rgba(245, 196, 81, 0.15);
+  --accent-contrast: #1f1604;
+  --edge-active: #f5c451;
+  --ring: rgba(245, 196, 81, 0.36);
+  --edge-clash: var(--bad);
+  /* Unvisited land sat on the water's exact fill; only the digit told them apart. */
+  --team0-bg: #1a382d;
+  --team0-stroke: rgba(126, 214, 170, 0.34);
+  /* A tree's team-2 node is the settled one, and the legends call it green
+     ("green = matched", "green = height finalized"): tint it with good, not the
+     gold cursor, and leave the violet ring to say which team it is. */
+  --team2-node-tint: var(--good);
+  /* The current node is filled solid gold; light text on it is unreadable. */
+  --team1-node-label: var(--accent-contrast);
+}
+
+/* `match` and `found` share one look in the studio; here the answer is filled
+   so it reads apart from a pair that merely agrees along the way. */
+.problem-animation-dialog__stage {
+  --found-bg: color-mix(in srgb, var(--good) 32%, transparent);
+  --found-ring: 0 0 0 1px var(--good);
+}
+
+.problem-animation-dialog__sr-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.problem-animation-dialog__close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.9rem;
+  height: 1.9rem;
+  place-items: center;
+  border: 1px solid rgba(126, 214, 170, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 26, 21, 0.72);
+  color: var(--ink3);
+  cursor: pointer;
+}
+
+.problem-animation-dialog__close:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.problem-animation-dialog__close:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.problem-animation-dialog__close svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+/* One header row: pager, then the replay's title and controls (portaled into
+   the middle slot by the player), then Pin to Board and close. */
+.problem-animation-dialog__header {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.85rem;
+  row-gap: 0.5rem;
+  min-height: 3.4rem;
+  padding: 0.55rem 0.85rem 0.55rem 1.35rem;
+  border-bottom: 1px solid rgba(126, 214, 170, 0.12);
+  background: rgba(12, 26, 21, 0.7);
+}
+
+.problem-animation-dialog__head {
+  display: flex;
+  flex: 1 1 18rem;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.4rem;
+}
+
+.problem-animation-dialog__actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.problem-animation-dialog__tabs {
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+  border-bottom: 1px solid rgba(126, 214, 170, 0.12);
+  background: rgba(12, 26, 21, 0.55);
+}
+
+.problem-animation-dialog__tabs > * {
+  align-self: stretch;
+}
+
+.problem-animation-dialog__tabs .interview-segmented-tabs {
+  border: 0;
+  border-radius: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.problem-animation-dialog__tabs .interview-segmented-tabs button {
+  align-items: center;
+  min-width: 0;
+  min-height: 2.3rem;
+  flex: 0 0 auto;
+  border-color: rgba(126, 214, 170, 0.12);
+  padding-block: 0.4rem;
+  padding-inline: 1rem;
+  white-space: nowrap;
+}
+
+.problem-animation-dialog__pager {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.12rem;
+  margin-right: auto;
+  padding: 0.12rem 0.18rem;
+  border: 1px solid rgba(126, 214, 170, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 26, 21, 0.72);
+}
+
+.problem-animation-dialog__pager-btn {
+  display: inline-grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease;
+}
+
+.problem-animation-dialog__pager-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.problem-animation-dialog__pager-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.problem-animation-dialog__pager-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.problem-animation-dialog__pager-btn svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.problem-animation-dialog__pager-folio {
+  display: inline-flex;
+  min-width: 3rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16rem;
+  padding: 0.04rem 0.35rem 0.1rem;
+}
+
+.problem-animation-dialog__pager-label {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.28em;
+  color: var(--ink2);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.problem-animation-dialog__pager-scope {
+  align-self: center;
+  margin-right: 0.2rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--good, var(--accent)) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--good, var(--accent)) 14%, transparent);
+  color: var(--good, var(--accent));
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.problem-animation-dialog__pager-index {
+  color: var(--ink);
+  font-weight: 680;
+}
+
+.problem-animation-dialog__pager-sep {
+  color: var(--ink3);
+  font-size: 0.68em;
+  font-weight: 560;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.problem-animation-dialog__pager-total {
+  color: var(--ink2);
+  font-weight: 520;
+}
+
+.problem-animation-dialog__pager-rail {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(126, 214, 170, 0.18);
+}
+
+.problem-animation-dialog__pager-rail-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.problem-animation-dialog__tabs
+  .interview-segmented-tabs
+  button
+  > span:last-of-type
+  > span:last-child {
+  display: none;
+}
+
+.problem-animation-dialog__body {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(circle at 96% 2%, rgba(79, 220, 155, 0.07), transparent 38%), #071310;
+}
+
+.problem-animation-dialog__method-scope {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.55rem 1.35rem;
+  border-bottom: 1px solid rgba(126, 214, 170, 0.12);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.problem-animation-dialog__method-scope > p {
+  margin: 0;
+}
+
+.problem-animation-dialog__method-guide {
+  margin-top: 0.35rem;
+}
+
+.problem-animation-dialog__method-guide summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.problem-animation-dialog__method-guide summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.problem-animation-dialog__method-guide-content {
+  display: flex;
+  max-height: min(28vh, 11rem);
+  flex-direction: column;
+  gap: 0.35rem;
+  overflow: auto;
+  padding-top: 0.45rem;
+}
+
+.problem-animation-dialog__method-guide-content p,
+.problem-animation-dialog__method-guide-content dl {
+  margin-block: 0;
+}
+
+/* ── Two-column replay ─────────────────────────────────────────────────── */
+
+.anim-replay {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Two columns only when there is source to put in the second one — a problem
+   with no runner-verified variant would otherwise leave half the card empty. */
+.anim-replay[data-code] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.anim-replay[data-focus='animation'],
+.anim-replay[data-focus='code'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.anim-replay__board {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+  min-width: 0;
+  /* Stage, then the caption and transport as implicit rows — so a board
+     without them (a design scene) keeps no empty gutters under it. The
+     column is pinned: an auto one takes its width from the widest unbreakable
+     child, and a long complexity chip ("O(p + k log k) ls · …") then pushed the
+     whole card past the edge of a phone screen. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: auto;
+  gap: 0.85rem;
+  padding: 0.75rem 1.35rem 1.2rem;
+}
+
+.anim-replay__focus {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin-left: auto;
+  gap: 0.1rem;
+}
+
+.anim-replay__focus > button {
+  display: inline-grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+}
+
+.anim-replay__focus > button:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.anim-replay__focus > button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.anim-replay__focus > button[aria-pressed='true'] {
+  background: var(--accentbg);
+  color: var(--accent);
+}
+
+.anim-replay__focus > button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.anim-replay[data-blur] .anim-replay__code-view {
+  filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Two lines before it clips: a long problem name plus its input used to lose
+   the input entirely behind an ellipsis. */
+.anim-replay__title {
+  display: -webkit-box;
+  margin: 0;
+  min-width: 0;
+  flex: 1 1 12rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.008em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.anim-replay__subject {
+  color: var(--ink2);
+  font-weight: 500;
+}
+
+.anim-replay__cost {
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0.28rem 0.62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid rgba(126, 214, 170, 0.18);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, white);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.01em;
+}
+
+/* The rail belongs to the studio's full board; the replay card is a reading
+   surface and gives that width back to the animation. The one exception is
+   the answer: most boards land their result in a rail section, and a replay
+   that ends without showing it ends without an answer. */
+.anim-replay__board .viz-rail {
+  display: none;
+}
+.anim-replay__board .viz-rail:has(.viz-rail-result-row) {
+  display: block;
+}
+.anim-replay__board .viz-rail .viz-rail-section:not(:has(.viz-rail-result-row)) {
+  display: none;
+}
+/* In flow, so the answer adds its height to the board: the studio's absolute
+   scroll layer never does, and under a short board (one array row) the fit
+   clipped the result box to a sliver. */
+.anim-replay__board .viz-rail-scroll {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  /* The absolute layer's 8px left inset, as the other in-flow rails pad it. */
+  padding: 1px 2px 1px 8px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Top-anchored: the stage is as tall as the run's tallest frame, and centring a
+   shorter frame in it lifted a growing tree's root half a level every step. */
+.anim-replay__board .viz-stage-main {
+  justify-content: flex-start;
+}
+
+/* Hug the board's own width. A staged board fills its column by default, so
+   the fit box measures the column as the board's natural size and never scales
+   it up — a 300pt graph then sits marooned in a 600pt slot. Hugging hands the
+   fit math the real board width, which is what lets it fill the card. */
+.problem-animation-dialog__stage .viz-stage {
+  width: max-content;
+  max-width: 100%;
+}
+
+/* The fit box pins the content to the height it last measured, and an <svg>
+   (overflow: hidden by default) is a flex item whose minimum size is 0 — so a
+   board that grows mid-replay (a trie gaining a level) shrank into the old box,
+   the next measurement read the old height back, and the tree drew smaller at
+   every step. Keep the parts at their own size and stack them from the top so
+   the main region's scroll height is the board's real height. */
+.problem-animation-dialog__stage .viz-stage-main {
+  justify-content: flex-start;
+}
+
+.problem-animation-dialog__stage .viz-stage-main > * {
+  flex-shrink: 0;
+}
+
+/* An array row's pointer labels ("\u25bc from words[0]") are wider than the cell
+   they sit under, so the first and last ones hang past the row. The fit box
+   measures the row, not the labels, and clipped them. Reserve a label's worth
+   of room on both ends. */
+.problem-animation-dialog__stage .arow {
+  padding-inline: 2.5rem;
+}
+
+/* Centre the board in whatever height is left after the heading and
+   transport — the fit box stretches its column, so without this a short board
+   (an array row) hangs off the top with dead space under it. */
+.problem-animation-dialog__stage .viz-board-col {
+  justify-content: center;
+}
+
+/* The step's sentence under the board. A fixed three-line slot: the board
+   above keeps one size from step to step, and the rare longer sentence
+   scrolls inside the slot instead of pushing the board around. */
+.anim-replay__caption {
+  height: calc(1.5em * 3);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--ink2);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* ── Code column ───────────────────────────────────────────────────────── */
+
+.anim-replay__code {
+  --panel: #fffbef;
+  --panel2: #d9d9d7;
+  --surface: #fffbef;
+  --surface-2: #e7e5df;
+  --ink: #2b2d2d;
+  --ink2: #444b49;
+  --ink3: #626b68;
+  --edge: #b7bab5;
+  --accent: #087d70;
+  --accentbg: #e0efeb;
+  --good: #087d70;
+  --bad: #b33b32;
+  --warn: #9b651b;
+  --tal-fg: #000000;
+  --tal-kw: #0000ff;
+  --tal-ctrl: #af00db;
+  --tal-type: #267f99;
+  --tal-fn: #795e26;
+  --tal-var: #001080;
+  --tal-str: #a31515;
+  --tal-comment: #008000;
+  --tal-num: #098658;
+  --tal-snippet-bar: #d9d9d7;
+  --tal-snippet-rule: #b7bab5;
+
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  /* Clip to the grid cell. A flex child's default minimum is its content, so
+     without the shrinkable view below a long method grew past the card and
+     the panel's overflow:hidden cut it off with nothing to scroll. */
+  overflow: hidden;
+  margin: 0.55rem 0.55rem 0.55rem 0;
+  border: 2px solid #49452d;
+  border-radius: 0.8rem;
+  background: var(--panel);
+  color: var(--ink);
+  color-scheme: light;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+
+.anim-replay[data-focus='animation'] .anim-replay__board,
+.anim-replay[data-focus='code'] .anim-replay__code {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.anim-replay__language-bar {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.55rem;
+  border-bottom: 1px solid var(--tal-snippet-rule);
+  padding: 0.35rem 0.65rem;
+  background: var(--tal-snippet-bar);
+}
+
+.anim-replay__code-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.2rem;
+  border-bottom: 1px solid var(--tal-snippet-rule);
+  padding: 0 0.5rem;
+  background: #e7e5df;
+}
+
+.anim-replay__code-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 0.45rem 0.65rem;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 0.73rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.anim-replay__code-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+.anim-replay__code-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Fills whatever the language bar leaves in the column, and can shrink so
+   `.anim-code__scroll` — not this wrapper — is the thing that scrolls. */
+.anim-replay__code-view {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.anim-replay__code-view .tal-snippet {
+  --tal-snippet-bar: #d9d9d7;
+  --tal-snippet-rule: #b7bab5;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+}
+
+.anim-replay__code-view .tal-snippet__head,
+.anim-replay__code-view .tal-snippet__run-dock {
+  min-height: 2.65rem;
+  padding-inline: 0.7rem;
+  background: var(--tal-snippet-bar);
+}
+
+.anim-replay__code-view .tal-snippet .tal-root--embed .tal-surface {
+  background:
+    linear-gradient(90deg, transparent 0 17px, #d4dedb 17px 18px, transparent 18px),
+    repeating-linear-gradient(transparent 0 20px, #c8dce1 20px 21px), var(--panel);
+}
+
+.anim-replay__code-view .tal-copy-code {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.anim-replay__typealong-dock {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--ink2);
+  font-size: 0.72rem;
+}
+
+.anim-replay__typealong-dock span:last-child {
+  color: var(--ink3);
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.anim-replay__language-bar > button:not([aria-label]) {
+  border: 1px solid var(--edge);
+  border-radius: 0.45rem;
+  padding: 0.25rem 0.55rem;
+  background: #f3f2ed;
+  color: var(--ink2);
+  font-size: 0.72rem;
+}
+
+.anim-replay__language-bar > button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accentbg);
+  color: var(--ink);
+}
+
+.anim-code {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.anim-replay__code-view .anim-code {
+  gap: 0;
+  background: var(--panel);
+}
+
+.anim-code__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.anim-replay__code-view .anim-code__head {
+  min-height: 2.65rem;
+  border-bottom: 1px solid var(--tal-snippet-rule);
+  padding: 0.45rem 0.7rem;
+  background: var(--tal-snippet-bar);
+}
+
+.anim-code__method {
+  color: var(--ink2);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.anim-code__file {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--accent) 45%, var(--ink2));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.anim-code__scroll {
+  /* Positioned so it is the offsetParent the auto-scroll measures rows against. */
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 214, 170, 0.45) transparent;
+}
+
+.anim-replay__code-view .anim-code__scroll {
+  scrollbar-color: #adb8b2 transparent;
+  background:
+    linear-gradient(90deg, transparent 0 17px, #d4dedb 17px 18px, transparent 18px),
+    repeating-linear-gradient(transparent 0 20px, #c8dce1 20px 21px), var(--panel);
+  padding: 0.55rem 0.7rem;
+}
+
+.anim-code__scroll:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.anim-code__body {
+  display: block;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.78rem;
+  line-height: 1.85;
+  tab-size: 4;
+}
+
+.anim-code__line {
+  display: block;
+  width: 100%;
+  border-left: 2px solid transparent;
+  border-radius: 0 0.35rem 0.35rem 0;
+  padding-right: 0.35rem;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.anim-code__line[data-active] {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* First step: the header and guards the walk enters through, lit softer than
+   the statement the step is on. */
+.anim-code__line[data-entry] {
+  border-left-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 4.5%, transparent);
+}
+
+.anim-code__text {
+  min-width: 0;
+  color: var(--tal-fg);
+  /* Wrap rather than scroll sideways: a line that runs past the column would
+     otherwise be silently cut at the card's edge, and the reader is following
+     the walk, not editing. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Hanging indent so a wrapped tail reads as continuation, not a new line. */
+  padding-left: 1.1rem;
+  text-indent: -1.1rem;
+}
+
+/* The tokenizer files every operator as `op`, which the type-along paints in the
+   body colour; here they carry the accent so the moving parts of a line pop. */
+.anim-code .tal-syn-op {
+  color: color-mix(in srgb, var(--accent) 78%, white 6%);
+}
+
+.anim-code__foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  border-top: 1px solid rgba(126, 214, 170, 0.12);
+  padding-top: 0.85rem;
+}
+
+.anim-replay__code-view .anim-code__foot {
+  min-height: 2.65rem;
+  border-top: 1px solid var(--tal-snippet-rule);
+  padding: 0.4rem 0.7rem;
+  background: var(--tal-snippet-bar);
+}
+
+.anim-replay__code-view .anim-code__foot:has(.anim-code__reactions:empty) {
+  display: none;
+}
+
+.anim-code__reactions {
+  flex: 0 0 auto;
+  margin-left: auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.anim-code__reactions .content-reaction-bar__chips {
+  gap: 0.35rem;
+}
+
+.anim-code__reactions .content-reaction-bar__chip {
+  height: 1.5rem;
+  padding: 0 0.5rem 0 0.4rem;
+  gap: 0.28rem;
+  font-size: 0.68rem;
+}
+
+.anim-code__reactions .content-reaction-bar__chip svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.anim-code__reactions .content-reaction-bar__count {
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.28rem;
+  font-size: 0.62rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .anim-code__foot:hover .anim-code__reactions,
+  .anim-code__foot:focus-within .anim-code__reactions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media not ((hover: hover) and (pointer: fine)) {
+  .anim-code__reactions {
+    opacity: 0.92;
+    pointer-events: auto;
+  }
+}
+
+/* ── Board stage (plugin View) ─────────────────────────────────────────── */
+
+.problem-animation-dialog__stage {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.problem-animation-dialog__stage > * {
+  min-height: 0;
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+/* The studio's board card brings its own ruled background, border and shadow —
+   inside the replay the card IS the panel, so strip them (the studio rules are
+   `!important`, hence the counter-weight here). */
+.problem-animation-dialog__stage .viz-panel-card {
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.problem-animation-dialog__stage .viz-panel-card::before {
+  display: none;
+}
+
+.problem-animation-dialog__stage .viz-fit-box {
+  width: 100%;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.problem-animation-dialog__stage :is(.viz-algorithm-host, .viz-design-stage) {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.problem-animation-dialog__stage .viz-algorithm-host .flip-frame,
+.problem-animation-dialog__stage .viz-algorithm-host .flip-frame > *,
+.problem-animation-dialog__stage .viz-algorithm-host .board-area.design-flow,
+.problem-animation-dialog__stage .viz-algorithm-host .board-area.design-hybrid,
+.problem-animation-dialog__stage .viz-algorithm-host .design-hybrid-body,
+.problem-animation-dialog__stage .viz-algorithm-host .design-flow__diagram,
+.problem-animation-dialog__stage .viz-algorithm-host .floyd-jump-board,
+.problem-animation-dialog__stage .viz-algorithm-host .dup-miss-board,
+.problem-animation-dialog__stage .viz-algorithm-host .majority-board,
+.problem-animation-dialog__stage .viz-algorithm-host .jump-game-board,
+.problem-animation-dialog__stage .viz-algorithm-host .array-canvas,
+.problem-animation-dialog__stage .viz-design-stage > .flip-frame {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.problem-animation-dialog__stage .viz-algorithm-host .algorithm-canvas[data-react-canvas='true'],
+.problem-animation-dialog__stage .viz-algorithm-host .floyd-jump-board[data-react-canvas='true'],
+.problem-animation-dialog__stage .viz-algorithm-host .dup-miss-board[data-react-canvas='true'],
+.problem-animation-dialog__stage .viz-algorithm-host .majority-board[data-react-canvas='true'],
+.problem-animation-dialog__stage .viz-algorithm-host .jump-game-board[data-react-canvas='true'],
+.problem-animation-dialog__stage .viz-algorithm-host .array-canvas[data-react-canvas='true'],
+.problem-animation-dialog__stage .viz-algorithm-host .floyd-jump-board__flow,
+.problem-animation-dialog__stage .viz-algorithm-host .floyd-jump-board__flow .react-flow {
+  width: 100% !important;
+  height: 100% !important;
+  flex: 1 1 auto;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100%;
+  max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* The duplicate-and-missing board paints a panel fill close to this dialog.
+   Leave it clear until a distinct surface is chosen. */
+.problem-animation-dialog__stage .viz-algorithm-host .dup-miss-board {
+  background: transparent;
+  box-shadow: none;
+}
+
+.problem-animation-dialog__status {
+  display: grid;
+  min-height: 8rem;
+  flex: 1;
+  place-items: center;
+  padding: 1rem;
+  color: var(--ink3);
+  font-size: var(--fs-sm, 0.875rem);
+  text-align: center;
+}
+
+.problem-animation-dialog__status[data-tone='error'] {
+  color: var(--bad);
+}
+
+/* ── Narrow / short viewports ──────────────────────────────────────────── */
+
+/* Stacked: the board keeps a fixed stage height (the fit box needs a height to
+   scale into) and the code column takes whatever is left. */
+@media (max-width: 900px) {
+  .problem-animation-dialog__panel {
+    height: min(44rem, calc(100dvh - 1.5rem));
+  }
+
+  .anim-replay,
+  .anim-replay[data-code] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .anim-replay__board {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-rows: 24rem;
+  }
+
+  /* A design scene brings its own play bar inside the board slot. */
+  .anim-replay__board:has(.design-anim-bare) {
+    grid-template-rows: 15rem;
+  }
+
+  .anim-replay__code {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 0 0.55rem 0.55rem;
+  }
+
+  .anim-replay[data-focus='animation'] .anim-replay__board,
+  .anim-replay[data-focus='code'] .anim-replay__code {
+    grid-row: 1;
+  }
+
+  .anim-code__scroll {
+    min-height: 6rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .problem-animation-dialog__panel {
+    width: calc(100vw - 0.75rem);
+    border-radius: 1.15rem;
+    --viz-arow-cell: 34px;
+  }
+
+  .problem-animation-dialog__header {
+    padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  }
+
+  /* Pager and actions share the first line; the title gets the second. */
+  .problem-animation-dialog__header:has(> .problem-animation-dialog__pager)
+    .problem-animation-dialog__actions {
+    order: 1;
+  }
+
+  .problem-animation-dialog__header:has(> .problem-animation-dialog__pager)
+    .problem-animation-dialog__head {
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .anim-replay__board {
+    gap: 0.7rem;
+    padding: 0.7rem 0.9rem 0.95rem;
+  }
+
+  .anim-replay__title {
+    font-size: 0.92rem;
+  }
+
+  .anim-replay__caption {
+    height: calc(1.45em * 4);
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .anim-replay__code {
+    margin: 0 0.4rem 0.4rem;
+  }
+
+  .anim-transport__btn {
+    width: 2.05rem;
+    height: 2.05rem;
+  }
+
+  .anim-transport__btn--play {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .problem-animation-dialog {
+    padding: 0.25rem;
+  }
+
+  .problem-animation-dialog__panel {
+    height: calc(100dvh - 0.5rem);
+    border-radius: 1rem;
+  }
+
+  .anim-replay__board {
+    gap: 0.6rem;
+    padding-block: 0.85rem 0.75rem;
+  }
+
+  .anim-code__foot {
+    display: none;
+  }
+
+  .problem-animation-dialog__tabs .interview-segmented-tabs button {
+    min-height: 2rem;
+    padding-block: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-code__line,
+  .anim-transport__btn {
+    transition: none;
+  }
+}
+
+/* ---- open button: film chip that launches the dialog ---- */
+
+.two-sum-steps__anim-btn {
+  display: inline-flex;
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--edge) 62%, transparent);
+  border-radius: 999px;
+  color: var(--ink2);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 97%, white),
+    color-mix(in srgb, var(--panel2) 65%, var(--panel))
+  );
+  box-shadow: 0 1px 0 color-mix(in srgb, white 50%, transparent) inset;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.two-sum-steps__anim-btn:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--edge) 42%, var(--accent));
+  background: color-mix(in srgb, var(--panel) 88%, var(--accent-bg));
+}
+
+.two-sum-steps__anim-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.two-sum-steps__anim-btn[data-open] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  background: color-mix(in srgb, var(--panel) 82%, var(--accent-bg));
+}
+
+.two-sum-steps__anim-glyph {
+  width: 0.95rem;
+  height: 0.95rem;
+  display: block;
+}

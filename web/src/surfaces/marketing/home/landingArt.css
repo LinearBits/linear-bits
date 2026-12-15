@@ -1,0 +1,200 @@
+/*
+ * Motion layer for the hand-authored glyphs in LandingIcons.tsx — consumed by
+ * the profile page and the product auth/plan gates (the marketing landing now
+ * draws its own art in landing.css). The old aurora / rose / rule / reveal
+ * scenery whose markup was deleted with the landing rebuild is gone from here.
+ *
+ * Two rules govern everything here:
+ *  1. Art is never load-bearing. Glyphs render fully drawn by default; reveal
+ *     and hover only *replay* the drawing, so a browser without
+ *     IntersectionObserver still shows a complete icon.
+ *  2. Every looping animation sits inside `prefers-reduced-motion: no-preference`.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Animated glyphs
+ * ------------------------------------------------------------------ */
+
+.lxp-g {
+  overflow: visible;
+}
+
+.lxp-g__d2 {
+  --d: 180ms;
+}
+.lxp-g__d3 {
+  --d: 270ms;
+}
+
+.lxp-g__draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+@keyframes lxp-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Identical to `lxp-draw`; a distinct name is what restarts the animation on hover. */
+@keyframes lxp-draw-alt {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-revealed='true'] .lxp-g__draw {
+    animation: lxp-draw 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms) both;
+  }
+
+  /* Replay the draw when the surrounding card is hovered or focused. */
+  :is(.product-auth-gate__mini-row, .product-auth-gate__features > div):is(
+      :hover,
+      :focus-visible,
+      :focus-within
+    )
+    .lxp-g__draw {
+    animation: lxp-draw-alt 780ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms) both;
+  }
+
+  /* Ambient loops -------------------------------------------------- */
+
+  .lxp-g__pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lxp-g-pulse 2.8s ease-in-out var(--d, 0ms) infinite;
+  }
+
+  .lxp-g__spin {
+    transform-origin: 12px 12px;
+    animation: lxp-g-spin 9s linear infinite;
+  }
+
+  .lxp-g__twinkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lxp-g-twinkle 3.4s ease-in-out var(--d, 0ms) infinite;
+  }
+
+  .lxp-g__shackle {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: lxp-g-shackle 4.2s ease-in-out infinite;
+  }
+
+  .lxp-g__page {
+    transform-origin: 12px 12px;
+    animation: lxp-g-page 5s ease-in-out infinite;
+  }
+
+  .lxp-g__layer {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: lxp-g-layer 4s ease-in-out var(--d, 0ms) infinite;
+  }
+}
+
+@keyframes lxp-g-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes lxp-g-halo {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.86);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.24);
+  }
+}
+
+@keyframes lxp-g-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lxp-g-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@keyframes lxp-g-twinkle {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.94) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06) rotate(8deg);
+  }
+}
+
+@keyframes lxp-g-shackle {
+  0%,
+  62%,
+  100% {
+    transform: translateY(0);
+  }
+  74%,
+  86% {
+    transform: translateY(-1.6px);
+  }
+}
+
+@keyframes lxp-g-bar {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(0.55);
+  }
+}
+
+@keyframes lxp-g-page {
+  0%,
+  60%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.75;
+  }
+  80% {
+    transform: scaleX(-0.55);
+    opacity: 0.3;
+  }
+}
+
+@keyframes lxp-g-layer {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.1px);
+  }
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "section": "The press conference",
+    "stop": 1,
+    "room": "Promise-bell gallery",
+    "setting": "gallery",
+    "cast": "tya",
+    "action": "rings a small working bell whose shadow swells far beyond the room.",
+    "meaning": "The 1958 publicity extrapolated a narrow learning machine into sweeping claims it had not demonstrated.",
+    "probe": "What is larger, the device or its promise?"
+  },
+  {
+    "section": "What was actually proved",
+    "stop": 2,
+    "room": "Separating-ruler hall",
+    "setting": "hall",
+    "cast": "ness",
+    "action": "slides one ruler between two groups of tiles that can be separated.",
+    "meaning": "A perceptron converges on a separator when the examples are linearly separable.",
+    "probe": "What condition lets the ruler succeed?",
+    "supportCast": "tya",
+    "interaction": "Tya sorts two clearly separated groups of floor tiles while Ness slides one straight ruler between them."
+  },
+  {
+    "section": "The limitation",
+    "stop": 3,
+    "room": "Opposite-corner study",
+    "setting": "study",
+    "cast": "leo",
+    "action": "tries to divide diagonally opposite marked tiles with one straight barrier.",
+    "meaning": "XOR is not linearly separable, so one layer cannot represent it; extra layers change the representation.",
+    "probe": "Why can no single straight barrier work?",
+    "supportCast": "ness",
+    "interaction": "Ness places an opposite-corner marker while Leo tests one straight divider against the four tiles."
+  },
+  {
+    "section": "The story that is wrong",
+    "stop": 4,
+    "room": "Many-doors workshop",
+    "setting": "workshop",
+    "cast": "link",
+    "action": "holds one famous book as several unrelated funding doors close around it.",
+    "meaning": "Minsky and Papert's mathematics was valid, but a single book is an incomplete explanation of later funding cuts.",
+    "probe": "Why do several doors close?"
+  },
+  {
+    "section": "What the gap actually was",
+    "stop": 5,
+    "room": "Hidden-gear archive",
+    "setting": "archive",
+    "cast": "bruno",
+    "action": "turns an output gear backward while a hidden gear has no target mark.",
+    "meaning": "Training hidden layers requires assigning each internal weight a share of the output error.",
+    "probe": "What must reach the hidden gear?",
+    "supportCast": "tya",
+    "interaction": "Tya holds up an unmarked hidden gear while Bruno turns the output gear backward, revealing that the internal gear has no direct target."
+  }
+]

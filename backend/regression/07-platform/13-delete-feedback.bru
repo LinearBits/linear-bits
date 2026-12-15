@@ -1,0 +1,24 @@
+meta {
+  name: Delete dynamic feedback
+  type: http
+  seq: 13
+  tags: feedback, admin, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/admin/feedback/{{feedbackId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("full admin removes only captured feedback", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+

@@ -1,0 +1,40 @@
+meta {
+  name: Append dynamic learning attempt
+  type: http
+  seq: 7
+  tags: learning, state, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/progress/attempts
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "attempts": [{
+      "id": "{{attemptId}}",
+      "problemId": "two-sum-sorted",
+      "kind": "recall",
+      "correct": false,
+      "durationMs": 250,
+      "detail": {"runId": "{{runId}}", "prompt": "{{runId}}"},
+      "createdAt": "{{now}}"
+    }]
+  }
+}
+
+tests {
+  test("attempt UUID is accepted once", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().ok).to.equal(true);
+  });
+}

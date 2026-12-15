@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Why 2012 and not 1992" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Why 2012 and not 1992</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Why 2012 and not 1992</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Three ingredients had to arrive together. Two of them are not ideas at all.</text>
+<rect x="40" y="130" width="274.6666666666667" height="271.79999999999995" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<rect x="40" y="130" width="274.6666666666667" height="44" rx="12" fill="#3987e5"/>
+<rect x="40" y="162" width="274.6666666666667" height="12" rx="0" fill="#3987e5"/>
+<text x="62" y="158" font-size="12.5" fill="#ffffff" font-weight="700" text-anchor="start" letter-spacing="1.2">THE ARCHITECTURE</text>
+<circle cx="66" cy="198" r="4" fill="#3987e5"/>
+<text x="84" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Neocognitron, 1980: local</text>
+<text x="84" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">receptive fields</text>
+<circle cx="66" cy="251.575" r="4" fill="#3987e5"/>
+<text x="84" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">LeCun, 1989: trained by</text>
+<text x="84" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">backpropagation</text>
+<circle cx="66" cy="305.15" r="4" fill="#3987e5"/>
+<text x="84" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Reading cheques by the late</text>
+<text x="84" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">1990s</text>
+<circle cx="66" cy="358.72499999999997" r="4" fill="#3987e5"/>
+<text x="84" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Ready twenty years early</text>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="271.79999999999995" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="44" rx="12" fill="#88d7c6"/>
+<rect x="342.6666666666667" y="162" width="274.6666666666667" height="12" rx="0" fill="#88d7c6"/>
+<text x="364.6666666666667" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">THE DATA</text>
+<circle cx="368.6666666666667" cy="198" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">ImageNet, 2009: millions of</text>
+<text x="386.6666666666667" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">labels</text>
+<circle cx="368.6666666666667" cy="251.575" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Built on an existing word</text>
+<text x="386.6666666666667" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">hierarchy</text>
+<circle cx="368.6666666666667" cy="305.15" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A public contest, so results</text>
+<text x="386.6666666666667" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">compared</text>
+<circle cx="368.6666666666667" cy="358.72499999999997" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">The unglamorous half of it</text>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="271.79999999999995" rx="12" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="44" rx="12" fill="#efb967"/>
+<rect x="645.3333333333334" y="162" width="274.6666666666667" height="12" rx="0" fill="#efb967"/>
+<text x="667.3333333333334" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">THE HARDWARE</text>
+<circle cx="671.3333333333334" cy="198" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Game hardware doing</text>
+<text x="689.3333333333334" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">matrix maths</text>
+<circle cx="671.3333333333334" cy="251.575" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">AlexNet trained on two</text>
+<text x="689.3333333333334" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">consumer GPUs</text>
+<circle cx="671.3333333333334" cy="305.15" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A month of computation</text>
+<text x="689.3333333333334" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">became days</text>
+<circle cx="671.3333333333334" cy="358.72499999999997" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Nobody designed it for this</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">This is the most repeated pattern in the field’s history.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The idea is usually old. What changes is that the world finally produces enough data and enough arithmetic to show</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">what the idea was worth.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Machines That Learned — Part 5</text>
+</svg>

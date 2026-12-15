@@ -1,0 +1,113 @@
+import { useEffect, useRef } from 'react';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { cn } from '@/lib/utils/cn';
+import { chromeText } from '@linearbits/design/ui/chromeTypography';
+import { RADIUS_CTRL } from '@linearbits/design/ui/typography';
+import {
+  normalizeProgrammingLanguage,
+  PROGRAMMING_LANGUAGE_LABELS,
+  PROGRAMMING_LANGUAGES,
+} from '@/lib/programmingLanguage';
+import { useProgrammingLanguage } from '@/store/user-prefs/programmingLanguage';
+import {
+  getJobsEnrichmentSummary,
+  type JobsEnrichmentSummary,
+} from '@/platform/api/jobsSummaryApi';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+
+/**
+ * One résumé lookup per account session. The select remounts with every
+ * problem and canvas, and an account whose summary names no language never
+ * writes the preference, so each open used to re-request the summary.
+ */
+const enrichmentLookups = new Map<string, Promise<JobsEnrichmentSummary | null>>();
+
+function lookupEnrichmentSummary(accountKey: string): Promise<JobsEnrichmentSummary | null> {
+  let lookup = enrichmentLookups.get(accountKey);
+  if (!lookup) {
+    lookup = getJobsEnrichmentSummary().catch((error: unknown) => {
+      enrichmentLookups.delete(accountKey);
+      throw error;
+    });
+    enrichmentLookups.set(accountKey, lookup);
+  }
+  return lookup;
+}
+
+/** Test hook: forget every account's lookup. */
+export function resetEnrichmentLookupsForTests(): void {
+  enrichmentLookups.clear();
+}
+
+/** Compact chrome control that sets the global code-language preference. */
+export function GlobalCodeLanguageSelect({
+  className,
+  ariaLabel = 'Code language',
+}: {
+  className?: string;
+  ariaLabel?: string;
+}) {
+  const [programmingLanguage, setProgrammingLanguage] = useProgrammingLanguage();
+  const auth = useAuthOptional();
+  const selectedByUser = useRef(false);
+
+  useEffect(() => {
+    if (!auth?.profile?.id || auth.loading || auth.isAnonymous) return;
+    let active = true;
+    try {
+      if (!localStorage.getItem(STORAGE_KEYS.PROGRAMMING_LANGUAGE)) {
+        void lookupEnrichmentSummary(JSON.stringify([auth.profile.id, auth.identityEpoch]))
+          .then((summary) => {
+            if (
+              active &&
+              !selectedByUser.current &&
+              !localStorage.getItem(STORAGE_KEYS.PROGRAMMING_LANGUAGE) &&
+              summary?.primaryCodingLanguage
+            ) {
+              const normalized = normalizeProgrammingLanguage(summary.primaryCodingLanguage);
+              if (normalized) {
+                setProgrammingLanguage(normalized);
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    } catch {
+      // In private browsing or non-storage environments, skip
+    }
+    return () => {
+      active = false;
+    };
+  }, [
+    auth?.profile?.id,
+    auth?.identityEpoch,
+    auth?.loading,
+    auth?.isAnonymous,
+    setProgrammingLanguage,
+  ]);
+
+  return (
+    <select
+      value={programmingLanguage}
+      aria-label={ariaLabel}
+      title={ariaLabel}
+      onChange={(e) => {
+        selectedByUser.current = true;
+        setProgrammingLanguage(e.target.value);
+      }}
+      className={cn(
+        'language-dropdown nodrag min-w-0 max-w-full shrink-0 cursor-pointer border border-edge bg-panel2 px-2 py-1 text-ink outline-none',
+        'focus:border-accent focus:ring-2 focus:ring-accent/20',
+        RADIUS_CTRL,
+        chromeText.xs,
+        className,
+      )}
+    >
+      {PROGRAMMING_LANGUAGES.map((id) => (
+        <option key={id} value={id}>
+          {PROGRAMMING_LANGUAGE_LABELS[id]}
+        </option>
+      ))}
+    </select>
+  );
+}

@@ -1,0 +1,124 @@
+/*
+ * Pulse Wave board (Kadane's maximum subarray surge vs reset).
+ */
+
+.pulse-board {
+  --pulse-cyan: #38bdf8;
+  --pulse-green: #4ade80;
+  --pulse-red: #f87171;
+  --pulse-badge-text: #000;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.pulse-board__stats {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.pulse-board__meter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.pulse-board__meter--current {
+  border-color: color-mix(in srgb, var(--pulse-cyan) 45%, var(--border));
+  color: var(--pulse-cyan);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+}
+
+.pulse-board__meter--best {
+  border-color: color-mix(in srgb, var(--pulse-green) 45%, var(--border));
+  color: var(--pulse-green);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.15);
+}
+
+.pulse-board__track {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: flex-end;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 1.25rem 0.85rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+
+.pulse-board__node {
+  display: flex;
+  width: 2.8rem;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.4rem 0.2rem;
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pulse-board__node--active {
+  border-color: var(--pulse-cyan);
+  background: color-mix(in srgb, var(--pulse-cyan) 16%, var(--surface-2));
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+}
+
+.pulse-board__node--in-current {
+  border-color: color-mix(in srgb, var(--pulse-cyan) 65%, var(--border));
+  background: color-mix(in srgb, var(--pulse-cyan) 10%, var(--surface-2));
+}
+
+.pulse-board__node--in-best {
+  border-top: 2px solid var(--pulse-green);
+}
+
+.pulse-board__val {
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pulse-board__val--pos {
+  color: var(--pulse-cyan);
+}
+
+.pulse-board__val--neg {
+  color: var(--pulse-red);
+}
+
+.pulse-board__idx {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-3);
+}
+
+.pulse-board__badge {
+  position: absolute;
+  top: -10px;
+  border-radius: 4px;
+  background: var(--pulse-cyan);
+  color: var(--pulse-badge-text);
+  font-size: 0.55rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}

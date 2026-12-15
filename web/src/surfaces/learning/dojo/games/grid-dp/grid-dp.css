@@ -1,0 +1,176 @@
+/*
+ * Loom Works board (2-D dynamic-programming table).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by GridDpDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.weave-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.weave-board__rule {
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+  text-align: center;
+}
+
+.weave-board__rule-mode {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.weave-board__sheet {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 48vh;
+  overflow: auto;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  padding: 0.5rem 0.6rem;
+}
+
+.weave-board__grid {
+  --weave-cell: 2.5rem;
+  --weave-head: 1.7rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.weave-board__corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  background: var(--surface-2);
+}
+
+.weave-board__head {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.weave-board__head--top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-bottom: 0.1rem;
+}
+
+.weave-board__head--side {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding-right: 0.1rem;
+}
+
+.weave-board__cell {
+  position: relative;
+  display: grid;
+  height: 2.3rem;
+  place-items: center;
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* The base row and column are given, not derived — they read as paper, not cloth. */
+.weave-board__cell--base {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text-3) 55%, var(--border));
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+}
+
+.weave-board__cell--blank {
+  border-style: dashed;
+  background: transparent;
+}
+
+.weave-board__cell--blank .weave-board__figure {
+  color: var(--text-3);
+}
+
+/* Nothing can be woven here, so the square never joins the cloth. */
+.weave-board__cell--blocked {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--border));
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+/* The neighbours this square's recurrence is allowed to read. */
+.weave-board__cell--source {
+  border-color: color-mix(in srgb, var(--good) 55%, var(--border));
+  background: color-mix(in srgb, var(--good) 18%, var(--surface-2));
+}
+
+.weave-board__cell--cursor {
+  z-index: 25;
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.weave-board__figure {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.weave-board__datum {
+  position: absolute;
+  top: 0.08rem;
+  right: 0.24rem;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1;
+  color: var(--text-3);
+}
+
+.weave-board__now {
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+  text-align: center;
+}
+
+.weave-board__now-cell {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  color: var(--text);
+}

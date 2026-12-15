@@ -1,0 +1,31 @@
+meta {
+  name: Create tech-skill category
+  type: http
+  seq: 1
+  tags: techskills, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/tech-skills/categories
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"id": "{{techCategoryId}}", "title": "Regression Category {{runId}}", "summary": "Disposable", "sortOrder": 999}
+}
+
+tests {
+  test("editor creates run-scoped tech category", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('techCategoryId'));
+  });
+}
+

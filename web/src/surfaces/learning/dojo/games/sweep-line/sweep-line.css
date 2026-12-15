@@ -1,0 +1,170 @@
+/*
+ * Horizon Sweep board (sweep line over a coastline of spans).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by SweepLineDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.horizon-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.horizon-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.horizon-board__readout {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.horizon-board__readout-value {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.horizon-board__readout--best .horizon-board__readout-value {
+  color: var(--good);
+}
+
+.horizon-board__readout-label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+}
+
+.horizon-board__span {
+  fill: color-mix(in srgb, var(--text-3) 26%, var(--surface-2));
+  stroke: var(--border);
+  stroke-width: 1;
+  transition:
+    fill 0.18s ease,
+    stroke 0.18s ease;
+}
+
+.horizon-board__span--live {
+  fill: color-mix(in srgb, var(--accent) 34%, var(--surface-2));
+  stroke: var(--accent);
+}
+
+.horizon-board__axis {
+  stroke: color-mix(in srgb, var(--text-3) 60%, transparent);
+  stroke-width: 1.5;
+}
+
+.horizon-board__tick {
+  stroke: color-mix(in srgb, var(--text-3) 70%, transparent);
+  stroke-width: 1;
+}
+
+.horizon-board__tick-label {
+  fill: var(--text-3);
+  font-family: var(--mono);
+  font-size: 0.625rem;
+}
+
+.horizon-board__beam {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+
+.horizon-board__beam-head {
+  fill: var(--accent);
+}
+
+.horizon-board__marker {
+  fill: var(--good);
+}
+
+.horizon-board__queue {
+  display: flex;
+  max-width: 30rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.horizon-board__chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.1rem 0.4rem;
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.horizon-board__chip--start {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  color: var(--good);
+}
+
+.horizon-board__chip--end {
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--border));
+  color: var(--bad);
+}
+
+.horizon-board__chip--spent {
+  opacity: 0.35;
+}
+
+.horizon-board__chip--next {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  color: var(--text);
+}
+
+.horizon-board__chip--marked {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 18%, var(--surface-2));
+  opacity: 1;
+}
+
+.horizon-board__chip-pos {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.horizon-board__note {
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}

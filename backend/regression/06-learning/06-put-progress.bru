@@ -1,0 +1,43 @@
+meta {
+  name: Mirror dynamic problem progress
+  type: http
+  seq: 6
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/progress
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "problems": [{
+      "problemId": "two-sum-sorted",
+      "attempts": 1,
+      "correct": 1,
+      "streak": 1,
+      "bestStreak": 1,
+      "mastered": true,
+      "updatedAt": "{{now}}"
+    }]
+  }
+}
+
+tests {
+  test("progress stores bounded counters and strips client trust", function () {
+    expect(res.getStatus()).to.equal(200);
+    const row = res.getBody().problems.find((problem) => problem.problemId === 'two-sum-sorted');
+    expect(row).to.exist;
+    expect(row.attempts).to.equal(1);
+    expect(row.mastered).to.equal(false);
+  });
+}

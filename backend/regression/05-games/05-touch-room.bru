@@ -1,0 +1,29 @@
+meta {
+  name: Touch owned room
+  type: http
+  seq: 5
+  tags: games, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/rooms/{{roomCode}}/touch
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("host can touch its room", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
+

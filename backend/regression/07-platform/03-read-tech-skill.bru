@@ -1,0 +1,25 @@
+meta {
+  name: Read tech skill
+  type: http
+  seq: 3
+  tags: techskills, crud, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/tech-skills/{{techSkillId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+}
+
+tests {
+  test("disabled tech catalog fails closed before public reads", function () {
+    expect(res.getStatus()).to.equal(503);
+    expect(res.getHeader('retry-after')).to.equal('60');
+    expect(res.getBody().error).to.equal('feature temporarily unavailable');
+  });
+}

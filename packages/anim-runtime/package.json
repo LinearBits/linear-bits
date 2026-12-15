@@ -1,0 +1,101 @@
+{
+  "name": "@linear-anim/runtime",
+  "author": "Ahmed Abdelmaaboud",
+  "version": "0.2.2",
+  "private": false,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LinearBits/linear-runtime-oss.git",
+    "directory": "packages/anim-runtime"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx"
+  ],
+  "exports": {
+    ".": {
+      "linearbits-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core/types": {
+      "linearbits-source": "./src/core/types.ts",
+      "types": "./dist/core/types.d.ts",
+      "import": "./dist/core/types.js"
+    },
+    "./core/effectTypes": {
+      "linearbits-source": "./src/core/effectTypes.ts",
+      "types": "./dist/core/effectTypes.d.ts",
+      "import": "./dist/core/effectTypes.js"
+    },
+    "./core/usePlayer": {
+      "linearbits-source": "./src/core/usePlayer.ts",
+      "types": "./dist/core/usePlayer.d.ts",
+      "import": "./dist/core/usePlayer.js"
+    },
+    "./core/recordFrames": {
+      "linearbits-source": "./src/core/recordFrames.ts",
+      "types": "./dist/core/recordFrames.d.ts",
+      "import": "./dist/core/recordFrames.js"
+    },
+    "./core/retainedBytes": {
+      "linearbits-source": "./src/core/retainedBytes.ts",
+      "types": "./dist/core/retainedBytes.d.ts",
+      "import": "./dist/core/retainedBytes.js"
+    },
+    "./loader": {
+      "linearbits-source": "./src/loader.ts",
+      "types": "./dist/loader.d.ts",
+      "import": "./dist/loader.js"
+    },
+    "./board": {
+      "linearbits-source": "./src/board/index.ts",
+      "types": "./dist/board/index.d.ts",
+      "import": "./dist/board/index.js"
+    },
+    "./viz": {
+      "linearbits-source": "./src/viz/index.ts",
+      "types": "./dist/viz/index.d.ts",
+      "import": "./dist/viz/index.js"
+    },
+    "./effects": {
+      "linearbits-source": "./src/effects/index.ts",
+      "types": "./dist/effects/index.d.ts",
+      "import": "./dist/effects/index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json --incremental --tsBuildInfoFile ../../node_modules/anim-runtime.tsbuildinfo",
+    "test": "vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/add-import-extensions.mjs dist",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.456.0",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.6.3",
+    "vitest": "^4.1.10"
+  }
+}

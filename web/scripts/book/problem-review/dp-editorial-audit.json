@@ -1,0 +1,301 @@
+{
+  "auditedIds": [
+    "imp-58-climbing-stairs",
+    "imp-63-0-1-knapsack",
+    "imp-59-coin-change",
+    "imp-60-coin-change-ii",
+    "imp-78-decode-ways",
+    "imp-61-edit-distance",
+    "imp-62-filling-bookcase-shelves",
+    "imp-65-longest-common-subsequence",
+    "imp-66-longest-increasing-subsequence",
+    "imp-67-longest-palindromic-subsequence",
+    "imp-68-longest-string-chain",
+    "imp-71-maximal-square",
+    "imp-75-minimum-deletions-to-make-string-balanced",
+    "imp-74-minimum-path-sum",
+    "imp-64-perfect-squares",
+    "imp-81-range-sum-query-2d-immutable",
+    "imp-83-sentence-screen-fitting",
+    "imp-77-unique-paths",
+    "imp-57-check-if-an-original-string-exists-given-two-enc",
+    "imp-76-distinct-subsequences",
+    "imp-69-longest-valid-parentheses",
+    "imp-70-maximal-rectangle",
+    "imp-72-maximum-and-sum-of-array",
+    "imp-73-maximum-number-of-points-with-cost",
+    "imp-79-partition-array-into-two-arrays-to-minimize-sum-",
+    "imp-80-race-car",
+    "imp-82-regular-expression-matching",
+    "imp-84-student-attendance-record-ii",
+    "imp-85-valid-palindrome-iii"
+  ],
+  "unchangedIds": [
+    "imp-61-edit-distance",
+    "imp-57-check-if-an-original-string-exists-given-two-enc"
+  ],
+  "findings": [
+    {
+      "id": "imp-58-climbing-stairs",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "nextMove",
+        "guardrail",
+        "recipe",
+        "roomNote"
+      ],
+      "detail": "Before step i, prev counts routes to i-2 and cur counts routes to i-1; their sum counts every route to i exactly once."
+    },
+    {
+      "id": "imp-63-0-1-knapsack",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "roomNote"
+      ],
+      "detail": "While capacities descend, dp[c-weight] still belongs to the previous item pass, so taking the current item cannot reuse it."
+    },
+    {
+      "id": "imp-59-coin-change",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "roomNote"
+      ],
+      "detail": "After amount a is filled, dp[a] is the fewest coins forming a, or the unreachable sentinel; every smaller amount is already final."
+    },
+    {
+      "id": "imp-60-coin-change-ii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "nextMove",
+        "guardrail",
+        "recipe",
+        "roomNote"
+      ],
+      "detail": "After processing a coin, dp[a] counts combinations forming a using only the coin types processed so far; dp[0] remains 1."
+    },
+    {
+      "id": "imp-78-decode-ways",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before reading s[i], cur counts decodings of s[:i] and prev counts decodings of s[:i-1]; the next count combines valid one- and two-digit endings."
+    },
+    {
+      "id": "imp-62-filling-bookcase-shelves",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "dp[i] is the minimum total height for the first i books; a candidate final shelf j..i adds its tallest book to dp[j-1]."
+    },
+    {
+      "id": "imp-65-longest-common-subsequence",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "dp[i][j] is the longest common subsequence length for the first i and j characters; the top, left, and diagonal dependencies are final."
+    },
+    {
+      "id": "imp-66-longest-increasing-subsequence",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "tails[k] is the smallest ending value found for an increasing subsequence of length k+1; its sorted order supports binary search."
+    },
+    {
+      "id": "imp-67-longest-palindromic-subsequence",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "dp[i][j] is the longest palindromic subsequence length inside s[i..j]; increasing interval lengths ensure the inner and shortened intervals are ready."
+    },
+    {
+      "id": "imp-68-longest-string-chain",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "After shorter words are processed, dp[word] is the longest chain ending at word; every predecessor is formed by deleting exactly one character."
+    },
+    {
+      "id": "imp-71-maximal-square",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "dp[i][j] is the side length of the largest all-one square ending at this cell; a one extends the minimum of its three neighboring square lengths."
+    },
+    {
+      "id": "imp-75-minimum-deletions-to-make-string-balanced",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "dp is the fewest deletions making the processed prefix balanced; bCount counts every b seen in that prefix."
+    },
+    {
+      "id": "imp-74-minimum-path-sum",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every processed grid cell stores the minimum cost from the top-left corner to that cell, including the cell itself."
+    },
+    {
+      "id": "imp-64-perfect-squares",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "dp[i] is the fewest perfect squares summing to i; trying the final square reads an already solved smaller total."
+    },
+    {
+      "id": "imp-81-range-sum-query-2d-immutable",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sums[r][c] is the sum of the first r rows and first c columns, with a zero border for empty prefixes."
+    },
+    {
+      "id": "imp-83-sentence-screen-fitting",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "After each row, start points to the next word boundary in the unwrapped repeated sentence; start divided by its length counts complete sentences."
+    },
+    {
+      "id": "imp-77-unique-paths",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "During a row, dp[j] still holds the count from above, while dp[j-1] already holds the count from the left; their sum is the new cell count."
+    },
+    {
+      "id": "imp-76-distinct-subsequences",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "dp[i][j] counts ways the first i source characters form the first j target characters; choosing different source positions creates different subsequences."
+    },
+    {
+      "id": "imp-69-longest-valid-parentheses",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The stack stores unmatched opening indices above the last invalid boundary; after a successful closing bracket, i minus the top is the current valid suffix length."
+    },
+    {
+      "id": "imp-70-maximal-rectangle",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "Each height counts consecutive ones ending at the current row; the stack keeps histogram indices in nondecreasing height order until their right boundary appears."
+    },
+    {
+      "id": "imp-72-maximum-and-sum-of-array",
+      "kind": "book-editorial",
+      "fields": [
+        "pattern",
+        "recipe",
+        "invariant",
+        "nextMove",
+        "guardrail",
+        "roomNote"
+      ],
+      "detail": "Each two-bit field stores a slot occupancy of 0, 1, or 2; their sum determines idx, so state alone identifies the remaining assignment problem."
+    },
+    {
+      "id": "imp-73-maximum-number-of-points-with-cost",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before a new row, dp[j] is the best score ending in column j of the previous row; left and right sweeps include the one-point cost per crossed column."
+    },
+    {
+      "id": "imp-79-partition-array-into-two-arrays-to-minimize-sum-",
+      "kind": "book-editorial",
+      "fields": [
+        "recipe",
+        "invariant",
+        "nextMove",
+        "guardrail",
+        "time",
+        "space",
+        "roomNote"
+      ],
+      "detail": "Each sum remains grouped by its subset size; pairing sizes k and n-k selects exactly n of the 2n input values."
+    },
+    {
+      "id": "imp-80-race-car",
+      "kind": "book-editorial",
+      "fields": [
+        "recipe",
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every state in a BFS layer is reached with the same instruction count; the first acceleration reaching the target therefore uses the fewest instructions."
+    },
+    {
+      "id": "imp-82-regular-expression-matching",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The memo entry (i,j) records whether the entire suffix s[i:] matches the entire pattern suffix p[j:], including cached failures."
+    },
+    {
+      "id": "imp-84-student-attendance-record-ii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "dp[a][l] counts records of the processed length with a total absences and l consecutive trailing late days, modulo 1,000,000,007."
+    },
+    {
+      "id": "imp-85-valid-palindrome-iii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before updating dp[j], it holds LPS(i+1,j), dp[j-1] holds LPS(i,j-1), and prev holds the old diagonal LPS(i+1,j-1)."
+    }
+  ]
+}

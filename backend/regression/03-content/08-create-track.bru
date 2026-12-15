@@ -1,0 +1,35 @@
+meta {
+  name: Create dynamic browse track
+  type: http
+  seq: 8
+  tags: content, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/content/browse/tracks
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "id": "{{trackId}}",
+    "title": "Regression Track {{runId}}",
+    "categoryIds": ["{{categoryId}}"]
+  }
+}
+
+tests {
+  test("browse track references captured category", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('trackId'));
+  });
+}
+

@@ -1,0 +1,144 @@
+/* Nested-circles diagram ("how the pieces fit together") for the notebook skin. */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles {
+  margin: 0.45rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles-heading {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  align-self: flex-start;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles-title {
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-title);
+  color: var(--nb-ink);
+  line-height: 1.2;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles-heading .nb-squiggle {
+  display: block;
+  width: 100%;
+  height: 0.55em;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: var(--fs-sm);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles-caption {
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-xs);
+  color: var(--nb-ink);
+  opacity: 0.75;
+  text-align: center;
+}
+
+/* Draw-on: rings hidden until the InkReveal wrapper flips data-inked. */
+.lesson-surface[data-lesson-skin='notebook'] .nb-circles-reveal .nb-circles-ring path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='false']
+  .nb-circles-label {
+  opacity: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-ring
+  path {
+  animation: notebook-circles-draw 460ms ease-out both;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-ring--chain0
+  path {
+  animation-delay: 160ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-ring--chain1
+  path {
+  animation-delay: 320ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-ring--aside
+  path {
+  animation-delay: 440ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-label {
+  animation: notebook-circles-label-in 320ms ease-out both;
+  animation-delay: 240ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-label--chain0 {
+  animation-delay: 400ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-label--chain1 {
+  animation-delay: 560ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-circles-reveal[data-inked='true']
+  .nb-circles-label--aside {
+  animation-delay: 680ms;
+}
+
+@keyframes notebook-circles-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes notebook-circles-label-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-surface[data-lesson-skin='notebook'] .nb-circles-reveal .nb-circles-ring path,
+  .lesson-surface[data-lesson-skin='notebook']
+    .nb-circles-reveal[data-inked]
+    .nb-circles-ring
+    path {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+
+  .lesson-surface[data-lesson-skin='notebook'] .nb-circles-reveal .nb-circles-label,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-circles-reveal[data-inked] .nb-circles-label {
+    animation: none;
+    opacity: 1;
+  }
+}

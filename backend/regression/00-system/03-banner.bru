@@ -1,0 +1,19 @@
+meta {
+  name: Root banner
+  type: http
+  seq: 3
+  tags: smoke, transport
+}
+
+get {
+  url: {{baseUrl}}/
+  body: none
+  auth: none
+}
+
+tests {
+  test("root transport responds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

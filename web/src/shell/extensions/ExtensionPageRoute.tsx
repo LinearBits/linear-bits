@@ -1,0 +1,126 @@
+import { lazy, useSyncExternalStore, type ComponentType, type ReactNode } from 'react';
+import { LogIn } from 'lucide-react';
+import { pageTitle, useDocumentTitle } from '@/hooks/usePageSeo';
+import { canAccessExtension } from '@/lib/extensions/access';
+import {
+  getExtensionModuleAccess,
+  isExtensionEnabled,
+  resolveExtensionPage,
+  type OwnedPage,
+} from '@/lib/extensions/contributions';
+import { pathnameRest, subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
+import { ExtensionFrame, useExtensionHostServices } from './ExtensionFrame';
+import { ExtensionsCatalogView } from './LazyExtensionsCatalog';
+
+/** URL segment every extension page lives under: `/ext/<pack-id>/...`. */
+const EXTENSION_PAGE_SEGMENT = 'ext';
+
+function isExtensionHubPath(pathname: string): boolean {
+  return pathnameRest(pathname).replace(/\/+$/g, '') === EXTENSION_PAGE_SEGMENT;
+}
+
+export function extensionPageRest(pathname: string): string {
+  const rest = pathnameRest(pathname);
+  return rest.startsWith(`${EXTENSION_PAGE_SEGMENT}/`)
+    ? rest.slice(EXTENSION_PAGE_SEGMENT.length + 1)
+    : '';
+}
+
+const components = new Map<string, ComponentType>();
+
+function pageComponent({ page }: OwnedPage): ComponentType {
+  let component = components.get(page.id);
+  if (!component) {
+    component = lazy(page.load);
+    components.set(page.id, component);
+  }
+  return component;
+}
+
+function subscribePathname(listener: () => void): () => void {
+  const stopUrl = subscribeAppUrl(listener);
+  const stopLocation = subscribeAppLocation(listener);
+  return () => {
+    stopUrl();
+    stopLocation();
+  };
+}
+
+function SignInRequired({ title }: { title: string }) {
+  return (
+    <div className="page-status-scroll p-6 text-center">
+      <div className="flex max-w-md flex-col items-center gap-3 rounded-3xl border border-edge/80 bg-panel p-6 shadow-theme-md">
+        <h1 className="text-xl font-bold tracking-tight text-ink">{title}</h1>
+        <p className="text-sm text-ink3">Sign in to open this page.</p>
+        <button
+          type="button"
+          onClick={() => openAuthDialog()}
+          className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)]"
+        >
+          <LogIn className="h-4 w-4" aria-hidden="true" />
+          Sign in
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Renders `/ext` (Extensions Hub) or the extension page that owns `/ext/...`. */
+export function ExtensionPageRoute({
+  notFound,
+  loading = null,
+}: {
+  notFound: ReactNode;
+  /** Shown while the site config has not settled, like a flag-gated core route. */
+  loading?: ReactNode;
+}) {
+  const pathname = useSyncExternalStore(
+    subscribePathname,
+    () => location.pathname,
+    () => '',
+  );
+  const hub = isExtensionHubPath(pathname);
+  const match = hub ? null : resolveExtensionPage(extensionPageRest(pathname));
+  const services = useExtensionHostServices();
+  const authLoading = useAuthOptional()?.loading ?? false;
+  // Like a flag-gated core route: wait for the first config answer instead of
+  // judging the module switch on defaults.
+  const { settled } = useSiteConfig();
+  const visible = Boolean(match && isExtensionEnabled(match.owner, match.page.flag, services));
+  const resolving = Boolean(match) && !settled;
+  useDocumentTitle(
+    pageTitle(
+      hub || resolving ? 'Extensions' : visible && match ? match.page.title : 'Page not found',
+    ),
+  );
+
+  if (hub) {
+    return (
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+        <ExtensionsCatalogView mode="page" />
+      </div>
+    );
+  }
+  if (resolving) return <>{loading}</>;
+  if (!match || !visible) return <>{notFound}</>;
+  const moduleAccess = getExtensionModuleAccess(match.owner);
+  if (!canAccessExtension([moduleAccess, match.page.access], services.viewer)) {
+    const needsSignInOnly =
+      !services.viewer.signedIn &&
+      (match.page.access === 'signed-in' || (!match.page.access && moduleAccess === 'signed-in'));
+    if (needsSignInOnly) {
+      return authLoading ? null : <SignInRequired title={match.page.title} />;
+    }
+    return authLoading ? <>{loading}</> : <>{notFound}</>;
+  }
+  const Page = pageComponent(match);
+  return (
+    <ExtensionFrame extensionId={match.owner} label={match.page.title}>
+      <Page />
+    </ExtensionFrame>
+  );
+}

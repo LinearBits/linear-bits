@@ -1,0 +1,342 @@
+/*
+ * Editor.js ships a light theme, so the lesson editor is rendered as a white "paper"
+ * surface inside the dark admin. Custom block tools use their own `le-*` classes
+ * (rather than Tailwind utilities) so nothing depends on the admin's purge config.
+ */
+
+.lesson-editor {
+  --le-ink: #0f172a;
+  --le-ink-soft: #475569;
+  --le-muted: #94a3b8;
+  --le-edge: #e2e8f0;
+  --le-edge-strong: #cbd5e1;
+  --le-accent: #6366f1;
+  --le-code-ink: #4338ca;
+  --le-danger: #ef4444;
+  --le-danger-soft: #fca5a5;
+  --le-surface: #f8fafc;
+
+  background: #ffffff;
+  color: var(--le-ink);
+  border: 1px solid var(--le-edge-strong);
+  border-radius: 14px;
+  padding: 8px 12px 4px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  min-width: 0;
+}
+
+.lesson-editor__holder {
+  min-height: 160px;
+  min-width: 0;
+}
+
+.lesson-editor .codex-editor {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: var(--le-ink);
+}
+
+.lesson-editor .ce-block__content,
+.lesson-editor .ce-toolbar__content {
+  max-width: none;
+}
+
+.lesson-editor .ce-paragraph[data-placeholder]:empty::before {
+  color: var(--le-muted);
+}
+
+.lesson-editor .cdx-block {
+  padding: 4px 0;
+}
+
+/* Shared block chrome ------------------------------------------------------ */
+
+.lesson-editor .le-block {
+  border: 1px solid var(--le-edge);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--le-surface);
+}
+
+.lesson-editor .le-block__title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--le-muted);
+  margin-bottom: 8px;
+}
+
+.lesson-editor .le-note {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--le-muted);
+  margin-top: 6px;
+}
+
+.lesson-editor .le-note--bad {
+  color: var(--le-danger);
+}
+
+.lesson-editor .le-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lesson-editor .le-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--le-muted);
+}
+
+.lesson-editor .le-input,
+.lesson-editor .le-select,
+.lesson-editor .le-textarea {
+  width: 100%;
+  border: 1px solid var(--le-edge-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--le-ink);
+  padding: 7px 9px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.lesson-editor .le-input--sm {
+  max-width: 220px;
+}
+
+.lesson-editor .le-input:focus,
+.lesson-editor .le-select:focus,
+.lesson-editor .le-textarea:focus,
+.lesson-editor .le-editable:focus {
+  border-color: var(--le-accent);
+}
+
+.lesson-editor .le-textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+  margin-top: 8px;
+}
+
+.lesson-editor .le-editable {
+  border: 1px solid var(--le-edge-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--le-ink);
+  padding: 7px 9px;
+  font-size: 13px;
+  line-height: 1.55;
+  outline: none;
+  min-height: 34px;
+  flex: 1;
+}
+
+.lesson-editor .le-editable:empty::before {
+  content: attr(data-placeholder);
+  color: var(--le-muted);
+}
+
+.lesson-editor .le-editable code,
+.lesson-editor .le-callout code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86em;
+  background: #eef2ff;
+  color: var(--le-code-ink);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+/* Callout ------------------------------------------------------------------ */
+
+.lesson-editor .le-callout {
+  border: 1px solid var(--le-edge);
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--le-surface);
+}
+
+.lesson-editor .le-callout[data-tone='note'] {
+  border-left-color: #6366f1;
+}
+.lesson-editor .le-callout[data-tone='remember'] {
+  border-left-color: #10b981;
+}
+.lesson-editor .le-callout[data-tone='warn'] {
+  border-left-color: #f59e0b;
+}
+
+.lesson-editor .le-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lesson-editor .le-bar .le-input {
+  flex: 1;
+}
+
+.lesson-editor .le-select {
+  width: auto;
+  min-width: 120px;
+  max-width: 100%;
+}
+
+/* Rows (steps / key points) ------------------------------------------------ */
+
+.lesson-editor .le-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lesson-editor .le-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lesson-editor .le-row .le-input {
+  max-width: 200px;
+}
+
+.lesson-editor .le-row .le-editable {
+  min-width: 0;
+}
+
+.lesson-editor .le-iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--le-edge-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--le-ink-soft);
+  padding: 6px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.lesson-editor .le-iconbtn:hover {
+  color: var(--le-danger);
+  border-color: var(--le-danger-soft);
+}
+
+.lesson-editor .le-addbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  border: 1px dashed var(--le-edge-strong);
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--le-accent);
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lesson-editor .le-addbtn:hover {
+  border-color: var(--le-accent);
+  background: #eef2ff;
+}
+
+/* Media tools ----------------------------------------------------------- */
+
+.lesson-editor .cdx-simple-image img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.lesson-editor .cdx-simple-image.le-image-dragging .le-addbtn {
+  border-color: var(--le-accent);
+  background: #eef2ff;
+}
+
+.lesson-editor .le-media {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--le-edge);
+  border-radius: 10px;
+}
+
+.lesson-editor .le-media-preview video,
+.lesson-editor .le-media-preview audio {
+  width: 100%;
+  max-height: 360px;
+}
+
+.lesson-editor .le-media-dragging {
+  border-color: var(--le-accent);
+}
+
+.lesson-editor .tc-wrap,
+.lesson-editor .tc-table {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lesson-editor .embed-tool__content iframe {
+  border-radius: 10px;
+  border: 1px solid var(--le-edge);
+}
+
+.lesson-editor .ce-rawtool__textarea {
+  min-height: 120px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--le-edge);
+  background: var(--le-surface);
+  color: var(--le-ink);
+}
+
+@container admin-panel (max-width: 30rem) {
+  .lesson-editor {
+    padding-inline: 8px;
+  }
+
+  .lesson-editor .le-bar,
+  .lesson-editor .le-row {
+    align-items: stretch;
+  }
+
+  .lesson-editor .le-bar > .le-field,
+  .lesson-editor .le-bar > .le-input,
+  .lesson-editor .le-bar > .le-select,
+  .lesson-editor .le-row > .le-field,
+  .lesson-editor .le-row > .le-input,
+  .lesson-editor .le-row > .le-editable {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .lesson-editor .le-row {
+    flex-wrap: wrap;
+  }
+
+  .lesson-editor .le-iconbtn,
+  .lesson-editor .le-addbtn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

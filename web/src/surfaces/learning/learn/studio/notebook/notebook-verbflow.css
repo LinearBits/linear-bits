@@ -1,0 +1,229 @@
+/* NotebookVerbFlow — format-verb annotation flow (format chip -> verb cards -> output strip). */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.55rem 0;
+  padding: 1.35rem 1rem 0.9rem;
+  border: 2.5px solid var(--nb-ink);
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--nb-blue) 4%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__banner {
+  position: absolute;
+  top: -0.85em;
+  left: 1rem;
+  max-width: calc(100% - 2rem);
+}
+
+/* ---- stage 1: format string on a paper chip ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__format {
+  display: block;
+  padding: 0.6rem 0.85rem;
+  overflow-x: auto;
+  border: 2.5px solid color-mix(in srgb, var(--nb-ink) 45%, transparent);
+  border-radius: var(--nb-wobble);
+  background: var(--nb-paper);
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__fverb {
+  display: inline-block;
+  margin: 0 0.08em;
+  padding: 0.02em 0.28em;
+  border: 2px solid var(--vf-tone);
+  border-radius: 0.5em 0.35em 0.55em 0.3em / 0.35em 0.55em 0.3em 0.5em;
+  background: color-mix(in srgb, var(--vf-tone) 10%, transparent);
+  color: var(--vf-tone);
+  font-weight: 700;
+}
+
+/* ---- stage 2: verb -> value -> rendered piece cards ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__card {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 7.5rem;
+  padding: 0.65rem 0.85rem 0.75rem;
+  border: 2.5px solid var(--vf-tone);
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--vf-tone) 6%, transparent);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__verb {
+  color: var(--vf-tone);
+  font-family: var(--notebook-hand);
+  font-size: calc(var(--fs-title) * 1.1);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__card-arrow {
+  width: 2rem;
+  height: 1.6rem;
+  transform: rotate(90deg);
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__value {
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__render {
+  padding: 0.05em 0.45em;
+  border-radius: 0.45em 0.3em 0.5em 0.35em / 0.3em 0.5em 0.35em 0.45em;
+  background: color-mix(in srgb, var(--vf-tone) 22%, transparent);
+  color: var(--nb-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+/* ---- stage 3: assembled output on a yellow highlighter strip ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__output-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__output-label {
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__output {
+  display: inline-block;
+  padding: 0.25em 0.7em;
+  border-radius: 0.6em 0.35em 0.7em 0.3em / 0.35em 0.7em 0.3em 0.6em;
+  background: var(--nb-tab);
+  color: var(--nb-tab-ink);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  transform: rotate(-0.5deg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__opiece {
+  color: color-mix(in srgb, var(--vf-tone) 72%, var(--nb-tab-ink));
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--vf-tone);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.18em;
+}
+
+/* ---- handwritten caption ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__caption-arrow {
+  flex: 0 0 auto;
+  width: 1.8rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  transform: rotate(-115deg);
+}
+
+/* ---- staggered reveal: fade stages, draw arrows ---- */
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage {
+  opacity: 0;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage[data-inked='true'] {
+  animation: notebook-verbflow-fade 360ms ease-out both;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage--verbs[data-inked='true'] {
+  animation-delay: 140ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage--output[data-inked='true'] {
+  animation-delay: 280ms;
+}
+
+.lesson-surface[data-lesson-skin='notebook']
+  .nb-verbflow__stage[data-inked='true']
+  .nb-sketch-arrow
+  path {
+  stroke-dasharray: 1;
+  animation: notebook-verbflow-draw 420ms ease-out 320ms both;
+}
+
+@keyframes notebook-verbflow-fade {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes notebook-verbflow-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage,
+  .lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage[data-inked='true'] {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .lesson-surface[data-lesson-skin='notebook'] .nb-verbflow__stage .nb-sketch-arrow path,
+  .lesson-surface[data-lesson-skin='notebook']
+    .nb-verbflow__stage[data-inked='true']
+    .nb-sketch-arrow
+    path {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}

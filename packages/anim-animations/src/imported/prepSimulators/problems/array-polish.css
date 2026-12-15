@@ -1,0 +1,484 @@
+/* Shared depth, radius, and motion for the array boards.
+   Imported first, so every override below is more specific than the board sheet.
+   --pop and --lift drive the cell zoom so it can ease back when a cell stops being live. */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+@property --pop {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --lift {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.array-canvas .array-canvas__body,
+.dup-miss-board .dup-miss-board__body,
+.floyd-array-board .floyd-array-board__body,
+.majority-board .majority-board__body,
+.jump-game-board .jump-game-board__body {
+  justify-content: center;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+
+.array-canvas .ac-steps,
+.dup-miss-board .dup-miss-steps,
+.floyd-array-board .floyd-steps,
+.majority-board .maj-steps,
+.jump-game-board .jg-steps {
+  gap: 4px;
+}
+
+.array-canvas .ac-steps li,
+.dup-miss-board .dup-miss-steps li,
+.floyd-array-board .floyd-steps li,
+.majority-board .maj-steps li,
+.jump-game-board .jg-steps li {
+  min-height: 24px;
+  padding: 2px 8px;
+  border-radius: 14px;
+}
+
+.array-canvas .ac-stage,
+.floyd-array-board .floyd-stage,
+.jump-game-board .jg-stage,
+.dup-miss-board .dup-miss-rows {
+  flex: 0 1 auto;
+  justify-content: center;
+  gap: 14px;
+}
+
+.majority-board .maj-stage {
+  align-items: center;
+}
+
+.array-canvas .ac-stage:not(:has(.ac-lane)):not(:has(.ac-bars)):not(:has(.ac-chips)) .ac-cell {
+  height: 92px;
+}
+
+.array-canvas .ac-stage:not(:has(.ac-lane)):not(:has(.ac-bars)):has(.ac-chips) .ac-cell {
+  height: 88px;
+}
+
+.array-canvas .ac-stage:has(.ac-lane):not(:has(.ac-chips)) .ac-cell {
+  height: 80px;
+}
+
+.array-canvas .ac-stage:has(.ac-lane):has(.ac-chips) .ac-cell {
+  height: 64px;
+}
+
+.array-canvas .ac-bars {
+  height: 164px;
+}
+
+.array-canvas .ac-col .shaft {
+  height: 132px;
+}
+
+.array-canvas .ac-band {
+  height: calc(var(--h) / var(--max) * 132px);
+}
+
+/* In a host shorter than the board (a short window), the bar row gives way
+   rather than the stack chips or lanes under it sliding over the meta strip:
+   it takes what the stage has left, down to a floor, up to its full size. */
+.array-canvas .ac-stage:has(> .ac-track > .ac-bars) > :not(.ac-track) {
+  flex-shrink: 0;
+}
+
+.array-canvas .ac-stage > .ac-track:has(> .ac-bars) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.array-canvas .ac-track > .ac-bars {
+  flex: 0 1 164px;
+  height: auto;
+  min-height: 88px;
+}
+
+.array-canvas .ac-track > .ac-bars .ac-col .shaft {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  max-height: 132px;
+}
+
+.array-canvas .ac-track > .ac-bars .ac-band {
+  height: calc(var(--h) / var(--max) * (100% - 32px));
+}
+
+.majority-board .maj-cell {
+  height: 88px;
+}
+
+.floyd-array-board .floyd-cell,
+.jump-game-board .jg-cell {
+  height: 88px;
+}
+
+.dup-miss-board .dup-miss-chip {
+  width: max-content;
+  min-width: 2.4rem;
+  height: 60px;
+  padding-inline: 0.4rem;
+  box-sizing: border-box;
+}
+
+.array-canvas .ac-meta > div,
+.dup-miss-board .dup-miss-bucket,
+.dup-miss-board .dup-miss-answer > div,
+.floyd-array-board .floyd-answer > div,
+.majority-board .maj-cand,
+.majority-board .maj-votes,
+.jump-game-board .jg-meta > div {
+  border-radius: 14px;
+}
+
+.array-canvas .ac-cell,
+.dp-canvas .dp-cell,
+.majority-board .maj-cell,
+.jump-game-board .jg-cell,
+.floyd-array-board .floyd-cell,
+.dup-miss-board .dup-miss-chip {
+  z-index: 0;
+  border-radius: 16px;
+  --pop: 1;
+  --lift: 0px;
+  transform: translateY(var(--lift)) scale(var(--pop));
+  transform-origin: center center;
+  transition:
+    --pop 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    --lift 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    background 280ms ease,
+    opacity 280ms ease,
+    filter 280ms ease;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 16%, transparent),
+    0 8px 16px color-mix(in srgb, black 18%, transparent);
+}
+
+.array-canvas .ac-cell.is-dim,
+.dp-canvas .dp-cell.is-dim,
+.majority-board .maj-cell.is-seen,
+.jump-game-board .jg-cell.is-far,
+.dup-miss-board .dup-miss-chip.is-gone {
+  opacity: 0.72;
+  filter: saturate(0.62) brightness(0.8);
+  --pop: 0.96;
+  --lift: 0px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, black 10%, transparent);
+}
+
+.array-canvas .ac-cell.is-now,
+.dp-canvas .dp-cell.is-now,
+.majority-board .maj-cell.is-now,
+.jump-game-board .jg-cell.is-now,
+.floyd-array-board .floyd-cell.is-slow,
+.floyd-array-board .floyd-cell.is-fast,
+.floyd-array-board .floyd-cell.is-meet,
+.dup-miss-board .dup-miss-chip.is-seek {
+  --live: var(--accent);
+  --pop: 1.04;
+  --lift: -3px;
+  z-index: 1;
+  animation: array-zoom 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 24%, transparent),
+    0 12px 22px color-mix(in srgb, var(--live) 34%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--live) 20%, transparent);
+}
+
+.majority-board .maj-cell.is-now.is-support,
+.floyd-array-board .floyd-cell.is-slow {
+  --live: var(--good);
+}
+
+.majority-board .maj-cell.is-now.is-rival {
+  --live: var(--bad);
+}
+
+/* One class deeper than the board sheet's pick ring, so the glow survives that later rule. */
+.majority-board .maj-cell.is-now.is-pick,
+.majority-board .maj-cell.is-now.is-support,
+.majority-board .maj-cell.is-now.is-rival {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 24%, transparent),
+    0 12px 22px color-mix(in srgb, var(--live) 34%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--live) 20%, transparent);
+}
+
+.array-canvas .ac-cell.is-good,
+.dp-canvas .dp-cell.is-good,
+.majority-board .maj-cell.is-maj,
+.jump-game-board .jg-cell.is-yes,
+.floyd-array-board .floyd-cell.is-dup,
+.dup-miss-board .dup-miss-chip.is-dup,
+.dup-miss-board .dup-miss-chip.is-miss,
+.dup-miss-board .dup-miss-chip.is-hole,
+.dup-miss-board .dup-miss-chip.is-extra {
+  animation: array-pulse 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.array-canvas .ac-runner,
+.majority-board .maj-reader,
+.jump-game-board .jg-runner,
+.jump-game-board .jg-flag {
+  transition: left 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.floyd-array-board .floyd-walker {
+  transition: left 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.array-canvas .ac-runner__pill,
+.majority-board .maj-reader__pill,
+.jump-game-board .jg-runner__pill,
+.floyd-array-board .floyd-walker__pill {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 28%, transparent),
+    0 6px 12px color-mix(in srgb, black 28%, transparent);
+}
+
+.array-canvas .ac-runner.is-air .ac-runner__pill,
+.majority-board .maj-reader.is-air .maj-reader__pill,
+.jump-game-board .jg-runner.is-air .jg-runner__pill {
+  animation: array-arc 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.floyd-array-board .floyd-walker.is-air .floyd-walker__pill {
+  animation: array-arc 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.array-canvas .ac-col .shaft b,
+.array-canvas .ac-col .shaft em {
+  transition:
+    height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 280ms ease,
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.array-canvas .ac-col .shaft em {
+  border-radius: 10px 10px 0 0;
+}
+
+.array-canvas .ac-col .shaft b {
+  border-radius: 10px 10px 4px 4px;
+}
+
+.array-canvas .ac-col .shaft em + b {
+  border-radius: 0 0 4px 4px;
+}
+
+.array-canvas .ac-col .shaft b {
+  --pop: 1;
+  --lift: 0px;
+  transform: translateY(var(--lift)) scaleY(var(--pop));
+  transform-origin: center bottom;
+  transition:
+    --pop 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    --lift 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 280ms ease,
+    box-shadow 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 18%, transparent),
+    0 8px 14px color-mix(in srgb, black 16%, transparent);
+}
+
+.array-canvas .ac-col.is-now .shaft b {
+  --pop: 1.04;
+  --lift: -3px;
+  animation: array-bar 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 24%, transparent),
+    0 10px 18px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.array-canvas .ac-col.is-good .shaft b {
+  animation: array-bar-pulse 640ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.array-canvas .ac-col.is-dim {
+  opacity: 0.72;
+  filter: saturate(0.62) brightness(0.8);
+}
+
+.jump-game-board .jg-span i {
+  transform-origin: center bottom;
+  transition:
+    height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 280ms ease,
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jump-game-board .jg-span i.is-in {
+  animation: array-tick 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.array-canvas .ac-chips i,
+.dup-miss-board .dup-miss-members span {
+  border-radius: 16px;
+  animation: array-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.array-canvas .ac-prev,
+.dp-canvas .ac-prev {
+  animation: array-strike 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.array-canvas .ac-cell.has-prev strong,
+.dp-canvas .dp-cell.has-prev strong {
+  animation: array-arrive 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.majority-board .maj-pips i.is-in {
+  animation: array-drop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes array-zoom {
+  0% { --pop: 0.94; --lift: 0px; }
+  55% { --pop: 1.06; --lift: -3px; }
+  100% { --pop: 1.04; --lift: -3px; }
+}
+
+@keyframes array-pulse {
+  0% { --pop: 0.96; --lift: 0px; }
+  42% { --pop: 1.07; --lift: -2px; }
+  100% { --pop: 1; --lift: 0px; }
+}
+
+@keyframes array-arc {
+  0% { transform: translateY(0) scale(1); }
+  46% { transform: translateY(-34px) scale(1.08); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes array-bar {
+  0% { --pop: 0.94; --lift: 0px; }
+  55% { --pop: 1.06; --lift: -3px; }
+  100% { --pop: 1.04; --lift: -3px; }
+}
+
+@keyframes array-bar-pulse {
+  0% { --pop: 0.96; --lift: 0px; }
+  42% { --pop: 1.08; --lift: -2px; }
+  100% { --pop: 1; --lift: 0px; }
+}
+
+@keyframes array-pop {
+  from { transform: scale(0.7); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes array-strike {
+  from { opacity: 0; transform: translateY(-8px) scale(0.72); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes array-arrive {
+  from { opacity: 0; transform: translateY(8px) scale(0.86); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes array-drop {
+  from { transform: translateY(-22px) scale(0.7); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes array-tick {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes array-lane-grow {
+  0% { transform: scale(0.35); opacity: 0; }
+  46% { transform: scale(1.85); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .array-canvas .ac-cell,
+  .array-canvas .ac-cell.is-now,
+  .array-canvas .ac-cell.is-good,
+  .array-canvas .ac-cell.is-dim,
+  .dp-canvas .dp-cell,
+  .dp-canvas .dp-cell.is-now,
+  .dp-canvas .dp-cell.is-good,
+  .dp-canvas .dp-cell.is-dim,
+  .majority-board .maj-cell,
+  .majority-board .maj-cell.is-now,
+  .majority-board .maj-cell.is-maj,
+  .majority-board .maj-cell.is-seen,
+  .jump-game-board .jg-cell,
+  .jump-game-board .jg-cell.is-now,
+  .jump-game-board .jg-cell.is-yes,
+  .jump-game-board .jg-cell.is-far,
+  .floyd-array-board .floyd-cell,
+  .floyd-array-board .floyd-cell.is-slow,
+  .floyd-array-board .floyd-cell.is-fast,
+  .floyd-array-board .floyd-cell.is-meet,
+  .floyd-array-board .floyd-cell.is-dup,
+  .dup-miss-board .dup-miss-chip,
+  .dup-miss-board .dup-miss-chip.is-seek,
+  .dup-miss-board .dup-miss-chip.is-dup,
+  .dup-miss-board .dup-miss-chip.is-miss,
+  .dup-miss-board .dup-miss-chip.is-hole,
+  .dup-miss-board .dup-miss-chip.is-extra,
+  .dup-miss-board .dup-miss-chip.is-gone,
+  .array-canvas .ac-runner,
+  .array-canvas .ac-runner.is-air .ac-runner__pill,
+  .majority-board .maj-reader,
+  .majority-board .maj-reader.is-air .maj-reader__pill,
+  .majority-board .maj-pips i,
+  .majority-board .maj-pips i.is-in,
+  .jump-game-board .jg-runner,
+  .jump-game-board .jg-runner.is-air .jg-runner__pill,
+  .jump-game-board .jg-flag,
+  .jump-game-board .jg-span i,
+  .jump-game-board .jg-span i.is-in,
+  .jump-game-board .jg-arcs path,
+  .floyd-array-board .floyd-walker,
+  .floyd-array-board .floyd-walker.is-air .floyd-walker__pill,
+  .floyd-array-board .floyd-arcs path,
+  .array-canvas .ac-col .shaft b,
+  .array-canvas .ac-col .shaft em,
+  .array-canvas .ac-col.is-now .shaft b,
+  .array-canvas .ac-col.is-good .shaft b,
+  .array-canvas .ac-chips i,
+  .dup-miss-board .dup-miss-members span,
+  .array-canvas .ac-prev,
+  .array-canvas .ac-cell.has-prev strong,
+  .dp-canvas .ac-prev,
+  .dp-canvas .dp-cell.has-prev strong,
+  .array-canvas .ac-meta strong,
+  .majority-board .maj-cand strong,
+  .majority-board .maj-votes em,
+  .jump-game-board .jg-meta strong,
+  .floyd-array-board .floyd-answer strong,
+  .dup-miss-board .dup-miss-story,
+  .dup-miss-board .dup-miss-figure,
+  .dup-miss-board .dup-miss-figure.is-value {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

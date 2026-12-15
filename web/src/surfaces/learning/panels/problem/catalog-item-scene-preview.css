@@ -1,0 +1,295 @@
+/* Scene shown on a locked problem's own wall (CatalogItemScenePreview).
+   Lives next to the component so the gate paints without waiting on theme.css;
+   every legacy alias carries its base token as a fallback for the same reason. */
+
+.cat-scene {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.cat-scene__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 0.5rem);
+  min-width: 0;
+}
+
+.cat-scene__kicker,
+.cat-scene__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-3, var(--text-2));
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cat-scene__kicker {
+  color: color-mix(in srgb, var(--accent) 74%, var(--text, #fff));
+}
+
+.cat-scene__kicker svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.cat-scene__count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cat-scene__plate {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border, var(--edge)));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--panel, var(--surface)) 92%, var(--bg));
+  box-shadow:
+    0 18px 40px -30px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.cat-scene__stage {
+  position: relative;
+  min-width: 0;
+}
+
+.cat-scene__frame {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 320 / 208;
+  /* Stacked on a narrow screen the plate spans the whole card, and a pure
+     aspect ratio would push the CTA off the fold. */
+  max-height: min(46vh, 340px);
+  padding: clamp(0.3rem, 2cqw, 0.7rem);
+  place-items: stretch;
+  isolation: isolate;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--border, var(--edge)) 22%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--border, var(--edge)) 22%, transparent) 1px,
+      transparent 1px
+    ),
+    radial-gradient(
+      ellipse at 30% 16%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 60%
+    ),
+    color-mix(in srgb, var(--panel2, var(--surface-2)) 82%, var(--surface));
+  background-size:
+    1.15rem 1.15rem,
+    1.15rem 1.15rem,
+    auto,
+    auto;
+}
+
+/* The memory scenes are painted stories, not diagrams: drop the graph paper so
+   the artwork is not read as a chart. Line-art scenes take their hue from
+   `color`, which no gate would otherwise set. */
+.cat-scene__frame[data-plate='memory'] {
+  color: color-mix(in srgb, var(--accent) 62%, var(--text));
+  background:
+    radial-gradient(
+      ellipse at 30% 16%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 62%
+    ),
+    color-mix(in srgb, var(--panel2, var(--surface-2)) 88%, var(--surface));
+}
+
+.cat-scene__frame > svg,
+.cat-scene__frame > * > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.cat-scene__frame > .problem-depiction {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  place-items: center;
+}
+
+.cat-scene__frame > .problem-depiction > .problem-depiction__svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+}
+
+.cat-scene__art-loading {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background:
+    linear-gradient(
+      100deg,
+      transparent 28%,
+      color-mix(in srgb, var(--accent) 14%, rgba(255, 255, 255, 0.18)) 48%,
+      transparent 68%
+    ),
+    color-mix(in srgb, var(--panel2, var(--surface-2)) 70%, var(--surface));
+  background-size: 220% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cat-scene__art-loading {
+    animation: cat-scene-shimmer 1.25s ease-in-out infinite;
+  }
+}
+
+@keyframes cat-scene-shimmer {
+  from {
+    background-position:
+      140% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -40% 0,
+      0 0;
+  }
+}
+
+.cat-scene__nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--border, var(--edge)) 76%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel, var(--surface)) 88%, transparent);
+  color: var(--text-2);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease;
+}
+
+.cat-scene__nav svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.cat-scene__nav--previous {
+  left: 0.45rem;
+}
+
+.cat-scene__nav--next {
+  right: 0.45rem;
+}
+
+.cat-scene__nav:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel, var(--surface)));
+  color: var(--text);
+}
+
+.cat-scene__nav:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.cat-scene__caption {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 0.55rem 0.75rem 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--border, var(--edge)) 62%, transparent);
+  background: color-mix(in srgb, var(--panel, var(--surface)) 70%, transparent);
+}
+
+.cat-scene__caption span {
+  color: var(--text-3, var(--text-2));
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cat-scene__caption strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-scene__ask {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.cat-scene__meta {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  align-items: stretch;
+}
+
+.cat-scene__meta-chip {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--border, var(--edge)) 78%, var(--accent) 22%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel2, var(--surface-2)) 62%, transparent);
+}
+
+.cat-scene__meta-chip span {
+  color: var(--text-3, var(--text-2));
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Pattern names run long ("Opposing two pointers"); an ellipsis here reads as a
+   broken chip, so they wrap to a second line instead. */
+.cat-scene__meta-chip strong {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 680;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

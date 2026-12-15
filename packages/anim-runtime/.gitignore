@@ -1,0 +1,9 @@
+# Sibling `prepare-linear-bits.mjs` scripts compile this package in place; keep
+# their output and temporary configs out of the source tree.
+src/**/*.js
+src/**/*.js.map
+src/**/*.d.ts.map
+src/**/*.d.ts
+!src/vite-env.d.ts
+tsconfig.runtime-stubs.d.ts
+tsconfig.runtime-types.json

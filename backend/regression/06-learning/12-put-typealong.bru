@@ -1,0 +1,32 @@
+meta {
+  name: Advance dynamic type-along state
+  type: http
+  seq: 12
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/typealong-progress
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"progress": [{"itemId": "two-sum-sorted", "bestProgress": 1, "required": true, "updatedAt": "{{now}}"}]}
+}
+
+tests {
+  test("type-along progress advances by the server bound", function () {
+    expect(res.getStatus()).to.equal(200);
+    const row = res.getBody().progress.find((entry) => entry.itemId === 'two-sum-sorted');
+    expect(row).to.exist;
+    expect(row.bestProgress).to.equal(0.25);
+  });
+}

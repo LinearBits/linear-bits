@@ -1,0 +1,14 @@
+go 1.26.11
+
+use (
+	./backend
+	./backend/realtime
+	./backend/shared
+	./extensions/study-journal/backend
+)
+
+replace (
+	github.com/LinearBits/linear-erp => ../linear-erp-oss/backend
+	github.com/LinearBits/linear-job => ../linear-job-oss/backend
+	github.com/gorules/zen-go => ./backend/bin/zen-go
+)

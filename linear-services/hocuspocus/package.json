@@ -1,0 +1,30 @@
+{
+  "name": "linear-pad-hocuspocus",
+  "author": "Ahmed Abdelmaaboud",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE-CANVAS.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LinearBits/linear-bits-oss.git",
+    "directory": "linear-services/hocuspocus"
+  },
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Production Hocuspocus server for linear-pad canvas Yjs transport",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@hocuspocus/extension-database": "^3.4.4",
+    "@hocuspocus/extension-logger": "^3.4.4",
+    "@hocuspocus/server": "^3.4.4",
+    "pg": "^8.16.3",
+    "ws": "8.23.1",
+    "yjs": "^13.6.31"
+  },
+  "engines": {
+    "node": "24.19.0"
+  }
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Create owned canvas
+  type: http
+  seq: 1
+  tags: canvas, crud, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/canvases
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "title": "Regression Canvas {{runId}}",
+    "doc": {"version": 1, "nodes": []}
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) bru.setVar('canvasId', body.id);
+  if (body && body.roomCode) bru.setVar('canvasRoomCode', body.roomCode);
+}
+
+tests {
+  test("canvas receives server-owned IDs", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.be.a('string').and.not.empty;
+    expect(res.getBody().roomCode).to.be.a('string').and.not.empty;
+  });
+}
+

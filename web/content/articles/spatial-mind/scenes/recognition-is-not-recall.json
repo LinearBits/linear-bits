@@ -1,0 +1,90 @@
+[
+  {
+    "section": "A test, a feeling, and an episode",
+    "stop": 1,
+    "room": "Familiar doorway hall",
+    "setting": "hall",
+    "cast": "link",
+    "action": "opens a familiar doorway while Tya carries books and a rolled rug toward it.",
+    "meaning": "Recognition judges a supplied cue; familiarity and recollection can both support that judgment, while free recall also retrieves facts without an episode.",
+    "probe": "What does the doorway cue, and what do Tya's carried objects stand for?",
+    "supportCast": "tya",
+    "interaction": "Link opens a familiar doorway while Tya carries books and a rolled rug toward it, like details she can bring back herself."
+  },
+  {
+    "section": "What the tip of the tongue reveals",
+    "stop": 2,
+    "room": "Almost-key study",
+    "setting": "workshop",
+    "cast": "bruno",
+    "action": "reaches toward a key visible through glass but cannot take it.",
+    "meaning": "A tip-of-the-tongue state exposes partial access to a word without full retrieval.",
+    "probe": "What can you know while the key stays out of reach?"
+  },
+  {
+    "section": "The trap: fluency feels like knowing",
+    "stop": 3,
+    "room": "Shining-page workshop",
+    "setting": "archive",
+    "cast": "tya",
+    "action": "polishes the same page until it gleams while its argument fades behind it.",
+    "meaning": "Rereading increases fluency and familiarity, which can be mistaken for durable recall.",
+    "probe": "Why is a polished page a weak test?"
+  },
+  {
+    "section": "When the advantage reverses",
+    "stop": 4,
+    "room": "Crossover-scale archive",
+    "setting": "observatory",
+    "cast": "ness",
+    "action": "tips a balance from the reread side at five minutes to the retrieval side after a delay.",
+    "meaning": "Restudy can win an immediate test while practice retrieval yields better delayed recall.",
+    "probe": "When does the balance reverse?",
+    "supportCast": "tya",
+    "interaction": "Tya places a blank-answer card on the delayed-test pan while Ness shifts the scale away from a reread book on the immediate pan."
+  },
+  {
+    "section": "How study methods compare",
+    "stop": 5,
+    "room": "Tool-bucket observatory",
+    "setting": "gallery",
+    "cast": "leo",
+    "action": "sorts papers representing study techniques among buckets of different sizes.",
+    "meaning": "Practice testing and distributed practice have the broadest support in this review; low utility does not mean useless in every situation.",
+    "probe": "What does a low general-utility rating leave open?"
+  },
+  {
+    "section": "How long to wait",
+    "stop": 6,
+    "room": "Widening-calendar gallery",
+    "setting": "hall",
+    "cast": "link",
+    "action": "stretches the gaps between marks on a calendar as the target date moves away.",
+    "meaning": "Useful review spacing grows with the intended retention interval; one fixed schedule is not universal.",
+    "probe": "What determines the gap between visits?",
+    "supportCast": "tya",
+    "interaction": "Tya marks the next review square farther along Link's calendar while Link holds the earlier dated sheet in place."
+  },
+  {
+    "section": "And where you retrieve matters too",
+    "stop": 7,
+    "room": "Matching-door hall",
+    "setting": "study",
+    "cast": "bruno",
+    "action": "opens a familiar door and finds the same handle shape waiting on the other side.",
+    "meaning": "A cue that overlaps with the encoding context can aid retrieval; it is one support, not a requirement to study only in one place.",
+    "probe": "What makes the second handle helpful?"
+  },
+  {
+    "section": "The takeaway",
+    "stop": 8,
+    "room": "Empty-hand study",
+    "setting": "workshop",
+    "cast": "tya",
+    "action": "holds out her empty hands as Bruno steadies a glass case containing a model hand.",
+    "meaning": "A cold attempt reveals what is available; feedback and a later retry turn the gap into practice.",
+    "probe": "What can Tya produce while the example stays behind glass?",
+    "supportCast": "bruno",
+    "interaction": "Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce."
+  }
+]

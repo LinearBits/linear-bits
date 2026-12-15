@@ -1,0 +1,902 @@
+/* NotebookQuiz — the book's CHECK YOUR KNOWLEDGE sheet.
+   The quiz lives in a portalled dialog, so nothing here can rely on the
+   .lesson-surface cascade: the panel re-declares the notebook palette itself and
+   borrows the book's paper tokens by wearing .overview-book-spread inside an
+   .overview-book-shell (see book-chrome.css). */
+
+/* ---- Scrim + shell ---- */
+
+.nb-quiz-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.5rem, 3vh, 2.5rem) clamp(0.5rem, 3vw, 2.5rem);
+  background: color-mix(in srgb, #241a08 62%, transparent);
+  backdrop-filter: blur(3px);
+  animation: nb-quiz-scrim-in 160ms ease-out both;
+}
+
+.nb-quiz-shell {
+  display: flex;
+  width: 100%;
+  max-width: 48rem;
+  max-height: 100%;
+  min-height: 0;
+}
+
+/* ---- The sheet ---- */
+
+.nb-quiz-dialog {
+  --notebook-hand: 'Excalifont', 'Comic Sans MS', 'Segoe Print', cursive;
+  --nb-rule: color-mix(in srgb, #74a8d8 32%, transparent);
+  --nb-tab: #ffd94a;
+  --nb-tab-ink: #4a3a05;
+  --nb-tape: color-mix(in srgb, #efe6c8 72%, transparent);
+  --nb-pink: #d34f8d;
+  --nb-blue: #3d7dc4;
+  --nb-orange: #e08a1e;
+  --nb-green: #5d9c3f;
+  --nb-purple: #8a63b8;
+  --nb-ink: var(--ink);
+  --nb-paper: var(--book-paper, var(--panel));
+  --nb-wobble: 0.9rem 0.5rem 1.05rem 0.45rem / 0.5rem 1rem 0.45rem 0.9rem;
+  --nb-rule-pitch: calc(1.7em * var(--book-type-scale, 1));
+
+  position: relative;
+  display: flex;
+  min-height: 0;
+  width: 100%;
+  max-height: 100%;
+  flex-direction: column;
+  /* Visible so the tape can hang over the top edge; the body clips its own
+     scroll against the sheet's rounded corners instead. */
+  overflow: visible;
+  border: 1.5px solid color-mix(in srgb, var(--nb-ink) 22%, transparent);
+  border-radius: 0.7rem;
+  background: var(--nb-paper);
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  box-shadow:
+    0 2px 0 rgb(var(--hl, 255 250 238) / 0.2),
+    0 18px 36px -14px rgb(var(--sh, 46 33 16) / 0.5),
+    0 44px 80px -32px rgb(var(--sh, 46 33 16) / 0.55);
+  animation: nb-quiz-sheet-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+
+/* Dim the stationery hues on dark paper, mirroring notebook-skin.css. */
+.nb-quiz-dialog[data-book-theme='night'],
+:root.dark .nb-quiz-dialog[data-book-theme='paper'],
+:root.dark .nb-quiz-dialog:not([data-book-theme]) {
+  --nb-rule: color-mix(in srgb, #74a8d8 16%, transparent);
+  --nb-tab: #b8912a;
+  --nb-tab-ink: #241b02;
+  --nb-tape: color-mix(in srgb, #6b6250 45%, transparent);
+}
+
+.nb-quiz-dialog__tape {
+  position: absolute;
+  top: -0.75rem;
+  z-index: 3;
+  width: 5.5rem;
+  height: 1.6rem;
+  background: var(--nb-tape);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nb-ink) 10%, transparent);
+  pointer-events: none;
+}
+
+.nb-quiz-dialog__tape--left {
+  left: 1.4rem;
+  transform: rotate(-4deg);
+}
+
+.nb-quiz-dialog__tape--right {
+  right: 1.4rem;
+  transform: rotate(3.5deg);
+}
+
+/* ---- Header ---- */
+
+.nb-quiz-dialog__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1rem;
+  flex: none;
+  padding: 1.15rem 1.35rem 0.85rem;
+  border-bottom: 2.5px dashed color-mix(in srgb, var(--nb-ink) 20%, transparent);
+}
+
+.nb-quiz-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.05rem;
+  border: 2.5px solid var(--nb-green);
+  border-radius: var(--nb-wobble);
+  background: color-mix(in srgb, var(--nb-green) 6%, transparent);
+  transform: rotate(-0.5deg);
+}
+
+/* Banner mark only — masthead chips size via .nb-masthead__quiz-mark. */
+.nb-quiz-banner .nb-quiz-mark-icon {
+  width: 2.1em;
+  height: auto;
+  flex: none;
+}
+
+.nb-masthead__quiz .nb-quiz-mark-icon,
+.nb-masthead__quiz .nb-masthead__quiz-mark {
+  width: 0.95rem;
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.nb-quiz-banner-title {
+  margin: 0;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+.nb-quiz-banner-word--a {
+  color: var(--nb-pink);
+}
+
+.nb-quiz-banner-word--b {
+  color: var(--nb-green);
+}
+
+.nb-quiz-dialog__meta {
+  min-width: 0;
+  flex: 1 1 10rem;
+}
+
+.nb-quiz-dialog__sub {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--nb-ink) 78%, transparent);
+}
+
+.nb-quiz-dialog__best {
+  margin: 0.15rem 0 0;
+  display: inline-block;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--nb-tab-ink);
+  background: color-mix(in srgb, var(--nb-tab) 62%, transparent);
+  border-radius: var(--nb-wobble);
+  padding: 0.05em 0.55em;
+  transform: rotate(-0.6deg);
+}
+
+.nb-quiz-dialog__close {
+  appearance: none;
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0.35rem;
+  border: 2.5px solid color-mix(in srgb, var(--nb-ink) 45%, transparent);
+  border-radius: var(--nb-wobble);
+  background: transparent;
+  color: var(--nb-ink);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.nb-quiz-dialog__close svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.nb-quiz-dialog__close:hover {
+  border-color: var(--nb-pink);
+  color: var(--nb-pink);
+  transform: rotate(-3deg);
+}
+
+.nb-quiz-dialog__close:focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 2px;
+}
+
+/* ---- Body: ruled paper ---- */
+
+.nb-quiz-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.1rem 1.35rem 1.4rem 3rem;
+  border-radius: 0 0 0.7rem 0.7rem;
+  /* Pink margin rule down the left, then the blue ruling. Both are `local` so
+     they travel with the writing when the sheet scrolls. */
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(2.15rem - 1.5px),
+      color-mix(in srgb, var(--nb-pink) 38%, transparent) calc(2.15rem - 1.5px),
+      color-mix(in srgb, var(--nb-pink) 38%, transparent) 2.15rem,
+      transparent 2.15rem
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--nb-rule-pitch) - 1px),
+      var(--nb-rule) calc(var(--nb-rule-pitch) - 1px),
+      var(--nb-rule) var(--nb-rule-pitch)
+    );
+  background-attachment: local, local;
+  background-origin: border-box;
+}
+
+.nb-quiz-dialog .nb-quiz {
+  gap: 1.15rem;
+}
+
+.nb-quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  font-family: var(--notebook-hand);
+  color: var(--nb-ink);
+}
+
+.nb-quiz:focus {
+  outline: none;
+}
+
+/* ---- Answer-key rail ---- */
+
+.nb-quiz-topline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem 0.9rem;
+}
+
+.nb-quiz-rail {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.nb-quiz-rail__step {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.85em;
+  height: 1.85em;
+  padding: 0;
+  border: 2.5px solid color-mix(in srgb, var(--nb-ink) 38%, transparent);
+  border-radius: var(--nb-wobble);
+  background: transparent;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: color-mix(in srgb, var(--nb-ink) 70%, transparent);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.nb-quiz-rail__step:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.nb-quiz-rail__step:not(:disabled):hover {
+  transform: rotate(-4deg);
+}
+
+.nb-quiz-rail__step:focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 2px;
+}
+
+.nb-quiz-rail__step[data-mark='hit'] {
+  border-color: var(--nb-green);
+  background: color-mix(in srgb, var(--nb-green) 16%, transparent);
+  color: color-mix(in srgb, var(--nb-green) 55%, var(--nb-ink));
+}
+
+.nb-quiz-rail__step[data-mark='miss'] {
+  border-color: var(--nb-pink);
+  background: color-mix(in srgb, var(--nb-pink) 14%, transparent);
+  color: color-mix(in srgb, var(--nb-pink) 55%, var(--nb-ink));
+}
+
+.nb-quiz-rail__step[data-current='true'] {
+  border-color: var(--nb-blue);
+  background: color-mix(in srgb, var(--nb-blue) 16%, transparent);
+  color: color-mix(in srgb, var(--nb-blue) 45%, var(--nb-ink));
+  transform: rotate(-2deg) scale(1.08);
+}
+
+.nb-quiz-count {
+  margin: 0 0 0 auto;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--nb-ink) 62%, transparent);
+}
+
+/* ---- Question ---- */
+
+.nb-quiz-stage {
+  min-height: 0;
+}
+
+.nb-quiz-item {
+  display: block;
+  animation: nb-quiz-page-in 200ms ease-out both;
+}
+
+.nb-quiz-prompt-row {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+}
+
+.nb-quiz-num {
+  flex: none;
+  background: var(--nb-tab);
+  color: var(--nb-tab-ink);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 0.12em 0.6em;
+  border-radius: var(--nb-wobble);
+  transform: rotate(-1.4deg);
+}
+
+.nb-quiz-prompt {
+  font-size: var(--fs);
+  line-height: 1.5;
+}
+
+/* ---- Choices ---- */
+
+.nb-quiz-choices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.75rem 0 0 1.9rem;
+}
+
+.nb-quiz-choice {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  max-width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 2.5px solid var(--nb-ink);
+  border-radius: var(--nb-wobble);
+  padding: 0.45rem 0.85rem;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  color: var(--nb-ink);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+/* Let the hand-lettered scale win over the shared label's fixed px sizes. */
+.nb-quiz-choice .quiz-choice-label,
+.nb-quiz-choice .quiz-choice-headline {
+  font-size: inherit;
+}
+
+.nb-quiz-choice .quiz-choice-detail {
+  font-size: 0.86em;
+}
+
+.nb-quiz-choice__key {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 2px solid color-mix(in srgb, var(--nb-ink) 30%, transparent);
+  border-radius: 50%;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 1;
+  color: color-mix(in srgb, var(--nb-ink) 62%, transparent);
+}
+
+.nb-quiz-choice:hover:not(:disabled):not([aria-disabled='true']) {
+  background: color-mix(in srgb, var(--nb-blue) 8%, transparent);
+  transform: rotate(-0.4deg);
+}
+
+.nb-quiz-choice:focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 2px;
+}
+
+.nb-quiz-choice[aria-checked='true'] {
+  border-color: var(--nb-blue);
+  background: color-mix(in srgb, var(--nb-blue) 12%, transparent);
+}
+
+.nb-quiz-choice:disabled,
+.nb-quiz-choice[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Doubled class so the marked states beat the [aria-checked] selection wash —
+   the answer the learner picked is also the one that must read green or pink. */
+.nb-quiz-choice.nb-quiz-choice--correct {
+  border-color: var(--nb-green);
+  background: color-mix(in srgb, var(--nb-green) 12%, transparent);
+}
+
+.nb-quiz-choice.nb-quiz-choice--wrong {
+  border-color: var(--nb-pink);
+  background: color-mix(in srgb, var(--nb-pink) 10%, transparent);
+}
+
+.nb-quiz-choice--dim {
+  opacity: 0.55;
+}
+
+/* ---- Draw-on check / cross marks ---- */
+
+.nb-quiz-mark {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  margin-left: 0.25rem;
+}
+
+.nb-quiz-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.nb-quiz-mark path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.nb-quiz-mark[data-inked='true'] path {
+  animation: notebook-quiz-draw 380ms ease-out both;
+}
+
+.nb-quiz-mark[data-inked='true'] path + path {
+  animation-delay: 140ms;
+}
+
+@keyframes notebook-quiz-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- Verdict + explanation ---- */
+
+.nb-quiz-feedback {
+  margin: 0.75rem 0 0 1.9rem;
+  min-height: 1.2em;
+}
+
+.nb-quiz-verdict {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nb-quiz-verdict[data-mark='hit'] {
+  color: var(--nb-green);
+}
+
+.nb-quiz-verdict[data-mark='miss'] {
+  color: var(--nb-pink);
+}
+
+.nb-quiz-explain {
+  margin: 0.3rem 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: var(--fs-xs);
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--nb-ink) 84%, transparent);
+}
+
+.nb-quiz-explain-arrow {
+  flex: none;
+  width: 2.6em;
+  height: auto;
+  margin-top: 0.3em;
+}
+
+/* ---- Footer ---- */
+
+.nb-quiz-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  padding-top: 0.2rem;
+  border-top: 2px dashed color-mix(in srgb, var(--nb-ink) 16%, transparent);
+}
+
+.nb-quiz-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.nb-quiz-tab {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transform: rotate(-0.6deg);
+  transition: transform 120ms ease;
+}
+
+.nb-quiz-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.nb-quiz-tab:focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 3px;
+}
+
+.nb-quiz-tab:not(:disabled):active {
+  transform: rotate(-0.6deg) scale(0.97);
+}
+
+.nb-quiz-tab__face {
+  display: inline-block;
+  background: var(--nb-tab);
+  color: var(--nb-tab-ink);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  padding: 0.6em 2.3em 0.6em 1.15em;
+  clip-path: polygon(0 0, calc(100% - 1.15em) 0, 100% 50%, calc(100% - 1.15em) 100%, 0 100%);
+}
+
+.nb-quiz-tab:not(:disabled):hover .nb-quiz-tab__face {
+  filter: brightness(1.05);
+}
+
+.nb-quiz-ghost {
+  appearance: none;
+  border: 2.5px solid color-mix(in srgb, var(--nb-ink) 32%, transparent);
+  border-radius: var(--nb-wobble);
+  background: transparent;
+  padding: 0.4em 1em;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: color-mix(in srgb, var(--nb-ink) 82%, transparent);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 120ms ease;
+}
+
+.nb-quiz-ghost:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nb-quiz-ghost:not(:disabled):hover {
+  border-color: var(--nb-blue);
+  transform: rotate(-0.7deg);
+}
+
+.nb-quiz-ghost:focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 2px;
+}
+
+.nb-quiz-hint {
+  margin: 0 0 0 auto;
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--nb-ink) 52%, transparent);
+}
+
+/* ---- Score sheet ---- */
+
+.nb-quiz-score {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  animation: nb-quiz-page-in 220ms ease-out both;
+}
+
+.nb-quiz-score__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding-right: 3.2rem;
+}
+
+.nb-quiz-score__grade {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 5.4rem;
+  height: 3.6rem;
+  margin: 0;
+}
+
+.nb-quiz-score__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.nb-quiz-score__mark {
+  position: relative;
+  font-size: calc(var(--fs-title) * 1.5);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--nb-ink);
+}
+
+.nb-quiz-score__lines {
+  min-width: 0;
+}
+
+.nb-quiz-score__headline {
+  margin: 0;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--nb-ink);
+}
+
+.nb-quiz-score__count {
+  margin: 0.15rem 0 0;
+  font-size: var(--fs-sm);
+}
+
+.nb-quiz-score__count strong {
+  background: color-mix(in srgb, var(--nb-tab) 55%, transparent);
+  border-radius: var(--nb-wobble);
+  padding: 0.05em 0.5em;
+  display: inline-block;
+  transform: rotate(-0.4deg);
+}
+
+.nb-quiz-score__note {
+  margin: 0.3rem 0 0;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--nb-ink) 78%, transparent);
+}
+
+.nb-quiz-score__critter {
+  position: absolute;
+  top: -0.3rem;
+  right: 0;
+  width: 3rem;
+  height: auto;
+  transform: rotate(5deg);
+  pointer-events: none;
+}
+
+.nb-quiz-score__key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.nb-quiz-score__row {
+  appearance: none;
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  gap: 0.6rem;
+  text-align: left;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid color-mix(in srgb, var(--nb-ink) 22%, transparent);
+  border-radius: var(--nb-wobble);
+  background: transparent;
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-xs);
+  color: var(--nb-ink);
+  cursor: pointer;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.nb-quiz-score__row:hover {
+  transform: rotate(-0.35deg);
+}
+
+.nb-quiz-score__row:focus-visible {
+  outline: 3px solid var(--nb-blue);
+  outline-offset: 2px;
+}
+
+.nb-quiz-score__row[data-mark='hit'] {
+  border-color: color-mix(in srgb, var(--nb-green) 55%, transparent);
+}
+
+.nb-quiz-score__row[data-mark='miss'] {
+  border-color: color-mix(in srgb, var(--nb-pink) 55%, transparent);
+}
+
+.nb-quiz-score__row-num {
+  flex: none;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--nb-ink) 55%, transparent);
+}
+
+.nb-quiz-score__row-prompt {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.nb-quiz-score__row-mark {
+  flex: none;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.nb-quiz-score__row[data-mark='hit'] .nb-quiz-score__row-mark {
+  color: var(--nb-green);
+}
+
+.nb-quiz-score__row[data-mark='miss'] .nb-quiz-score__row-mark {
+  color: var(--nb-pink);
+}
+
+/* ---- Motion ---- */
+
+@keyframes nb-quiz-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nb-quiz-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.6rem) rotate(-1.2deg) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nb-quiz-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.9rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- Small screens: the sheet fills the desk ---- */
+
+@media (max-width: 40rem) {
+  .nb-quiz-scrim {
+    padding: 0;
+  }
+
+  .nb-quiz-shell {
+    max-width: none;
+    height: 100%;
+  }
+
+  .nb-quiz-dialog {
+    border-radius: 0;
+    max-height: none;
+  }
+
+  .nb-quiz-dialog__tape {
+    display: none;
+  }
+
+  .nb-quiz-dialog__body {
+    padding-left: 1.1rem;
+    border-radius: 0;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--nb-rule-pitch) - 1px),
+      var(--nb-rule) calc(var(--nb-rule-pitch) - 1px),
+      var(--nb-rule) var(--nb-rule-pitch)
+    );
+  }
+
+  .nb-quiz-choices,
+  .nb-quiz-feedback {
+    margin-left: 0;
+  }
+}
+
+/* ---- Reduced motion: marks land fully drawn, no transforms animate ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-quiz-mark path,
+  .nb-quiz-mark[data-inked='true'] path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .nb-quiz-scrim,
+  .nb-quiz-dialog,
+  .nb-quiz-item,
+  .nb-quiz-score {
+    animation: none;
+  }
+
+  .nb-quiz-choice,
+  .nb-quiz-tab,
+  .nb-quiz-ghost,
+  .nb-quiz-rail__step,
+  .nb-quiz-score__row,
+  .nb-quiz-dialog__close {
+    transition: none;
+  }
+}

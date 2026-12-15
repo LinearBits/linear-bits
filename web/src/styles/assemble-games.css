@@ -1,0 +1,31 @@
+/* Assemble games — shared family vocabulary for Snap Call, Imposter and One
+ * Stroke: the grammar the three modes share so they feel like one family. */
+
+/* ------------------------------ confetti --------------------------------- */
+
+@keyframes asmConfettiFall {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(140px) rotate(280deg);
+    opacity: 0;
+  }
+}
+.asm-confetti {
+  position: absolute;
+  top: -8px;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  animation: asmConfettiFall 900ms ease-in forwards;
+}
+
+/* --------------------------- reduced motion ------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .asm-confetti {
+    display: none;
+  }
+}

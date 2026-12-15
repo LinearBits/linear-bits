@@ -1,0 +1,321 @@
+.experiments-chrome-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: min(100%, 52rem);
+  padding: 0.28rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+
+.experiments-chrome-strip__back {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.375rem;
+  color: var(--ink3);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.experiments-chrome-strip__back:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.experiments-chrome-strip__identity {
+  display: grid;
+  min-width: 0;
+  gap: 0.05rem;
+}
+
+.experiments-chrome-strip__identity strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.experiments-chrome-strip__spine {
+  margin-left: auto;
+}
+
+.experiments-chrome-strip__trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-tight);
+}
+
+.experiments-chrome-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--ink3);
+  font-size: var(--fs-tight);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+
+/* Console-style experiment cards */
+.experiment-console-card {
+  --experiment-accent: var(--accent);
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--experiment-accent) 3%, transparent),
+      transparent 28%
+    ),
+    var(--panel);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--bg) 55%, transparent),
+    inset 0 1px color-mix(in srgb, white 3%, transparent);
+  transition: box-shadow 160ms ease;
+}
+
+.experiment-console-card:hover {
+  box-shadow:
+    0 4px 12px color-mix(in srgb, var(--bg) 50%, transparent),
+    inset 0 1px color-mix(in srgb, white 4%, transparent);
+}
+
+.experiment-console-card__head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.55rem 0.35rem 0.65rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: color-mix(in srgb, var(--surface) 34%, transparent);
+}
+
+.experiment-console-card__head::before {
+  position: absolute;
+  inset-block: 0.48rem;
+  left: 0;
+  width: 2px;
+  border-radius: 0 999px 999px 0;
+  background: var(--experiment-accent);
+  content: '';
+  opacity: 0.8;
+}
+
+.experiment-console-card__body {
+  padding: 0.55rem;
+  background: color-mix(in srgb, var(--panel) 94%, var(--surface) 6%);
+}
+
+.experiment-console-card__index {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-tight);
+  font-weight: 700;
+}
+
+.experiment-console-card__icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--experiment-accent) 28%);
+  background: color-mix(in srgb, var(--experiment-accent) 10%, transparent);
+  color: var(--experiment-accent);
+}
+
+.experiment-console-card__title {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.05rem;
+}
+
+.experiment-console-card__title strong {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.experiment-console-card__title small {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.experiment-console-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, var(--good) 22%);
+  border-radius: 999px;
+  padding: 0.1rem 0.4rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+}
+
+.experiment-console-card__status > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.experiment-console-card__copy {
+  margin: 0;
+  color: var(--ink3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.algorithm-console-card__canvas {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: color-mix(in srgb, var(--panel2) 88%, var(--surface) 12%);
+}
+
+.algorithm-console-card__readout {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  display: grid;
+  gap: 0.1rem;
+  max-width: 58%;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, var(--experiment-accent) 22%);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  padding: 0.3rem 0.45rem;
+}
+
+.algorithm-console-card__readout span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  text-transform: uppercase;
+}
+
+.algorithm-console-card__readout strong {
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.algorithm-console-card__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: color-mix(in srgb, var(--surface) 24%, transparent);
+}
+
+.algorithm-console-card__controls button {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, var(--experiment-accent) 22%);
+  color: var(--ink3);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.algorithm-console-card__controls button:hover {
+  border-color: color-mix(in srgb, var(--experiment-accent) 36%, var(--border));
+  background: color-mix(in srgb, var(--experiment-accent) 10%, transparent);
+  color: var(--ink);
+}
+
+.algorithm-console-card__progress {
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.algorithm-console-card__progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--experiment-accent);
+  transition: width 160ms ease;
+}
+
+.algorithm-console-card__step {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+}
+
+.algorithm-scene-node {
+  display: grid;
+  min-width: 58px;
+  gap: 0.1rem;
+  border: 1px solid
+    color-mix(in srgb, var(--border) 78%, var(--experiment-accent, var(--accent)) 22%);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel) 94%, var(--surface) 6%);
+  padding: 0.35rem 0.45rem;
+  text-align: center;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.algorithm-scene-node.is-active {
+  border-color: color-mix(in srgb, var(--experiment-accent, var(--accent)) 48%, var(--border));
+  background: color-mix(in srgb, var(--experiment-accent, var(--accent)) 12%, var(--panel));
+}
+
+.algorithm-scene-node strong {
+  font-size: calc(0.68rem * var(--scene-text-scale, 1));
+  font-weight: 650;
+}
+
+.algorithm-scene-node small {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: calc(var(--fs-2xs) * var(--scene-text-scale, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiment-console-card,
+  .algorithm-console-card__progress > span {
+    transition: none;
+  }
+}

@@ -1,0 +1,45 @@
+meta {
+  name: Sign up dynamic educator fixture
+  type: http
+  seq: 5
+  tags: auth, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/auth/signup
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.5
+}
+
+body:json {
+  {
+    "email": "{{educatorEmail}}",
+    "username": "{{educatorUsername}}",
+    "password": "{{learnerPassword}}",
+    "display_name": "Bruno Educator {{runId}}",
+    "accept_terms": true
+  }
+}
+
+script:post-response {
+  const rawCookie = res.getHeader('set-cookie');
+  const cookie = Array.isArray(rawCookie) ? rawCookie[0] : rawCookie;
+  const body = res.getBody();
+  if (cookie) bru.setVar('educatorCookie', cookie.split(';')[0]);
+  if (body && body.profile_id) bru.setVar('educatorProfileId', body.profile_id);
+}
+
+tests {
+  test("second isolated account is created", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().profile_id).to.not.equal(bru.getVar('learnerProfileId'));
+  });
+}
+

@@ -1,0 +1,753 @@
+.peg-picker-popover {
+  --picker-ink: var(--text, #e8eaec);
+  --picker-ink2: var(--text-2, #b6bcc2);
+  --picker-ink3: var(--text-3, #8b9298);
+  --picker-surface: var(--surface, #14181c);
+  --picker-surface2: var(--surface-2, #1b2025);
+  --picker-edge: var(--border, #2b3339);
+  --picker-accent: var(--accent, #5ee09a);
+  --peg-ink: var(--picker-ink);
+  --peg-muted: var(--picker-ink2);
+  --peg-line: var(--picker-edge);
+  --peg-surface: var(--picker-surface);
+  --peg-wash: var(--picker-surface2);
+  --peg-accent: var(--picker-accent);
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  color: var(--picker-ink);
+  background:
+    radial-gradient(
+      120% 70% at 0% -10%,
+      color-mix(in srgb, var(--picker-accent) 18%, transparent),
+      transparent 48%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--picker-surface) 94%, white 6%),
+      var(--picker-surface)
+    );
+  border: 1px solid color-mix(in srgb, white 16%, var(--picker-edge));
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 24%),
+    0 28px 72px -18px rgb(0 0 0 / 68%),
+    inset 0 1px 0 rgb(255 255 255 / 14%);
+  isolation: isolate;
+}
+
+.peg-picker-popover__grabber {
+  display: none;
+}
+
+.peg-picker-popover__header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 14px;
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--picker-edge) 60%, transparent);
+}
+
+.peg-picker-popover__symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 22%), transparent 45%),
+    color-mix(in srgb, var(--picker-accent) 26%, var(--picker-surface2));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 0 0 1px color-mix(in srgb, var(--picker-accent) 42%, transparent),
+    0 4px 12px -4px rgb(0 0 0 / 22%);
+  color: var(--picker-ink);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.peg-picker-popover__heading {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.peg-picker-popover__header h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.peg-picker-popover__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.peg-picker-popover__steps {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 3px;
+  background: color-mix(in srgb, var(--picker-surface2) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 85%, transparent);
+  border-radius: 999px;
+}
+
+.peg-picker-popover__count {
+  min-width: 3.3rem;
+  color: var(--picker-ink2);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.peg-picker-popover__count-sep {
+  margin: 0 2px;
+  color: var(--picker-ink3);
+  font-weight: 500;
+}
+
+.peg-picker-popover__close,
+.peg-picker-popover__step {
+  display: grid;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--picker-ink2);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease;
+}
+
+.peg-picker-popover__close {
+  width: 36px;
+  height: 36px;
+  background: color-mix(in srgb, var(--picker-surface2) 90%, transparent);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 85%, transparent);
+}
+
+.peg-picker-popover__close:hover,
+.peg-picker-popover__step:hover:not(:disabled) {
+  color: var(--picker-ink);
+  background: color-mix(in srgb, var(--picker-ink) 10%, var(--picker-surface2));
+}
+
+.peg-picker-popover__step:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.peg-picker-popover[dir='rtl'] .peg-picker-popover__step svg {
+  transform: rotate(180deg);
+}
+
+.peg-picker-popover__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.peg-picker-popover__fieldset {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.peg-picker-popover .peg-inspector--compact {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.peg-picker-layout {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(280px, 1.15fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.peg-picker-preview {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.peg-picker-preview__card {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--picker-surface);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 82%, white 12%);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 18px 36px -20px rgb(0 0 0 / 48%);
+}
+
+.peg-picker-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.peg-inspector--compact .peg-inspector__stage {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 100%;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0;
+  background: #17120f;
+  box-shadow: none;
+}
+
+.peg-inspector--compact .peg-inspector__stage .peg-plate {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.peg-inspector--compact .peg-inspector__stage .peg-art__drawing {
+  width: 100%;
+  height: 100%;
+}
+
+.peg-inspector--compact .peg-inspector__reason,
+.peg-inspector--compact .peg-inspector__why,
+.peg-inspector--compact .peg-inspector__chosen--empty {
+  display: none;
+}
+
+.peg-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px;
+  background: color-mix(in srgb, var(--picker-surface2) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 78%, transparent);
+  border-radius: 14px;
+}
+
+.peg-inspector--compact .peg-inspector__shuffle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 12px;
+  color: var(--picker-ink);
+  background: color-mix(in srgb, var(--picker-accent) 18%, var(--picker-surface));
+  border: 1px solid color-mix(in srgb, var(--picker-accent) 44%, var(--picker-edge));
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.peg-inspector--compact .peg-inspector__shuffle:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--picker-accent) 26%, var(--picker-surface));
+}
+
+.peg-inspector--compact .peg-inspector__shuffle:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.peg-inspector--compact .peg-inspector__shuffle-icon,
+.peg-inspector--compact .peg-inspector__clear-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.peg-inspector--compact .peg-inspector__detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.peg-inspector--compact .peg-inspector__detail {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 2px 2px 0;
+  min-block-size: 0;
+  background: none;
+  pointer-events: auto;
+}
+
+.peg-inspector--compact .peg-inspector__chosen-copy {
+  min-width: 0;
+}
+
+.peg-picker-kicker {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--picker-accent) 16%, transparent);
+  color: color-mix(in srgb, var(--picker-accent) 75%, var(--picker-ink));
+  font-size: 10px;
+  font-weight: 780;
+  letter-spacing: 0.07em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.peg-picker-why {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.peg-inspector--compact .peg-inspector__meaning {
+  display: block;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: var(--picker-ink2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.peg-inspector--compact .peg-inspector__chosen {
+  margin: 0;
+  overflow: hidden;
+  color: var(--picker-ink);
+  font-size: 18px;
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.peg-inspector--compact .peg-inspector__clear {
+  display: grid;
+  min-width: 30px;
+  min-height: 30px;
+  place-items: center;
+  color: var(--picker-ink2);
+  background: var(--picker-surface2);
+  border: 1px solid var(--picker-edge);
+  border-radius: 999px;
+  pointer-events: auto;
+}
+
+.peg-inspector--compact .peg-inspector__clear:hover {
+  color: var(--picker-ink);
+  background: color-mix(in srgb, var(--picker-ink) 8%, var(--picker-surface2));
+}
+
+.peg-inspector--compact .peg-inspector__options {
+  display: grid;
+  flex: 1 1 9.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  min-height: 9.5rem;
+  margin: 0;
+  padding: 2px 2px 2px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--picker-ink3) 55%, transparent) transparent;
+}
+
+.peg-inspector--compact .peg-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+  min-height: 0;
+  padding: 6px 6px 7px;
+  overflow: hidden;
+  color: var(--picker-ink);
+  font: inherit;
+  background: color-mix(in srgb, var(--picker-surface2) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 85%, transparent);
+  border-radius: 13px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.peg-inspector--compact .peg-option:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--picker-accent) 52%, var(--picker-edge));
+  background: color-mix(in srgb, var(--picker-accent) 9%, var(--picker-surface2));
+  transform: translateY(-1.5px);
+}
+
+.peg-picker-popover .peg-option .peg-plate {
+  flex: 0 0 auto;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  max-width: 100%;
+  aspect-ratio: 43 / 24;
+  border-radius: 9px;
+}
+
+.peg-inspector--compact .peg-option--on {
+  background: color-mix(in srgb, var(--picker-accent) 14%, var(--picker-surface));
+  border-color: var(--picker-accent);
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--picker-accent) 60%, transparent),
+    0 8px 18px -12px color-mix(in srgb, var(--picker-accent) 70%, transparent);
+}
+
+.peg-inspector--compact .peg-option__name {
+  display: -webkit-box;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.peg-picker-search {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 11px;
+  color: var(--picker-ink3);
+  background: var(--picker-surface);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 90%, transparent);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%);
+}
+
+.peg-picker-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 0;
+  color: var(--picker-ink);
+  font: inherit;
+  font-size: 13px;
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.peg-picker-search input::placeholder {
+  color: var(--picker-ink3);
+}
+
+.peg-picker-search:focus-within,
+.peg-picker-system:focus-visible,
+.peg-picker-collection select:focus-visible {
+  outline: 2px solid var(--picker-accent);
+  outline-offset: 1px;
+}
+
+.peg-picker-popover .peg-picker-system,
+.peg-picker-collection select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--picker-ink3) 50%),
+    linear-gradient(135deg, var(--picker-ink3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 9px) 50%;
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+}
+
+.peg-picker-popover[dir='rtl'] .peg-picker-system,
+.peg-picker-popover[dir='rtl'] .peg-picker-collection select {
+  background-position:
+    14px 50%,
+    9px 50%;
+}
+
+.peg-picker-popover .peg-picker-system {
+  flex: 1 1 112px;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 24px 0 10px;
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 90%, transparent);
+  border-radius: 10px;
+  background-color: var(--picker-surface);
+  color: var(--picker-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.peg-picker-popover[dir='rtl'] .peg-picker-system {
+  padding: 0 10px 0 24px;
+}
+
+.peg-picker-empty {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 22px 14px;
+  color: var(--picker-ink2);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+  background: color-mix(in srgb, var(--picker-surface2) 70%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--picker-edge) 90%, transparent);
+  border-radius: 14px;
+}
+
+.peg-picker-details-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--picker-ink2);
+  font-size: 12.5px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  text-align: start;
+  background: color-mix(in srgb, var(--picker-surface2) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 78%, transparent);
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.peg-picker-details-toggle:hover {
+  color: var(--picker-ink);
+  border-color: color-mix(in srgb, var(--picker-accent) 42%, var(--picker-edge));
+}
+
+.peg-picker-details-toggle__open {
+  transform: rotate(180deg);
+}
+
+.peg-picker-details {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 10px;
+  min-height: 0;
+  padding-top: 4px;
+  overflow-y: auto;
+}
+
+.peg-picker-details__reason {
+  margin: 0;
+  color: var(--picker-ink2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.peg-picker-popover button:focus-visible {
+  outline: 2px solid var(--picker-accent);
+  outline-offset: 2px;
+}
+
+.peg-picker-popover__fieldset:disabled {
+  opacity: 0.55;
+}
+
+.peg-picker-backdrop {
+  position: fixed;
+  z-index: 199;
+  inset: 0;
+  display: block;
+  background: rgb(6 8 10 / 48%);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+
+.peg-picker-collection {
+  display: flex;
+  flex: 1 1 128px;
+  align-items: center;
+  min-width: 0;
+  max-width: none;
+}
+
+.peg-picker-collection select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 24px 0 10px;
+  border: 1px solid color-mix(in srgb, var(--picker-edge) 90%, transparent);
+  border-radius: 10px;
+  background-color: var(--picker-surface);
+  color: var(--picker-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.peg-picker-popover[dir='rtl'] .peg-picker-collection select {
+  padding: 0 10px 0 24px;
+}
+
+@media (max-width: 600px) {
+  .peg-picker-backdrop {
+    background: rgb(6 8 10 / 52%);
+  }
+
+  .peg-picker-popover {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: min(88dvh, 760px) !important;
+    transform: none !important;
+    border-bottom: 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .peg-picker-popover__grabber {
+    display: block;
+    flex-shrink: 0;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    background: color-mix(in srgb, var(--picker-ink3) 55%, transparent);
+    border-radius: 999px;
+  }
+
+  .peg-picker-popover__header {
+    padding: 8px 12px 10px;
+  }
+
+  .peg-picker-popover__header h2 {
+    font-size: 15px;
+  }
+
+  .peg-picker-popover__body {
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .peg-picker-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .peg-picker-search {
+    flex-basis: 100%;
+  }
+
+  .peg-picker-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(220px, 38%) minmax(0, 1fr);
+  }
+
+  .peg-inspector--compact .peg-inspector__stage {
+    max-width: none;
+    max-height: none;
+    margin-inline: 0;
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 220px;
+  }
+
+  .peg-inspector--compact .peg-inspector__options {
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peg-picker-popover * {
+    transition: none !important;
+  }
+
+  .peg-inspector--compact .peg-option:hover:not(:disabled) {
+    transform: none;
+  }
+}

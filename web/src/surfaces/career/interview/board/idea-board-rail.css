@@ -1,0 +1,126 @@
+/* The board's one-column tool rail. Flyouts open beside the rail. */
+
+.idea-board {
+  --idea-dock-w: 38px;
+  --idea-dock-cell: 28px;
+}
+
+.idea-board .idea-dock {
+  left: 10px;
+  top: 10px;
+  /* Clear of the zoom bar along the foot of the board. */
+  bottom: calc(52px + var(--idea-bottom-inset, 0px));
+  width: var(--idea-dock-w);
+  align-items: stretch;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+  transition: top 160ms ease;
+}
+
+/* When the board run button is rendered, it sits at (left: 10px, top: 10px) directly above the left rail. */
+.idea-board:has(.idea-run-bar) .idea-dock {
+  top: 56px;
+}
+
+.idea-dock__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--panel, #1e293b);
+  border: 1px solid color-mix(in srgb, var(--border, #334155) 75%, transparent);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.16),
+    0 2px 8px rgba(0, 0, 0, 0.06);
+  pointer-events: auto;
+}
+.idea-dock__panel--basics {
+  flex: none;
+}
+.idea-dock__grid {
+  display: grid;
+  grid-template-columns: var(--idea-dock-cell);
+  justify-content: center;
+  gap: 2px;
+}
+.idea-dock .idea-board__toolbar-btn {
+  width: var(--idea-dock-cell);
+  height: var(--idea-dock-cell);
+  border-radius: 9px;
+}
+.idea-dock .idea-board__toolbar-btn:hover:not(:disabled) {
+  transform: none;
+}
+.idea-dock .idea-rail__anchor > .idea-board__toolbar-btn {
+  position: relative;
+}
+.idea-dock__mode-caret {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  transform: scale(0.65);
+  pointer-events: none;
+}
+.idea-dock .idea-board__toolbar-sep {
+  align-self: center;
+  width: calc(100% - 10px);
+  margin: 3px 0;
+  opacity: 0.8;
+}
+
+/* Flyouts anchor to the button's height. */
+.idea-dock .idea-rail__anchor {
+  display: flex;
+  align-items: center;
+}
+
+/* Flyouts: `.idea-menu` metrics, beside the panel instead of at the pointer. */
+.idea-dock .idea-board__toolbar-flyout {
+  position: absolute;
+  align-self: flex-start;
+  top: auto;
+  left: calc(100% + 10px);
+  z-index: 50;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 9px;
+}
+.idea-dock .idea-rail__menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 196px;
+}
+
+.idea-board .idea-rail__collapse {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 100%;
+  height: 16px;
+  margin-top: 1px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-3);
+  background: transparent;
+  cursor: pointer;
+}
+.idea-board .idea-rail__collapse:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+@media (max-height: 640px) {
+  .idea-board {
+    --idea-dock-cell: 26px;
+  }
+}

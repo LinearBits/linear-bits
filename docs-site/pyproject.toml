@@ -1,0 +1,13 @@
+[project]
+name = "linear-pad-documentation"
+version = "1.0.0"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Ahmed Abdelmaaboud" }]
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.8.2",
+]
+
+[tool.uv]
+package = false

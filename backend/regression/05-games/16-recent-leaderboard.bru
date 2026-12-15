@@ -1,0 +1,25 @@
+meta {
+  name: Read recent leaderboard
+  type: http
+  seq: 16
+  tags: games, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/leaderboard/recent?since={{recentSince}}&game={{gameId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+}
+
+tests {
+  test("recent leaderboard accepts dynamic time window", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an('array');
+  });
+}
+

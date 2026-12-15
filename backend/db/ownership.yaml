@@ -1,0 +1,283 @@
+# One owner for every table the migrations in db/migrations create.
+# An owner is a backend unit (the units internal/archtest/imports_test.go uses:
+# domains/<group>/<pkg>, platform/<pkg>, app, shared/<pkg>) or a sibling
+# repository (repo:linear-erp, repo:linear-job). Only the owner reads or writes
+# its tables; everyone else calls the owner. internal/archtest/table_ownership_test.go
+# enforces it, with today's cross-owner pairs frozen in
+# internal/archtest/testdata/table_ownership_baseline.txt (shrink-only).
+#
+# A new table needs an entry here (or a schema default below) before its
+# migration passes the archtest. See OWNERSHIP.md for the reasoning.
+
+# Every table in these schemas belongs to this owner unless owners lists it.
+schemas:
+  # ERP suite schemas (002/008 and the timestamped ERP migrations).
+  analytics: repo:linear-erp
+  automation: repo:linear-erp
+  commerce: repo:linear-erp
+  crm_ops: repo:linear-erp
+  finance: repo:linear-erp
+  kernel: repo:linear-erp
+  ml: repo:linear-erp
+  people: repo:linear-erp
+  supply: repo:linear-erp
+  # Jobs vertical (006_jobs_and_resumes.sql).
+  linear_job: repo:linear-job
+  # Billing catalog and revenue; the entitlement ledgers are listed below.
+  billing: domains/commerce/billing
+
+# Tables by owner. public has no schema default: each of its tables is listed.
+owners:
+  domains/admin/admin:
+    - public.admin_platform_report_deliveries
+    - public.analytics_alert_rules
+    - public.analytics_telemetry_logs
+    - public.credit_pack_catalog
+    - public.mail_send_days
+    - public.pages
+    - public.referral_visits
+  domains/admin/clienterror:
+    - public.client_error_reports
+    - public.error_source_maps
+  domains/admin/engagement:
+    - crm_ops.admin_feedback_digest_deliveries
+    - crm_ops.admin_feedback_digest_settings
+  domains/admin/retention:
+    - public.company_contact_leads
+  domains/admin/youtubestudio:
+    - public.member_video_creatives_documents
+    - public.member_youtube_scripts
+    - public.studio_script_tombstones
+    - public.youtube_script_bookmarks
+    - public.youtube_script_tags
+    - public.youtube_script_versions
+    - public.youtube_scripts
+    - public.youtube_studio_preferences
+    - public.youtube_studio_resource_meta
+    - public.youtube_studio_resources
+  domains/career/calendly:
+    - crm_ops.calendly_availability_overrides
+    - crm_ops.calendly_availability_rules
+    - crm_ops.calendly_booking_calendar_events
+    - crm_ops.calendly_booking_outbox
+    - crm_ops.calendly_booking_reminders
+    - crm_ops.calendly_calendar_connections
+    - crm_ops.calendly_calendar_oauth_states
+    - crm_ops.calendly_event_types
+  domains/career/interview:
+    - public.interview_participants
+    - public.interview_sessions
+  domains/career/voiceclone:
+    - public.voice_profiles
+  domains/collab/collab:
+    - crm_ops.collab_boards
+    - crm_ops.collab_room_bans
+    - public.yjs_documents
+  domains/commerce/billing:
+    - public.plan_catalog
+    - public.profiles
+  # the grant and meter ledgers it writes
+  domains/commerce/entitlement:
+    - billing.grants
+    - billing.meter_balances
+    - billing.meter_ledger
+    - billing.purchases
+    - billing.subscription_items
+  domains/enterprise/erpbridge:
+    - billing.erp_revenue_postings
+    - public.erp_learning_sync_watermarks
+  domains/enterprise/feedback:
+    - crm_ops.feedback_saved_replies
+    - crm_ops.product_feedback_screenshots
+  domains/enterprise/search:
+    - public.games
+    - public.prep_plans
+  domains/identity/auth:
+    - public.auth_identities
+    - public.auth_siwe_challenges
+    - public.email_activation_tokens
+    - public.password_reset_tokens
+    - public.sessions
+    - public.site_config
+  # account identity
+  domains/identity/profile:
+    - public.admin_platform_report_runs
+    - public.admin_platform_report_settings
+    - public.admin_product_update_campaigns
+    - public.analytics_integration_configs
+    - public.comp_invitations
+    - public.ext_study_journal_entries
+    - public.guest_purge_failures
+    - public.learning_memory_decay_alert_log
+    - public.learning_memory_decay_telemetry
+    - public.platform_ai_settings
+    - public.product_engagement_events
+    - public.profile_ai_feature_routes
+    - public.profile_ai_integrations
+    - public.profile_ai_usage_events
+    - public.profile_storage_integrations
+    - public.profile_storage_oauth_states
+    - public.profile_storage_operations
+    - public.referral_codes
+    - public.referral_milestone_awards
+    - public.referral_program
+    - public.study_group_members
+    - public.study_group_passes
+    - public.terms_acceptances
+    - public.user_files
+  domains/learning/content:
+    - public.assessment_results
+    - public.browse_categories
+    - public.browse_category_sources
+    - public.browse_track_categories
+    - public.browse_tracks
+    - public.code_drafts
+    - public.content_item_revisions
+    - public.course_enrollments
+    - public.courses
+    - public.extension_catalog_state
+    - public.extension_course_migrations
+    - public.item_aliases
+    - public.items
+    - public.learning_notes
+    - public.learning_sync_tombstones
+    - public.lesson_reads
+    - public.memory_room_similar
+    - public.memory_room_specs
+    - public.pattern_cards
+    - public.problem_animations
+    - public.problem_tags
+    - public.problems
+    - public.quiz_questions
+    - public.solutions
+    - public.tags
+    - public.topics
+  domains/learning/credential:
+    - public.credential_anchor_leaves
+    - public.credential_anchors
+    - public.credential_evidence
+    - public.credentials
+  domains/learning/games:
+    - public.daily_challenge_attempts
+    - public.daily_challenge_scores
+    - public.friends
+  domains/learning/learndrip:
+    - public.learning_drip_preferences
+    - public.learning_lifecycle_mail
+    - public.learning_onboarding_drip
+    - public.learning_winback_offer
+    - public.learning_year_offer
+  domains/learning/learning:
+    - public.achievements
+    - public.bookmarks
+    - public.company_interview_playbooks
+    - public.company_interview_rounds
+    - public.company_loop_progress
+    - public.content_reactions
+    - public.learner_memory_language_progress
+    - public.learner_problem_tags
+    - public.learner_synced_records
+    - public.learning_activity_days
+    - public.learning_activity_time_zones
+    - public.learning_progress_increments
+    - public.learning_ai_audit
+    - public.learning_ai_daily_usage
+    - public.learning_ai_hint_progress
+    - public.learning_ai_saved_replies
+    - public.learning_ai_shared_replies
+    - public.learning_assignments
+    - public.learning_checkpoint_grade_throttle
+    - public.learning_coaching_notes
+    - public.learning_coaching_shares
+    - public.learning_daily_challenges
+    - public.learning_daily_completions
+    - public.learning_guest_import_replays
+    - public.learning_mistake_journal
+    - public.learning_run_challenges
+    - public.learning_run_challenge_states
+    - public.learning_skill_evidence
+    - public.learning_streak_freezes
+    - public.learning_xp_events
+    - public.memory_room_assets
+    - public.memory_room_choices
+    - public.memory_room_drill_scores
+    - public.memory_room_overrides
+    - public.memory_room_recall_attempts
+    - public.memory_room_study_notes
+    - public.memory_scene_display
+    - public.memory_scene_images
+    - public.memory_scene_overrides
+    - public.memory_scene_preferences
+    - public.memory_scene_retirements
+    - public.problem_attempts
+    - public.problem_progress
+    - public.problem_stats
+    - public.problem_stats_dirty
+    - public.problem_stats_refresh
+    - public.problem_submissions
+    - public.problem_verifications
+    - public.profile_achievements
+    - public.review_schedule
+    - public.run_token_mint_days
+    - public.run_token_mints
+    - public.tech_prep_profiles
+    - public.tech_prep_quiz_attempts
+    - public.tech_prep_skill_state
+    - public.typealong_progress
+  domains/learning/orbit:
+    - public.orbit_comments
+    - public.orbit_reactions
+    - public.plan_templates
+  domains/learning/prep:
+    - public.prep_plan_items
+  domains/learning/problemcanvas:
+    - public.problem_canvas_versions
+    - public.problem_canvases
+  domains/learning/reminders:
+    - public.learning_email_preference_changes
+    - public.learning_engagement_email_preferences
+    - public.learning_reminder_digests
+    - public.learning_reminder_preferences
+    - public.plan_template_items
+  domains/learning/techskills:
+    - public.seed_runs
+    - public.tech_skill_categories
+    - public.tech_skill_category_map
+    - public.tech_skill_relations
+    - public.tech_skills
+  # sqlc store and platform plumbing; Phase 2.1 moves each query to its domain store
+  platform/database:
+    - public.auth_native_exchange_codes
+    - public.auth_oauth_states
+    - public.auth_otp_challenges
+    - public.daily_challenges
+    - public.game_stats
+    - public.linearml_news_impression_features # orphan: its news ML writer is gone; drop it (Phase 2.7)
+    - public.match_participants
+    - public.matches
+    - public.memory_house_tours
+    - public.memory_room_annotations
+    - public.problem_memory_cards
+    - public.quiz_choices
+    - public.rooms
+    - public.story_regions
+    - public.study_events
+    - public.voice_jobs
+  platform/featureflags:
+    - public.feature_flag_overrides
+  platform/opsalert:
+    - public.client_error_triage
+    - public.ops_alert_events
+  shared/aispend:
+    - public.ai_account_spend_days
+    - public.ai_usage_ledger
+  shared/extkit:
+    - public.extension_account_storage
+  shared/migrate:
+    - public.schema_migrations
+  # ERP tables that live in public
+  repo:linear-erp:
+    - public.credit_refund_allocations
+    - public.revenue_schedule_lines
+    - public.seed_metadata
+    - public.suite_fk_archive

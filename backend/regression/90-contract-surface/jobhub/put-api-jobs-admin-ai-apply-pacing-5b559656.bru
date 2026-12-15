@@ -1,0 +1,59 @@
+meta {
+  name: PUT /api/jobs/admin/ai-apply/pacing
+  type: http
+  seq: 91
+  tags: contract, all-routes
+}
+
+put {
+  url: {{baseUrl}}/api/jobs/admin/ai-apply/pacing
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+  X-Forwarded-For: 198.18.2.2
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("responds within the declared local contract", function () {
+    const status = res.getStatus();
+    expect(status >= 200).to.equal(true);
+    expect(status < 500 || [].includes(status)).to.equal(true);
+  });
+
+  test("reaches the registered method without throttling", function () {
+    const intentionalMethodGuard = false;
+    expect(res.getStatus() !== 405 || intentionalMethodGuard).to.equal(true);
+    expect(res.getStatus()).to.not.equal(429);
+  });
+  test("does not fall through to the plain ServeMux 404", function () {
+    const contentType = String(res.getHeader('content-type') || '').toLowerCase();
+    const plainMuxNotFound = res.getStatus() === 404 && contentType.includes('text/plain');
+    expect(plainMuxNotFound).to.equal(false);
+  });
+
+  test("honors the route authentication and static-path contract", function () {
+    const status = res.getStatus();
+    expect(status).to.not.equal(401);
+    expect(status).to.not.equal(404);
+  });
+
+  test("returns the declared error media type", function () {
+    const status = res.getStatus();
+    if (status >= 400) {
+      const contentType = String(res.getHeader('content-type') || '').toLowerCase();
+      const expectedMediaType = 'application/json';
+      expect(contentType).to.include(expectedMediaType);
+      if (expectedMediaType === 'application/json') expect(res.getBody()).to.be.an('object');
+    }
+  });
+}

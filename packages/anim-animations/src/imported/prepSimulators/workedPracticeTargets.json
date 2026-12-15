@@ -1,0 +1,797 @@
+[
+  {
+    "id": "prep-arrays-jump-game",
+    "course": "arrays",
+    "title": "Jump game"
+  },
+  {
+    "id": "prep-arrays-max-product-of-subarray",
+    "course": "arrays",
+    "title": "Max product of subarray"
+  },
+  {
+    "id": "prep-arrays-max-profit-selling-stocks",
+    "course": "arrays",
+    "title": "Max profit selling stocks"
+  },
+  {
+    "id": "prep-arrays-max-rectangle-in-histogram",
+    "course": "arrays",
+    "title": "Max rectangle in histogram"
+  },
+  {
+    "id": "prep-arrays-max-sum-of-subarray-size-k",
+    "course": "arrays",
+    "title": "Max sum of subarray size K"
+  },
+  {
+    "id": "prep-arrays-merge-two-sorted-arrays",
+    "course": "arrays",
+    "title": "Merge two sorted arrays"
+  },
+  {
+    "id": "prep-arrays-move-all-zeros-to-end",
+    "course": "arrays",
+    "title": "Move all zeros to end"
+  },
+  {
+    "id": "prep-arrays-next-permutation",
+    "course": "arrays",
+    "title": "Next permutation"
+  },
+  {
+    "id": "prep-arrays-remove-duplicates-in-place",
+    "course": "arrays",
+    "title": "Remove duplicates in place"
+  },
+  {
+    "id": "prep-arrays-reverse-array",
+    "course": "arrays",
+    "title": "Reverse array"
+  },
+  {
+    "id": "prep-arrays-rotate-array",
+    "course": "arrays",
+    "title": "Rotate array"
+  },
+  {
+    "id": "prep-arrays-self-exclude-product",
+    "course": "arrays",
+    "title": "Self exclude product"
+  },
+  {
+    "id": "prep-arrays-task-scheduler",
+    "course": "arrays",
+    "title": "Task scheduler"
+  },
+  {
+    "id": "prep-arrays-trap-most-water",
+    "course": "arrays",
+    "title": "Trap most water"
+  },
+  {
+    "id": "prep-arrays-trap-rain-water",
+    "course": "arrays",
+    "title": "Trap rain water"
+  },
+  {
+    "id": "prep-arrays-two-sum",
+    "course": "arrays",
+    "title": "Two sum"
+  },
+  {
+    "id": "prep-strings-find-repeated-substrings-size-k",
+    "course": "strings",
+    "title": "Find repeated substrings size K"
+  },
+  {
+    "id": "prep-strings-group-anagrams",
+    "course": "strings",
+    "title": "Group anagrams"
+  },
+  {
+    "id": "prep-strings-group-shifted-strings",
+    "course": "strings",
+    "title": "Group Shifted Strings"
+  },
+  {
+    "id": "prep-strings-is-anagram",
+    "course": "strings",
+    "title": "Is anagram"
+  },
+  {
+    "id": "prep-strings-is-isomorphic",
+    "course": "strings",
+    "title": "Is isomorphic"
+  },
+  {
+    "id": "prep-strings-longest-common-prefix",
+    "course": "strings",
+    "title": "Longest common prefix"
+  },
+  {
+    "id": "prep-strings-longest-happy-string",
+    "course": "strings",
+    "title": "Longest Happy String"
+  },
+  {
+    "id": "prep-strings-longest-palindromic-substring",
+    "course": "strings",
+    "title": "Longest palindromic substring"
+  },
+  {
+    "id": "prep-strings-longest-substring-with-unique",
+    "course": "strings",
+    "title": "Longest substring with unique characters"
+  },
+  {
+    "id": "prep-strings-min-insertions-to-form-palin",
+    "course": "strings",
+    "title": "Minimum Insertions to Form a Palindrome"
+  },
+  {
+    "id": "prep-strings-min-window-substring",
+    "course": "strings",
+    "title": "Min window substring"
+  },
+  {
+    "id": "prep-strings-minimum-add-to-make-parentheses-valid",
+    "course": "strings",
+    "title": "Minimum Add to Make Parentheses Valid"
+  },
+  {
+    "id": "prep-strings-minimum-remove-to-make-valid-parentheses",
+    "course": "strings",
+    "title": "Minimum Remove to Make Valid Parentheses"
+  },
+  {
+    "id": "prep-strings-minimum-time-difference",
+    "course": "strings",
+    "title": "Minimum Time Difference"
+  },
+  {
+    "id": "prep-strings-minimum-time-to-make-rope-colorful",
+    "course": "strings",
+    "title": "Minimum Time to Make Rope Colorful"
+  },
+  {
+    "id": "prep-strings-number-of-matching-subsequences",
+    "course": "strings",
+    "title": "Number of Matching Subsequences"
+  },
+  {
+    "id": "prep-strings-ransom-note",
+    "course": "strings",
+    "title": "Ransom note"
+  },
+  {
+    "id": "prep-strings-reverse-words",
+    "course": "strings",
+    "title": "Reverse words"
+  },
+  {
+    "id": "prep-strings-reverse-words-in-a-string",
+    "course": "strings",
+    "title": "Reverse Words in a String"
+  },
+  {
+    "id": "prep-strings-rotate-string",
+    "course": "strings",
+    "title": "Rotate string"
+  },
+  {
+    "id": "prep-strings-run-length-encoding",
+    "course": "strings",
+    "title": "Run length encoding"
+  },
+  {
+    "id": "prep-strings-shortest-subarray-contains-all",
+    "course": "strings",
+    "title": "Shortest subarray with sum at least target"
+  },
+  {
+    "id": "prep-strings-shortest-way-to-form-string",
+    "course": "strings",
+    "title": "Shortest Way to Form String"
+  },
+  {
+    "id": "prep-strings-strings-differ-by-one-character",
+    "course": "strings",
+    "title": "Strings Differ by One Character"
+  },
+  {
+    "id": "prep-strings-sum-of-prefix-scores-of-strings",
+    "course": "strings",
+    "title": "Sum of Prefix Scores of Strings"
+  },
+  {
+    "id": "prep-strings-swap-adjacent-in-lr-string",
+    "course": "strings",
+    "title": "Swap Adjacent in LR String"
+  },
+  {
+    "id": "prep-strings-swap-even-odd",
+    "course": "strings",
+    "title": "Swap even odd"
+  },
+  {
+    "id": "prep-strings-text-justification",
+    "course": "strings",
+    "title": "Text Justification"
+  },
+  {
+    "id": "prep-strings-valid-number",
+    "course": "strings",
+    "title": "Valid Number"
+  },
+  {
+    "id": "prep-strings-word-break",
+    "course": "strings",
+    "title": "Word break"
+  },
+  {
+    "id": "prep-strings-word-wrap",
+    "course": "strings",
+    "title": "Word wrap"
+  },
+  {
+    "id": "prep-hash-maps-find-most-popular-cost-books",
+    "course": "hash-maps",
+    "title": "Find most popular cost books"
+  },
+  {
+    "id": "prep-hash-maps-find-top-k-frequent-elements",
+    "course": "hash-maps",
+    "title": "Find top K frequent elements"
+  },
+  {
+    "id": "prep-hash-maps-find-top-k-tweet-words-in-last",
+    "course": "hash-maps",
+    "title": "Find top K tweet words in a recent window"
+  },
+  {
+    "id": "prep-hash-maps-find-x-to-make-array-sum-to-k",
+    "course": "hash-maps",
+    "title": "Find X to make array sum to K"
+  },
+  {
+    "id": "prep-hash-maps-find-year-with-most-population",
+    "course": "hash-maps",
+    "title": "Find year with most population"
+  },
+  {
+    "id": "prep-hash-maps-object-as-key",
+    "course": "hash-maps",
+    "title": "Object as key"
+  },
+  {
+    "id": "prep-hash-maps-remove-duplicate-contacts",
+    "course": "hash-maps",
+    "title": "Remove duplicate contacts"
+  },
+  {
+    "id": "prep-hash-maps-sort-pairs",
+    "course": "hash-maps",
+    "title": "Sort pairs"
+  },
+  {
+    "id": "prep-linked-lists-find-node",
+    "course": "linked-lists",
+    "title": "Find node"
+  },
+  {
+    "id": "prep-linked-lists-flatten-doubly-linked-list",
+    "course": "linked-lists",
+    "title": "Flatten doubly linked list"
+  },
+  {
+    "id": "prep-linked-lists-insert-into-a-sorted-circular-linked-list",
+    "course": "linked-lists",
+    "title": "Insert into a Sorted Circular Linked List"
+  },
+  {
+    "id": "prep-linked-lists-last-men-standing",
+    "course": "linked-lists",
+    "title": "Last men standing"
+  },
+  {
+    "id": "prep-linked-lists-merge-k-sorted-lists",
+    "course": "linked-lists",
+    "title": "Merge K sorted lists"
+  },
+  {
+    "id": "prep-linked-lists-merge-two-sorted-lists",
+    "course": "linked-lists",
+    "title": "Merge two sorted lists"
+  },
+  {
+    "id": "prep-linked-lists-print-from-end",
+    "course": "linked-lists",
+    "title": "Print from end"
+  },
+  {
+    "id": "prep-linked-lists-reverse-linked-list",
+    "course": "linked-lists",
+    "title": "Reverse linked list"
+  },
+  {
+    "id": "prep-linked-lists-reverse-nodes-in-k-group",
+    "course": "linked-lists",
+    "title": "Reverse Nodes in k-Group"
+  },
+  {
+    "id": "prep-linked-lists-sort-linked-list",
+    "course": "linked-lists",
+    "title": "Sort linked list"
+  },
+  {
+    "id": "prep-stacks-queues-find-max-in-sliding-window",
+    "course": "stacks-queues",
+    "title": "Find max in sliding window"
+  },
+  {
+    "id": "prep-stacks-queues-find-moving-average-in-sliding",
+    "course": "stacks-queues",
+    "title": "Find moving average in sliding window"
+  },
+  {
+    "id": "prep-stacks-queues-implement-queue-with-max",
+    "course": "stacks-queues",
+    "title": "Implement queue with max"
+  },
+  {
+    "id": "prep-stacks-queues-implement-stack-with-min",
+    "course": "stacks-queues",
+    "title": "Implement stack with min"
+  },
+  {
+    "id": "prep-stacks-queues-infix-to-postfix",
+    "course": "stacks-queues",
+    "title": "Infix to postfix"
+  },
+  {
+    "id": "prep-stacks-queues-prefix-to-postfix",
+    "course": "stacks-queues",
+    "title": "Prefix to postfix"
+  },
+  {
+    "id": "prep-stacks-queues-simplify-path",
+    "course": "stacks-queues",
+    "title": "Simplify Path"
+  },
+  {
+    "id": "prep-stacks-queues-trapping-rain-water",
+    "course": "stacks-queues",
+    "title": "Trapping Rain Water"
+  },
+  {
+    "id": "prep-trees-nary-tree-distance-of-two-nodes",
+    "course": "trees",
+    "title": "N-ary tree distance of two nodes"
+  },
+  {
+    "id": "prep-trees-flip-tree",
+    "course": "trees",
+    "title": "Flip tree"
+  },
+  {
+    "id": "prep-trees-get-diameter",
+    "course": "trees",
+    "title": "Get diameter"
+  },
+  {
+    "id": "prep-trees-nary-tree-diameter",
+    "course": "trees",
+    "title": "N-ary tree diameter"
+  },
+  {
+    "id": "prep-trees-get-height",
+    "course": "trees",
+    "title": "Get height"
+  },
+  {
+    "id": "prep-trees-nary-tree-height",
+    "course": "trees",
+    "title": "N-ary tree height"
+  },
+  {
+    "id": "prep-trees-inorder-successor-in-bst",
+    "course": "trees",
+    "title": "Inorder Successor in BST"
+  },
+  {
+    "id": "prep-trees-is-balanced",
+    "course": "trees",
+    "title": "Is balanced"
+  },
+  {
+    "id": "prep-trees-is-bst",
+    "course": "trees",
+    "title": "Is BST"
+  },
+  {
+    "id": "prep-trees-is-complete",
+    "course": "trees",
+    "title": "Is complete"
+  },
+  {
+    "id": "prep-trees-is-subtree",
+    "course": "trees",
+    "title": "Is subtree"
+  },
+  {
+    "id": "prep-trees-is-symmetric",
+    "course": "trees",
+    "title": "Is symmetric"
+  },
+  {
+    "id": "prep-trees-level-order",
+    "course": "trees",
+    "title": "Level order"
+  },
+  {
+    "id": "prep-trees-nary-tree-level-order",
+    "course": "trees",
+    "title": "N-ary tree level order"
+  },
+  {
+    "id": "prep-trees-longest-path-with-different-adjacent-characters",
+    "course": "trees",
+    "title": "Longest Path With Different Adjacent Characters"
+  },
+  {
+    "id": "prep-trees-lowest-common-ancestor-of-a-binary-tree",
+    "course": "trees",
+    "title": "Lowest Common Ancestor of a Binary Tree"
+  },
+  {
+    "id": "prep-trees-lowest-common-ancestor-of-a-binary-tree-iii",
+    "course": "trees",
+    "title": "Lowest Common Ancestor of a Binary Tree III"
+  },
+  {
+    "id": "prep-trees-nary-tree-monarchy-succession",
+    "course": "trees",
+    "title": "Monarchy succession order"
+  },
+  {
+    "id": "prep-trees-nary-tree-traversal-iteratively",
+    "course": "trees",
+    "title": "N-ary tree traversal iteratively"
+  },
+  {
+    "id": "prep-trees-path-sum-to-k",
+    "course": "trees",
+    "title": "Path sum to K"
+  },
+  {
+    "id": "prep-trees-populate-next-pointers-to-right",
+    "course": "trees",
+    "title": "Populate next pointers to right"
+  },
+  {
+    "id": "prep-trees-print-all-root-to-leaf-paths",
+    "course": "trees",
+    "title": "Print all root to leaf paths"
+  },
+  {
+    "id": "prep-trees-print-leaves",
+    "course": "trees",
+    "title": "Print leaves"
+  },
+  {
+    "id": "prep-trees-print-side-view",
+    "course": "trees",
+    "title": "Print side view"
+  },
+  {
+    "id": "prep-trees-print-vertical",
+    "course": "trees",
+    "title": "Print vertical"
+  },
+  {
+    "id": "prep-trees-recover-binary-search-tree",
+    "course": "trees",
+    "title": "Recover Binary Search Tree"
+  },
+  {
+    "id": "prep-trees-serialize-and-deserialize",
+    "course": "trees",
+    "title": "Serialize and deserialize"
+  },
+  {
+    "id": "prep-trees-serialize-and-deserialize-binary-tree",
+    "course": "trees",
+    "title": "Serialize and Deserialize Binary Tree"
+  },
+  {
+    "id": "prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another",
+    "course": "trees",
+    "title": "Step-By-Step Directions From a Binary Tree Node to Another"
+  },
+  {
+    "id": "prep-trees-sum-of-nodes",
+    "course": "trees",
+    "title": "Sum of nodes"
+  },
+  {
+    "id": "prep-trees-vertical-order-traversal-of-a-binary-tree",
+    "course": "trees",
+    "title": "Vertical Order Traversal of a Binary Tree"
+  },
+  {
+    "id": "prep-tries-longest-repeated-substring",
+    "course": "tries",
+    "title": "Longest repeated substring"
+  },
+  {
+    "id": "prep-matrices-find-path-between-cells",
+    "course": "matrices",
+    "title": "Find path between cells"
+  },
+  {
+    "id": "prep-matrices-longest-increasing-path",
+    "course": "matrices",
+    "title": "Longest increasing path"
+  },
+  {
+    "id": "prep-matrices-longest-increasing-path-in-a-matrix",
+    "course": "matrices",
+    "title": "Longest Increasing Path in a Matrix"
+  },
+  {
+    "id": "prep-matrices-longest-line-of-consecutive-one-in-matrix",
+    "course": "matrices",
+    "title": "Longest Line of Consecutive One in Matrix"
+  },
+  {
+    "id": "prep-matrices-max-region",
+    "course": "matrices",
+    "title": "Max region"
+  },
+  {
+    "id": "prep-matrices-min-distance-of-meeting-point",
+    "course": "matrices",
+    "title": "Min distance of meeting point"
+  },
+  {
+    "id": "prep-matrices-nearest-bikes",
+    "course": "matrices",
+    "title": "Nearest bikes"
+  },
+  {
+    "id": "prep-matrices-print-matrix-in-spiral-order",
+    "course": "matrices",
+    "title": "Print matrix in spiral order"
+  },
+  {
+    "id": "prep-matrices-remove-all-ones-with-row-and-column-flips",
+    "course": "matrices",
+    "title": "Remove All Ones With Row and Column Flips"
+  },
+  {
+    "id": "prep-matrices-rotate-matrix-by-90-degrees",
+    "course": "matrices",
+    "title": "Rotate matrix by 90 degrees"
+  },
+  {
+    "id": "prep-matrices-search-a-2d-matrix-ii",
+    "course": "matrices",
+    "title": "Search a 2D Matrix II"
+  },
+  {
+    "id": "prep-matrices-word-search-on-board",
+    "course": "matrices",
+    "title": "Word search on board"
+  },
+  {
+    "id": "prep-sorting-max-chunks-to-make-sorted-ii",
+    "course": "sorting",
+    "title": "Max Chunks To Make Sorted II"
+  },
+  {
+    "id": "prep-sorting-minimum-deletions-to-make-character-frequencies-unique",
+    "course": "sorting",
+    "title": "Minimum Deletions to Make Character Frequencies Unique"
+  },
+  {
+    "id": "prep-sorting-sort-integers-by-the-power-value",
+    "course": "sorting",
+    "title": "Sort Integers by The Power Value"
+  },
+  {
+    "id": "prep-sorting-the-number-of-weak-characters-in-the-game",
+    "course": "sorting",
+    "title": "The Number of Weak Characters in the Game"
+  },
+  {
+    "id": "prep-sorting-top-k-frequent-elements",
+    "course": "sorting",
+    "title": "Top K Frequent Elements"
+  },
+  {
+    "id": "prep-intervals-insert-interval",
+    "course": "intervals",
+    "title": "Insert interval"
+  },
+  {
+    "id": "prep-intervals-is-overlapped",
+    "course": "intervals",
+    "title": "Is overlapped"
+  },
+  {
+    "id": "prep-intervals-is-square",
+    "course": "intervals",
+    "title": "Is square"
+  },
+  {
+    "id": "prep-intervals-meeting-rooms-ii",
+    "course": "intervals",
+    "title": "Meeting Rooms II"
+  },
+  {
+    "id": "prep-intervals-schedule-meetings",
+    "course": "intervals",
+    "title": "Schedule meetings"
+  },
+  {
+    "id": "prep-intervals-weighted-job-scheduler",
+    "course": "intervals",
+    "title": "Weighted job scheduler"
+  },
+  {
+    "id": "prep-math-find-missing-number",
+    "course": "math",
+    "title": "Find missing number"
+  },
+  {
+    "id": "prep-math-find-single-number",
+    "course": "math",
+    "title": "Find single number"
+  },
+  {
+    "id": "prep-math-fizzbuzz",
+    "course": "math",
+    "title": "Fizzbuzz"
+  },
+  {
+    "id": "prep-math-hamming-distance",
+    "course": "math",
+    "title": "Hamming distance"
+  },
+  {
+    "id": "prep-math-integer-to-english-words",
+    "course": "math",
+    "title": "Integer to English Words"
+  },
+  {
+    "id": "prep-math-is-binary",
+    "course": "math",
+    "title": "Is power of two"
+  },
+  {
+    "id": "prep-math-is-odd-number",
+    "course": "math",
+    "title": "Is odd number"
+  },
+  {
+    "id": "prep-math-is-palindromic-number",
+    "course": "math",
+    "title": "Is palindromic number"
+  },
+  {
+    "id": "prep-math-is-strobogrammatic-number",
+    "course": "math",
+    "title": "Is strobogrammatic number"
+  },
+  {
+    "id": "prep-math-k-closest-points-to-origin",
+    "course": "math",
+    "title": "K Closest Points to Origin"
+  },
+  {
+    "id": "prep-math-log-two",
+    "course": "math",
+    "title": "Log two"
+  },
+  {
+    "id": "prep-math-maximum-number-of-visible-points",
+    "course": "math",
+    "title": "Maximum Number of Visible Points"
+  },
+  {
+    "id": "prep-math-maximum-split-of-positive-even-integers",
+    "course": "math",
+    "title": "Maximum Split of Positive Even Integers"
+  },
+  {
+    "id": "prep-math-maximum-swap",
+    "course": "math",
+    "title": "Maximum Swap"
+  },
+  {
+    "id": "prep-math-minimum-cost-to-set-cooking-time",
+    "course": "math",
+    "title": "Minimum Cost to Set Cooking Time"
+  },
+  {
+    "id": "prep-math-minimum-moves-to-equal-array-elements",
+    "course": "math",
+    "title": "Minimum Moves to Equal Array Elements"
+  },
+  {
+    "id": "prep-math-multiply-string-numbers",
+    "course": "math",
+    "title": "Multiply string numbers"
+  },
+  {
+    "id": "prep-math-multiply-strings",
+    "course": "math",
+    "title": "Multiply Strings"
+  },
+  {
+    "id": "prep-math-next-greater-element-iii",
+    "course": "math",
+    "title": "Next Greater Element III"
+  },
+  {
+    "id": "prep-math-power-two",
+    "course": "math",
+    "title": "Power of two"
+  },
+  {
+    "id": "prep-math-power-x-of-y",
+    "course": "math",
+    "title": "Power X of Y"
+  },
+  {
+    "id": "prep-math-prime-number",
+    "course": "math",
+    "title": "Prime number"
+  },
+  {
+    "id": "prep-math-random-number",
+    "course": "math",
+    "title": "Random number"
+  },
+  {
+    "id": "prep-math-random-number-not-in-array",
+    "course": "math",
+    "title": "Random number not in array"
+  },
+  {
+    "id": "prep-math-reverse-number",
+    "course": "math",
+    "title": "Reverse number"
+  },
+  {
+    "id": "prep-math-square-root",
+    "course": "math",
+    "title": "Square root"
+  },
+  {
+    "id": "prep-math-sum-of-digits",
+    "course": "math",
+    "title": "Sum of digits"
+  },
+  {
+    "id": "prep-streams-io-find-median-in-stream",
+    "course": "streams-io",
+    "title": "Find median in stream"
+  },
+  {
+    "id": "prep-streams-io-merge-k-sorted-streams-in-one",
+    "course": "streams-io",
+    "title": "Merge K sorted streams in one"
+  },
+  {
+    "id": "prep-streams-io-rate-limiter-iterator",
+    "course": "streams-io",
+    "title": "Rate limiter iterator"
+  },
+  {
+    "id": "prep-streams-io-reverse-content-of-file-in-place",
+    "course": "streams-io",
+    "title": "Reverse content of file in place"
+  }
+]

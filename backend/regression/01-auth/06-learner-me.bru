@@ -1,0 +1,28 @@
+meta {
+  name: Learner session resolves
+  type: http
+  seq: 6
+  tags: smoke, auth
+}
+
+get {
+  url: {{baseUrl}}/api/auth/me
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+  X-Forwarded-For: 198.19.0.6
+}
+
+tests {
+  test("learner cookie is isolated from admin", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('learnerProfileId'));
+    expect(res.getBody().is_admin).to.equal(false);
+  });
+}
+

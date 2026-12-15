@@ -1,0 +1,294 @@
+.peg-object-studio,
+.peg-room-composer,
+.peg-rehearsal {
+  --tool-ink: var(--picker-ink, var(--ma-ink, #20302c));
+  --tool-muted: var(--picker-ink2, var(--ma-ink2, #60716b));
+  --tool-surface: var(--picker-surface2, var(--ma-surface2, #f1f5ef));
+  --tool-edge: var(--picker-edge, var(--ma-edge, #d8e2d5));
+  --tool-accent: var(--picker-accent, var(--ma-accent-ink, #3b7655));
+  color: var(--tool-ink);
+  font-size: 12px;
+  min-width: 0;
+}
+.peg-object-studio,
+.peg-room-composer {
+  padding: 0 10px;
+  border: 1px solid var(--tool-edge);
+  border-radius: 12px;
+}
+.peg-object-studio {
+  grid-column: 1 / -1;
+  order: 4;
+}
+.peg-picker-system {
+  order: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--picker-edge);
+  border-radius: 9px;
+  background: var(--picker-surface2);
+  color: var(--picker-ink);
+  padding: 6px;
+  font: inherit;
+}
+.mas-connection-filter,
+.mas-caption-toggle {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--ma-edge);
+  border-radius: 8px;
+  background: var(--ma-surface);
+  color: var(--ma-ink);
+  font-size: 12px !important;
+}
+.mas-connection-filter {
+  max-width: 150px;
+}
+.mas-caption-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mas-caption-toggle[aria-pressed='true'] {
+  border-color: var(--ma-accent-ink);
+}
+.mas-picture-size {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ma-ink2);
+}
+.mas-picture-size input {
+  width: 88px;
+  accent-color: var(--ma-accent-ink);
+}
+.mas-grid[data-hide-names] .mas-card-name {
+  position: absolute;
+  inset-inline: 4px;
+  inset-block-end: 4px;
+  z-index: 1;
+  margin: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ma-surface) 88%, transparent);
+  visibility: hidden;
+}
+.mas-grid[data-hide-names] .mas-card:is(:hover, :focus-visible) .mas-card-name {
+  visibility: visible;
+}
+.peg-object-studio summary,
+.peg-room-composer summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.peg-object-studio summary::-webkit-details-marker,
+.peg-room-composer summary::-webkit-details-marker {
+  display: none;
+}
+.peg-object-studio summary::after,
+.peg-room-composer summary::after {
+  content: '+';
+  margin-inline-start: auto;
+}
+.peg-object-studio[open] summary::after,
+.peg-room-composer[open] summary::after {
+  content: '−';
+}
+.peg-object-viewport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: auto;
+  padding: 12px;
+  background: repeating-conic-gradient(var(--tool-surface) 0% 25%, transparent 0% 50%) 50% / 18px
+    18px;
+  border: 1px solid var(--tool-edge);
+  border-radius: 16px;
+}
+.peg-object-picture {
+  min-width: 0;
+  width: var(--object-size, 360px);
+  max-width: 100%;
+}
+.peg-object-picture .peg-plate {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.peg-plate.peg-art--isolated {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.peg-tools-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.peg-tools-row button,
+.peg-rehearsal button,
+.peg-tools-row select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 10px;
+  color: var(--tool-ink);
+  background: var(--tool-surface);
+  border: 1px solid var(--tool-edge);
+  border-radius: 9px;
+  font: inherit;
+  cursor: pointer;
+}
+.peg-tools-row button:disabled,
+.peg-rehearsal button:disabled,
+.peg-rehearsal button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.peg-tools-row label,
+.peg-tools-check,
+.peg-tools-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.peg-tools-row input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--tool-accent);
+}
+.peg-tools-range input {
+  width: min(140px, 28vw);
+  accent-color: var(--tool-accent);
+}
+.peg-tools-note {
+  display: block;
+  margin: 6px 0;
+  color: var(--tool-muted);
+  font-size: 12px;
+}
+.peg-tools-note:empty {
+  display: none;
+}
+.peg-room-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.peg-room-fields label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.peg-room-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  color: var(--tool-ink);
+  background: var(--tool-surface);
+  border: 1px solid var(--tool-edge);
+  border-radius: 8px;
+  font: inherit;
+}
+.peg-rehearsal {
+  margin-top: 24px;
+  border-top: 1px solid var(--tool-edge);
+  padding-top: 20px;
+}
+.peg-rehearsal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.peg-rehearsal-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.peg-rehearsal-head > span {
+  color: var(--tool-muted);
+  white-space: nowrap;
+}
+.peg-rehearsal-stage {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 16px;
+  margin-block: 16px;
+}
+.peg-rehearsal-stage > button {
+  padding: 8px;
+}
+.peg-rehearsal-picture {
+  width: min(100%, 400px);
+  justify-self: center;
+}
+.peg-rehearsal-deck {
+  justify-self: center;
+}
+.peg-rehearsal-picture .peg-plate {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.peg-rehearsal-answer {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.peg-rehearsal-answer > strong {
+  font-size: 28px;
+}
+.peg-rehearsal-answer > span {
+  font-size: 16px;
+}
+:is(.peg-object-studio, .peg-room-composer, .peg-rehearsal)
+  :is(button, input, select, summary):focus-visible {
+  outline: 2px solid var(--tool-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .peg-rehearsal-stage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .peg-rehearsal-picture,
+  .peg-rehearsal-deck {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .peg-rehearsal-stage > button {
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peg-rehearsal *,
+  .peg-object-studio * {
+    animation: none;
+    transition: none;
+  }
+}
+@media print {
+  .peg-object-studio,
+  .peg-room-composer,
+  .peg-rehearsal {
+    display: none;
+  }
+}

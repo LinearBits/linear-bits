@@ -1,0 +1,29 @@
+meta {
+  name: Reject foreign unsafe origin
+  type: http
+  seq: 7
+  tags: security, cors, trust
+}
+
+post {
+  url: {{baseUrl}}/api/company/contact
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Origin: https://evil.example
+  X-Forwarded-For: 198.19.8.7
+}
+
+body:json {
+  {"name": "Blocked", "email": "blocked@example.invalid", "topic": "security", "message": "This must never reach the handler."}
+}
+
+tests {
+  test("unsafe cross-origin writes fail before the handler", function () {
+    expect(res.getStatus()).to.equal(403);
+  });
+}

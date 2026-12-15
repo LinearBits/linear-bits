@@ -1,0 +1,2758 @@
+{
+  "schemaVersion": 2,
+  "kind": "linear-pad-runner-production-compatibility",
+  "inputDigest": "4dd44e908d3729b2871ca2263dd9bab1074d40d84b049ce826060954cdc8fdb6",
+  "runtimes": {
+    "go": "1.16.2",
+    "java": "15.0.2",
+    "node": "24.19.0",
+    "python": "3.12.0",
+    "typescript": "5.0.3"
+  },
+  "policy": {
+    "compileTimeoutMs": 8000,
+    "runTimeoutMs": 3000,
+    "compileMemoryBytes": 536870912,
+    "runMemoryBytes": 134217728
+  },
+  "pistonImage": "ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a",
+  "planDigest": "49003e20cb89c5d59b3840f1de6e5fe77abd323dd4bfe17f776f62b4c7f0d452",
+  "counts": {
+    "infrastructure": {
+      "localMemoryLimitsEnforced": 0,
+      "timeouts": 0
+    },
+    "inventory": {
+      "problems": 391,
+      "snippets": 260,
+      "variants": 2328
+    },
+    "judge-suite": {
+      "go": {
+        "fallbacks": 0,
+        "passedCases": 5579,
+        "passedPrograms": 765,
+        "totalCases": 5579,
+        "totalPrograms": 765
+      },
+      "java": {
+        "fallbacks": 0,
+        "passedCases": 5435,
+        "passedPrograms": 733,
+        "totalCases": 5435,
+        "totalPrograms": 733
+      },
+      "python": {
+        "fallbacks": 0,
+        "passedCases": 5595,
+        "passedPrograms": 767,
+        "totalCases": 5595,
+        "totalPrograms": 767
+      },
+      "typescript": {
+        "fallbacks": 0,
+        "passedCases": 0,
+        "passedPrograms": 0,
+        "totalCases": 0,
+        "totalPrograms": 0
+      }
+    },
+    "run-case": {
+      "go": {
+        "fallbacks": 0,
+        "passedCases": 2421,
+        "passedPrograms": 2421,
+        "totalCases": 2421,
+        "totalPrograms": 2421
+      },
+      "java": {
+        "fallbacks": 0,
+        "passedCases": 2335,
+        "passedPrograms": 2335,
+        "totalCases": 2335,
+        "totalPrograms": 2335
+      },
+      "python": {
+        "fallbacks": 0,
+        "passedCases": 2421,
+        "passedPrograms": 2421,
+        "totalCases": 2421,
+        "totalPrograms": 2421
+      },
+      "typescript": {
+        "fallbacks": 0,
+        "passedCases": 22,
+        "passedPrograms": 22,
+        "totalCases": 22,
+        "totalPrograms": 22
+      }
+    },
+    "run-suite": {
+      "go": {
+        "fallbacks": 0,
+        "passedCases": 2417,
+        "passedPrograms": 785,
+        "totalCases": 2417,
+        "totalPrograms": 785
+      },
+      "java": {
+        "fallbacks": 0,
+        "passedCases": 2331,
+        "passedPrograms": 751,
+        "totalCases": 2331,
+        "totalPrograms": 751
+      },
+      "python": {
+        "fallbacks": 0,
+        "passedCases": 2417,
+        "passedPrograms": 785,
+        "totalCases": 2417,
+        "totalPrograms": 785
+      },
+      "typescript": {
+        "fallbacks": 0,
+        "passedCases": 22,
+        "passedPrograms": 7,
+        "totalCases": 22,
+        "totalPrograms": 7
+      }
+    },
+    "snippet-run": {
+      "go": {
+        "fallbacks": 0,
+        "passedCases": 142,
+        "passedPrograms": 142,
+        "totalCases": 142,
+        "totalPrograms": 142
+      },
+      "java": {
+        "fallbacks": 0,
+        "passedCases": 48,
+        "passedPrograms": 48,
+        "totalCases": 48,
+        "totalPrograms": 48
+      },
+      "python": {
+        "fallbacks": 0,
+        "passedCases": 70,
+        "passedPrograms": 70,
+        "totalCases": 70,
+        "totalPrograms": 70
+      },
+      "typescript": {
+        "fallbacks": 0,
+        "passedCases": 0,
+        "passedPrograms": 0,
+        "totalCases": 0,
+        "totalPrograms": 0
+      }
+    }
+  },
+  "executionDigest": "df3ae07e5d545325d301320212430dd6db809f7bc149036dc137411d9ab6621b",
+  "planGroups": {
+    "problem:binary-search": {
+      "digest": "3dfa68abc288e05916c7b86215948e7073bb4a23b3a70eef438e1a9b9748cdd5",
+      "taskCount": 41
+    },
+    "problem:binary-search-recursive": {
+      "digest": "09805a2d36c4234dc89a10df6442331b43823461367ca5968aa7f33f8cf1da67",
+      "taskCount": 36
+    },
+    "problem:bubble-sort": {
+      "digest": "7eacc006e2a08bb2c0d5f402453bb77e642c86c54eca056b1aaff4295d7501b3",
+      "taskCount": 34
+    },
+    "problem:climbing-stairs": {
+      "digest": "854c064056b1f6c926ac05d31a0e303ed8299d8e66f0390b5261fedc97e5e6e8",
+      "taskCount": 30
+    },
+    "problem:course-schedule": {
+      "digest": "5ca00befe4c07a53219e46e0260f30d88a825e4e93be88dc1df5299c2b7bc19b",
+      "taskCount": 30
+    },
+    "problem:department-salaries-core": {
+      "digest": "6f9b1dcfbced4cee61d862de479358091e828e0a9279c9519f0e8d3ffdef19c2",
+      "taskCount": 30
+    },
+    "problem:dijkstra": {
+      "digest": "40e7fa3047dc6dd8dfecd21fd75eeaa8a2fdc31e2f55875d880a50fc3eb25fb3",
+      "taskCount": 24
+    },
+    "problem:edit-distance": {
+      "digest": "6f745e8c23e5365687be1cdc1068c8adcda2118b7461dd80ded7bcffe9dc67df",
+      "taskCount": 30
+    },
+    "problem:file-line-iterator-core": {
+      "digest": "4267ccac4600433aa3c324f76a91b59f61ea0fbd8538e333d0ff38efc7aca3da",
+      "taskCount": 20
+    },
+    "problem:frequency-counts-core": {
+      "digest": "b3d8093f48be34bd338e8a662c79a8aa30a0bdf9132a0778c1bd6b1d2201197e",
+      "taskCount": 30
+    },
+    "problem:heap-operations": {
+      "digest": "01f0c8c60a8af93fc05ce297178fb5755dd5147f5c759b95d6f97407e08126ac",
+      "taskCount": 36
+    },
+    "problem:heap-sort": {
+      "digest": "c1eb4267d9ea87b9bd23538d01c3876b8a17030a2a5443e38c83f1e70f6ff72e",
+      "taskCount": 34
+    },
+    "problem:imp-0-01-bfs-shortest-reach": {
+      "digest": "1ae56769a08f08cad08aa13aec50159d6374924cff19d2ca9ad0adb4eb230b17",
+      "taskCount": 30
+    },
+    "problem:imp-0-02-clone-graph": {
+      "digest": "70105366535718a959dc32830744dd1f51061672e2a599823ed91b3f66d8bf7d",
+      "taskCount": 30
+    },
+    "problem:imp-0-03-find-shortest-path-with-bfs": {
+      "digest": "32ec974a7df8a029a0ab5b9f181d6faabf51f8cf20430f821cdcbe373e0f8232",
+      "taskCount": 36
+    },
+    "problem:imp-0-04-graph-traversal": {
+      "digest": "cdd91b3cc43af9f506bac63e164725446c7790bbffde88b9c424300095b4f7cf",
+      "taskCount": 30
+    },
+    "problem:imp-0-05-has-path-from-source-to-destination": {
+      "digest": "dbece48a972391a5c7d53a0a25111869a83e70537f9d5f4be83b1d8bbb07652d",
+      "taskCount": 30
+    },
+    "problem:imp-0-06-print-all-paths-from-source-to-destination": {
+      "digest": "6514ce33d9c3a504f81ddcf2d0cc8080e94d8db5b8464c7551f3619897217c84",
+      "taskCount": 36
+    },
+    "problem:imp-0-07-shortest-distance-from-all-buildings": {
+      "digest": "fbb3e7ac8527d083ba0d57986549f4dae0c270f8cfbc5447da9d6c2a771e04cc",
+      "taskCount": 30
+    },
+    "problem:imp-1-subset-component": {
+      "digest": "f40b19b6e36fb63440e6f57acabcc25c6149e55ccfe35a85b23c054ea093c680",
+      "taskCount": 24
+    },
+    "problem:imp-10-word-ladder": {
+      "digest": "dcf6d1f12bf6d173c1dcbbf9a9ffcc5bef01d54115e289db164502cfd5db243e",
+      "taskCount": 30
+    },
+    "problem:imp-11-shortest-path-in-a-grid-with-obstacles-eliminati": {
+      "digest": "6b2253ad92b58122cf2ef57b4e1aaf64b8052917c3669d10eb8d53e56cc3d079",
+      "taskCount": 30
+    },
+    "problem:imp-12-shortest-path-in-binary-matrix": {
+      "digest": "831aa03cf0753d8ccaf45199e3ef33b6975ca5b5e0e8af4ed2e3f1cd0df9fed8",
+      "taskCount": 30
+    },
+    "problem:imp-13-robot-room-cleaner": {
+      "digest": "8bc053c24fac9a9c9aa1b1d3b45f3c952d5ebe5c4ee8f136bac52530cda35676",
+      "taskCount": 24
+    },
+    "problem:imp-14-the-earliest-moment-when-everyone-become-friends": {
+      "digest": "9d5c01e57109a6db2b7d93a41ef457db459ecb70798786412cd204957e0d31b1",
+      "taskCount": 30
+    },
+    "problem:imp-15-find-all-possible-recipes-from-given-supplies": {
+      "digest": "852b3a7988757e404f020097393614a46295eaf3add97b2b3337be602814b576",
+      "taskCount": 24
+    },
+    "problem:imp-16-detonate-the-maximum-bombs": {
+      "digest": "af28b6b507428512134741512b25c3c2bb08ed4873e4b73d1ca0634f93218883",
+      "taskCount": 30
+    },
+    "problem:imp-17-maximal-network-rank": {
+      "digest": "bd6f92f37996884dd6716ffd37a8f6de28d1596aebe8966f46f9f00d3e50ea1b",
+      "taskCount": 30
+    },
+    "problem:imp-18-number-of-good-paths": {
+      "digest": "af0d197d6a7de819bd5d42f712253b2b65916ccd5cdf0a00ef0daff90153fa89",
+      "taskCount": 24
+    },
+    "problem:imp-19-maximum-score-of-a-node-sequence": {
+      "digest": "1c5f334d81ea2b01d0568a90371c344a6886fb98d4a9fbc5477101f859b4187e",
+      "taskCount": 24
+    },
+    "problem:imp-2-alien-dictionary": {
+      "digest": "99a5363795f41d0652d8c64cc6ba324dc2bc3068ab009de1059499339956c05d",
+      "taskCount": 30
+    },
+    "problem:imp-22-find-degree-of-vertex": {
+      "digest": "af872328a1ff8b2e6ac9c49070ae5e64173d1a5e508f471bd15dd6980c2337ff",
+      "taskCount": 24
+    },
+    "problem:imp-23-detect-cycle": {
+      "digest": "022d7762c1f686d228b81869463858952adaa82865c1c0191c787fbff24e5785",
+      "taskCount": 24
+    },
+    "problem:imp-25-critical-connections-in-a-network": {
+      "digest": "4df462101a8f6ee85970de30eb3ca6183f9846666a0bb40e53861a944501460d",
+      "taskCount": 24
+    },
+    "problem:imp-27-combinations": {
+      "digest": "2e0bd80a403da81ddc7a02d708b14bad96e83f2c3ea0069b52e9409178d015aa",
+      "taskCount": 30
+    },
+    "problem:imp-28-combination-of-subset-strings": {
+      "digest": "6d459217088e6bda5e081f6037e5d7fb0a856465d1865e55f25a174f9993ac34",
+      "taskCount": 24
+    },
+    "problem:imp-29-combination-sum-ii": {
+      "digest": "6766abffa405fd9e7fcf6e92f2061e3b0ecf6d9e03f7005ce4dcfae8de51d8f3",
+      "taskCount": 30
+    },
+    "problem:imp-3-remove-invalid-parentheses": {
+      "digest": "7a73cfae8e089e1fb0e4d0d7160069b8be3ce5466ed486a0982b780df39367e9",
+      "taskCount": 30
+    },
+    "problem:imp-30-decode-numbers": {
+      "digest": "85310e6e8468986660a91dd2e481cea413ed9532a2465747a1d43734a869cf2f",
+      "taskCount": 36
+    },
+    "problem:imp-31-expression-add-operators": {
+      "digest": "d0504699ea9255d5705ff428737abb4a13b35c99d67e1f4b23b20a701d4b324d",
+      "taskCount": 36
+    },
+    "problem:imp-32-generate-binary-strings": {
+      "digest": "a6148677c75f32fd70cfd0ecc684651d0209b933b1bf2703ba9138476a3b5352",
+      "taskCount": 24
+    },
+    "problem:imp-33-strobogrammatic-number-ii": {
+      "digest": "2d6ebb84859f14e5887760ed8ad74c52994f56e573f9aafa168ecee0696d4d1d",
+      "taskCount": 36
+    },
+    "problem:imp-34-generate-parentheses": {
+      "digest": "24e62092d72d8176dcc6a31a812a0ddc6d449bdb462e0a131947e2efb92a47bc",
+      "taskCount": 24
+    },
+    "problem:imp-36-letter-combinations-of-a-phone-number": {
+      "digest": "e6a47a46ae5c18f0132ee97b05db44477cb194dd3df6165b3f8751244fc1f0f3",
+      "taskCount": 36
+    },
+    "problem:imp-37-maximum-length-of-a-concatenated-string-with-uni": {
+      "digest": "5ed21ef596653d8bbf6f9e38216a1fb9600716732b57c2601b08fd15d31ad6c0",
+      "taskCount": 36
+    },
+    "problem:imp-38-nested-list-weight-sum": {
+      "digest": "14530138a47b8d998ccead9ab132e68eb3a61fb5fa57f09c5ec154e370af0dcc",
+      "taskCount": 30
+    },
+    "problem:imp-39-different-ways-to-add-parentheses": {
+      "digest": "7bd5e033a3ec8162bbaaaada5ca62ed2ce6e66d238f14b15f98b2c0da06de239",
+      "taskCount": 30
+    },
+    "problem:imp-4-floyd-city-of-blinding-lights": {
+      "digest": "7e9b8f5d88f4b7464746a84b4fb18bb0256020e763a30ab24c9b761626410d71",
+      "taskCount": 30
+    },
+    "problem:imp-40-restore-ip-addresses": {
+      "digest": "04f1abf619c95b4b6ddb1f592e0bb862cac9d22bd435f790ec932abbc4e8799c",
+      "taskCount": 30
+    },
+    "problem:imp-41-permutations": {
+      "digest": "627b90985a225c4b5d1791c5245602097888ae3cc23da3f86197853ec32a9599",
+      "taskCount": 30
+    },
+    "problem:imp-42-cartesian-product-of-multiple-arrays": {
+      "digest": "4bf216a80d598902b6875b57f57fc1415a6d2e97d77ce5f11ea590d1fb3e5fc8",
+      "taskCount": 36
+    },
+    "problem:imp-43-permutations": {
+      "digest": "da01da486242c595ed4722d2138d69f144e25422b42a03382316dc59c98945d8",
+      "taskCount": 30
+    },
+    "problem:imp-44-word-search": {
+      "digest": "abe2f3b927f14e7701c3b837335c73375762b5d120daed7c0965816693f7699f",
+      "taskCount": 36
+    },
+    "problem:imp-45-word-search-ii": {
+      "digest": "d49ea1a081f48abefa9d214e253def8702e1da059c2248821748748229f9b0a5",
+      "taskCount": 24
+    },
+    "problem:imp-46-search-in-rotated-sorted-array": {
+      "digest": "b2a899a3024c42d98e5920601c83070cf83c67e19514a8adc33b75eb09ffd41a",
+      "taskCount": 36
+    },
+    "problem:imp-47-maximum-length-of-ribbon-cut": {
+      "digest": "2c43cca07a65aae1a0e0620ddb454328bbed4ae2acd3ac9b8a2568c48be4c0ad",
+      "taskCount": 36
+    },
+    "problem:imp-48-find-smallest-letter-greater-than-target": {
+      "digest": "89e428e286bc271b3ddda65346688cb134ff8f33ad5875ad3d44b52280217b9c",
+      "taskCount": 36
+    },
+    "problem:imp-49-kth-largest-element-in-an-array": {
+      "digest": "72ff2f9f453fd97315c51239566163c210b1e0b89a697724bf8e4a3480ec354a",
+      "taskCount": 24
+    },
+    "problem:imp-5-swim-in-rising-water": {
+      "digest": "a48e73156755d7b4bf5bcc83b90138061ef79687329f7c31d3c5d5b2860c7bbc",
+      "taskCount": 30
+    },
+    "problem:imp-50-find-right-interval": {
+      "digest": "66922fea5bda2b106acf6fabaee57b93ccd8e07e015aa73e8c3b234972c38e13",
+      "taskCount": 30
+    },
+    "problem:imp-51-missing-number-in-arithmetic-progression": {
+      "digest": "dde61ad99235e9cc1405ede2cc76617b3bcf7775d6f05cad7d69644423cd37fb",
+      "taskCount": 36
+    },
+    "problem:imp-52-missing-number": {
+      "digest": "977b8924248d9bcf0fcb456a0463e46506fc78b646cbb842d27c29b4903ddfec",
+      "taskCount": 36
+    },
+    "problem:imp-53-find-first-and-last-position-of-element-in-sorte": {
+      "digest": "2a3df6fd22efbe9a9a751886fa0003b9074748c9f4c977dc9f202da65158ec79",
+      "taskCount": 36
+    },
+    "problem:imp-54-find-peak-element": {
+      "digest": "7b9e4ff2432efd1261294397af8f8a64cd4d9d6a012ebabdbee9c32aeb312e1a",
+      "taskCount": 36
+    },
+    "problem:imp-55-leftmost-column-with-at-least-a-one": {
+      "digest": "99a28cc665457d301c12d92078eeb93500ab659170eed6aef4b3ec65f2b9bf29",
+      "taskCount": 36
+    },
+    "problem:imp-56-squares-of-a-sorted-array": {
+      "digest": "219cf9f869d0c2712de34a9d766b9ce61698d0853cba0721fc19a09d548eae20",
+      "taskCount": 30
+    },
+    "problem:imp-57-check-if-an-original-string-exists-given-two-enc": {
+      "digest": "33e449f54aad16a4f8ef4ac5be8a73739c8d19395b08d6207592b1b1390d0f4a",
+      "taskCount": 36
+    },
+    "problem:imp-59-coin-change": {
+      "digest": "77b5b30d38de34b3f025a45ce45baf4ac9d601a3958c4013e428b47ff763b468",
+      "taskCount": 30
+    },
+    "problem:imp-60-coin-change-ii": {
+      "digest": "96bfed7aa18a77ef8c3b7b8d9810cdcff9560424a31bf61c7a54f6c450ad01f3",
+      "taskCount": 30
+    },
+    "problem:imp-62-filling-bookcase-shelves": {
+      "digest": "09e0b86d96f8308480ba5b6e9d5f679b2832ddd9775174e336f2cfd2596ea05e",
+      "taskCount": 24
+    },
+    "problem:imp-63-0-1-knapsack": {
+      "digest": "14d8414b6665fbe33c3426d8afe2cab8ef94e152a790d8831305d2ae1b6ef96c",
+      "taskCount": 30
+    },
+    "problem:imp-64-perfect-squares": {
+      "digest": "6ae0a22367c25ce50d338a2849cb2d21ee163772a99082fcefed3aeaf6bfb9d0",
+      "taskCount": 24
+    },
+    "problem:imp-65-longest-common-subsequence": {
+      "digest": "58205a3de2441ef3f527f3ce59d0a5fcc6eeadfae6aeeea1d85ec6b12a39d2f3",
+      "taskCount": 30
+    },
+    "problem:imp-66-longest-increasing-subsequence": {
+      "digest": "5807e0f986dda424d63d6b5cdb727030622d8383bc601be6c4a7a7ea8ad09839",
+      "taskCount": 36
+    },
+    "problem:imp-67-longest-palindromic-subsequence": {
+      "digest": "2662fc1dc3de15493e83edeca58e836aacbc6061d3495f54c96c9f61a0626169",
+      "taskCount": 24
+    },
+    "problem:imp-68-longest-string-chain": {
+      "digest": "9e8166641217cd58ee2cfb9c7ec2fb056077752f7ed176deb370f52eef154efc",
+      "taskCount": 30
+    },
+    "problem:imp-69-longest-valid-parentheses": {
+      "digest": "57b36c86e170de6939ea940fbd27aabd9fc5515cca4eef859defe26030ca394b",
+      "taskCount": 30
+    },
+    "problem:imp-70-maximal-rectangle": {
+      "digest": "6f63af9a146283dc90caf1e78a1cdf821871dfbc98253c373cb05dc3b745541e",
+      "taskCount": 24
+    },
+    "problem:imp-71-maximal-square": {
+      "digest": "173a0893dbedb428d04245ea9b91165df043e8e63c952810c68687e6df1ebcdf",
+      "taskCount": 30
+    },
+    "problem:imp-72-maximum-and-sum-of-array": {
+      "digest": "718be88719e1c7e8f3636ea944773eadc63a6c02e98f9576fa883657029e1393",
+      "taskCount": 24
+    },
+    "problem:imp-73-maximum-number-of-points-with-cost": {
+      "digest": "5eef9f3a7535e52081ab87c1747634717351ecda2d74f1413b28fa96fdf7b113",
+      "taskCount": 24
+    },
+    "problem:imp-74-minimum-path-sum": {
+      "digest": "0099bc26167677ae94b736f524ec0ba3c119115672799d314b42f7b5fa835cb9",
+      "taskCount": 24
+    },
+    "problem:imp-75-minimum-deletions-to-make-string-balanced": {
+      "digest": "1e148b064030df2ab1d1dcc580131eb4e4970f9e7f900f4664fa63f1e916a32e",
+      "taskCount": 30
+    },
+    "problem:imp-76-distinct-subsequences": {
+      "digest": "d26e0240ccdcd70b33a86dfc027d76b0c355a13df96edf337d89458484f16c17",
+      "taskCount": 24
+    },
+    "problem:imp-77-unique-paths": {
+      "digest": "4e84af677e66b6050095fe4f213af698e652d5e59fc9e7be942ffec4848ba3ae",
+      "taskCount": 30
+    },
+    "problem:imp-78-decode-ways": {
+      "digest": "f07676840f4b956706f7a61b28726358fd1a495d84225ed098a9daffa2db22fa",
+      "taskCount": 36
+    },
+    "problem:imp-79-partition-array-into-two-arrays-to-minimize-sum-": {
+      "digest": "55229c78ec0da23a104b2a8a02c3a340e2280bda2b8555a42f42058b15acb3a2",
+      "taskCount": 30
+    },
+    "problem:imp-8-merging-communities": {
+      "digest": "f61b82dc9989cac3c4ee39601c17c822a6a9f78d202d75018498ac8db317d126",
+      "taskCount": 16
+    },
+    "problem:imp-80-race-car": {
+      "digest": "f9439b19c9685469d3dc31ac48f8662e4367811a2bccb3594965c5ddc033f9fc",
+      "taskCount": 30
+    },
+    "problem:imp-81-range-sum-query-2d-immutable": {
+      "digest": "ab8ce623c6f9cf31179f041a272d88f5dd672d81c9d1df1cc4f76a3f7ec25538",
+      "taskCount": 30
+    },
+    "problem:imp-82-regular-expression-matching": {
+      "digest": "f5061c7ceabf8130cf6ff99560dc1e3519887380a6e2d6775068cb3d4dc0e8f9",
+      "taskCount": 36
+    },
+    "problem:imp-83-sentence-screen-fitting": {
+      "digest": "9c7ce281abd9cec0c3b6334ae711484cb111a77b6be0103cec235751bd1143fb",
+      "taskCount": 30
+    },
+    "problem:imp-84-student-attendance-record-ii": {
+      "digest": "f35419b28defec7cd0e2e80f98cbe1d1bbe6f86da68d8b717d8d7c2545728845",
+      "taskCount": 30
+    },
+    "problem:imp-85-valid-palindrome-iii": {
+      "digest": "83af1df88549ce4e2dfe37ff4093e76f2f6ca98ed7c4a2a915df8af9b4433ccf",
+      "taskCount": 30
+    },
+    "problem:imp-9-similar-string-groups": {
+      "digest": "75716ba690f0f108eaebb3cf0065da92c7d22a12152ee490d9a012345c222d76",
+      "taskCount": 24
+    },
+    "problem:insertion-sort": {
+      "digest": "800a289b73ceb1d76715a59eac22fc0bf2e34a5c11bfd6e03a24f2dcf2613d15",
+      "taskCount": 34
+    },
+    "problem:interval-scheduling": {
+      "digest": "2c5f7da7479379b5f3f93d8ba5b53878082747ce9c8754e3e046cd1861df240b",
+      "taskCount": 36
+    },
+    "problem:is-bipartite": {
+      "digest": "1412ba76b77b03a13616766ad43e2d9ed41008b5044381135266df09fd18c4cb",
+      "taskCount": 30
+    },
+    "problem:linked-list-cycle": {
+      "digest": "9cc95f95c04d1bc428dcf42c09637631a03e7f4618d0142ab2479e5f3cbfdd7f",
+      "taskCount": 30
+    },
+    "problem:longest-substring": {
+      "digest": "82606da7803c0407eae83cd0bca8e50160066453bf0b3a047ff8b0fb742472fb",
+      "taskCount": 42
+    },
+    "problem:lru-cache-core": {
+      "digest": "2767431deb91fced29a8c5c06c5e16831c22bd534d8ea500f6d20cc351521485",
+      "taskCount": 24
+    },
+    "problem:max-subarray-sum-k": {
+      "digest": "ae9b3a89cb3826ce5022de2759c876313fb2948f13212440f2a293f7cf1b0878",
+      "taskCount": 36
+    },
+    "problem:merge-intervals-core": {
+      "digest": "1bdb8012f0dadc8103d8849454e205249f5048fdd2a7c1066514604a9816e9c5",
+      "taskCount": 30
+    },
+    "problem:merge-sort": {
+      "digest": "33027fcde6e94654db30c01ae69e81bd27acc580cab9dbd49043b10863518bef",
+      "taskCount": 34
+    },
+    "problem:minimum-window-substring-core": {
+      "digest": "0ca87ff1749ca7168fa152aea7bff20426e966a222eb20ba6c715a028b65cbb3",
+      "taskCount": 36
+    },
+    "problem:n-queens": {
+      "digest": "cd7c872d396f5a5a7f06106d46aa1cf76dce8f18b67770e0c745741df49a6831",
+      "taskCount": 30
+    },
+    "problem:number-of-islands": {
+      "digest": "e4d7573bb306dd35404e98f04019f5ed3dd02b3eb5407fae1addbc65b8d40353",
+      "taskCount": 30
+    },
+    "problem:powx-n-core": {
+      "digest": "7176c388ce7d256b5d99148f257c91ba65b611e7dd7f88ef48ea093a283ceb63",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-find-duplicate-and-missing": {
+      "digest": "0eee66910416a4172507aac984b292433cc78cbad883b959716e211f130a6d50",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-find-duplicate-number": {
+      "digest": "52e82c0479f7fe69b9af56acb555b0326e96d433332b5d8bd1ac18ce7cc4808a",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-find-intersection-of-two-sorted": {
+      "digest": "dbe601538f02f8c8479474a468e596dacce95b4f8ce5a8a4d3df4d74ca34a0a6",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-find-majority-element": {
+      "digest": "e8ef0596b8d9bda9f7e4246da5b47e613a13c83ae138c581d07a60b548cd2305",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-jump-game": {
+      "digest": "580071eea7b741b200a762877290b9bfef03b0119315a3953a0e84d6577a50e0",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-max-product-of-subarray": {
+      "digest": "317aa9b94f3b54121f73d1fb3dc2dd7b601eed228e108d0d9ca9dbd7c765a0da",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-max-profit-selling-stocks": {
+      "digest": "a2a8c1d04994714267d47aea84ff4bb89f18cc5bd34ce24a94585ee12787ed38",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-max-rectangle-in-histogram": {
+      "digest": "eb2051e20564258d12bdfd4511900200a2b575b9ad00a2f42a48ef14da3304d7",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-max-sum-of-subarray-size-k": {
+      "digest": "9d8891201d3a99e2f6a90e70a8d946ed842a25bd6e2491b19f42bf797e36ae81",
+      "taskCount": 36
+    },
+    "problem:prep-arrays-merge-two-sorted-arrays": {
+      "digest": "bae3f9816804e49b203134df44f96bafa02af0ecbae8a723b0adfc191f294303",
+      "taskCount": 24
+    },
+    "problem:prep-arrays-move-all-zeros-to-end": {
+      "digest": "169d6a6e7829d7ff5610b85a210e9de9e707545ceba66a04dd16b4c30a4707dc",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-next-permutation": {
+      "digest": "4ea928c57843df213cd0c9684defbeca1ab39089ed35d8bd33472e1440b5d19b",
+      "taskCount": 36
+    },
+    "problem:prep-arrays-remove-duplicates-in-place": {
+      "digest": "f0adfc0218fc59ff7aaeae8f74fcb7205bc33d1fb8ac4c9a70b972f7226f2ea2",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-reverse-array": {
+      "digest": "444bc5d5f79cd8313c620c9e0ae6e9b208055b2e411073cbafbb5d3ca0ae45fd",
+      "taskCount": 24
+    },
+    "problem:prep-arrays-rotate-array": {
+      "digest": "065e8742707bb570fa54c3d6a4d9d78cc1d8ac05502f121c5fcfd5266153b8b9",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-self-exclude-product": {
+      "digest": "1d1b609702957b5964823b03d999a9f9b8c8c3fec0dd1e663404d037215328ea",
+      "taskCount": 36
+    },
+    "problem:prep-arrays-task-scheduler": {
+      "digest": "3dc86624bfcb6580d1338392bdff338f28812d5c0a31b79fbff7ae3bcc6a2b8c",
+      "taskCount": 30
+    },
+    "problem:prep-arrays-trap-most-water": {
+      "digest": "d35fc170c075f246cb9d67c304241fa17570b2fba40f24b84c3b6c462ffebee7",
+      "taskCount": 24
+    },
+    "problem:prep-arrays-trap-rain-water": {
+      "digest": "cddac366c97d7efa92d6976b8201a09fa89d90acb0712b431c12ad4172b73f39",
+      "taskCount": 45
+    },
+    "problem:prep-arrays-two-sum": {
+      "digest": "06806a5c3241ce45f8ff367ea40a1fb4115c905bc8a6a958b76da2647ac232dd",
+      "taskCount": 30
+    },
+    "problem:prep-database-customer-order-counts": {
+      "digest": "38e31c5c317e4b36105ee6e62257925f0f11c55b9e15227b9a4b28f0753bc862",
+      "taskCount": 16
+    },
+    "problem:prep-database-customers-above-average-spend": {
+      "digest": "22ec7e0e05bcbba7ceccf8564737b20990624b09527c607129cf65335583627a",
+      "taskCount": 16
+    },
+    "problem:prep-database-customers-without-orders": {
+      "digest": "2a83d3208eb55bcd1a95645bcbc74ff3e808a31605ea322e72f248371713de6e",
+      "taskCount": 16
+    },
+    "problem:prep-database-duplicate-active-emails": {
+      "digest": "11f698c4f99d6783e74a7ebfc22fe55312a60337e94ed4f9dfbadc8e697b6780",
+      "taskCount": 16
+    },
+    "problem:prep-database-employee-department-roster": {
+      "digest": "069c65f7fefd9440901730e7ee4a07572dfa31ed10976acd5247deb9f224d16e",
+      "taskCount": 16
+    },
+    "problem:prep-database-latest-order-per-customer": {
+      "digest": "44797c45c91e1e958a1fd62cc9eeebfb5f5fa42edb9cfbc560bee2246c34b20c",
+      "taskCount": 16
+    },
+    "problem:prep-database-managers-with-two-reports": {
+      "digest": "1035905ecc7aa9439a212ceb59dc961d324554cd5b94384527a57aff3023b5d5",
+      "taskCount": 16
+    },
+    "problem:prep-database-monthly-payment-totals": {
+      "digest": "d98bfd557a375ca31251ced0fdbc077c5fe03089535364a2b05076707160fcee",
+      "taskCount": 16
+    },
+    "problem:prep-database-reporting-hierarchy-depth": {
+      "digest": "924396f65ec35ee0e0ded2678f40b6c324e0518598a6231ceb4089bfb236a8a1",
+      "taskCount": 16
+    },
+    "problem:prep-database-second-highest-distinct-salary": {
+      "digest": "f77be8cf1050ef1a146291dbd962238473d85ab5ddeb719389958e6f0c2d7d69",
+      "taskCount": 16
+    },
+    "problem:prep-design-amount-of-new-area-painted-each-day": {
+      "digest": "44738fb0fd492bc0081de0a6b11e24245c64cadee19c62a9bfebf82e5afc2121",
+      "taskCount": 36
+    },
+    "problem:prep-design-design-an-expression-tree-with-evaluate-function": {
+      "digest": "ccfc9d996db337b2cc00a5c4e5e2d80f3db7a21e6823a17eb6cde9833ebc5d0a",
+      "taskCount": 30
+    },
+    "problem:prep-design-design-in-memory-file-system": {
+      "digest": "bc6045b6bafd70090998392d64a6a780035760ec512b99f11085855798591fc5",
+      "taskCount": 30
+    },
+    "problem:prep-design-design-parking-system": {
+      "digest": "69e493f03fe42153d44b9abbb7f42dd249bf85cfb3cc7267a538cbe86dbb24fc",
+      "taskCount": 24
+    },
+    "problem:prep-design-design-tic-tac-toe": {
+      "digest": "9a802409f98147103b656dc5ce7e0a0ae64d544ba5e7ade98ba2d83a6e18735b",
+      "taskCount": 30
+    },
+    "problem:prep-design-detect-squares": {
+      "digest": "f40c38285facc372b5df31527a15f8b52bd5d21c36ba9f8c3ff1cf170305159b",
+      "taskCount": 30
+    },
+    "problem:prep-design-dictionary-and-spell": {
+      "digest": "bdc70bbfc74215e3fce10e8ea3585ffd6b07ba73b2dd0b0876d4fa9f66ffd221",
+      "taskCount": 30
+    },
+    "problem:prep-design-dot-product-of-two-sparse-vectors": {
+      "digest": "5e969311aac6568d2c808830494bd585e1f1fe8ba1a21f1c6f06f4bca232c4e3",
+      "taskCount": 30
+    },
+    "problem:prep-design-exclusive-time-of-functions": {
+      "digest": "8f2560949010af1dc346dccb3fb9afc52d86915f67a978a2d2b99616cf136381",
+      "taskCount": 30
+    },
+    "problem:prep-design-find-median-from-data-stream": {
+      "digest": "01c4792af75fe9601b4703f74aeb6c39f13fb06f24de063badcdceb544641551",
+      "taskCount": 30
+    },
+    "problem:prep-design-find-servers-that-handled-most-number-of-requests": {
+      "digest": "9a4d56a4f5f185e874951816dd38c1d36f96be73b218143ab4960e02fef34698",
+      "taskCount": 24
+    },
+    "problem:prep-design-guess-the-word": {
+      "digest": "0ed69413acf76488ac9f0a435b91278ce788ffd653d58806cdd15d8f2b7058bb",
+      "taskCount": 18
+    },
+    "problem:prep-design-insert-delete-getrandom-o1": {
+      "digest": "a5ba7abaed2af29072cb5d449d5c4e9dac969a10a304b8c68c35fac0b4f2520d",
+      "taskCount": 18
+    },
+    "problem:prep-design-load-balancer": {
+      "digest": "f9184b886aa246152da3cf24e583f96297ebfaf40fa0a9e056c002557f64ef42",
+      "taskCount": 30
+    },
+    "problem:prep-design-log-analyzer": {
+      "digest": "a704eebc9cf5582d4e7b3953e38783a934532a6a01bc183ed17cad37ad18fda1",
+      "taskCount": 24
+    },
+    "problem:prep-design-logger-rate-limiter": {
+      "digest": "0c00bdb19f95e81d196d539166ea675600a6acae736f3ca19eb9d62428872ac7",
+      "taskCount": 24
+    },
+    "problem:prep-design-meeting-rooms-iii": {
+      "digest": "6c2af9fe09fb9b04a807f1aee1fee90ab5fd0967ed22f485bc0bad0565d48cb5",
+      "taskCount": 24
+    },
+    "problem:prep-design-my-calendar-i": {
+      "digest": "70778f0fdce6d5aca9a5d08533d899debf0d15f78022c4734cff83f1692fce8b",
+      "taskCount": 24
+    },
+    "problem:prep-design-phone-directory": {
+      "digest": "efd8f7fcfeeab072e6b9102dc2ca6c241d8d646983514ea5e2235b2dd5c85be6",
+      "taskCount": 24
+    },
+    "problem:prep-design-random-pick-index": {
+      "digest": "cd18895ddb20f9a5a4cc92230349ea1b7bf983e534e403a9e3a73ae6d0a8a452",
+      "taskCount": 18
+    },
+    "problem:prep-design-random-pick-with-weight": {
+      "digest": "fb6f4444895e5a0c38b874ab94dca3e14971b3f4b114ac086a720ec98249b706",
+      "taskCount": 18
+    },
+    "problem:prep-design-range-module": {
+      "digest": "be705474786f265cdb0a6835ae7ff55684e12aa8a36ed8b3d51fea386f8fbc9a",
+      "taskCount": 24
+    },
+    "problem:prep-design-read-n-characters-given-read4-ii-call-multiple-times": {
+      "digest": "f9dc9baab3ccb63816d6c71f084eefdd9d3789876f4aecdf17a517eab0a589a7",
+      "taskCount": 30
+    },
+    "problem:prep-design-rle-iterator": {
+      "digest": "bcb645248b896ca46fc1b8116daca97429cc43a272603598461c25139805a35e",
+      "taskCount": 30
+    },
+    "problem:prep-design-sequentially-ordinal-rank-tracker": {
+      "digest": "1c136be647af2623075bfa51a889b399983e92e6994bf17c6bc7e8cfd0c5d000",
+      "taskCount": 30
+    },
+    "problem:prep-design-snapshot-array": {
+      "digest": "512f4af01bf2b618fd6407f3b8a4183d1ac02d2c11ef8855aed4ec9e2204e9d0",
+      "taskCount": 24
+    },
+    "problem:prep-design-stock-price-fluctuation": {
+      "digest": "e484544ca2ccccd53e7a8bceb45813b49bc03b0c271a87d75bde0410d75bf97b",
+      "taskCount": 30
+    },
+    "problem:prep-design-tiny-url": {
+      "digest": "a81c11aaed4d5285954c8ba2ed493330b84ac34a11699913a5de52d0c89f6692",
+      "taskCount": 18
+    },
+    "problem:prep-design-version-control-snapshot": {
+      "digest": "81ca63414bf08875fc102a049944d6081916a564bc4130a0d21481c6f9324d65",
+      "taskCount": 24
+    },
+    "problem:prep-hash-maps-find-k-closest-to-center": {
+      "digest": "b4b7c7601be51ca0cada2d6d8a760bf55bc01fe262a4d94767c55f102919c194",
+      "taskCount": 30
+    },
+    "problem:prep-hash-maps-find-kth-largest": {
+      "digest": "b13c18ecda391a631553fc5f597ae00da9bdc4558c6bee2b86ca3e7f696508e5",
+      "taskCount": 24
+    },
+    "problem:prep-hash-maps-find-most-popular-cost-books": {
+      "digest": "d435fa71bebead9162f8442048e858ee99e55e2fe1181e0cef3db9f39f6cd191",
+      "taskCount": 45
+    },
+    "problem:prep-hash-maps-find-top-k-frequent-elements": {
+      "digest": "92a1982f60483f898e6f101930403528f4bf6fe14bb0649179a1a80d09852395",
+      "taskCount": 36
+    },
+    "problem:prep-hash-maps-find-top-k-tweet-words-in-last": {
+      "digest": "45658d87193cb11825da3d795666434b7dd882299cae1a85c1dddaae0487ca76",
+      "taskCount": 36
+    },
+    "problem:prep-hash-maps-find-x-to-make-array-sum-to-k": {
+      "digest": "061128e7fd55f1b0ab050379ab3e1a426efd172b6132f02b3bd73f73fd8724c7",
+      "taskCount": 36
+    },
+    "problem:prep-hash-maps-find-year-with-most-population": {
+      "digest": "09a578bb3e053e3303076aaba4d675671d1d74847f615bbbb4a010a78e85d38f",
+      "taskCount": 30
+    },
+    "problem:prep-hash-maps-object-as-key": {
+      "digest": "2ba16d98df3ffb5d80205a369c4f6b27b01e83bcf1708ac38518c84eaa2e4dd9",
+      "taskCount": 30
+    },
+    "problem:prep-hash-maps-remove-duplicate-contacts": {
+      "digest": "f97b1563f42609d5a336cbbbe2b338c5a6a969a0816a99f47974bc4e91e5b69e",
+      "taskCount": 30
+    },
+    "problem:prep-hash-maps-sort-pairs": {
+      "digest": "068fa98c0528e152ee181ad2674614fd78f4faf2c44a6d73cd18579e9985ee04",
+      "taskCount": 30
+    },
+    "problem:prep-intervals-count-intervals-range": {
+      "digest": "c1c81c9ab259b795a075e8d73a13d0625d5feddab96bbeb994c77406471f4b3d",
+      "taskCount": 30
+    },
+    "problem:prep-intervals-distance-of-nearest-stores": {
+      "digest": "3540bf3bda4c7a2f039efb1f21985eed311f3f36802df3fa2d43cb2e43506e88",
+      "taskCount": 24
+    },
+    "problem:prep-intervals-draw-skyline": {
+      "digest": "368588b20c9f8668922296fed6cd3d14bbd886c0b66a062d4805a43b1ba6c4f6",
+      "taskCount": 30
+    },
+    "problem:prep-intervals-insert-interval": {
+      "digest": "3632b5ca02f4fe5bf34e76760c5b8f3ecfa611c8cb72c833048bd08979be6a75",
+      "taskCount": 30
+    },
+    "problem:prep-intervals-is-overlapped": {
+      "digest": "c558eaf66eaf23a8ef4d724b625a7266c9eb65100ccb782fa8326438aab60c80",
+      "taskCount": 36
+    },
+    "problem:prep-intervals-is-square": {
+      "digest": "cce92e96766eae847757add121f45d0a3ea7c154f0b259cb0ce01f83e37ab4da",
+      "taskCount": 36
+    },
+    "problem:prep-intervals-meeting-rooms-ii": {
+      "digest": "1a9a4b1d6dc96e18d761231a035b5dff6856b3767e3734801b1432b4b7d0bb01",
+      "taskCount": 30
+    },
+    "problem:prep-intervals-schedule-meetings": {
+      "digest": "c87f5b1eabe61627dda439d3dcc19530ebda4a5b45d4ea21c88ee89c1c7aa3c3",
+      "taskCount": 30
+    },
+    "problem:prep-intervals-weighted-job-scheduler": {
+      "digest": "5c6f2158703fe93c1f0e2cd7e0c9b946febe4e52f0fe2c482a39cfb2d5d630f9",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-add-two-numbers": {
+      "digest": "23702e502e1635910882cdced913ffbacfcd545f2446f58ae1f555358a092010",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-copy-list-with-random-pointer": {
+      "digest": "323b394fe9fc4fe54054f9cb75219f1326980b9d8cce19afb80d12433e239aee",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-deep-copy-random-pointers": {
+      "digest": "7574d5cac179c1f42871e0b09102bd8c9aaeb21c91dc7915e4fc4129186730a1",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-delete-every-kth-node-in-dll": {
+      "digest": "acd02927aa7b402b43b01e1caf90ce07c47520aad0f5b30909a0acb502f0a358",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-delete-node": {
+      "digest": "9f7bbf4c5b15eb43f93bf40d75bf0fb2ed0fa46d05a320e80ca3ca9190495a73",
+      "taskCount": 24
+    },
+    "problem:prep-linked-lists-detect-loop": {
+      "digest": "ec29e0cbf318c231487db64a9b20779d84a159d40436523e23a5e8962238e527",
+      "taskCount": 28
+    },
+    "problem:prep-linked-lists-find-intersection-of-two-lists": {
+      "digest": "d9857109a6e10b3c3d2c3bb24fc2a350798ad44730050790b2c11e4a405ebcb0",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-find-node": {
+      "digest": "13cea9269c57befedce2fca707a26b0f782ddbdf65bd01c803386719b503a6c8",
+      "taskCount": 36
+    },
+    "problem:prep-linked-lists-flatten-doubly-linked-list": {
+      "digest": "48bdc72f06b142bd720580d19b8edcabb440b31e24863097d4cdcc2d28a4d384",
+      "taskCount": 24
+    },
+    "problem:prep-linked-lists-insert-into-a-sorted-circular-linked-list": {
+      "digest": "4821f464dac691d13b2c60e9590e6789482d2580952b26ae46076718fdb595f6",
+      "taskCount": 36
+    },
+    "problem:prep-linked-lists-last-men-standing": {
+      "digest": "df56fbbaf0ecc79bbed935c64219d7e3615e97f415603d7d04b49e2bee94bd69",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-merge-k-sorted-lists": {
+      "digest": "c3211c6a76cfdf6ca20614992e3d9190a48bdcfb0742393083f54bc74d761bbc",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-merge-two-sorted-lists": {
+      "digest": "8088301365d8f0649be94558e5ab5c2c59797a6e1e95a2a2e7081f9b1f01e768",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-print-from-end": {
+      "digest": "116b123933e5ff8c4ff7d8396d948abc2375212c07ef5d83a840749363656c28",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-reverse-linked-list": {
+      "digest": "dacb4040e35e51fcffb32553c1aacecc85935393e22da27d1f5518f5f9e4847a",
+      "taskCount": 30
+    },
+    "problem:prep-linked-lists-reverse-nodes-in-k-group": {
+      "digest": "08d7865c8c9fc1589204a9a74530d270c3625ead8b9c0632b3a5bde9043e554c",
+      "taskCount": 36
+    },
+    "problem:prep-linked-lists-sort-linked-list": {
+      "digest": "209e883cb5da3cfdf74434b8483bbdbe2b11a0e41c1d5ff2287fdc4ebc12008f",
+      "taskCount": 36
+    },
+    "problem:prep-math-add-binary": {
+      "digest": "2e4bad99ebc9bd3e18e8868fb525ee2516c1fc2171395a10d9e0c28b230d0b16",
+      "taskCount": 36
+    },
+    "problem:prep-math-add-two-big-string-numbers": {
+      "digest": "a077f995c347dde6e9bcb7100da379d6e61103477069e807cab046f58159a3a4",
+      "taskCount": 36
+    },
+    "problem:prep-math-base-26-encoding": {
+      "digest": "9a7ffc9c224c6518e608cd5e2aa7f3e208f53634aa7392fc49d26df2766b3a6b",
+      "taskCount": 24
+    },
+    "problem:prep-math-basic-calculator-ii": {
+      "digest": "9016911a1a67c96855e86a7cc652bedd03f19a263c22f66fbde560e70225cccd",
+      "taskCount": 30
+    },
+    "problem:prep-math-cinema-seat-allocation": {
+      "digest": "868023c9c87175e0830cb160d6968e8125460b4c8b3f228d00897583dc2a88a0",
+      "taskCount": 36
+    },
+    "problem:prep-math-convert-decimal-to-base-n": {
+      "digest": "48275523f678867f8f36380f0cdcbc1586fa896fb7551256bb89d5a929f0b65b",
+      "taskCount": 36
+    },
+    "problem:prep-math-convert-integer-to-roman-numeral": {
+      "digest": "13992af364ff4d49bd3ae471491fd993e7232a391fc223b1acbff27736f45435",
+      "taskCount": 30
+    },
+    "problem:prep-math-convert-string-to-integer": {
+      "digest": "325e46013f0232e89c5428e0220a5afe1fb3c2e5d7ec0645e1604bf2c0af4411",
+      "taskCount": 36
+    },
+    "problem:prep-math-count-set-bits-in-number": {
+      "digest": "23e1451a4492582a47f23651f8569125c195cf74b9c6faeb5a1391584226a4d3",
+      "taskCount": 30
+    },
+    "problem:prep-math-factorial-number": {
+      "digest": "57ea2271b1e9704e64966faddf8107f378103db46c3c5f132abce092dc9c911f",
+      "taskCount": 30
+    },
+    "problem:prep-math-fibonacci-number": {
+      "digest": "054695616210c82cd646984b61b8ffd4351a78d18e3e40582e49bf9cf83f4d99",
+      "taskCount": 30
+    },
+    "problem:prep-math-find-missing-number": {
+      "digest": "51f2d51c3eb498955c646eca1c3723b93c30c373a971f0f3e7e3453575a34699",
+      "taskCount": 36
+    },
+    "problem:prep-math-find-single-number": {
+      "digest": "a3478fb992e587a1787a9bd2e441e9c437903b26af57a5367bd6d0458ab74023",
+      "taskCount": 30
+    },
+    "problem:prep-math-fizzbuzz": {
+      "digest": "0953ff88a9cd0d37492102ccadac592aecaa9a67db0368bfc44e8c6f79aa6e34",
+      "taskCount": 30
+    },
+    "problem:prep-math-hamming-distance": {
+      "digest": "b138298ce179e13fd82e943dd12ade35e2038582c50e9941b9d925c925813e73",
+      "taskCount": 30
+    },
+    "problem:prep-math-integer-to-english-words": {
+      "digest": "30b19e7d26c2294fc44dc5a3057cc83bcff748550a5e1d36dfc4ceb99e0347a1",
+      "taskCount": 36
+    },
+    "problem:prep-math-is-binary": {
+      "digest": "f3d904205fe2f5cb88341e8620d709debbcc92469b0efe73961ccc72bea8ba9c",
+      "taskCount": 36
+    },
+    "problem:prep-math-is-odd-number": {
+      "digest": "82a3b758837bba8d313da4e536ea8f86ad7034f99d9c448acd02b159201ab1fe",
+      "taskCount": 30
+    },
+    "problem:prep-math-is-palindromic-number": {
+      "digest": "e9c4e9a3df3d765239911216b0a2db26dc7856b53f7ba3b87b4cc9e9bf479f67",
+      "taskCount": 36
+    },
+    "problem:prep-math-is-strobogrammatic-number": {
+      "digest": "7b0e04cde3f1e4af4032f76f544dce5c02d0bf42f3c4b0b8df5fefa06f006276",
+      "taskCount": 36
+    },
+    "problem:prep-math-k-closest-points-to-origin": {
+      "digest": "d27deb8df0e0bfb3f74279328afb30e7b9604f731cc4deaf09476e5dabd0087b",
+      "taskCount": 30
+    },
+    "problem:prep-math-log-two": {
+      "digest": "14cbbea723f508517c796aecfb44ea9887b4377250c3f0dee22e702625c2b1a5",
+      "taskCount": 36
+    },
+    "problem:prep-math-maximum-number-of-visible-points": {
+      "digest": "25d7dbf3c8ad890253b8dbd2d0e8d50319e31e4e84c98e59698c7aea041efbb2",
+      "taskCount": 36
+    },
+    "problem:prep-math-maximum-split-of-positive-even-integers": {
+      "digest": "6138fabf7c3ceff219068731aad05210c9ae7731e8228b1309886d8298562764",
+      "taskCount": 30
+    },
+    "problem:prep-math-maximum-swap": {
+      "digest": "7a61fd080a8f23918fac881a6401394ac213bfc65837bfa004ee2bb4ba17fbb9",
+      "taskCount": 36
+    },
+    "problem:prep-math-minimum-cost-to-set-cooking-time": {
+      "digest": "7d61baa19be2c5eb6d11a6048857ae1964419f33a9ce12356ecca2512cd55899",
+      "taskCount": 36
+    },
+    "problem:prep-math-minimum-moves-to-equal-array-elements": {
+      "digest": "1e56f6b6aebe0fee4c50ec113e33156c0fe2cb07c0cb0eecfdb9c9124d736a19",
+      "taskCount": 30
+    },
+    "problem:prep-math-multiply-string-numbers": {
+      "digest": "9b20dc3c87e8dff49916cc89170c204dbbad7b2e289aca2165e4ca11c65bc6ea",
+      "taskCount": 36
+    },
+    "problem:prep-math-multiply-strings": {
+      "digest": "0c5f1734e0daf44607d590ba9153f235fb3fa4572f2a7fda4807815d2ced9ab2",
+      "taskCount": 36
+    },
+    "problem:prep-math-next-greater-element-iii": {
+      "digest": "2d5d0539f2f767933b98bdde892ee68e092aac66da6b41f66baf02311f4f2705",
+      "taskCount": 36
+    },
+    "problem:prep-math-power-two": {
+      "digest": "5d5b9d9b22c99bdb1a5cf33c38c4378155f098a7e7c18cbe7d868db6803cf8df",
+      "taskCount": 36
+    },
+    "problem:prep-math-power-x-of-y": {
+      "digest": "e90cce821704b507591564ead4525431325ad90da3e210c4fe8d4a12e90002f8",
+      "taskCount": 36
+    },
+    "problem:prep-math-prime-number": {
+      "digest": "89dc1b83d831601d3763755401954f9f8577fd9eafd4736dbde5f5d1ad99a818",
+      "taskCount": 36
+    },
+    "problem:prep-math-random-number": {
+      "digest": "da3d16353b81e2ae531f923d366154d067c731cc639fa8d2456e723f038a0879",
+      "taskCount": 24
+    },
+    "problem:prep-math-random-number-not-in-array": {
+      "digest": "f48dcd2b92c0e5f76cf0c8a7b240a47f9c2d7fd4a63978a94a8a2190a02e4900",
+      "taskCount": 36
+    },
+    "problem:prep-math-reverse-number": {
+      "digest": "fccb6c41ea3813aaf629f2d771511d99801bfe79ffed9b4173f69bd3ae472250",
+      "taskCount": 36
+    },
+    "problem:prep-math-square-root": {
+      "digest": "1d9999851d2d004ed5a459bbfa934c9498f0fadd77206adf61974e073cbe1f83",
+      "taskCount": 36
+    },
+    "problem:prep-math-sum-of-digits": {
+      "digest": "e1c397220a73bc116bd4879d81395ab1ebf6fc2d91122f9caa015638d3b6bffd",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-battleships-in-a-board": {
+      "digest": "aae98d68db190ee9726235a7438c4fcad4a76cd462e8a59573e4abbee757f134",
+      "taskCount": 24
+    },
+    "problem:prep-matrices-check-if-word-can-be-placed-in-crossword": {
+      "digest": "86fae166f70ce5839e72d82f4685b8e6e7c3ebd968193d861f3874b50b3831e5",
+      "taskCount": 36
+    },
+    "problem:prep-matrices-diagonal-traverse": {
+      "digest": "f6df8af3ce4780a669429e9fc0a708fa725959f96a953588430942a632afa636",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-fill-rows-and-columns-with-1s": {
+      "digest": "94aec57963344402717bf98c4ae66c1422f85892e5dad13e79f41e9299f6cb12",
+      "taskCount": 36
+    },
+    "problem:prep-matrices-find-path-between-cells": {
+      "digest": "b4ae9bc44630f79127dd79d82fd1b9c66017a9f47ed5990ea07cbd9cc73e5d96",
+      "taskCount": 24
+    },
+    "problem:prep-matrices-longest-increasing-path": {
+      "digest": "3cbde07214882a427fe97a1aa0860d5ba43b5f88856f81d8cc1c744a6e07ebc0",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-longest-increasing-path-in-a-matrix": {
+      "digest": "49ca962b9ed48fa1bb7056adf3ee79b9fde5382de41c41a89001b681ce97890e",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-longest-line-of-consecutive-one-in-matrix": {
+      "digest": "93072483f101a78330a1f76ecf9aa7f81081d86d912c4430ab8b7b5d0bd84b2e",
+      "taskCount": 36
+    },
+    "problem:prep-matrices-max-region": {
+      "digest": "69dd6c42a6ed963e641a479595f3e41e0b09a355b90604864e512fb416fdcbbe",
+      "taskCount": 42
+    },
+    "problem:prep-matrices-min-distance-of-meeting-point": {
+      "digest": "4a365f08128fb132824a16d454d87eb62436c97ddb4acbd20fd520bc240980d2",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-nearest-bikes": {
+      "digest": "b0dcea7c9abf03340ef1171c0e1cbbed3936f0fbd57492b5a8a19b7984577888",
+      "taskCount": 36
+    },
+    "problem:prep-matrices-print-matrix-in-spiral-order": {
+      "digest": "cb536f16f8cecac9bf8ba45f3b9e8b709bc3cf9ccb3c2b5b6cca143e66abd9f5",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-remove-all-ones-with-row-and-column-flips": {
+      "digest": "7a4bf0591c8786cb49027e7fc7c7c991bf6f94dfe894c3e8a1f28b8f7f64705a",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-rotate-matrix-by-90-degrees": {
+      "digest": "2234f4efadd116facddb581c500229990d8369f2c6d0c8b2c6ae1fa11794dce7",
+      "taskCount": 24
+    },
+    "problem:prep-matrices-search-a-2d-matrix-ii": {
+      "digest": "4464a4d22b881a10e395b04422879af3001947d6c34c09fdec8c2f4c301dea11",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-spiral-matrix": {
+      "digest": "de52a0d548c3bcd5cab3208dc984d8849dc9f8595b1dcbde7d4cb66793d65b26",
+      "taskCount": 30
+    },
+    "problem:prep-matrices-word-search-on-board": {
+      "digest": "f28811034894d204cd70300395554b8d664f81461eb6334cfa194702e9526ba0",
+      "taskCount": 36
+    },
+    "problem:prep-prefix-sum-array-manipulation": {
+      "digest": "f9eb6ce9d97de92806e1a1f36f17ddd6133d93566d4a62137497811361a25c35",
+      "taskCount": 30
+    },
+    "problem:prep-prefix-sum-continuous-subarray-sum": {
+      "digest": "3907b064444d14cfa152127050f642c90966ddcfbd33afeb90221257b3850a2e",
+      "taskCount": 36
+    },
+    "problem:prep-sorting-equal-sum-arrays-with-minimum-number-of-operations": {
+      "digest": "b9d90d9b5b08e0b8af66c9214cfcaf04f5c4d5106f671cbffe41cbe118299d2b",
+      "taskCount": 36
+    },
+    "problem:prep-sorting-max-chunks-to-make-sorted-ii": {
+      "digest": "f6296b02a62e835989e7ea4c4ff6507ffda62d20e0029f58dce49ca54eb3e194",
+      "taskCount": 30
+    },
+    "problem:prep-sorting-minimum-deletions-to-make-character-frequencies-unique": {
+      "digest": "6969cce9159a5976f6b153db1f5dce32b6029481392a7934af451b12c0e3da35",
+      "taskCount": 36
+    },
+    "problem:prep-sorting-sort-integers-by-the-power-value": {
+      "digest": "6fe2f7553cb37ef709f32abb34e6966eef3c7344c55673f1e48b340899c8119e",
+      "taskCount": 24
+    },
+    "problem:prep-sorting-the-number-of-weak-characters-in-the-game": {
+      "digest": "7460ed356885ffe6fde4e70043a93e3d2d36a4f06972ec50824b0f5ab906c792",
+      "taskCount": 30
+    },
+    "problem:prep-sorting-top-k-frequent-elements": {
+      "digest": "04fec9ef16493efc66743a4000ba27d819338843308512b4f722a5d6a99103ca",
+      "taskCount": 36
+    },
+    "problem:prep-stacks-queues-basic-calculator": {
+      "digest": "ceab7e2687fe352d8e56cfa68dfa65b3b934352a0b957d4aab1c3fcdf939b5f9",
+      "taskCount": 36
+    },
+    "problem:prep-stacks-queues-buildings-with-an-ocean-view": {
+      "digest": "f7ae4f20d0ff46422b18d13a0fdc7ed699b302cdb58d3d0734f8336fb6835aa4",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-calculate-infix": {
+      "digest": "5077870c77853f28aa15310f7b8177ce30910bad869833e812d8a134eb97a4f6",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-calculate-postfix": {
+      "digest": "6f02b9fa1cfa354252e7b81d521804baadd528bba815333cb2f16465efcaf608",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-decode-string": {
+      "digest": "b617fc9c86981462c78ff002e54f47a8fee6beb9805fda6ff2b4db773d22e0ab",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-find-max-in-sliding-window": {
+      "digest": "f12484b372863b4570c4b4be6ce3a3ecf82ec3dc3afd6d60980a28469b6bbeea",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-find-moving-average-in-sliding": {
+      "digest": "17dcb558e2d521d4870d306a949953ddb0d84269abd710a8e1235a0c89d839cf",
+      "taskCount": 24
+    },
+    "problem:prep-stacks-queues-implement-queue-with-max": {
+      "digest": "cd94948bdfda444651640ab39cf4fc6895983304ef186926fa06bcceb6d4fc50",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-implement-stack-with-min": {
+      "digest": "077db405ccc4de705e9568354ed4ca53754efdeef65b65777c546edb8d2da3b2",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-infix-to-postfix": {
+      "digest": "4e9b61579a892dbb5656ee86be8d20b348755efa5b9b3f3ee28384fcf497660e",
+      "taskCount": 30
+    },
+    "problem:prep-stacks-queues-prefix-to-postfix": {
+      "digest": "81b2a17829f3bdbb78632a7854119662e52bf86224a3ea60e58ce16e95b90e88",
+      "taskCount": 24
+    },
+    "problem:prep-stacks-queues-simplify-path": {
+      "digest": "9d2c658b6fb2ae43b0275f98c35b013e4d39f76b259103a40ca9e5d3e1c3a787",
+      "taskCount": 36
+    },
+    "problem:prep-stacks-queues-trapping-rain-water": {
+      "digest": "63aada514aaabea5d4d676fad145b2eccfb7b8739f4bdf1d3c0aaa06d36f3b16",
+      "taskCount": 30
+    },
+    "problem:prep-streams-io-add-spaces-around-parentheses-in": {
+      "digest": "1581def4945234e317138ad2e7f39e0d313650b1443aec39c137671e7008348a",
+      "taskCount": 30
+    },
+    "problem:prep-streams-io-binary-tree-in-order-iterator": {
+      "digest": "a7d9e7148cc0f47c0f0b9ae69c921868826c1d9cb37731e1eac83c44b014cdef",
+      "taskCount": 30
+    },
+    "problem:prep-streams-io-check-palindrome-in-stream": {
+      "digest": "1aca8f5dd175e3b717a06531fe3875b4c9931196667a13e4ec86731b1fbcc07c",
+      "taskCount": 36
+    },
+    "problem:prep-streams-io-clean-directories-recursively": {
+      "digest": "95b558fd4505272155340697297ebbd56fff4ab8a4d504e3930bff68bb730325",
+      "taskCount": 24
+    },
+    "problem:prep-streams-io-count-words-in-file": {
+      "digest": "c89dfdb245804f564cdabf90c752594ace67275679c1fbb48201472cf14c46e3",
+      "taskCount": 24
+    },
+    "problem:prep-streams-io-find-files-size-larger-than-5m": {
+      "digest": "1462122ed83c170885b3837ebcd2d169fad854c37d1285d1ee38ef9e43717306",
+      "taskCount": 20
+    },
+    "problem:prep-streams-io-find-kth-largest-in-stream": {
+      "digest": "92b8cb8f8edaa2a5ceaeffcde2f6415de838ca167ad4ca844a6efa0fc07137a4",
+      "taskCount": 30
+    },
+    "problem:prep-streams-io-find-median-in-stream": {
+      "digest": "ce1bd4fb3b37f28dd006be9532d833bea2e7f2d723d4c2aa6d535cde3ebf2084",
+      "taskCount": 30
+    },
+    "problem:prep-streams-io-merge-k-sorted-streams-in-one": {
+      "digest": "a6a266a4ff80fc233aec46bb93ef951e4370456a3501a5a48f5b1dc3b65152c4",
+      "taskCount": 36
+    },
+    "problem:prep-streams-io-rate-limiter-iterator": {
+      "digest": "aa1ad6b86bf7338d797e5ae2d43a3baa60d7f82ba9c902f1f058b8e843f70c93",
+      "taskCount": 18
+    },
+    "problem:prep-streams-io-reverse-content-of-file-in-place": {
+      "digest": "4844d20aaa9f32ebc24cfbaf883e003975b70ef881ac700cc5b623cff0d2ef5d",
+      "taskCount": 20
+    },
+    "problem:prep-strings-count-words-obtained-after-adding-a-letter": {
+      "digest": "18afdcaa8ae7f1a09b4a8e044840e30faa7db5f29b0d9f68247806209055193d",
+      "taskCount": 30
+    },
+    "problem:prep-strings-custom-sort-string": {
+      "digest": "83f29fa75411f4b8c09343f634c9c6449c07368d5b4ede01c0ae697f29f7658c",
+      "taskCount": 30
+    },
+    "problem:prep-strings-find-all-subset-words": {
+      "digest": "99864acfa1752ca9f7805de19bb82ae84f399d3dff246b8e9ad5b16b78b092ef",
+      "taskCount": 24
+    },
+    "problem:prep-strings-find-anagram-substring-indices": {
+      "digest": "0a3920afc0e455ccaf51526e8717b9a939738b18628531b6980375ed01dbecd5",
+      "taskCount": 36
+    },
+    "problem:prep-strings-find-and-replace-in-string": {
+      "digest": "a0cfc83bc45a63cffc1b32e8cf71f21d70bec01df6509ee6c33140f1c579d598",
+      "taskCount": 30
+    },
+    "problem:prep-strings-find-first-unique-character": {
+      "digest": "86b701a2e3d07738d54723d5286e71186109dc2c06ebb819a9740323cb6c9889",
+      "taskCount": 24
+    },
+    "problem:prep-strings-find-repeated-substrings-size-k": {
+      "digest": "dc6333f19130c733005675bad9eeea07b2297b0fb3fc1eac87f79055836973f0",
+      "taskCount": 36
+    },
+    "problem:prep-strings-group-anagrams": {
+      "digest": "eba4942ca846a97df81c8788f38ba85dfc1eb58237bd2fb71aff9b2257809f4a",
+      "taskCount": 30
+    },
+    "problem:prep-strings-group-shifted-strings": {
+      "digest": "20965a94fd111d2bed1d9b9fab0ce094e04b0d52daa737c0278b0fc9a03f6cd5",
+      "taskCount": 30
+    },
+    "problem:prep-strings-is-anagram": {
+      "digest": "f514f3db4f69a661eec35fef695e12f3ef5c025c6f61c5511f883404c0dea4c8",
+      "taskCount": 36
+    },
+    "problem:prep-strings-is-isomorphic": {
+      "digest": "cb6db772486ef7aff103472704705a699fc10aff0360b0a00d18f44712083fea",
+      "taskCount": 30
+    },
+    "problem:prep-strings-longest-common-prefix": {
+      "digest": "71984f9d3de45241e6e3c49957dd94600c768d5bf7fa2501446b24d7cdc25a46",
+      "taskCount": 30
+    },
+    "problem:prep-strings-longest-happy-string": {
+      "digest": "5e18ba90589db6d64df39d5ebf0e65be8c0489f9db3e0b4904f6af815deb8f28",
+      "taskCount": 36
+    },
+    "problem:prep-strings-longest-palindromic-substring": {
+      "digest": "8cfa348270eed8b403ad2b7c3b1ffb60cc3c49e0a07c0c2d625f1051a2ae1061",
+      "taskCount": 30
+    },
+    "problem:prep-strings-longest-substring-with-unique": {
+      "digest": "71acf73accda0ad421f0cc169bc7a36b2b7f5977a8252ff3c38c8d151e017313",
+      "taskCount": 36
+    },
+    "problem:prep-strings-min-insertions-to-form-palin": {
+      "digest": "d5b5d52878cdc98b12a20612aaf9f5d3bf3e5e339d17d3ce92b7e20ee906db9f",
+      "taskCount": 30
+    },
+    "problem:prep-strings-min-window-substring": {
+      "digest": "6feb5e9546281d035ecd3ef59d867b14e616926b044662b780f02f908dceddae",
+      "taskCount": 30
+    },
+    "problem:prep-strings-minimum-add-to-make-parentheses-valid": {
+      "digest": "30a9673335cbef72387650a036e4b9221d5aaa6fa9a03165f898073834e5aac0",
+      "taskCount": 45
+    },
+    "problem:prep-strings-minimum-remove-to-make-valid-parentheses": {
+      "digest": "d4b7c982d354e30438f43fc9f8df59ec6236d10d0cac9a199a80fcadde8fa967",
+      "taskCount": 30
+    },
+    "problem:prep-strings-minimum-time-difference": {
+      "digest": "835ccbf1d77cd85ad9dda703d0d2b2ce70e948a67afee544b3e63ef513cc48bc",
+      "taskCount": 36
+    },
+    "problem:prep-strings-minimum-time-to-make-rope-colorful": {
+      "digest": "6b2d4c674d8e3811d02a69b57840c8973237ecb1d19515d9d8e464826b059834",
+      "taskCount": 30
+    },
+    "problem:prep-strings-number-of-matching-subsequences": {
+      "digest": "f23bf8795db01db1df4af7ebccd7cdb4be06d7593d395ba4ef9dc28de76af74a",
+      "taskCount": 30
+    },
+    "problem:prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation": {
+      "digest": "1150165b7c16ec2f788c52cf3d2fcf8a5828daefb9f18c88e9e55c898d7bca67",
+      "taskCount": 36
+    },
+    "problem:prep-strings-ransom-note": {
+      "digest": "d4ddf28de598a8c521d8b90b53a5c29ade18068b6147c8a425b019aa3311e4c3",
+      "taskCount": 30
+    },
+    "problem:prep-strings-reverse-words": {
+      "digest": "2c62f9e887e587d4c2f9edf3119345e658cccecf4145ad2d7e05cdd36a469836",
+      "taskCount": 30
+    },
+    "problem:prep-strings-reverse-words-in-a-string": {
+      "digest": "e3e9b0a33ec7481d28084c26b7033adba70283e803c7d55fe1d37b501a240686",
+      "taskCount": 24
+    },
+    "problem:prep-strings-rotate-string": {
+      "digest": "e44987bd45e3e993c05a654027487a4b016829ddb44bbca43c28d6ef779d3288",
+      "taskCount": 30
+    },
+    "problem:prep-strings-run-length-encoding": {
+      "digest": "315466fc44c87fd51a052a012b178088763e41fb78926780d7b558e5bce093d5",
+      "taskCount": 30
+    },
+    "problem:prep-strings-shortest-subarray-contains-all": {
+      "digest": "83722e89d87cba04658cab379d08da207f086367e435fac21004d1e9787a3d19",
+      "taskCount": 30
+    },
+    "problem:prep-strings-shortest-way-to-form-string": {
+      "digest": "0c774d9a84b0f867355d1d8b69e916d4188f0df11d40927545a4d7eee99f5e44",
+      "taskCount": 30
+    },
+    "problem:prep-strings-strings-differ-by-one-character": {
+      "digest": "93ebd7875016d454c84adfd1602c12e81e5df08ffd13b431c8ed6bd0539e5677",
+      "taskCount": 36
+    },
+    "problem:prep-strings-sum-of-prefix-scores-of-strings": {
+      "digest": "1c2b800ae11e731ad9c61ce4b410a9849b6d0d82e4b9f2f27cb90f3b4f9185ec",
+      "taskCount": 30
+    },
+    "problem:prep-strings-swap-adjacent-in-lr-string": {
+      "digest": "3766bbd1e45400d58ee08b8ece28ec5e20eec2ed9ebda183ba1427e50a53f84f",
+      "taskCount": 36
+    },
+    "problem:prep-strings-swap-even-odd": {
+      "digest": "c5afa3fa8a3b3c18ff8456455936ff2f407d7315324927a5e3693231577e77d2",
+      "taskCount": 24
+    },
+    "problem:prep-strings-text-justification": {
+      "digest": "759de4ce59be631d5abc23769138555276c9900d5aa32c6c280b7cb52b6a011b",
+      "taskCount": 36
+    },
+    "problem:prep-strings-valid-number": {
+      "digest": "3a1f82a9d929dd7d23383e91d0d66e122f9beb91dae9ce4c80482652024caf78",
+      "taskCount": 36
+    },
+    "problem:prep-strings-word-break": {
+      "digest": "34de5b3b1b0f732d8dd43999284aa015e71f5aa3660ef23651afdb584b8066a9",
+      "taskCount": 36
+    },
+    "problem:prep-strings-word-wrap": {
+      "digest": "86a5a4cc805d3c2e4ba15f43411e2943acb5663eb63047645bc7eda65d9297a4",
+      "taskCount": 30
+    },
+    "problem:prep-trees-binary-search-tree-iterator": {
+      "digest": "638687eccf84b278d48d15891f92137b5957818d34c58cad293b8505ccc5b584",
+      "taskCount": 24
+    },
+    "problem:prep-trees-binary-tree-maximum-path-sum": {
+      "digest": "e2ecef3c0021f0b49d0979790c4ad2a6c9fee1bcd5e373bdb4655add9ed399a9",
+      "taskCount": 36
+    },
+    "problem:prep-trees-binary-tree-right-side-view": {
+      "digest": "9bb9f4a6dd8c75a19f60962b337b94fc645087ca4bc438b21999054c74a19e7f",
+      "taskCount": 36
+    },
+    "problem:prep-trees-binary-tree-traversal-iteratively": {
+      "digest": "4b0e70508dab0d20a0783fb16ff7e2f610e3f652f394d7eab35cdbd57b863e6b",
+      "taskCount": 30
+    },
+    "problem:prep-trees-binary-tree-vertical-order-traversal": {
+      "digest": "3650965e45505badac80ee664a06b3c7cbd1fcee193cfbf22632d2b2bac9d05a",
+      "taskCount": 36
+    },
+    "problem:prep-trees-binary-tree-zigzag-level-order-traversal": {
+      "digest": "8af1816b2a76a23b4576fd6ba7d630ce75570a53c1a521df93308ff033c9e9f8",
+      "taskCount": 30
+    },
+    "problem:prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list": {
+      "digest": "5fc1ff071d43dc8e3ec28423361ae0ad4b15c82222fe2b8f9d4302959c1e9af1",
+      "taskCount": 30
+    },
+    "problem:prep-trees-convert-binary-tree-to-doubly": {
+      "digest": "d02f0e693acd59ebee3d1260208629939b411c87872bc3959855ca8e4e42a5fb",
+      "taskCount": 36
+    },
+    "problem:prep-trees-convert-sorted-array-to-bst": {
+      "digest": "3ca7a522801e1b962c456cd4d102c204e58338baf03264852e0c41932b0b2035",
+      "taskCount": 24
+    },
+    "problem:prep-trees-convert-sorted-linked-list-to-bst": {
+      "digest": "1fe684fc5a3823183d952cebfac893abc60072aeabdf584ba204d23b413e9570",
+      "taskCount": 24
+    },
+    "problem:prep-trees-count-good-nodes-in-binary-tree": {
+      "digest": "800caeb5395dca9c6526378d167957c11fba62146cb153941eab66ebf36ae2e5",
+      "taskCount": 30
+    },
+    "problem:prep-trees-find-distance-of-two-nodes": {
+      "digest": "e808812b8b46a70fd44189292ffe8f4e4e0eb6dc8e1672287c4a2cc4bc879ebc",
+      "taskCount": 30
+    },
+    "problem:prep-trees-find-kth-largest-in-bst": {
+      "digest": "91896b9d5a8fcb3590d3bc139088254e9290847a08ce137c2d6ce48e56394951",
+      "taskCount": 24
+    },
+    "problem:prep-trees-find-leaves-of-binary-tree": {
+      "digest": "f826d161f224169ef1bfc6f0a6b8762ae08197ed6c6f432cbbc39ec5a96e412a",
+      "taskCount": 30
+    },
+    "problem:prep-trees-flip-tree": {
+      "digest": "39a4745f23db34220ed0f4b503da27a224115720aacbb0139b0b74505fac5c53",
+      "taskCount": 30
+    },
+    "problem:prep-trees-get-diameter": {
+      "digest": "4414790392102079af4a171f48a1a98446cc679532b48d193e8e6d8bec7df48e",
+      "taskCount": 30
+    },
+    "problem:prep-trees-get-height": {
+      "digest": "378ace909dacbc18f14fe6878df139b7148e1d84377ad1e076c7a734a22cff24",
+      "taskCount": 30
+    },
+    "problem:prep-trees-inorder-successor-in-bst": {
+      "digest": "2f75e5b5edfab69f5b4e119d220f1306517b716e4cd792b35ecdcb05ebcd54df",
+      "taskCount": 30
+    },
+    "problem:prep-trees-is-balanced": {
+      "digest": "6d7bdc5c6dd0fa3c20c8a0a77772ca5977217ca365d785f84e77ded1c664e7d6",
+      "taskCount": 30
+    },
+    "problem:prep-trees-is-bst": {
+      "digest": "218d7fb3f5e2c43e9205b9da7bff0b05942dc2d23e99e66dbc6dc2df4884667d",
+      "taskCount": 30
+    },
+    "problem:prep-trees-is-complete": {
+      "digest": "4e362ff61a09193562b73a90fb9722394e8e5a10e50302fefd1cc0a09525f225",
+      "taskCount": 30
+    },
+    "problem:prep-trees-is-subtree": {
+      "digest": "215382ac3b0e3d1a877b7813601e40ab94384e5796794532378554d88110a839",
+      "taskCount": 36
+    },
+    "problem:prep-trees-is-symmetric": {
+      "digest": "eee0160f4352002fd18bda2fac83c75685cc28c0cae111709e74f4f7fdde9e8e",
+      "taskCount": 30
+    },
+    "problem:prep-trees-level-order": {
+      "digest": "256a99706a90c12b6316ca5ed2f44cde273b05a6dca97ea35e88825dd14d27b2",
+      "taskCount": 24
+    },
+    "problem:prep-trees-longest-path-with-different-adjacent-characters": {
+      "digest": "ee6ecb9a6284d6081f99be7d5467abfd7e0f3752b68250c4a4142d962d10fa2a",
+      "taskCount": 30
+    },
+    "problem:prep-trees-lowest-common-ancestor-of-a-binary-tree": {
+      "digest": "0853c8a3cf6d927200a7e70243b06b95080fb1694d7ecccf71994b89b7e3ee17",
+      "taskCount": 30
+    },
+    "problem:prep-trees-lowest-common-ancestor-of-a-binary-tree-iii": {
+      "digest": "4543bae16c8832e1d961d9430e4dd233d13d8ee3d562781585db3fa9cef5498d",
+      "taskCount": 30
+    },
+    "problem:prep-trees-nary-tree-diameter": {
+      "digest": "1e96645b8caf691b62460c679e46643a4dd41ee2ae2077e1ac16373714973616",
+      "taskCount": 30
+    },
+    "problem:prep-trees-nary-tree-distance-of-two-nodes": {
+      "digest": "0aefcd770983d677e86ca913fbbeb4edaffca46edbcc0de5ab2f383ed6721c2f",
+      "taskCount": 30
+    },
+    "problem:prep-trees-nary-tree-height": {
+      "digest": "84ea7ee2fea32fafbec309a999e44dadd671a1f6997534fe88fe846d665648c3",
+      "taskCount": 30
+    },
+    "problem:prep-trees-nary-tree-level-order": {
+      "digest": "404f0abfefd82681c0d96603e44dd3787a544bed096634b59d5556425d48a112",
+      "taskCount": 24
+    },
+    "problem:prep-trees-nary-tree-lowest-common-ancestor": {
+      "digest": "87436031e72155ca5c31a6677960be89aaf8ccaaf80eccb38a5dc29062139e35",
+      "taskCount": 36
+    },
+    "problem:prep-trees-nary-tree-monarchy-succession": {
+      "digest": "aa54c2e4f9f1d906f00fe9339f46eeb61dde4d9caa0814da1534ebf05cb46596",
+      "taskCount": 30
+    },
+    "problem:prep-trees-nary-tree-traversal-iteratively": {
+      "digest": "0809969bc2f5175c57a5b6e8742a6e15682a780858b37fbc470c0dba7c135e7e",
+      "taskCount": 24
+    },
+    "problem:prep-trees-path-sum-to-k": {
+      "digest": "691b7a3baa5c012ab5421b2ec92f35e83cb0b0a9fb01338fcd8d52184e86d907",
+      "taskCount": 30
+    },
+    "problem:prep-trees-populate-next-pointers-to-right": {
+      "digest": "9912aa5129aa5d5ee556934b852f0f634450322f26989254c670901cad997f8c",
+      "taskCount": 30
+    },
+    "problem:prep-trees-print-all-root-to-leaf-paths": {
+      "digest": "224d5825d008ec54a0e5e56cc9ef3e9c17fe3a154b6325bee3346fb2e940f8b0",
+      "taskCount": 30
+    },
+    "problem:prep-trees-print-leaves": {
+      "digest": "efbdad0dc7ed80ef45ca0f6d39af44435972389e5fa288139fa7b00d52aef4c9",
+      "taskCount": 30
+    },
+    "problem:prep-trees-print-side-view": {
+      "digest": "3d7559df2dd87f37f4389e04ac27939ddfa80b5aae94d115a11f1e9a33c25292",
+      "taskCount": 24
+    },
+    "problem:prep-trees-print-vertical": {
+      "digest": "aae9e552abb80827ec6300863dbface63a7617e483befdf036908c4a4d1df901",
+      "taskCount": 30
+    },
+    "problem:prep-trees-recover-binary-search-tree": {
+      "digest": "2247a502fccef900fb8655a0c5db357c3fd8c72f50678ed1a3cb941c704e7369",
+      "taskCount": 30
+    },
+    "problem:prep-trees-serialize-and-deserialize": {
+      "digest": "289b7d5e3a1a8a2d6b1ac8c35c1c20846496c294e6af1edec03aeb55dff23acb",
+      "taskCount": 18
+    },
+    "problem:prep-trees-serialize-and-deserialize-binary-tree": {
+      "digest": "002497a47afd02719563536adc7153e73a28d7f79f9a73e8f5fca70a9c5e2b75",
+      "taskCount": 18
+    },
+    "problem:prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another": {
+      "digest": "5adc03789bf42bf5f5d598658fb0231fe46eee1433c966a5e5214d21def2ac18",
+      "taskCount": 30
+    },
+    "problem:prep-trees-sum-of-nodes": {
+      "digest": "e4b2cd9ada1984f3cbe3e4ff6502d43175d240713212b8b46d885716d3629791",
+      "taskCount": 36
+    },
+    "problem:prep-trees-vertical-order-traversal-of-a-binary-tree": {
+      "digest": "63e8eb8766c6a05cbeaf82551b0e6351bfd23ed69c9ff6e4bb3d4240a6852c40",
+      "taskCount": 30
+    },
+    "problem:prep-tries-find-distinct-palindromic-sub": {
+      "digest": "b6d67b317006b2c4f472fca1d201710c9f4ba58af035854ac80539f93b2adba4",
+      "taskCount": 30
+    },
+    "problem:prep-tries-longest-repeated-substring": {
+      "digest": "7b6aa8ef0c5c78c5863d933376aa1c8f311270a0687df728010ff5f2c285d6e2",
+      "taskCount": 36
+    },
+    "problem:quick-sort": {
+      "digest": "80841bf13d3c856b6931a4e3cd3a00843c1e8f99f0eaaa7ca837d66aea09374a",
+      "taskCount": 34
+    },
+    "problem:reverse-linked-list": {
+      "digest": "2ce8d0ade571b12364fb521316ba4d3ecf801b69b5a6cc0a8df5b9b873faddfe",
+      "taskCount": 30
+    },
+    "problem:selection-sort": {
+      "digest": "6704d7dff30fd58345ec09e86be8dfa176c1be1fef228b1df4e0b20508bbaf1d",
+      "taskCount": 34
+    },
+    "problem:sorted-matrix-search-core": {
+      "digest": "e224aad50f14d950bc37603c761c350cfc9a4385138c3a619fc7ad38c3798cb2",
+      "taskCount": 36
+    },
+    "problem:subarray-sum-k-core": {
+      "digest": "1d7c9681032bae7868b935baabf2686b3dbe1bd39b08c50617786b5cb43d7b43",
+      "taskCount": 30
+    },
+    "problem:subsets": {
+      "digest": "81a1f7c655445e2da13769ffa80d6b45a9c32e1a7693e972c9cdfdb9f894432b",
+      "taskCount": 30
+    },
+    "problem:three-sum-core": {
+      "digest": "2392f4128f58fc4a4b65f0dd14dd8f27244100512725b3b7a37b4e0d8a271a46",
+      "taskCount": 42
+    },
+    "problem:topological-sort": {
+      "digest": "9b3f07a59642c55ebf3d3d2e0c9eb0aa09fdde2efa95a195e35806ca91a031e0",
+      "taskCount": 24
+    },
+    "problem:tree-traversals": {
+      "digest": "f11ae9e1e63822dc3dad32843f4b0427f5f4fb19bc073121e6e8f9368e31e208",
+      "taskCount": 48
+    },
+    "problem:trie": {
+      "digest": "ae68c0ec5ff0631bb856501553c244e956f95c00c92a025cba9881b88ffdb896",
+      "taskCount": 36
+    },
+    "problem:trie-methods-core": {
+      "digest": "4af843f9cf1b41e4b569351c5cb946a707f203dc0b157cf6cd36d61166873271",
+      "taskCount": 30
+    },
+    "problem:two-sum-sorted": {
+      "digest": "1154f8f323851a9ded6ae71b3f4592744ca82b0c26f2f892be59dbf6bb84263a",
+      "taskCount": 42
+    },
+    "problem:union-find": {
+      "digest": "36c58d21171cb8f1f4931622485f00b5f97d74750ee9dc9464e56a3a25615b03",
+      "taskCount": 30
+    },
+    "problem:valid-palindrome-core": {
+      "digest": "f4d8aedc014766f3ebee3c2dc9fc287835dc3c7a77c47eb1f95993d1a650c3f0",
+      "taskCount": 24
+    },
+    "problem:validate-parentheses-core": {
+      "digest": "955806aac15cf9dff46aab64912cd8a025022e584c034da93ad32bcdd6cc3ca5",
+      "taskCount": 36
+    },
+    "snippet:lesson-arrays-dynamic-arrays-amortized-aliasing-lab": {
+      "digest": "fcf10dc50e57a63ff22b4d90409cd31f07e0870b0aae867046073c9bae4fcdbd",
+      "taskCount": 1
+    },
+    "snippet:lesson-arrays-dynamic-arrays-amortized-lab": {
+      "digest": "bf803255149001ae885162096ade634d7086737629451752a33150f5cf5c5dd0",
+      "taskCount": 1
+    },
+    "snippet:lesson-arrays-fixed-window-lab": {
+      "digest": "42bab067e9e1661f356bc465ae4ab1eca82e2e3ce1ab3af7a24bf91568a94ada",
+      "taskCount": 1
+    },
+    "snippet:lesson-arrays-sliding-window-invariant-lab": {
+      "digest": "86e5305c216745627f0275688f08070634525c8a9c6092817fbd7ef6629c3bc7",
+      "taskCount": 1
+    },
+    "snippet:lesson-arrays-two-pointer-sorted-lab": {
+      "digest": "7a9af77a52814d39f31670c2a628b468188d46f6d60d3788a572b725faf07230",
+      "taskCount": 1
+    },
+    "snippet:lesson-backtracking-choose-explore-unchoose-lab": {
+      "digest": "a57ddcf3571e9b6a53541df97469955d213ba3c1e0e6181acb34279d9a6dd00f",
+      "taskCount": 1
+    },
+    "snippet:lesson-backtracking-pruning-lab": {
+      "digest": "830563251dd6fa6422189b5a96789dead8540c8f3ebb569d4719c2aa78a97001",
+      "taskCount": 1
+    },
+    "snippet:lesson-backtracking-recursion-tree-lab": {
+      "digest": "cbf1b9f24158fd915ecf39e36751625b6ec33dd2c0ad39fdccdd2a3c54d80ecb",
+      "taskCount": 1
+    },
+    "snippet:lesson-binary-search-boundaries-without-off-by-one-lab": {
+      "digest": "3f77dcf66ecff71a077bdba7012b4ac876a7406a6201edf9b55f49da558a85c7",
+      "taskCount": 1
+    },
+    "snippet:lesson-binary-search-on-the-answer-lab": {
+      "digest": "c2b77f722c0e0ca5990e685a8cbf0769572e4cd08296cbeb97e55728d2756bfc",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-cache-invalidation-design-cache-invalidation-lab": {
+      "digest": "c62458f456865077ca0d087ddbba6cdf00b702d71510589f19838df75d13d2fb",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-capacity-estimates-design-capacity-estimates-lab": {
+      "digest": "5d9314d4ef035da909b8249162c52671403737505c7df8f790090d4125433d71",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-cdn-blob-storage-design-cdn-blob-storage-lab": {
+      "digest": "486c26e7f9d69b17f619b027c7467a93e68faf30d3486fe15e5453cc587cd969",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-consensus-leader-election-design-consensus-leader-election-lab": {
+      "digest": "06592340adcc4bd6cb8e23f87d995e5071b31a46decddf6b878d0244412106ac",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-consistency-cap-design-consistency-cap-lab": {
+      "digest": "802e720946033fd8d4bd198ecf38f81151dd89d4d9a985ba6f02f1529979fcf1",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-consistent-hashing-design-consistent-hashing-lab": {
+      "digest": "715d99a2949ef736343c793d605e3b89931a561dd5b8604fc20d8bcf3ffbc8b3",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-end-to-end-walkthrough-design-end-to-end-walkthrough-lab": {
+      "digest": "09d5426c6f2d7b5b9d7e450b30e1f592817e70eb9745cd117eecb06fcb06b619",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-queues-async-work-design-queues-async-work-lab": {
+      "digest": "8a54f8d56d47757e8d110c1a45b949ed2bf135307b6cc20be0c3265c8a314669",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-rate-limiters-design-rate-limiters-lab": {
+      "digest": "7a7e14680d43f2c6bac89e1346339c98b0d7633c4f82564e6883b526657c87b1",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-replication-quorums-design-replication-quorums-lab": {
+      "digest": "ec2d0e820e5e63e77b7b1fff84ecaeda2dd3e3bd88b19a9517cbcdd4d0b76f20",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-sharding-partitioning-design-sharding-partitioning-lab": {
+      "digest": "c4579c432c80ded30a13e376e6cba63265a065251b292a34786fb8fc7b7a6960",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-storage-engines-design-storage-engines-lab": {
+      "digest": "122d5bbc61deb94394da5255825ca472b7a9e5218effc8d8e3ed0915069c918c",
+      "taskCount": 1
+    },
+    "snippet:lesson-design-token-buckets-design-token-buckets-lab": {
+      "digest": "43f15b4060dd4a43db3b49eccfefb7783b04f37912d188c150a79e64d2c20d1e",
+      "taskCount": 1
+    },
+    "snippet:lesson-dp-1d-tables-lab": {
+      "digest": "8e72bd08cc72ec1b4b17bdeb1051ef7290bed6b5e5927abbf258a6d686edbc12",
+      "taskCount": 1
+    },
+    "snippet:lesson-dp-2d-reconstruction-lab": {
+      "digest": "6bb59cbbfda404fee67f67c572eb90ab45523a534a2cc1fb88afc3e87320be32",
+      "taskCount": 1
+    },
+    "snippet:lesson-dp-knapsack-0-1-lab": {
+      "digest": "145170f333502d2480efbcf7cdc8776231d0500e7dd94e78fbe07a286b9c0bde",
+      "taskCount": 1
+    },
+    "snippet:lesson-dp-longest-increasing-subsequence-lab": {
+      "digest": "5683c39fbb41c775922374db8181b6396f892532d8977fbc4a2b7b00c3a47300",
+      "taskCount": 1
+    },
+    "snippet:lesson-dp-overlapping-subproblems-lab": {
+      "digest": "36117e5843d4f5483c9d606f9b1e863948008083d78ebcf463c35d3a407471fa",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-derivatives-implicit-lab": {
+      "digest": "a5348b648d7a61359a41cce1f61580f205fa3ab6e0e79c0688c3250a3dcd6a0e",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-derivatives-optimization-lab": {
+      "digest": "7e2b6b3c601a1c994deaa4468c39a152320122222565792fe8cd4f5500e7b17a",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-derivatives-rules-lab": {
+      "digest": "a4fba77d9af9849893cbf2ccedbec7612fcf2224288cbca41a3441be704f9681",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-derivatives-tangents-lab": {
+      "digest": "7fee67c3b31825993726dfa468f584883c05582892be253f5b077cc5d279394f",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-discrete-counting-lab": {
+      "digest": "5eaa28a1fc1e26da4a76d01b69b7d1739f783d70369f96e126249a3363b14668",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-discrete-modular-arithmetic-lab": {
+      "digest": "69bf3068865e38c3e916f2c77ad1f5176f2dc1b03d8e0ba83829cccce6488e37",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-discrete-probability-expectation-lab": {
+      "digest": "0bb272ddb34c42cb597626dc503f9a11dbea11d99b165277b836c0bfae219c43",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-discrete-sets-logic-lab": {
+      "digest": "19043835f1fd233bf1981252b03faa12367f6ee0f504bbdefdd56b3d78ed1b66",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-integrals-fundamental-theorem-lab": {
+      "digest": "f1091011b5dbd26bcf80635012396d925ade37fc94a751733410a9d9e799bced",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-integrals-improper-lab": {
+      "digest": "bcb0480c5430f3eef8604d9f86045f2713cb5f574edcc21982d74034458811d0",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-integrals-riemann-lab": {
+      "digest": "f4a57c14561792c17f00c7bba76ffbbb87bac3e0f8c7030cbdfb94a62bcb6bb9",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-integrals-substitution-lab": {
+      "digest": "08f1ffd5f75f8afef76ceeecf4b2ba72b0cd4e9da1e038f270c825e161224356",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-limits-continuity-lab": {
+      "digest": "2659f51171fb058348b8b0b6b713036fe66c5915dbc8f75e675020f84049b75d",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-limits-growth-rates-lab": {
+      "digest": "f3a40c1a1569de1434d7f2e6d159738bb0a77ff80a6b9bc3c2852fd2e9366299",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-limits-intuition-lab": {
+      "digest": "a0fd9224b6048d5c548fb62cb24e58bd43475e35152d6c97b2495dc8803c9e39",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-limits-squeeze-lab": {
+      "digest": "2a75ec0fa0bccc6507bb540b60a62fc18751105b0be06e839b26126042dc18f1",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-series-alternating-lab": {
+      "digest": "bbe58ffcbb7bc8477de651174253444c0cd4c1076eadfa42d86a04fc090abd88",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-series-approximation-lab": {
+      "digest": "f61b99ac6d6ebb2d22ad20fb7cb60dca5a20d9bb26e89739bc09d8283af2a2a8",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-series-convergence-lab": {
+      "digest": "434e25bf9b48b4b6c953df43cd6e218dc4e38aa87b7fd30c5579daf6fa4e6040",
+      "taskCount": 1
+    },
+    "snippet:lesson-ext-math-series-taylor-lab": {
+      "digest": "90071e5c0e5f573e123f7a04ea76ec178c3de012e293729374e8e03baecbcf99",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-adjacency-lists-go-tiny-adjacency-lists-lab": {
+      "digest": "b616a5d4688b8aadc7ba548cfea4aff14371ca3b665f15973b38d907ef2039fa",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-arrays-grids-go-tiny-arrays-grids-lab": {
+      "digest": "d6dce861e14f86a689a90c016fb4ab1523645e5b344b05a1534b0bd618e53cf9",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-backtracking-undo-go-tiny-backtracking-undo-lab": {
+      "digest": "226ec208760fabf7ee6d6f11d3929c2386718e95923b197796bffdc1af7a6bee",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-bare-binary-tree-go-tiny-bare-binary-tree-lab": {
+      "digest": "448d2ed60e4b773e658b9f67ef5e9ad5081af00cb5af1538e2a6c83786d30ae9",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-binary-search-bounds-go-tiny-binary-search-bounds-lab": {
+      "digest": "aa45d2a6d5ebeb06c1a7c4958a1a524b2a71470fe38b56c1f12fd153d320f8a7",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-bits-and-wide-numbers-go-tiny-bits-and-wide-numbers-lab": {
+      "digest": "d9a91699c8f5145172952d1725551bcc76e78a8c535da268549e781a22c4c25d",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-bytes-runes-parsing-go-tiny-bytes-runes-parsing-lab": {
+      "digest": "4eaf04e0d309af2071a2d452bed93c41165144bd5f4030425e05cc106e420794",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-channels-select-go-tiny-channels-select-lab": {
+      "digest": "1be709a6cf0e20cebf7a90c1ed2fe547f9cabca394a7bc3c8e679c375b922e6f",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-closures-captured-state-go-tiny-closures-captured-state-lab": {
+      "digest": "55517a50a01390eaf8ad2bdda87393689663e5c9e40ce30a5c18847fe1288153",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-conditional-queue-go-tiny-conditional-queue-lab": {
+      "digest": "54a62eccd6b1e22030f2a99059ee577e0fe14059451ba39c49789a93541961c7",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-constants-defined-types-go-tiny-constants-defined-types-lab": {
+      "digest": "3e8f0a18190b73fe751be156e68faccd11faf4b4f17705b5a1d3dcf2cdb1b595",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-container-heap-go-tiny-container-heap-lab": {
+      "digest": "dd5887a71ba7881c25ed8adbfee4f4de5bb624b7d8719e9d1c43311bfa93d564",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-context-cancellation-go-tiny-context-cancellation-lab": {
+      "digest": "cd96ffc2fb9816f6ff8e060f677b1ac88cd60035337f37266542b0e800486c98",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-deterministic-map-keys-go-tiny-deterministic-map-keys-lab": {
+      "digest": "397af98f732fe4a05667197c59bcc4fcf30fbc9abac270acab9633b9de00cbbf",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-dfs-topological-variants-go-tiny-dfs-topological-variants-lab": {
+      "digest": "d835ed1b31facc0dd030e7426b9760195f73bec6ef8d1b6dedca3bba87b863f3",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-disjoint-set-go-tiny-disjoint-set-lab": {
+      "digest": "cee36602dbdf003330b918b8deadc30f11ee861e6f5af390ae7c3ba7f2f056f5",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-for-range-forms-go-tiny-for-range-forms-lab": {
+      "digest": "6274e3656af7598a42a922bc29fa1c40f28ae7a1c545f7c588c98441939d9450",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-full-slice-capacity-go-tiny-full-slice-capacity-lab": {
+      "digest": "fec71a0752654aec3e54c64517632949c8b2497947df9fc63a1ad1c929f9a41b",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-grid-directions-flood-fill-go-tiny-grid-directions-flood-fill-lab": {
+      "digest": "2f27dcc8782e600707eea93548efe324998d08341b52af63de5f8245aaf078de",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-grid-dp-memo-go-tiny-grid-dp-memo-lab": {
+      "digest": "f52198255f7bb10c325bc1aa36b8e5cbd3fe58e55d0e5e07bf756c614288a07a",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-head-index-queue-go-tiny-head-index-queue-lab": {
+      "digest": "dc168ec94b66132731458bef3ccd935f7b00f19773b84a5b328a46a9a2bc9919",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-if-switch-scope-go-tiny-if-switch-scope-lab": {
+      "digest": "db9ed9ae4143ff46f0185cf9d710c106b3672bf539dbed5970dc29301fa36fdb",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-io-errors-tests-go-tiny-io-errors-tests-lab": {
+      "digest": "49de8f27fb6952fcb699394a13e121175cd0fba734fc3173d017880e4d38f280",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-linked-list-surgery-go-tiny-linked-list-surgery-lab": {
+      "digest": "afd5f1a8e0ac8e9683ddf61b51b075637e9f6fa9687413235db8133a6b7fcdcf",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-map-crud-comma-ok-go-tiny-map-crud-comma-ok-lab": {
+      "digest": "9b6ed7b8206a6ca611a92454151a34eeabcb537d112d1063a73e43b78e7c1098",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-max-heap-go-tiny-max-heap-lab": {
+      "digest": "ffa158af5142a965326d9bb5ce9f37fae82d9ead5f879dc0d9e4f129eab406e1",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-method-sets-interfaces-go-tiny-method-sets-interfaces-lab": {
+      "digest": "a48805a7bc81e818dabbb4bc74a2746994866a63fde1d18854b7b57930ce35a9",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-monotonic-deque-go-tiny-monotonic-deque-lab": {
+      "digest": "f86eb11ec25700304181ec5e1548cbecc059a2730bc7c257f183a696e14db850",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-multi-source-bfs-go-tiny-multi-source-bfs-lab": {
+      "digest": "240f75be4d6d68b3173547ef487f2177b163c3bc51393729209a3dbd8a633b5f",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-mutex-shared-state-go-tiny-mutex-shared-state-lab": {
+      "digest": "ee6638e9aa6179203647ab61af738590d4d202f43b80315ee609b045eb21e658",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-numeric-widths-conversions-go-tiny-numeric-widths-conversions-lab": {
+      "digest": "78519f5d633f15595ec72f7a2e3e72daefc8c04b4afd41ce96035ad95f1c901b",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-prefix-accumulation-go-tiny-prefix-accumulation-lab": {
+      "digest": "8087cc12c4e50810c04229ab6b9e3e54dcdd6a9be490ea583cf9b07cfe3d1510",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-program-shape-output-go-tiny-program-shape-output-lab": {
+      "digest": "a36f2db7b81ca8aa82a79331d0e0ad80b3aa8ce7f99b8c4b4df7de8ad3a53161",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-range-index-mutation-go-tiny-range-index-mutation-lab": {
+      "digest": "5c839ad5804a4a1e6dbb5fc43ce1051eb4fd55c45dd0d916e23370961ffda0f5",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-recursion-memo-base-cases-go-tiny-recursion-memo-base-cases-lab": {
+      "digest": "019bc8c84f2b536d177f9ffa989085d83a74ae3e65781b6b237d65332f7136cf",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-rolling-dp-go-tiny-rolling-dp-lab": {
+      "digest": "870312a1c7d2e9f076d25fa270b5c27ea38fe32e380c1e2d0b23b92fb3d5c63a",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-sets-frequency-nested-maps-go-tiny-sets-frequency-nested-maps-lab": {
+      "digest": "47c6206756665ea34d4d65ef4d72e26dc6c5969d12399f0d3b159c6e36fb0296",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-signatures-multi-return-slices-go-tiny-signatures-multi-return-slices-lab": {
+      "digest": "03fcfc5e41c266919b6678312675f1f234b7528c69e1e5464cf4e3fa74bca32f",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-slice-make-append-copy-go-tiny-slice-make-append-copy-lab": {
+      "digest": "92ea7c41561f62e04db6726b61a4df5121dbd87e234d433a9bca6069d74a2463",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-slice-stack-go-tiny-slice-stack-lab": {
+      "digest": "49bbfdde51d2a0a97f2ffe1109f4517c40a419f8c9327c02d58166c4b977f86e",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-sort-apis-go-tiny-sort-apis-lab": {
+      "digest": "dbc3377efe83ae6d400b7f4fcf091a9bbf6406c84de04bfd3ae6a934d3690f9c",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-strings-builder-go-tiny-strings-builder-lab": {
+      "digest": "d8f3264ce007280dd7dabfe1c9c54e7ca0935382bf0d8d845ffda389f2c84195",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-struct-node-pointers-go-tiny-struct-node-pointers-lab": {
+      "digest": "7f48bbb1a594fca0a0cd4b1f7eb0ab823f9e2fe02bc64531159af96cf0e6bf98",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-table-driven-tests-go-tiny-table-driven-tests-lab": {
+      "digest": "f6f220c52a4e126b412030f83bcf40e1ef4e830f0b5f8e0f3b09a50d5be431c5",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-trie-map-children-go-tiny-trie-map-children-lab": {
+      "digest": "db120ec9a9f987770577b62ba3f80b538a7fcc7833a8754738a778f400c8da3f",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-two-pointers-window-go-tiny-two-pointers-window-lab": {
+      "digest": "62a9b3ba8ded5d88386d8bd8c90de8ee3682a4cc692fd8d580f9874f425109b5",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-variables-zero-values-go-tiny-variables-zero-values-lab": {
+      "digest": "076a008ed059066173f0a33d43f01930d342b556a034187bd35d37ecbfd2c9e0",
+      "taskCount": 1
+    },
+    "snippet:lesson-go-tiny-waitgroup-fan-in-go-tiny-waitgroup-fan-in-lab": {
+      "digest": "271b9508e1bce71d8ab50259951b7d0e8a98ad7325b34d8dae802c58c538491e",
+      "taskCount": 1
+    },
+    "snippet:lesson-graphs-bellman-ford-floyd-warshall-lab": {
+      "digest": "513c722d0ed0357f877f0220eaeabf892fcc2952d38f724a65ecf5a331b12220",
+      "taskCount": 1
+    },
+    "snippet:lesson-graphs-bfs-vs-dfs-lab": {
+      "digest": "afbb011d4e5d7507d5a12432c2a56b56f68930b5088c35992223aac879db7954",
+      "taskCount": 1
+    },
+    "snippet:lesson-graphs-cycles-topo-lab": {
+      "digest": "86e5a9d359a1d54857813cc53514c91fef484df6bd451c4c3f072b17606c86df",
+      "taskCount": 1
+    },
+    "snippet:lesson-graphs-modeling-lab": {
+      "digest": "ad69f2302e821e126dc6a1306f8ceb2fe5154eeedf432b6a25ba6ad414ce15d1",
+      "taskCount": 1
+    },
+    "snippet:lesson-graphs-representation-lab": {
+      "digest": "f26898abd58d6a75be78a6bcc43a7aecd979acae254fd15924a430844bdfa0e8",
+      "taskCount": 1
+    },
+    "snippet:lesson-graphs-weighted-paths-and-trees-lab": {
+      "digest": "210a75e69d58d18d1d91dd0ccff117433ebfa35cfbe696a79fad5156f5e95af2",
+      "taskCount": 1
+    },
+    "snippet:lesson-greedy-exchange-argument-lab": {
+      "digest": "ee930b422078b4bb445b3113d85f1ec68c6e756c9b3d7329222fcc9da98d7e26",
+      "taskCount": 1
+    },
+    "snippet:lesson-hash-maps-complement-lookup-lab": {
+      "digest": "806534de40bc285cdeaedf5b9c1dd3e7e7085f2ebe725edabb1886f3db2a09a4",
+      "taskCount": 1
+    },
+    "snippet:lesson-hash-maps-frequency-table-lab": {
+      "digest": "af2584fcf702827a4e979ddde159afc7135f89732e1bec8e6c6c62d2d844dbd9",
+      "taskCount": 1
+    },
+    "snippet:lesson-hash-maps-hash-table-internals-lab": {
+      "digest": "ed96aca7b54a4ddec132dd1f95928a8c380276d6a8d06be7bde09c267777733d",
+      "taskCount": 1
+    },
+    "snippet:lesson-hash-maps-prefix-sum-counting-lab": {
+      "digest": "2c7973ef4ddfec55c11ab1f7e65706a06b20a4b7a328d3f5b44e6f9029e0027c",
+      "taskCount": 1
+    },
+    "snippet:lesson-heaps-invariant-sift-lab": {
+      "digest": "342b4a790128b41b3de41bbb18b7b711dbf1784aee23f63d3467371873b80885",
+      "taskCount": 1
+    },
+    "snippet:lesson-heaps-priority-queue-top-k-lab": {
+      "digest": "244dd927c7b00b9b90bc3f4e8361f9bc3507858f752f6d9612ee4ccfec7d3a85",
+      "taskCount": 1
+    },
+    "snippet:lesson-heaps-streaming-median-lab": {
+      "digest": "410858aa64e3069b6c05bafa6c249461e8dc4d97e33ab3249f30bea445cd1503",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-adjacency-lists-java-micro-adjacency-lists-lab": {
+      "digest": "390cdb3e496e35ee29e92e8a7794aa56bdede442fa6c42b083291dac0d602849",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-arraydeque-stack-java-micro-arraydeque-stack-lab": {
+      "digest": "55a4917e68bcb39a6699659acf9af8304193c15184a3c6425c78cec50843df3d",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-arraylist-operations-java-micro-arraylist-operations-lab": {
+      "digest": "5a1eb007d7ae1ad9698a7a065517531060f8e4d8730a59689b34b4f58433f510",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-arrays-grids-java-micro-arrays-grids-lab": {
+      "digest": "051f656d9a5093fe98d5a53a1b824c9b6b17acbdec4d9ad584abcbf42d167591",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-backtracking-undo-java-micro-backtracking-undo-lab": {
+      "digest": "d18d009f7650e1e00fc52673c498d8be814a71643dd4dac9bbfc2ec07df898b9",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-bare-binary-tree-java-micro-bare-binary-tree-lab": {
+      "digest": "4468fe0eb83bbbf4423f8a2ed0116d613d750cddc4a95aaabd2596baefd51c57",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-binary-search-bounds-java-micro-binary-search-bounds-lab": {
+      "digest": "be512173701857f8107aca20ecfd5200c2a97242fd46c81a8a2ba2807b75ffab",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-bits-wide-arithmetic-java-micro-bits-wide-arithmetic-lab": {
+      "digest": "5ce29280590ef02468c05421ac5c1da20656f6168abd98f07b51d20ebd9d2aef",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-bitset-compact-state-java-micro-bitset-compact-state-lab": {
+      "digest": "420695edbb2641ec5263b56179b6bf0e80ea44c6323269071209363e6ec046e9",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-casts-constants-enums-java-micro-casts-constants-enums-lab": {
+      "digest": "2ec4254b23ffaff7786f341a46a393cb1c78544394250d1c92d4ac713ff6cde8",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-compute-merge-maps-java-micro-compute-merge-maps-lab": {
+      "digest": "4cce6d0b1ec7fb1c494736fd7c459df0de7811b99412ac6e1ffe8da267184d7c",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-conditional-arraydeque-queue-java-micro-conditional-arraydeque-queue-lab": {
+      "digest": "e8f4990f5b42b143113f56d2943e97282aa708f27b968eb6f800573d9b624127",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-deque-both-ends-java-micro-deque-both-ends-lab": {
+      "digest": "7b70556a24ea01f34fe4e30f90b3686aa93916cd46ab5690acf196813ba23317",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-dfs-topological-order-java-micro-dfs-topological-order-lab": {
+      "digest": "92e08461aa0c9bb44532eb5eccc63fa9b365b1b550a65a9d427987a4c292eee4",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-disjoint-set-java-micro-disjoint-set-lab": {
+      "digest": "d7c39b16f164bbb3a48d25968f1bd521ab0d055d2728899dfd6776d6f3d49edf",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-executor-futures-java-micro-executor-futures-lab": {
+      "digest": "8308dbaef262b3aae44e5ce148aed79a53ad2de285b884805a540d69ee096ada",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-generic-classes-methods-java-micro-generic-classes-methods-lab": {
+      "digest": "410aa3b5dd86377218720665b88253491a64adc684e121b8d7d0abed7036ba9a",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-grid-directions-flood-fill-java-micro-grid-directions-flood-fill-lab": {
+      "digest": "d1605e9c9eb71f33797c782d5a08f1a4fba9962f641175854a72f8a2b9c9ca75",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-grid-dp-memo-java-micro-grid-dp-memo-lab": {
+      "digest": "cc4b4721f1d303d40d29e38505fd8357910831ff9135e2c218b579b596ef644e",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-if-switch-ternary-java-micro-if-switch-ternary-lab": {
+      "digest": "a78a3a5f155c718b9b198765269534745ba760c751286e87ee7fceb86bfe8fe4",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-indexed-foreach-mutation-java-micro-indexed-foreach-mutation-lab": {
+      "digest": "a22a9d49b1eb1aa2d503694b590dfa17ed15450dab9b130bacb9b4dd55084a40",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-interfaces-comparators-java-micro-interfaces-comparators-lab": {
+      "digest": "f40cf4f923d24dae7d692395cf124fd1de9ef0987b9f4fe144811ed4683a0e5e",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-io-exceptions-tests-java-micro-io-exceptions-tests-lab": {
+      "digest": "20cc5e474b47023579a2e77c8d3c366a1408730ca7e0b937d7e0a3612c9d93dd",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-lambdas-captured-state-java-micro-lambdas-captured-state-lab": {
+      "digest": "0842fc292040d3d1b522c8f1494c6f87e91527944f8edf5b2faa8330622dc6d9",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-linked-list-surgery-java-micro-linked-list-surgery-lab": {
+      "digest": "dfc1528d262013a826b39aa4febd1e0bb4ae961f218c808d612d451e87439c75",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-loop-forms-java-micro-loop-forms-lab": {
+      "digest": "924c5a40093470580d6477d1d8a9959b538f9ef4658f39f0b71849c4e93b2e5d",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-map-crud-defaults-java-micro-map-crud-defaults-lab": {
+      "digest": "e202bf274b3e329c4f58c79717538ef9a2537171e784dce8284888f6392662cb",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-max-priority-queue-java-micro-max-priority-queue-lab": {
+      "digest": "6896a38a359ea11e96242d6ab30b64b54a2daa4f5e260979643844bad6c499a8",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-method-signatures-returns-java-micro-method-signatures-returns-lab": {
+      "digest": "4ab65796d2a1668f61beef72d2b85f4ae3b7b53077f39615e6981b80e701af10",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-min-priority-queue-java-micro-min-priority-queue-lab": {
+      "digest": "bf5439e361d494f295bd4f43b8872fc54d4b596d2cc9fa7e0e78382e25b85c9b",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-monotonic-deque-java-micro-monotonic-deque-lab": {
+      "digest": "090bee1f362491c7e64f9efece8d77bfcebe069e7158716d7b35306e6f482fab",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-multi-source-bfs-java-micro-multi-source-bfs-lab": {
+      "digest": "8e901f657c48c3fbfe678ac8d9e1cbf4d3770d8ef294b245c080efff4cabaf1c",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-object-reference-identity-java-micro-object-reference-identity-lab": {
+      "digest": "0940162e547d6595b722cff55f95a39c54ca114e6f1914d257e557271cefb610",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-prefix-accumulation-java-micro-prefix-accumulation-lab": {
+      "digest": "2f5b11ab822495c2bf2192d104932d8007d588f289027e1efd04ee6230d07b20",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-primitives-references-wrappers-java-micro-primitives-references-wrappers-lab": {
+      "digest": "822b8797c368ff8d1f0a3719926c339a6873bd1f6394fde5e9662d5e06ee9144",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-program-shape-output-java-micro-program-shape-output-lab": {
+      "digest": "d97192d3ee4684dd3acf202db4a18a38f7849e2838e290bc9a63398bb7bd87bb",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-recursion-memo-base-cases-java-micro-recursion-memo-base-cases-lab": {
+      "digest": "58533865677c0fa84452e7f4095ea3b4b86eca17cecc2d9007c8e9a64640536c",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-rolling-dp-java-micro-rolling-dp-lab": {
+      "digest": "f230c791fbf9e6d2a48760a946a527aa3878903d5f2e3d72777ab933974b91d6",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-safe-comparator-chaining-java-micro-safe-comparator-chaining-lab": {
+      "digest": "cfb5af240281a5e062086f5b6d572f8a09329ef2a796c36024282079d2c01f6e",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-sets-frequency-groups-java-micro-sets-frequency-groups-lab": {
+      "digest": "6f42918862755199d9a7f76233e909caab771018a129e3a828bf290ab308ec81",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-sort-apis-comparators-java-micro-sort-apis-comparators-lab": {
+      "digest": "0a7ddedb82beb9542082f1627c73adbd9f5b9ce6f08a36bd93c13e90f3cd47fa",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-stream-pipelines-collectors-java-micro-stream-pipelines-collectors-lab": {
+      "digest": "ee5bf738093dadfea5b9a9824e3aa009f2462e27880b6ee38e29a7cf732148b2",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-synchronized-concurrent-maps-java-micro-synchronized-concurrent-maps-lab": {
+      "digest": "b16f193db582d9c80e2e77632918fecd1ca7d6dde01f14a7add55cba432a6738",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-treemap-navigable-bounds-java-micro-treemap-navigable-bounds-lab": {
+      "digest": "57d3407792e41ef675350456def9662b84d2d8aeffe9df24504c33c4d32349ad",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-trie-map-children-java-micro-trie-map-children-lab": {
+      "digest": "99b7159bad3813790e1ebc611174a0c745b14c1068d79be9f11301a92c83cd5b",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-two-pointers-window-java-micro-two-pointers-window-lab": {
+      "digest": "b9ecd5340cf17e345a7f56294bbe992a4b53e6781ee0a588665d72b72b11e207",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-unicode-builders-parsing-java-micro-unicode-builders-parsing-lab": {
+      "digest": "3e5d61e8a73716eb7256ee55734e45ab67eca5e32f95951e38999542edef5e7f",
+      "taskCount": 1
+    },
+    "snippet:lesson-java-micro-variable-shelf-java-micro-variable-shelf-lab": {
+      "digest": "6110ac59c499c81f4c8546cbe00898ca4cfec954a78e11ece8909696bf197b84",
+      "taskCount": 1
+    },
+    "snippet:lesson-linked-lists-cycle-detection-lab": {
+      "digest": "da931dff6900ecd1e7615f5aac288fff16bd00ff4f14194664546219c39a342a",
+      "taskCount": 1
+    },
+    "snippet:lesson-linked-lists-find-middle-lab": {
+      "digest": "d795ca3624d8ba10c331dcd0822c7606a59c49302958eec2d3213562d914e38a",
+      "taskCount": 1
+    },
+    "snippet:lesson-linked-lists-find-middle-split-lab": {
+      "digest": "47540f36c10af6d0de7fe2726ff741d931760cbbfb115be8cd5b8307b47c3ab0",
+      "taskCount": 1
+    },
+    "snippet:lesson-linked-lists-save-next-first-broken-lab": {
+      "digest": "e47d5411ba8cca131f58f70ae6e771fa2ab4eb243048adfc69c6093b5009a933",
+      "taskCount": 1
+    },
+    "snippet:lesson-linked-lists-save-next-first-lab": {
+      "digest": "9f7964b4f85903ee65375b1461b44483cd7f42c647a9a10417b9163d8d4bbd2a",
+      "taskCount": 1
+    },
+    "snippet:lesson-math-binary-exponentiation-lab": {
+      "digest": "86128eb991f57acf59b01aa93e0bfc402a8dc8ddf8241904defe7443d0bc14fc",
+      "taskCount": 1
+    },
+    "snippet:lesson-math-complexity-analysis-lab": {
+      "digest": "f94f021ff5f81869b40bd5e2691646fbd9b9f1b67d2e90f372e220e559129c64",
+      "taskCount": 1
+    },
+    "snippet:lesson-math-number-theory-modular-lab": {
+      "digest": "ec2efaecb21aa193c928ad258163160634f0f5b8a22e18d958e8548663cc37e5",
+      "taskCount": 1
+    },
+    "snippet:lesson-matrices-in-place-rotation-lab": {
+      "digest": "b9316644e89c128e6f2102df9c9c3722b8fe3945aa2c959d9dd2cb5f002e263b",
+      "taskCount": 1
+    },
+    "snippet:lesson-matrices-spiral-boundaries-lab": {
+      "digest": "071d5cb246e77739af7f0a64a0e53d84a67d484f93020620068e46ffc4bea71b",
+      "taskCount": 1
+    },
+    "snippet:lesson-matrices-staircase-elimination-lab": {
+      "digest": "fe9881335ddc371b9f807d9a329fc465d183e8daa7bed82273831899822a641f",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-2-coloring-pattern-2-coloring-lab": {
+      "digest": "de6a9b8cd5b7810c1d4c98ed24f07e30642d55693afdbee89362361a1b019059",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-backtracking-pattern-backtracking-lab": {
+      "digest": "1831b4a83611dcf4e190f12a8ea52d1f97f24d47e39384820ad225bf0b70c810",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-bfs-pattern-bfs-lab": {
+      "digest": "66edfedbad51f9dd7ecdac024f3742fc78b0f5a472ffc08ff4d9288331fb535d",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-binary-search-pattern-binary-search-lab": {
+      "digest": "1d6cf6951548e35c7fcef4793fda134c071d011fce2d69da2e6844942eab48de",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-bit-manipulation-pattern-bit-manipulation-lab": {
+      "digest": "e9e4dfe2bf5beb0716156e0355a250fabdf1f5ca5b638dc48312cd5a5086132a",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-cycle-detection-pattern-cycle-detection-lab": {
+      "digest": "450c5b7df68e3a6ea3c6d0bafe1861a38a17e98531dc744e278d09c36651cd6a",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-dfs-pattern-dfs-lab": {
+      "digest": "83634a5dcdaac8d084d111c1af558fd68804ae99a6a7b83e7c446c2c6dd3d1e0",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-dijkstra-pattern-dijkstra-lab": {
+      "digest": "7c7f2153f555929a857781bb4cd0be4dc472ad7e8bf1a2fb3e9a74fb01fd54be",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-divide-and-conquer-pattern-divide-and-conquer-lab": {
+      "digest": "1683c96ba2a8a21d6205777f60371d1ad04ef91d195517cb7e95cfe1d97e9f56",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-dp-pattern-dp-lab": {
+      "digest": "174124a3f49d38cd7e2431f4b8b9aca924fe2f7b5e65a3800fdaeb78830ae679",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-greedy-pattern-greedy-lab": {
+      "digest": "1a3e1e359546b454c68f3d1b089fb7a91b746b3996a173aa89e6671d706f5ce0",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-hash-map-pattern-hash-map-lab": {
+      "digest": "6a996eb2cb0d3d0c575525e66d8aa22fc20e091fbb972fdf643be0363e8c4902",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-heap-top-k-pattern-heap-top-k-lab": {
+      "digest": "352ec9442759bd4115c1d54515b4b4efdd0220600560488249ed7785c4f41e9f",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-intervals-pattern-intervals-lab": {
+      "digest": "93cf277a1077cacca2b0612406dc3a20be6fe5de764b6b7067a0a73a7598f8b2",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-linked-list-reversal-pattern-linked-list-reversal-lab": {
+      "digest": "da65171d89f873282d9cf090a143c52fb2e00d6a8f3d6fe9e66930fbdfd7f23a",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-monotonic-stack-pattern-monotonic-stack-lab": {
+      "digest": "cfaed918fae73e0229ba00db074874dcbd42e01eff98cc054b26e248ddf759ce",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-mst-pattern-mst-lab": {
+      "digest": "08b36014006e388ae1876345f355e80015b9aa028d23b7a0ebb166735858f0ed",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-prefix-sum-pattern-prefix-sum-lab": {
+      "digest": "810f3ad7386aa6c797bcc27167dea78b6020a5be99229dd4e78311134db87921",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-sliding-window-pattern-sliding-window-lab": {
+      "digest": "395ac3226cda73c6a7cd943bb0697b639f65ed262853bab737d769d3e6fc467f",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-sorting-pattern-sorting-lab": {
+      "digest": "8caa190972e915bd573cf89674ceba8063195f7078c782420f7b9040de3643ef",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-topological-sort-pattern-topological-sort-lab": {
+      "digest": "245f2bad8a20efea7caa368168e81378931b0df4fd465daf4bbf4fc94b532f9c",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-trie-pattern-trie-lab": {
+      "digest": "05464433415f9180258791c11043c1ed24aa960dd9933f302aec41dfc71746d7",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-two-pointers-pattern-two-pointers-lab": {
+      "digest": "87b0f7d3a51de7bea9af528d8cde8ab3ee03ed4112382a60064f3d4e6c088cdb",
+      "taskCount": 1
+    },
+    "snippet:lesson-pattern-union-find-pattern-union-find-lab": {
+      "digest": "184695fabae0461d2c9211b61d9227525786dba8f5aa041b33f37b4a01fdafcb",
+      "taskCount": 1
+    },
+    "snippet:lesson-pointer-memory-level-one-lab": {
+      "digest": "b121bca672ddbd53f5506869bf98cccfa3bc34088de015376bed1d6591f73e01",
+      "taskCount": 1
+    },
+    "snippet:lesson-pointer-memory-level-three-lab": {
+      "digest": "13ecb745713befb7b110b8b5bf1079f1d08942b0b67ffdd1038748afbdbf5b91",
+      "taskCount": 1
+    },
+    "snippet:lesson-pointer-memory-level-two-lab": {
+      "digest": "32a06014c952dd7a04ae6f0199d9b5db3d3b6d6bfc604acbb3c5ab80df7d052b",
+      "taskCount": 1
+    },
+    "snippet:lesson-pointer-memory-switching-paths-lab": {
+      "digest": "6be46c0e6e532d7e35ef80311174c2d71bcbcb0284eebd48ec4568fe967171a5",
+      "taskCount": 1
+    },
+    "snippet:lesson-prefix-sum-running-history-lab": {
+      "digest": "6a0fb625f48809368070cdb0dc1a094576b878f7248ca166eeacb9f98bdf0bdf",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-adjacency-indegrees-python-micro-adjacency-indegrees-lab": {
+      "digest": "2cf936c2bff9e9c470a4443eeb5e8fbffc3af8dadb391b7df326bee70563588a",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-async-await-python-micro-async-await-lab": {
+      "digest": "a0dc3afbfc25f4bc54e87fdc7f3aca7b8ec1284d001db13eda12da64c8bd4e2f",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-backtracking-undo-python-micro-backtracking-undo-lab": {
+      "digest": "aaa1afa6506f1ab656a2ef7a3ce2766f9954a19ad7f4d07975258976e6e20843",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-bare-binary-tree-python-micro-bare-binary-tree-lab": {
+      "digest": "1148f5a5468b368f4bd17e488e565b256f090ca54118efa3c15b502188bf6014",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-bisect-bounds-python-micro-bisect-bounds-lab": {
+      "digest": "018b1f2e044a75250263aa5f2e917b6d847479fe9f045cf448be3ba4cd6df99e",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-bits-xor-carry-python-micro-bits-xor-carry-lab": {
+      "digest": "369f4ef0c2dc9dbc9f2f69c8db2a4553b2fdd4be5bc026abecec31aabd9b3768",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-bounded-heapreplace-topk-python-micro-bounded-heapreplace-topk-lab": {
+      "digest": "88668a02bc391e9f07381d8d475bf7c0f4ce8deb7ca2a6bbc5edf61a3eddfa4c",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-branches-conditions-python-micro-branches-conditions-lab": {
+      "digest": "6efea2ff5adeb3655e6081af8297b1f8d9448b4ff9f46a6d12c912cf01647237",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-closures-nonlocal-python-micro-closures-nonlocal-lab": {
+      "digest": "d8a9405b46ba9aff9913bb7c275da04cf230bda2bd8aadafbdb3be50f1a56293",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-complete-script-output-python-micro-complete-script-output-lab": {
+      "digest": "1be2be3a99004d7c9b0f6e78cd0e90e3d43e805c92ebcd511c2b05fda2091d38",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-conditional-deque-python-micro-conditional-deque-lab": {
+      "digest": "3956c2a403b71d4f277fae594d547421fabfa17a7d84490532fdb1cd910a8ef8",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-context-managers-python-micro-context-managers-lab": {
+      "digest": "1c5fbb0d9c1b0c90df484bb0015b980df23b32630ac417198d7539e20342326a",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-counter-multiset-math-python-micro-counter-multiset-math-lab": {
+      "digest": "857049538fd7aa9835b4ae7d03cfb5e9d406bce4d7477ccd914089c24c842f61",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-dataclass-protocol-python-micro-dataclass-protocol-lab": {
+      "digest": "8b9a2a300cb118e70d621d1bcade582c2a2ad88775317db3afed5aea1d2c0e31",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-decorators-python-micro-decorators-lab": {
+      "digest": "4f450f940e827844f2a2e86d6870664e939426fd05e559842618c3deccee6243",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-dict-crud-python-micro-dict-crud-lab": {
+      "digest": "4829c3e67d36362bdd5f6c29dfa7d47d7d5b1a30db11446f109df8aae98e36df",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-disjoint-set-python-micro-disjoint-set-lab": {
+      "digest": "2615731981a87061a90d063e70f828f0b458fe449d43a42e41f9931257967ce9",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-enumerate-mutation-python-micro-enumerate-mutation-lab": {
+      "digest": "5f37d87ec481c76b11f1ceb3f9e0d9f2b79d8a9696e78662ae878ff298abcc42",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-function-contracts-python-micro-function-contracts-lab": {
+      "digest": "14eff823195ab6f1e7e52f98e827f9d871053b01159cf01812b7ec46e2756a98",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-generators-iterators-python-micro-generators-iterators-lab": {
+      "digest": "d90c4141e525b5d01a207f436d662b79359b8b0dcac16b9189906ebe9486f9f4",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-graph-bfs-dfs-python-micro-graph-bfs-dfs-lab": {
+      "digest": "11213aecbdf35b6b0f3500356ddc19b9b97d53af81af2e3d01d1f9d3eaf507a0",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-grid-dp-memo-python-micro-grid-dp-memo-lab": {
+      "digest": "25b81230bf366b5198287b05a28f2124bcad0016b024b228e1ec6427e6d23307",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-grid-flood-fill-python-micro-grid-flood-fill-lab": {
+      "digest": "e356979af6b6b80886958cac29efe0d41cd22da6572b5dd2a7234e9803a995a9",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-io-exceptions-assertions-python-micro-io-exceptions-assertions-lab": {
+      "digest": "59b2e8bb85f038bec3acf1816905604ec296214d0932a84cd6d78fed3a09bc03",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-itertools-groupby-accumulate-python-micro-itertools-groupby-accumulate-lab": {
+      "digest": "5037ecbffa1b20537b7b6e8b3f4af86a905d0b21c87ad09ca29f4fb550176b66",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-linked-list-reversal-python-micro-linked-list-reversal-lab": {
+      "digest": "9a3ee07582d1a68986c9e167687a82e01551d6689afd4ef4accd9645ed89ce5b",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-list-append-copy-python-micro-list-append-copy-lab": {
+      "digest": "47464c20aa0e8a0324fd0d8c9ef1742bfbde1511a670631ba11fed2e3003df5c",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-list-stack-python-micro-list-stack-lab": {
+      "digest": "e8df10f7dffa0d5d585389d9027a7561382d1a3f9f43b6d9de2131a87bf1f3e3",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-lists-and-grids-python-micro-lists-and-grids-lab": {
+      "digest": "95c1f47a0332964dd4ee3f1fddf6cb110d558816dac9834b45ccc2792659fc5a",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-loop-forms-python-micro-loop-forms-lab": {
+      "digest": "459d9c472f812352e64e3385fddc6cad7aef75eba2c3c5cb139c6b3831430319",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-max-heap-negation-python-micro-max-heap-negation-lab": {
+      "digest": "2d1b8ab5a8dd3b125ede0d144166b49397c284976df247e03e1443730c891747",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-min-heap-python-micro-min-heap-lab": {
+      "digest": "ca1a7ce4910c5f16cf0c0ac888e2c845d87c13a293d053e9dc13cb3e16fdaf66",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-monotonic-deque-python-micro-monotonic-deque-lab": {
+      "digest": "ff8459a8e1e834754bd91c2077e0c842555cb5fb2b152444c20699e91d76d935",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-multi-source-bfs-python-micro-multi-source-bfs-lab": {
+      "digest": "c9c95a7fd53dc0b6735073c3524297d32820e69b155b47e9bad7b4e0097473dc",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-none-sentinels-hints-python-micro-none-sentinels-hints-lab": {
+      "digest": "29d41df4f97a6e2afdb22fc76ede0719235864546040f605d0f564ad61ef8c16",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-numbers-conversions-python-micro-numbers-conversions-lab": {
+      "digest": "c3401ba8dd65c84c8ba3d3501647cfe360e206d06a88c4422e23de5661987687",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-objects-share-references-python-micro-objects-share-references-lab": {
+      "digest": "98b1636579c4bd66d34c421d050cfff4054256d541bbbe19c0973eb621d1bc47",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-packaging-venv-python-micro-packaging-venv-lab": {
+      "digest": "c0367fcd847cdb080393cee3e737d9d0af55ce343459363bb529d1b08f18e2bc",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-prefix-accumulation-python-micro-prefix-accumulation-lab": {
+      "digest": "cbf3e860a2e413287249ac72e2f8bd9ca933f94dedd83f62fe7fc0d7cf2988b3",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-recursion-cache-python-micro-recursion-cache-lab": {
+      "digest": "12092ef2451bc736afadeff20eac01471f4f20ef631d45581e4e46622ddb2d95",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-rolling-dp-python-micro-rolling-dp-lab": {
+      "digest": "1c7cf7c3aa60fdc4a354f7a80d14047d8a3a56453b8373b6c4ade53c8d5f56fe",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-sets-counter-grouping-python-micro-sets-counter-grouping-lab": {
+      "digest": "4c0c50c3be4447228f8aec5afbb6dba36020d7bd13419755c6c122904a073e5b",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-slice-unpack-surgery-python-micro-slice-unpack-surgery-lab": {
+      "digest": "a689cf4203f31837f851c0552ef3e33b14e21e79bbb5b7e94c0632af9529c38c",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-sorting-keys-python-micro-sorting-keys-lab": {
+      "digest": "9079011aa695ef48928ae750289a9bf2cc1149b94357bf8f171af7c0ac30268a",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-strings-bytes-parsing-python-micro-strings-bytes-parsing-lab": {
+      "digest": "2ce124978012722732a9d2f13a81c3eefbf4505b174e2b8235747e64e0eb82f3",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-topological-dfs-python-micro-topological-dfs-lab": {
+      "digest": "5b92be26cbc9765c65d60d5624bd4de3ef8a6255ae558e4baffc3bee3cc49536",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-trie-node-python-micro-trie-node-lab": {
+      "digest": "dc9bc47bb8cf90d5f36d273ac95061471e9b0645dc923af679dbc704590ad4d9",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-two-pointers-window-python-micro-two-pointers-window-lab": {
+      "digest": "0f280f1d50ef4795ca7e7b4233130565332c8f857ed168c230ba874963dfdf3c",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-typing-generics-python-micro-typing-generics-lab": {
+      "digest": "e9c502f21873b934244d6d35b9843bfb1f629c1ae15aa23be01d90cc51083fa9",
+      "taskCount": 1
+    },
+    "snippet:lesson-python-micro-variable-shelf-python-micro-variable-shelf-lab": {
+      "digest": "71f2902f91d922cabc64f53ecfca001ded47b365dfd8a18326c9c20807df7e59",
+      "taskCount": 1
+    },
+    "snippet:lesson-stacks-queues-lifo-invariants-lab": {
+      "digest": "f2f155f8232395052748dc0851c4b1ead7288da8dec6fee8951bbff72606c4f5",
+      "taskCount": 1
+    },
+    "snippet:lesson-stacks-queues-monotonic-stack-lab": {
+      "digest": "1d3bab6fbc947606297a4ecdb3fc9e7cfc67d835e64f51d81736c97c111fe36f",
+      "taskCount": 1
+    },
+    "snippet:lesson-stacks-queues-queue-bfs-lab": {
+      "digest": "80a6778a1745e38182bd8333d51c37b4afa20104a3d3d84f08cc45d101cf1365",
+      "taskCount": 1
+    },
+    "snippet:lesson-strings-expand-around-center-lab": {
+      "digest": "7f0799ee32cb86fa18fb358fd097a3bebf75c7ac9a3970dd964f41dfba605c2a",
+      "taskCount": 1
+    },
+    "snippet:lesson-strings-frequency-signatures-lab": {
+      "digest": "491c1d19e7c99452f91170d2e0d98dc9c0dca941804bfd9469a25a1096cc5e6c",
+      "taskCount": 1
+    },
+    "snippet:lesson-strings-kmp-rolling-hash-lab": {
+      "digest": "1284e0271b6e138dd90f2aa6532f6d8a76fde3426e568b4bd194eeb7e74a3bc2",
+      "taskCount": 1
+    },
+    "snippet:lesson-trees-bst-operations-bst-ops-lab": {
+      "digest": "f6182a2523fa470dd1e4aacbeb43e25e829ca7d59dcaae686d862f8dd38a5c34",
+      "taskCount": 1
+    },
+    "snippet:lesson-trees-bst-operations-bst-validate-lab": {
+      "digest": "20fdefa8b28ee1ae3651febefa0fdf871cccf7c6be4016079399a726438eee0d",
+      "taskCount": 1
+    },
+    "snippet:lesson-trees-four-traversals-level-order-lab": {
+      "digest": "64b14a6c19807d41914dbf82f0a8bed2423dd171b54da6280dd673823dd4c419",
+      "taskCount": 1
+    },
+    "snippet:lesson-trees-recursion-subtree-lab": {
+      "digest": "2fe39efed408a7ec8635d434b9defb171a80497d1a855393e209c58a8afce940",
+      "taskCount": 1
+    },
+    "snippet:lesson-tries-prefix-counts-lab": {
+      "digest": "c096669917879f962a4a8cc20cd6180472e1bdd0e51b1fdff385db4736e71f57",
+      "taskCount": 1
+    },
+    "snippet:lesson-tries-prefix-walk-collect-lab": {
+      "digest": "46b51ebb34f4a2121abc07b4900ff10edc84aa440001d7c5f01d92a5379f73fb",
+      "taskCount": 1
+    }
+  }
+}

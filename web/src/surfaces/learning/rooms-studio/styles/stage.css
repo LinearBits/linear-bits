@@ -1,0 +1,309 @@
+/* ---------- stage: the current room, its route and the 3D viewport ---------- */
+.rooms-studio__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rs-gap-tight);
+  padding: calc(var(--rs-pad) - 2px) var(--rs-pad) var(--rs-pad);
+  border: 1px solid var(--rs-line);
+  border-radius: 16px;
+  background: var(--rs-surface);
+  box-shadow: 0 10px 28px var(--rs-shadow);
+}
+.rooms-studio__scene-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.rooms-studio__scene-mark {
+  display: grid;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--rs-room, var(--rs-accent)) 55%, var(--rs-line));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--rs-room, var(--rs-accent)) 30%, var(--rs-surface));
+  color: var(--rs-accent);
+}
+.rooms-studio__scene-title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  min-width: 0;
+}
+.rooms-studio__scene-title .rooms-studio__eyebrow {
+  flex-basis: 100%;
+}
+.rooms-studio__scene-head h2 {
+  scroll-margin-top: 120px;
+  font-size: clamp(1.35rem, 1.7vw, 1.75rem);
+  line-height: 1.1;
+}
+.rooms-studio__scene-head p {
+  margin: 0;
+  color: var(--rs-muted);
+  font-size: 0.86rem;
+}
+.rooms-studio__scene-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--rs-line-strong);
+  border-radius: 100px;
+  color: var(--rs-accent);
+  background: var(--rs-accent-soft);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+.rooms-studio__route-controls {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.rooms-studio__route-controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 200px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--rs-line);
+  border-radius: 9px;
+  background: var(--rs-surface);
+  color: var(--rs-accent);
+  font-size: 0.76rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.rooms-studio__route-controls button:hover:not(:disabled) {
+  border-color: var(--rs-line-strong);
+  background: var(--rs-surface-2);
+}
+.rooms-studio__route-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.rooms-studio__route-controls button > span {
+  display: grid;
+  min-width: 0;
+  text-align: start;
+}
+.rooms-studio__route-controls button:last-child > span {
+  text-align: end;
+}
+.rooms-studio__route-controls small {
+  color: var(--rs-muted);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rooms-studio__route-controls strong {
+  overflow: hidden;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Each step is a 20px target drawn as an 8px bar; the negative margin keeps the strip's 8px footprint. */
+.rooms-studio__route {
+  display: flex;
+  gap: 3px;
+}
+.rooms-studio__route-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 20px;
+  margin-block: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.rooms-studio__route-step::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 3px;
+  background: var(--rs-surface-3);
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+.rooms-studio__route-step[data-state='open']::before {
+  background: var(--rs-line-strong);
+}
+.rooms-studio__route-step[data-state='done']::before {
+  background: var(--rs-line-active);
+}
+.rooms-studio__route-step[data-state='current']::before {
+  background: var(--rs-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rs-room, var(--rs-accent)) 70%, transparent);
+}
+.rooms-studio__route-step:hover:not(:disabled)::before {
+  transform: scaleY(1.5);
+  background: color-mix(in srgb, var(--rs-room, var(--rs-accent)) 70%, var(--rs-accent));
+}
+.rooms-studio__route-step:disabled {
+  cursor: not-allowed;
+}
+
+.rooms-studio__viewport {
+  position: relative;
+  overflow: hidden;
+  height: clamp(440px, 66vh, 820px);
+  border: 1px solid var(--rs-line-strong);
+  border-radius: 12px;
+  background: var(--rs-viewport);
+  box-shadow: inset 0 0 0 1px var(--rs-viewport-rim);
+}
+.rooms-studio__viewport canvas {
+  display: block;
+}
+.rooms-studio__city-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.rooms-studio__canvas-host,
+.rooms-studio__canvas-root {
+  width: 100%;
+  height: 100%;
+}
+.rooms-studio__canvas-host {
+  position: relative;
+}
+
+/* ---------- glass overlays over the scene ---------- */
+.rooms-studio__scene-focus {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  inset-inline-end: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--rs-glass-line);
+  border-radius: 9px;
+  background: var(--rs-glass-strong);
+  color: var(--rs-glass-ink);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: var(--rs-glass-shadow);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+.rooms-studio__scene-focus:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--rs-glass-shadow-raised);
+}
+.rooms-studio__scene-focus:active:not(:disabled) {
+  transform: translateY(0);
+}
+.rooms-studio__scene-focus:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.rooms-studio__scene-focus:focus-visible {
+  outline: 2px solid var(--rs-glass-focus);
+  outline-offset: 2px;
+}
+.rooms-studio__scene-help {
+  position: absolute;
+  bottom: 12px;
+  inset-inline-start: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--rs-glass-line);
+  border-radius: 9px;
+  background: var(--rs-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--rs-glass-ink);
+  font-size: 0.72rem;
+  pointer-events: none;
+  box-shadow: var(--rs-glass-shadow);
+}
+.rooms-studio__stage-map {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  inset-inline-start: 12px;
+  display: grid;
+  gap: 6px;
+  max-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--rs-glass-line);
+  border-radius: 10px;
+  background: var(--rs-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: var(--rs-glass-shadow-wide);
+}
+.rooms-studio__stage-map .rooms-studio__floor-tabs button {
+  padding: 3px 6px;
+  font-size: 0.6rem;
+}
+.rooms-studio__stage-map .rooms-studio__map {
+  gap: 3px;
+  padding: 4px;
+  background: var(--rs-glass-inset);
+}
+.rooms-studio__stage-map .rooms-studio__map-room {
+  min-height: 34px;
+  min-width: 32px;
+  gap: 1px;
+}
+.rooms-studio__stage-map .rooms-studio__map-room svg {
+  display: none;
+}
+.rooms-studio__stage-map .rooms-studio__map-room span {
+  font-size: 0.66rem;
+}
+.rooms-studio__stage-map .rooms-studio__map-empty {
+  min-height: 34px;
+}
+.rooms-studio__scene-fallback {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 20px;
+  color: var(--rs-accent);
+  text-align: center;
+}
+.rooms-studio__scene-fallback strong {
+  font-size: 1.5rem;
+}
+.rooms-studio__scene-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  min-width: 180px;
+  padding: 12px 18px;
+  border: 1px solid var(--rs-badge-line);
+  border-radius: 11px;
+  background: var(--rs-badge);
+  color: var(--rs-on-dark);
+  font:
+    600 0.86rem system-ui,
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+}

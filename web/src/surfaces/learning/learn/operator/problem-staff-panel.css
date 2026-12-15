@@ -1,0 +1,292 @@
+/* The theme accent is a light mint; text and icons need it pulled toward ink to stay readable. */
+.problem-staff__trigger,
+.problem-staff {
+  --staff-accent-ink: color-mix(in oklab, var(--accent) 45%, var(--ink));
+}
+
+.problem-staff__trigger {
+  color: var(--staff-accent-ink);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+
+/* Outranks the shared info button's hover/open state, which paints the icon plain mint. */
+.operator-content-info__button.problem-staff__trigger:hover,
+.operator-content-info__button.problem-staff__trigger[aria-expanded='true'] {
+  border-color: var(--accent);
+  color: var(--staff-accent-ink);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+}
+
+.operator-content-info__panel.problem-staff {
+  width: min(25rem, calc(100vw - 1rem));
+  max-height: min(36rem, calc(100vh - 1rem));
+  padding: 0;
+}
+
+.problem-staff__header {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.75rem 0.85rem 0.6rem;
+  border-bottom: 1px solid var(--edge);
+}
+
+.problem-staff__header > svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.1rem;
+  flex: none;
+  color: var(--staff-accent-ink);
+}
+
+.problem-staff__header strong {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.problem-staff__header span {
+  color: var(--ink3);
+  font-size: 0.7rem;
+}
+
+.problem-staff__field {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0 0 0.45rem;
+}
+
+.problem-staff__field > span {
+  color: var(--ink2);
+  font-weight: 650;
+}
+
+.problem-staff__field input {
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.problem-staff__field input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.problem-staff__field small {
+  color: var(--ink3);
+  font-size: 0.68rem;
+}
+
+/* The reason sits between sections, so it carries the section rhythm itself. */
+.problem-staff__field--reason {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+}
+
+.problem-staff__section {
+  padding: 0.6rem 0.85rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+}
+
+.problem-staff__section h3 {
+  margin: 0 0 0.4rem;
+  color: var(--ink3);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.operator-content-info__panel.problem-staff .problem-staff__section p {
+  margin: 0 0 0.35rem;
+}
+
+.problem-staff__status {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--ink);
+}
+
+.problem-staff__status svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  color: var(--ink3);
+}
+
+.problem-staff__status[data-verified='true'] svg {
+  color: var(--good);
+}
+
+.problem-staff__status[data-pro='true'] svg {
+  color: var(--staff-accent-ink);
+}
+
+.operator-content-info__panel.problem-staff .problem-staff__muted {
+  color: var(--ink3);
+}
+
+.problem-staff__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.problem-staff__actions button,
+.problem-staff__room-actions button,
+.problem-staff__footer button {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.45rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.problem-staff__actions button:first-child {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--staff-accent-ink);
+}
+
+.problem-staff__actions button:hover:not(:disabled),
+.problem-staff__room-actions button:hover:not(:disabled),
+.problem-staff__footer button:hover {
+  border-color: var(--accent);
+}
+
+.problem-staff button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.problem-staff button:focus-visible,
+.problem-staff__footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.problem-staff__rooms {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.problem-staff__rooms li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
+  border-radius: 0.5rem;
+}
+
+.problem-staff__rooms li[data-status='unpublished'],
+.problem-staff__rooms li[data-status='in_review'] {
+  border-style: dashed;
+}
+
+.problem-staff__room-name {
+  min-width: 0;
+  flex: 1 1 8rem;
+  overflow-wrap: anywhere;
+}
+
+.problem-staff__room-name em {
+  color: var(--ink3);
+  font-style: normal;
+}
+
+.problem-staff__chip {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--good) 14%, transparent);
+  color: var(--good);
+  font-size: 0.66rem;
+  font-weight: 650;
+}
+
+.problem-staff__chip[data-status='in_review'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--staff-accent-ink);
+}
+
+.problem-staff__chip[data-status='unpublished'] {
+  background: color-mix(in srgb, var(--ink3) 16%, transparent);
+  color: var(--ink2);
+}
+
+.problem-staff__chip[data-default='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--staff-accent-ink);
+}
+
+.problem-staff__chip svg,
+.problem-staff__room-actions svg,
+.problem-staff__footer svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.problem-staff__room-actions {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.problem-staff__room-actions button {
+  padding: 0.25rem 0.35rem;
+}
+
+.operator-content-info__panel.problem-staff .problem-staff__error {
+  margin: 0;
+  padding: 0.5rem 0.85rem;
+  color: var(--bad);
+}
+
+.problem-staff__footer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.85rem 0.7rem;
+  border-top: 1px solid var(--edge);
+}
+
+.problem-staff__footer button {
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-style: dashed;
+}
+
+.problem-staff__footer code {
+  overflow: hidden;
+  max-width: 13rem;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem-staff__footer a {
+  display: inline-flex;
+  flex: none;
+  gap: 0.25rem;
+  align-items: center;
+  color: var(--staff-accent-ink);
+  text-decoration: none;
+}

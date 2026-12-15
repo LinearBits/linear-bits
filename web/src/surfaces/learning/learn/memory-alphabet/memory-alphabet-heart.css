@@ -1,0 +1,64 @@
+.peg-heart__half,
+.peg-heart__hammer,
+.peg-heart__grip,
+.peg-heart__character,
+.peg-heart__hat,
+.peg-heart__spare,
+.peg-heart__debris {
+  transition:
+    transform 650ms cubic-bezier(0.2, 0.8, 0.25, 1.2),
+    opacity 300ms ease;
+}
+.peg-heart-scene[data-heart-moment='impact']
+  :is(.peg-heart__hammer, .peg-heart__grip, .peg-heart__character) {
+  transition-duration: 160ms;
+}
+.peg-heart__impact {
+  transition: opacity 100ms ease;
+}
+.peg-heart-story {
+  margin-block: 8px;
+  padding: 8px;
+  border: 1px solid var(--tool-edge);
+  border-radius: 12px;
+  background: var(--tool-surface);
+}
+.peg-heart-story h4 {
+  flex: 1 1 140px;
+  margin: 0;
+  font-size: 15px;
+}
+.peg-heart-story__head.peg-tools-row {
+  margin: 0 0 8px;
+}
+.peg-heart-story__moments {
+  display: flex;
+  gap: 6px;
+}
+.peg-heart-story__moments button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 5px;
+  border: 1px solid var(--tool-edge);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tool-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.peg-heart-story__moments button[aria-pressed='true'] {
+  border-color: var(--tool-accent);
+  background: color-mix(in srgb, var(--tool-accent) 15%, transparent);
+}
+.peg-heart-story__narration {
+  min-height: 4.5em;
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peg-heart-scene * {
+    transition: none !important;
+  }
+}

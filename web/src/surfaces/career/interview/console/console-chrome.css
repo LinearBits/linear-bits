@@ -1,0 +1,91 @@
+/* ── Transport (top header) polish ────────────────────────────────────────── */
+.interview-studio-transport {
+  border-bottom-color: color-mix(in oklab, var(--border) 85%, transparent);
+  box-shadow: 0 6px 18px -16px color-mix(in srgb, var(--text) 45%, transparent);
+}
+.interview-studio-transport .interview-transport {
+  height: 3rem;
+  padding-inline: 0.75rem 0.625rem;
+  background: color-mix(in oklab, var(--surface) 94%, var(--bg));
+}
+.interview-transport__mark {
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      120% 120% at 20% 0%,
+      color-mix(in oklab, white 28%, transparent),
+      transparent 55%
+    ),
+    var(--accent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, var(--text) 15%),
+    0 4px 10px -4px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+.interview-transport__eyebrow {
+  font-size: 0.5625rem;
+  letter-spacing: 0.16em;
+  color: var(--text-3);
+}
+.interview-transport__status {
+  height: 1.25rem;
+  gap: 0.3125rem;
+  letter-spacing: 0.01em;
+}
+.interview-transport__status-dot {
+  box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 18%, transparent);
+}
+.interview-transport__readiness {
+  height: 1.75rem;
+}
+.interview-transport__start {
+  height: 1.875rem;
+  padding-inline: 0.875rem;
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, white 16%, transparent), transparent 60%),
+    var(--accent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, var(--text) 18%),
+    0 6px 14px -8px color-mix(in oklab, var(--accent) 80%, transparent);
+}
+.interview-transport__start:hover {
+  opacity: 1;
+  filter: brightness(1.04);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent) 55%, var(--text) 18%),
+    0 8px 18px -8px color-mix(in oklab, var(--accent) 85%, transparent);
+}
+
+@media (max-width: 640px) {
+  .interview-studio-transport .interview-transport {
+    gap: 0.375rem;
+    padding-inline: 0.375rem;
+  }
+
+  .interview-transport__identity {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .interview-transport__identity-copy,
+  .interview-transport__readiness-count {
+    display: none;
+  }
+
+  .interview-transport__actions {
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 0.125rem;
+  }
+
+  .interview-studio-transport .interview-transport__readiness {
+    width: 1.75rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .interview-studio-transport .interview-transport__start {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+}

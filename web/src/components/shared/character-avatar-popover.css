@@ -1,0 +1,71 @@
+.char-avatar-popover {
+  display: inline-flex;
+}
+
+.char-avatar-popover--fill {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  place-items: center;
+}
+
+/* Choice tiles are grid items. The hover card wraps the button, so the
+   wrapper has to take the cell and the button has to fill the wrapper. */
+.char-avatar-popover:has(> .profile-character-choice),
+.char-avatar-popover:has(> .companion-choice) {
+  display: grid;
+  min-width: 0;
+}
+
+.char-avatar-popover > .profile-character-choice,
+.char-avatar-popover > .companion-choice {
+  width: 100%;
+  height: 100%;
+}
+
+.char-avatar-popover__card {
+  position: fixed;
+  z-index: 10050;
+  margin: 0;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--edge, #d0d7de) 68%, var(--accent, #0969da) 32%);
+  border-radius: 0.85rem;
+  background: var(--surface-glass, var(--panel, #fff));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--ink, inherit);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.08) inset,
+    0 14px 36px color-mix(in srgb, var(--ink, #000) 22%, transparent);
+  pointer-events: none;
+}
+
+.char-avatar-popover__name,
+.char-avatar-popover__subtitle,
+.char-avatar-popover__body {
+  margin: 0;
+}
+
+.char-avatar-popover__name {
+  font-size: 0.85rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.char-avatar-popover__subtitle {
+  margin-top: 0.12rem;
+  color: var(--accent, #0969da);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+
+.char-avatar-popover__body {
+  margin-top: 0.35rem;
+  color: var(--ink2, inherit);
+  font-size: 0.75rem;
+  font-weight: 450;
+  line-height: 1.45;
+}

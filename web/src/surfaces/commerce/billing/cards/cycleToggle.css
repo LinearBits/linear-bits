@@ -1,0 +1,145 @@
+/**
+ * Billing-cycle pill (the mock's `.cyc`). Same palette contract as the plan
+ * cards: `--pcycle-*` locals prefer the marketing `--mk-*` layer and fall back
+ * to app theme tokens where no `.mk` ancestor exists (profile billing).
+ */
+
+.cycle-toggle {
+  container: billing-cycle / inline-size;
+  width: 100%;
+  min-width: 0;
+  --pcycle-paper: var(--mk-paper, var(--surface));
+  --pcycle-ink: var(--mk-ink, var(--text));
+  --pcycle-ink-2: var(--mk-ink-2, var(--text-2));
+  --pcycle-ink-3: var(--mk-ink-3, var(--text-3));
+  --pcycle-line: var(--mk-line, var(--border));
+  --pcycle-on: var(--mk-ink, var(--text));
+  --pcycle-on-ink: var(--mk-paper, var(--surface));
+  --pcycle-hover: var(--mk-paper-2, var(--surface-2));
+  /* Read as small text on paper: outside `.mk` the raw app accent is a light
+     mint, so mix it toward the ink. */
+  --pcycle-save: var(--mk-cta, color-mix(in srgb, var(--accent) 55%, var(--text)));
+  /* On the selected pill the ground flips (navy in light, paper in dark), so
+     the tag needs a mint that reads on navy and a deep green that reads on
+     paper — neither `--mk-*` value covers both. */
+  --pcycle-save-on: light-dark(#63cfa2, #1e6b50);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-block-end: 1.5rem;
+}
+
+.cycle-toggle__track {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--pcycle-line);
+  border-radius: 0.375rem;
+  background: var(--pcycle-paper);
+}
+
+.cycle-toggle__option {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.55rem 0.875rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--pcycle-ink-2);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--mk-fs-sm, 0.875rem);
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition:
+    background-color var(--mk-fast, 120ms) ease,
+    color var(--mk-fast, 120ms) ease,
+    transform var(--mk-fast, 120ms) ease;
+}
+
+.cycle-toggle__option:hover {
+  background: var(--pcycle-hover);
+}
+
+.cycle-toggle__option:active {
+  transform: scale(0.97);
+}
+
+.cycle-toggle__option[data-selected='true'] {
+  background: var(--pcycle-on);
+  color: var(--pcycle-on-ink);
+}
+
+.cycle-toggle__option:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--pcycle-save));
+  outline-offset: 2px;
+}
+
+.cycle-toggle__label {
+  font-weight: 650;
+}
+
+.cycle-toggle__price {
+  font-size: var(--mk-fs-xs, 0.8125rem);
+  font-weight: 600;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+}
+
+.cycle-toggle__option[data-save]::after {
+  content: attr(data-save);
+  margin-left: 0.15rem;
+  color: var(--pcycle-save);
+  font-size: var(--mk-fs-2xs, 0.72rem);
+  font-weight: 800;
+}
+
+.cycle-toggle__option[data-selected='true'][data-save]::after {
+  color: var(--pcycle-save-on);
+}
+
+.cycle-toggle__note {
+  flex: 1 1 14rem;
+  margin: 0;
+  min-height: 1.25rem;
+  color: var(--pcycle-ink-3);
+  font-size: var(--mk-fs-sm, 0.875rem);
+  line-height: 1.45;
+}
+
+@container billing-cycle (max-width: 37rem) {
+  .cycle-toggle__track {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    width: 100%;
+  }
+
+  .cycle-toggle__option {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.5rem 0.1875rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: var(--mk-fs-xs, 0.8125rem);
+  }
+
+  .cycle-toggle__option[data-save]::after {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle-toggle__option {
+    transition: none;
+    transform: none;
+  }
+}

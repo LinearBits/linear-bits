@@ -1,0 +1,31 @@
+meta {
+  name: Store dynamic activity day
+  type: http
+  seq: 14
+  tags: learning, state, dynamic
+}
+
+put {
+  url: {{baseUrl}}/api/activity
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {"days": [{"date": "{{today}}", "count": 1}]}
+}
+
+tests {
+  test("current UTC activity is stored", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().days.some((entry) => entry.date === bru.getVar('today'))).to.equal(true);
+  });
+}
+

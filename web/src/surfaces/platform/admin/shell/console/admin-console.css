@@ -1,0 +1,185 @@
+/* Static admin panel grid. Selectors stay console-owned to avoid learner-shell bleed. */
+
+.admin-console {
+  container-type: inline-size;
+}
+
+.admin-panel-grid {
+  overscroll-behavior: contain;
+}
+
+/* Calm, flat panels: the channel accent survives only as the header dot and a
+   faint border tint, so a dense deck reads as one surface, not nine posters. */
+.admin-console-panel {
+  container-name: admin-panel;
+  container-type: inline-size;
+  border-color: color-mix(in srgb, var(--panel-accent) 12%, var(--border));
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: border-color 0.15s ease;
+}
+
+.admin-console-panel__header {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--panel-accent) 4%, var(--surface));
+}
+
+.admin-console-panel:hover {
+  border-color: color-mix(in srgb, var(--panel-accent) 24%, var(--border));
+}
+
+.admin-console-bar {
+  background: var(--background);
+}
+
+.admin-console-bar__navigation [role='tablist'] {
+  scrollbar-width: none;
+}
+
+.admin-console-bar__navigation [role='tablist']::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-console-bar__extra,
+.admin-console-bar__extra > * {
+  max-width: 100%;
+}
+
+.admin-console-bar__extra :where(button, a, select) {
+  min-height: 2rem;
+}
+
+@container (max-width: 1023px) {
+  .admin-panel-grid__layout {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)) !important;
+    align-content: start;
+  }
+
+  .admin-panel-grid__column {
+    overflow: visible !important;
+  }
+
+  .admin-panel-grid__slot {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .admin-panel-grid__slot[data-fills='true'] {
+    align-self: stretch;
+  }
+}
+
+@container (min-width: 36rem) and (max-width: 55rem) {
+  .admin-panel-grid__column:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 639px) {
+  .admin-console-bar__navigation {
+    width: 100%;
+  }
+}
+
+@container admin-panel (max-width: 79.999rem) {
+  .admin-console-panel :where([class*='xl:grid-cols-']) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-console-panel :where([class*='xl:col-span-']) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@container admin-panel (max-width: 63.999rem) {
+  .admin-console-panel :where([class*='lg:grid-cols-']) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-console-panel :where([class*='lg:col-span-']) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@container admin-panel (max-width: 47.999rem) {
+  .admin-console-panel :where([class*='md:grid-cols-']) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-console-panel :where([class*='md:col-span-']) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@container admin-panel (max-width: 39.999rem) {
+  .admin-console-panel :where([class*='sm:grid-cols-']) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-console-panel :where([class*='sm:col-span-']) {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@media (hover: none) and (pointer: coarse), (max-width: 639px) {
+  .admin-console-panel__header {
+    min-height: 2.75rem;
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-console-panel {
+    transition: none;
+  }
+}
+
+/* Workbench pages with a list + detail split: fill the panel and scroll each
+   column on its own instead of clipping under sticky max-height rails. */
+.admin-workbench-shell {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-workbench-shell__body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+}
+
+@media (min-width: 1024px) {
+  /* Two classes so this wins over a lone Tailwind `items-start` without !important. */
+  .admin-workbench-shell .admin-split-scroll {
+    align-items: stretch;
+    min-height: 16rem;
+    overflow: hidden;
+  }
+
+  .admin-workbench-shell .admin-split-scroll > section {
+    position: static;
+    top: auto;
+    min-height: 0;
+    max-height: none;
+    align-self: stretch;
+  }
+}
+
+/* Shared module header (`shell/ModuleHeader.tsx`). */
+.admin-module-header__icon {
+  --admin-page-accent-resolved: var(--admin-page-accent, var(--accent));
+  border-color: color-mix(in srgb, var(--admin-page-accent-resolved) 24%, var(--border));
+  background: color-mix(in srgb, var(--admin-page-accent-resolved) 12%, transparent);
+  color: var(--admin-page-accent-resolved);
+}
+
+.admin-module-header [role='tablist'] {
+  scrollbar-width: none;
+}
+
+.admin-module-header [role='tablist']::-webkit-scrollbar {
+  display: none;
+}

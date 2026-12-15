@@ -1,0 +1,23 @@
+.peg-story__move {
+  transition:
+    transform 650ms cubic-bezier(0.2, 0.75, 0.25, 1.15),
+    opacity 350ms ease;
+}
+.peg-story__fade {
+  transition: opacity 150ms ease;
+}
+.peg-authored-scene[data-story-moment='impact'] .peg-story__move {
+  transition-duration: 180ms;
+}
+.peg-story-prop {
+  color: #916e48;
+  fill: #f4dec0;
+}
+.peg-story__copy[dir='ltr'] {
+  text-align: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peg-authored-scene * {
+    transition: none !important;
+  }
+}

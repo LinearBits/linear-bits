@@ -1,0 +1,111 @@
+/*
+ * Fork Finder board (lowest common ancestor).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by LcaDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+/* Canonical theme tokens only: --ink/--panel2 are Tailwind aliases, not CSS
+   custom properties, so a raw var(--text) here would compute to nothing. */
+
+.fork-board__edge {
+  stroke: color-mix(in srgb, var(--text-3) 60%, transparent);
+  stroke-width: 2;
+  transition: stroke 0.18s ease;
+}
+
+/* An edge on a sealed leg: one of the two lengths the distance adds up. */
+.fork-board__edge--leg {
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.fork-board__node {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+/* p and q — the two nodes whose ancestor is being looked for. */
+.fork-board__node--marked {
+  fill: color-mix(in srgb, var(--accent) 18%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--accent) 70%, var(--border));
+}
+
+/* Returned nil: neither marked node lives below it. */
+.fork-board__node--nil {
+  fill: color-mix(in srgb, var(--text-3) 12%, var(--surface-2));
+  stroke: color-mix(in srgb, var(--text-3) 60%, var(--border));
+}
+
+/* Returned one hit: the hit is climbing through this node. */
+.fork-board__node--hit {
+  fill: color-mix(in srgb, var(--good) 24%, var(--surface-2));
+  stroke: var(--good);
+}
+
+/* The fork itself — where two hits met, the lowest common ancestor. The fill
+   stays in the same range as a plain hit so the node's value keeps its contrast
+   at mobile scale; the heavier stroke is what says "fork". */
+.fork-board__node--fork {
+  fill: color-mix(in srgb, var(--good) 26%, var(--surface-2));
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.fork-board__node--cursor {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.fork-board__next {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+
+.fork-board__value {
+  fill: var(--text);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.fork-board__mark {
+  fill: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.fork-board__stamp {
+  fill: var(--good);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+/* A nil verdict is grey like the node it sits beside, not the good green the
+   hit and fork stamps use. */
+.fork-board__stamp--nil {
+  fill: var(--text-3);
+}
+
+.fork-board__stamp--fork {
+  font-size: 0.875rem;
+}
+
+.fork-board__leg {
+  fill: var(--good);
+  font-size: 0.625rem;
+  font-weight: 700;
+}

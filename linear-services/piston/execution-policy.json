@@ -1,0 +1,6 @@
+{
+  "compileTimeoutMs": 8000,
+  "runTimeoutMs": 3000,
+  "compileMemoryBytes": 536870912,
+  "runMemoryBytes": 134217728
+}

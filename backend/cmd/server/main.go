@@ -1,0 +1,268 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/app"
+	"github.com/LinearBits/linear-bits/internal/domains/collab/collabrelay"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
+	httptransport "github.com/LinearBits/linear-bits/internal/transport/http"
+	"github.com/LinearBits/linear-bits/realtime/hub"
+	"github.com/LinearBits/linear-bits/shared/safe"
+)
+
+func main() {
+	start := run
+	if migrateOnlyRequested(os.Args[1:]) {
+		start = runMigrateOnly
+	}
+	if err := start(); err != nil {
+		os.Exit(1)
+	}
+}
+
+// The SIGTERM budget, which must fit inside the deployment platform's drain
+// window. The HTTP drain and the collab relay stop run side by side from the
+// signal; app Close (app.CloseTimeout) and the Sentry flush follow in turn.
+const (
+	httpDrainTimeout     = httptransport.ShutdownDrainTimeout
+	relayShutdownTimeout = 20 * time.Second
+	sentryFlushTimeout   = 3 * time.Second
+)
+
+func run() error {
+	// Setup structured logging. Init first so a missing prod DSN still warns
+	// at boot; then wrap the JSON handler so Error/Warn (and opt-in Info)
+	// fan out to Sentry when a DSN is present.
+	jsonHandler := slog.NewJSONHandler(os.Stdout, nil)
+	slog.SetDefault(slog.New(jsonHandler))
+
+	// Init here (not only in the transport handler) so panics in background
+	// workers started below are capturable, and the unset-DSN production
+	// warning fires at boot. Init is Once-guarded; the later call is a no-op.
+	observability.Init()
+	slog.SetDefault(slog.New(observability.NewSentryHandler(jsonHandler)))
+	safe.SetPanicHandler(func(ctx context.Context, name string, recovered any, stack []byte) {
+		slog.ErrorContext(ctx, "recovered goroutine panic",
+			"goroutine", name,
+			"panic", recovered,
+			"stack", string(stack),
+		)
+	})
+
+	// The Sentry transport is async; without a flush, events queued during the
+	// final requests (or the shutdown itself) are dropped at exit.
+	defer observability.Flush(sentryFlushTimeout)
+
+	if loaded := config.LoadLocalAIKeys(); len(loaded) > 0 {
+		slog.Info("local AI keys loaded from secrets dir", "dir", config.LocalSecretsDir(), "vars", loaded)
+	}
+
+	// The one read of the environment this process acts on: everything below
+	// takes its settings from cfg.
+	cfg, err := bootConfig()
+	if err != nil {
+		slog.Error("invalid configuration", "error", err)
+		return err
+	}
+	warnOnIncompleteEdgeTrust(cfg)
+
+	addr := flag.String("addr", ":"+cfg.Port, "listen address, e.g. :8070")
+	flag.Parse()
+
+	// A closed terminal delivers SIGHUP to the foreground process. That used to
+	// take the local API down and leave Learn on "Server unavailable". SIGINT
+	// and SIGTERM still shut down (Ctrl+C, make backend-stop, Railway deploys).
+	signal.Ignore(syscall.SIGHUP)
+
+	// Root context — cancelled on SIGINT/SIGTERM to propagate graceful shutdown
+	// to background workers (e.g. the content embedding worker).
+	rootCtx, stopRoot := shutdownSignalContext()
+
+	api, err := app.Open(rootCtx, cfg)
+	defer func() {
+		stopRoot()
+		if api != nil {
+			api.Close()
+		}
+	}()
+	if err != nil {
+		slog.Error("app database initialization failed", "error", err)
+		return err
+	}
+	if api != nil {
+		api.BootstrapPlatformAdmin(rootCtx)
+		api.BootstrapSeededTestUsers(rootCtx)
+		api.StartBackgroundWorkers(rootCtx)
+	}
+
+	var relay *collabrelay.Relay
+	var relayFatal atomic.Pointer[error]
+	var outerWrap func(http.Handler) http.Handler
+	if collabrelay.Embedded() {
+		started, startErr := collabrelay.Start(
+			rootCtx,
+			listenPort(*addr, cfg.Port),
+			collabrelay.WithFatalHandler(func(fatalErr error) {
+				slog.Error("collab relay cannot be kept running; initiating graceful shutdown", "error", fatalErr)
+				relayFatal.CompareAndSwap(nil, &fatalErr)
+				stopRoot()
+			}),
+		)
+		if startErr != nil {
+			slog.Error("collab relay failed to start", "error", startErr)
+			relay = collabrelay.Unhealthy(startErr)
+		} else {
+			relay = started
+		}
+		outerWrap = relay.Mount
+		// Straight to the child: /collab/* is proxied to the relay's root only.
+		api.SetCollabRelayRevokeURL(func() string {
+			if upstream := relay.Upstream(); upstream != "" {
+				return "http://" + upstream + "/revoke"
+			}
+			return ""
+		})
+	}
+
+	handler := httptransport.HandlerWithMiddleware(hub.NewWithMaxRooms(cfg.MaxRooms), api, cfg, outerWrap)
+	srv := newHTTPServer(*addr, handler)
+
+	err = serve(rootCtx, srv, srv.ListenAndServe)
+	if relay != nil {
+		// Sequence child shutdown AFTER the HTTP server drains in-flight
+		// HTTP/collab requests instead of terminating Hocuspocus at t=0.
+		shutCtx, cancel := context.WithTimeout(context.Background(), relayShutdownTimeout)
+		if shutErr := relay.Shutdown(shutCtx); shutErr != nil {
+			slog.Error("collab relay shutdown", "error", shutErr)
+		}
+		cancel()
+	}
+	if err != nil {
+		slog.Error("server error", "error", err)
+		return err
+	}
+	if fatalErr := relayFatal.Load(); fatalErr != nil && *fatalErr != nil {
+		return *fatalErr
+	}
+
+	return nil
+}
+
+// bootConfig loads the configuration once and refuses one this binary must
+// not run with: config.Validate's production requirements, and an instance
+// owner whose address is outside the configured staff domain.
+func bootConfig() (config.Config, error) {
+	cfg := config.Load()
+	if cfg.PlatformAdmin.Domain != "" && identitykit.ConfiguredPlatformAdminEmail() == "" {
+		return cfg, errors.New("invalid platform owner configuration: PLATFORM_ADMIN_EMAIL must match a valid PLATFORM_ADMIN_DOMAIN")
+	}
+	if err := cfg.Validate(); err != nil {
+		return cfg, fmt.Errorf("invalid production configuration: %w", err)
+	}
+	return cfg, nil
+}
+
+// warnOnIncompleteEdgeTrust logs one loud warning when production starts without
+// everything the client-IP resolver needs. It never fails the boot: the variable
+// is set outside this repository, and a deploy that crash-loops the API over a
+// missing one is a worse outage than the shared buckets it warns about.
+// (TRUST_PROXY_HEADERS itself is still required by config.Validate.)
+func warnOnIncompleteEdgeTrust(cfg config.Config) {
+	gaps := cfg.EdgeTrustGaps()
+	if len(gaps) == 0 {
+		return
+	}
+	slog.Warn("production cannot read client IP addresses from the edge: "+
+		"every request resolves to the proxy's own address, so ALL IP-keyed rate limits "+
+		"(sign-in, sign-up, guest sessions, contact and feedback, token routes and the API budget) "+
+		"share one bucket for the whole site, and Regional Access pricing falls back to Standard. "+
+		"Set the missing variables on the API and send the same secret from the edge Worker.",
+		"missing", strings.Join(gaps, ", "))
+}
+
+// shutdownSignalContext is cancelled by the first SIGINT or SIGTERM, which
+// starts the drain. The handler is then released, so a second Ctrl+C takes the
+// default action and ends a drain stuck behind a long request instead of being
+// swallowed for up to httpDrainTimeout.
+func shutdownSignalContext() (context.Context, context.CancelFunc) {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	context.AfterFunc(ctx, stop)
+	return ctx, stop
+}
+
+// listenPort is the port the API actually binds, which -addr can move off
+// PORT. The embedded relay calls back on it for live authorization.
+func listenPort(addr, fallback string) string {
+	if _, port, err := net.SplitHostPort(addr); err == nil && port != "" {
+		return port
+	}
+	return fallback
+}
+
+func newHTTPServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		// Sized for a 2 MB JSON body on a slow link. Upload routes (voice jobs
+		// allow ~50MB) extend their own read deadline per request in
+		// internal/transport/http (uploadReadDeadline); a server-wide 5m let any
+		// client trickle a body to any route and hold the connection that long.
+		ReadTimeout: 60 * time.Second,
+		// Bound slow response consumers without disrupting WebSockets (hijacked
+		// connections are no longer governed by HTTP server timeouts).
+		WriteTimeout: 5 * time.Minute,
+		IdleTimeout:  120 * time.Second,
+	}
+}
+
+func serve(ctx context.Context, srv *http.Server, listen func() error) error {
+	errCh := make(chan error, 1)
+	safe.Go(ctx, "http-server-listen", func(context.Context) {
+		slog.Info("server listening", "addr", srv.Addr)
+		errCh <- listen()
+	})
+
+	select {
+	case err := <-errCh:
+		if err == nil || errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+	}
+
+	slog.Info("server shutting down")
+	// Above every per-route budget in internal/transport/http/server.go
+	// (storageRouteTimeout=75s is the longest) so Shutdown's request-drain
+	// window can never be shorter than a route we deliberately allow to run
+	// that long. Railway sends SIGTERM on every deploy; a shorter budget here
+	// hard-kills (os.Exit(1) below, via the returned error) whatever was
+	// mid-upload or mid-import at that instant instead of letting it finish.
+	shutCtx, cancel := context.WithTimeout(context.Background(), httpDrainTimeout)
+	defer cancel()
+	if err := srv.Shutdown(shutCtx); err != nil {
+		return fmt.Errorf("shutdown server: %w", err)
+	}
+
+	err := <-errCh
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}

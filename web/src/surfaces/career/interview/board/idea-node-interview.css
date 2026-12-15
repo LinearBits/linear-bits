@@ -1,0 +1,114 @@
+/* Ideas-board interview node: an interview tool's panel inside a card. The shell (idea-node.css) owns the header. */
+
+.idea-interview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: auto;
+  /* Panel bodies size their type from the density tokens; the board world sets none. */
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  font-size: var(--fs-sm);
+}
+
+.idea-interview > * {
+  min-height: 0;
+}
+
+.idea-interview__loading {
+  margin: auto;
+  padding: 16px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.idea-interview-host {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.idea-interview-host[data-far] > .idea-interview {
+  visibility: hidden;
+}
+
+.idea-interview:focus {
+  outline: none;
+}
+
+.idea-interview__far,
+.idea-interview--notice {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  overflow: hidden;
+  color: var(--text-3);
+  text-align: center;
+  cursor: inherit;
+}
+
+.idea-interview__far {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--text-2);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.idea-interview--notice p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.idea-interview--notice span {
+  font-size: 11.5px;
+}
+
+.idea-interview__phase {
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid var(--line-2, var(--border));
+  border-radius: 999px;
+  color: var(--text-3);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.idea-interview__phase[data-phase='live'] {
+  border-color: color-mix(in oklab, var(--good, #16a34a) 45%, transparent);
+  color: color-mix(in oklab, var(--good, #16a34a) 70%, var(--text));
+}
+
+.idea-interview__phase[data-phase='review'] {
+  border-color: color-mix(in oklab, var(--warn, #d97706) 45%, transparent);
+  color: color-mix(in oklab, var(--warn, #d97706) 70%, var(--text));
+}
+
+.idea-interview__jump {
+  margin-top: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line-2, var(--border));
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.idea-interview__jump:hover {
+  border-color: var(--accent);
+}

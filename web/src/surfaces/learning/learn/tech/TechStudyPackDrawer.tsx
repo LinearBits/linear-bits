@@ -1,0 +1,211 @@
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, Copy, Lock, Printer, Trash2, X } from 'lucide-react';
+import type { TechSkillDef } from '@/content/techSkills.data';
+import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
+import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { authorizePremiumLearningOperation } from '@/platform/api/learningApi';
+import { useToast } from '@/shell/ToastProvider';
+import { useWorkspaceNavigation } from '@/store/workspace';
+import {
+  buildTechStudyPackMarkdown,
+  buildTechStudyPackPrintHtml,
+} from './techPrepModel';
+import type { TechPrepController } from './useTechPrepController';
+
+export function TechStudyPackDrawer({
+  open,
+  onClose,
+  skillById,
+  controller,
+  onCopy,
+  onSelectSkill,
+}: {
+  open: boolean;
+  onClose: () => void;
+  skillById: ReadonlyMap<string, TechSkillDef>;
+  controller: TechPrepController;
+  onCopy: (text: string) => void;
+  onSelectSkill: (skillId: string) => void;
+}) {
+  const { push: pushToast } = useToast();
+  const nav = useWorkspaceNavigation();
+  const [printing, setPrinting] = useState(false);
+  const [copiedMd, setCopiedMd] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, dialogRef, { onEscape: onClose });
+
+  if (!open) return null;
+
+  const items = controller.studyPackItems;
+
+  const handleCopyMarkdown = () => {
+    if (!items.length) return;
+    onCopy(buildTechStudyPackMarkdown(items, skillById));
+    setCopiedMd(true);
+    window.setTimeout(() => setCopiedMd(false), 1600);
+  };
+
+  const handlePrintPack = async () => {
+    if (!items.length || printing) return;
+    if (!controller.canPrintPack) {
+      const target = pagePath('pricing');
+      if (typeof nav.navigateToAppUrl === 'function') nav.navigateToAppUrl(target);
+      else pushAppUrl(target);
+      onClose();
+      return;
+    }
+    const popup = window.open('', '_blank');
+    setPrinting(true);
+    try {
+      const authRes = await authorizePremiumLearningOperation('printable-packs', 'tech-study-pack');
+      if (!authRes.ok) {
+        if (popup && !popup.closed) popup.close();
+        pushToast(
+          authRes.error || 'Printable study packs require an active Pro plan.',
+          'bad',
+        );
+        return;
+      }
+      const html = buildTechStudyPackPrintHtml(items, skillById);
+      if (popup && !popup.closed) {
+        popup.opener = null;
+        popup.document.open();
+        popup.document.write(html);
+        popup.document.close();
+      } else {
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'linearbits-tech-study-pack.html';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const drawerNode = (
+    <div
+      ref={dialogRef}
+      className="tech-pack-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Study Pack cart"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="tech-pack-drawer">
+        <div className="tech-pack-drawer__head">
+          <div>
+            <span className="tech-drill-card__eyebrow">Cross-Topic Print Cart</span>
+            <h3 className="text-base font-semibold text-ink">
+              Notebook Study Pack ({items.length})
+            </h3>
+          </div>
+          <button
+            type="button"
+            className="tech-header-action"
+            aria-label="Close Study Pack drawer"
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="tech-pack-drawer__body">
+          {items.length === 0 ? (
+            <div className="tech-command-empty">
+              <p className="text-sm font-medium text-ink">Your Study Pack is empty</p>
+              <p className="mt-1 text-xs text-ink3">
+                Click <strong>+ Pack</strong> on any topic card, interview question, or incident
+                playbook to assemble a custom pre-interview notebook sheet.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-2">
+              {items.map((item) => {
+                const skill = skillById.get(item.skillId);
+                return (
+                  <li key={item.id} className="tech-pack-item">
+                    <div className="min-w-0 flex-1">
+                      <span className="tech-facet mr-1.5">{item.kind}</span>
+                      <button
+                        type="button"
+                        className="text-left text-xs font-medium text-ink hover:underline"
+                        onClick={() => {
+                          onSelectSkill(item.skillId);
+                          onClose();
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                      {skill && item.kind !== 'skill' ? (
+                        <p className="mt-0.5 text-2xs text-ink3">{skill.name}</p>
+                      ) : null}
+                    </div>
+                    <button
+                      type="button"
+                      className="tech-topic-card__icon-btn"
+                      aria-label={`Remove ${item.label} from Study Pack`}
+                      onClick={() => controller.removeStudyPackItem(item.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div className="tech-pack-drawer__foot">
+          {!controller.canPrintPack ? (
+            <p className="mb-2 flex items-center gap-1.5 text-2xs text-ink3">
+              <Lock className="h-3 w-3 text-accent" aria-hidden />
+              Printing ruled-notebook PDFs uses Pro Printable Packs. Copy Markdown is always open.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={items.length === 0 || printing}
+              className="tech-primary-btn flex-1 justify-center"
+              onClick={() => void handlePrintPack()}
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden />
+              {printing
+                ? 'Preparing sheet…'
+                : controller.canPrintPack
+                  ? 'Print / Save PDF'
+                  : 'Unlock PDF Print (Pro)'}
+            </button>
+            <button
+              type="button"
+              disabled={items.length === 0}
+              className="tech-header-action"
+              onClick={handleCopyMarkdown}
+            >
+              {copiedMd ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedMd ? 'Copied' : 'Markdown'}
+            </button>
+            {items.length > 0 ? (
+              <button
+                type="button"
+                className="tech-header-action"
+                onClick={controller.clearStudyPack}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return typeof document !== 'undefined' ? createPortal(drawerNode, document.body) : drawerNode;
+}

@@ -1,0 +1,1220 @@
+/* Memory widgets size to content; the column scrolls (no equal-flex squeeze). */
+.aside-widget-deck__page:has(.two-sum-memory-widget) .aside-widget-deck__slot,
+.aside-widget-deck__stack:has(.two-sum-memory-widget) .aside-widget-deck__slot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Scene fills the leaf only when it is the only body widget. Sharing the
+   column with Type-along used to grow this slot (`flex: 1`) so the tilted
+   plate and the illustration step painted over the code. */
+.aside-widget-deck__page:has(.two-sum-memory-widget):not(:has([data-widget-id='sample-code']))
+  .aside-widget-deck__slot:has(.two-sum-memory-scene),
+.aside-widget-deck__stack:has(.two-sum-memory-widget):not(:has([data-widget-id='sample-code']))
+  .aside-widget-deck__slot:has(.two-sum-memory-scene) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.aside-widget-deck__slot:has(.two-sum-memory-scene) .aside-widget-deck__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+/* Three-plus stacks still hug; clip 3D overflow so the plate cannot paint
+   over the type-along. The two-widget notebook split is a clipped grid. */
+.aside-widget-deck__page:has(.two-sum-memory-widget):has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .aside-widget-deck__slot:has(.two-sum-memory-scene),
+.aside-widget-deck__stack:has(.two-sum-memory-widget):has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .aside-widget-deck__slot:has(.two-sum-memory-scene) {
+  flex: 0 0 auto;
+  overflow: hidden;
+  clip-path: inset(0);
+}
+
+.aside-widget-deck__page:has(.two-sum-memory-widget)
+  .aside-widget-deck__slot[data-widget-id='sample-code'],
+.aside-widget-deck__stack:has(.two-sum-memory-widget)
+  .aside-widget-deck__slot[data-widget-id='sample-code'] {
+  position: relative;
+  z-index: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.aside-widget-deck__page:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene,
+.aside-widget-deck__stack:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene {
+  --scene-visual-min-h: min(12.5rem, 42cqw);
+  flex: 0 0 auto;
+}
+
+.aside-widget-deck__page:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__stage,
+.aside-widget-deck__stack:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__stage,
+.aside-widget-deck__page:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__silhouette,
+.aside-widget-deck__stack:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__silhouette,
+.aside-widget-deck__page:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__photo-gallery,
+.aside-widget-deck__stack:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__photo-gallery {
+  flex: 0 0 auto;
+  overflow: hidden;
+}
+
+.aside-widget-deck__page:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__visual,
+.aside-widget-deck__stack:has([data-widget-id='sample-code']):has(
+    .aside-widget-deck__slot:nth-child(3)
+  )
+  .two-sum-memory-scene__visual {
+  height: auto;
+  max-height: min(16rem, 46cqw);
+}
+
+.aside-widget-deck__page:has(.aside-widget-deck__slot:nth-child(3))
+  .aside-widget-deck__slot[data-widget-id='sample-code']
+  .tal-root--embed
+  .tal-surface,
+.aside-widget-deck__stack:has(.aside-widget-deck__slot:nth-child(3))
+  .aside-widget-deck__slot[data-widget-id='sample-code']
+  .tal-root--embed
+  .tal-surface,
+.aside-widget-deck__page:has(.aside-widget-deck__slot:nth-child(3))
+  .aside-widget-deck__slot[data-widget-id='sample-code']
+  .tal-lines,
+.aside-widget-deck__stack:has(.aside-widget-deck__slot:nth-child(3))
+  .aside-widget-deck__slot[data-widget-id='sample-code']
+  .tal-lines {
+  flex: 0 0 auto;
+  max-height: min(22rem, 55vh);
+}
+
+/* Facing notebook leaf: Scene Book + Solution code split the page 3fr / 2fr.
+   Each slot is clipped so a grown illustration cannot overlap the code. */
+@container problem-book (min-width: 768px) {
+  .aside-widget-deck__page[data-aside-stack='scene-code'] {
+    display: grid;
+    grid-template-rows: minmax(14rem, 3fr) minmax(12rem, 2fr);
+    grid-auto-rows: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='memory-scene'] {
+    grid-row: 1;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(0);
+  }
+
+  .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code'] {
+    grid-row: 2;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .aside-widget-deck__page[data-aside-stack='scene']
+    .aside-widget-deck__slot[data-widget-id='memory-scene'] {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot
+    > .aside-widget-deck__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='memory-scene']
+    :is(
+      .problem-brief-content,
+      .two-sum-memory-scene,
+      .two-sum-memory-scene__stage,
+      .two-sum-memory-scene__photo-gallery,
+      .illustration-photo-gallery
+    ),
+  .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    :is(.problem-aside-sample-code, .locked-code-preview) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='scene-code'])
+    .two-sum-memory-scene__photo-gallery {
+    margin: 0;
+  }
+
+  .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    .locked-code-preview
+    .locked-section {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='memory-scene']
+    :is(.illustration-photo-gallery__scene-photo, .illustration-photo-gallery__scene-stage) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='memory-scene']
+    .illustration-photo-gallery__scene-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    /* Width-driven ratio. height: 100% with aspect-ratio: auto collapses the
+       picture wherever the leaf sizes to its content. */
+    aspect-ratio: 320 / 220;
+    height: auto;
+  }
+
+  .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='memory-scene']
+    .two-sum-memory-scene__visual {
+    height: 100%;
+    max-height: none;
+  }
+}
+
+/* The right leaf scrolls. A fitted grid with overflow hidden clips the
+   scene and the code instead of letting the column move. */
+@container problem-book (min-width: 761px) {
+  .overview-book-spread .problem-panel__column--aside .aside-widget-deck__page[data-aside-stack],
+  .overview-book-spread .problem-panel__column--aside .aside-widget-deck__stack[data-aside-stack] {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    height: auto;
+    min-height: min-content;
+    max-height: none;
+    overflow: visible;
+    grid-template-rows: none;
+  }
+
+  .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack]
+    .aside-widget-deck__slot,
+  .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__stack[data-aside-stack]
+    .aside-widget-deck__slot {
+    flex: 0 0 auto;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack]
+    .two-sum-memory-scene__visual,
+  .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__stack[data-aside-stack]
+    .two-sum-memory-scene__visual {
+    height: auto;
+    max-height: none;
+  }
+
+  /* The fitted stack uses height: 100% on the frame. Once this leaf sizes to
+     content, that percentage has no parent height and the picture collapses.
+     Keep the scene's own aspect ratio so the photo stays visible. */
+  .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack]
+    .illustration-photo-gallery__scene-frame,
+  .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__stack[data-aside-stack]
+    .illustration-photo-gallery__scene-frame {
+    flex: 0 0 auto;
+    height: auto;
+    max-height: clamp(14rem, min(62cqw, 38vh), 18.5rem);
+    aspect-ratio: 320 / 220;
+  }
+}
+
+/* Every studio-stage stack stays inside the leaf. A content-sized page is
+   clipped by the deck and cannot be scrolled. Mixed stacks scroll in place;
+   a lone scene or the type-along fills the leaf. */
+@container problem-book (min-width: 761px) {
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack] {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow: auto;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='code']) {
+    overflow: hidden;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='code'])
+    .aside-widget-deck__slot {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    overflow: hidden;
+  }
+
+  /* The scene keeps its picture height. Solution code is exactly as tall as
+     its lines, plus the band under them for the method pager and Run control.
+     When both don't fit, the stack scrolls inside the deck. */
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck:has([data-aside-stack='scene-code']) {
+    overflow: hidden;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code'] {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='memory-scene'] {
+    flex: 0 0 auto;
+    min-height: 8rem;
+    height: auto;
+    overflow: hidden;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='memory-scene']
+    :is(
+      .aside-widget-deck__body,
+      .two-sum-memory-scene,
+      .two-sum-memory-scene__stage,
+      .two-sum-memory-scene__photo-gallery,
+      .illustration-photo-gallery
+    ) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .illustration-photo-gallery__scene-stage {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .illustration-photo-gallery__scene-frame {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    min-height: 4.5rem;
+    max-height: clamp(13rem, min(58cqw, 34vh), 16.5rem);
+    aspect-ratio: 320 / 220;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code'] {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    /* Clip rounds the corners without becoming a scroll container. */
+    overflow: clip;
+  }
+
+  /* Fill mode stretches the embed to the slot and clips the lines. Size every
+     shell to the code so the box is the lines, not the leftover column. */
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    :is(
+      .aside-widget-deck__body,
+      .problem-aside-sample-code,
+      .locked-code-preview,
+      .tal-snippet,
+      .tal-snippet__body,
+      .tal-root,
+      .tal-surface,
+      .tal-lines
+    ) {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    :is(.tal-snippet__body, .tal-root) {
+    overflow: visible;
+  }
+
+  /* The page scrolls the lines; a long line still scrolls sideways in place
+     instead of running off the leaf. */
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    .tal-surface {
+    overflow: auto hidden;
+  }
+
+  /* The slot body must not be a scroll container. `overflow: hidden` here
+     traps the sticky footer dock, so a tall snippet parks Open Run and the
+     method pager below the leaf. Visible lets them stick to the page. */
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    > .aside-widget-deck__body {
+    overflow: visible;
+  }
+}
+
+.two-sum-memory-scene__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.two-sum-memory-scene__photo-gallery {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0.1rem 0.4rem 0.2rem;
+  padding: 0.35rem 0.3rem 0.2rem;
+}
+
+/* Controls lead the scene so they sit under the folio tools on the right leaf. */
+.two-sum-memory-scene .two-sum-steps__controls {
+  border-top: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  background: color-mix(in srgb, var(--panel) 92%, var(--bg));
+  padding-block: 0.45rem 0.5rem;
+}
+
+.two-sum-memory-scene:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.two-sum-memory-widget {
+  display: grid;
+  gap: 0.42rem;
+  min-height: 0;
+  padding: 0.42rem 0.55rem 0.55rem;
+  color: var(--ink2);
+  font-size: var(--fs-xs);
+  line-height: 1.38;
+}
+
+.two-sum-memory-widget p,
+.two-sum-memory-widget ul,
+.two-sum-memory-widget ol {
+  margin: 0;
+}
+
+.problem-memory-widget-loading {
+  align-content: center;
+  min-height: 19rem;
+}
+
+.problem-memory-widget-loading > span {
+  display: block;
+  height: 0.52rem;
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 42%,
+      transparent 64%
+    ),
+    color-mix(in srgb, var(--edge) 48%, transparent);
+  background-size: 220% 100%;
+  animation: problem-memory-scene-loading 1.2s ease-in-out infinite;
+}
+
+.problem-memory-widget-loading > span:nth-child(2) {
+  width: 82%;
+}
+
+.problem-memory-widget-loading > span:nth-child(3) {
+  width: 58%;
+}
+
+.two-sum-memory-scene {
+  --scene-stroke: color-mix(in srgb, var(--edge) 82%, var(--accent) 18%);
+  --scene-fill: color-mix(in srgb, var(--panel2) 55%, var(--panel));
+  --scene-visual-fill: color-mix(in srgb, var(--panel2) 70%, var(--panel));
+  --scene-plinth: color-mix(in srgb, var(--ink) 14%, var(--scene-fill));
+  --scene-visual-min-h: max(10rem, 52cqw);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  container-type: inline-size;
+  container-name: memory-scene;
+  gap: 0.4rem;
+  overflow: hidden;
+  padding: 0;
+  perspective: 900px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 52%),
+    transparent;
+}
+
+.two-sum-memory-scene__silhouette {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+  transform-style: preserve-3d;
+  transform-origin: 50% 70%;
+  transition: transform 280ms ease;
+}
+
+.two-sum-memory-scene__visual {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: var(--scene-visual-min-h);
+  aspect-ratio: 320 / 168;
+  margin: 0;
+  place-items: stretch;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1.1rem 1.1rem 0 0;
+  transform: translateZ(12px) rotateX(4deg);
+  transform-style: preserve-3d;
+  background:
+    linear-gradient(color-mix(in srgb, var(--edge) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--edge) 18%, transparent) 1px, transparent 1px),
+    radial-gradient(
+      ellipse at 30% 20%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 55%, transparent), transparent 28%),
+    var(--scene-visual-fill);
+  background-size:
+    1.15rem 1.15rem,
+    1.15rem 1.15rem,
+    auto,
+    auto,
+    auto;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -14px 22px rgb(var(--sh) / 0.08),
+    inset 0 -1px 0 color-mix(in srgb, var(--edge) 55%, transparent),
+    0 0 0 0.55px var(--scene-stroke),
+    0 12px 20px rgb(var(--sh) / 0.1);
+}
+
+.two-sum-memory-scene__stage-rim {
+  position: absolute;
+  top: 0;
+  right: 8%;
+  left: 8%;
+  z-index: 2;
+  height: 0.42rem;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--panel) 70%, white 30%) 18%,
+    color-mix(in srgb, var(--accent) 22%, white 40%) 50%,
+    color-mix(in srgb, var(--panel) 70%, white 30%) 82%,
+    transparent 100%
+  );
+  opacity: 0.55;
+  transform: translateZ(2px);
+  mix-blend-mode: soft-light;
+}
+
+.two-sum-memory-scene__visual svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0;
+  max-height: 100%;
+  margin: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 16px color-mix(in srgb, #020711 22%, transparent));
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__backdrop,
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene
+  > rect[fill^='url'],
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .ds-memory-scene__backdrop,
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .ds-memory-scene__wash,
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .ds-memory-scene__frame-tick {
+  display: none;
+}
+
+@keyframes problem-memory-scene-loading {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front) .dp-memory-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  color: var(--accent);
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__backdrop {
+  fill: color-mix(in srgb, var(--panel) 72%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.28;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene
+  text {
+  fill: color-mix(in srgb, var(--ink2) 88%, currentColor);
+  font: 600 8px/1 var(--mono);
+  letter-spacing: 0.03em;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  :is(
+    .dp-memory-scene__ground,
+    .dp-memory-scene__weave,
+    .dp-memory-scene__tick,
+    .dp-memory-scene__arrow,
+    .dp-memory-scene__bracket,
+    .dp-memory-scene__stem
+  ) {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__stairs,
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__frame {
+  fill: color-mix(in srgb, currentColor 7%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__route {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  :is(
+    .dp-memory-scene__dot,
+    .dp-memory-scene__capacity-fill,
+    .dp-memory-scene__cell--active,
+    .dp-memory-scene__orb--focus,
+    .dp-memory-scene__leaf,
+    .dp-memory-scene__mode--focus
+  ) {
+  fill: currentColor;
+  stroke: currentColor;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  :is(
+    .dp-memory-scene__coin,
+    .dp-memory-scene__cell,
+    .dp-memory-scene__orb,
+    .dp-memory-scene__mode
+  ) {
+  fill: color-mix(in srgb, currentColor 12%, transparent);
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__capacity {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-opacity: 0.22;
+  stroke-width: 9;
+}
+
+:is(.two-sum-memory-scene__visual, .illustration-photo-gallery__scene-art--front)
+  .dp-memory-scene__capacity-fill {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 9;
+}
+
+.two-sum-memory-scene__plinth-face {
+  position: relative;
+  z-index: 0;
+  grid-column: 1;
+  grid-row: 2;
+  height: 0.72rem;
+  margin: -0.15rem 0.2rem 0;
+  pointer-events: none;
+  border-radius: 0 0 0.7rem 0.7rem;
+  transform-origin: top center;
+  transform: translateZ(-8px) rotateX(70deg);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 22%, var(--scene-plinth)) 0%,
+    var(--scene-plinth) 14%,
+    color-mix(in srgb, var(--panel) 28%, var(--scene-plinth)) 50%,
+    var(--scene-plinth) 86%,
+    color-mix(in srgb, var(--ink) 22%, var(--scene-plinth)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--edge) 55%, transparent),
+    0 8px 14px rgb(var(--sh) / 0.12);
+}
+
+@keyframes two-sum-memory-scene-float {
+  0%,
+  100% {
+    transform: translateY(0) rotateX(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotateX(1.2deg);
+  }
+}
+
+@keyframes two-sum-memory-scene-rim-sheen {
+  0%,
+  100% {
+    opacity: 0.42;
+    background-position: 0% 50%;
+  }
+  50% {
+    opacity: 0.72;
+    background-position: 100% 50%;
+  }
+}
+
+.two-sum-memory-scene__silhouette {
+  animation: two-sum-memory-scene-float 6s ease-in-out infinite;
+}
+
+.two-sum-memory-scene__stage-rim {
+  background-size: 220% 100%;
+  animation: two-sum-memory-scene-rim-sheen 5.5s ease-in-out infinite;
+}
+
+.two-sum-memory-scene:hover .two-sum-memory-scene__silhouette {
+  transform: translateY(-4px) rotateX(6deg);
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .two-sum-memory-scene__silhouette,
+  .two-sum-memory-scene__stage-rim {
+    animation: none;
+  }
+
+  .two-sum-memory-scene:hover .two-sum-memory-scene__silhouette {
+    transform: none;
+  }
+}
+
+/* Personal cue floats mid-left over the brief page (rail + expanded panels). */
+.problem-panel__column--brief {
+  position: relative;
+  overflow: visible;
+}
+
+.problem-panel__cue-dock {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 12;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  width: auto;
+  max-width: min(32rem, calc(100% - 1rem));
+  padding: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.problem-panel__cue-dock:has(.two-sum-personal-cue[data-fold='open']) {
+  align-items: stretch;
+  width: min(32rem, calc(100% - 1rem));
+}
+
+.problem-panel__cue-dock .two-sum-personal-cue {
+  pointer-events: auto;
+}
+
+.two-sum-personal-cue {
+  position: relative;
+  width: min(9.75rem, 72%);
+  transform-origin: center left;
+}
+
+.two-sum-memory-widget.two-sum-personal-cue--folded {
+  display: flex;
+  gap: 0;
+  width: 1.55rem;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.two-sum-personal-cue[data-fold='closed'] {
+  border: 1px solid color-mix(in srgb, var(--edge) 55%, var(--accent) 36%);
+  border-radius: 0.72rem;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel) 70%, transparent),
+    0 8px 22px rgb(var(--sh) / 0.18),
+    0 2px 6px rgb(var(--sh) / 0.1);
+  backdrop-filter: blur(10px);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.two-sum-personal-cue[data-fold='closed']:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel) 70%, transparent),
+    0 12px 28px rgb(var(--sh) / 0.22),
+    0 3px 8px rgb(var(--sh) / 0.12);
+}
+
+.two-sum-personal-cue[data-fold='open'] {
+  display: grid;
+  gap: 0.28rem;
+  width: min(28rem, 100%);
+  padding: 0.28rem 0.4rem 0.34rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 62%, var(--accent) 28%);
+  border-radius: 0.72rem;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel) 78%, transparent),
+    0 14px 32px rgb(var(--sh) / 0.18),
+    0 4px 10px rgb(var(--sh) / 0.1);
+  backdrop-filter: blur(12px);
+  animation: two-sum-personal-cue-unfold 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.two-sum-personal-cue--scene[data-fold='open'] {
+  width: min(32rem, 100%);
+  max-height: min(70vh, 34rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  gap: 0.34rem;
+  padding: 0.34rem 0.45rem 0.42rem;
+}
+
+.two-sum-personal-cue--open {
+  align-content: start;
+}
+
+.two-sum-personal-cue__fold-tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+}
+
+.two-sum-personal-cue__fold-tab {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 4.6rem;
+  height: auto;
+  padding: 0.45rem 0.18rem;
+  color: color-mix(in srgb, var(--accent) 55%, var(--ink2));
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent,
+      transparent 0.34rem,
+      color-mix(in srgb, var(--edge) 28%, transparent) 0.34rem,
+      color-mix(in srgb, var(--edge) 28%, transparent) 0.36rem
+    ),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%);
+}
+
+.two-sum-personal-cue__fold-tab + .two-sum-personal-cue__fold-tab {
+  border-top: 1px solid color-mix(in srgb, var(--edge) 48%, var(--accent) 22%);
+}
+
+.two-sum-personal-cue__fold-tab:hover {
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink));
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent,
+      transparent 0.34rem,
+      color-mix(in srgb, var(--edge) 28%, transparent) 0.34rem,
+      color-mix(in srgb, var(--edge) 28%, transparent) 0.36rem
+    ),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+}
+
+.two-sum-personal-cue__fold-tab:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.two-sum-personal-cue__fold-tab-mark {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--edge));
+  border-radius: 0.12rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 22%, var(--panel)) 46%,
+    color-mix(in srgb, var(--edge) 45%, transparent) 48%,
+    transparent 52%
+  );
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--edge) 30%, transparent);
+}
+
+.two-sum-personal-cue__fold-tab-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 760;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.two-sum-personal-cue[data-has-cue='true']
+  .two-sum-personal-cue__fold-tab:not(.two-sum-personal-cue__fold-tab--scene)
+  .two-sum-personal-cue__fold-tab-mark {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 42%, var(--panel)) 46%,
+    color-mix(in srgb, var(--edge) 45%, transparent) 48%,
+    transparent 52%
+  );
+}
+
+.two-sum-personal-cue[data-has-scene='true'] .two-sum-personal-cue__fold-tab--scene {
+  color: color-mix(in srgb, var(--accent) 68%, var(--ink2));
+}
+
+.two-sum-personal-cue__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.two-sum-personal-cue__title {
+  margin: 0;
+  color: color-mix(in srgb, var(--accent) 48%, var(--ink2));
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.two-sum-personal-cue__close {
+  display: inline-grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 0.32rem;
+  background: transparent;
+  color: var(--ink3);
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.two-sum-personal-cue__close:hover {
+  border-color: color-mix(in srgb, var(--edge) 55%, var(--accent) 28%);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  color: var(--ink);
+}
+
+.two-sum-personal-cue__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.two-sum-personal-cue__close-icon {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.two-sum-personal-cue__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.two-sum-personal-cue__field {
+  display: block;
+  min-width: 0;
+}
+
+.two-sum-personal-cue__input {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  max-height: 2.4rem;
+  resize: none;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, var(--accent) 10%);
+  border-radius: 0.4rem;
+  padding: 0.28rem 0.42rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.3;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.two-sum-personal-cue__input::placeholder {
+  color: color-mix(in srgb, var(--ink3) 78%, transparent);
+}
+
+.two-sum-personal-cue__input:hover {
+  border-color: color-mix(in srgb, var(--edge) 62%, var(--accent) 28%);
+}
+
+.two-sum-personal-cue__input:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 58%, var(--edge));
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.two-sum-personal-cue__save {
+  align-self: stretch;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--edge));
+  border-radius: 0.4rem;
+  padding: 0 0.7rem;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  color: var(--accent);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 720;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.two-sum-personal-cue__save:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 68%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 22%, var(--panel));
+}
+
+.two-sum-personal-cue__save:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.two-sum-personal-cue__save[data-state='saved'] {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink2));
+}
+
+.two-sum-personal-cue__save:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+@keyframes two-sum-personal-cue-enter {
+  from {
+    opacity: 0.55;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes two-sum-personal-cue-unfold {
+  from {
+    opacity: 0.72;
+    transform: perspective(720px) rotateY(-18deg) translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(720px) rotateY(0deg) translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .two-sum-personal-cue[data-fold='closed'],
+  .two-sum-personal-cue[data-fold='closed']:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .two-sum-personal-cue[data-fold='open'] {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .two-sum-memory-scene {
+    --scene-visual-min-h: max(8rem, 48cqw);
+  }
+
+  .two-sum-memory-scene__visual {
+    border-radius: 1.2rem 1.2rem 0 0;
+  }
+}

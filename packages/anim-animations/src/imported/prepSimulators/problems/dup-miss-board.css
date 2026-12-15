@@ -1,0 +1,390 @@
+@import './array-polish.css';
+
+/* Hand-drawn figures for the lane totals. Same face as the notebook skin. */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+
+.dup-miss-board {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  width: 760px;
+  min-width: 760px;
+  height: 390px;
+  min-height: 390px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
+  border-radius: 18px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text, var(--ink));
+}
+
+.dup-miss-board__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 16px 16px;
+}
+
+.dup-miss-steps {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.dup-miss-steps li {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--text-2, var(--ink3)) 72%, transparent);
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.dup-miss-steps li > span {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--edge) 74%, transparent);
+  border-radius: 6px;
+  font-size: 8px;
+  font-weight: 760;
+}
+
+.dup-miss-steps li > strong {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dup-miss-steps li.is-complete {
+  color: color-mix(in srgb, var(--good) 72%, var(--text-2, var(--ink3)));
+}
+
+.dup-miss-steps li.is-active {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text, var(--ink));
+}
+
+.dup-miss-steps li.is-active > span {
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
+
+.dup-miss-rows {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+
+.dup-miss-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dup-miss-row > span {
+  color: var(--text-2, var(--ink3));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 720;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dup-miss-row__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dup-miss-chip {
+  position: relative;
+  display: flex;
+  width: 48px;
+  height: 52px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--edge) 82%, var(--text-2, var(--ink3)) 18%);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, white 3%, transparent), transparent 42%),
+    color-mix(in srgb, var(--panel) 94%, var(--bg) 6%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 5%, transparent);
+  font-family: var(--mono, ui-monospace, monospace);
+}
+
+.dup-miss-chip b {
+  color: var(--text, var(--ink));
+  font-size: 18px;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.dup-miss-chip i {
+  color: var(--text-2, var(--ink3));
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 720;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dup-miss-chip.has-bit-set::after,
+.dup-miss-chip.has-bit-clear::after {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  content: '';
+}
+
+.dup-miss-chip.has-bit-set::after {
+  background: var(--accent);
+}
+
+.dup-miss-chip.has-bit-clear::after {
+  background: color-mix(in srgb, var(--text-2, var(--ink3)) 55%, transparent);
+}
+
+.dup-miss-chip.is-folded {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
+
+.dup-miss-chip.is-gone {
+  opacity: 0.38;
+}
+
+.dup-miss-chip.is-extra,
+.dup-miss-chip.is-dup {
+  border-color: color-mix(in srgb, var(--bad) 70%, var(--edge));
+  background: color-mix(in srgb, var(--bad) 12%, var(--panel));
+}
+
+.dup-miss-chip.is-hole,
+.dup-miss-chip.is-miss {
+  border-color: color-mix(in srgb, var(--good) 68%, var(--edge));
+  background: color-mix(in srgb, var(--good) 12%, var(--panel));
+}
+
+.dup-miss-chip.is-seek {
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--edge));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.dup-miss-story {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--text, var(--ink));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transform-origin: 0% 55%;
+  animation: dup-miss-grow 620ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
+}
+
+.dup-miss-buckets,
+.dup-miss-answer {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dup-miss-board .dup-miss-lane {
+  --lane: color-mix(in srgb, var(--text-3, var(--ink3)) 70%, transparent);
+  display: grid;
+  grid-template-columns: 4px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 2px 8px 2px 0;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--lane) 46%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--lane) 12%, transparent);
+}
+
+.dup-miss-board .dup-miss-bucket.is-x {
+  --lane: var(--warn, #f3c469);
+}
+
+.dup-miss-board .dup-miss-bucket.is-y {
+  --lane: var(--team2-stroke, #a98bff);
+}
+
+.dup-miss-board .dup-miss-bucket.is-live {
+  background: color-mix(in srgb, var(--lane) 18%, transparent);
+}
+
+.dup-miss-board .dup-miss-bucket.is-active {
+  border-color: color-mix(in srgb, var(--lane) 78%, white);
+  background: color-mix(in srgb, var(--lane) 30%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lane) 42%, transparent);
+}
+
+.dup-miss-lane__rail {
+  align-self: stretch;
+  width: 4px;
+  border-radius: 9px 0 0 9px;
+  background: var(--lane);
+}
+
+.dup-miss-bucket__name,
+.dup-miss-answer > div > span:not(.dup-miss-lane__rail):not(.dup-miss-members) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  color: color-mix(in srgb, var(--lane) 72%, white);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 8px;
+  font-weight: 720;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Outranks the host rule `.board-area svg { width: 100% }`. */
+.dup-miss-board.board-area svg.dup-miss-bucket__icon {
+  display: block;
+  width: 13px;
+  height: 13px;
+  max-width: 13px;
+  flex: 0 0 auto;
+  color: var(--lane);
+}
+
+.dup-miss-members {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.dup-miss-members span {
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  place-items: center;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--lane) 55%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--lane) 16%, transparent);
+  color: color-mix(in srgb, var(--lane) 78%, white);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.dup-miss-figure {
+  justify-self: end;
+  min-width: 1.1em;
+  color: color-mix(in srgb, var(--text-3, var(--ink3)) 80%, transparent);
+  font-family: Excalifont, 'Segoe Print', 'Comic Sans MS', cursive;
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1;
+  text-align: right;
+}
+
+.dup-miss-figure.is-value {
+  color: color-mix(in srgb, var(--lane) 18%, white);
+  font-size: 1.7rem;
+  transform-origin: 80% 55%;
+  animation: dup-miss-grow 620ms cubic-bezier(0.16, 1.2, 0.3, 1) both;
+}
+
+.dup-miss-board .dup-miss-answer > div.is-dup {
+  --lane: var(--bad, #ff8272);
+  background: color-mix(in srgb, var(--lane) 20%, transparent);
+}
+
+.dup-miss-board .dup-miss-answer > div.is-miss {
+  --lane: var(--good, #4fdc9b);
+  background: color-mix(in srgb, var(--lane) 18%, transparent);
+}
+
+@keyframes dup-miss-grow {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  46% {
+    transform: scale(1.85);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dup-miss-chip,
+  .dup-miss-bucket,
+  .dup-miss-steps li,
+  .dup-miss-story,
+  .dup-miss-figure,
+  .dup-miss-figure.is-value,
+  .dup-miss-board .dup-miss-chip.is-seek,
+  .dup-miss-board .dup-miss-chip.is-dup,
+  .dup-miss-board .dup-miss-chip.is-miss,
+  .dup-miss-board .dup-miss-chip.is-hole,
+  .dup-miss-board .dup-miss-chip.is-extra,
+  .dup-miss-board .dup-miss-chip.is-gone,
+  .dup-miss-board .dup-miss-members span {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
+}

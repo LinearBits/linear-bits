@@ -1,0 +1,60 @@
+.memory-pencil-ring {
+  --memory-pencil-accent: var(--family-accent, var(--dp-mint, #56d9a4));
+
+  position: absolute;
+  z-index: 2;
+  inset: -0.58rem -0.72rem;
+  width: calc(100% + 1.44rem);
+  height: calc(100% + 1.16rem);
+  overflow: visible;
+  color: var(--memory-pencil-accent);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.memory-pencil-ring path {
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.memory-pencil-ring path + path {
+  opacity: 0.46;
+  stroke-width: 1.35;
+}
+
+.memory-pencil-ring[data-active='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.memory-pencil-ring[data-active='true'] path {
+  animation: memory-pencil-ring-draw 520ms cubic-bezier(0.22, 0.75, 0.3, 1) both;
+}
+
+.memory-pencil-ring[data-active='true'] path + path {
+  animation-delay: 80ms;
+}
+
+@keyframes memory-pencil-ring-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memory-pencil-ring {
+    transition: none;
+  }
+
+  .memory-pencil-ring[data-active='true'] path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

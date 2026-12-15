@@ -1,0 +1,248 @@
+/* Ideas board navigation: full window, the view menu, arrange tools, snap
+   hints and the far-zoom card titles. */
+
+/* ---- full window: the app's chrome steps aside, the board takes the viewport ---- */
+html[data-board-full-window] .app-header,
+html[data-board-full-window] .app-tab-strip,
+html[data-board-full-window] .interview-studio-transport,
+html[data-board-full-window] .app-sidebar-slot,
+html[data-board-full-window] .board-chrome-reveal {
+  display: none !important;
+}
+
+/* ---- view menu (zoom pill) ---- */
+.idea-chrome-zoom .idea-nav__more[aria-expanded='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.idea-chrome-zoom [aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.idea-chrome-zoom .idea-nav-menu {
+  /* `.idea-menu` metrics, anchored above the pill instead of at the pointer. */
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(244px, calc(100vw - 24px));
+}
+.idea-nav-menu__zoom {
+  display: grid;
+  grid-template-columns: 24px minmax(72px, 1fr) 24px 34px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 6px;
+}
+.idea-nav-menu__zoom button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-2);
+  background: transparent;
+  cursor: pointer;
+}
+.idea-nav-menu__zoom button:hover:not(:disabled),
+.idea-nav-menu__zoom button:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.idea-nav-menu__zoom button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.idea-nav-menu__zoom input {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.idea-nav-menu__zoom span {
+  color: var(--text-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.idea-nav__hint kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-2);
+  background: var(--panel2);
+  font: 600 10.5px/1.4 var(--font-mono, ui-monospace, monospace);
+}
+.idea-nav-menu__divider {
+  flex: none;
+  height: 1px;
+  margin: 2px 4px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.idea-nav__hint {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 59;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-2);
+  background: var(--panel);
+  box-shadow: var(--shadow-md);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: idea-nav-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes idea-nav-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+/* ---- arrange tools in the selection bar ---- */
+.idea-arrange {
+  position: relative;
+  display: inline-flex;
+}
+.idea-arrange > button[aria-expanded='true'] {
+  color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 15%, transparent) !important;
+}
+.idea-arrange__menu {
+  /* `.idea-menu` (fixed, on the page) placed under the Arrange button. */
+  display: flex;
+  flex-direction: column;
+  white-space: normal;
+}
+.idea-arrange__divider {
+  flex: none;
+  height: 1px;
+  margin: 2px 4px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+/* ---- snap hints: equal gaps ---- */
+.idea-snap-hints {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 56;
+}
+.idea-snap-hints__gap line,
+.idea-snap-hints__gap path {
+  stroke: var(--idea-guide);
+  stroke-width: 1.5;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2.5px rgba(6, 182, 212, 0.75));
+}
+.idea-snap-hints__gap text {
+  fill: var(--idea-guide-label);
+  font: 700 calc(11px / var(--idea-zoom, 1)) / 1 var(--font-sans, system-ui, sans-serif);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: calc(3.5px / var(--idea-zoom, 1));
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px rgba(6, 182, 212, 0.5));
+}
+
+/* ---- semantic zoom: far out, cards become their titles (media cards keep their picture) ---- */
+.idea-board[data-lod='far']
+  .idea-board__note:not(.idea-board__note--image, .idea-board__note--whiteboard)
+  :is(.idea-node__body, .idea-node__meta) {
+  display: none;
+}
+.idea-board[data-lod='far']
+  .idea-board__note:not(.idea-board__note--image, .idea-board__note--whiteboard)
+  .idea-node__head {
+  height: 100%;
+  overflow: hidden;
+}
+.idea-board[data-lod='far']
+  .idea-board__note:not(.idea-board__note--image, .idea-board__note--whiteboard)
+  .idea-node__head
+  .idea-node__title {
+  display: -webkit-box;
+  overflow: hidden;
+  /* About 15px on screen; the card's own height clips anything longer. */
+  font-size: clamp(22px, calc(15px / var(--idea-zoom, 0.5)), 64px);
+  line-height: 1.15;
+  line-clamp: 3;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.idea-board[data-lod='far']
+  :is(.idea-board__note--image, .idea-board__note--whiteboard)
+  .idea-node__head {
+  height: auto;
+  min-height: 30px;
+}
+.idea-board[data-lod='far']
+  :is(.idea-board__note--image, .idea-board__note--whiteboard)
+  .idea-node__head
+  .idea-node__title {
+  overflow: hidden;
+  font-size: clamp(16px, calc(15px / var(--idea-zoom, 0.5)), 64px);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.idea-board[data-lod='far'] .idea-section .idea-section__title {
+  font-size: clamp(28px, calc(18px / var(--idea-zoom, 0.5)), 90px);
+}
+
+/* ---- chrome that stacks under the top island (its height is measured) ---- */
+.idea-board .idea-board__stage .idea-run-bar,
+.idea-board .idea-board__share-offer {
+  top: calc(var(--idea-top-inset, 52px) + 14px);
+}
+
+/* ---- phone: the top island goes icon-only and wraps instead of running off-screen ---- */
+@media (max-width: 699px) {
+  .idea-board .idea-board__floating-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 4px;
+    border-radius: 18px;
+  }
+  .idea-board .idea-board__floating-actions > .idea-board__search-wrap {
+    flex-basis: 100%;
+  }
+  .idea-board .idea-board__floating-actions .idea-board__pill-btn,
+  .idea-board .idea-board__floating-actions .idea-board__focus-filter {
+    gap: 0;
+    padding: 0 7px;
+    font-size: 0;
+  }
+  /* Its zoom pill drops the slider: pinch zooms, − / + still step. */
+  .idea-chrome-zoom .idea-chrome-zoom__range {
+    display: none;
+  }
+  .idea-board .idea-chrome-zoom {
+    left: 14px;
+  }
+  .idea-chrome-zoom .idea-nav-menu {
+    min-width: min(232px, calc(100vw - 28px));
+  }
+}
+@media (pointer: coarse) {
+  .idea-board .idea-board__floating-actions [aria-label='Keyboard shortcuts'] {
+    display: none;
+  }
+}
+
+/* Snap toggle in the zoom pill: lit while moves and resizes land on the grid. */
+.idea-nav__snap[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}

@@ -1,0 +1,2458 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-08-21T00:13:54.183Z",
+  "applyRequested": true,
+  "counts": {
+    "catalogAssetsBefore": 1150,
+    "catalogAssetsAfter": 717,
+    "reviewedProblems": 353,
+    "selectedCanonicalRooms": 192,
+    "selectedAlternateRoomsPromoted": 161,
+    "singleRoomProblemsUntouched": 28,
+    "removedLogicalPaths": 433,
+    "staleUnreferencedObjectKeys": 272
+  },
+  "removedLogicalPaths": [
+    "memory-scenes/problems/arrays/find-duplicate-and-missing/alternate-2.webp",
+    "memory-scenes/problems/arrays/find-duplicate-and-missing/previous-main.webp",
+    "memory-scenes/problems/arrays/find-duplicate-number/previous-main.webp",
+    "memory-scenes/problems/arrays/find-duplicate-number/running-along-bench.webp",
+    "memory-scenes/problems/arrays/find-intersection-of-two-sorted/previous-main.webp",
+    "memory-scenes/problems/arrays/find-majority-element/previous-main.webp",
+    "memory-scenes/problems/arrays/jump-game/previous-main.webp",
+    "memory-scenes/problems/arrays/max-product-of-subarray/previous-main.webp",
+    "memory-scenes/problems/arrays/max-profit-selling-stocks/previous-main.webp",
+    "memory-scenes/problems/arrays/max-rectangle-in-histogram/previous-main.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-in-kitchen.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-over-jars.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/previous-main.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/sliding-window-over-jars.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/merging-jar-rows.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/organizing-shoe-boxes.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/pointing-at-glowing-jars.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/previous-main.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/sorting-wooden-boxes.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/welding-colored-bands.webp",
+    "memory-scenes/problems/arrays/move-all-zeros-to-end/carrying-box-along-shelf.webp",
+    "memory-scenes/problems/arrays/move-all-zeros-to-end/previous-main.webp",
+    "memory-scenes/problems/arrays/next-permutation/previous-main.webp",
+    "memory-scenes/problems/arrays/remove-duplicates-in-place/previous-main.webp",
+    "memory-scenes/problems/arrays/reverse-array/previous-main.webp",
+    "memory-scenes/problems/arrays/reverse-array/reversing-boxes-on-shelf.webp",
+    "memory-scenes/problems/arrays/rotate-array/previous-main.webp",
+    "memory-scenes/problems/arrays/self-exclude-product/previous-main.webp",
+    "memory-scenes/problems/arrays/task-scheduler/previous-main.webp",
+    "memory-scenes/problems/arrays/trap-most-water/previous-main.webp",
+    "memory-scenes/problems/arrays/trap-rain-water/previous-main.webp",
+    "memory-scenes/problems/arrays/two-sum-sorted/previous-main.webp",
+    "memory-scenes/problems/arrays/two-sum-sorted/sliding-bookends-in-mudroom.webp",
+    "memory-scenes/problems/backtracking/binary-strings/alternate-2.webp",
+    "memory-scenes/problems/backtracking/binary-strings/previous-main.webp",
+    "memory-scenes/problems/backtracking/cartesian-product/previous-main.webp",
+    "memory-scenes/problems/backtracking/combination-sum-ii/previous-main.webp",
+    "memory-scenes/problems/backtracking/combinations/previous-main.webp",
+    "memory-scenes/problems/backtracking/decode-numbers/previous-main.webp",
+    "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/alternate-2.webp",
+    "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/previous-main.webp",
+    "memory-scenes/problems/backtracking/expression-add-operators/previous-main.webp",
+    "memory-scenes/problems/backtracking/generate-parentheses/previous-main.webp",
+    "memory-scenes/problems/backtracking/maximum-unique-concatenation/previous-main.webp",
+    "memory-scenes/problems/backtracking/n-queens/previous-main.webp",
+    "memory-scenes/problems/backtracking/nested-list-weight-sum/previous-main.webp",
+    "memory-scenes/problems/backtracking/permutations/previous-main.webp",
+    "memory-scenes/problems/backtracking/phone-combinations/previous-main.webp",
+    "memory-scenes/problems/backtracking/restore-addresses/previous-main.webp",
+    "memory-scenes/problems/backtracking/string-permutations/previous-main.webp",
+    "memory-scenes/problems/backtracking/strobogrammatic-number-ii/previous-main.webp",
+    "memory-scenes/problems/backtracking/subset-combinations/previous-main.webp",
+    "memory-scenes/problems/backtracking/subsets/previous-main.webp",
+    "memory-scenes/problems/backtracking/word-search-ii/previous-main.webp",
+    "memory-scenes/problems/backtracking/word-search/previous-main.webp",
+    "memory-scenes/problems/binary-search/binary-search-recursive/alternate-2.webp",
+    "memory-scenes/problems/binary-search/binary-search-recursive/previous-main.webp",
+    "memory-scenes/problems/binary-search/binary-search/alternate-2.webp",
+    "memory-scenes/problems/binary-search/binary-search/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array/alternate-2.webp",
+    "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut/alternate-2.webp",
+    "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-48-find-smallest-letter-greater-than-target/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-49-kth-largest-element-in-an-array/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-50-find-right-interval/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-51-missing-number-in-arithmetic-progression/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-52-missing-number/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-53-find-first-and-last-position-of-element-in-sorte/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-54-find-peak-element/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-55-leftmost-column-with-at-least-a-one/previous-main.webp",
+    "memory-scenes/problems/binary-search/imp-56-squares-of-a-sorted-array/previous-main.webp",
+    "memory-scenes/problems/database/department-top-three-salaries/previous-main.webp",
+    "memory-scenes/problems/design/amount-of-new-area-painted-each-day/previous-main.webp",
+    "memory-scenes/problems/design/design-in-memory-file-system/previous-main.webp",
+    "memory-scenes/problems/design/design-tic-tac-toe/previous-main.webp",
+    "memory-scenes/problems/design/find-median-from-data-stream/previous-main.webp",
+    "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests/alternate-2.webp",
+    "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests/previous-main.webp",
+    "memory-scenes/problems/design/guess-the-word/previous-main.webp",
+    "memory-scenes/problems/design/insert-delete-getrandom-o1/previous-main.webp",
+    "memory-scenes/problems/design/log-analyzer/previous-main.webp",
+    "memory-scenes/problems/design/meeting-rooms-iii/previous-main.webp",
+    "memory-scenes/problems/design/phone-directory/previous-main.webp",
+    "memory-scenes/problems/design/random-pick-index/previous-main.webp",
+    "memory-scenes/problems/design/range-module/previous-main.webp",
+    "memory-scenes/problems/design/read-n-characters-given-read4-ii-call-multiple-times/previous-main.webp",
+    "memory-scenes/problems/design/rle-iterator/previous-main.webp",
+    "memory-scenes/problems/design/sequentially-ordinal-rank-tracker/previous-main.webp",
+    "memory-scenes/problems/design/snapshot-array/previous-main.webp",
+    "memory-scenes/problems/design/stock-price-fluctuation/previous-main.webp",
+    "memory-scenes/problems/design/tiny-url/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/climbing-stairs/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/coin-change-ii/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/coin-change/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/decode-ways/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/distinct-subsequences/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/edit-distance/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/filling-bookcase-shelves/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/longest-common-subsequence/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/longest-increasing-subsequence/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/longest-palindromic-subsequence/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/longest-string-chain/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/longest-valid-parentheses/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/maximal-rectangle/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/maximal-square/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/maximum-and-sum-of-array/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/maximum-points-with-cost/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/minimum-deletions-balanced/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/minimum-path-sum/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/original-string-exists/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/partition-array-minimize-sum-difference/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/perfect-squares/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/race-car/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/range-sum-query-2d-immutable/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/regular-expression-matching/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/sentence-screen-fitting/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/student-attendance-record-ii/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/unique-paths/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/valid-palindrome-iii/previous-main.webp",
+    "memory-scenes/problems/dynamic-programming/zero-one-knapsack/previous-main.webp",
+    "memory-scenes/problems/graphs/course-schedule/previous-main.webp",
+    "memory-scenes/problems/graphs/dijkstra/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-0-01-bfs-shortest-reach/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-0-03-find-shortest-path-with-bfs/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-0-04-graph-traversal/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-0-05-has-path-from-source-to-destination/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-0-07-shortest-distance-from-all-buildings/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-1-subset-component/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-10-word-ladder/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-10-word-ladder/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-13-robot-room-cleaner/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-13-robot-room-cleaner/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-18-number-of-good-paths/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-18-number-of-good-paths/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-2-alien-dictionary/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-22-find-degree-of-vertex/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-23-detect-cycle/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-23-detect-cycle/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-3-remove-invalid-parentheses/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-4-floyd-city-of-blinding-lights/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-5-swim-in-rising-water/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-5-swim-in-rising-water/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-8-merging-communities/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-8-merging-communities/previous-main.webp",
+    "memory-scenes/problems/graphs/imp-9-similar-string-groups/alternate-2.webp",
+    "memory-scenes/problems/graphs/imp-9-similar-string-groups/previous-main.webp",
+    "memory-scenes/problems/graphs/is-bipartite/previous-main.webp",
+    "memory-scenes/problems/graphs/number-of-islands/previous-main.webp",
+    "memory-scenes/problems/graphs/topological-sort/previous-main.webp",
+    "memory-scenes/problems/graphs/union-find/previous-main.webp",
+    "memory-scenes/problems/greedy/interval-scheduling/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-k-closest-to-center/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-kth-largest/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-most-popular-cost-books/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-top-k-frequent-elements/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-top-k-tweet-words-in-last/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-x-to-make-array-sum-to-k/previous-main.webp",
+    "memory-scenes/problems/hash-maps/find-year-with-most-population/previous-main.webp",
+    "memory-scenes/problems/hash-maps/object-as-key/alternate-2.webp",
+    "memory-scenes/problems/hash-maps/object-as-key/previous-main.webp",
+    "memory-scenes/problems/hash-maps/remove-duplicate-contacts/previous-main.webp",
+    "memory-scenes/problems/hash-maps/sort-pairs/previous-main.webp",
+    "memory-scenes/problems/heaps/heap-operations/previous-main.webp",
+    "memory-scenes/problems/intervals/count-intervals-range/previous-main.webp",
+    "memory-scenes/problems/intervals/distance-of-nearest-stores/previous-main.webp",
+    "memory-scenes/problems/intervals/draw-skyline/previous-main.webp",
+    "memory-scenes/problems/intervals/insert-interval/previous-main.webp",
+    "memory-scenes/problems/intervals/meeting-rooms-ii/previous-main.webp",
+    "memory-scenes/problems/intervals/merge-intervals/previous-main.webp",
+    "memory-scenes/problems/intervals/schedule-meetings/previous-main.webp",
+    "memory-scenes/problems/intervals/weighted-job-scheduler/previous-main.webp",
+    "memory-scenes/problems/linked-lists/add-two-numbers/previous-main.webp",
+    "memory-scenes/problems/linked-lists/copy-list-with-random-pointer/previous-main.webp",
+    "memory-scenes/problems/linked-lists/deep-copy-random-pointers/previous-main.webp",
+    "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll/alternate-2.webp",
+    "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll/previous-main.webp",
+    "memory-scenes/problems/linked-lists/delete-node/previous-main.webp",
+    "memory-scenes/problems/linked-lists/detect-loop/previous-main.webp",
+    "memory-scenes/problems/linked-lists/find-intersection-of-two-lists/previous-main.webp",
+    "memory-scenes/problems/linked-lists/find-node/previous-main.webp",
+    "memory-scenes/problems/linked-lists/flatten-doubly-linked-list/previous-main.webp",
+    "memory-scenes/problems/linked-lists/insert-into-a-sorted-circular-linked-list/previous-main.webp",
+    "memory-scenes/problems/linked-lists/last-men-standing/previous-main.webp",
+    "memory-scenes/problems/linked-lists/linked-list-cycle/previous-main.webp",
+    "memory-scenes/problems/linked-lists/merge-k-sorted-lists/alternate-2.webp",
+    "memory-scenes/problems/linked-lists/merge-k-sorted-lists/previous-main.webp",
+    "memory-scenes/problems/linked-lists/merge-two-sorted-lists/previous-main.webp",
+    "memory-scenes/problems/linked-lists/print-from-end/previous-main.webp",
+    "memory-scenes/problems/linked-lists/reverse-linked-list-drill/previous-main.webp",
+    "memory-scenes/problems/linked-lists/reverse-linked-list/previous-main.webp",
+    "memory-scenes/problems/linked-lists/reverse-nodes-in-k-group/previous-main.webp",
+    "memory-scenes/problems/linked-lists/sort-linked-list/alternate-2.webp",
+    "memory-scenes/problems/linked-lists/sort-linked-list/previous-main.webp",
+    "memory-scenes/problems/math/add-big-strings/previous-main.webp",
+    "memory-scenes/problems/math/add-binary/previous-main.webp",
+    "memory-scenes/problems/math/base-encoding/previous-main.webp",
+    "memory-scenes/problems/math/basic-calculator/previous-main.webp",
+    "memory-scenes/problems/math/cinema-seat-allocation/previous-main.webp",
+    "memory-scenes/problems/math/convert-base/previous-main.webp",
+    "memory-scenes/problems/math/cooking-time/previous-main.webp",
+    "memory-scenes/problems/math/count-set-bits/previous-main.webp",
+    "memory-scenes/problems/math/even-split/previous-main.webp",
+    "memory-scenes/problems/math/factorial-number/previous-main.webp",
+    "memory-scenes/problems/math/fibonacci-number/previous-main.webp",
+    "memory-scenes/problems/math/fizzbuzz/previous-main.webp",
+    "memory-scenes/problems/math/hamming-distance/previous-main.webp",
+    "memory-scenes/problems/math/integer-to-english/previous-main.webp",
+    "memory-scenes/problems/math/integer-to-roman/previous-main.webp",
+    "memory-scenes/problems/math/is-binary/previous-main.webp",
+    "memory-scenes/problems/math/k-closest-points/previous-main.webp",
+    "memory-scenes/problems/math/log-two/previous-main.webp",
+    "memory-scenes/problems/math/maximum-swap/previous-main.webp",
+    "memory-scenes/problems/math/minimum-moves/previous-main.webp",
+    "memory-scenes/problems/math/multiply-string-numbers/previous-main.webp",
+    "memory-scenes/problems/math/multiply-strings/alternate-2.webp",
+    "memory-scenes/problems/math/multiply-strings/alternate-3.webp",
+    "memory-scenes/problems/math/multiply-strings/previous-main.webp",
+    "memory-scenes/problems/math/next-greater-element/previous-main.webp",
+    "memory-scenes/problems/math/odd-number/previous-main.webp",
+    "memory-scenes/problems/math/palindromic-number/previous-main.webp",
+    "memory-scenes/problems/math/pow-x-n/previous-main.webp",
+    "memory-scenes/problems/math/power-two/previous-main.webp",
+    "memory-scenes/problems/math/power-x-y/previous-main.webp",
+    "memory-scenes/problems/math/random-exclusion/previous-main.webp",
+    "memory-scenes/problems/math/random-number/previous-main.webp",
+    "memory-scenes/problems/math/reverse-number/previous-main.webp",
+    "memory-scenes/problems/math/single-number/previous-main.webp",
+    "memory-scenes/problems/math/string-to-integer/previous-main.webp",
+    "memory-scenes/problems/math/strobogrammatic-number/previous-main.webp",
+    "memory-scenes/problems/math/sum-digits/previous-main.webp",
+    "memory-scenes/problems/math/visible-points/previous-main.webp",
+    "memory-scenes/problems/matrices/battleships-in-a-board/previous-main.webp",
+    "memory-scenes/problems/matrices/diagonal-traverse/previous-main.webp",
+    "memory-scenes/problems/matrices/fill-rows-and-columns-with-1s/previous-main.webp",
+    "memory-scenes/problems/matrices/find-path-between-cells/previous-main.webp",
+    "memory-scenes/problems/matrices/longest-increasing-path-in-a-matrix/previous-main.webp",
+    "memory-scenes/problems/matrices/longest-increasing-path/previous-main.webp",
+    "memory-scenes/problems/matrices/longest-line-of-consecutive-one-in-matrix/previous-main.webp",
+    "memory-scenes/problems/matrices/max-region/previous-main.webp",
+    "memory-scenes/problems/matrices/min-distance-of-meeting-point/previous-main.webp",
+    "memory-scenes/problems/matrices/nearest-bikes/previous-main.webp",
+    "memory-scenes/problems/matrices/print-matrix-in-spiral-order/previous-main.webp",
+    "memory-scenes/problems/matrices/remove-all-ones-with-row-and-column-flips/previous-main.webp",
+    "memory-scenes/problems/matrices/rotate-matrix-by-90-degrees/previous-main.webp",
+    "memory-scenes/problems/matrices/search-a-2d-matrix-ii/previous-main.webp",
+    "memory-scenes/problems/matrices/search-a-sorted-matrix/previous-main.webp",
+    "memory-scenes/problems/matrices/spiral-matrix/previous-main.webp",
+    "memory-scenes/problems/matrices/word-search-on-board/previous-main.webp",
+    "memory-scenes/problems/prefix-sum/array-manipulation/previous-main.webp",
+    "memory-scenes/problems/prefix-sum/continuous-subarray-sum/previous-main.webp",
+    "memory-scenes/problems/sliding-window/longest-substring/previous-main.webp",
+    "memory-scenes/problems/sliding-window/max-subarray-sum-k/previous-main.webp",
+    "memory-scenes/problems/sliding-window/minimum-window-substring/previous-main.webp",
+    "memory-scenes/problems/sorting/bubble-sort/previous-main.webp",
+    "memory-scenes/problems/sorting/heap-sort/previous-main.webp",
+    "memory-scenes/problems/sorting/insertion-sort/previous-main.webp",
+    "memory-scenes/problems/sorting/merge-sort/previous-main.webp",
+    "memory-scenes/problems/sorting/prep-sorting-equal-sum-arrays-with-minimum-number-of-operations/previous-main.webp",
+    "memory-scenes/problems/sorting/prep-sorting-max-chunks-to-make-sorted-ii/previous-main.webp",
+    "memory-scenes/problems/sorting/prep-sorting-sort-integers-by-the-power-value/previous-main.webp",
+    "memory-scenes/problems/sorting/prep-sorting-the-number-of-weak-characters-in-the-game/previous-main.webp",
+    "memory-scenes/problems/sorting/prep-sorting-top-k-frequent-elements/previous-main.webp",
+    "memory-scenes/problems/sorting/quick-sort/previous-main.webp",
+    "memory-scenes/problems/sorting/quick-sort/sliding-arrows-on-bench.webp",
+    "memory-scenes/problems/sorting/quick-sort/sliding-pointers-in-mudroom.webp",
+    "memory-scenes/problems/sorting/quick-sort/sliding-pointers-on-bench.webp",
+    "memory-scenes/problems/sorting/selection-sort/previous-main.webp",
+    "memory-scenes/problems/sorting/three-sum-core/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/basic-calculator/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view/alternate-2.webp",
+    "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/calculate-infix/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/calculate-postfix/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/decode-string/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/find-max-in-sliding-window/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/find-moving-average-in-sliding/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/implement-queue-with-max/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/implement-stack-with-min/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/infix-to-postfix/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/prefix-to-postfix/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/simplify-path/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/trapping-rain-water/previous-main.webp",
+    "memory-scenes/problems/stacks-queues/validate-parentheses/previous-main.webp",
+    "memory-scenes/problems/streams-io/binary-tree-inorder-iterator/previous-main.webp",
+    "memory-scenes/problems/streams-io/clean-directories/alternate-2.webp",
+    "memory-scenes/problems/streams-io/clean-directories/previous-main.webp",
+    "memory-scenes/problems/streams-io/count-words-in-file/previous-main.webp",
+    "memory-scenes/problems/streams-io/file-line-iterator/previous-main.webp",
+    "memory-scenes/problems/streams-io/kth-largest-stream/previous-main.webp",
+    "memory-scenes/problems/streams-io/median-stream/previous-main.webp",
+    "memory-scenes/problems/streams-io/merge-k-streams/previous-main.webp",
+    "memory-scenes/problems/streams-io/parenthesis-spacing/previous-main.webp",
+    "memory-scenes/problems/streams-io/reverse-file-in-place/previous-main.webp",
+    "memory-scenes/problems/streams-io/stream-palindrome/previous-main.webp",
+    "memory-scenes/problems/strings/count-words-after-adding-letter/previous-main.webp",
+    "memory-scenes/problems/strings/count-words-after-adding-letter/tag-wall-two-friends.webp",
+    "memory-scenes/problems/strings/custom-sort-string/previous-main.webp",
+    "memory-scenes/problems/strings/find-anagram-substring-indices/previous-main.webp",
+    "memory-scenes/problems/strings/find-anagram-substring-indices/workshop-letter-rail.webp",
+    "memory-scenes/problems/strings/find-and-replace-in-string/previous-main.webp",
+    "memory-scenes/problems/strings/find-first-unique-character/alphabet-pegboard.webp",
+    "memory-scenes/problems/strings/find-first-unique-character/previous-main.webp",
+    "memory-scenes/problems/strings/find-first-unique-character/tag-wall-search.webp",
+    "memory-scenes/problems/strings/find-repeated-substrings-size-k/previous-main.webp",
+    "memory-scenes/problems/strings/group-anagrams/previous-main.webp",
+    "memory-scenes/problems/strings/group-anagrams/pushing-tables.webp",
+    "memory-scenes/problems/strings/group-anagrams/tables-together.webp",
+    "memory-scenes/problems/strings/group-shifted-strings/key-wall-shift.webp",
+    "memory-scenes/problems/strings/group-shifted-strings/previous-main.webp",
+    "memory-scenes/problems/strings/group-shifted-strings/workshop-shift-tables.webp",
+    "memory-scenes/problems/strings/is-anagram/previous-main.webp",
+    "memory-scenes/problems/strings/is-isomorphic/lamplit-match-table.webp",
+    "memory-scenes/problems/strings/is-isomorphic/previous-main.webp",
+    "memory-scenes/problems/strings/is-isomorphic/wooden-bird-bench.webp",
+    "memory-scenes/problems/strings/longest-common-prefix/previous-main.webp",
+    "memory-scenes/problems/strings/longest-happy-string/happy-string-bench.webp",
+    "memory-scenes/problems/strings/longest-happy-string/happy-tiles-doorway.webp",
+    "memory-scenes/problems/strings/longest-happy-string/happy-tiles-lamp.webp",
+    "memory-scenes/problems/strings/longest-happy-string/previous-main.webp",
+    "memory-scenes/problems/strings/longest-palindromic-substring/previous-main.webp",
+    "memory-scenes/problems/strings/longest-substring-with-unique/previous-main.webp",
+    "memory-scenes/problems/strings/longest-substring-with-unique/substring-frame.webp",
+    "memory-scenes/problems/strings/min-insertions-to-form-palin/insert-bench.webp",
+    "memory-scenes/problems/strings/min-insertions-to-form-palin/previous-main.webp",
+    "memory-scenes/problems/strings/min-window-substring/desk-lamp-window.webp",
+    "memory-scenes/problems/strings/min-window-substring/empty-frame-bench.webp",
+    "memory-scenes/problems/strings/min-window-substring/long-bench-window.webp",
+    "memory-scenes/problems/strings/min-window-substring/long-word-rail.webp",
+    "memory-scenes/problems/strings/min-window-substring/night-workshop-tiles.webp",
+    "memory-scenes/problems/strings/min-window-substring/noisy-tile-rail.webp",
+    "memory-scenes/problems/strings/min-window-substring/previous-main.webp",
+    "memory-scenes/problems/strings/min-window-substring/sliding-frame-tiles.webp",
+    "memory-scenes/problems/strings/min-window-substring/workshop-window-frame.webp",
+    "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid/plate-stack-night.webp",
+    "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid/previous-main.webp",
+    "memory-scenes/problems/strings/minimum-remove-to-make-valid-parentheses/previous-main.webp",
+    "memory-scenes/problems/strings/minimum-time-difference/previous-main.webp",
+    "memory-scenes/problems/strings/minimum-time-to-make-rope-colorful/previous-main.webp",
+    "memory-scenes/problems/strings/number-of-matching-subsequences/previous-main.webp",
+    "memory-scenes/problems/strings/ransom-note/alternate-2.webp",
+    "memory-scenes/problems/strings/ransom-note/previous-main.webp",
+    "memory-scenes/problems/strings/reduce-binary-to-one/previous-main-2.webp",
+    "memory-scenes/problems/strings/reduce-binary-to-one/previous-main.webp",
+    "memory-scenes/problems/strings/reverse-words-in-a-string/previous-main.webp",
+    "memory-scenes/problems/strings/reverse-words/previous-main.webp",
+    "memory-scenes/problems/strings/rotate-string/previous-main.webp",
+    "memory-scenes/problems/strings/run-length-encoding/previous-main.webp",
+    "memory-scenes/problems/strings/shortest-subarray-contains-all/previous-main.webp",
+    "memory-scenes/problems/strings/shortest-way-to-form-string/previous-main.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/candlelit-tile-desk.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/cyrillic-tile-desk.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/drafting-table-tiles.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-algorithm-bench.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-number-bench.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/symbol-bench.webp",
+    "memory-scenes/problems/strings/sum-of-prefix-scores-of-strings/previous-main.webp",
+    "memory-scenes/problems/strings/swap-adjacent-in-lr-string/previous-main.webp",
+    "memory-scenes/problems/strings/swap-even-odd/previous-main.webp",
+    "memory-scenes/problems/strings/text-justification/alternate-2.webp",
+    "memory-scenes/problems/strings/text-justification/previous-main.webp",
+    "memory-scenes/problems/strings/valid-number/previous-main.webp",
+    "memory-scenes/problems/strings/valid-palindrome/pantry-mirror-shelf.webp",
+    "memory-scenes/problems/strings/valid-palindrome/previous-main.webp",
+    "memory-scenes/problems/strings/word-break/previous-main.webp",
+    "memory-scenes/problems/strings/word-wrap/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-search-tree-iterator/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-maximum-path-sum/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-right-side-view/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-traversal-iteratively/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-vertical-order-traversal/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-zigzag-level-order-traversal/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-convert-binary-tree-to-doubly/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-convert-sorted-array-to-bst/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-convert-sorted-linked-list-to-bst/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-count-good-nodes-in-binary-tree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-find-distance-of-two-nodes/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-find-kth-largest-in-bst/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-find-leaves-of-binary-tree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-flip-tree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-get-diameter/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-get-height/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-inorder-successor-in-bst/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-is-balanced/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-is-bst/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-is-complete/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-is-subtree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-is-symmetric/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-level-order/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-longest-path-with-different-adjacent-characters/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-lowest-common-ancestor-of-a-binary-tree-iii/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-lowest-common-ancestor-of-a-binary-tree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-diameter/alternate-2.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-diameter/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-distance-of-two-nodes/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-height/alternate-2.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-height/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-level-order/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-lowest-common-ancestor/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-monarchy-succession/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-traversal-iteratively/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-path-sum-to-k/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-populate-next-pointers-to-right/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-print-all-root-to-leaf-paths/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-print-leaves/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-print-side-view/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-print-vertical/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-recover-binary-search-tree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-serialize-and-deserialize-binary-tree/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-serialize-and-deserialize/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-sum-of-nodes/previous-main.webp",
+    "memory-scenes/problems/trees/prep-trees-vertical-order-traversal-of-a-binary-tree/previous-main.webp",
+    "memory-scenes/problems/trees/tree-traversals/previous-main.webp",
+    "memory-scenes/problems/trees/trie/previous-main.webp",
+    "memory-scenes/problems/tries/prep-tries-find-distinct-palindromic-sub/previous-main.webp",
+    "memory-scenes/problems/tries/prep-tries-longest-repeated-substring/previous-main.webp",
+    "memory-scenes/problems/tries/trie-methods-core/previous-main.webp"
+  ],
+  "removedObjects": [
+    {
+      "logicalPath": "memory-scenes/problems/arrays/find-duplicate-and-missing/alternate-2.webp",
+      "key": "memory-scenes/problems/arrays/find-duplicate-and-missing/alternate-2.f321fdc9f21e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/find-duplicate-and-missing/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/find-duplicate-and-missing.59286c0ba9d6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/find-duplicate-number/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/find-duplicate-number.deaed24f12a5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/find-duplicate-number/running-along-bench.webp",
+      "key": "memory-scenes/problems/arrays/find-duplicate-number/running-along-bench.f1a10a2f9b08.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/find-intersection-of-two-sorted/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/find-intersection-of-two-sorted.8f976a82f0e8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/find-majority-element/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/find-majority-element.6345a8dad2c0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/jump-game/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/jump-game.f170fe39337d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-product-of-subarray/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/max-product-of-subarray.604d8b9616f2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-profit-selling-stocks/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/max-profit-selling-stocks.a07492cd67f5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-rectangle-in-histogram/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/max-rectangle-in-histogram.1be9cc32bb97.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-in-kitchen.webp",
+      "key": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-in-kitchen.a3f6c12f00b5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-over-jars.webp",
+      "key": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-over-jars.f2c0ad936ce6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k.1c8e0d963f94.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/sliding-window-over-jars.webp",
+      "key": "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/sliding-window-over-jars.c2f70a0a1628.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/merge-two-sorted-arrays/merging-jar-rows.webp",
+      "key": "memory-scenes/problems/arrays/merge-two-sorted-arrays/merging-jar-rows.2368288ecdc2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/merge-two-sorted-arrays/organizing-shoe-boxes.webp",
+      "key": "memory-scenes/problems/arrays/merge-two-sorted-arrays/organizing-shoe-boxes.966e45791092.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/merge-two-sorted-arrays/pointing-at-glowing-jars.webp",
+      "key": "memory-scenes/problems/arrays/merge-two-sorted-arrays/pointing-at-glowing-jars.9a1dbe3ae2b0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/merge-two-sorted-arrays/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/merge-two-sorted-arrays.c951230dbc8d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/merge-two-sorted-arrays/sorting-wooden-boxes.webp",
+      "key": "memory-scenes/problems/arrays/merge-two-sorted-arrays/sorting-wooden-boxes.1ec2b5342ac3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/merge-two-sorted-arrays/welding-colored-bands.webp",
+      "key": "memory-scenes/problems/arrays/merge-two-sorted-arrays/welding-colored-bands.2e3d0fb32115.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/move-all-zeros-to-end/carrying-box-along-shelf.webp",
+      "key": "memory-scenes/problems/arrays/move-all-zeros-to-end/carrying-box-along-shelf.e2768e05d4f4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/move-all-zeros-to-end/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/move-all-zeros-to-end.004a9abcd986.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/next-permutation/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/next-permutation.6b15400cb897.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/remove-duplicates-in-place/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/remove-duplicates-in-place.13a962cde61c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/reverse-array/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/reverse-array.906dd1ea4fad.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/reverse-array/reversing-boxes-on-shelf.webp",
+      "key": "memory-scenes/problems/arrays/reverse-array/reversing-boxes-on-shelf.17f54c441231.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/rotate-array/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/rotate-array.a77e51caf37f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/self-exclude-product/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/self-exclude-product.126e97395bf8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/task-scheduler/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/task-scheduler.61e771da460f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/trap-most-water/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/trap-most-water.de62c8731bb9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/trap-rain-water/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/trap-rain-water.ee0b18aa664c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/two-sum-sorted/previous-main.webp",
+      "key": "memory-scenes/problems/arrays/two-sum-sorted.6ca22aab793e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/arrays/two-sum-sorted/sliding-bookends-in-mudroom.webp",
+      "key": "memory-scenes/problems/arrays/two-sum-sorted/sliding-bookends-in-mudroom.e22a3ecd3486.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/binary-strings/alternate-2.webp",
+      "key": "memory-scenes/problems/backtracking/binary-strings/alternate-2.2f994bb0f84f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/binary-strings/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/binary-strings.6df55c2d2395.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/cartesian-product/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/cartesian-product.f18a54f3bbe5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/combination-sum-ii/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/combination-sum-ii.78b8b5f510b4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/combinations/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/combinations.7a67c32a71fe.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/decode-numbers/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/decode-numbers.194e181d50d6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/alternate-2.webp",
+      "key": "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/alternate-2.31cc213b1690.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/different-ways-to-add-parentheses.04b83191c1d0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/expression-add-operators/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/expression-add-operators.edb8ef760758.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/generate-parentheses/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/generate-parentheses.949590318b62.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/maximum-unique-concatenation/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/maximum-unique-concatenation.da263e7738e4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/n-queens/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/n-queens.49f3ecf3bb8a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/nested-list-weight-sum/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/nested-list-weight-sum.010927cca15d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/permutations/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/permutations.954bae15b03e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/phone-combinations/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/phone-combinations.2ca8de9cdd4d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/restore-addresses/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/restore-addresses.9a7e75fda652.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/string-permutations/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/string-permutations.0de5d8c7fe86.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/strobogrammatic-number-ii/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/strobogrammatic-number-ii.bcbb59490976.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/subset-combinations/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/subset-combinations.5ace8ac575fb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/subsets/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/subsets.4e8c5634d980.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/word-search-ii/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/word-search-ii.194ecee2ff50.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/backtracking/word-search/previous-main.webp",
+      "key": "memory-scenes/problems/backtracking/word-search.26e066def880.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/binary-search-recursive/alternate-2.webp",
+      "key": "memory-scenes/problems/binary-search/binary-search-recursive/alternate-2.e12b95626bb5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/binary-search-recursive/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/binary-search-recursive.9617a979661c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/binary-search/alternate-2.webp",
+      "key": "memory-scenes/problems/binary-search/binary-search/alternate-2.4c2b0a3877ac.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/binary-search/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/binary-search.d6905e424dcf.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array/alternate-2.webp",
+      "key": "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array/alternate-2.039a55f68973.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array.afd774d8d5d1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut/alternate-2.webp",
+      "key": "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut/alternate-2.48b0b789d5aa.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut.2660f19d9ebc.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-48-find-smallest-letter-greater-than-target/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-48-find-smallest-letter-greater-than-target.154f6bc5115f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-49-kth-largest-element-in-an-array/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-49-kth-largest-element-in-an-array.bdc37725467a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-50-find-right-interval/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-50-find-right-interval.3d67edc9bd40.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-51-missing-number-in-arithmetic-progression/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-51-missing-number-in-arithmetic-progression.e1dc62d64eb8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-52-missing-number/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-52-missing-number.fbef085d462d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-53-find-first-and-last-position-of-element-in-sorte/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-53-find-first-and-last-position-of-element-in-sorte.34b1bea52873.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-54-find-peak-element/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-54-find-peak-element.4d184bc82425.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-55-leftmost-column-with-at-least-a-one/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-55-leftmost-column-with-at-least-a-one.6a4f68c01d9d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/binary-search/imp-56-squares-of-a-sorted-array/previous-main.webp",
+      "key": "memory-scenes/problems/binary-search/imp-56-squares-of-a-sorted-array.33fea1c9bc21.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/database/department-top-three-salaries/previous-main.webp",
+      "key": "memory-scenes/problems/database/department-top-three-salaries.ec80cd656223.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/amount-of-new-area-painted-each-day/previous-main.webp",
+      "key": "memory-scenes/problems/design/amount-of-new-area-painted-each-day.129ef405528d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/design-in-memory-file-system/previous-main.webp",
+      "key": "memory-scenes/problems/design/design-in-memory-file-system.6717eefc74e8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/design-tic-tac-toe/previous-main.webp",
+      "key": "memory-scenes/problems/design/design-tic-tac-toe.159fe6cb4be0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/find-median-from-data-stream/previous-main.webp",
+      "key": "memory-scenes/problems/design/find-median-from-data-stream.226bb4f879e7.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests/alternate-2.webp",
+      "key": "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests/alternate-2.b3139874e50d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests/previous-main.webp",
+      "key": "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests.ad57c13b4196.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/guess-the-word/previous-main.webp",
+      "key": "memory-scenes/problems/design/guess-the-word.b9c19328362c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/insert-delete-getrandom-o1/previous-main.webp",
+      "key": "memory-scenes/problems/design/insert-delete-getrandom-o1.cfe91e727909.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/log-analyzer/previous-main.webp",
+      "key": "memory-scenes/problems/design/log-analyzer.6fcd962e13ab.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/meeting-rooms-iii/previous-main.webp",
+      "key": "memory-scenes/problems/design/meeting-rooms-iii.b633200863a7.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/phone-directory/previous-main.webp",
+      "key": "memory-scenes/problems/design/phone-directory.74e738e30eb9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/random-pick-index/previous-main.webp",
+      "key": "memory-scenes/problems/design/random-pick-index.4d8285b33408.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/range-module/previous-main.webp",
+      "key": "memory-scenes/problems/design/range-module.4525fdef8d9c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/read-n-characters-given-read4-ii-call-multiple-times/previous-main.webp",
+      "key": "memory-scenes/problems/design/read-n-characters-given-read4-ii-call-multiple-times.f8de91668e42.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/rle-iterator/previous-main.webp",
+      "key": "memory-scenes/problems/design/rle-iterator.548c34b5b074.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/sequentially-ordinal-rank-tracker/previous-main.webp",
+      "key": "memory-scenes/problems/design/sequentially-ordinal-rank-tracker.09f0526a2ccd.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/snapshot-array/previous-main.webp",
+      "key": "memory-scenes/problems/design/snapshot-array.53be783020b2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/stock-price-fluctuation/previous-main.webp",
+      "key": "memory-scenes/problems/design/stock-price-fluctuation.c11941f246df.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/design/tiny-url/previous-main.webp",
+      "key": "memory-scenes/problems/design/tiny-url.2396ca4b2b24.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/climbing-stairs/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/climbing-stairs.31237becd8d0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/coin-change-ii/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/coin-change-ii.3ef3c5398cb8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/coin-change/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/coin-change.41cdbb0d393d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/decode-ways/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/decode-ways.c69166ed07e0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/distinct-subsequences/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/distinct-subsequences.9cfa4cec0471.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/edit-distance/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/edit-distance.fd0db57d718f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/filling-bookcase-shelves/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/filling-bookcase-shelves.aa2012b11f94.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/longest-common-subsequence/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/longest-common-subsequence.d46cacde3d99.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/longest-increasing-subsequence/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/longest-increasing-subsequence.da4ca054beb6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/longest-palindromic-subsequence/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/longest-palindromic-subsequence.dd568aa3c4ea.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/longest-string-chain/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/longest-string-chain.876c0c74fa91.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/longest-valid-parentheses/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/longest-valid-parentheses.69f74e625b55.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/maximal-rectangle/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/maximal-rectangle.a9929028efd9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/maximal-square/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/maximal-square.7861f3f9b175.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/maximum-and-sum-of-array/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/maximum-and-sum-of-array.645035835c57.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/maximum-points-with-cost/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/maximum-points-with-cost.4cad5f9d1c89.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/minimum-deletions-balanced/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/minimum-deletions-balanced.f9e98df83b37.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/minimum-path-sum/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/minimum-path-sum.242e915d5446.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/original-string-exists/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/original-string-exists.179778e262e3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/partition-array-minimize-sum-difference/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/partition-array-minimize-sum-difference.836dffc82742.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/perfect-squares/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/perfect-squares.5da51f63d900.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/race-car/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/race-car.2154cb8aa928.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/range-sum-query-2d-immutable/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/range-sum-query-2d-immutable.63862ffbee02.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/regular-expression-matching/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/regular-expression-matching.868c7a709c5e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/sentence-screen-fitting/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/sentence-screen-fitting.2f88a2648eaf.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/student-attendance-record-ii/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/student-attendance-record-ii.579a3ae43909.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/unique-paths/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/unique-paths.f6d4451c8d05.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/valid-palindrome-iii/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/valid-palindrome-iii.bdae00c443b0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/dynamic-programming/zero-one-knapsack/previous-main.webp",
+      "key": "memory-scenes/problems/dynamic-programming/zero-one-knapsack.5838f3bb0de0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/course-schedule/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/course-schedule.9f7d31e0232a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/dijkstra/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/dijkstra.6eba9c54ad44.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-01-bfs-shortest-reach/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-01-bfs-shortest-reach.34dc5056e5fd.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-03-find-shortest-path-with-bfs/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-03-find-shortest-path-with-bfs.2a5f182da646.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-04-graph-traversal/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-04-graph-traversal.2af3ba2e63da.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-05-has-path-from-source-to-destination/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-05-has-path-from-source-to-destination.b3ed2beac9f3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination/alternate-2.cd05a53e99f9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination.8f59c851403e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-0-07-shortest-distance-from-all-buildings/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-0-07-shortest-distance-from-all-buildings.43ce5ae44d4f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-1-subset-component/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-1-subset-component.830521283f2e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-10-word-ladder/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-10-word-ladder/alternate-2.7aa24c672e3e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-10-word-ladder/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-10-word-ladder.739d4183786d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati/alternate-2.7279a3795b57.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati.0aaa2076d641.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix/alternate-2.5780fdc78374.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix.402ca1f8baca.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-13-robot-room-cleaner/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-13-robot-room-cleaner/alternate-2.5abda848430e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-13-robot-room-cleaner/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-13-robot-room-cleaner.6ed4785b626d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends/alternate-2.ec4239e6eaaa.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends.9798818c1d90.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies/alternate-2.c58a68ec82cf.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies.99c8e8e6bf7c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs/alternate-2.8ad8a87fc8a7.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs.fbc7b05e8a86.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-18-number-of-good-paths/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-18-number-of-good-paths/alternate-2.8c58b258684a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-18-number-of-good-paths/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-18-number-of-good-paths.9890d1f7792c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-2-alien-dictionary/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-2-alien-dictionary.33a38bff797e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-22-find-degree-of-vertex/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-22-find-degree-of-vertex.1291089200fe.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-23-detect-cycle/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-23-detect-cycle/alternate-2.f78871ce436a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-23-detect-cycle/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-23-detect-cycle.463792a34a75.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network/alternate-2.ac97c7abb08a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network.15cc0ecf4f2e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-3-remove-invalid-parentheses/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-3-remove-invalid-parentheses.b90e464ce6e6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-4-floyd-city-of-blinding-lights/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-4-floyd-city-of-blinding-lights.198a6310767d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-5-swim-in-rising-water/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-5-swim-in-rising-water/alternate-2.59546ac1688d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-5-swim-in-rising-water/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-5-swim-in-rising-water.da4ee1414967.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-8-merging-communities/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-8-merging-communities/alternate-2.a87231ae8b8b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-8-merging-communities/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-8-merging-communities.d7318c406cdd.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-9-similar-string-groups/alternate-2.webp",
+      "key": "memory-scenes/problems/graphs/imp-9-similar-string-groups/alternate-2.3f39c2da3266.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/imp-9-similar-string-groups/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/imp-9-similar-string-groups.d22710a1166e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/is-bipartite/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/is-bipartite.e12f4ffd1ac2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/number-of-islands/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/number-of-islands.6edd4141dec4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/topological-sort/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/topological-sort.28d9b9789b7e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/graphs/union-find/previous-main.webp",
+      "key": "memory-scenes/problems/graphs/union-find.e25402268428.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/greedy/interval-scheduling/previous-main.webp",
+      "key": "memory-scenes/problems/greedy/interval-scheduling.6e0a0b024b03.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-k-closest-to-center/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-k-closest-to-center.fa551b031182.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-kth-largest/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-kth-largest.24bb3ba5706a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-most-popular-cost-books/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-most-popular-cost-books.52b855e27d67.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-top-k-frequent-elements/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-top-k-frequent-elements.f73fb3f2cb15.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-top-k-tweet-words-in-last/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-top-k-tweet-words-in-last.643c2c5c62ea.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-x-to-make-array-sum-to-k/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-x-to-make-array-sum-to-k.9949667e3aca.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/find-year-with-most-population/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/find-year-with-most-population.58817849cd44.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/object-as-key/alternate-2.webp",
+      "key": "memory-scenes/problems/hash-maps/object-as-key/alternate-2.7cd7fd03b8de.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/object-as-key/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/object-as-key.56a6a1e816d6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/remove-duplicate-contacts/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/remove-duplicate-contacts.a1309cede851.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/hash-maps/sort-pairs/previous-main.webp",
+      "key": "memory-scenes/problems/hash-maps/sort-pairs.9c285ae5c129.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/heaps/heap-operations/previous-main.webp",
+      "key": "memory-scenes/problems/heaps/heap-operations.4e26926d685b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/count-intervals-range/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/count-intervals-range.f166cff7fc14.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/distance-of-nearest-stores/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/distance-of-nearest-stores.3e6a812828fc.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/draw-skyline/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/draw-skyline.14e18d9a5665.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/insert-interval/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/insert-interval.a571fe0ddbbb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/meeting-rooms-ii/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/meeting-rooms-ii.ed0301d7559b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/merge-intervals/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/merge-intervals.ad552ed4d0d6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/schedule-meetings/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/schedule-meetings.8a11db8f85c1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/intervals/weighted-job-scheduler/previous-main.webp",
+      "key": "memory-scenes/problems/intervals/weighted-job-scheduler.9ffcc98a7ace.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/add-two-numbers/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/add-two-numbers.c9712309f188.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/copy-list-with-random-pointer/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/copy-list-with-random-pointer.2000d4270644.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/deep-copy-random-pointers/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/deep-copy-random-pointers.7b017fcc808d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll/alternate-2.webp",
+      "key": "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll/alternate-2.e5e062833229.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll.8599699c897a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/delete-node/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/delete-node.bc42388cd1e9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/detect-loop/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/detect-loop.f28173638bbb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/find-intersection-of-two-lists/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/find-intersection-of-two-lists.4b8bd11616ae.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/find-node/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/find-node.3a2867bbecd9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/flatten-doubly-linked-list/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/flatten-doubly-linked-list.13ac7e3c5c18.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/insert-into-a-sorted-circular-linked-list/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/insert-into-a-sorted-circular-linked-list.c635f88452e3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/last-men-standing/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/last-men-standing.83c1db3c0e4f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/linked-list-cycle/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/linked-list-cycle.24331cbcf55e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/merge-k-sorted-lists/alternate-2.webp",
+      "key": "memory-scenes/problems/linked-lists/merge-k-sorted-lists/alternate-2.f32753d89cc9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/merge-k-sorted-lists/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/merge-k-sorted-lists.83645aa7eb29.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/merge-two-sorted-lists/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/merge-two-sorted-lists.782a41ff3bbf.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/print-from-end/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/print-from-end.4921628cd2d3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/reverse-linked-list-drill/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/reverse-linked-list-drill.65663501c47e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/reverse-linked-list/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/reverse-linked-list.3b2376c6db7c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/reverse-nodes-in-k-group/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/reverse-nodes-in-k-group.a191af98efbb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/sort-linked-list/alternate-2.webp",
+      "key": "memory-scenes/problems/linked-lists/sort-linked-list/alternate-2.2bff84e0e858.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/linked-lists/sort-linked-list/previous-main.webp",
+      "key": "memory-scenes/problems/linked-lists/sort-linked-list.a5d3c58e4b08.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/add-big-strings/previous-main.webp",
+      "key": "memory-scenes/problems/math/add-big-strings.388c645b4008.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/add-binary/previous-main.webp",
+      "key": "memory-scenes/problems/math/add-binary.745731bab95f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/base-encoding/previous-main.webp",
+      "key": "memory-scenes/problems/math/base-encoding.e6331ef44cc5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/basic-calculator/previous-main.webp",
+      "key": "memory-scenes/problems/math/basic-calculator.a05936b72eca.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/cinema-seat-allocation/previous-main.webp",
+      "key": "memory-scenes/problems/math/cinema-seat-allocation.36d58c170c82.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/convert-base/previous-main.webp",
+      "key": "memory-scenes/problems/math/convert-base.843543ee9304.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/cooking-time/previous-main.webp",
+      "key": "memory-scenes/problems/math/cooking-time.a3e6156353c3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/count-set-bits/previous-main.webp",
+      "key": "memory-scenes/problems/math/count-set-bits.e81f417252f2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/even-split/previous-main.webp",
+      "key": "memory-scenes/problems/math/even-split.92ab5a03b169.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/factorial-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/factorial-number.442b2433d052.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/fibonacci-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/fibonacci-number.1994993d211d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/fizzbuzz/previous-main.webp",
+      "key": "memory-scenes/problems/math/fizzbuzz.a6c61e03b569.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/hamming-distance/previous-main.webp",
+      "key": "memory-scenes/problems/math/hamming-distance.46aeab5029f6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/integer-to-english/previous-main.webp",
+      "key": "memory-scenes/problems/math/integer-to-english.91f97add102a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/integer-to-roman/previous-main.webp",
+      "key": "memory-scenes/problems/math/integer-to-roman.9bede2e1092d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/is-binary/previous-main.webp",
+      "key": "memory-scenes/problems/math/is-binary.b381cf2b791f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/k-closest-points/previous-main.webp",
+      "key": "memory-scenes/problems/math/k-closest-points.47385a433f63.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/log-two/previous-main.webp",
+      "key": "memory-scenes/problems/math/log-two.3b56c27f899d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/maximum-swap/previous-main.webp",
+      "key": "memory-scenes/problems/math/maximum-swap.2d1595580a41.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/minimum-moves/previous-main.webp",
+      "key": "memory-scenes/problems/math/minimum-moves.dddf94a56095.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/multiply-string-numbers/previous-main.webp",
+      "key": "memory-scenes/problems/math/multiply-string-numbers.bbe2a1bca30e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/multiply-strings/alternate-2.webp",
+      "key": "memory-scenes/problems/math/multiply-strings/alternate-2.98a779676ebe.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/multiply-strings/alternate-3.webp",
+      "key": "memory-scenes/problems/math/multiply-strings/alternate-3.5aa4b2c7169b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/multiply-strings/previous-main.webp",
+      "key": "memory-scenes/problems/math/multiply-strings.30a213036f70.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/next-greater-element/previous-main.webp",
+      "key": "memory-scenes/problems/math/next-greater-element.f95b7a8a8c6e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/odd-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/odd-number.06b49cc3a3fd.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/palindromic-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/palindromic-number.b038e4d5351b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/pow-x-n/previous-main.webp",
+      "key": "memory-scenes/problems/math/pow-x-n.57f3dc81d2c0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/power-two/previous-main.webp",
+      "key": "memory-scenes/problems/math/power-two.faedea33cf2d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/power-x-y/previous-main.webp",
+      "key": "memory-scenes/problems/math/power-x-y.3f582b9a12d5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/random-exclusion/previous-main.webp",
+      "key": "memory-scenes/problems/math/random-exclusion.0f9bf98f9303.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/random-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/random-number.c5dcbfbf6c5e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/reverse-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/reverse-number.4c9831a7b4d3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/single-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/single-number.c35b2c6b65dd.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/string-to-integer/previous-main.webp",
+      "key": "memory-scenes/problems/math/string-to-integer.11da03477a00.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/strobogrammatic-number/previous-main.webp",
+      "key": "memory-scenes/problems/math/strobogrammatic-number.289294db04ea.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/sum-digits/previous-main.webp",
+      "key": "memory-scenes/problems/math/sum-digits.5e4f0c0e51a5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/math/visible-points/previous-main.webp",
+      "key": "memory-scenes/problems/math/visible-points.42a6323aa4ac.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/battleships-in-a-board/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/battleships-in-a-board.7d96bd346b48.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/diagonal-traverse/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/diagonal-traverse.30774502678b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/fill-rows-and-columns-with-1s/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/fill-rows-and-columns-with-1s.e630fb584398.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/find-path-between-cells/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/find-path-between-cells.3b8b018e95bb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/longest-increasing-path-in-a-matrix/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/longest-increasing-path-in-a-matrix.4eece002e333.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/longest-increasing-path/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/longest-increasing-path.15f525f3b0cf.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/longest-line-of-consecutive-one-in-matrix/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/longest-line-of-consecutive-one-in-matrix.6c198943511d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/max-region/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/max-region.bab5895c4338.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/min-distance-of-meeting-point/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/min-distance-of-meeting-point.e05ecc808631.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/nearest-bikes/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/nearest-bikes.e14b378fdb1f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/print-matrix-in-spiral-order/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/print-matrix-in-spiral-order.ec78ef47138f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/remove-all-ones-with-row-and-column-flips/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/remove-all-ones-with-row-and-column-flips.1b0457ff27e4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/rotate-matrix-by-90-degrees/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/rotate-matrix-by-90-degrees.d30d9004a904.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/search-a-2d-matrix-ii/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/search-a-2d-matrix-ii.6f51b28bddfd.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/search-a-sorted-matrix/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/search-a-sorted-matrix.61e2912a9403.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/spiral-matrix/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/spiral-matrix.c89719b881e1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/matrices/word-search-on-board/previous-main.webp",
+      "key": "memory-scenes/problems/matrices/word-search-on-board.f2acba288fad.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/prefix-sum/array-manipulation/previous-main.webp",
+      "key": "memory-scenes/problems/prefix-sum/array-manipulation.7db4930d0847.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/prefix-sum/continuous-subarray-sum/previous-main.webp",
+      "key": "memory-scenes/problems/prefix-sum/continuous-subarray-sum.75d4c261fdb1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sliding-window/longest-substring/previous-main.webp",
+      "key": "memory-scenes/problems/sliding-window/longest-substring.f9bfd981ed73.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sliding-window/max-subarray-sum-k/previous-main.webp",
+      "key": "memory-scenes/problems/sliding-window/max-subarray-sum-k.ed666e5fdfd4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sliding-window/minimum-window-substring/previous-main.webp",
+      "key": "memory-scenes/problems/sliding-window/minimum-window-substring.262535d6435e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/bubble-sort/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/bubble-sort.5c45cf3f473d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/heap-sort/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/heap-sort.7e594fa22e66.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/insertion-sort/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/insertion-sort.aa87d6ec545e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/merge-sort/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/merge-sort.6fbc6ade838e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/prep-sorting-equal-sum-arrays-with-minimum-number-of-operations/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/prep-sorting-equal-sum-arrays-with-minimum-number-of-operations.6112b375dcdb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/prep-sorting-max-chunks-to-make-sorted-ii/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/prep-sorting-max-chunks-to-make-sorted-ii.ac5614e8337d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/prep-sorting-sort-integers-by-the-power-value/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/prep-sorting-sort-integers-by-the-power-value.9f864dafba58.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/prep-sorting-the-number-of-weak-characters-in-the-game/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/prep-sorting-the-number-of-weak-characters-in-the-game.252dff182275.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/prep-sorting-top-k-frequent-elements/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/prep-sorting-top-k-frequent-elements.ad0ff9d9c103.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/quick-sort/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/quick-sort.5f31a4c43ed2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/quick-sort/sliding-arrows-on-bench.webp",
+      "key": "memory-scenes/problems/sorting/quick-sort/sliding-arrows-on-bench.b94a3ee12d4a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/quick-sort/sliding-pointers-in-mudroom.webp",
+      "key": "memory-scenes/problems/sorting/quick-sort/sliding-pointers-in-mudroom.0ba4b79829aa.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/quick-sort/sliding-pointers-on-bench.webp",
+      "key": "memory-scenes/problems/sorting/quick-sort/sliding-pointers-on-bench.8c7efd849a18.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/selection-sort/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/selection-sort.24fde39ac622.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/sorting/three-sum-core/previous-main.webp",
+      "key": "memory-scenes/problems/sorting/three-sum-core.517b26ca7296.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/basic-calculator/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/basic-calculator.3476a1614cfa.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view/alternate-2.webp",
+      "key": "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view/alternate-2.1139eb219154.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view.f0e892e34d73.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/calculate-infix/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/calculate-infix.b6d33ccce131.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/calculate-postfix/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/calculate-postfix.115617049909.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/decode-string/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/decode-string.9b3981034864.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/find-max-in-sliding-window/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/find-max-in-sliding-window.7b204d5f1cd8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/find-moving-average-in-sliding/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/find-moving-average-in-sliding.cc2f284e9169.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/implement-queue-with-max/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/implement-queue-with-max.ee42f2e14e3c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/implement-stack-with-min/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/implement-stack-with-min.6b77d7523c7f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/infix-to-postfix/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/infix-to-postfix.6495132e526f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/prefix-to-postfix/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/prefix-to-postfix.fab7c080e384.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/simplify-path/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/simplify-path.9cbbde3fff37.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/trapping-rain-water/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/trapping-rain-water.dffd1b650692.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/stacks-queues/validate-parentheses/previous-main.webp",
+      "key": "memory-scenes/problems/stacks-queues/validate-parentheses.484d7fd67d81.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/binary-tree-inorder-iterator/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/binary-tree-inorder-iterator.9c1a26665e94.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/clean-directories/alternate-2.webp",
+      "key": "memory-scenes/problems/streams-io/clean-directories/alternate-2.09bcff8235fe.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/clean-directories/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/clean-directories.87e266f34af0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/count-words-in-file/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/count-words-in-file.a397771b1fee.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/file-line-iterator/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/file-line-iterator.23aea078c9aa.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/kth-largest-stream/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/kth-largest-stream.8f90e0e6e30b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/median-stream/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/median-stream.33579529f7e1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/merge-k-streams/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/merge-k-streams.aff65dcd8fa6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/parenthesis-spacing/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/parenthesis-spacing.070517f568e3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/reverse-file-in-place/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/reverse-file-in-place.74e25bcb79ff.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/streams-io/stream-palindrome/previous-main.webp",
+      "key": "memory-scenes/problems/streams-io/stream-palindrome.9a2018b5f068.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/count-words-after-adding-letter/previous-main.webp",
+      "key": "memory-scenes/problems/strings/count-words-after-adding-letter.f84171c490db.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/count-words-after-adding-letter/tag-wall-two-friends.webp",
+      "key": "memory-scenes/problems/strings/count-words-after-adding-letter/tag-wall-two-friends.ea7197e08a49.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/custom-sort-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/custom-sort-string.bf9c90dbd88b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-anagram-substring-indices/previous-main.webp",
+      "key": "memory-scenes/problems/strings/find-anagram-substring-indices.68c792ff5214.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-anagram-substring-indices/workshop-letter-rail.webp",
+      "key": "memory-scenes/problems/strings/find-anagram-substring-indices/workshop-letter-rail.b8492694d862.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-and-replace-in-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/find-and-replace-in-string.b2bd700200e4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-first-unique-character/alphabet-pegboard.webp",
+      "key": "memory-scenes/problems/strings/find-first-unique-character/alphabet-pegboard.1d6e14907ffa.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-first-unique-character/previous-main.webp",
+      "key": "memory-scenes/problems/strings/find-first-unique-character.0ebd24bbf9e6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-first-unique-character/tag-wall-search.webp",
+      "key": "memory-scenes/problems/strings/find-first-unique-character/tag-wall-search.f45fb8bf4d74.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/find-repeated-substrings-size-k/previous-main.webp",
+      "key": "memory-scenes/problems/strings/find-repeated-substrings-size-k.bbb9eaa93b2b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/group-anagrams/previous-main.webp",
+      "key": "memory-scenes/problems/strings/group-anagrams.a10ac135ca8d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/group-anagrams/pushing-tables.webp",
+      "key": "memory-scenes/problems/strings/group-anagrams/pushing-tables.31f85432a517.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/group-anagrams/tables-together.webp",
+      "key": "memory-scenes/problems/strings/group-anagrams/tables-together.c3ebcab31179.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/group-shifted-strings/key-wall-shift.webp",
+      "key": "memory-scenes/problems/strings/group-shifted-strings/key-wall-shift.0e392e5c8eda.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/group-shifted-strings/previous-main.webp",
+      "key": "memory-scenes/problems/strings/group-shifted-strings.9d5b8a3063c2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/group-shifted-strings/workshop-shift-tables.webp",
+      "key": "memory-scenes/problems/strings/group-shifted-strings/workshop-shift-tables.a241a409a75d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/is-anagram/previous-main.webp",
+      "key": "memory-scenes/problems/strings/is-anagram.f026c171e861.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/is-isomorphic/lamplit-match-table.webp",
+      "key": "memory-scenes/problems/strings/is-isomorphic/lamplit-match-table.665421f70c2a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/is-isomorphic/previous-main.webp",
+      "key": "memory-scenes/problems/strings/is-isomorphic.6783fbbb18d9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/is-isomorphic/wooden-bird-bench.webp",
+      "key": "memory-scenes/problems/strings/is-isomorphic/wooden-bird-bench.46f0e548734a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-common-prefix/previous-main.webp",
+      "key": "memory-scenes/problems/strings/longest-common-prefix.8b816144a4a1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-happy-string/happy-string-bench.webp",
+      "key": "memory-scenes/problems/strings/longest-happy-string/happy-string-bench.cb21036c3393.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-happy-string/happy-tiles-doorway.webp",
+      "key": "memory-scenes/problems/strings/longest-happy-string/happy-tiles-doorway.39a77868777e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-happy-string/happy-tiles-lamp.webp",
+      "key": "memory-scenes/problems/strings/longest-happy-string/happy-tiles-lamp.d43309060ff5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-happy-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/longest-happy-string.6aa3ef1d06d7.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-palindromic-substring/previous-main.webp",
+      "key": "memory-scenes/problems/strings/longest-palindromic-substring.7c0028fba2ce.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-substring-with-unique/previous-main.webp",
+      "key": "memory-scenes/problems/strings/longest-substring-with-unique.b5b62b3f7053.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/longest-substring-with-unique/substring-frame.webp",
+      "key": "memory-scenes/problems/strings/longest-substring-with-unique/substring-frame.6f8ae6527896.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-insertions-to-form-palin/insert-bench.webp",
+      "key": "memory-scenes/problems/strings/min-insertions-to-form-palin/insert-bench.1a9866ffdc8a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-insertions-to-form-palin/previous-main.webp",
+      "key": "memory-scenes/problems/strings/min-insertions-to-form-palin.f8ddcdfbc5f9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/desk-lamp-window.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/desk-lamp-window.b22c3ac44846.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/empty-frame-bench.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/empty-frame-bench.9df67adaa94d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/long-bench-window.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/long-bench-window.33c7583ff241.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/long-word-rail.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/long-word-rail.a48c430b152e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/night-workshop-tiles.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/night-workshop-tiles.02c59323c053.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/noisy-tile-rail.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/noisy-tile-rail.c79520bfc928.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/previous-main.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring.10c5b522d493.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/sliding-frame-tiles.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/sliding-frame-tiles.29331ab265d3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/min-window-substring/workshop-window-frame.webp",
+      "key": "memory-scenes/problems/strings/min-window-substring/workshop-window-frame.72cc3135f5a6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid/plate-stack-night.webp",
+      "key": "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid/plate-stack-night.013598f82577.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid/previous-main.webp",
+      "key": "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid.63a6e3d8fe7f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/minimum-remove-to-make-valid-parentheses/previous-main.webp",
+      "key": "memory-scenes/problems/strings/minimum-remove-to-make-valid-parentheses.041fc533fd1d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/minimum-time-difference/previous-main.webp",
+      "key": "memory-scenes/problems/strings/minimum-time-difference.acdcc0f7c3e2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/minimum-time-to-make-rope-colorful/previous-main.webp",
+      "key": "memory-scenes/problems/strings/minimum-time-to-make-rope-colorful.eaba559e3c5a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/number-of-matching-subsequences/previous-main.webp",
+      "key": "memory-scenes/problems/strings/number-of-matching-subsequences.8a941092e299.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/ransom-note/alternate-2.webp",
+      "key": "memory-scenes/problems/strings/ransom-note/alternate-2.59f5783ca038.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/ransom-note/previous-main.webp",
+      "key": "memory-scenes/problems/strings/ransom-note.dc1b865b06ed.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/reduce-binary-to-one/previous-main-2.webp",
+      "key": "memory-scenes/problems/strings/reduce-binary-to-one.fe0a11be79ab.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/reduce-binary-to-one/previous-main.webp",
+      "key": "memory-scenes/problems/strings/reduce-binary-to-one.f20777f04d83.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/reverse-words-in-a-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/reverse-words-in-a-string.ed9716a39943.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/reverse-words/previous-main.webp",
+      "key": "memory-scenes/problems/strings/reverse-words.6230278ab262.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/rotate-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/rotate-string.a51e8c46ff3c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/run-length-encoding/previous-main.webp",
+      "key": "memory-scenes/problems/strings/run-length-encoding.c8d2670d70a9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/shortest-subarray-contains-all/previous-main.webp",
+      "key": "memory-scenes/problems/strings/shortest-subarray-contains-all.752d3e0971bb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/shortest-way-to-form-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/shortest-way-to-form-string.e6162bcf8f35.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/strings-differ-by-one-character/candlelit-tile-desk.webp",
+      "key": "memory-scenes/problems/strings/strings-differ-by-one-character/candlelit-tile-desk.4dba1b5d2182.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/strings-differ-by-one-character/cyrillic-tile-desk.webp",
+      "key": "memory-scenes/problems/strings/strings-differ-by-one-character/cyrillic-tile-desk.e8ee0a24db12.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/strings-differ-by-one-character/drafting-table-tiles.webp",
+      "key": "memory-scenes/problems/strings/strings-differ-by-one-character/drafting-table-tiles.943d460e13e2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-algorithm-bench.webp",
+      "key": "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-algorithm-bench.f545626a8e69.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-number-bench.webp",
+      "key": "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-number-bench.2ab1d6298bc8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/strings-differ-by-one-character/symbol-bench.webp",
+      "key": "memory-scenes/problems/strings/strings-differ-by-one-character/symbol-bench.66501092d40f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/sum-of-prefix-scores-of-strings/previous-main.webp",
+      "key": "memory-scenes/problems/strings/sum-of-prefix-scores-of-strings.b8ff35d7ceae.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/swap-adjacent-in-lr-string/previous-main.webp",
+      "key": "memory-scenes/problems/strings/swap-adjacent-in-lr-string.b63df1201aa9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/swap-even-odd/previous-main.webp",
+      "key": "memory-scenes/problems/strings/swap-even-odd.60133412ee9e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/text-justification/alternate-2.webp",
+      "key": "memory-scenes/problems/strings/text-justification/alternate-2.7f424d95831a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/text-justification/previous-main.webp",
+      "key": "memory-scenes/problems/strings/text-justification.7d94b9da0a49.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/valid-number/previous-main.webp",
+      "key": "memory-scenes/problems/strings/valid-number.fab598546479.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/valid-palindrome/pantry-mirror-shelf.webp",
+      "key": "memory-scenes/problems/strings/valid-palindrome/pantry-mirror-shelf.39f073fea7c8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/valid-palindrome/previous-main.webp",
+      "key": "memory-scenes/problems/strings/valid-palindrome.de9627ef89f8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/word-break/previous-main.webp",
+      "key": "memory-scenes/problems/strings/word-break.33636b130c1a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/strings/word-wrap/previous-main.webp",
+      "key": "memory-scenes/problems/strings/word-wrap.284b13360ee0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-binary-search-tree-iterator/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-binary-search-tree-iterator.464c4da412c4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-binary-tree-maximum-path-sum/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-binary-tree-maximum-path-sum.2d68ab4e3400.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-binary-tree-right-side-view/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-binary-tree-right-side-view.30fa22ebe7b0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-binary-tree-traversal-iteratively/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-binary-tree-traversal-iteratively.7d26878ab37f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-binary-tree-vertical-order-traversal/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-binary-tree-vertical-order-traversal.a4d142041f8f.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-binary-tree-zigzag-level-order-traversal/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-binary-tree-zigzag-level-order-traversal.5693a3b3ee2e.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list.4a576b442bc2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-convert-binary-tree-to-doubly/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-convert-binary-tree-to-doubly.6e646ee0782d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-convert-sorted-array-to-bst/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-convert-sorted-array-to-bst.9ae29761defb.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-convert-sorted-linked-list-to-bst/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-convert-sorted-linked-list-to-bst.7afe2e159299.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-count-good-nodes-in-binary-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-count-good-nodes-in-binary-tree.0a5146971902.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-find-distance-of-two-nodes/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-find-distance-of-two-nodes.54aa31e97bd2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-find-kth-largest-in-bst/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-find-kth-largest-in-bst.df3faaff1942.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-find-leaves-of-binary-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-find-leaves-of-binary-tree.c4fafa5ebc19.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-flip-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-flip-tree.c93395fed1fe.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-get-diameter/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-get-diameter.48da2a562e7d.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-get-height/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-get-height.6e2634880eb3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-inorder-successor-in-bst/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-inorder-successor-in-bst.d197e8ff0f96.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-is-balanced/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-is-balanced.713c3b6923f3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-is-bst/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-is-bst.547f0faff82a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-is-complete/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-is-complete.84ed4524e973.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-is-subtree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-is-subtree.22d668908d6c.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-is-symmetric/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-is-symmetric.0abeafdac1a8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-level-order/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-level-order.b6551e692b41.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-longest-path-with-different-adjacent-characters/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-longest-path-with-different-adjacent-characters.e03d9994cbb8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-lowest-common-ancestor-of-a-binary-tree-iii/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-lowest-common-ancestor-of-a-binary-tree-iii.9da7cca8e710.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-lowest-common-ancestor-of-a-binary-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-lowest-common-ancestor-of-a-binary-tree.47c0ce672d49.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-diameter/alternate-2.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-diameter/alternate-2.74c956c671d0.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-diameter/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-diameter.4dcfa3013eb2.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-distance-of-two-nodes/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-distance-of-two-nodes.682e67abb1db.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-height/alternate-2.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-height/alternate-2.5db4e4ee72c6.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-height/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-height.3d9fa72f98ed.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-level-order/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-level-order.814ce63c731b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-lowest-common-ancestor/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-lowest-common-ancestor.3de08babce61.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-monarchy-succession/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-monarchy-succession.da828b6ef390.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-nary-tree-traversal-iteratively/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-nary-tree-traversal-iteratively.4a8dfb8fa8c4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-path-sum-to-k/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-path-sum-to-k.12a87b2bb042.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-populate-next-pointers-to-right/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-populate-next-pointers-to-right.8d2fc5e354e8.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-print-all-root-to-leaf-paths/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-print-all-root-to-leaf-paths.14d7efb1b416.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-print-leaves/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-print-leaves.ddc297444e8a.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-print-side-view/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-print-side-view.32a695c53de9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-print-vertical/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-print-vertical.8cdaf39ba199.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-recover-binary-search-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-recover-binary-search-tree.c9603438b0f4.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-serialize-and-deserialize-binary-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-serialize-and-deserialize-binary-tree.642e255024a3.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-serialize-and-deserialize/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-serialize-and-deserialize.0998e68094a1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another.d5743fdf68b9.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-sum-of-nodes/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-sum-of-nodes.534feba83ef7.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/prep-trees-vertical-order-traversal-of-a-binary-tree/previous-main.webp",
+      "key": "memory-scenes/problems/trees/prep-trees-vertical-order-traversal-of-a-binary-tree.f5a627af164b.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/tree-traversals/previous-main.webp",
+      "key": "memory-scenes/problems/trees/tree-traversals.c305728db1da.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/trees/trie/previous-main.webp",
+      "key": "memory-scenes/problems/trees/trie.dcd511a818f5.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/tries/prep-tries-find-distinct-palindromic-sub/previous-main.webp",
+      "key": "memory-scenes/problems/tries/prep-tries-find-distinct-palindromic-sub.fefb2bc5ba18.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/tries/prep-tries-longest-repeated-substring/previous-main.webp",
+      "key": "memory-scenes/problems/tries/prep-tries-longest-repeated-substring.cf73555e6bb1.webp"
+    },
+    {
+      "logicalPath": "memory-scenes/problems/tries/trie-methods-core/previous-main.webp",
+      "key": "memory-scenes/problems/tries/trie-methods-core.b972ebc9b651.webp"
+    }
+  ],
+  "staleObjectKeys": [
+    "memory-scenes/problems/arrays/find-duplicate-and-missing.59286c0ba9d6.webp",
+    "memory-scenes/problems/arrays/find-duplicate-and-missing/alternate-2.f321fdc9f21e.webp",
+    "memory-scenes/problems/arrays/find-duplicate-number.deaed24f12a5.webp",
+    "memory-scenes/problems/arrays/find-duplicate-number/running-along-bench.f1a10a2f9b08.webp",
+    "memory-scenes/problems/arrays/max-product-of-subarray.604d8b9616f2.webp",
+    "memory-scenes/problems/arrays/max-profit-selling-stocks.a07492cd67f5.webp",
+    "memory-scenes/problems/arrays/max-rectangle-in-histogram.1be9cc32bb97.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k.1c8e0d963f94.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-in-kitchen.a3f6c12f00b5.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/children-sliding-window-over-jars.f2c0ad936ce6.webp",
+    "memory-scenes/problems/arrays/max-sum-of-subarray-size-k/sliding-window-over-jars.c2f70a0a1628.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/merging-jar-rows.2368288ecdc2.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/organizing-shoe-boxes.966e45791092.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/pointing-at-glowing-jars.9a1dbe3ae2b0.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/sorting-wooden-boxes.1ec2b5342ac3.webp",
+    "memory-scenes/problems/arrays/merge-two-sorted-arrays/welding-colored-bands.2e3d0fb32115.webp",
+    "memory-scenes/problems/arrays/move-all-zeros-to-end/carrying-box-along-shelf.e2768e05d4f4.webp",
+    "memory-scenes/problems/arrays/next-permutation.6b15400cb897.webp",
+    "memory-scenes/problems/arrays/remove-duplicates-in-place.13a962cde61c.webp",
+    "memory-scenes/problems/arrays/reverse-array.906dd1ea4fad.webp",
+    "memory-scenes/problems/arrays/task-scheduler.61e771da460f.webp",
+    "memory-scenes/problems/arrays/trap-rain-water.ee0b18aa664c.webp",
+    "memory-scenes/problems/arrays/two-sum-sorted.6ca22aab793e.webp",
+    "memory-scenes/problems/backtracking/binary-strings/alternate-2.2f994bb0f84f.webp",
+    "memory-scenes/problems/backtracking/different-ways-to-add-parentheses/alternate-2.31cc213b1690.webp",
+    "memory-scenes/problems/backtracking/generate-parentheses.949590318b62.webp",
+    "memory-scenes/problems/backtracking/n-queens.49f3ecf3bb8a.webp",
+    "memory-scenes/problems/backtracking/string-permutations.0de5d8c7fe86.webp",
+    "memory-scenes/problems/backtracking/subset-combinations.5ace8ac575fb.webp",
+    "memory-scenes/problems/binary-search/binary-search-recursive/alternate-2.e12b95626bb5.webp",
+    "memory-scenes/problems/binary-search/binary-search.d6905e424dcf.webp",
+    "memory-scenes/problems/binary-search/binary-search/alternate-2.4c2b0a3877ac.webp",
+    "memory-scenes/problems/binary-search/imp-46-search-in-rotated-sorted-array/alternate-2.039a55f68973.webp",
+    "memory-scenes/problems/binary-search/imp-47-maximum-length-of-ribbon-cut/alternate-2.48b0b789d5aa.webp",
+    "memory-scenes/problems/binary-search/imp-48-find-smallest-letter-greater-than-target.154f6bc5115f.webp",
+    "memory-scenes/problems/binary-search/imp-50-find-right-interval.3d67edc9bd40.webp",
+    "memory-scenes/problems/binary-search/imp-51-missing-number-in-arithmetic-progression.e1dc62d64eb8.webp",
+    "memory-scenes/problems/binary-search/imp-52-missing-number.fbef085d462d.webp",
+    "memory-scenes/problems/binary-search/imp-55-leftmost-column-with-at-least-a-one.6a4f68c01d9d.webp",
+    "memory-scenes/problems/database/department-top-three-salaries.ec80cd656223.webp",
+    "memory-scenes/problems/design/design-in-memory-file-system.6717eefc74e8.webp",
+    "memory-scenes/problems/design/find-servers-that-handled-most-number-of-requests/alternate-2.b3139874e50d.webp",
+    "memory-scenes/problems/design/log-analyzer.6fcd962e13ab.webp",
+    "memory-scenes/problems/design/phone-directory.74e738e30eb9.webp",
+    "memory-scenes/problems/design/rle-iterator.548c34b5b074.webp",
+    "memory-scenes/problems/design/snapshot-array.53be783020b2.webp",
+    "memory-scenes/problems/dynamic-programming/coin-change-ii.3ef3c5398cb8.webp",
+    "memory-scenes/problems/dynamic-programming/coin-change.41cdbb0d393d.webp",
+    "memory-scenes/problems/dynamic-programming/decode-ways.c69166ed07e0.webp",
+    "memory-scenes/problems/dynamic-programming/distinct-subsequences.9cfa4cec0471.webp",
+    "memory-scenes/problems/dynamic-programming/edit-distance.fd0db57d718f.webp",
+    "memory-scenes/problems/dynamic-programming/longest-common-subsequence.d46cacde3d99.webp",
+    "memory-scenes/problems/dynamic-programming/longest-increasing-subsequence.da4ca054beb6.webp",
+    "memory-scenes/problems/dynamic-programming/longest-string-chain.876c0c74fa91.webp",
+    "memory-scenes/problems/dynamic-programming/maximal-square.7861f3f9b175.webp",
+    "memory-scenes/problems/dynamic-programming/maximum-and-sum-of-array.645035835c57.webp",
+    "memory-scenes/problems/dynamic-programming/minimum-deletions-balanced.f9e98df83b37.webp",
+    "memory-scenes/problems/dynamic-programming/minimum-path-sum.242e915d5446.webp",
+    "memory-scenes/problems/dynamic-programming/original-string-exists.179778e262e3.webp",
+    "memory-scenes/problems/dynamic-programming/partition-array-minimize-sum-difference.836dffc82742.webp",
+    "memory-scenes/problems/dynamic-programming/perfect-squares.5da51f63d900.webp",
+    "memory-scenes/problems/dynamic-programming/range-sum-query-2d-immutable.63862ffbee02.webp",
+    "memory-scenes/problems/dynamic-programming/regular-expression-matching.868c7a709c5e.webp",
+    "memory-scenes/problems/dynamic-programming/sentence-screen-fitting.2f88a2648eaf.webp",
+    "memory-scenes/problems/dynamic-programming/student-attendance-record-ii.579a3ae43909.webp",
+    "memory-scenes/problems/dynamic-programming/valid-palindrome-iii.bdae00c443b0.webp",
+    "memory-scenes/problems/dynamic-programming/zero-one-knapsack.5838f3bb0de0.webp",
+    "memory-scenes/problems/graphs/imp-0-01-bfs-shortest-reach.34dc5056e5fd.webp",
+    "memory-scenes/problems/graphs/imp-0-04-graph-traversal.2af3ba2e63da.webp",
+    "memory-scenes/problems/graphs/imp-0-06-print-all-paths-from-source-to-destination/alternate-2.cd05a53e99f9.webp",
+    "memory-scenes/problems/graphs/imp-1-subset-component.830521283f2e.webp",
+    "memory-scenes/problems/graphs/imp-10-word-ladder.739d4183786d.webp",
+    "memory-scenes/problems/graphs/imp-10-word-ladder/alternate-2.7aa24c672e3e.webp",
+    "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati.0aaa2076d641.webp",
+    "memory-scenes/problems/graphs/imp-11-shortest-path-in-a-grid-with-obstacles-eliminati/alternate-2.7279a3795b57.webp",
+    "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix.402ca1f8baca.webp",
+    "memory-scenes/problems/graphs/imp-12-shortest-path-in-binary-matrix/alternate-2.5780fdc78374.webp",
+    "memory-scenes/problems/graphs/imp-13-robot-room-cleaner.6ed4785b626d.webp",
+    "memory-scenes/problems/graphs/imp-13-robot-room-cleaner/alternate-2.5abda848430e.webp",
+    "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends.9798818c1d90.webp",
+    "memory-scenes/problems/graphs/imp-14-the-earliest-moment-when-everyone-become-friends/alternate-2.ec4239e6eaaa.webp",
+    "memory-scenes/problems/graphs/imp-15-find-all-possible-recipes-from-given-supplies/alternate-2.c58a68ec82cf.webp",
+    "memory-scenes/problems/graphs/imp-16-detonate-the-maximum-bombs/alternate-2.8ad8a87fc8a7.webp",
+    "memory-scenes/problems/graphs/imp-18-number-of-good-paths/alternate-2.8c58b258684a.webp",
+    "memory-scenes/problems/graphs/imp-22-find-degree-of-vertex.1291089200fe.webp",
+    "memory-scenes/problems/graphs/imp-23-detect-cycle.463792a34a75.webp",
+    "memory-scenes/problems/graphs/imp-23-detect-cycle/alternate-2.f78871ce436a.webp",
+    "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network.15cc0ecf4f2e.webp",
+    "memory-scenes/problems/graphs/imp-25-critical-connections-in-a-network/alternate-2.ac97c7abb08a.webp",
+    "memory-scenes/problems/graphs/imp-3-remove-invalid-parentheses.b90e464ce6e6.webp",
+    "memory-scenes/problems/graphs/imp-4-floyd-city-of-blinding-lights.198a6310767d.webp",
+    "memory-scenes/problems/graphs/imp-5-swim-in-rising-water/alternate-2.59546ac1688d.webp",
+    "memory-scenes/problems/graphs/imp-8-merging-communities/alternate-2.a87231ae8b8b.webp",
+    "memory-scenes/problems/graphs/imp-9-similar-string-groups.d22710a1166e.webp",
+    "memory-scenes/problems/graphs/is-bipartite.e12f4ffd1ac2.webp",
+    "memory-scenes/problems/graphs/topological-sort.28d9b9789b7e.webp",
+    "memory-scenes/problems/greedy/interval-scheduling.6e0a0b024b03.webp",
+    "memory-scenes/problems/hash-maps/find-kth-largest.24bb3ba5706a.webp",
+    "memory-scenes/problems/hash-maps/find-most-popular-cost-books.52b855e27d67.webp",
+    "memory-scenes/problems/hash-maps/find-top-k-tweet-words-in-last.643c2c5c62ea.webp",
+    "memory-scenes/problems/hash-maps/find-x-to-make-array-sum-to-k.9949667e3aca.webp",
+    "memory-scenes/problems/hash-maps/find-year-with-most-population.58817849cd44.webp",
+    "memory-scenes/problems/hash-maps/object-as-key.56a6a1e816d6.webp",
+    "memory-scenes/problems/hash-maps/object-as-key/alternate-2.7cd7fd03b8de.webp",
+    "memory-scenes/problems/hash-maps/remove-duplicate-contacts.a1309cede851.webp",
+    "memory-scenes/problems/hash-maps/sort-pairs.9c285ae5c129.webp",
+    "memory-scenes/problems/intervals/count-intervals-range.f166cff7fc14.webp",
+    "memory-scenes/problems/intervals/distance-of-nearest-stores.3e6a812828fc.webp",
+    "memory-scenes/problems/intervals/draw-skyline.14e18d9a5665.webp",
+    "memory-scenes/problems/intervals/insert-interval.a571fe0ddbbb.webp",
+    "memory-scenes/problems/intervals/meeting-rooms-ii.ed0301d7559b.webp",
+    "memory-scenes/problems/intervals/merge-intervals.ad552ed4d0d6.webp",
+    "memory-scenes/problems/intervals/schedule-meetings.8a11db8f85c1.webp",
+    "memory-scenes/problems/intervals/weighted-job-scheduler.9ffcc98a7ace.webp",
+    "memory-scenes/problems/linked-lists/add-two-numbers.c9712309f188.webp",
+    "memory-scenes/problems/linked-lists/copy-list-with-random-pointer.2000d4270644.webp",
+    "memory-scenes/problems/linked-lists/deep-copy-random-pointers.7b017fcc808d.webp",
+    "memory-scenes/problems/linked-lists/delete-every-kth-node-in-dll.8599699c897a.webp",
+    "memory-scenes/problems/linked-lists/delete-node.bc42388cd1e9.webp",
+    "memory-scenes/problems/linked-lists/find-node.3a2867bbecd9.webp",
+    "memory-scenes/problems/linked-lists/last-men-standing.83c1db3c0e4f.webp",
+    "memory-scenes/problems/linked-lists/merge-k-sorted-lists.83645aa7eb29.webp",
+    "memory-scenes/problems/linked-lists/merge-k-sorted-lists/alternate-2.f32753d89cc9.webp",
+    "memory-scenes/problems/linked-lists/print-from-end.4921628cd2d3.webp",
+    "memory-scenes/problems/linked-lists/reverse-linked-list-drill.65663501c47e.webp",
+    "memory-scenes/problems/linked-lists/reverse-linked-list.3b2376c6db7c.webp",
+    "memory-scenes/problems/linked-lists/reverse-nodes-in-k-group.a191af98efbb.webp",
+    "memory-scenes/problems/linked-lists/sort-linked-list/alternate-2.2bff84e0e858.webp",
+    "memory-scenes/problems/math/add-big-strings.388c645b4008.webp",
+    "memory-scenes/problems/math/add-binary.745731bab95f.webp",
+    "memory-scenes/problems/math/base-encoding.e6331ef44cc5.webp",
+    "memory-scenes/problems/math/basic-calculator.a05936b72eca.webp",
+    "memory-scenes/problems/math/convert-base.843543ee9304.webp",
+    "memory-scenes/problems/math/cooking-time.a3e6156353c3.webp",
+    "memory-scenes/problems/math/count-set-bits.e81f417252f2.webp",
+    "memory-scenes/problems/math/even-split.92ab5a03b169.webp",
+    "memory-scenes/problems/math/fizzbuzz.a6c61e03b569.webp",
+    "memory-scenes/problems/math/hamming-distance.46aeab5029f6.webp",
+    "memory-scenes/problems/math/integer-to-english.91f97add102a.webp",
+    "memory-scenes/problems/math/integer-to-roman.9bede2e1092d.webp",
+    "memory-scenes/problems/math/is-binary.b381cf2b791f.webp",
+    "memory-scenes/problems/math/maximum-swap.2d1595580a41.webp",
+    "memory-scenes/problems/math/multiply-string-numbers.bbe2a1bca30e.webp",
+    "memory-scenes/problems/math/multiply-strings/alternate-2.98a779676ebe.webp",
+    "memory-scenes/problems/math/multiply-strings/alternate-3.5aa4b2c7169b.webp",
+    "memory-scenes/problems/math/odd-number.06b49cc3a3fd.webp",
+    "memory-scenes/problems/math/pow-x-n.57f3dc81d2c0.webp",
+    "memory-scenes/problems/math/power-two.faedea33cf2d.webp",
+    "memory-scenes/problems/math/single-number.c35b2c6b65dd.webp",
+    "memory-scenes/problems/math/string-to-integer.11da03477a00.webp",
+    "memory-scenes/problems/math/strobogrammatic-number.289294db04ea.webp",
+    "memory-scenes/problems/math/sum-digits.5e4f0c0e51a5.webp",
+    "memory-scenes/problems/math/visible-points.42a6323aa4ac.webp",
+    "memory-scenes/problems/matrices/fill-rows-and-columns-with-1s.e630fb584398.webp",
+    "memory-scenes/problems/matrices/longest-increasing-path-in-a-matrix.4eece002e333.webp",
+    "memory-scenes/problems/matrices/longest-increasing-path.15f525f3b0cf.webp",
+    "memory-scenes/problems/matrices/longest-line-of-consecutive-one-in-matrix.6c198943511d.webp",
+    "memory-scenes/problems/matrices/max-region.bab5895c4338.webp",
+    "memory-scenes/problems/matrices/remove-all-ones-with-row-and-column-flips.1b0457ff27e4.webp",
+    "memory-scenes/problems/matrices/word-search-on-board.f2acba288fad.webp",
+    "memory-scenes/problems/prefix-sum/array-manipulation.7db4930d0847.webp",
+    "memory-scenes/problems/prefix-sum/continuous-subarray-sum.75d4c261fdb1.webp",
+    "memory-scenes/problems/sliding-window/minimum-window-substring.262535d6435e.webp",
+    "memory-scenes/problems/sorting/heap-sort.7e594fa22e66.webp",
+    "memory-scenes/problems/sorting/insertion-sort.aa87d6ec545e.webp",
+    "memory-scenes/problems/sorting/prep-sorting-equal-sum-arrays-with-minimum-number-of-operations.6112b375dcdb.webp",
+    "memory-scenes/problems/sorting/prep-sorting-the-number-of-weak-characters-in-the-game.252dff182275.webp",
+    "memory-scenes/problems/sorting/quick-sort/sliding-arrows-on-bench.b94a3ee12d4a.webp",
+    "memory-scenes/problems/sorting/quick-sort/sliding-pointers-in-mudroom.0ba4b79829aa.webp",
+    "memory-scenes/problems/sorting/quick-sort/sliding-pointers-on-bench.8c7efd849a18.webp",
+    "memory-scenes/problems/sorting/three-sum-core.517b26ca7296.webp",
+    "memory-scenes/problems/stacks-queues/basic-calculator.3476a1614cfa.webp",
+    "memory-scenes/problems/stacks-queues/buildings-with-an-ocean-view/alternate-2.1139eb219154.webp",
+    "memory-scenes/problems/stacks-queues/calculate-infix.b6d33ccce131.webp",
+    "memory-scenes/problems/stacks-queues/calculate-postfix.115617049909.webp",
+    "memory-scenes/problems/stacks-queues/decode-string.9b3981034864.webp",
+    "memory-scenes/problems/stacks-queues/find-max-in-sliding-window.7b204d5f1cd8.webp",
+    "memory-scenes/problems/stacks-queues/infix-to-postfix.6495132e526f.webp",
+    "memory-scenes/problems/stacks-queues/prefix-to-postfix.fab7c080e384.webp",
+    "memory-scenes/problems/stacks-queues/simplify-path.9cbbde3fff37.webp",
+    "memory-scenes/problems/stacks-queues/trapping-rain-water.dffd1b650692.webp",
+    "memory-scenes/problems/stacks-queues/validate-parentheses.484d7fd67d81.webp",
+    "memory-scenes/problems/streams-io/clean-directories/alternate-2.09bcff8235fe.webp",
+    "memory-scenes/problems/streams-io/count-words-in-file.a397771b1fee.webp",
+    "memory-scenes/problems/streams-io/file-line-iterator.23aea078c9aa.webp",
+    "memory-scenes/problems/streams-io/parenthesis-spacing.070517f568e3.webp",
+    "memory-scenes/problems/streams-io/reverse-file-in-place.74e25bcb79ff.webp",
+    "memory-scenes/problems/streams-io/stream-palindrome.9a2018b5f068.webp",
+    "memory-scenes/problems/strings/count-words-after-adding-letter.f84171c490db.webp",
+    "memory-scenes/problems/strings/count-words-after-adding-letter/tag-wall-two-friends.ea7197e08a49.webp",
+    "memory-scenes/problems/strings/custom-sort-string.bf9c90dbd88b.webp",
+    "memory-scenes/problems/strings/find-anagram-substring-indices.68c792ff5214.webp",
+    "memory-scenes/problems/strings/find-and-replace-in-string.b2bd700200e4.webp",
+    "memory-scenes/problems/strings/find-first-unique-character/alphabet-pegboard.1d6e14907ffa.webp",
+    "memory-scenes/problems/strings/find-first-unique-character/tag-wall-search.f45fb8bf4d74.webp",
+    "memory-scenes/problems/strings/find-repeated-substrings-size-k.bbb9eaa93b2b.webp",
+    "memory-scenes/problems/strings/group-anagrams.a10ac135ca8d.webp",
+    "memory-scenes/problems/strings/group-anagrams/pushing-tables.31f85432a517.webp",
+    "memory-scenes/problems/strings/group-anagrams/tables-together.c3ebcab31179.webp",
+    "memory-scenes/problems/strings/group-shifted-strings.9d5b8a3063c2.webp",
+    "memory-scenes/problems/strings/group-shifted-strings/key-wall-shift.0e392e5c8eda.webp",
+    "memory-scenes/problems/strings/group-shifted-strings/workshop-shift-tables.a241a409a75d.webp",
+    "memory-scenes/problems/strings/is-anagram.f026c171e861.webp",
+    "memory-scenes/problems/strings/is-isomorphic.6783fbbb18d9.webp",
+    "memory-scenes/problems/strings/is-isomorphic/lamplit-match-table.665421f70c2a.webp",
+    "memory-scenes/problems/strings/is-isomorphic/wooden-bird-bench.46f0e548734a.webp",
+    "memory-scenes/problems/strings/longest-common-prefix.8b816144a4a1.webp",
+    "memory-scenes/problems/strings/longest-happy-string.6aa3ef1d06d7.webp",
+    "memory-scenes/problems/strings/longest-happy-string/happy-string-bench.cb21036c3393.webp",
+    "memory-scenes/problems/strings/longest-happy-string/happy-tiles-doorway.39a77868777e.webp",
+    "memory-scenes/problems/strings/longest-happy-string/happy-tiles-lamp.d43309060ff5.webp",
+    "memory-scenes/problems/strings/longest-palindromic-substring.7c0028fba2ce.webp",
+    "memory-scenes/problems/strings/longest-substring-with-unique.b5b62b3f7053.webp",
+    "memory-scenes/problems/strings/longest-substring-with-unique/substring-frame.6f8ae6527896.webp",
+    "memory-scenes/problems/strings/min-insertions-to-form-palin.f8ddcdfbc5f9.webp",
+    "memory-scenes/problems/strings/min-insertions-to-form-palin/insert-bench.1a9866ffdc8a.webp",
+    "memory-scenes/problems/strings/min-window-substring.10c5b522d493.webp",
+    "memory-scenes/problems/strings/min-window-substring/desk-lamp-window.b22c3ac44846.webp",
+    "memory-scenes/problems/strings/min-window-substring/empty-frame-bench.9df67adaa94d.webp",
+    "memory-scenes/problems/strings/min-window-substring/long-bench-window.33c7583ff241.webp",
+    "memory-scenes/problems/strings/min-window-substring/long-word-rail.a48c430b152e.webp",
+    "memory-scenes/problems/strings/min-window-substring/night-workshop-tiles.02c59323c053.webp",
+    "memory-scenes/problems/strings/min-window-substring/noisy-tile-rail.c79520bfc928.webp",
+    "memory-scenes/problems/strings/min-window-substring/sliding-frame-tiles.29331ab265d3.webp",
+    "memory-scenes/problems/strings/min-window-substring/workshop-window-frame.72cc3135f5a6.webp",
+    "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid.63a6e3d8fe7f.webp",
+    "memory-scenes/problems/strings/minimum-add-to-make-parentheses-valid/plate-stack-night.013598f82577.webp",
+    "memory-scenes/problems/strings/minimum-remove-to-make-valid-parentheses.041fc533fd1d.webp",
+    "memory-scenes/problems/strings/minimum-time-difference.acdcc0f7c3e2.webp",
+    "memory-scenes/problems/strings/minimum-time-to-make-rope-colorful.eaba559e3c5a.webp",
+    "memory-scenes/problems/strings/number-of-matching-subsequences.8a941092e299.webp",
+    "memory-scenes/problems/strings/ransom-note.dc1b865b06ed.webp",
+    "memory-scenes/problems/strings/reduce-binary-to-one.f20777f04d83.webp",
+    "memory-scenes/problems/strings/reduce-binary-to-one.fe0a11be79ab.webp",
+    "memory-scenes/problems/strings/reverse-words-in-a-string.ed9716a39943.webp",
+    "memory-scenes/problems/strings/reverse-words.6230278ab262.webp",
+    "memory-scenes/problems/strings/rotate-string.a51e8c46ff3c.webp",
+    "memory-scenes/problems/strings/run-length-encoding.c8d2670d70a9.webp",
+    "memory-scenes/problems/strings/shortest-subarray-contains-all.752d3e0971bb.webp",
+    "memory-scenes/problems/strings/shortest-way-to-form-string.e6162bcf8f35.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/candlelit-tile-desk.4dba1b5d2182.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/cyrillic-tile-desk.e8ee0a24db12.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/drafting-table-tiles.943d460e13e2.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-algorithm-bench.f545626a8e69.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/greenhouse-number-bench.2ab1d6298bc8.webp",
+    "memory-scenes/problems/strings/strings-differ-by-one-character/symbol-bench.66501092d40f.webp",
+    "memory-scenes/problems/strings/sum-of-prefix-scores-of-strings.b8ff35d7ceae.webp",
+    "memory-scenes/problems/strings/swap-adjacent-in-lr-string.b63df1201aa9.webp",
+    "memory-scenes/problems/strings/swap-even-odd.60133412ee9e.webp",
+    "memory-scenes/problems/strings/text-justification.7d94b9da0a49.webp",
+    "memory-scenes/problems/strings/text-justification/alternate-2.7f424d95831a.webp",
+    "memory-scenes/problems/strings/valid-number.fab598546479.webp",
+    "memory-scenes/problems/strings/valid-palindrome/pantry-mirror-shelf.39f073fea7c8.webp",
+    "memory-scenes/problems/strings/word-break.33636b130c1a.webp",
+    "memory-scenes/problems/strings/word-wrap.284b13360ee0.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-search-tree-iterator.464c4da412c4.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-vertical-order-traversal.a4d142041f8f.webp",
+    "memory-scenes/problems/trees/prep-trees-binary-tree-zigzag-level-order-traversal.5693a3b3ee2e.webp",
+    "memory-scenes/problems/trees/prep-trees-find-kth-largest-in-bst.df3faaff1942.webp",
+    "memory-scenes/problems/trees/prep-trees-inorder-successor-in-bst.d197e8ff0f96.webp",
+    "memory-scenes/problems/trees/prep-trees-is-bst.547f0faff82a.webp",
+    "memory-scenes/problems/trees/prep-trees-is-complete.84ed4524e973.webp",
+    "memory-scenes/problems/trees/prep-trees-level-order.b6551e692b41.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-diameter/alternate-2.74c956c671d0.webp",
+    "memory-scenes/problems/trees/prep-trees-nary-tree-height.3d9fa72f98ed.webp",
+    "memory-scenes/problems/trees/prep-trees-path-sum-to-k.12a87b2bb042.webp",
+    "memory-scenes/problems/trees/prep-trees-print-vertical.8cdaf39ba199.webp",
+    "memory-scenes/problems/trees/prep-trees-recover-binary-search-tree.c9603438b0f4.webp",
+    "memory-scenes/problems/trees/prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another.d5743fdf68b9.webp",
+    "memory-scenes/problems/trees/prep-trees-sum-of-nodes.534feba83ef7.webp",
+    "memory-scenes/problems/trees/prep-trees-vertical-order-traversal-of-a-binary-tree.f5a627af164b.webp",
+    "memory-scenes/problems/tries/prep-tries-find-distinct-palindromic-sub.fefb2bc5ba18.webp"
+  ]
+}

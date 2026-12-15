@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "linearml-gateway"
+version = "0.1.0"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Ahmed Abdelmaaboud" }]
+description = "Unified FastAPI ASGI gateway for LinearBits ML services."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.139,<0.140",
+  "linearml-core",
+  "httpx>=0.28,<1",
+  "linearml-pad",
+  "linearml-resume",
+  "uvicorn[standard]>=0.35,<1",
+]
+
+[project.optional-dependencies]
+hub = ["linearml-hub"]
+news = ["linearml-news"]
+voice = ["linearml-voice"]
+
+[project.scripts]
+linear-ml-gateway = "linearml_gateway.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/linearml_gateway"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

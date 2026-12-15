@@ -1,0 +1,393 @@
+/*
+ * Problem marks — the compact save + tag controls shared across problem
+ * surfaces (browse rows, gallery cards, mastheads, run rail, sidebar).
+ *
+ * Token-only colors with base fallbacks (chrome hosts paint before theme.css
+ * aliases resolve). BEM `pmk-` namespace. No `@layer` — this codebase has none.
+ */
+
+/* ------------------------------------------------------- icon-tool trigger */
+
+.pmk-tool {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--edge, #d8d2c6);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--ink3, #8a8375);
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.pmk-tool > svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.pmk-tool:hover,
+.pmk-tool:focus-visible {
+  background: var(--panel2, #efe9dd);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.pmk-tool--on {
+  color: color-mix(in srgb, var(--accent, #b85c23) 82%, var(--ink, #2c2621));
+  border-color: color-mix(in srgb, var(--accent, #b85c23) 45%, var(--edge, #d8d2c6));
+  background: color-mix(in srgb, var(--accent, #b85c23) 10%, transparent);
+}
+
+.pmk-tool__badge {
+  position: absolute;
+  top: -0.26rem;
+  right: -0.28rem;
+  display: grid;
+  min-width: 0.85rem;
+  height: 0.85rem;
+  place-items: center;
+  border-radius: 999px;
+  padding-inline: 0.14rem;
+  background: color-mix(in srgb, var(--accent, #b85c23) 85%, var(--ink, #2c2621));
+  color: var(--panel, #f4efe6);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------- row trigger */
+
+/* Dense list rows: borderless, quiet until hovered — loud only once saved. */
+.pmk-row {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  border-radius: 0.375rem;
+  color: var(--ink3, #8a8375);
+  opacity: 0.55;
+  transition:
+    opacity 120ms ease,
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.pmk-row > svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.pmk-row:hover,
+.pmk-row:focus-visible {
+  opacity: 1;
+  background: var(--panel2, #efe9dd);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.pmk-row--on {
+  opacity: 1;
+  color: color-mix(in srgb, var(--accent, #b85c23) 82%, var(--ink, #2c2621));
+}
+
+/* ------------------------------------------------------------ card overlay */
+
+/* Poster-card corner badge. The difficulty chip owns top-right and the scene
+   button bottom-right, so save takes top-left. Hidden until the card is
+   hovered/focused — unless saved. */
+.pmk-float {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--panel, #f4efe6);
+  color: var(--ink3, #8a8375);
+  box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  transition:
+    opacity 130ms ease,
+    color 130ms ease;
+}
+
+.pmk-float > svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.pmk-float--on,
+.pmk-float:focus-visible,
+.pmk-host:hover .pmk-float,
+.pmk-host:focus-within .pmk-float {
+  opacity: 1;
+}
+
+.pmk-float:hover {
+  color: var(--ink, #2c2621);
+}
+
+.pmk-float--on {
+  color: color-mix(in srgb, var(--accent, #b85c23) 82%, var(--ink, #2c2621));
+}
+
+/* ---------------------------------------------------------------- tag chips */
+
+.pmk-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.pmk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 7.5rem;
+  height: 1.05rem;
+  padding-inline: 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--accent, #b85c23) 26%, var(--edge, #d8d2c6));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #b85c23) 9%, transparent);
+  color: color-mix(in srgb, var(--accent, #b85c23) 55%, var(--ink, #2c2621));
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pmk-chip__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Chips that only fit on wider rows (dense lists hide them on phones). */
+.pmk-tags--rowwide {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .pmk-tags--rowwide {
+    display: inline-flex;
+  }
+}
+
+/* "+2" overflow marker — an outline ghost so it reads as "more", not a tag. */
+.pmk-chip--more {
+  border-style: dashed;
+  border-color: var(--edge, #d8d2c6);
+  background: transparent;
+  color: var(--ink3, #8a8375);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Removable chips inside the editor field. */
+.pmk-chip__x {
+  display: inline-grid;
+  place-items: center;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: -0.2rem;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.7;
+}
+
+.pmk-chip__x:hover,
+.pmk-chip__x:focus-visible {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent, #b85c23) 18%, transparent);
+  outline: none;
+}
+
+.pmk-chip__x > svg {
+  width: 0.55rem;
+  height: 0.55rem;
+}
+
+/* -------------------------------------------------------------- tag editor */
+
+.pmk-pop {
+  /* Position, top/left, and width come inline from the portal anchor math. */
+  z-index: var(--z-escape);
+  border: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 88%, transparent);
+  border-radius: 0.65rem;
+  background: var(--panel, #f4efe6);
+  box-shadow: var(
+    --shadow-theme-lg,
+    0 14px 36px color-mix(in srgb, var(--ink, #2c2621) 15%, transparent)
+  );
+  padding: 0.65rem;
+  animation: pmk-pop-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pmk-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pmk-pop {
+    animation: none;
+  }
+}
+
+.pmk-editor__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pmk-editor__count {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Chips and the input share one field, so it reads as a single token input. */
+.pmk-editor__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.4rem;
+  border: 1px solid var(--edge, #d8d2c6);
+  border-radius: 0.55rem;
+  background: var(--panel2, #efe9dd);
+  cursor: text;
+  transition: border-color 120ms ease;
+}
+
+.pmk-editor__field:focus-within {
+  border-color: color-mix(in srgb, var(--accent, #b85c23) 55%, var(--edge, #d8d2c6));
+}
+
+.pmk-editor__input {
+  flex: 1 1 4.5rem;
+  min-width: 4.5rem;
+  border: 0;
+  padding: 0.1rem 0.15rem;
+  background: transparent;
+  color: var(--ink, #2c2621);
+  font-size: var(--fs-xs, 0.75rem);
+}
+
+.pmk-editor__input:focus {
+  outline: none;
+}
+
+.pmk-editor__input[aria-disabled='true'] {
+  cursor: default;
+}
+
+.pmk-editor__input::placeholder {
+  color: var(--ink3, #8a8375);
+}
+
+.pmk-editor__suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+/* Model topic tags: a labelled row so a guess never reads as one of the
+   learner's own tags. */
+.pmk-editor__suggest-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 1.15rem;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 600;
+}
+
+.pmk-editor__suggest-label > svg {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+
+.pmk-editor__suggest--topics + .pmk-editor__suggest {
+  margin-top: 0.3rem;
+}
+
+.pmk-editor__suggest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 1.15rem;
+  padding-inline: 0.4rem;
+  border: 1px dashed var(--edge, #d8d2c6);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink2, #55503f);
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    border-color 120ms ease,
+    color 120ms ease,
+    background 120ms ease;
+}
+
+.pmk-editor__suggest-btn:hover,
+.pmk-editor__suggest-btn:focus-visible {
+  border-color: color-mix(in srgb, var(--accent, #b85c23) 45%, var(--edge, #d8d2c6));
+  background: color-mix(in srgb, var(--accent, #b85c23) 8%, transparent);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.pmk-editor__suggest-btn > svg {
+  width: 0.55rem;
+  height: 0.55rem;
+  opacity: 0.7;
+}
+
+.pmk-editor__hint {
+  margin-top: 0.5rem;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-2xs, 0.6875rem);
+  line-height: 1.35;
+}
+
+.pmk-editor__hint-link {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pmk-editor__hint-link:hover {
+  color: var(--ink, #efe9db);
+}

@@ -1,0 +1,103 @@
+/*
+ * Chain Gang board (linked-list pointers).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by LinkedListDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.chain-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 46rem;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.chain-board__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.15rem;
+}
+
+.chain-node {
+  display: grid;
+  min-width: 3.4rem;
+  grid-template-areas: 'cell link' 'pointers pointers';
+  grid-template-columns: auto 1.4rem;
+  align-items: center;
+  justify-items: center;
+  gap: 0.15rem;
+}
+
+.chain-node__cell {
+  grid-area: cell;
+  display: grid;
+  min-width: 2.4rem;
+  min-height: 2.4rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.chain-node__cell--curr {
+  border-color: var(--accent);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+}
+
+.chain-node__cell--prev {
+  border-color: color-mix(in srgb, var(--good) 65%, transparent);
+  background: color-mix(in srgb, var(--good) 14%, var(--surface-2));
+}
+
+.chain-node__link {
+  grid-area: link;
+  font-size: 0.95rem;
+  color: var(--text-3);
+}
+
+.chain-node__link--back {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.chain-node__link--null {
+  color: color-mix(in srgb, var(--text-3) 70%, transparent);
+}
+
+.chain-node__pointers {
+  grid-area: pointers;
+  min-height: 0.9rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.chain-board__loop {
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}

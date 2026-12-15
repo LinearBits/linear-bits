@@ -1,0 +1,171 @@
+.data-structure-memory-scene {
+  color: var(--ds-memory-scene-ink, #aebdce);
+  display: block;
+  filter: drop-shadow(0 16px 22px rgba(2, 7, 17, 0.28));
+  height: auto;
+  max-width: 100%;
+  overflow: visible;
+  shape-rendering: geometricPrecision;
+  width: 100%;
+}
+:where(.data-structure-memory-scene) text {
+  fill: var(--ds-memory-scene-text, #bcc8d6);
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+}
+.ds-memory-scene__backdrop {
+  fill: var(--ds-memory-scene-surface, #08111d);
+  fill-opacity: 0.96;
+  stroke: var(--data-structure-memory-accent);
+  stroke-opacity: 0.2;
+  stroke-width: 1;
+}
+.ds-memory-scene__grid {
+  fill: none;
+  stroke: var(--ds-memory-scene-grid, #9eb0c4);
+  stroke-opacity: 0.065;
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__frame-tick {
+  fill: none;
+  stroke: var(--data-structure-memory-accent);
+  stroke-linecap: square;
+  stroke-opacity: 0.28;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__wash {
+  fill: var(--data-structure-memory-accent);
+  fill-opacity: 0.035;
+}
+.ds-memory-scene__line {
+  fill: none;
+  stroke: var(--ds-memory-scene-ink, #aebdce);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0.42;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__line--accent {
+  stroke: var(--data-structure-memory-accent);
+  stroke-opacity: 0.82;
+  stroke-width: 2;
+}
+.ds-memory-scene__line--muted {
+  stroke-dasharray: 3 5;
+  stroke-opacity: 0.22;
+}
+.ds-memory-scene__node {
+  fill: var(--ds-memory-scene-node, #0d1827);
+  fill-opacity: 0.92;
+  stroke: var(--ds-memory-scene-ink, #aebdce);
+  stroke-opacity: 0.34;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__node--active {
+  fill: var(--data-structure-memory-accent);
+  fill-opacity: 0.1;
+  stroke: var(--data-structure-memory-accent);
+  stroke-opacity: 0.76;
+  stroke-width: 1.7;
+}
+.ds-memory-scene__label {
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+}
+.ds-memory-scene__label--small {
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.075em;
+}
+.ds-memory-scene__label--accent {
+  fill: var(--data-structure-memory-accent);
+  font-weight: 700;
+}
+.ds-memory-scene__value {
+  font-size: 12px;
+  font-weight: 720;
+  letter-spacing: 0.015em;
+}
+.ds-memory-scene__guide-ring,
+.ds-memory-scene__guide-ring-shadow {
+  fill: none;
+  stroke: var(--data-structure-memory-accent);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__guide-ring {
+  stroke-opacity: 0.74;
+  stroke-width: 2.2;
+}
+.ds-memory-scene__guide-ring-shadow {
+  stroke-dasharray: 3 4;
+  stroke-opacity: 0.28;
+  stroke-width: 1.1;
+}
+.ds-memory-scene__guide-line {
+  fill: none;
+  stroke: var(--data-structure-memory-accent);
+  stroke-dasharray: 3 4;
+  stroke-linecap: round;
+  stroke-opacity: 0.52;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__guide-badge {
+  fill: var(--data-structure-memory-accent);
+  fill-opacity: 0.78;
+  stroke: var(--ds-memory-scene-surface, #08111d);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__guide-badge-text {
+  fill: var(--ds-memory-scene-surface, #06101b);
+  font-size: 8px;
+  font-weight: 800;
+}
+.ds-memory-scene__guide-copy {
+  fill: var(--data-structure-memory-accent);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+}
+.ds-memory-scene__token-chip {
+  fill: var(--ds-memory-scene-surface, #06101b);
+  fill-opacity: 0.88;
+  stroke: var(--ds-memory-scene-ink, #aebdce);
+  stroke-opacity: 0.24;
+  vector-effect: non-scaling-stroke;
+}
+.ds-memory-scene__token-text {
+  font-size: 7.5px;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+}
+.ds-memory-scene__signature {
+  fill: var(--data-structure-memory-accent);
+  fill-opacity: 0.7;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+@media (max-width: 620px) {
+  .ds-memory-scene__label {
+    font-size: 10.5px;
+  }
+  .ds-memory-scene__label--small,
+  .ds-memory-scene__guide-copy {
+    font-size: 9px;
+  }
+  .ds-memory-scene__value {
+    font-size: 13px;
+  }
+  .ds-memory-scene__token-text,
+  .ds-memory-scene__signature {
+    font-size: 8.5px;
+  }
+}

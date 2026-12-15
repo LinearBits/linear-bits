@@ -1,0 +1,149 @@
+package learning
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/LinearBits/linear-bits/internal/platform/aikit"
+	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
+)
+
+type learningAIRoundTripFunc func(*http.Request) (*http.Response, error)
+
+func (fn learningAIRoundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return fn(request)
+}
+
+type switchingAIKeyStore struct {
+	key           string
+	reads         int
+	savedProvider bool
+}
+
+func (s *switchingAIKeyStore) GetOpenAIKeyForProfile(context.Context, string) (string, bool, error) {
+	s.reads++
+	return s.key, true, nil
+}
+
+func (s *switchingAIKeyStore) GetActiveAIProviderForProfile(context.Context, string) (aikit.AIProviderCredential, bool, error) {
+	return aikit.AIProviderCredential{}, false, nil
+}
+
+func (s *switchingAIKeyStore) ListAIProviderIntegrations(context.Context, string) ([]aikit.AIProviderIntegrationStatus, error) {
+	if s.savedProvider {
+		return []aikit.AIProviderIntegrationStatus{{Provider: "openai", Configured: true}}, nil
+	}
+	return nil, nil
+}
+
+func TestLearningAIPlatformSelectionSkipsLegacyKey(t *testing.T) {
+	store := &switchingAIKeyStore{key: "legacy-key", savedProvider: true}
+	platform := resumeopenai.NewClientWithKey("platform-key")
+	bound, identity, err := newConfiguredLearningAIProvider(store, platform).Bind(context.Background(), "learner")
+	if err != nil || bound == nil || identity.BYOK || store.reads != 0 {
+		t.Fatalf("platform selection: identity=%+v reads=%d err=%v", identity, store.reads, err)
+	}
+	if bound.(*boundLearningAIProvider).client != platform {
+		t.Fatal("platform selection did not use the platform client")
+	}
+}
+
+func TestLearningAIRecallUsesCompactGroundingAndShortOutputBudget(t *testing.T) {
+	var userPrompt string
+	var maxTokens int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content string `json:"content"`
+			} `json:"messages"`
+			MaxTokens int `json:"max_tokens"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		maxTokens = payload.MaxTokens
+		if len(payload.Messages) > 1 {
+			userPrompt = payload.Messages[1].Content
+		}
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"Explain the invariant from memory."}}]}`))
+	}))
+	defer srv.Close()
+	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	client := resumeopenai.NewClientWithKey("sk-test")
+	provider := newConfiguredLearningAIProvider(nil, client)
+	_, err := provider.Generate(context.Background(), LearningAIProviderRequest{
+		OwnerID: "learner", Mode: "recall_drill", ItemID: "two-sum",
+		SystemPolicy: "Only use supplied grounding.",
+		Grounding: []LearningAICitation{{
+			ID: "two-sum", Title: "Two Sum",
+			Text: `{"title":"Two Sum","summary":"Find the pair.","learningObjectives":["Explain the invariant."],"lessonBody":{"privateMarker":"body-is-not-needed-for-recall"}}`,
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(userPrompt, "body-is-not-needed-for-recall") ||
+		!strings.Contains(userPrompt, "Explain the invariant.") || maxTokens != 400 {
+		t.Fatalf("recall prompt=%q maxTokens=%d", userPrompt, maxTokens)
+	}
+}
+
+func TestLearningAIBoundProviderKeepsSelectedCredential(t *testing.T) {
+	var authHeader string
+	var personalRequestToOpenAI bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		authHeader = r.Header.Get("Authorization")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"Test the invariant."}}]}`))
+	}))
+	defer srv.Close()
+	serverHost := strings.TrimPrefix(srv.URL, "http://")
+	originalTransport := http.DefaultTransport
+	http.DefaultTransport = learningAIRoundTripFunc(func(request *http.Request) (*http.Response, error) {
+		if request.URL.Host != "api.openai.com" {
+			return nil, fmt.Errorf("unexpected AI endpoint %q", request.URL.Host)
+		}
+		personalRequestToOpenAI = true
+		clone := request.Clone(request.Context())
+		clone.URL.Scheme = "http"
+		clone.URL.Host = serverHost
+		clone.Host = serverHost
+		return originalTransport.RoundTrip(clone)
+	})
+	defer func() { http.DefaultTransport = originalTransport }()
+	t.Setenv("OPENAI_BASE_URL", "https://gateway.example.test")
+	store := &switchingAIKeyStore{key: "sk-first"}
+	provider := newConfiguredLearningAIProvider(store, nil)
+	bound, identity, err := provider.Bind(context.Background(), "learner")
+	if err != nil || !identity.BYOK || bound == nil || store.reads != 1 {
+		t.Fatalf("bind identity=%+v reads=%d err=%v", identity, store.reads, err)
+	}
+	store.key = "sk-second"
+	_, err = bound.Generate(context.Background(), LearningAIProviderRequest{
+		OwnerID: "learner", Mode: "concept_explanation", SystemPolicy: "Use grounding.",
+		Grounding: []LearningAICitation{{ID: "item", Title: "Item", Text: "Current public content."}},
+	})
+	if err != nil || authHeader != "Bearer sk-first" || store.reads != 1 || !personalRequestToOpenAI {
+		t.Fatalf("bound credential changed: header=%q reads=%d err=%v", authHeader, store.reads, err)
+	}
+}
+
+func TestLearningAICompactContextRetainsPublicProblemAfterLongLesson(t *testing.T) {
+	full := LearningAICitation{
+		ID: "two-sum", Title: "Two Sum",
+		Text: `{"title":"Two Sum","summary":"Find a pair.","publicProblem":{"title":"Two Sum","statement":"Find two values that add to the target.","summary":"Return their indices."},"lessonBody":{"body":"` + strings.Repeat("long-lesson-text", 1000) + `"}}`,
+	}
+	full.CompactText = compactLearningAIContext("review_brief", full)
+	bounded := sanitizeCitations([]LearningAICitation{full})[0]
+	got := compactLearningAIContext("recall_drill", bounded)
+	if !json.Valid([]byte(got)) || len(got) > 2400 ||
+		!strings.Contains(got, "Find two values that add to the target.") ||
+		strings.Contains(got, "long-lesson-text") {
+		t.Fatalf("compact problem context lost or unbounded: %q", got)
+	}
+}

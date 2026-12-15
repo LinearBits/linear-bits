@@ -1,0 +1,960 @@
+{
+  "auditedIds": [
+    "prep-linked-lists-add-two-numbers",
+    "prep-linked-lists-delete-node",
+    "prep-linked-lists-find-node",
+    "linked-list-cycle",
+    "prep-linked-lists-print-from-end",
+    "prep-linked-lists-reverse-linked-list",
+    "reverse-linked-list",
+    "prep-linked-lists-copy-list-with-random-pointer",
+    "prep-linked-lists-deep-copy-random-pointers",
+    "prep-linked-lists-delete-every-kth-node-in-dll",
+    "prep-linked-lists-detect-loop",
+    "prep-linked-lists-find-intersection-of-two-lists",
+    "prep-linked-lists-flatten-doubly-linked-list",
+    "prep-linked-lists-insert-into-a-sorted-circular-linked-list",
+    "prep-linked-lists-last-men-standing",
+    "prep-linked-lists-merge-k-sorted-lists",
+    "prep-linked-lists-merge-two-sorted-lists",
+    "prep-linked-lists-reverse-nodes-in-k-group",
+    "prep-linked-lists-sort-linked-list",
+    "prep-math-base-26-encoding",
+    "prep-math-convert-decimal-to-base-n",
+    "prep-math-convert-integer-to-roman-numeral",
+    "prep-math-count-set-bits-in-number",
+    "prep-math-factorial-number",
+    "prep-math-fibonacci-number",
+    "prep-math-find-missing-number",
+    "prep-math-find-single-number",
+    "prep-math-hamming-distance",
+    "prep-math-is-odd-number",
+    "prep-math-is-palindromic-number",
+    "prep-math-is-binary",
+    "prep-math-is-strobogrammatic-number",
+    "prep-math-k-closest-points-to-origin",
+    "prep-math-log-two",
+    "prep-math-maximum-split-of-positive-even-integers",
+    "prep-math-minimum-moves-to-equal-array-elements",
+    "prep-math-power-two",
+    "prep-math-power-x-of-y",
+    "prep-math-prime-number",
+    "prep-math-random-number",
+    "prep-math-reverse-number",
+    "prep-math-square-root",
+    "prep-math-sum-of-digits",
+    "prep-math-add-binary",
+    "prep-math-add-two-big-string-numbers",
+    "prep-math-basic-calculator-ii",
+    "prep-math-cinema-seat-allocation",
+    "prep-math-convert-string-to-integer",
+    "prep-math-fizzbuzz",
+    "prep-math-integer-to-english-words",
+    "prep-math-maximum-number-of-visible-points",
+    "prep-math-maximum-swap",
+    "prep-math-minimum-cost-to-set-cooking-time",
+    "prep-math-multiply-string-numbers",
+    "prep-math-multiply-strings",
+    "prep-math-next-greater-element-iii",
+    "prep-math-powx-n",
+    "prep-math-random-number-not-in-array",
+    "prep-matrices-battleships-in-a-board",
+    "prep-matrices-min-distance-of-meeting-point",
+    "prep-matrices-remove-all-ones-with-row-and-column-flips",
+    "prep-matrices-rotate-matrix-by-90-degrees",
+    "prep-matrices-search-a-2d-matrix-ii",
+    "prep-matrices-search-in-sorted-matrix",
+    "prep-matrices-check-if-word-can-be-placed-in-crossword",
+    "prep-matrices-diagonal-traverse",
+    "prep-matrices-fill-rows-and-columns-with-1s",
+    "prep-matrices-find-path-between-cells",
+    "prep-matrices-longest-increasing-path",
+    "prep-matrices-longest-increasing-path-in-a-matrix",
+    "prep-matrices-longest-line-of-consecutive-one-in-matrix",
+    "prep-matrices-max-region",
+    "prep-matrices-nearest-bikes",
+    "prep-matrices-print-matrix-in-spiral-order",
+    "prep-matrices-spiral-matrix",
+    "prep-matrices-word-search-on-board",
+    "prep-prefix-sum-array-manipulation",
+    "prep-prefix-sum-continuous-subarray-sum",
+    "prep-prefix-sum-subarray-sum-equals-k",
+    "longest-substring",
+    "max-subarray-sum-k",
+    "prep-sliding-window-minimum-window-substring",
+    "bubble-sort",
+    "insertion-sort",
+    "selection-sort",
+    "prep-sorting-3sum",
+    "prep-sorting-equal-sum-arrays-with-minimum-number-of-operations",
+    "heap-sort",
+    "prep-sorting-max-chunks-to-make-sorted-ii",
+    "merge-sort",
+    "prep-sorting-minimum-deletions-to-make-character-frequencies-unique",
+    "quick-sort",
+    "prep-sorting-sort-integers-by-the-power-value",
+    "prep-sorting-the-number-of-weak-characters-in-the-game",
+    "prep-sorting-top-k-frequent-elements",
+    "prep-stacks-queues-buildings-with-an-ocean-view",
+    "prep-stacks-queues-find-moving-average-in-sliding",
+    "prep-stacks-queues-implement-stack-with-min",
+    "prep-stacks-queues-basic-calculator",
+    "prep-stacks-queues-calculate-infix",
+    "prep-stacks-queues-calculate-postfix",
+    "prep-stacks-queues-decode-string",
+    "prep-stacks-queues-find-max-in-sliding-window",
+    "prep-stacks-queues-implement-queue-with-max",
+    "prep-stacks-queues-infix-to-postfix",
+    "prep-stacks-queues-prefix-to-postfix",
+    "prep-stacks-queues-simplify-path",
+    "prep-stacks-queues-trapping-rain-water",
+    "prep-stacks-queues-validate-parentheses"
+  ],
+  "findings": [
+    {
+      "id": "prep-linked-lists-add-two-numbers",
+      "kind": "book-editorial",
+      "fields": [
+        "space"
+      ],
+      "detail": "O(1) auxiliary; O(max(n,m)) output"
+    },
+    {
+      "id": "prep-linked-lists-delete-node",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The supplied node stays allocated but takes its successor's value and link, removing the successor from the reachable chain."
+    },
+    {
+      "id": "prep-linked-lists-print-from-end",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The recursive call returns the suffix in reverse order; appending this node's value extends that reversed result by one."
+    },
+    {
+      "id": "prep-linked-lists-reverse-linked-list",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "prev heads the reversed prefix, while head still reaches the unprocessed suffix."
+    },
+    {
+      "id": "prep-linked-lists-copy-list-with-random-pointer",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "After interleaving, each original's Next is its clone; therefore original.Random.Next identifies the clone of its random target."
+    },
+    {
+      "id": "prep-linked-lists-deep-copy-random-pointers",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "seen maps each original node identity to exactly one clone, so shared targets and cycles remain shared in the copied graph."
+    },
+    {
+      "id": "prep-linked-lists-find-intersection-of-two-lists",
+      "kind": "book-editorial",
+      "fields": [
+        "time"
+      ],
+      "detail": "O(n+m), for the two list lengths"
+    },
+    {
+      "id": "prep-linked-lists-flatten-doubly-linked-list",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The linked prefix is in depth-first order; the stack preserves deferred siblings while each child chain is visited first."
+    },
+    {
+      "id": "prep-linked-lists-merge-two-sorted-lists",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time"
+      ],
+      "detail": "The output prefix is sorted and contains the smallest consumed nodes; l1 and l2 head the two sorted remainders."
+    },
+    {
+      "id": "prep-linked-lists-reverse-nodes-in-k-group",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "All groups before groupPrev are fully reversed and connected; the untouched suffix begins at groupPrev.Next."
+    },
+    {
+      "id": "prep-linked-lists-sort-linked-list",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each recursive call returns the same nodes in sorted order; merging the two sorted halves preserves every node exactly once."
+    },
+    {
+      "id": "prep-math-convert-decimal-to-base-n",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The buffer holds the already extracted digits from least to most significant; the quotient holds the digits still to extract."
+    },
+    {
+      "id": "prep-math-convert-integer-to-roman-numeral",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant"
+      ],
+      "detail": "The emitted symbols plus the remaining num represent the original value; descending tokens make the emitted prefix canonical."
+    },
+    {
+      "id": "prep-math-count-set-bits-in-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each n &= n-1 clears exactly one set bit; count records how many bits have been removed."
+    },
+    {
+      "id": "prep-math-factorial-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before multiplying by i, result equals (i-1)!; after the final multiplication it equals n!."
+    },
+    {
+      "id": "prep-math-fibonacci-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before iteration i, prev equals F(i-2) and cur equals F(i-1); their simultaneous update advances the pair by one index."
+    },
+    {
+      "id": "prep-math-find-missing-number",
+      "kind": "book-editorial",
+      "fields": [
+        "pattern",
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The accumulator XORs expected indices with the observed values; paired occurrences cancel, leaving only the missing number."
+    },
+    {
+      "id": "prep-math-find-single-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "acc is the XOR of the processed values; each duplicate pair cancels, leaving the unpaired value after the scan."
+    },
+    {
+      "id": "prep-math-hamming-distance",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "x XOR y has a set bit exactly where the inputs differ; each loop removes one difference and increments count."
+    },
+    {
+      "id": "prep-math-is-odd-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The least significant bit is 1 exactly when the integer is odd."
+    },
+    {
+      "id": "prep-math-is-palindromic-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "n holds the remaining leading digits and rev holds the reversed trailing digits; the loop stops once at least half are reversed."
+    },
+    {
+      "id": "prep-math-is-binary",
+      "kind": "book-editorial",
+      "fields": [
+        "pattern",
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "For a positive integer, n&(n-1) is zero exactly when its binary representation contains one set bit."
+    },
+    {
+      "id": "prep-math-is-strobogrammatic-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every pair outside lo..hi already matches under a 180-degree rotation; the current pair must obey the same digit map."
+    },
+    {
+      "id": "prep-math-k-closest-points-to-origin",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "After sorting, squared distances are nondecreasing, so the first k entries are exactly the required nearest points."
+    },
+    {
+      "id": "prep-math-log-two",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "After bits shifts, n is the original positive value divided by 2^bits with its fractional part discarded."
+    },
+    {
+      "id": "prep-math-maximum-split-of-positive-even-integers",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The chosen values are the smallest successive positive evens, leaving the most room for additional distinct parts."
+    },
+    {
+      "id": "prep-math-minimum-moves-to-equal-array-elements",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sum and mn track the processed values; making every value equal to the global minimum costs sum-n*mn equivalent decrements."
+    },
+    {
+      "id": "prep-math-power-two",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "A positive power of two has one set bit; subtracting one clears that bit in the AND comparison."
+    },
+    {
+      "id": "prep-math-power-x-of-y",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "result multiplied by base^exp equals the original requested power; consuming an exponent bit preserves that equality."
+    },
+    {
+      "id": "prep-math-prime-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "No divisor tested so far divides n; a composite number must have a divisor no larger than its square root."
+    },
+    {
+      "id": "prep-math-random-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Intn chooses one offset in 0 through maxVal-minVal; adding minVal maps each offset to one endpoint-inclusive result."
+    },
+    {
+      "id": "prep-math-reverse-number",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "rev holds the consumed decimal digits in reverse order; n holds the remaining magnitude."
+    },
+    {
+      "id": "prep-math-square-root",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "ans is the largest tested integer whose square does not exceed x; any larger valid answer remains inside lo..hi."
+    },
+    {
+      "id": "prep-math-sum-of-digits",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sum contains the consumed decimal digits; n contains the unprocessed magnitude."
+    },
+    {
+      "id": "prep-math-cinema-seat-allocation",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Untouched rows contribute two families; each reserved-row mask replaces that default with the number of available four-seat blocks."
+    },
+    {
+      "id": "prep-math-convert-string-to-integer",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "result is the nonnegative magnitude of the consecutive digits consumed after spaces and an optional sign; sign is applied only at return."
+    },
+    {
+      "id": "prep-math-fizzbuzz",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "out[i-1] is the correct label for i, and every earlier output position is already complete."
+    },
+    {
+      "id": "prep-math-integer-to-english-words",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each completed part spells one nonzero three-digit group with its scale; prepending preserves highest-to-lowest group order."
+    },
+    {
+      "id": "prep-math-maximum-number-of-visible-points",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The angle window spans at most the viewing angle and at most one copy of each original point; coincident points are counted separately."
+    },
+    {
+      "id": "prep-math-maximum-swap",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Positions before the cursor cannot be improved; the first improvable digit offers the greatest place-value gain."
+    },
+    {
+      "id": "prep-math-minimum-cost-to-set-cooking-time",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "For one valid time encoding, cost tracks all presses and only the cursor moves needed by the digits already entered."
+    },
+    {
+      "id": "prep-math-multiply-string-numbers",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each digit product contributes at positions i+j and i+j+1; the lower position is normalized and its carry is added one place left."
+    },
+    {
+      "id": "prep-math-multiply-strings",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each digit product contributes at positions i+j and i+j+1; the lower position is normalized and its carry is added one place left."
+    },
+    {
+      "id": "prep-math-next-greater-element-iii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The suffix after the rightmost ascent is nonincreasing; changing that pivot is the smallest possible place-value increase."
+    },
+    {
+      "id": "prep-math-random-number-not-in-array",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "k is the remaining zero-based rank among allowed values; each unblocked value either answers rank zero or consumes one rank."
+    },
+    {
+      "id": "prep-matrices-min-distance-of-meeting-point",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each paired smallest and largest coordinate contributes their gap to the minimum distance; row and column costs are independent."
+    },
+    {
+      "id": "prep-matrices-remove-all-ones-with-row-and-column-flips",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every accepted row is either identical to row zero or its full binary complement, so one set of column flips leaves it uniform."
+    },
+    {
+      "id": "prep-matrices-rotate-matrix-by-90-degrees",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Completed rings are rotated clockwise; each inner iteration moves one four-cell cycle without changing any other cycle."
+    },
+    {
+      "id": "prep-matrices-search-a-2d-matrix-ii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Any remaining match lies in rows r..m-1 and columns 0..c; the top-right value can eliminate one whole row or column."
+    },
+    {
+      "id": "prep-matrices-diagonal-traverse",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The output contains each completed diagonal once; (r,c) is the next cell and d identifies the direction along its diagonal."
+    },
+    {
+      "id": "prep-matrices-fill-rows-and-columns-with-1s",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Interior ones mark their row in column zero and their column in row zero; separate flags preserve the original border information."
+    },
+    {
+      "id": "prep-matrices-find-path-between-cells",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "path is the current open-cell route from the source, while visited prevents revisiting cells already explored by the search."
+    },
+    {
+      "id": "prep-matrices-longest-increasing-path",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "memo[i][j] stores the longest increasing path starting at that cell after all larger neighboring continuations are solved."
+    },
+    {
+      "id": "prep-matrices-longest-increasing-path-in-a-matrix",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "memo[r][c] stores the longest increasing path starting at that cell, including the cell itself."
+    },
+    {
+      "id": "prep-matrices-longest-line-of-consecutive-one-in-matrix",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each state counts a run ending at this cell in one of four directions; horizontal counts read the new row and other directions read the previous row."
+    },
+    {
+      "id": "prep-matrices-max-region",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each DFS counts exactly one connected region, turning a visited one into zero before exploring all eight neighbors."
+    },
+    {
+      "id": "prep-matrices-nearest-bikes",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "best is the smallest Manhattan distance among worker-bike pairs examined so far."
+    },
+    {
+      "id": "prep-matrices-print-matrix-in-spiral-order",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "Every cell outside the four current bounds has been emitted exactly once; the bounds enclose all remaining cells."
+    },
+    {
+      "id": "prep-matrices-spiral-matrix",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail",
+        "space"
+      ],
+      "detail": "Take the bottom leg only while top<=bot and the left leg only while left<=right, so a final row or column is not repeated."
+    },
+    {
+      "id": "prep-matrices-word-search-on-board",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The marked cells form the current nonrepeating path spelling word[:idx]; the next cell must match word[idx]."
+    },
+    {
+      "id": "prep-prefix-sum-continuous-subarray-sum",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The map retains the earliest index of each normalized prefix remainder; equal remainders delimit a sum divisible by k."
+    },
+    {
+      "id": "longest-substring",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "s[left:right+1] contains no repeated byte; seen records each byte's latest index, even if that index is outside the current window."
+    },
+    {
+      "id": "max-subarray-sum-k",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "sum is exactly the sum of the current k-element window, and best is the largest complete-window sum seen so far."
+    },
+    {
+      "id": "prep-sliding-window-minimum-window-substring",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail"
+      ],
+      "detail": "This code requires nonempty t and ASCII bytes; count repeated target characters, and update the answer only for a strictly shorter window to preserve the leftmost tie."
+    },
+    {
+      "id": "insertion-sort",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Before iteration i, nums[:i] is sorted; shifting larger values opens the unique insertion gap for the saved key."
+    },
+    {
+      "id": "selection-sort",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The prefix holds the globally smallest values in sorted order; minIdx identifies the smallest value in the unprocessed suffix."
+    },
+    {
+      "id": "prep-sorting-3sum",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "space"
+      ],
+      "detail": "For one fixed anchor, all distinct pairs not yet examined remain between l and r; sorted order determines which pointer can discard an impossible sum."
+    },
+    {
+      "id": "prep-sorting-equal-sum-arrays-with-minimum-number-of-operations",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "diff is the remaining sum gap; contrib[g] counts elements that can close it by up to g, so larger gains never need more operations."
+    },
+    {
+      "id": "heap-sort",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The active prefix is a max heap; the excluded suffix is sorted and contains the largest values already placed."
+    },
+    {
+      "id": "prep-sorting-max-chunks-to-make-sorted-ii",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The nondecreasing stack stores each current chunk's maximum; any new inversion forces adjacent chunks to merge."
+    },
+    {
+      "id": "merge-sort",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "At the start of a pass, consecutive runs of length width are sorted; merging neighbors produces sorted runs of twice that width."
+    },
+    {
+      "id": "prep-sorting-minimum-deletions-to-make-character-frequencies-unique",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Every positive frequency in used belongs to a processed letter and is unique; the next frequency is reduced only until it becomes available."
+    },
+    {
+      "id": "quick-sort",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail"
+      ],
+      "detail": "After placing the pivot, push only the ranges on either side; processing the pivot again can prevent progress, and sorted inputs can still take quadratic time."
+    },
+    {
+      "id": "prep-sorting-sort-integers-by-the-power-value",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "memo[x] is the number of Collatz steps from x to 1; the comparator orders values by that count, then by the value itself."
+    },
+    {
+      "id": "prep-sorting-the-number-of-weak-characters-in-the-game",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "space"
+      ],
+      "detail": "maxDef is the largest defense already scanned; ascending defense within equal attack prevents equal-attack characters from falsely dominating one another."
+    },
+    {
+      "id": "prep-stacks-queues-find-moving-average-in-sliding",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail",
+        "time"
+      ],
+      "detail": "dq contains the latest min(valuesSeen,winSize) samples, and sum is their total."
+    },
+    {
+      "id": "prep-stacks-queues-implement-stack-with-min",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Each node caches the minimum from itself downward, so the top node carries the minimum of the whole current stack."
+    },
+    {
+      "id": "prep-stacks-queues-decode-string",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "cur is the decoded text at the current nesting level; the parallel stacks save each enclosing prefix and repeat count."
+    },
+    {
+      "id": "prep-stacks-queues-implement-queue-with-max",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail"
+      ],
+      "detail": "Remove only strictly smaller tail values when enqueuing so equal maxima remain represented; dequeue a maximum candidate only when that same front value leaves."
+    },
+    {
+      "id": "prep-stacks-queues-infix-to-postfix",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The output contains completed postfix pieces; pending operators stay in precedence order until their right operands have been emitted."
+    },
+    {
+      "id": "prep-stacks-queues-simplify-path",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "The stack is the canonical sequence of directory names for the path prefix already processed."
+    },
+    {
+      "id": "prep-stacks-queues-trapping-rain-water",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant",
+        "guardrail"
+      ],
+      "detail": "Water outside l..r is final; maxL and maxR record the highest barriers seen from their respective ends."
+    },
+    {
+      "id": "prep-math-maximum-split-of-positive-even-integers",
+      "kind": "canonical-code-boundary",
+      "detail": "The rendered statement does not require a positive total, but finalSum=0 or a negative even total leaves res empty and panics at res[len(res)-1].",
+      "example": "maximumEvenSplit(0)",
+      "expected": "Empty list, or an explicit positive-input contract.",
+      "verification": "Static control-flow proof; no Go source changed."
+    },
+    {
+      "id": "prep-sliding-window-minimum-window-substring",
+      "kind": "canonical-code-boundary",
+      "detail": "An empty target is not excluded by the rendered statement; with a nonempty source, need remains zero and the shrinking loop indexes beyond s.",
+      "example": "minWindow(\"a\", \"\")",
+      "expected": "Empty string, or an explicit nonempty-target contract.",
+      "verification": "Static control-flow proof; no Go source changed."
+    },
+    {
+      "id": "prep-sliding-window-minimum-window-substring",
+      "kind": "canonical-code-boundary",
+      "detail": "The 128-entry frequency table panics for any UTF-8 byte above 127, although the main rendered statement says strings without an ASCII restriction.",
+      "example": "minWindow(\"é\", \"é\")",
+      "expected": "Character-aware handling, or an explicit ASCII contract.",
+      "verification": "The first target byte indexes 195 in a 128-element array."
+    },
+    {
+      "id": "longest-substring",
+      "kind": "canonical-code-boundary",
+      "detail": "The code measures distinct bytes rather than characters; for the Unicode string é, it returns 2 although its character length is 1.",
+      "example": "lengthOfLongestSubstring(\"é\")",
+      "expected": "1 for character semantics, or an explicit ASCII/byte contract.",
+      "verification": "UTF-8 encoding contains two distinct bytes; static trace."
+    },
+    {
+      "id": "prep-math-convert-decimal-to-base-n",
+      "kind": "canonical-code-boundary",
+      "detail": "Negating the minimum signed Go int overflows and leaves it negative, so the digit loop is skipped and the result is only a minus sign.",
+      "example": "convertDecimalToBaseN(MinInt, 10)",
+      "expected": "The full decimal representation of MinInt.",
+      "verification": "Static machine-integer boundary analysis."
+    },
+    {
+      "id": "prep-math-reverse-number",
+      "kind": "canonical-code-boundary",
+      "detail": "Negating MinInt leaves it negative, so the magnitude loop is skipped and the function returns 0.",
+      "example": "reverseNumber(-9223372036854775808) on 64-bit Go",
+      "expected": "-8085774586302733229, which fits signed 64-bit range.",
+      "verification": "Static machine-integer boundary analysis."
+    },
+    {
+      "id": "prep-math-sum-of-digits",
+      "kind": "canonical-code-boundary",
+      "detail": "Negating MinInt leaves it negative, so the digit loop is skipped and the function returns 0.",
+      "example": "sumOfDigits(-9223372036854775808) on 64-bit Go",
+      "expected": "89",
+      "verification": "Static machine-integer boundary analysis."
+    },
+    {
+      "id": "prep-math-random-number",
+      "kind": "canonical-code-boundary",
+      "detail": "The inclusive width maxVal-minVal+1 may overflow to a nonpositive int and make rng.Intn panic; the rendered statement currently allows arbitrary integer endpoints.",
+      "example": "randomNumber(0, MaxInt, seed)",
+      "expected": "A supported draw, or an explicit bound that the inclusive width fits positive int.",
+      "verification": "Static machine-integer boundary analysis."
+    },
+    {
+      "id": "prep-linked-lists-delete-every-kth-node-in-dll",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail",
+        "invariant"
+      ],
+      "detail": "Delete every Kth node in DLL: rewrite the forward and backward links together, reset the counter at each deletion, and handle a removed head or tail. Delete every Kth node in DLL: the counter says how far the cursor has walked since the last deletion, and every node still in the list has both of its links intact.",
+      "reason": "Reviewed current source note drift against canonical Go; preserve general invariants and explicit boundary rules for the book."
+    },
+    {
+      "id": "prep-linked-lists-detect-loop",
+      "kind": "book-editorial",
+      "fields": [
+        "invariant"
+      ],
+      "detail": "Detect loop: the slow walker follows one link while the fast walker follows two in the same successor graph.",
+      "reason": "Reviewed current source note drift against canonical Go; preserve general invariants and explicit boundary rules for the book."
+    },
+    {
+      "id": "prep-linked-lists-find-intersection-of-two-lists",
+      "kind": "book-editorial",
+      "fields": [
+        "guardrail",
+        "invariant"
+      ],
+      "detail": "Find intersection of two lists: switch only after reaching a list end, and compare node identity rather than stored value. Switching heads makes both walkers traverse the same total length. Equal pointers identify a shared node; equal nil pointers mean no intersection.",
+      "reason": "Reviewed current source note drift against canonical Go; preserve general invariants and explicit boundary rules for the book."
+    }
+  ],
+  "sourceRefreshReview": {
+    "sourceDataSha256": "ff851e5018eb47d29fa9a5bfe14c3a4fdcccd7653236ac6fe4c96488b3697207",
+    "snapshotDataSha256": "7319910c805f4c36d46af0c28775ab83e0cd1d6dbf5346162920cc5de69c327e",
+    "reviewedSourceCount": 440,
+    "overriddenIds": [
+      "prep-linked-lists-delete-every-kth-node-in-dll",
+      "prep-linked-lists-detect-loop",
+      "prep-linked-lists-find-intersection-of-two-lists"
+    ],
+    "overriddenFieldCount": 5,
+    "reportPath": "../output/pdf/problem-memory-rooms-scribble-book.source-drift.json"
+  }
+}

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Three kinds of places for an ordered memory route and a question to test for each" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Three places for a memory route</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Three places for a memory route</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Choose stops you can distinguish and revisit in order. No location type is automatically best.</text>
+<rect x="40" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<rect x="40" y="130" width="274.6666666666667" height="44" rx="12" fill="#3987e5"/>
+<rect x="40" y="162" width="274.6666666666667" height="12" rx="0" fill="#3987e5"/>
+<text x="62" y="158" font-size="12.5" fill="#ffffff" font-weight="700" text-anchor="start" letter-spacing="1.2">A PLACE YOU HAVE LIVED</text>
+<circle cx="66" cy="198" r="4" fill="#3987e5"/>
+<text x="84" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">You know the layout</text>
+<text x="84" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">already</text>
+<circle cx="66" cy="251.575" r="4" fill="#3987e5"/>
+<text x="84" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Pick distinct landmarks</text>
+<circle cx="66" cy="285.575" r="4" fill="#3987e5"/>
+<text x="84" y="290.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Check: can you tell</text>
+<text x="84" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">the stops apart?</text>
+<circle cx="66" cy="339.15" r="4" fill="#3987e5"/>
+<text x="84" y="344.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Convenient for a first</text>
+<text x="84" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">route</text>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="44" rx="12" fill="#88d7c6"/>
+<rect x="342.6666666666667" y="162" width="274.6666666666667" height="12" rx="0" fill="#88d7c6"/>
+<text x="364.6666666666667" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">A ROUTE YOU WALK OFTEN</text>
+<circle cx="368.6666666666667" cy="198" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A path suggests an</text>
+<text x="386.6666666666667" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">order</text>
+<circle cx="368.6666666666667" cy="251.575" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Walking can rehearse</text>
+<text x="386.6666666666667" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">the sequence</text>
+<circle cx="368.6666666666667" cy="305.15" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Check: can you recall</text>
+<text x="386.6666666666667" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">it without walking?</text>
+<circle cx="368.6666666666667" cy="358.72499999999997" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Useful when you know</text>
+<text x="386.6666666666667" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">a fixed loop</text>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="44" rx="12" fill="#efb967"/>
+<rect x="645.3333333333334" y="162" width="274.6666666666667" height="12" rx="0" fill="#efb967"/>
+<text x="667.3333333333334" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">A PLACE YOU INVENT</text>
+<circle cx="671.3333333333334" cy="198" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">You control the path</text>
+<text x="689.3333333333334" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">and landmarks</text>
+<circle cx="671.3333333333334" cy="251.575" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Learn the layout before</text>
+<text x="689.3333333333334" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">placing items</text>
+<circle cx="671.3333333333334" cy="305.15" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Check: can you return</text>
+<text x="689.3333333333334" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">to each stop?</text>
+<circle cx="671.3333333333334" cy="358.72499999999997" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Useful when familiar</text>
+<text x="689.3333333333334" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">routes do not fit</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">A briefly explored virtual place can support the method.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Legge et al. (2012) compared virtual and familiar places for novice word-list recall.</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Both method-of-loci groups outperformed an uninstructed control in that task.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 1</text>
+</svg>

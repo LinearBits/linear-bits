@@ -1,0 +1,26 @@
+meta {
+  name: Delete dynamic prep plan
+  type: http
+  seq: 22
+  tags: prep, crud, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/prep-plans/{{prepPlanId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("only the disposable prep plan is deleted", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().ok).to.equal(true);
+  });
+}
+

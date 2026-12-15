@@ -1,0 +1,60 @@
+#!/usr/bin/env sh
+PUSH_REFS=$(mktemp "${TMPDIR:-/tmp}/pre-push-refs.XXXXXX")
+trap 'rm -f "$PUSH_REFS"' EXIT
+cat > "$PUSH_REFS"
+
+# Git LFS: upload large objects (public/assets/videos/*.mp4,*.jpg) on push.
+# No-op when git-lfs isn't installed, so it never blocks a teammate's push.
+if command -v git-lfs >/dev/null 2>&1; then
+  git lfs pre-push "$@" < "$PUSH_REFS"
+fi
+
+# Fast gates. Deliberately NOT `make check` — CI owns the full suite, and a push
+# that costs minutes just gets bypassed. Two checks that catch what CI fails on
+# most often:
+#   typecheck        ~25s, whole app, nothing to shortcut
+#   vitest --changed only the tests reachable from what this push changes, with
+#                    --bail so the first failure ends the run
+# Cost: a leaf change is seconds; touching a hub module (a store, a shared hook)
+# pulls in most of the graph and approaches the full ~140s suite. That is the
+# tail to bypass, not to wait on: SKIP_PREPUSH=1 git push, or git push
+# --no-verify, and let CI take it.
+[ -n "$SKIP_PREPUSH" ] && exit 0
+
+ZERO="0000000000000000000000000000000000000000"
+BASE=""
+
+# Inspect the exact commits in this push (`remote_sha..local_sha`). For a new
+# branch (`remote_sha` is all zeros), diff against its merge-base with
+# `origin/development` (falling back to `origin/main`).
+if [ -s "$PUSH_REFS" ]; then
+  while read -r _local_ref local_sha _remote_ref remote_sha; do
+    [ -n "$local_sha" ] || continue
+    [ "$local_sha" = "$ZERO" ] && continue
+    if [ "$remote_sha" = "$ZERO" ]; then
+      ref_base=$(git merge-base "$local_sha" origin/development 2>/dev/null || git merge-base "$local_sha" origin/main 2>/dev/null || true)
+    else
+      ref_base="$remote_sha"
+    fi
+    [ -n "$ref_base" ] || continue
+    if git diff --name-only "$ref_base".."$local_sha" 2>/dev/null | grep -qE '^(web|packages)/'; then
+      BASE="$ref_base"
+      break
+    fi
+  done < "$PUSH_REFS"
+else
+  # Manual invocation without stdin: compare HEAD against its upstream or origin/development.
+  ref_base=$(git merge-base HEAD '@{u}' 2>/dev/null || git merge-base HEAD origin/development 2>/dev/null || git merge-base HEAD origin/main 2>/dev/null || true)
+  if [ -n "$ref_base" ] && git diff --name-only "$ref_base"..HEAD 2>/dev/null | grep -qE '^(web|packages)/'; then
+    BASE="$ref_base"
+  fi
+fi
+
+# The other workspaces and backend services are CI-only on purpose: if this push
+# does not touch web/ or packages/, skip the Learn typecheck and test run.
+[ -n "$BASE" ] || exit 0
+
+echo "pre-push: typecheck + tests affected by this push (SKIP_PREPUSH=1 to bypass)"
+npm run check:customer-branding -w web || exit 1
+npm run typecheck -w web || exit 1
+(cd web && npx --no-install vitest run --changed "$BASE" --passWithNoTests --bail=1) || exit 1

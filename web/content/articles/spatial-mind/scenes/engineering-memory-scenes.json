@@ -1,0 +1,78 @@
+[
+  {
+    "section": "The origin story is a legend — the method is not",
+    "stop": 1,
+    "room": "Banquet-chair study",
+    "setting": "workshop",
+    "cast": "leo",
+    "action": "walks past the chairs of a ruined banquet and retrieves each place in order.",
+    "meaning": "The Simonides banquet is a later legend, while the ordered-place method itself has a documented long history.",
+    "probe": "Which part is tradition and which is the method?"
+  },
+  {
+    "section": "Three lines of evidence",
+    "stop": 2,
+    "room": "Athlete-route workshop",
+    "setting": "archive",
+    "cast": "link",
+    "action": "carries nonspatial word tiles around a familiar floor route.",
+    "meaning": "Experts often use spatial strategies, and controlled training shows large gains on trained list recall.",
+    "probe": "What did the route do for the word tiles?",
+    "supportCast": "leo",
+    "interaction": "Leo anchors one carried word tile to a fixed fixture on Link's familiar floor route while Link carries the next tile forward."
+  },
+  {
+    "section": "Build a route you can revisit",
+    "stop": 3,
+    "room": "Ten-door archive",
+    "setting": "observatory",
+    "cast": "bruno",
+    "action": "fixes ten distinct door handles in one unchanging order.",
+    "meaning": "Choose distinct, ordered locations to create a reliable route for later retrieval.",
+    "probe": "How does a fixed order help you revisit the doors?"
+  },
+  {
+    "section": "Ten prompts for the scene itself",
+    "stop": 4,
+    "room": "Piano-lamp observatory",
+    "setting": "gallery",
+    "cast": "tya",
+    "action": "wedges a lamp beneath a piano lid so the two objects act on each other.",
+    "meaning": "A clear action can represent the intended relation; later recall shows whether the cue works.",
+    "probe": "What does the lamp do that a nearby lamp would not?",
+    "supportCast": "bruno",
+    "interaction": "Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other."
+  },
+  {
+    "section": "A six-week practice plan to test",
+    "stop": 5,
+    "room": "Six-week gallery",
+    "setting": "hall",
+    "cast": "ness",
+    "action": "stretches a route across six marked weeks, leaving widening return gaps.",
+    "meaning": "This suggested practice plan grows from simple routes to testing useful recall; its exact sequence was not studied as a package.",
+    "probe": "What changes across the six weeks?",
+    "supportCast": "leo",
+    "interaction": "Leo turns the next return dial farther along Ness's six-week row while Ness tests an earlier dial on the same route."
+  },
+  {
+    "section": "What this will not do",
+    "stop": 6,
+    "room": "Narrow-gate hall",
+    "setting": "study",
+    "cast": "leo",
+    "action": "opens a recall gate while a neighboring understanding gate remains closed.",
+    "meaning": "Loci training improves some recall tasks, while broad transfer is unproven and comprehension still needs its own work.",
+    "probe": "Which gate still needs its own work?"
+  },
+  {
+    "section": "The end of the road",
+    "stop": 7,
+    "room": "Last-hook study",
+    "setting": "workshop",
+    "cast": "link",
+    "action": "fastens a once-loose idea to the final fixed hook on the route.",
+    "meaning": "A familiar place and action can cue a fact; retrieval with checking tests whether the idea remains usable.",
+    "probe": "How will you find this idea next month?"
+  }
+]

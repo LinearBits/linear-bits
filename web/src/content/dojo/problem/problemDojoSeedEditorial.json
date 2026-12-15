@@ -1,0 +1,1932 @@
+{
+  "seeds": {
+    "binary-search": {
+      "summary": "Halve a sorted window each step: compare the middle, then keep the side that can contain the target.",
+      "brief": {
+        "statements": [
+          "Given an array of distinct integers sorted in ascending order and a target value, return the index of the target, or -1 if it is not in the array.",
+          "compare the middle, then keep the side that can contain the target."
+        ],
+        "pattern": "Iterative binary search",
+        "recipe": "compare mid; a smaller mid sets lo = mid + 1; a larger mid sets hi = mid - 1; lo > hi returns -1",
+        "caseNotes": [
+          "On [1, 3, 5, 7, 9] the window [0, 4] has mid 2, and values[2] is the target 5.",
+          "On [10, 20, 30, 40, 50] the middle 30 is larger than 3, so hi becomes mid - 1."
+        ]
+      }
+    },
+    "binary-search-recursive": {
+      "brief": {
+        "statements": [
+          "Each call checks the middle, then recurses into the surviving half. An empty window returns -1.",
+          "On [1, 3, 4, 6, 8, 9, 11, 14, 17], target 9 is index 5."
+        ],
+        "pattern": "Recursive binary search",
+        "recipe": "check the middle and recurse into the surviving half; lo > hi returns -1",
+        "caseNotes": ["On [1, 3, 4, 6, 8, 9, 11, 14, 17], target 9 is index 5."]
+      }
+    },
+    "bubble-sort": {
+      "brief": {
+        "statements": [
+          "Swap an adjacent pair that is out of order. Each pass locks the next largest value at the end.",
+          "[5, 2, 8, 1, 9, 3] finishes as [1, 2, 3, 5, 8, 9]."
+        ],
+        "pattern": "Adjacent-swap sorting",
+        "recipe": "swap an adjacent inversion; each pass locks the next largest value at the end",
+        "caseNotes": ["[5, 2, 8, 1, 9, 3] finishes as [1, 2, 3, 5, 8, 9]."]
+      }
+    },
+    "heap-operations": {
+      "brief": {
+        "statements": [
+          "Append, then sift up. On extract, put the last leaf at the root and sift down toward the smaller child.",
+          "After 1 leaves [1, 3, 2, 4], the root 4 sits above children 3 and 2."
+        ],
+        "pattern": "Binary min-heap",
+        "recipe": "append then sift up on insert; on extract, move the last leaf to the root and sift down toward the smaller child",
+        "caseNotes": [
+          "After 1 is extracted, 4 sits above children 3 and 2 and must swap with 2, the smaller child"
+        ]
+      }
+    },
+    "imp-0-01-bfs-shortest-reach": {
+      "brief": {
+        "statements": [
+          "Each edge counts 6. The first visit sets the distance. Unreached nodes stay -1, and the start is left out.",
+          "From node 1 the answer is [6, 6, 12, 18, -1]."
+        ],
+        "pattern": "BFS from start node",
+        "recipe": "BFS from the start; each edge adds 6; omit the start; leave unreached nodes at -1",
+        "caseNotes": ["From node 1 the answer is [6, 6, 12, 18, -1]."]
+      }
+    },
+    "imp-0-02-clone-graph": {
+      "brief": {
+        "statements": [
+          "Store each copy before walking its neighbors. An edge back to a stored node reuses that copy. An empty graph returns null.",
+          "The 5-node graph copies all 5 nodes."
+        ],
+        "pattern": "DFS clone with hash map",
+        "recipe": "store each copy before walking its neighbors; an edge back to a stored node reuses that copy; an empty graph returns null",
+        "caseNotes": ["The 5-node graph copies all 5 nodes."]
+      }
+    },
+    "imp-0-08-topological-sort-with-dfs": {
+      "brief": {
+        "statements": [
+          "Push a node after every successor finishes. Reverse that finish stack.",
+          "Finish stack [4, 2, 5, 3, 0, 1] reverses to [1, 0, 3, 5, 2, 4]."
+        ],
+        "pattern": "Topological sort DFS post-order",
+        "recipe": "push a node after every successor finishes, then reverse that finish stack",
+        "caseNotes": ["Finish stack [4, 2, 5, 3, 0, 1] reverses to [1, 0, 3, 5, 2, 4]"]
+      }
+    },
+    "imp-15-find-all-possible-recipes-from-given-supplies": {
+      "summary": "An ingredient points at every recipe that needs it. A recipe is made when its remaining count hits zero, and a cycle never does.",
+      "brief": {
+        "statements": [
+          "Point each ingredient at the recipes that need it. A recipe starts with a count of its ingredients. Supplies begin available. When a count hits zero the recipe is made and becomes an ingredient itself. A cycle never reaches zero.",
+          "Bread from yeast and flour, then sandwich from bread and meat, returns [bread, sandwich]."
+        ],
+        "pattern": "Topological sort (Kahn's)",
+        "recipe": "release each ingredient once; make a recipe when its count hits zero",
+        "caseNotes": ["Bread and sandwich are made. Cake and pie stay at count 1."]
+      }
+    },
+    "imp-16-detonate-the-maximum-bombs": {
+      "summary": "Bomb i reaches bomb j when the squared distance is at most the squared radius of i. The answer is the largest set one start can reach.",
+      "brief": {
+        "statements": [
+          "Bomb i reaches bomb j when the squared distance from i to j is at most the squared radius of i. Detonating one bomb detonates everything it can reach. The answer is the largest of those sets.",
+          "The chain from bomb 0 is 4, and bomb 4 stays intact."
+        ],
+        "pattern": "Directed graph + DFS from each node",
+        "recipe": "edge i to j when squared distance is within i squared radius; keep the largest reachable set",
+        "caseNotes": ["The chain from bomb 0 is 4, and bomb 4 stays intact."]
+      }
+    },
+    "imp-2-alien-dictionary": {
+      "brief": {
+        "statements": [
+          "The first differing letters are an edge. Kahn's order is the alphabet.",
+          "wrt, wrf, er, ett, rftt sorts as \"wertf\"."
+        ],
+        "pattern": "BFS topological sort (Kahn's)",
+        "recipe": "first differing letters are an edge; Kahn from in-degree 0",
+        "caseNotes": ["wrt, wrf, er, ett, rftt sorts as \"wertf\"."]
+      }
+    },
+    "imp-20-course-schedule": {
+      "brief": {
+        "statements": [
+          "Take a course only when its unmet prerequisites are 0. Taking it lowers the count of each course it unlocks. If courses remain when the queue is empty, a cycle blocks them and the answer is null.",
+          "0 unlocks 1 and 2, both unlock 3, and 3 unlocks 4. The order is [0, 1, 2, 3, 4]."
+        ],
+        "pattern": "Kahn BFS topological sort",
+        "recipe": "take a course only at unmet count 0; lower the counts it unlocks; a non-empty remainder is a cycle and the answer is null",
+        "caseNotes": [
+          "0 unlocks 1 and 2, both unlock 3, and 3 unlocks 4. The order is [0, 1, 2, 3, 4]."
+        ]
+      }
+    },
+    "imp-22-find-degree-of-vertex": {
+      "summary": "The degree is the length of that vertex's neighbor row. The other rows store the same edges from the other end.",
+      "brief": {
+        "statements": [
+          "In an undirected adjacency list, each edge is stored at both ends. The degree of a vertex is the length of its own row. The other rows are the same edges read from the other end.",
+          "Row 2 is [0, 1, 3, 4], so deg(2) = 4."
+        ],
+        "pattern": "Degree count from adjacency",
+        "recipe": "the degree is the length of the queried neighbor row",
+        "caseNotes": ["deg(2) = 4. Counting both ends of each edge returns 8."]
+      }
+    },
+    "imp-23-detect-cycle": {
+      "summary": "An edge into a node still on the recursion stack is a cycle. An edge into a finished node is not.",
+      "brief": {
+        "statements": [
+          "Color a node grey when the search enters it and black when it leaves. An edge into a grey node is a cycle. An edge into a black node is a finished node, so it is skipped.",
+          "The edge 2→0 returns true."
+        ],
+        "pattern": "Cycle detection DFS",
+        "recipe": "grey on entry, black on exit; an edge into a grey node is a cycle",
+        "caseNotes": ["The edge 2→0 returns true."]
+      }
+    },
+    "imp-24-number-of-islands": {
+      "brief": {
+        "statements": [
+          "An unvisited land cell starts one island. Stamp every land cell 4-connected to it.",
+          "On the 4×4 grid, (0,0) and (1,3) start two islands."
+        ],
+        "pattern": "Grid flood fill",
+        "recipe": "an unvisited land cell starts one island; stamp every land cell 4-connected to it",
+        "caseNotes": ["On the 4×4 grid, (0,0) and (1,3) start two islands"]
+      }
+    },
+    "imp-25-critical-connections-in-a-network": {
+      "brief": {
+        "statements": [
+          "Record the discovery time of each node and the earliest time its descendants can reach. An edge is critical when the child earliest time is strictly later than the parent discovery time. A back edge that lands on the parent keeps the edge.",
+          "triangle 0-1-2 with tail 2-3-4. The critical edges are 3-4 and 2-3."
+        ],
+        "pattern": "Tarjan's DFS (disc/low arrays)",
+        "recipe": "an edge is critical when the child earliest time is strictly later than the parent discovery time; a back edge onto the parent keeps the edge",
+        "caseNotes": ["triangle 0-1-2 with tail 2-3-4. The critical edges are 3-4 and 2-3."]
+      }
+    },
+    "imp-26-subsets": {
+      "brief": {
+        "statements": [
+          "Record a copy of the path first. Include each later element, recurse, and undo it.",
+          "On [1,2] the recorded order is [], [1], [1,2], [2]."
+        ],
+        "pattern": "Subsets via start-index recursion",
+        "recipe": "record a copy of the path, then include each later element, recurse, and undo it",
+        "caseNotes": ["On [1,2] the recorded order is [], [1], [1,2], [2]"]
+      }
+    },
+    "imp-27-combinations": {
+      "brief": {
+        "statements": [
+          "Pick numbers in increasing order from 1..n. Record a row when its length is k. A level stops when too few larger numbers remain.",
+          "4 choose 2 returns six rows."
+        ],
+        "pattern": "Combinations 1..n choose k",
+        "recipe": "pick numbers in increasing order; record a row when its length is k; stop a level when too few larger numbers remain",
+        "caseNotes": ["4 choose 2 returns [1, 2] through [3, 4]."]
+      }
+    },
+    "imp-28-combination-of-subset-strings": {
+      "brief": {
+        "statements": [
+          "Append any charset letter, including one already used. Record the path at length k, then drop the last letter.",
+          "\"ab\", k = 2 records aa, ab, ba, bb."
+        ],
+        "pattern": "k-length strings from charset with reuse",
+        "recipe": "append any charset letter; record at length k; drop the last letter",
+        "caseNotes": ["\"ab\", k = 2 records aa, ab, ba, bb."]
+      }
+    },
+    "imp-29-combination-sum-ii": {
+      "brief": {
+        "statements": [
+          "Sort the pool. Each element is used at most once. An equal value at the same depth is skipped, so each combination is recorded once.",
+          "Candidates [10, 1, 2, 7, 6, 1, 5] and target 8 return four rows."
+        ],
+        "pattern": "Combination sum without reuse, skip duplicates",
+        "recipe": "sort the pool; use each index at most once; skip an equal value at the same depth",
+        "caseNotes": ["Target 8 returns [1, 1, 6], [1, 2, 5], [1, 7], and [2, 6]."]
+      }
+    },
+    "imp-30-decode-numbers": {
+      "brief": {
+        "statements": [
+          "At each index try the one-digit key and, when the two digits are from 10 through 26, the two-digit key. A key never starts with 0. Record a decoding when the digits are consumed.",
+          "\"12\" returns \"ab\" and \"l\"."
+        ],
+        "pattern": "DFS decode with dictionary prefix matching",
+        "recipe": "try a one-digit key and a two-digit key from 10 through 26; a key never starts with 0",
+        "caseNotes": ["\"12\" returns \"ab\" and \"l\"."]
+      }
+    },
+    "imp-31-expression-add-operators": {
+      "summary": "Keep the previous operand so multiplication can undo it. A longer operand cannot start with 0.",
+      "brief": {
+        "statements": [
+          "Place +, -, *, or no operator between the digits. No operand may start with 0, except a lone 0. Track the running value and the previous operand. Multiplication undoes that operand and reapplies it times the new one.",
+          "\"123\" aimed at 6 returns \"1+2+3\" and \"1*2*3\"."
+        ],
+        "pattern": "Backtracking with prevVal for * precedence",
+        "recipe": "undo the previous operand on *; do not grow an operand that starts with 0",
+        "caseNotes": ["\"123\" target 6 returns \"1+2+3\" and \"1*2*3\"."]
+      }
+    },
+    "imp-39-different-ways-to-add-parentheses": {
+      "summary": "Split at each operator and combine every left value with every right value. A run of digits is one number.",
+      "brief": {
+        "statements": [
+          "Split at every operator. Evaluate every grouping of the left piece and every grouping of the right piece, then apply that operator to each pair. A piece with no operator is its number, and a run of digits is one number.",
+          "\"2-1-1\" returns [0, 2]."
+        ],
+        "pattern": "Divide-and-conquer with memoization",
+        "recipe": "split at every operator; combine every left value with every right value; a digit run is one number",
+        "caseNotes": ["\"2-1-1\" returns [0, 2]."]
+      }
+    },
+    "imp-42-cartesian-product-of-multiple-arrays": {
+      "brief": {
+        "statements": [
+          "Pick one element from each list, then drop the last pick. A key set keeps a repeated tuple once.",
+          "[[1, 2], [3, 4], [5]] has 4 tuples."
+        ],
+        "pattern": "DFS cartesian product across lists",
+        "recipe": "pick one element from each list and drop the last pick; a key set keeps a repeated tuple once",
+        "caseNotes": ["[[1, 2], [3, 4], [5]] has 4 tuples."]
+      }
+    },
+    "imp-53-find-first-and-last-position-of-element-in-sorte": {
+      "summary": "The first search finds the leftmost index at least the target. The second finds the first index past it, and the last position is one before that.",
+      "brief": {
+        "statements": [
+          "The array is sorted, so the target occupies one contiguous block. The first search finds the leftmost index whose value is at least the target. The second finds the first index whose value is past the target, and the last position is one before that.",
+          "[5, 7, 7, 8, 8, 10] and target 8 return [3, 4]."
+        ],
+        "pattern": "Binary search bounds",
+        "recipe": "lower bound is the first index at least the target; last is one before the first index past it",
+        "caseNotes": ["Target 8 returns [3, 4]. Target 10 returns [5, 5], not [5, 4]."]
+      }
+    },
+    "imp-57-check-if-an-original-string-exists-given-two-enc": {
+      "brief": {
+        "statements": [
+          "A digit run can split into lengths. A positive diff eats letters on the other side. At diff 0, the next letters must match.",
+          "\"l2t\" and \"leet\" is true."
+        ],
+        "pattern": "Memoized DFS (i, j, diff)",
+        "recipe": "a digit run can split; a positive diff eats letters on the other side; at diff 0 the next letters must match",
+        "caseNotes": ["\"l2t\" and \"leet\" is true."]
+      }
+    },
+    "imp-58-climbing-stairs": {
+      "summary": "Each step is reached from one-below or two-below",
+      "brief": {
+        "statements": [
+          "Given an integer n (the number of stairs), where each move climbs either 1 or 2 steps, return the number of distinct move sequences that reach the top.",
+          "Each step is reached from one-below or two-below."
+        ],
+        "pattern": "1D DP / Fibonacci",
+        "recipe": "dp[i] = dp[i-1] + dp[i-2], with dp[0] = 1 and dp[1] = 1; n = 1 returns 1",
+        "caseNotes": [
+          "For 5 steps, dp[3] = 2 + 1 = 3 and dp[5] = 5 + 3 = 8.",
+          "n = 1 returns 1. A single stair never adds a missing cell."
+        ]
+      }
+    },
+    "imp-59-coin-change": {
+      "brief": {
+        "statements": [
+          "dp[a] is the fewest coins that make a. A coin c sets it from dp[a-c] + 1 when that is smaller. An amount that stays unreachable returns -1.",
+          "Coins {1, 3, 4} make 6 with 2 coins."
+        ],
+        "pattern": "Unbounded knapsack / min coins DP",
+        "recipe": "dp[a] is the fewest coins that make a; a coin c sets it from dp[a-c] + 1 when that is smaller",
+        "caseNotes": ["Coins {1, 3, 4} make 6 with 2 coins."]
+      }
+    },
+    "imp-60-coin-change-ii": {
+      "brief": {
+        "statements": [
+          "Each coin adds the ways that already use it. Order does not matter. Amount 0 has one empty way.",
+          "Coins {1, 2, 5} make 5 in 4 ways."
+        ],
+        "pattern": "Unbounded knapsack / count ways DP",
+        "recipe": "each coin adds the ways that already use it; order does not matter; amount 0 has one empty way",
+        "caseNotes": ["Coins {1, 2, 5} make 5 in 4 ways."]
+      }
+    },
+    "imp-61-edit-distance": {
+      "summary": "Grid: equal chars take the diagonal; else 1+min(up,left,diag)",
+      "brief": {
+        "statements": [
+          "Given two strings word1 and word2 of lowercase letters, return the minimum number of single-character insertions, deletions, and replacements needed to turn word1 into word2.",
+          "Grid: equal chars take the diagonal; else 1+min(up,left,diag)."
+        ],
+        "pattern": "Two-dimensional edit-distance dynamic programming",
+        "recipe": "a match copies the diagonal; a mismatch is 1 + min(up, left, diagonal)",
+        "caseNotes": [
+          "On horse → ros, o against o copies dp[1][1] = 1, and o against s is 1 + min(3, 1, 2) = 2.",
+          "An empty word into \"abc\" is dp[0][3] = 3."
+        ]
+      }
+    },
+    "imp-62-filling-bookcase-shelves": {
+      "summary": "The last shelf is the cheapest suffix that still fits. Its height is its tallest book, added to the best height before it.",
+      "brief": {
+        "statements": [
+          "Books stay in order. dp[i] is the least height for the first i books. The last shelf is some suffix that still fits the width, as tall as its tallest book, added to the best height before that suffix.",
+          "Seven books of width 4 finish at dp[7] = 6."
+        ],
+        "pattern": "Bottom-Up DP",
+        "recipe": "last shelf is a fitting suffix; add its tallest book to the best height before it",
+        "caseNotes": ["Seven books of width 4 finish at 6."]
+      }
+    },
+    "imp-63-0-1-knapsack": {
+      "brief": {
+        "statements": [
+          "Each item is used once. dp[i][w] is the best value from the first i items within capacity w.",
+          "Weights 1, 3, 4, 5 and values 1, 4, 5, 7. dp[4][7] is 9."
+        ],
+        "pattern": "0/1 Knapsack",
+        "recipe": "each item once; sweep capacity right-to-left so a take reads the previous item",
+        "caseNotes": ["Weights 1, 3, 4, 5 and values 1, 4, 5, 7. dp[4][7] is 9."]
+      }
+    },
+    "imp-76-distinct-subsequences": {
+      "summary": "On a match, add the skip count to the diagonal take. babgbag forms bag in 5 ways.",
+      "brief": {
+        "statements": [
+          "dp[i][j] is how many ways the first i letters of s form the first j letters of t. On a mismatch, copy the skip from the row above. On a match, add that skip to the diagonal take. An empty target is 1 way. An empty source forms nothing else.",
+          "\"babgbag\" against \"bag\" fills dp[7][3] = 5."
+        ],
+        "pattern": "Subsequence-count dynamic programming",
+        "recipe": "copy the skip on a mismatch; add skip plus diagonal take on a match",
+        "caseNotes": ["\"babgbag\" / \"bag\" returns 5. \"rabbbit\" / \"rabbit\" returns 3."]
+      },
+      "training": {
+        "family": "dynamic-programming",
+        "pattern": "Subsequence-count dynamic programming",
+        "statement": "dp[i][j] is how many ways the first i letters of s form the first j letters of t. On a mismatch, copy the skip from the row above. On a match, add that skip to the diagonal take. An empty target is 1 way. An empty source forms nothing else.",
+        "scenario": "Distinct Subsequences visible case: \"babgbag\" against \"bag\" fills dp[7][3] = 5.",
+        "invariant": "Every source prefix forms the empty target in 1 way. The empty source forms no letter of \"bag\".",
+        "nextMove": "The last g matches. The skip above is 1 and the diagonal take is 4, so the cell is 1 + 4 = 5.",
+        "guardrail": "Keeping only the skip on that match leaves 1 and drops the 4 ways that use this g. \"rabbbit\" against \"rabbit\" is 3, not the single left-to-right match.",
+        "proof": "Each cell is filled once from earlier cells, so it terminates. Complexity: O(m*n) time and O(m*n) space.",
+        "complexity": {
+          "time": "O(m*n)",
+          "space": "O(m*n)"
+        },
+        "gates": {
+          "recognize": {
+            "title": "Five ways to form bag",
+            "objective": "Count different index choices, not one spelling.",
+            "prompt": "Distinct Subsequences: s is \"babgbag\" and t is \"bag\". Which pattern fits?",
+            "correct": "Return 5. The five index choices of b, a, and g are different subsequences.",
+            "distractors": [
+              "Distinct Subsequences returns 1. One left-to-right spelling of bag is enough.",
+              "Distinct Subsequences returns 3. Only the three b letters in babgbag are counted.",
+              "Distinct Subsequences returns 7. Every letter of babgbag is its own subsequence."
+            ],
+            "explanation": "Two subsequences differ when they use different indexes of s. bag can be picked from babgbag in 5 ways."
+          },
+          "invariant": {
+            "title": "Empty target is one way",
+            "objective": "Keep the base column and the base row.",
+            "prompt": "Distinct Subsequences, before any letter of \"babgbag\" is paired with \"bag\": what must stay true?",
+            "correct": "dp[0][0] through dp[7][0] are 1. dp[0][1], dp[0][2], and dp[0][3] are 0.",
+            "distractors": [
+              "Distinct Subsequences sets every base cell to 0. The empty target has no way.",
+              "Distinct Subsequences sets dp[0][3] to 1. The empty source already forms bag.",
+              "Distinct Subsequences leaves the first column blank. Those cells are filled with the letters."
+            ],
+            "explanation": "Picking nothing forms the empty target once. No pick from an empty source can form b, a, or g."
+          },
+          "move": {
+            "title": "Add 1 and 4",
+            "objective": "Recall the last matching cell.",
+            "prompt": "Distinct Subsequences: the last g of \"babgbag\" matches the g of \"bag\". The skip above is 1 and the diagonal is 4. What is next?",
+            "correct": "Add them. dp[7][3] = 1 + 4 = 5.",
+            "distractors": [
+              "Distinct Subsequences copies the skip only, so dp[7][3] stays 1.",
+              "Distinct Subsequences copies the diagonal only, so dp[7][3] stays 4.",
+              "Distinct Subsequences multiplies 1 by 4, so dp[7][3] is 4."
+            ],
+            "explanation": "A match may skip this letter or use it. Those two sets of ways are added."
+          },
+          "guardrail": {
+            "title": "A match is skip plus take",
+            "objective": "Do not drop the ways that use the matched letter.",
+            "prompt": "Distinct Subsequences: the last letters match, and only the cell above is copied. What must you check?",
+            "correct": "Add the diagonal too. Copying only the skip makes \"babgbag\" / \"bag\" return 1 instead of 5.",
+            "distractors": [
+              "Distinct Subsequences is right to copy only the skip. A matched letter must be ignored.",
+              "Distinct Subsequences should restart the row at 0. A match clears the earlier ways.",
+              "Distinct Subsequences should return 3 for \"babgbag\" / \"bag\", the same count as \"rabbbit\" / \"rabbit\"."
+            ],
+            "explanation": "The skip keeps ways that do not use this letter. The diagonal keeps ways that use it for the current target letter. \"rabbbit\" / \"rabbit\" is a different pair and returns 3."
+          },
+          "proof": {
+            "title": "Prove Distinct Subsequences",
+            "objective": "Justify why the table finishes.",
+            "prompt": "What proves Distinct Subsequences terminates with the number of ways?",
+            "correct": "Each cell is filled once from earlier cells, so it terminates. Complexity: O(m*n) time and O(m*n) space.",
+            "distractors": [
+              "Distinct Subsequences scans s once, so the time is O(m) and the extra space is O(1).",
+              "Distinct Subsequences stores only the last row, so the extra space is O(n) while the published table cost is not used.",
+              "Distinct Subsequences can revisit a cell when two letters match and never finish."
+            ],
+            "explanation": "A full proof needs three things: the claim holds, each step makes progress, and the cost fits the bound."
+          }
+        }
+      }
+    },
+    "imp-78-decode-ways": {
+      "summary": "A digit 1–9 stands alone and a pair 10–26 stands together. Only the last two prefix counts are kept.",
+      "brief": {
+        "statements": [
+          "A digit 1–9 can stand alone. A pair 10–26 can stand together. A code never starts with 0. The count for a prefix is the sum of those two doors, and only the last two counts are kept.",
+          "\"226\" returns 3."
+        ],
+        "pattern": "Rolling one-dimensional dynamic programming",
+        "recipe": "a digit 1-9 stands alone; a pair 10-26 stands together; keep only the last two prefix counts",
+        "caseNotes": ["\"226\" returns 3."]
+      }
+    },
+    "interval-scheduling": {
+      "brief": {
+        "statements": [
+          "Sort by finish time, then keep each interval that starts at or after the last kept end.",
+          "On [[0,3],[1,2],[2,5],[4,6],[3,9]], finish order keeps [[1,2],[2,5]]."
+        ],
+        "pattern": "Earliest-finish-time greedy selection",
+        "recipe": "sort by finish time; keep an interval whose start reaches the last kept end",
+        "caseNotes": ["On [[0,3],[1,2],[2,5],[4,6],[3,9]], finish order keeps [[1,2],[2,5]]"]
+      }
+    },
+    "prep-arrays-find-duplicate-and-missing": {
+      "summary": "The XOR of the array and 1..n is the duplicate XOR the missing value. The lowest set bit splits them, and the value found in the array is the duplicate.",
+      "brief": {
+        "statements": [
+          "XOR the array with 1..n. Matching numbers cancel, leaving the duplicate XOR the missing value. The lowest set bit splits those two numbers, and the one that occurs in the array is the duplicate.",
+          "[1, 2, 2, 4] returns [2, 3]."
+        ],
+        "pattern": "XOR + math",
+        "recipe": "XOR with 1..n, split on the lowest set bit, and keep the value that occurs",
+        "caseNotes": ["[1, 2, 2, 4] returns [2, 3]. [3, 5, 1, 3, 2] returns [3, 4]."]
+      },
+      "training": {
+        "family": "bit-manipulation",
+        "pattern": "XOR + math",
+        "statement": "XOR the array with 1..n. Matching numbers cancel, leaving the duplicate XOR the missing value. The lowest set bit splits those two numbers, and the one that occurs in the array is the duplicate.",
+        "scenario": "Find Duplicate and Missing visible case: [1, 2, 2, 4] returns [2, 3].",
+        "invariant": "After the fold, xorAll is 1, which is 2 XOR 3. The lowest set bit is 1.",
+        "nextMove": "The set-bit bucket is X = 3 and the other bucket is Y = 2. 3 never occurs in the array, so 3 is missing and 2 is the duplicate.",
+        "guardrail": "[3, 5, 1, 3, 2] returns [3, 4]. Index 2 holds 1, not the duplicate. 3 occurs at index 0 and index 3.",
+        "proof": "The array is scanned a constant number of times, so it terminates. Complexity: O(n) time and O(1) space.",
+        "complexity": {
+          "time": "O(n)",
+          "space": "O(1)"
+        },
+        "gates": {
+          "recognize": {
+            "title": "2 is repeated, 3 is absent",
+            "objective": "Separate the duplicate from the missing value.",
+            "prompt": "Find duplicate and missing: the array is [1, 2, 2, 4]. Which pattern fits?",
+            "correct": "Return [2, 3]. 2 is the duplicate and 3 is the missing value.",
+            "distractors": [
+              "Find duplicate and missing returns [3, 2]. The missing value is reported first.",
+              "Find duplicate and missing returns [2, 4]. The last value is treated as missing.",
+              "Find duplicate and missing returns [1, 3]. The first value is the duplicate."
+            ],
+            "explanation": "1 and 4 cancel against 1..4. 2 is left over from the extra copy, and 3 was never in the array."
+          },
+          "invariant": {
+            "title": "The fold is 1",
+            "objective": "Keep the two leftovers split by their lowest differing bit.",
+            "prompt": "Find duplicate and missing, after [1, 2, 2, 4] has been folded with 1..4: what must stay true?",
+            "correct": "The accumulator is 1, which is 2 XOR 3. Bit 1 separates them.",
+            "distractors": [
+              "Find duplicate and missing has accumulator 0. Every value cancelled, including the extra 2.",
+              "Find duplicate and missing has already chosen 2 as the duplicate. The buckets are not needed.",
+              "Find duplicate and missing has accumulator 4. The last array value is the whole fold."
+            ],
+            "explanation": "Matched numbers cancel. What remains is the extra 2 combined with the absent 3, and those differ in the lowest bit."
+          },
+          "move": {
+            "title": "3 is not in the array",
+            "objective": "Recall which bucket value is the duplicate.",
+            "prompt": "Find duplicate and missing: the set-bit bucket is 3 and the clear-bit bucket is 2. What is next?",
+            "correct": "3 never occurs, so 3 is missing and 2 is the duplicate. Return [2, 3].",
+            "distractors": [
+              "Find duplicate and missing returns [3, 2]. The set-bit bucket is always the duplicate.",
+              "Find duplicate and missing returns [2, 2]. Both buckets are written into the answer.",
+              "Find duplicate and missing returns [4, 3]. The last array value replaces the clear-bit bucket."
+            ],
+            "explanation": "A scan finds 1, 2, 2, and 4. 3 is absent, so the other bucket, 2, is the duplicate."
+          },
+          "guardrail": {
+            "title": "The middle value is not the duplicate",
+            "objective": "Reject a guess that the middle index is the repeated value.",
+            "prompt": "Find duplicate and missing: the array is [3, 5, 1, 3, 2]. What must you check?",
+            "correct": "Return [3, 4]. Index 2 holds 1. 3 occurs at index 0 and index 3.",
+            "distractors": [
+              "Find duplicate and missing returns [1, 4]. Index 2 is the duplicate.",
+              "Find duplicate and missing returns [4, 3]. The missing value is reported as the duplicate.",
+              "Find duplicate and missing returns [5, 4]. The largest value is the duplicate."
+            ],
+            "explanation": "The array is unsorted. 3 is the value that occurs, and 4 is the value from 1..5 that does not."
+          },
+          "proof": {
+            "title": "Prove Find duplicate and missing",
+            "objective": "Justify why the scans finish.",
+            "prompt": "What proves Find duplicate and missing terminates with the duplicate and the missing value?",
+            "correct": "The array is scanned a constant number of times, so it terminates. Complexity: O(n) time and O(1) space.",
+            "distractors": [
+              "Find duplicate and missing sorts the array, so the time is O(n log n) and the extra space is linear.",
+              "Find duplicate and missing stores a count per value, so the extra space grows with n.",
+              "Find duplicate and missing can rescan a bucket after the bit is chosen and never finish."
+            ],
+            "explanation": "A full proof needs three things: the claim holds, each step makes progress, and the cost fits the bound."
+          }
+        }
+      }
+    },
+    "prep-arrays-find-duplicate-number": {
+      "summary": "Each value is a jump to that index. The cycle entrance is the duplicate, not the index where the walkers first meet.",
+      "brief": {
+        "statements": [
+          "Each value is a jump from that index. A repeated value closes a cycle, and the cycle entrance is the duplicate. One walker jumps once and the other jumps twice until they meet, then both jump once from the start and from that meeting index.",
+          "[1, 3, 4, 2, 2] returns 2. The first collision is index 4."
+        ],
+        "pattern": "Floyd cycle",
+        "recipe": "race at two speeds, then walk once from the start to the cycle entrance",
+        "caseNotes": ["[1, 3, 4, 2, 2] returns 2. [3, 1, 3, 4, 2] returns 3."]
+      }
+    },
+    "prep-arrays-find-intersection-of-two-sorted": {
+      "summary": "Advance the pointer on the smaller value. On a match, record one copy and advance both.",
+      "brief": {
+        "statements": [
+          "One pointer sits on each sorted array. Advance the pointer on the smaller value. When the values match, record one copy and advance both.",
+          "[1, 2, 4, 5, 6] and [2, 3, 5, 7] return [2, 5]."
+        ],
+        "pattern": "Two pointers",
+        "recipe": "advance the smaller value; on a match record one copy and advance both",
+        "caseNotes": ["Three 2s against two 2s keep two copies."]
+      }
+    },
+    "prep-arrays-find-majority-element": {
+      "summary": "A match adds a vote and a rival cancels one. When the count hits 0, the next value becomes the candidate.",
+      "brief": {
+        "statements": [
+          "A match adds a vote and a rival cancels one. When the count hits 0, the next value becomes the candidate. The last candidate is the majority.",
+          "[2, 2, 1, 1, 1, 2, 2] returns 2. The candidate becomes 1 in the middle, then the last 2 replaces it."
+        ],
+        "pattern": "Boyer-Moore voting",
+        "recipe": "a match adds a vote, a rival cancels one, and a zero count adopts the next value",
+        "caseNotes": ["[1, 1, 5, 5, 2, 5, 5, 5, 3] returns 5, not the first or last value."]
+      }
+    },
+    "prep-database-department-top-three-salaries": {
+      "brief": {
+        "statements": [
+          "DENSE_RANK restarts in each department. Keep rank at most 3, and a tie stays.",
+          "IT ranks are 1, 2, 2, 3, 4. Janet on 69000 is rank 4 and is dropped."
+        ],
+        "pattern": "Dense rank per department after grouping",
+        "recipe": "DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC), then keep rank <= 3",
+        "caseNotes": [
+          "IT salaries 90000, 85000, 85000, 70000, 69000 get dense ranks 1, 2, 2, 3, 4 — 69000 is dropped"
+        ]
+      }
+    },
+    "prep-design-amount-of-new-area-painted-each-day": {
+      "brief": {
+        "statements": [
+          "A bare cell is counted and jumps to the next unit. A painted cell hops and repoints to the day end.",
+          "[1,4) then [2,5) returns [3, 1]."
+        ],
+        "pattern": "Jump array: hop over old paint and repoint to the day end",
+        "recipe": "count a bare cell and link it forward; hop a painted cell and repoint it to the day end",
+        "caseNotes": ["[1,4) then [2,5) returns [3, 1]."]
+      }
+    },
+    "prep-design-design-an-expression-tree-with-evaluate-function": {
+      "summary": "A number pushes a leaf. An operator pops the right child, then the left, and pushes that subtree.",
+      "brief": {
+        "statements": [
+          "Scan the postfix tokens. A number pushes a leaf. An operator pops the right child, then the left child, and pushes that subtree. evaluate walks up from the leaves. Division truncates toward zero.",
+          "Postfix 3 4 + 2 * evaluates to 14."
+        ],
+        "pattern": "Postfix stack to expression tree",
+        "recipe": "push operand leaves; an operator pops the right child then the left",
+        "caseNotes": ["3 4 + 2 * evaluates to 14."]
+      }
+    },
+    "prep-design-design-in-memory-file-system": {
+      "summary": "Walk each path segment. A directory lists its child names in lexicographic order. A file lists only its own name, and appends add to its text.",
+      "brief": {
+        "statements": [
+          "Walk each path segment. mkdir creates missing directories. A file appends text. ls on a directory returns its child names in lexicographic order, and ls on a file returns only that file's name.",
+          "ls /a/b returns [\"c\"], and the read returns \"hello world\"."
+        ],
+        "pattern": "Path trie with file payloads",
+        "recipe": "walk each segment; append file text; list a directory's children in order, or a file's own name",
+        "caseNotes": ["ls /a/b returns [\"c\"], and the read returns \"hello world\"."]
+      }
+    },
+    "prep-design-design-parking-system": {
+      "summary": "A car parks only when its own size still has a free space, and that call decrements only that size.",
+      "brief": {
+        "statements": [
+          "Each size has its own free count. A big car uses the big count, a medium car the medium count, and a small car the small count. The car parks only when that count is still above 0, and the call decrements only that count.",
+          "1 big, 1 medium, and 0 small returns [true, true, false, false]."
+        ],
+        "pattern": "Fixed-capacity counters",
+        "recipe": "decrement only the called size, and only when that count is still above 0",
+        "caseNotes": ["1 big, 1 medium, and 0 small returns [true, true, false, false]."]
+      }
+    },
+    "prep-design-design-tic-tac-toe": {
+      "summary": "Player 1 adds 1 and player 2 adds -1 on the row, the column, and a diagonal the cell sits on. A move wins when a touched total reaches n or -n.",
+      "brief": {
+        "statements": [
+          "Player 1 adds 1 and player 2 adds -1 to that row and that column. A cell on the main diagonal also updates that total, and a cell on the anti-diagonal updates the other. The move returns the player when a touched total reaches n or -n, otherwise 0.",
+          "(0,0) P1, (1,0) P2, (0,1) P1, (1,1) P2, (0,2) P1 returns [0, 0, 0, 0, 1]."
+        ],
+        "pattern": "Row, column, and diagonal counters",
+        "recipe": "add +1 or -1 to the row, column, and any diagonal; return the player when a total reaches n or -n",
+        "caseNotes": ["(0,0) P1 through (0,2) P1 returns [0, 0, 0, 0, 1]."]
+      }
+    },
+    "prep-design-detect-squares": {
+      "summary": "A stored point the same distance away on both axes is a diagonal corner. Multiply its count by the two other corners.",
+      "brief": {
+        "statements": [
+          "Count how many times each point was added. A stored point is a diagonal corner when its horizontal and vertical distances from the query are equal and not zero. The ways are that count times the two other corners.",
+          "count(1,1) returns 1."
+        ],
+        "pattern": "Point-frequency map with diagonal enumeration",
+        "recipe": "count each added point; a diagonal corner multiplies by the two other corners",
+        "caseNotes": ["count(1,1) returns 1."]
+      }
+    },
+    "prep-design-dictionary-and-spell": {
+      "summary": "A word ends only where its end flag is set. Suggestions walk from the prefix in letter order and stop at the limit.",
+      "brief": {
+        "statements": [
+          "search walks the letters and returns true only when the last node is marked as a whole word. suggest walks to the prefix, then visits children in letter order, and stops after the limit. A missing prefix returns nothing.",
+          "suggest(\"ca\", 3) returns [\"car\", \"card\", \"cat\"]."
+        ],
+        "pattern": "Trie dictionary + spell suggest",
+        "recipe": "a word ends only at its end flag; suggestions walk letter order and stop at the limit",
+        "caseNotes": ["suggest(\"ca\", 3) returns [\"car\", \"card\", \"cat\"]."]
+      }
+    },
+    "prep-design-dot-product-of-two-sparse-vectors": {
+      "summary": "Keep only nonzero pairs in index order. Equal indexes multiply; the smaller index steps alone.",
+      "brief": {
+        "statements": [
+          "Keep each vector as nonzero (index, value) pairs in increasing index order. Walk with one cursor each. Equal indexes multiply and both cursors step. The smaller index steps alone.",
+          "[1,0,0,2,3] · [0,3,0,4,0] returns 8."
+        ],
+        "pattern": "Two-pointer merge of nonzero index-value pairs",
+        "recipe": "equal indexes multiply and both step; the smaller index steps alone",
+        "caseNotes": ["[1,0,0,2,3] · [0,3,0,4,0] returns 8. [2,3,0,5,0] · [0,4,0,6,7] returns 42."]
+      }
+    },
+    "prep-design-exclusive-time-of-functions": {
+      "summary": "A start credits the call on top, then pushes. An end credits the popped call through its end tick.",
+      "brief": {
+        "statements": [
+          "A stack holds the running calls, and prev is the first tick not yet credited. A start credits the call on top with time minus prev, then pushes and sets prev to that time. An end credits the popped call with time minus prev plus 1, because the end tick is work, and sets prev to time plus 1.",
+          "Logs 0:start:0, 1:start:2, 1:end:5, 0:end:6 return [3, 4]."
+        ],
+        "pattern": "Call stack with previous-timestamp accounting",
+        "recipe": "start credits the top then pushes; end credits through the end tick and sets prev one past it",
+        "caseNotes": ["0:start:0, 1:start:2, 1:end:5, 0:end:6 return [3, 4]."]
+      }
+    },
+    "prep-design-lru-cache": {
+      "brief": {
+        "statements": [
+          "A hit or a put moves that key to the front. A new key in a full cache evicts the tail.",
+          "Capacity 2: get(1) moves 1 to the front, so put(3,3) evicts 2 and get(2) returns -1."
+        ],
+        "pattern": "Hash map + doubly linked list LRU",
+        "recipe": "a hit or a put moves that key to the front; a new key in a full cache evicts the tail",
+        "caseNotes": [
+          "Capacity 2: get(1) moves 1 to the front, so put(3,3) evicts 2 and get(2) returns -1"
+        ]
+      }
+    },
+    "prep-hash-maps-find-k-closest-to-center": {
+      "summary": "Order the points by x² + y² and keep the first k.",
+      "brief": {
+        "statements": [
+          "Order the points by x² + y² and keep the first k. The square root is unnecessary because it does not change the order.",
+          "(1, 3), (-2, 2), (5, 8), and (0, 1) with k = 2 return (0, 1) and (-2, 2)."
+        ],
+        "pattern": "Sort by distance to origin",
+        "recipe": "order by x² + y² and keep the first k",
+        "caseNotes": [
+          "(3, 3) and (-2, 4) beat (5, -1) even though all three have the same Manhattan distance."
+        ]
+      }
+    },
+    "prep-hash-maps-find-kth-largest": {
+      "summary": "The kth largest sits at index n - k. Partition around a pivot and search only the side that still holds that index.",
+      "brief": {
+        "statements": [
+          "The kth largest value sits at index n - k in ascending order. Partition around a pivot and keep searching only the side that still holds that index.",
+          "[3, 2, 1, 5, 6, 4] with k = 2 has target index 4, and the value there is 5."
+        ],
+        "pattern": "Quickselect / partition",
+        "recipe": "partition around a pivot and search only the side that still holds index n - k",
+        "caseNotes": ["Duplicates count separately: k = 4 on [3, 2, 3, 1, 2, 4, 5, 5] returns 3."]
+      }
+    },
+    "prep-hash-maps-get-all-element-counts": {
+      "brief": {
+        "statements": [
+          "Bump counts[x] by 1. A repeat uses the same key.",
+          "a = [1, 2, 2, 3, 3, 3] leaves {1:1, 2:2, 3:3}."
+        ],
+        "pattern": "Frequency map",
+        "recipe": "counts[a[i]] += 1, reusing the key when the value repeats",
+        "caseNotes": ["a = [1, 2, 2, 3, 3, 3] leaves {1:1, 2:2, 3:3}"]
+      }
+    },
+    "prep-intervals-count-intervals-range": {
+      "brief": {
+        "statements": [
+          "Sort by start. Extend a group while the next start is at most one past its end. Add end - start + 1 once per group. A span nested inside the group does not add again.",
+          "[1,3] [2,6] [8,10] [9,11] covers 10 integers."
+        ],
+        "pattern": "Sort + merge coverage",
+        "recipe": "sort by start; extend while the next start is at most one past the end; add end - start + 1 once per group",
+        "caseNotes": ["[1,3] [2,6] [8,10] [9,11] covers 10 integers."]
+      }
+    },
+    "prep-intervals-distance-of-nearest-stores": {
+      "summary": "For each customer, scan every store and keep the minimum squared distance. The best resets before the next customer.",
+      "brief": {
+        "statements": [
+          "For each customer, scan every store and keep the minimum squared distance. Reset that best before the next customer. Compare dx² + dy², and do not take a square root.",
+          "Stores (0,0) and (4,0), customers (1,1) and (3,2), returns [2, 5]."
+        ],
+        "pattern": "Brute-force nearest store by distance",
+        "recipe": "scan every store per customer; keep min dx squared plus dy squared; reset the best",
+        "caseNotes": ["Stores (0,0) and (4,0) with customers (1,1) and (3,2) return [2, 5]."]
+      }
+    },
+    "prep-intervals-draw-skyline": {
+      "summary": "A start adds a height and an end removes one. Emit a point only when the tallest active height changes.",
+      "brief": {
+        "statements": [
+          "Turn each building into a start and an end. At the same x, starts come before ends, taller starts first and lower ends first. Keep the active heights, and emit a point only when the tallest one changes.",
+          "Buildings [1,5,3] and [2,8,4] return (1,3) (2,4) (8,0)."
+        ],
+        "pattern": "Sweep line with height events",
+        "recipe": "starts before ends at the same x; emit only when the tallest active height changes",
+        "caseNotes": ["[1,5,3] and [2,8,4] return (1,3) (2,4) (8,0)."]
+      }
+    },
+    "prep-intervals-merge-intervals": {
+      "brief": {
+        "statements": [
+          "Sort by start. If the next start reaches the open end, stretch that end. Otherwise open a new interval.",
+          "[2,6] stretches [1,3] to [1,6]; [8,10] opens a new interval because 8 is past 6."
+        ],
+        "pattern": "Sort-by-Start Interval Sweep + Merge",
+        "recipe": "sort by start; if the next start reaches the open end, stretch that end, otherwise open a new interval",
+        "caseNotes": [
+          "[2,6] stretches [1,3] to [1,6]; [8,10] opens a new interval because 8 is past 6"
+        ]
+      }
+    },
+    "prep-linked-lists-add-two-numbers": {
+      "brief": {
+        "statements": [
+          "Add ones-first. Write sum % 10 and keep sum / 10 as carry. A leftover carry is one more node.",
+          "[2, 4, 3] + [5, 6, 4] is [7, 0, 8]."
+        ],
+        "pattern": "Digit carry",
+        "recipe": "sum=carry+l1+l2; node sum%10; carry=sum/10",
+        "caseNotes": ["[2, 4, 3] + [5, 6, 4] is [7, 0, 8]."]
+      }
+    },
+    "prep-linked-lists-copy-list-with-random-pointer": {
+      "brief": {
+        "statements": [
+          "Insert each clone immediately after its original. Point a clone random at the clone that follows the original random target. Then unzip the two lists. A null random stays null.",
+          "[1,2] returns a copy whose randoms both aim at the copy of 2."
+        ],
+        "pattern": "Interweave (3-pass, no map)",
+        "recipe": "insert each clone after its original; point clone random at the clone after the original target; unzip",
+        "caseNotes": ["[1,2] returns a copy whose randoms both aim at the copy of 2."]
+      }
+    },
+    "prep-linked-lists-deep-copy-random-pointers": {
+      "summary": "Cache the clone before following next or random, so a later link returns that same clone.",
+      "brief": {
+        "statements": [
+          "The first time a node is reached, allocate its clone and cache it before following next or random. A later visit returns that same clone, so a random cycle does not build a second copy.",
+          "7→13→11→10→1 is copied once."
+        ],
+        "pattern": "Hash map clone",
+        "recipe": "cache the clone before following next or random; a later visit returns that same clone",
+        "caseNotes": ["7→13→11→10→1 is copied once."]
+      }
+    },
+    "prep-linked-lists-delete-every-kth-node-in-dll": {
+      "summary": "When the count reaches k, unlink that node on both sides and reset the count.",
+      "brief": {
+        "statements": [
+          "Walk once, counting from the last deletion. When the count reaches k, unlink that node on both sides and reset the count. The positions are the original order.",
+          "[1,2,3,4,5,6] with k=2 returns [1, 3, 5]."
+        ],
+        "pattern": "DLL walk delete",
+        "recipe": "count from the last deletion; at k unlink both sides and reset",
+        "caseNotes": ["[1,2,3,4,5,6] with k=2 returns [1, 3, 5]."]
+      }
+    },
+    "prep-linked-lists-delete-node": {
+      "summary": "Copy the next value onto this node, then skip that next node.",
+      "brief": {
+        "statements": [
+          "You are given the node, not the head. Copy the next node's value onto this node, then point this node at the node after next.",
+          "In [4,5,1,9], deleting the node that holds 5 returns [4, 1, 9]."
+        ],
+        "pattern": "Copy next then delete",
+        "recipe": "copy the next value onto this node, then point this node at the node after next",
+        "caseNotes": ["In [4,5,1,9], deleting the node that holds 5 returns [4, 1, 9]."]
+      }
+    },
+    "prep-linked-lists-detect-loop": {
+      "summary": "Slow steps once and fast steps twice until they meet. Reset one to the head and walk both one step at a time to the loop entry.",
+      "brief": {
+        "statements": [
+          "Slow steps once and fast steps twice. When they meet, a loop exists. Reset one pointer to the head and walk both one step at a time; the next meeting is the loop entry. If fast runs off the end, there is no loop.",
+          "[1,2,3,4,5] with the tail back at index 1 returns value 2."
+        ],
+        "pattern": "Floyd cycle",
+        "recipe": "race at 1 and 2 steps; reset one to the head; walk both one step to the entry",
+        "caseNotes": ["[1,2,3,4,5] with the tail back at index 1 returns value 2."]
+      }
+    },
+    "prep-linked-lists-find-intersection-of-two-lists": {
+      "summary": "When a pointer reaches the end of its list, it continues at the other list's head. They meet at the first shared node.",
+      "brief": {
+        "statements": [
+          "One pointer starts on each list. When a pointer reaches the end, it continues at the other list's head. They meet at the first shared node, or both become nil if the lists never join.",
+          "A is 3, 7 then 8, 4, 5, and B is 9 then the same tail. They meet at node 8."
+        ],
+        "pattern": "Two pointers reset",
+        "recipe": "at the end of a list, continue at the other head; meet at the first shared node",
+        "caseNotes": ["They meet at node 8. A matching value of 1 is not the junction."]
+      }
+    },
+    "prep-math-add-binary": {
+      "brief": {
+        "statements": [
+          "Walk from the right. Emit sum % 2 and keep sum / 2 as carry. A leftover carry is a leading 1.",
+          "\"11\" + \"1\" is \"100\". The last column is the leftover carry."
+        ],
+        "pattern": "Binary string addition",
+        "recipe": "sum=a+b+carry; bit=sum%2; carry=sum/2; reverse",
+        "caseNotes": ["\"11\" + \"1\" is \"100\". The last column is the leftover carry."]
+      }
+    },
+    "prep-math-add-two-big-string-numbers": {
+      "brief": {
+        "statements": [
+          "Walk from the right. Emit sum % 10 and keep sum / 10 as carry. A leftover carry is a leading digit.",
+          "\"456\" + \"77\" is \"533\"."
+        ],
+        "pattern": "Big integer string addition",
+        "recipe": "sum=a+b+carry; digit=sum%10; carry=sum/10; reverse",
+        "caseNotes": ["\"456\" + \"77\" is \"533\"."]
+      }
+    },
+    "prep-math-base-26-encoding": {
+      "brief": {
+        "statements": [
+          "Decrement before the mod. The letter is A plus n % 26. Reverse the buffer.",
+          "28 becomes \"AB\"."
+        ],
+        "pattern": "Bijective base-26 encoding",
+        "recipe": "while n>0: n--; emit A + n%26; n/=26; reverse",
+        "caseNotes": ["28 becomes \"AB\"."]
+      }
+    },
+    "prep-math-basic-calculator-ii": {
+      "brief": {
+        "statements": [
+          "Plus and minus push a signed term. Times and divide fold into the stack top. The answer is the sum.",
+          "\"3+2*2\" is 7."
+        ],
+        "pattern": "Operator-precedence stack scan",
+        "recipe": "push signed terms for plus and minus; fold times and divide into the top; sum the stack",
+        "caseNotes": ["\"3+2*2\" is 7."]
+      }
+    },
+    "prep-math-cinema-seat-allocation": {
+      "brief": {
+        "statements": [
+          "Start at 2 families per row. Seats 2-5 and 6-9 together keep 2. One open window among 2-5, 4-7, and 6-9 keeps 1. None keeps 0.",
+          "n = 3 and the six reserved seats return 4."
+        ],
+        "pattern": "Bitmask per Row",
+        "recipe": "start at 2 per row; both outer windows keep 2; one open window keeps 1; none keeps 0",
+        "caseNotes": ["n = 3 returns 4."]
+      }
+    },
+    "prep-math-convert-decimal-to-base-n": {
+      "brief": {
+        "statements": [
+          "Take the remainder, then divide by the base. The remainders come out least-significant first, so reverse them. Zero returns \"0\". A negative value converts its absolute value and keeps the sign.",
+          "45 in base 16 is \"2D\"."
+        ],
+        "pattern": "Base conversion repeated divmod",
+        "recipe": "take the remainder, then divide by the base; reverse the remainders; zero returns 0; a negative value converts its absolute value",
+        "caseNotes": ["45 in base 16 is \"2D\"."]
+      }
+    },
+    "prep-math-convert-integer-to-roman-numeral": {
+      "brief": {
+        "statements": [
+          "Walk the values from 1000 down through the subtractive pairs to 1. Append a symbol while it still fits. 4, 9, 40, 90, 400, and 900 are pairs, not repeated smaller symbols.",
+          "1994 is \"MCMXCIV\"."
+        ],
+        "pattern": "Greedy roman numeral",
+        "recipe": "walk the values from 1000 down; append a symbol while it fits; 4, 9, 40, 90, 400, and 900 are pairs",
+        "caseNotes": ["1994 is \"MCMXCIV\"."]
+      }
+    },
+    "prep-math-convert-string-to-integer": {
+      "brief": {
+        "statements": [
+          "Skip leading spaces, read one sign, then digits. Stop at the first non-digit. A leading zero is still a digit. Clamp when the next digit would pass the signed limits.",
+          "\"   -042\" returns -42."
+        ],
+        "pattern": "atoi parse with overflow guard",
+        "recipe": "skip spaces, read one sign, fold digits, stop at the first non-digit, clamp at the signed limits",
+        "caseNotes": ["\"   -042\" returns -42."]
+      }
+    },
+    "prep-math-count-set-bits-in-number": {
+      "brief": {
+        "statements": [
+          "While n is not 0, replace n with n & (n - 1). That clears the lowest 1, so each pass counts one. Zero returns 0. A negative value is its 64-bit pattern, so -1 counts 64.",
+          "13 is 1101 and the count is 3."
+        ],
+        "pattern": "Brian Kernighan bit count",
+        "recipe": "while n is not 0, replace n with n & (n - 1) and count one; -1 is 64 ones",
+        "caseNotes": ["13 is 1101 and the count is 3."]
+      }
+    },
+    "prep-math-factorial-number": {
+      "summary": "Start the product at 1 and multiply each integer from 2 through n. A negative n returns 0, and 0! stays 1.",
+      "brief": {
+        "statements": [
+          "Start the product at 1. Multiply each integer from 2 through n. The loop does not run for 0 or 1, so those stay 1. A negative n returns 0.",
+          "5! multiplies 1×2×3×4×5 and returns 120."
+        ],
+        "pattern": "Iterative factorial",
+        "recipe": "seed the product at 1; multiply 2 through n; return 0 for a negative n",
+        "caseNotes": ["5! returns 120. 0! returns 1."]
+      }
+    },
+    "prep-math-fibonacci-number": {
+      "summary": "Carry the previous two values, starting at 0 and 1. Each step replaces them with the second value and their sum.",
+      "brief": {
+        "statements": [
+          "F(0) is 0 and F(1) is 1, and those return immediately. For a larger n, carry the previous two values, starting at 0 and 1. Each step replaces the pair with the second value and their sum.",
+          "F(7) returns 13."
+        ],
+        "pattern": "Fibonacci iterative",
+        "recipe": "return n when n is 0 or 1; otherwise slide (prev, cur) to (cur, prev+cur)",
+        "caseNotes": ["F(7) returns 13. F(0) returns 0."]
+      }
+    },
+    "prep-math-powx-n": {
+      "brief": {
+        "statements": [
+          "On a set bit, multiply res by the base. Then square the base. A negative n starts from 1/x.",
+          "On 2^10, bit 1 makes res 4 and bit 3 makes res 1024."
+        ],
+        "pattern": "Binary exponentiation",
+        "recipe": "multiply res by the base on a set bit, then square the base; a negative n starts from 1/x",
+        "caseNotes": ["On 2^10, bit 1 makes res 4 and bit 3 makes res 1024"]
+      }
+    },
+    "prep-matrices-battleships-in-a-board": {
+      "brief": {
+        "statements": [
+          "Count an X only when the cell above and the cell to the left are not X. That cell is the ship's top-left.",
+          "The 3 by 4 board has 2 ships, counted at (0, 0) and (0, 3)."
+        ],
+        "pattern": "Single Pass",
+        "recipe": "count an X only when the cell above and the cell to the left are not X",
+        "caseNotes": ["The 3 by 4 board has 2 ships, counted at (0, 0) and (0, 3)."]
+      }
+    },
+    "prep-matrices-check-if-word-can-be-placed-in-crossword": {
+      "brief": {
+        "statements": [
+          "A slot is the open cells between walls. It fits only when its length equals the word and every cell is blank or the matching letter, forward or backward.",
+          "\"abc\" fits row 1 of \"#  \" / \"  c\" / \"  #\"."
+        ],
+        "pattern": "Segment Extraction + Forward/Backward Match",
+        "recipe": "split a line at walls; accept a slot only when its length equals the word and every cell is blank or the matching letter, forward or backward",
+        "caseNotes": ["\"abc\" fits row 1 left to right."]
+      }
+    },
+    "prep-matrices-diagonal-traverse": {
+      "summary": "On a border, step along that border and reverse direction. Otherwise keep moving up-right or down-left.",
+      "brief": {
+        "statements": [
+          "Start at the top-left heading up-right. On the top row, step right and head down-left. On the last column, step down and head down-left. On the last row, step right and head up-right. On the first column, step down and head up-right.",
+          "[[1,2,3],[4,5,6],[7,8,9]] returns [1, 2, 4, 7, 5, 3, 6, 8, 9]."
+        ],
+        "pattern": "Direction-switching matrix simulation",
+        "recipe": "on a border, step along it and reverse; otherwise keep the up-right or down-left step",
+        "caseNotes": ["[[1,2,3],[4,5,6],[7,8,9]] returns [1, 2, 4, 7, 5, 3, 6, 8, 9]."]
+      }
+    },
+    "prep-matrices-fill-rows-and-columns-with-1s": {
+      "summary": "Remember whether the first row and first column already hold a 1. Interior 1s mark those lanes, and the lanes are filled last.",
+      "brief": {
+        "statements": [
+          "Remember whether the first row and the first column already hold a 1. An interior 1 writes a marker in its row lane and its column lane. Fill the interior from those markers, then fill the first row and first column from the saved flags.",
+          "A 3×3 with a 1 at (1,1) ends with 5 ones."
+        ],
+        "pattern": "First row/col as markers",
+        "recipe": "save the border flags; mark from the interior; fill the interior; then rebuild the borders",
+        "caseNotes": ["[[0,0,0],[0,1,0],[0,0,0]] ends as [[0,1,0],[1,1,1],[0,1,0]]."]
+      }
+    },
+    "prep-matrices-search-in-sorted-matrix": {
+      "brief": {
+        "statements": [
+          "Start at the top-right. A bigger cell steps left. A smaller cell steps down.",
+          "11 steps down to 22, then 30 steps left onto 29 at [2, 2]."
+        ],
+        "pattern": "Staircase search from top-right",
+        "recipe": "start at the top-right; step left when the cell is too big, down when it is too small",
+        "caseNotes": ["11 steps down to 22, then 30 steps left onto 29 at [2, 2]"]
+      }
+    },
+    "prep-matrices-spiral-matrix": {
+      "summary": "Walk the top, right, bottom, and left borders in order, shrinking the four bounds after each completed side.",
+      "training": {
+        "family": "simulation",
+        "pattern": "Boundary Simulation",
+        "statement": "Given an m × n integer matrix, return all of its elements in clockwise spiral order, starting at the top-left cell and heading right.",
+        "scenario": "Spiral Matrix visible case: After 1, 2, 3 the top bound drops, and the right edge takes 6 then 9.",
+        "invariant": "Every cell outside the open rectangle is already in the result, exactly once.",
+        "nextMove": "Walk column 2 downward: 6, then 9.",
+        "guardrail": "Skip the bottom and left legs. Those cells were already taken.",
+        "proof": "Each append takes one untouched cell and each lap shrinks the open rectangle, so it terminates. Complexity: O(m·n) time and O(1) space.",
+        "complexity": {
+          "time": "O(m·n)",
+          "space": "O(1)"
+        },
+        "gates": {
+          "recognize": {
+            "title": "Name the peel",
+            "objective": "Pick the clockwise bound walk.",
+            "prompt": "After 1, 2, 3 the top bound drops, and the next cells are 6 then 9. Which pattern fits?",
+            "correct": "Four bounds peel the ring clockwise: right, down, left, up, then inward.",
+            "distractors": [
+              "Visit every cell with DFS and a visited set.",
+              "Rotate the matrix 90° and read the first row.",
+              "Walk each row left to right, alternating direction."
+            ],
+            "explanation": "The right edge is next because the ring is clockwise. The bounds, not a visited set, own the taken cells."
+          },
+          "invariant": {
+            "title": "What the bounds already own",
+            "objective": "Say what is already settled.",
+            "prompt": "Mid-lap, what must stay true?",
+            "correct": "Every cell outside the open rectangle is already in the result, exactly once.",
+            "distractors": [
+              "The bottom row still needs a visit after top has passed bot.",
+              "A visited matrix is required, because the bounds can overlap a taken cell.",
+              "The open rectangle still contains cells appended on this lap."
+            ],
+            "explanation": "Pulling a bound in is what retires that side. The open rectangle is the only work left."
+          },
+          "move": {
+            "title": "Next edge",
+            "objective": "Recall the step after the top row.",
+            "prompt": "The top row of the 3×3 just finished. top is 1, bot is 2, left is 0, right is 2. What is next?",
+            "correct": "Walk column 2 downward: 6, then 9.",
+            "distractors": [
+              "Walk row 2 leftward first.",
+              "Walk column 0 upward.",
+              "Append 3 again. The corner belongs to two edges."
+            ],
+            "explanation": "Clockwise order after the top edge is the right edge."
+          },
+          "guardrail": {
+            "title": "Don't reprint the last row",
+            "objective": "Catch a pass over cells already taken.",
+            "prompt": "A single row [1, 2, 3] just finished left to right, so top > bot. What must you check?",
+            "correct": "Skip the bottom and left legs. Those cells were already taken.",
+            "distractors": [
+              "Walk the row again, right to left.",
+              "Walk the left column upward over 1.",
+              "Shrink the bounds only after all four legs."
+            ],
+            "explanation": "top > bot means the open rectangle is empty. Another leg reprints the row."
+          },
+          "proof": {
+            "title": "Prove Spiral Matrix",
+            "objective": "Justify why each cell appears once.",
+            "prompt": "What proves Spiral Matrix terminates with each cell once?",
+            "correct": "Each append takes one untouched cell and each lap shrinks the open rectangle, so it terminates. Complexity: O(m·n) time and O(1) space.",
+            "distractors": [
+              "A visited matrix is what prevents a second visit, so extra space is required.",
+              "The left column always runs, even when left > right.",
+              "One lap is enough for any height."
+            ],
+            "explanation": "A full proof needs three things: the claim holds, each step makes progress, and the cost fits the bound."
+          }
+        }
+      }
+    },
+    "prep-prefix-sum-array-manipulation": {
+      "brief": {
+        "statements": [
+          "Mark +k at a and -k at b+1. The prefix sum is the array. The answer is the largest prefix.",
+          "n = 8 and the three queries peak at 10."
+        ],
+        "pattern": "Difference Array + Prefix Sum",
+        "recipe": "diff[a] += k and diff[b+1] -= k, then sweep the prefix for the max",
+        "caseNotes": ["n = 8 and the three queries peak at 10."]
+      }
+    },
+    "prep-prefix-sum-continuous-subarray-sum": {
+      "brief": {
+        "statements": [
+          "Seed remainder 0 at index -1. A repeated remainder at least two positions later is a multiple of k. Keep the first index.",
+          "[23, 2, 4, 6, 7] and k = 6 returns true."
+        ],
+        "pattern": "Prefix-remainder first-index map",
+        "recipe": "seed remainder 0 at index -1; a repeated remainder at least two positions later is a multiple of k; keep the first index",
+        "caseNotes": ["[2, 4] is a multiple of 6."]
+      }
+    },
+    "prep-prefix-sum-subarray-sum-equals-k": {
+      "brief": {
+        "statements": [
+          "Look up sum-k, then file sum. Seed the map with {0:1}. A repeated prefix counts every earlier start.",
+          "On [1,1,1] with k=2, index 1 finds prefix 0 and index 2 finds prefix 1."
+        ],
+        "pattern": "Prefix Sum Map",
+        "recipe": "look up sum-k, then file sum; the map starts at {0:1}, and a repeated prefix adds every earlier start",
+        "caseNotes": ["On [1,1,1] with k=2, index 1 finds prefix 0 and index 2 finds prefix 1"]
+      }
+    },
+    "prep-sliding-window-minimum-window-substring": {
+      "brief": {
+        "statements": [
+          "Expand until t is covered, then shrink from the left and keep the shortest window.",
+          "On ADBECBANC with t=ABC, ADBEC is recorded first and the shortest window is CBA."
+        ],
+        "pattern": "Sliding Window with freq array",
+        "recipe": "expand until need hits 0, then shrink from the left and keep the shortest complete window",
+        "caseNotes": [
+          "On ADBECBANC with t=ABC, ADBEC is recorded first and the shortest window is CBA"
+        ]
+      }
+    },
+    "prep-sorting-3sum": {
+      "summary": "Sort, then fix `nums[i]`, use two pointers `l=i+1, r=n-1` for the remaining pair",
+      "brief": {
+        "statements": [
+          "Given an integer array nums, return every distinct triplet [a, b, c] of values taken from three different positions with a + b + c = 0, in any order (an empty list when there is none).",
+          "Sort, then fix `nums[i]`, use two pointers `l=i+1, r=n-1` for the remaining pair."
+        ],
+        "pattern": "Sort + Two Pointers",
+        "recipe": "sort, fix each distinct anchor, step left on a short sum and right on a long sum, and skip a repeated pointer value",
+        "caseNotes": [
+          "On sorted [-4, -1, -1, 0, 1, 2], anchor -4 with -1 and 2 sums to -3, so the left pointer steps.",
+          "After [-2, 0, 2], the next left value is another 0 and must be skipped."
+        ]
+      }
+    },
+    "prep-sorting-equal-sum-arrays-with-minimum-number-of-operations": {
+      "summary": "Close the sum gap with the largest die change first. More than six times as many dice makes the answer -1.",
+      "brief": {
+        "statements": [
+          "Each value is a die from 1 to 6. One change sets any die to any face. Raise a die on the smaller sum by up to 6 minus its face, or lower a die on the larger sum by up to its face minus 1. Spend the largest gains first. If one array has more than six times as many dice, return -1.",
+          "[1,2,3,4,5,6] and [1,1,2,2,2,2] return 3."
+        ],
+        "pattern": "Greedy largest-gain reductions",
+        "recipe": "spend gains from 5 down; return -1 when one side has more than six times as many dice",
+        "caseNotes": ["[1,2,3,4,5,6] and [1,1,2,2,2,2] return 3."]
+      },
+      "training": {
+        "family": "greedy",
+        "pattern": "Greedy largest-gain reductions",
+        "statement": "Each value is a die from 1 to 6. One change sets any die to any face. Raise a die on the smaller sum by up to 6 minus its face, or lower a die on the larger sum by up to its face minus 1. Spend the largest gains first. If one array has more than six times as many dice, return -1.",
+        "scenario": "Equal Sum Arrays With Minimum Number of Operations visible case: [1,2,3,4,5,6] and [1,1,2,2,2,2] return 3.",
+        "invariant": "The remaining gap is the larger sum minus the smaller sum. A gain of 0 is never spent.",
+        "nextMove": "The sums are 21 and 10, so the gap is 11. Bucket 5 has 3 dice. Three gains of 5 cover 11, and the last die only needs to move 1.",
+        "guardrail": "Seven 1s against [6] returns -1, because 7 is more than 6 times 1. Six 6s against [5] returns 7, not -1: six is not more than six times one, and the gap of 31 needs all six drops of 5 plus one rise of 1.",
+        "proof": "Each die is counted once and each gain bucket is spent once, so it terminates. Complexity: O(n+m) time and O(1) space.",
+        "complexity": {
+          "time": "O(n+m)",
+          "space": "O(1)"
+        },
+        "gates": {
+          "recognize": {
+            "title": "Three gains of 5",
+            "objective": "Close a gap of 11 with the biggest die changes.",
+            "prompt": "Equal Sum Arrays with Minimum Number of Operations: the arrays are [1,2,3,4,5,6] and [1,1,2,2,2,2]. Which pattern fits?",
+            "correct": "Return 3. The sums are 21 and 10. Three gains of 5 cover the gap of 11.",
+            "distractors": [
+              "Equal Sum Arrays with Minimum Number of Operations returns 11. Each operation closes the gap by 1.",
+              "Equal Sum Arrays with Minimum Number of Operations returns 2. Two gains of 5 are 10, and that is close enough.",
+              "Equal Sum Arrays with Minimum Number of Operations returns -1. The sums differ, so they cannot meet."
+            ],
+            "explanation": "The two 1s on the smaller sum can each rise by 5, and the 6 on the larger sum can fall by 5. Three of those moves cover 11. The last one only needs to move 1."
+          },
+          "invariant": {
+            "title": "The gap is 11",
+            "objective": "Keep the difference of the two sums.",
+            "prompt": "Equal Sum Arrays with Minimum Number of Operations, before any die of [1,2,3,4,5,6] or [1,1,2,2,2,2] is changed: what must stay true?",
+            "correct": "The smaller sum is 10 and the larger sum is 21. The gap to close is 11.",
+            "distractors": [
+              "Equal Sum Arrays with Minimum Number of Operations has already spent a gain of 5. The gap starts at 6.",
+              "Equal Sum Arrays with Minimum Number of Operations treats both arrays as the side to raise. There is no larger sum.",
+              "Equal Sum Arrays with Minimum Number of Operations starts from the array lengths. The gap is 0 because both arrays have 6 dice."
+            ],
+            "explanation": "21 - 10 = 11. The side with sum 10 is the one that can rise, and the side with sum 21 is the one that can fall."
+          },
+          "move": {
+            "title": "Take all three 5s",
+            "objective": "Recall how many gains of 5 are required.",
+            "prompt": "Equal Sum Arrays with Minimum Number of Operations: the gap is 11 and bucket 5 has 3 dice. What is next?",
+            "correct": "Take 3. Three times 5 is 15, which covers 11, so the answer is 3.",
+            "distractors": [
+              "Equal Sum Arrays with Minimum Number of Operations takes 2. Two times 5 leaves a gap of 1, which is ignored.",
+              "Equal Sum Arrays with Minimum Number of Operations skips bucket 5. It starts with the gains of 4.",
+              "Equal Sum Arrays with Minimum Number of Operations takes 1. One die changed to 6 is enough."
+            ],
+            "explanation": "The fewest moves come from the largest gains. Ceiling of 11 divided by 5 is 3, and the bucket has 3."
+          },
+          "guardrail": {
+            "title": "Six times is still possible",
+            "objective": "Return -1 only when one side has more than six times as many dice.",
+            "prompt": "Equal Sum Arrays with Minimum Number of Operations: one array is seven 1s and the other is [6]. What must you check?",
+            "correct": "Return -1. Seven dice cannot reach one die even as all 6s against a 1. Six 6s against [5] is still possible and returns 7.",
+            "distractors": [
+              "Equal Sum Arrays with Minimum Number of Operations returns 7. Seven 1s can each become 6 and match the single 6.",
+              "Equal Sum Arrays with Minimum Number of Operations returns -1 for six 6s against [5] too. Six times as many dice is already impossible.",
+              "Equal Sum Arrays with Minimum Number of Operations returns 1. Changing the 6 into a 1 matches the seven 1s."
+            ],
+            "explanation": "The extreme sums are the length and six times the length. 7 is more than 6 times 1. Six dice against one die can still meet: drop all six 6s to 1 and raise the 5 to 6, which is 7 changes and closes a gap of 31."
+          },
+          "proof": {
+            "title": "Prove Equal Sum Arrays with Minimum Number of Operations",
+            "objective": "Justify why the count finishes.",
+            "prompt": "What proves Equal Sum Arrays with Minimum Number of Operations terminates with the fewest changes?",
+            "correct": "Each die is counted once and each gain bucket is spent once, so it terminates. Complexity: O(n+m) time and O(1) space.",
+            "distractors": [
+              "Equal Sum Arrays with Minimum Number of Operations tries every face of every die, so the time is exponential.",
+              "Equal Sum Arrays with Minimum Number of Operations stores a bucket per die, so the extra space grows with the arrays.",
+              "Equal Sum Arrays with Minimum Number of Operations can respend a gain of 5 and never finish."
+            ],
+            "explanation": "A full proof needs three things: the claim holds, each step makes progress, and the cost fits the bound."
+          }
+        }
+      }
+    },
+    "prep-stacks-queues-basic-calculator": {
+      "brief": {
+        "statements": [
+          "On '(', save the result and the sign, then reset. On ')', add sign times the inner result back.",
+          "\"1-(2+3)\" is -4."
+        ],
+        "pattern": "Sign stack for nested expressions",
+        "recipe": "on '(' push result and sign; on ')' add sign times the inner result",
+        "caseNotes": ["\"1-(2+3)\" is -4."]
+      }
+    },
+    "prep-stacks-queues-buildings-with-an-ocean-view": {
+      "brief": {
+        "statements": [
+          "Scan from the ocean. A building taller than every one already seen has a view. Reverse the indices at the end.",
+          "[4, 2, 3, 1] sees from [0, 2, 3]."
+        ],
+        "pattern": "Right-to-Left Max Scan",
+        "recipe": "scan from the ocean; record a strictly taller building; reverse the indices",
+        "caseNotes": ["[4, 2, 3, 1] sees from [0, 2, 3]."]
+      }
+    },
+    "prep-stacks-queues-calculate-infix": {
+      "brief": {
+        "statements": [
+          "Times and divide bind tighter. Equal operators reduce left to right. Division truncates.",
+          "\"2+3*4\" is 14."
+        ],
+        "pattern": "Dual-stack infix calculator",
+        "recipe": "flush a pending operator whose precedence is greater or equal; times and divide bind tighter",
+        "caseNotes": ["\"2+3*4\" is 14."]
+      }
+    },
+    "prep-stacks-queues-calculate-postfix": {
+      "brief": {
+        "statements": [
+          "A number is pushed. An operator pops the right operand, then the left, and pushes the result.",
+          "[\"2\", \"1\", \"+\", \"3\", \"*\"] is 9."
+        ],
+        "pattern": "Postfix evaluation stack",
+        "recipe": "push numbers; an operator pops the right operand, then the left, and pushes the result",
+        "caseNotes": ["[\"2\", \"1\", \"+\", \"3\", \"*\"] is 9."]
+      }
+    },
+    "prep-stacks-queues-decode-string": {
+      "brief": {
+        "statements": [
+          "On a digit, fold it into the running count. On [, push that count and the text so far, then start a fresh inner text. On ], pop both and append the inner text repeated by the count.",
+          "\"3[a2[c]]\" returns \"accaccacc\"."
+        ],
+        "pattern": "Nested count-and-prefix stacks",
+        "recipe": "fold digits into the count; on [ push the count and the text so far; on ] repeat the inner text",
+        "caseNotes": ["\"3[a2[c]]\" returns \"accaccacc\"."]
+      }
+    },
+    "prep-stacks-queues-find-max-in-sliding-window": {
+      "summary": "Decreasing deque of indices; the front holds the window max",
+      "training": {
+        "family": "monotonic-deque",
+        "pattern": "Monotonic decreasing deque",
+        "statement": "Keep a decreasing deque of indices. Drop a smaller tail before the new index enters, drop a front index that has left the window, and read the front as the maximum.",
+        "scenario": "Sliding Window Maximum visible case: Every window has been processed. The list of window maxima is [3, 3, 5, 5].",
+        "invariant": "Values in the deque decrease from front to back. The front index is still inside the window, and every index behind it is smaller.",
+        "nextMove": "At index 4 the value is 5. It pops -3, -1, and 3, so the front becomes 5. The last window then keeps 5 in front of 3.",
+        "guardrail": "[4, 4, 2, 1] with k = 2 returns [4, 4, 2]. The second 4 pops the first because the deque stores indices. Storing values cannot tell the two 4s apart.",
+        "proof": "Each index enters the deque once and leaves it once, so it terminates. Complexity: O(n) time and O(k) space.",
+        "complexity": {
+          "time": "O(n)",
+          "space": "O(k)"
+        },
+        "gates": {
+          "recognize": {
+            "title": "Spot the surviving-candidate signal",
+            "objective": "Match Find max in sliding window to its pattern.",
+            "prompt": "Find max in sliding window visible case: Every window has been processed. The list of window maxima is [3, 3, 5, 5]. Which pattern fits?",
+            "correct": "Monotonic decreasing deque: Given an integer array nums and a window size k with 1 ≤ k ≤ nums.length, return the maximum of every contiguous window of k elements, in order from left to right.",
+            "distractors": [
+              "Misread Find max in sliding window: the deque has to hold every value that is still in play.",
+              "Misread Find max in sliding window: a candidate the arrival already beats can stay at the back.",
+              "Misread Find max in sliding window: the front still answers after the value it stands for has left."
+            ],
+            "explanation": "Find max in sliding window is Monotonic decreasing deque: Given an integer array nums and a window size k with 1 ≤ k ≤ nums.length, return the maximum of every contiguous window of k elements, in order from left to right."
+          },
+          "invariant": {
+            "title": "Recall the surviving-candidate signal edge",
+            "objective": "Recall the key detail for Find max in sliding window.",
+            "prompt": "What detail matters most for Find max in sliding window?",
+            "correct": "Decreasing deque of indices; the front holds the window max.",
+            "distractors": [
+              "Wrong for Find max in sliding window: a candidate the arrival already beats can stay at the back.",
+              "Wrong for Find max in sliding window: the front still answers after the value it stands for has left.",
+              "Wrong for Find max in sliding window: the deque has to hold every value that is still in play."
+            ],
+            "explanation": "Decreasing deque of indices; the front holds the window max. It also keeps Find max in sliding window true: Find max in sliding window: the deque holds exactly the candidates that can still win, best at the front."
+          },
+          "move": {
+            "title": "Make the surviving-candidate signal move",
+            "objective": "Recall the next step for Find max in sliding window.",
+            "prompt": "Find max in sliding window's invariant holds. What's next?",
+            "correct": "For Find max in sliding window, pop smaller tail; drop front if out of window; record at i>=k-1.",
+            "distractors": [
+              "Bad move for Find max in sliding window: the front still answers after the value it stands for has left.",
+              "Bad move for Find max in sliding window: the deque has to hold every value that is still in play.",
+              "Bad move for Find max in sliding window: a candidate the arrival already beats can stay at the back."
+            ],
+            "explanation": "The move: pop smaller tail; drop front if out of window; record at i>=k-1."
+          },
+          "guardrail": {
+            "title": "Guard the surviving-candidate signal",
+            "objective": "Protect Find max in sliding window at its weak spot.",
+            "prompt": "Before the next Find max in sliding window move, what must you check?",
+            "correct": "Find max in sliding window: drop the back while the arrival beats it, and drop the front once the value it stands for has left.",
+            "distractors": [
+              "Skips a check in Find max in sliding window: the deque has to hold every value that is still in play.",
+              "Skips a check in Find max in sliding window: a candidate the arrival already beats can stay at the back.",
+              "Skips a check in Find max in sliding window: the front still answers after the value it stands for has left."
+            ],
+            "explanation": "Skip this and Find max in sliding window still runs — just wrong."
+          },
+          "proof": {
+            "title": "Prove Find max in sliding window",
+            "objective": "Justify why Find max in sliding window is correct.",
+            "prompt": "What proves Find max in sliding window terminates with the right answer?",
+            "correct": "Find max in sliding window: the deque holds exactly the candidates that can still win, best at the front. Each value in the algorithm joins the deque once and leaves at most once, so it terminates. Complexity: O(n) time and O(k) space.",
+            "distractors": [
+              "Not proof for Find max in sliding window: a candidate the arrival already beats can stay at the back.",
+              "Not proof for Find max in sliding window: the front still answers after the value it stands for has left.",
+              "Not proof for Find max in sliding window: the deque has to hold every value that is still in play."
+            ],
+            "explanation": "A full proof needs three things: the claim holds, each step makes progress, and the cost fits the bound."
+          }
+        }
+      }
+    },
+    "prep-stacks-queues-validate-parentheses": {
+      "summary": "Push every open; each close must equal the stack top",
+      "brief": {
+        "statements": [
+          "Given a string s made only of the characters '(', ')', '[', ']', '{' and '}', return true if every closing bracket closes the most recent unclosed opening bracket of the same type and no opening bracket is left unclosed; otherwise return false.",
+          "Push every open; each close must equal the stack top."
+        ],
+        "pattern": "Stack bracket matching",
+        "recipe": "push each open; a close must match the top, then pop; empty at the end means valid",
+        "caseNotes": [
+          "On \"([)]\" the next character is ')' and the stack top is '['. That mismatch is invalid.",
+          "On \"()}{\" the stack is empty when '}' arrives, so the string is invalid before any top is read."
+        ]
+      }
+    },
+    "prep-streams-io-add-spaces-around-parentheses-in": {
+      "brief": {
+        "statements": [
+          "A paren gets one space on each side. A space after a space is skipped. Trim the ends.",
+          "\"(a(b)c)\" becomes \"( a ( b ) c )\"."
+        ],
+        "pattern": "String builder scan",
+        "recipe": "on paren pad both sides; track prevSpace; trim ends",
+        "caseNotes": ["\"(a(b)c)\" becomes \"( a ( b ) c )\"."]
+      }
+    },
+    "prep-streams-io-binary-tree-in-order-iterator": {
+      "brief": {
+        "statements": [
+          "Push the left spine. next pops the top, then pushes the right child's left spine.",
+          "[1, 2, 3, 4, 5, 6, 7] yields [4, 2, 5, 1, 6, 3, 7]."
+        ],
+        "pattern": "Iterative inorder with stack",
+        "recipe": "push the left spine; next pops the top and pushes the right child's left spine",
+        "caseNotes": ["[1, 2, 3, 4, 5, 6, 7] yields [4, 2, 5, 1, 6, 3, 7]."]
+      }
+    },
+    "prep-streams-io-check-palindrome-in-stream": {
+      "brief": {
+        "statements": [
+          "letter() only appends. isPalindrome() compares mirrored pairs from both ends after the stream ends.",
+          "\"abccba\" returns true."
+        ],
+        "pattern": "Buffered mirror compare",
+        "recipe": "letter() only appends; isPalindrome() compares mirrored pairs from both ends after the stream ends",
+        "caseNotes": ["\"abccba\" returns true."]
+      }
+    },
+    "prep-streams-io-clean-directories-recursively": {
+      "brief": {
+        "statements": [
+          "Clean every subdirectory first, then read the directory again. Remove it when no entries remain. Files stay, and the root follows the same rule.",
+          "root/empty is removed and root/x.txt stays."
+        ],
+        "pattern": "Recursive directory walk",
+        "recipe": "clean every subdirectory first; remove a directory when no entries remain; files stay, and the root follows the same rule",
+        "caseNotes": ["root/empty is removed and root/x.txt stays."]
+      }
+    },
+    "prep-streams-io-count-words-in-file": {
+      "brief": {
+        "statements": [
+          "A word is a run of non-whitespace. Spaces, tabs, and newlines are gaps, including runs of them. Leading and trailing gaps are not words. A file of only gaps counts 0.",
+          "\"  hello  world\\tfoo\\n\\nbar  \" counts 4."
+        ],
+        "pattern": "Scanner word tokenization",
+        "recipe": "a word is a run of non-whitespace; spaces, tabs, and newlines are gaps; a file of only gaps counts 0",
+        "caseNotes": ["\"  hello  world\\tfoo\\n\\nbar  \" counts 4."]
+      }
+    },
+    "prep-streams-io-file-line-iterator": {
+      "brief": {
+        "statements": [
+          "hasNext reports whether another line remains, and next returns that line without its newline.",
+          "On \"alpha\\nbeta\\ngamma\", the first hasNext parks \"alpha\", and a second hasNext reuses it."
+        ],
+        "pattern": "Buffered line iterator",
+        "recipe": "hasNext parks a line when none is parked; next returns that line and clears the park",
+        "caseNotes": [
+          "On \"alpha\\nbeta\\ngamma\", the first hasNext parks \"alpha\", and a second hasNext reuses it"
+        ]
+      }
+    },
+    "prep-streams-io-find-files-size-larger-than-5m": {
+      "summary": "Skip directories, keep a file only when it is strictly over 5 MiB, then sort the paths.",
+      "brief": {
+        "statements": [
+          "Visit every entry. Skip directories. Keep a file only when its size is strictly greater than 5 MiB, which is 5,242,880 bytes. Then sort the kept paths.",
+          "big.bin and huge.zip are kept. exact.bin at 5,242,880 bytes is not."
+        ],
+        "pattern": "Filesystem walk with size filter",
+        "recipe": "skip directories, keep files strictly over 5 MiB, then sort the paths",
+        "caseNotes": ["big.bin and huge.zip are kept. exact.bin is not larger than 5 MiB."]
+      }
+    },
+    "prep-streams-io-find-kth-largest-in-stream": {
+      "summary": "A min-heap stores only the k largest values seen so far. Its root is the kth largest.",
+      "brief": {
+        "statements": [
+          "A min-heap stores only the k largest values seen so far. Its root is the smallest of those, which is the kth largest.",
+          "k is 3, the initial values are 4 and 5, and the stream is 8, 2, 9. add returns [4, 4, 5]."
+        ],
+        "pattern": "Min-heap size k",
+        "recipe": "keep a min-heap of the k largest; the root is the kth largest",
+        "caseNotes": ["Initial [5, 6, 7] with k = 2 is trimmed to 6 and 7 before the stream."]
+      }
+    },
+    "prep-strings-count-words-obtained-after-adding-a-letter": {
+      "brief": {
+        "statements": [
+          "Store each start word by its letters. Drop one letter from a target and look for the rest. A target counts once, even when two drops would hit. Order does not matter.",
+          "start ant, act, tack and targets tack, act, acti counts 2."
+        ],
+        "pattern": "Bitmask Hash Set",
+        "recipe": "store each start word by its letters; drop one letter from a target and look for the rest; count a target once",
+        "caseNotes": ["start ant, act, tack and targets tack, act, acti counts 2."]
+      }
+    },
+    "prep-strings-custom-sort-string": {
+      "brief": {
+        "statements": [
+          "Count each letter in s. Walk the order and append a letter once for every time it occurs. Letters the order never names are appended after that. A letter the order names but s lacks is skipped.",
+          "order \"cba\" and s \"abcd\" returns \"cbad\"."
+        ],
+        "pattern": "Frequency counting in custom-order pass",
+        "recipe": "count each letter; append it once per occurrence while walking the order; leftovers go after",
+        "caseNotes": ["order \"cba\" and s \"abcd\" returns \"cbad\"."]
+      }
+    },
+    "prep-strings-find-all-subset-words": {
+      "summary": "Each word is weighed against the full letter tally. One word does not spend letters for the next.",
+      "brief": {
+        "statements": [
+          "Tally the letters in the text once. A word qualifies when every letter it needs is still within that tally. Each word is checked against the full pile, so one word does not spend letters for the next.",
+          "Text aabbc keeps abc and aab, and drops bbb."
+        ],
+        "pattern": "Multiset match",
+        "recipe": "weigh each word against the full letter tally; do not spend letters across words",
+        "caseNotes": ["aabbc keeps abc and aab. codebase keeps all five words."]
+      }
+    },
+    "prep-strings-find-anagram-substring-indices": {
+      "summary": "A window the length of the pattern slides across the text. Every letter count at zero means that start is an anagram.",
+      "brief": {
+        "statements": [
+          "A window the length of the pattern slides across the text. The pattern letters start owed. Each new letter pays one, and the letter that falls off the left is owed again. Every count at zero means that start is an anagram.",
+          "s cbaebabacd and p abc start at 0 and 6."
+        ],
+        "pattern": "Sliding window freq",
+        "recipe": "slide a window the length of the pattern; record a start when every count is zero",
+        "caseNotes": ["cbaebabacd with abc returns 0 and 6. abbaab with aab returns 2 and 3."]
+      }
+    },
+    "prep-strings-find-and-replace-in-string": {
+      "summary": "File a source that matches the original at its index, then write the target and jump by the source length.",
+      "brief": {
+        "statements": [
+          "File a replacement only when its source matches the original string at that index. Then scan left to right: write the target and jump by the source length, or copy one character.",
+          "abcd with a to eee and cd to ffff becomes eeebffff."
+        ],
+        "pattern": "Index Map",
+        "recipe": "file matches against the original, then jump by the source length",
+        "caseNotes": ["abcd becomes eeebffff. A later ce at index 2 does not erase cd."]
+      }
+    },
+    "prep-strings-find-first-unique-character": {
+      "summary": "A frequency map counts each character. The answer is the earliest index whose count is 1.",
+      "brief": {
+        "statements": [
+          "Count every character in a frequency map. Then scan the string in its original order and return the first index whose count is 1. If every count is at least 2, return -1.",
+          "notebook returns 0. aabb returns -1."
+        ],
+        "pattern": "Frequency map",
+        "recipe": "count every character, then return the earliest index whose count is 1",
+        "caseNotes": ["notebook returns 0. aabb returns -1."]
+      }
+    },
+    "prep-strings-is-palindrome": {
+      "summary": "l and r march inward, skipping junk, comparing lowercased"
+    },
+    "prep-trees-binary-search-tree-iterator": {
+      "brief": {
+        "statements": [
+          "Push the left spine. next pops the top, then pushes the right child's left spine.",
+          "[7, 3, 15, null, null, 9, 20] yields [3, 7, 9, 15, 20]."
+        ],
+        "pattern": "Controlled Inorder (stack of left spine)",
+        "recipe": "push the left spine; next pops the top and pushes the right child's left spine",
+        "caseNotes": ["[7, 3, 15, null, null, 9, 20] yields [3, 7, 9, 15, 20]."]
+      }
+    },
+    "prep-trees-binary-tree-maximum-path-sum": {
+      "brief": {
+        "statements": [
+          "A path through a node may use both children. The gain sent upward uses only the better child, and a negative child is 0.",
+          "[-10, 9, 20, null, null, 15, 7] is 42."
+        ],
+        "pattern": "Postorder one-side gain",
+        "recipe": "a turning path may use both children; the gain sent upward keeps only the better child",
+        "caseNotes": ["[-10, 9, 20, null, null, 15, 7] is 42."]
+      }
+    },
+    "prep-trees-binary-tree-right-side-view": {
+      "brief": {
+        "statements": [
+          "Visit the right child first. The first node at a new depth is the one you see.",
+          "[1, 2, 3, null, 5, null, 4] is seen as [1, 3, 4]."
+        ],
+        "pattern": "DFS right-first",
+        "recipe": "visit the right child first; record the first node at each new depth",
+        "caseNotes": ["[1, 2, 3, null, 5, null, 4] is seen as [1, 3, 4]."]
+      }
+    },
+    "prep-trees-binary-tree-traversal-iteratively": {
+      "brief": {
+        "statements": [
+          "Push the left spine. Pop to visit, then step to the right child.",
+          "[1, 2, 3, 4, 5] walks as [4, 2, 5, 1, 3]."
+        ],
+        "pattern": "Stack iterative",
+        "recipe": "push the left spine; pop to visit; step to the right child",
+        "caseNotes": ["[1, 2, 3, 4, 5] walks as [4, 2, 5, 1, 3]."]
+      }
+    },
+    "prep-trees-binary-tree-vertical-order-traversal": {
+      "brief": {
+        "statements": [
+          "The root is column 0. A left child steps left. A right child steps right. BFS writes each column top to bottom.",
+          "[3, 9, 20, null, null, 15, 7] is [9], [3, 15], [20], [7]."
+        ],
+        "pattern": "BFS + Column Map",
+        "recipe": "root is column 0; left steps left; right steps right; BFS writes each column top to bottom",
+        "caseNotes": ["[3, 9, 20, null, null, 15, 7] is [9], [3, 15], [20], [7]."]
+      }
+    },
+    "prep-trees-binary-tree-zigzag-level-order-traversal": {
+      "brief": {
+        "statements": [
+          "Each level flips direction. Left-to-right writes slot i. Right-to-left writes slot size - 1 - i.",
+          "[3, 9, 20, null, null, 15, 7] is [3], [20, 9], [15, 7]."
+        ],
+        "pattern": "BFS + Direction Toggle",
+        "recipe": "flip direction each level; left-to-right writes slot i; right-to-left writes size - 1 - i",
+        "caseNotes": ["[3, 9, 20, null, null, 15, 7] is [3], [20, 9], [15, 7]."]
+      }
+    },
+    "prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list": {
+      "brief": {
+        "statements": [
+          "Walk in order. Link each node to the previous one, and remember the first. After the walk, the first and last point at each other. An empty tree returns null.",
+          "[4, 2, 5, 1, 3] returns head 1."
+        ],
+        "pattern": "Inorder DFS (first/last tracking)",
+        "recipe": "walk in order; link each node to the previous one; after the walk the first and last point at each other",
+        "caseNotes": ["Head is 1, and 1.Left = 5, 5.Right = 1."]
+      }
+    },
+    "prep-trees-convert-binary-tree-to-doubly": {
+      "brief": {
+        "statements": [
+          "Walk left, then the node, then right. Copy each visit onto the tail of a new list. Both ends are nil. An empty tree returns null.",
+          "[1, 3, 2, 4, 5] returns head 4."
+        ],
+        "pattern": "Inorder flatten",
+        "recipe": "walk left, then the node, then right; copy each visit onto the tail; both ends are nil",
+        "caseNotes": ["Head 4, list 4 ↔ 3 ↔ 5 ↔ 1 ↔ 2, nil at both ends."]
+      }
+    },
+    "prep-trees-convert-sorted-array-to-bst": {
+      "brief": {
+        "statements": [
+          "The array is already sorted. The middle index of a range is that subtree root. Recurse on the values before it and the values after it. An empty range is null.",
+          "[-10,-3,0,5,9] returns [0,-10,5,null,-3,null,9]."
+        ],
+        "pattern": "Mid divide BST",
+        "recipe": "middle index of a range is the subtree root; recurse before it and after it; an empty range is null",
+        "caseNotes": ["[-10,-3,0,5,9] returns [0,-10,5,null,-3,null,9]."]
+      }
+    },
+    "prep-trees-convert-sorted-linked-list-to-bst": {
+      "brief": {
+        "statements": [
+          "Count the nodes, then build each range in order. Build the left half first so the cursor lands on the middle value, take that node as the root, then build the right half. An empty list is null.",
+          "1→2→3→4→5→6→7 returns [4,2,6,1,3,5,7]."
+        ],
+        "pattern": "Inorder simulation",
+        "recipe": "build the left half first so the cursor lands on the middle value; take it as the root; then build the right half",
+        "caseNotes": ["1→2→3→4→5→6→7 returns [4,2,6,1,3,5,7]."]
+      }
+    },
+    "prep-trees-count-good-nodes-in-binary-tree": {
+      "brief": {
+        "statements": [
+          "A node is good when its value is at least every value already on the path from the root. Carry that path maximum down. A tie counts. The root is always good.",
+          "[3,1,4,3,null,1,5] has 4 good nodes."
+        ],
+        "pattern": "DFS with max tracking",
+        "recipe": "carry the path maximum down; a node counts when its value is at least that maximum; a tie counts",
+        "caseNotes": ["[3,1,4,3,null,1,5] has 4 good nodes."]
+      }
+    },
+    "prep-trees-find-distance-of-two-nodes": {
+      "summary": "The distance is the two depths measured down from the lowest common ancestor.",
+      "brief": {
+        "statements": [
+          "The distance between two nodes is the number of edges on the path between them. Find their lowest common ancestor, then add the depth of each node measured down from that ancestor.",
+          "Nodes 6 and 4 meet at 5, and the distance is 3."
+        ],
+        "pattern": "LCA + heights",
+        "recipe": "add the two depths measured down from the lowest common ancestor",
+        "caseNotes": ["6 and 4 are distance 3. 7 and 5 are distance 2, not 4."]
+      }
+    },
+    "prep-trees-find-kth-largest-in-bst": {
+      "brief": {
+        "statements": [
+          "Visit the right subtree, then the node, then the left subtree. Stop when k nodes have been counted.",
+          "The tree is 5 with children 3 and 8, and k is 2. The walk counts 9, then 8, and stops."
+        ],
+        "pattern": "Reverse inorder",
+        "recipe": "visit right, then the node, then left, and stop after k counts",
+        "caseNotes": ["k = 3 on 4, 2, 6, 1, 3, 5, 7 counts 7, 6, then 5."]
+      }
+    },
+    "prep-trees-find-leaves-of-binary-tree": {
+      "summary": "A node's height is one more than its taller child. Equal heights leave in the same round.",
+      "brief": {
+        "statements": [
+          "A node's height is one more than its taller child. A missing child has height -1, so a leaf has height 0. Equal heights leave in the same round.",
+          "The tree is 1, 2, 3, null, 4. The rounds are [4, 3], then [2], then [1]."
+        ],
+        "pattern": "Height-based DFS",
+        "recipe": "height is one more than the taller child; equal heights leave together",
+        "caseNotes": ["4 and 3 share the first round even though 4 is deeper."]
+      }
+    },
+    "prep-trees-nary-tree-lowest-common-ancestor": {
+      "summary": "A target returns itself. The ancestor is the node where two different children each report a hit.",
+      "brief": {
+        "statements": [
+          "A target returns itself. Any other node is the ancestor when two different children each report a hit.",
+          "7 and 4 meet at 2. 7 is the left child of 2, and 4 is the right child."
+        ],
+        "pattern": "N-ary tree LCA post-order",
+        "recipe": "a target returns itself; two child hits make the current node the ancestor",
+        "caseNotes": ["5 and 4 meet at 5, because 5 returns before looking at 4."]
+      }
+    },
+    "prep-tries-find-distinct-palindromic-sub": {
+      "summary": "Each suffix is inserted into the trie, so each path is one distinct substring. A path counts when it reads the same both ways.",
+      "brief": {
+        "statements": [
+          "Insert every suffix into a trie, so each path is one distinct substring. The empty root is not counted. A path counts when it reads the same both ways.",
+          "aba has 3 distinct palindromes: a, aba, and b."
+        ],
+        "pattern": "Suffix trie + palindrome check",
+        "recipe": "each trie path is one distinct substring; count it when it reads the same both ways",
+        "caseNotes": ["aba returns 3. aabb returns 4, not 6."]
+      }
+    },
+    "prep-tries-implement-trie-methods": {
+      "brief": {
+        "statements": [
+          "Insert creates a missing edge and sets isEnd. Search needs isEnd. startsWith only walks.",
+          "insert(\"cat\"), then startsWith(\"ca\") is true and search(\"car\") is false."
+        ],
+        "pattern": "Trie with 26-way branching",
+        "recipe": "insert creates a missing child and sets isEnd; search walks and requires isEnd; startsWith walks only",
+        "caseNotes": [
+          "insert(\"cat\"), then startsWith(\"ca\") is true and search(\"car\") is false — there is no r edge"
+        ]
+      }
+    },
+    "reverse-linked-list": {
+      "brief": {
+        "statements": [
+          "Save next, point curr at prev, then advance both. Return prev when curr is null.",
+          "1 → 2 → 3 becomes 3 → 2 → 1. prev is the new head."
+        ],
+        "pattern": "In-place pointer reversal",
+        "recipe": "save next, point curr at prev, then advance prev and curr",
+        "caseNotes": ["1 → 2 → 3 becomes 3 → 2 → 1, and prev is the new head when curr is null"]
+      }
+    },
+    "tree-traversals": {
+      "summary": "Given a binary tree and an order name, return its values in preorder, inorder, postorder or level order, building the visit sequence step by step.",
+      "training": {
+        "family": "tree",
+        "pattern": "Depth-first and breadth-first tree traversal",
+        "statement": "Given a binary tree and an order name — preorder, inorder, postorder, or level order — return the node values in that order. An empty tree returns [].",
+        "scenario": "Tree Traversals visible case: Inorder of 4 / (2 / 1, 3) / (6 / 5, 7) is [1, 2, 3, 4, 5, 6, 7]. 4 is recorded between its subtrees.",
+        "invariant": "Each node is appended once, and only in the slot its order names.",
+        "nextMove": "Inorder at 4, with the left subtree unfinished: descend to 2. Do not append 4 yet.",
+        "guardrail": "Level order enqueues left then right and dequeues from the front. A stack visits the right child first.",
+        "proof": "Each node is appended once. A missing child returns immediately, so it terminates. Complexity: O(n) time and O(n) space.",
+        "complexity": {
+          "time": "O(n)",
+          "space": "O(n)"
+        },
+        "gates": {
+          "recognize": {
+            "title": "Name the slot",
+            "objective": "Pick when the root is recorded.",
+            "prompt": "Inorder of 4 with children 2 and 6 is [1, 2, 3, 4, 5, 6, 7]. When is 4 recorded?",
+            "correct": "After the left subtree and before the right.",
+            "distractors": [
+              "Before either child. That list starts at 4.",
+              "After both children. That list ends at 4.",
+              "When it is dequeued, ahead of 2 and 6."
+            ],
+            "explanation": "Inorder is left, node, right. 4 sits between [1, 2, 3] and [5, 6, 7]."
+          },
+          "invariant": {
+            "title": "One slot per node",
+            "objective": "Say what the output already guarantees.",
+            "prompt": "Mid-walk, what must stay true?",
+            "correct": "Each node already in the output was appended in its order’s slot, and no node is in there twice.",
+            "distractors": [
+              "A node is recorded both on arrival and on return.",
+              "A missing child is written as null so the shape is kept.",
+              "The output so far is always a prefix of the level-order list."
+            ],
+            "explanation": "The order names one moment to append. A second append, or a null, is a different list."
+          },
+          "move": {
+            "title": "Not yet",
+            "objective": "Recall the next step at the root.",
+            "prompt": "Inorder has just arrived at 4. The left subtree is not done. What is next?",
+            "correct": "Descend to 2. 4 is not appended yet.",
+            "distractors": [
+              "Append 4, then go left.",
+              "Append 4, then go right.",
+              "Enqueue 2 and 6, and append 4 now."
+            ],
+            "explanation": "Inorder records the node only after the left subtree returns."
+          },
+          "guardrail": {
+            "title": "Queue, not stack",
+            "objective": "Keep a level in left-to-right order.",
+            "prompt": "Level order should be [4, 2, 6, 1, 3, 5, 7]. Which check keeps 2 ahead of 6?",
+            "correct": "Enqueue left then right, and dequeue from the front.",
+            "distractors": [
+              "Push left then right on a stack and pop. 6 comes out first.",
+              "Enqueue the leaves before the children of 4.",
+              "Append a node when it is enqueued, before its siblings."
+            ],
+            "explanation": "A stack reverses the children. Level order needs the front of a queue."
+          },
+          "proof": {
+            "title": "Prove Tree traversals",
+            "objective": "Justify why the list finishes.",
+            "prompt": "What proves Tree traversals terminates with each node once?",
+            "correct": "Each node is appended once. A missing child returns immediately, so the walk finishes. Complexity: O(n) time and O(n) space.",
+            "distractors": [
+              "Recording on the way down and again on the way up still lists each node once.",
+              "A stack and a queue produce the same order.",
+              "An empty child should append null so the shape is preserved."
+            ],
+            "explanation": "A full proof needs three things: the claim holds, each step makes progress, and the cost fits the bound."
+          }
+        }
+      }
+    },
+    "two-sum-sorted": {
+      "summary": "Two pointers from both ends of a sorted array; the running sum decides which pointer to move inward."
+    }
+  },
+  "arcadeEngines": {
+    "imp-60-coin-change-ii": "sack",
+    "imp-62-filling-bookcase-shelves": "seam",
+    "prep-linked-lists-deep-copy-random-pointers": "vault",
+    "prep-linked-lists-detect-loop": "chain",
+    "prep-strings-find-all-subset-words": "tally",
+    "prep-strings-find-first-unique-character": "tally",
+    "prep-trees-binary-tree-zigzag-level-order-traversal": "tiers"
+  }
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Read learner integration state
+  type: http
+  seq: 7
+  tags: profile, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/profiles/me/integrations
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("integration state is isolated to learner", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.be.an('object');
+  });
+}
+

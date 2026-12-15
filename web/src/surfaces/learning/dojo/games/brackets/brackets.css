@@ -1,0 +1,118 @@
+/*
+ * Bracket Bay board (stack matching).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by BracketsDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.bracket-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 44rem;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.bracket-board__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.bracket-cell {
+  display: grid;
+  min-height: 2.4rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.bracket-cell--pending {
+  opacity: 0.55;
+}
+
+.bracket-cell--waiting {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+}
+
+.bracket-cell--matched {
+  border-color: color-mix(in srgb, var(--good) 55%, transparent);
+  background: color-mix(in srgb, var(--good) 16%, var(--surface-2));
+}
+
+.bracket-cell--live {
+  border-color: var(--accent);
+  border-width: 2px;
+  transform: translateY(-2px);
+  opacity: 1;
+}
+
+.bracket-stack {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-top: 1px dashed var(--border);
+  padding-top: 0.7rem;
+}
+
+.bracket-stack__label {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.bracket-stack__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.bracket-stack__chip {
+  display: grid;
+  min-width: 1.9rem;
+  min-height: 1.9rem;
+  place-items: center;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-2));
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.bracket-stack__chip--top {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.bracket-stack__empty {
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-style: italic;
+  color: var(--text-3);
+}

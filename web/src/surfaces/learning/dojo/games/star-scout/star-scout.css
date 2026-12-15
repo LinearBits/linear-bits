@@ -1,0 +1,134 @@
+/*
+ * Star Scout board (A* Heuristic Search Pathfinder).
+ */
+
+.scout-board {
+  --scout-cyan: #38bdf8;
+  --scout-purple: #c084fc;
+  --scout-purple-dim: #a855f7;
+  --scout-wall-bg: #18181b;
+  --scout-wall-border: #27272a;
+  --scout-green: #4ade80;
+  --scout-slate: #64748b;
+  --scout-gold: #fbbf24;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.scout-board__hud {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+.scout-board__pill {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-align: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.scout-board__pill--f {
+  border-color: var(--scout-cyan);
+  color: var(--scout-cyan);
+}
+
+.scout-board__pill--open {
+  border-color: var(--scout-purple-dim);
+  color: var(--scout-purple);
+}
+
+.scout-board__grid {
+  display: grid;
+  max-width: 100%;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+}
+
+.scout-board__cell {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 3.4rem;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  position: relative;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.scout-board__cell--wall {
+  background: var(--scout-wall-bg);
+  border-color: var(--scout-wall-border);
+}
+
+.scout-board__cell--start {
+  border-color: var(--scout-cyan);
+  background: color-mix(in srgb, var(--scout-cyan) 20%, var(--surface-2));
+}
+
+.scout-board__cell--goal {
+  border-color: var(--scout-green);
+  background: color-mix(in srgb, var(--scout-green) 20%, var(--surface-2));
+  box-shadow: 0 0 16px rgba(74, 222, 128, 0.35);
+}
+
+.scout-board__cell--open {
+  border-color: var(--scout-purple);
+  background: color-mix(in srgb, var(--scout-purple-dim) 15%, var(--surface-2));
+}
+
+.scout-board__cell--closed {
+  border-color: var(--scout-slate);
+  background: color-mix(in srgb, #475569 15%, var(--surface-2));
+}
+
+.scout-board__cell--path {
+  border-color: var(--scout-gold);
+  background: color-mix(in srgb, #f59e0b 25%, var(--surface-2));
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.4);
+}
+
+.scout-board__char {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.scout-board__cost {
+  display: flex;
+  gap: 0.25rem;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--text-3);
+}
+
+.scout-board__f-val {
+  font-weight: 700;
+  color: var(--scout-cyan);
+}

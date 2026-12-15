@@ -1,0 +1,281 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Plugin } from 'vite';
+import {
+  ERP_SUITES,
+  parseErpSuitesProfile as parseSdkErpSuitesProfile,
+  type ErpSuiteId,
+} from '../../packages/sdk/src/module.ts';
+
+// The suite list, its backend aliases and VITE_ERP_SUITES parsing live once, in
+// the SDK's module contract (mirrored by the ERP's Go suite catalog).
+export function parseErpSuitesProfile(raw?: string): {
+  active: ReadonlySet<ErpSuiteId>;
+  restricted: boolean;
+} {
+  const active = parseSdkErpSuitesProfile(raw);
+  return { active, restricted: active.size < ERP_SUITES.length };
+}
+
+/**
+ * Module folders under `src/modules/<domain>/<id>/` that carry a `module.ts`
+ * manifest, as `<domain>/<id>` paths relative to `modulesDir`. Folders prefixed
+ * with `_` (templates/fixtures) and studios without a manifest are skipped.
+ */
+function readModuleFolders(modulesDir: string): readonly string[] {
+  const found: string[] = [];
+  for (const domain of readdirSync(modulesDir, { withFileTypes: true })) {
+    if (!domain.isDirectory()) continue;
+    const domainDir = path.join(modulesDir, domain.name);
+    for (const entry of readdirSync(domainDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
+      if (!existsSync(path.join(domainDir, entry.name, 'module.ts'))) continue;
+      found.push(`${domain.name}/${entry.name}`);
+    }
+  }
+  return found.sort();
+}
+
+/**
+ * Scans `src/modules/<domain>/<id>/module.ts` for each module's canonical `suite`
+ * declaration (defaulting to `'kernel'` when omitted) so Vite bundling and
+ * chunking stay single-sourced. Keys are `<domain>/<id>` folders.
+ */
+export function readErpModuleSuites(modulesDir: string): ReadonlyMap<string, ErpSuiteId> {
+  const map = new Map<string, ErpSuiteId>();
+  for (const folder of readModuleFolders(modulesDir)) {
+    const manifestPath = path.join(modulesDir, folder, 'module.ts');
+    const source = readFileSync(manifestPath, 'utf8');
+    const match = /\bsuite:\s*'([a-z-]+)'/.exec(source);
+    if (match) {
+      if (!(ERP_SUITES as readonly string[]).includes(match[1]!)) {
+        throw new Error(
+          `Module manifest ${manifestPath} declares unknown suite "${match[1]!}" (${ERP_SUITES.join(', ')})`,
+        );
+      }
+      map.set(folder, match[1]! as ErpSuiteId);
+    } else {
+      map.set(folder, 'kernel');
+    }
+  }
+  return map;
+}
+
+/**
+ * Scans `src/modules/<domain>/<id>/module.ts` for non-ERP platform modules that declare
+ * Learn-host contributions without importing `@erp/*`, so Learn chunks never
+ * drag in ERP domain schemas while any drop-in module is discovered automatically.
+ */
+export function readPlatformContributionModules(modulesDir: string): readonly string[] {
+  return readModuleFolders(modulesDir).filter((folder) => {
+    const source = readFileSync(path.join(modulesDir, folder, 'module.ts'), 'utf8');
+    return !source.includes("'@erp/") && !source.includes('"@erp/');
+  });
+}
+
+const STATIC_REL_IMPORT_RE =
+  /^\s*(?:import|export)\s+(?:type\s+)?(?:[\w*{}\s,$]+\s+from\s+)?['"](\.[^'"]+)['"]/gm;
+
+/**
+ * Resolves the static relative closure of `src/modules/<domain>/<id>/module.ts` inside
+ * its own module folder so manifest helper files (`statuses.ts`, `actions.ts`,
+ * `approvals.ts`, `surfaces.ts`, ...) co-locate in the same `erp-suite-<suite>`
+ * chunk as `module.ts`, while dynamic `import('./pages/...')` loaders stay in
+ * their own on-demand chunks.
+ */
+function readSuiteManifestClosure(
+  modulesDir: string,
+  moduleSuites: ReadonlyMap<string, ErpSuiteId>,
+  excluded: ReadonlySet<string>,
+): ReadonlyMap<string, ErpSuiteId> {
+  const fileSuites = new Map<string, ErpSuiteId>();
+  const resolveLocal = (fromFile: string, spec: string): string | null => {
+    const base = path.resolve(path.dirname(fromFile), spec);
+    for (const cand of [
+      base,
+      `${base}.ts`,
+      `${base}.tsx`,
+      path.join(base, 'index.ts'),
+      path.join(base, 'index.tsx'),
+    ]) {
+      if (existsSync(cand)) return cand;
+    }
+    return null;
+  };
+  for (const [modFolder, suite] of Array.from(moduleSuites.entries())) {
+    if (excluded.has(modFolder)) continue;
+    const modRoot = path.resolve(modulesDir, modFolder);
+    const queue = [path.join(modRoot, 'module.ts')];
+    const visited = new Set<string>();
+    while (queue.length > 0) {
+      const current = queue.pop()!;
+      if (visited.has(current) || !existsSync(current)) continue;
+      visited.add(current);
+      const rel = path.relative(modulesDir, current).replace(/\\/g, '/');
+      fileSuites.set(rel, suite);
+      const src = readFileSync(current, 'utf8');
+      for (const match of Array.from(src.matchAll(STATIC_REL_IMPORT_RE))) {
+        const next = resolveLocal(current, match[1]!);
+        if (next && next.startsWith(`${modRoot}${path.sep}`)) {
+          queue.push(next);
+        }
+      }
+    }
+  }
+  return fileSuites;
+}
+
+export function createErpSuiteViteHelpers(
+  modulesDir: string,
+  rawSuites?: string,
+  erpModulesDir: string = modulesDir,
+  extraPlatformModuleDirs: readonly string[] = [],
+) {
+  const moduleSuites = readErpModuleSuites(erpModulesDir);
+  const platformContributionModules = readPlatformContributionModules(modulesDir);
+  const extraPlatformContributionManifests = extraPlatformModuleDirs
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) =>
+      readPlatformContributionModules(dir).map((modId) => path.join(dir, modId, 'module.ts')),
+    );
+  const platformContributionSet = new Set(platformContributionModules);
+  const suiteManifestFiles = readSuiteManifestClosure(
+    erpModulesDir,
+    moduleSuites,
+    erpModulesDir === modulesDir ? platformContributionSet : new Set<string>(),
+  );
+  const { active, restricted } = parseErpSuitesProfile(rawSuites);
+
+  function bundlePlugin(): Plugin {
+    return {
+      name: 'linear-erp-suite-profile',
+      enforce: 'pre',
+      transform(code: string, id: string) {
+        const normalized = id.replace(/\\/g, '/');
+        if (
+          normalized.endsWith('/src/lib/extensions/inTreeModules.ts') ||
+          normalized.endsWith('/src/lib/extensions/presence.ts')
+        ) {
+          const globTarget = "['../../modules/*/*/module.ts', '!../../modules/*/_*/module.ts']";
+          if (!code.includes(globTarget)) {
+            throw new Error(`Expected ${globTarget} in ${normalized}`);
+          }
+          const selected = [
+            ...platformContributionModules.map((modId) => `'../../modules/${modId}/module.ts'`),
+            ...extraPlatformContributionManifests.map((manifestPath) => {
+              const rel = path.relative(path.dirname(id), manifestPath).replace(/\\/g, '/');
+              return `'${rel.startsWith('.') ? rel : `./${rel}`}'`;
+            }),
+          ];
+          return {
+            code: code.replace(globTarget, `[\n  ${selected.join(',\n  ')},\n]`),
+            map: null,
+          };
+        }
+        if (!restricted) return null;
+        if (normalized.endsWith('/apps/erp/kit/fieldMetadata.ts')) {
+          const fieldsGlob = "'./fields/*.generated.ts'";
+          if (!code.includes(fieldsGlob)) {
+            throw new Error(
+              `Expected ${fieldsGlob} in ${normalized} when applying VITE_ERP_SUITES=${rawSuites ?? ''}`,
+            );
+          }
+          const files = Array.from(active)
+            .sort()
+            .map((suite) => `'./fields/${suite}.generated.ts'`);
+          return { code: code.replace(fieldsGlob, `[${files.join(', ')}]`), map: null };
+        }
+        if (!normalized.endsWith('/apps/erp/shell/moduleRegistry.ts')) return null;
+        const globTarget = "['../../../modules/*/*/module.ts', '!../../../modules/*/_*/module.ts']";
+        if (!code.includes(globTarget)) {
+          throw new Error(
+            `Expected ${globTarget} in ${normalized} when applying VITE_ERP_SUITES=${rawSuites ?? ''}`,
+          );
+        }
+        const selectedGlobs = Array.from(moduleSuites.entries())
+          .filter(([, suite]) => active.has(suite))
+          .map(([modId]) => `'../../../modules/${modId}/module.ts'`)
+          .sort();
+        return {
+          code: code.replace(globTarget, `[\n  ${selectedGlobs.join(',\n  ')},\n]`),
+          map: null,
+        };
+      },
+    };
+  }
+
+  function platformLibChunkNameForId(normalizedId: string): string | null {
+    // The module contract is all Learn's extension registry reads; keep the
+    // screen components (and the form controls they bring) for ERP screens.
+    if (
+      normalizedId.includes('/packages/sdk/src/components/') ||
+      normalizedId.includes('/node_modules/@linearbits/sdk/dist/components/')
+    ) {
+      return 'linearbits-sdk-ui';
+    }
+    if (
+      normalizedId.includes('/packages/sdk/src/') ||
+      normalizedId.includes('/node_modules/@linearbits/sdk/dist/') ||
+      normalizedId.includes('/packages/erp-shared/') ||
+      normalizedId.includes('/linear-erp/packages/erp-shared/')
+    ) {
+      return 'linearbits-sdk';
+    }
+    // ERP's HTTP client (`@erp-platform/api/*`) and the host's runtime probe.
+    if (
+      normalizedId.includes('/web/erpPlatform/api/') ||
+      normalizedId.includes('/src/lib/erpPlatform/') ||
+      normalizedId.includes('/src/lib/persistence/accountCloudStorage') ||
+      normalizedId.includes('/src/lib/persistence/moduleState')
+    ) {
+      return 'erp-platform-api';
+    }
+    return null;
+  }
+
+  function coreChunkNameForId(normalizedId: string): string | null {
+    const marker = '/apps/erp/';
+    const markerIdx = normalizedId.indexOf(marker);
+    if (markerIdx === -1) return null;
+    const rel = normalizedId.slice(markerIdx + marker.length);
+    // The shell's platform host reads Learn's installed-pack registry and every
+    // course pack behind it; in erp-core every ERP screen would load them too.
+    if (rel === 'hooks/useErpHost.ts') return null;
+    if (
+      rel === 'erpPaths.ts' ||
+      rel.startsWith('kit/') ||
+      rel.startsWith('platform/') ||
+      rel.startsWith('hooks/') ||
+      rel.startsWith('components/')
+    ) {
+      return 'erp-core';
+    }
+    return null;
+  }
+
+  function suiteChunkNameForId(normalizedId: string): string | null {
+    for (const marker of ['/web/modules/', '/src/modules/']) {
+      const markerIdx = normalizedId.indexOf(marker);
+      if (markerIdx === -1) continue;
+      const rel = normalizedId.slice(markerIdx + marker.length);
+      const suite = suiteManifestFiles.get(rel);
+      if (suite) return `erp-suite-${suite}`;
+    }
+    return null;
+  }
+
+  function chunkNameForId(normalizedId: string): string | null {
+    return coreChunkNameForId(normalizedId) ?? suiteChunkNameForId(normalizedId);
+  }
+
+  return {
+    moduleSuites,
+    activeSuites: active,
+    restricted,
+    bundlePlugin,
+    platformLibChunkNameForId,
+    coreChunkNameForId,
+    suiteChunkNameForId,
+    chunkNameForId,
+  };
+}

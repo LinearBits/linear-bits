@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="What actually makes an image stick" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>What actually makes an image stick</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">What actually makes an image stick</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Two properties get confused constantly. Only one of them changes recall in a way that survives replication.</text>
+<text x="380" y="140" font-size="12" fill="#8fa099" font-weight="700" text-anchor="middle" letter-spacing="1.2">ORDINARY SCENE</text>
+<text x="740" y="140" font-size="12" fill="#8fa099" font-weight="700" text-anchor="middle" letter-spacing="1.2">BIZARRE SCENE</text>
+<text x="40" y="188" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Objects side by</text>
+<text x="40" y="207" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">side, not touching</text>
+<rect x="200" y="154" width="342" height="118" rx="11" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="218" y="184" font-size="11.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1.1">WEAK</text>
+<text x="218" y="208" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A piano and a lamp in the same room.</text>
+<text x="218" y="226" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Nothing binds them; recall is near baseline.</text>
+<rect x="560" y="154" width="342" height="118" rx="11" fill="#2a1d17" stroke="#3a231a" stroke-width="1.5"/>
+<text x="578" y="184" font-size="11.5" fill="#e0703f" font-weight="700" text-anchor="start" letter-spacing="1.1">STILL WEAK</text>
+<text x="578" y="208" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">A piano and a flaming lamp in the same</text>
+<text x="578" y="226" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">room. Strange, but still two separate facts.</text>
+<text x="40" y="322" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Objects acting on</text>
+<text x="40" y="341" font-size="14" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">each other</text>
+<rect x="200" y="288" width="342" height="118" rx="11" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="218" y="318" font-size="11.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1.1">STRONG</text>
+<text x="218" y="342" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The lamp is jammed under the piano lid,</text>
+<text x="218" y="360" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">holding it open. One event, one memory.</text>
+<rect x="560" y="288" width="342" height="118" rx="11" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="578" y="318" font-size="11.5" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1.1">STRONG</text>
+<text x="578" y="342" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Also strong — but not reliably stronger. The</text>
+<text x="578" y="360" font-size="13" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">interaction did the work, not the strangeness.</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Design for interaction first, strangeness last.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">If the image would read as a single sentence with one verb, it will hold. If it reads as a list of nouns, no amount of</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">surrealism rescues it.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Build the Palace — Part 2</text>
+</svg>

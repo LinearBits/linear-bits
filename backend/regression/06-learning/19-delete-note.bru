@@ -1,0 +1,23 @@
+meta {
+  name: Delete dynamic note
+  type: http
+  seq: 19
+  tags: learning, state, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/notes/two-sum-sorted?kind=note
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("owned note cleanup succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

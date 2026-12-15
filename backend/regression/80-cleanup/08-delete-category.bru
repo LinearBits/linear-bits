@@ -1,0 +1,24 @@
+meta {
+  name: Delete dynamic browse category
+  type: http
+  seq: 8
+  tags: cleanup, content, dynamic
+}
+
+delete {
+  url: {{baseUrl}}/api/content/browse/categories/{{categoryId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: {{adminCookie}}
+  Origin: {{origin}}
+}
+
+tests {
+  test("only the run-scoped category is deleted", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().ok).to.equal(true);
+  });
+}

@@ -1,0 +1,1150 @@
+/*
+ * Global left nav — an indented destination tree that narrows to an icon rail.
+ *
+ * Three rules hold the design together:
+ *  1. One selection language. A row is idle, hovered, or current; "current" is a
+ *     tinted pill plus a rounded accent marker, and nothing else in the tree is
+ *     allowed to borrow that vocabulary (section headings used to paint the same
+ *     accent fill, which made two things look equally "where you are").
+ *  2. Quiet by default. Guides, counts, meters and the keyboard hint all sit
+ *     below the labels in contrast, so scanning the tree reads labels first.
+ *  3. The rail is this same markup, narrowed — never a second subtree. Swapping
+ *     subtrees unmounts whatever row was just tabbed onto.
+ *
+ * Token note: this file must use the real theme variables (`--surface-2`,
+ * `--border`, `--text-3`, `--accent-bg`). `--panel2` / `--accentbg` / `--ink`
+ * are Tailwind *class* names, not custom properties — spelling them here made
+ * every hover and the flyout shadow silently do nothing.
+ */
+
+.app-sidebar-slot {
+  position: relative;
+  z-index: 30;
+}
+
+.app-sidebar {
+  /* Rhythm */
+  --sb-pad: 0.375rem;
+  --sb-row-h: 1.625rem;
+  --sb-radius: 0.4375rem;
+  --sb-icon: 0.875rem;
+  --sb-gap: 0.375rem;
+
+  /*
+   * Tree geometry — every row shares one left edge (disclosures trail the
+   * label), so one indent step lands a child under its parent's label and the
+   * guide runs under the parent's icon.
+   */
+  --tree-indent: 1.0625rem;
+  --tree-gutter: 0rem;
+  --tree-guide-x: 0.875rem;
+  --tree-twisty: 1.25rem;
+
+  /* Surfaces */
+  --sb-guide: color-mix(in srgb, var(--border) 62%, transparent);
+  --sb-guide-active: color-mix(in srgb, var(--accent) 55%, transparent);
+  --sb-hover: color-mix(in srgb, var(--surface-2) 82%, transparent);
+  --sb-active-bg: color-mix(in srgb, var(--accent) 13%, transparent);
+  /*
+   * Selected ink keeps the accent hue but leans on --text. Mixing in oklch (not
+   * srgb) so a light pastel accent stays dark on a light theme, and a dark
+   * accent stays light on a dark theme.
+   */
+  --sb-active-ink: color-mix(in oklch, var(--accent) 32%, var(--text));
+
+  background: var(--studio-rail, var(--surface));
+}
+
+/* Density is a global appearance setting; the tree tightens with it. */
+.app-sidebar[data-density='ultra'] {
+  --sb-row-h: 1.375rem;
+  --sb-pad: 0.3125rem;
+}
+
+.app-sidebar[data-density='spacious'] {
+  --sb-row-h: 1.875rem;
+  --sb-gap: 0.5rem;
+}
+
+.app-sidebar__nav {
+  padding: var(--sb-pad);
+  gap: 1px;
+  scrollbar-gutter: stable;
+}
+
+/*
+ * Bottom fade lives on the scrollport, not in the flow. A sticky ::after with a
+ * negative margin sat on the last row (Explore → Free problems) even when the
+ * tree was shorter than the panel and nothing was scrolled under it.
+ */
+.app-sidebar__nav {
+  background-image: linear-gradient(to top, var(--surface), transparent);
+  background-repeat: no-repeat;
+  background-size: 100% 0.875rem;
+  background-position: bottom;
+  background-attachment: scroll;
+}
+
+/* ── the tree ladder ─────────────────────────────────────────────────────── */
+
+.app-sidebar__node {
+  position: relative;
+  min-height: var(--sb-row-h);
+  padding-left: calc(var(--tree-gutter) + var(--tree-depth, 0) * var(--tree-indent));
+}
+
+/*
+ * One hairline per ancestor level. Bleeding 1px past each end keeps the nav's
+ * 1px row gap from dashing a continuous guide into a dotted one.
+ */
+.app-sidebar__node::before {
+  content: '';
+  position: absolute;
+  inset-block: -1px;
+  left: calc(var(--tree-gutter) + var(--tree-guide-x));
+  width: calc(var(--tree-depth, 0) * var(--tree-indent));
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--sb-guide) 0 1px,
+    transparent 1px var(--tree-indent)
+  );
+}
+
+/* The branch you are standing on lights up its own rung. */
+.app-sidebar__node:has(> [aria-current='page'])::before {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--sb-guide-active) 0 1px,
+    transparent 1px var(--tree-indent)
+  );
+}
+
+/* ── rows ────────────────────────────────────────────────────────────────── */
+
+.app-sidebar__row,
+.app-sidebar__topic {
+  position: relative;
+  min-height: var(--sb-row-h);
+  padding-block: 0.1875rem;
+  padding-inline: 0.4375rem;
+  border-radius: var(--sb-radius);
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+  letter-spacing: -0.006em;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-sidebar__row {
+  gap: var(--sb-gap);
+}
+
+.app-sidebar__row > svg,
+.app-sidebar__row > span:has(> svg) {
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+}
+
+.app-sidebar__row > svg {
+  flex: none;
+  /* Icons support the label rather than competing with it. */
+  opacity: 0.75;
+  transition: opacity 120ms ease;
+}
+
+.app-sidebar__row:hover > svg {
+  opacity: 0.95;
+}
+
+/* A plan-locked row wraps its icon to pin the Pro lock; the icon keeps the row's size and ink. */
+.app-sidebar__row > .pro-lock-glyph > svg:first-child {
+  width: 100%;
+  height: 100%;
+  opacity: 0.75;
+}
+
+.app-sidebar__row:hover > .pro-lock-glyph > svg:first-child,
+.app-sidebar__row[aria-current='page'] > .pro-lock-glyph > svg:first-child {
+  opacity: 1;
+}
+
+/*
+ * Current page: tinted pill + a rounded marker inset from the edge. The old
+ * `inset box-shadow` painted a hard stripe that the border-radius clipped into
+ * a wedge; a positioned marker keeps its own radius at any row height.
+ */
+.app-sidebar__row[aria-current='page'],
+.app-sidebar__topic[aria-current='page'] {
+  background: var(--sb-active-bg);
+  color: var(--sb-active-ink);
+}
+
+.app-sidebar__row[aria-current='page'] > svg {
+  opacity: 1;
+}
+
+/* Trail rows (course above the open topic) share the readable ink, without the pill. */
+.app-sidebar__row[data-active='true']:not([aria-current='page']) {
+  color: var(--sb-active-ink);
+}
+
+/*
+ * An ancestor of the current page (Library → Data Structures → Arrays) marks
+ * the trail, not the destination: accent text, no pill. The row classes paint
+ * `bg-accentbg` for both cases, which put three identical fills on screen and
+ * left the eye no way to tell the branch from the leaf.
+ */
+.app-sidebar__row:not([aria-current='page']),
+.app-sidebar__topic:not([aria-current='page']) {
+  background-color: transparent;
+}
+
+.app-sidebar__row:not([aria-current='page']):hover,
+.app-sidebar__topic:not([aria-current='page']):hover {
+  background-color: var(--sb-hover);
+  color: var(--text);
+}
+
+.app-sidebar__row[aria-current='page']::before,
+.app-sidebar__topic[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  left: 0.125rem;
+  top: 50%;
+  width: 0.1875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: var(--sb-active-ink);
+  transform: translateY(-50%);
+}
+
+/* ── twisty + leaf bullet ────────────────────────────────────────────────── */
+
+.app-sidebar__twisty {
+  width: var(--tree-twisty);
+  min-height: var(--sb-row-h);
+  border-radius: 0.3125rem;
+  color: color-mix(in srgb, var(--text-3) 78%, transparent);
+}
+
+.app-sidebar__twisty svg {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/*
+ * The disclosure trails the row and stays out of sight until it is useful: on
+ * hover, on keyboard focus, or while the branch is open (so an open branch
+ * always shows how to close it).
+ */
+.app-sidebar__twisty {
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-sidebar__node:hover > .app-sidebar__twisty,
+.app-sidebar__twisty:focus-visible,
+.app-sidebar__twisty[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.app-sidebar__node:hover > .app-sidebar__twisty {
+  color: var(--text-2);
+}
+
+@media (hover: none) {
+  .app-sidebar__twisty {
+    opacity: 1;
+  }
+}
+
+.app-sidebar__twisty:hover {
+  background: var(--sb-hover);
+  color: var(--text);
+}
+
+.app-sidebar__leaf-bullet {
+  display: grid;
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+  flex: none;
+  place-items: center;
+}
+
+.app-sidebar__leaf-bullet::before {
+  content: '';
+  width: 0.1875rem;
+  height: 0.1875rem;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.32;
+}
+
+.app-sidebar__topic[aria-current='page'] .app-sidebar__leaf-bullet::before {
+  opacity: 1;
+}
+
+/* Lesson leaves carry their own completion mark where the bullet would sit. */
+.app-sidebar__lesson-done {
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+  color: var(--good);
+}
+
+.app-sidebar__topic[aria-current='page'] .app-sidebar__lesson-done {
+  color: inherit;
+}
+
+/* ── section groups ──────────────────────────────────────────────────────── */
+
+/*
+ * Interview prep and Courses are the two shelves of the same library, and the
+ * learner should tell them apart without reading the rows: the prep heading
+ * carries an accent dot, the courses heading a neutral one.
+ */
+.app-sidebar__group[data-section='prep'] .app-sidebar__group-label::after,
+.app-sidebar__group[data-section='courses'] .app-sidebar__group-label::after {
+  content: '';
+  display: inline-block;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  margin-left: 0.375rem;
+  border-radius: 999px;
+  vertical-align: 0.1em;
+  background: color-mix(in srgb, var(--text-3) 55%, transparent);
+}
+
+.app-sidebar__group[data-section='prep'] .app-sidebar__group-label::after {
+  background: var(--accent);
+}
+
+/* Track rows carry their own completion so the shelf reads as progress. */
+.app-sidebar__track-count {
+  margin-left: auto;
+  padding-left: 0.25rem;
+}
+
+/* Headings separate the shelves on their own — a rule on top was a second divider. */
+.app-sidebar__group {
+  margin-top: 0.625rem;
+}
+
+.app-sidebar__group-btn {
+  min-height: 1.25rem;
+  padding-inline: 0.4375rem 0.125rem;
+  border-radius: var(--sb-radius);
+  gap: 0.25rem;
+  transition: color 120ms ease;
+}
+
+.app-sidebar__group-btn:hover .app-sidebar__group-label {
+  color: var(--text-2);
+}
+
+/*
+ * A heading whose section holds the current page tints its *text* only. It used
+ * to take an accent fill and a marker — the same treatment as the current row —
+ * so two rows on screen both claimed to be "where you are".
+ */
+.app-sidebar__group-btn[data-active='true'] .app-sidebar__group-label {
+  color: color-mix(in srgb, var(--accent) 68%, var(--text-2));
+}
+
+/* Shown on hover/focus, and always on a closed shelf so it reads as closed. */
+.app-sidebar__group-caret {
+  width: var(--tree-twisty);
+  color: color-mix(in srgb, var(--text-3) 72%, transparent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.app-sidebar__group-btn:hover .app-sidebar__group-caret,
+.app-sidebar__group-btn:focus-visible .app-sidebar__group-caret,
+.app-sidebar__group-btn[aria-expanded='false'] .app-sidebar__group-caret {
+  opacity: 1;
+}
+
+.app-sidebar__group-caret svg {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-sidebar__group-label {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text-3) 88%, transparent);
+  transition: color 120ms ease;
+}
+
+/* ── search quick-jump ─────────────────────────────────────────────────── */
+
+.app-sidebar__search-block {
+  padding: 0.25rem 0.25rem 0.375rem;
+}
+
+.app-sidebar__search-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 1.875rem;
+  padding-inline: 0.5rem 0.375rem;
+  border-radius: var(--sb-radius);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  gap: 0.375rem;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-sidebar__search-btn:hover {
+  background: color-mix(in srgb, var(--surface-2) 90%, transparent);
+  border-color: color-mix(in srgb, var(--border) 95%, transparent);
+  color: var(--text);
+  box-shadow: 0 1px 3px -1px color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.app-sidebar__search-icon {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  opacity: 0.75;
+}
+
+.app-sidebar__search-label {
+  flex: 1;
+  text-align: left;
+  font-weight: 450;
+  letter-spacing: -0.01em;
+}
+
+.app-sidebar__search-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.375rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--text-3);
+  font-size: 0.625rem;
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* ── continue card ───────────────────────────────────────────────────────── */
+
+/*
+ * The single most-used action in the tree, elevated to a hero card with
+ * subtle glassmorphic backdrop, micro-border, and glowing indicator.
+ */
+.app-sidebar__continue {
+  position: relative;
+  margin-bottom: 0.375rem;
+  gap: 0.5rem;
+  padding: 0.4375rem 0.5rem;
+  border-radius: 0.5625rem;
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface-2) 75%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 6%, var(--surface-2)) 100%
+  );
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 3%, transparent);
+  transition:
+    background 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-sidebar__continue:hover {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface-2) 88%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 12%, var(--surface-2)) 100%
+  );
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow:
+    0 2px 8px -2px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 1px 3px -1px color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.app-sidebar__continue-icon-wrap {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--sb-active-ink);
+  transition:
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease;
+}
+
+.app-sidebar__continue:hover .app-sidebar__continue-icon-wrap {
+  transform: scale(1.05);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.app-sidebar__continue-dot {
+  display: inline-block;
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+/* ── jump back in ─────────────────────────────────────────────────────────── */
+
+/* Continue, due reviews and My Scratch: the cluster a returning learner hits first. */
+.app-sidebar__quick {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* ── reviews ─────────────────────────────────────────────────────────────── */
+
+.app-sidebar__reviews {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 0.3125rem;
+}
+
+.app-sidebar__badge {
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.125rem;
+  text-align: center;
+  box-shadow: 0 0 8px -1px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.app-sidebar__due-index {
+  width: var(--sb-icon);
+  text-align: center;
+  font-size: var(--fs-2xs);
+  opacity: 0.8;
+}
+
+/* ── topic rows (label + count + progress) ───────────────────────────────── */
+
+.app-sidebar__topic {
+  gap: 0.125rem;
+}
+
+.app-sidebar__progress-count {
+  font-size: var(--fs-2xs);
+  line-height: 1;
+  color: color-mix(in srgb, var(--text-3) 82%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Started topics read their progress first; untouched ones stay quiet. */
+.app-sidebar__progress-count[data-started='true'] {
+  color: color-mix(in srgb, var(--good) 78%, var(--text-2));
+  font-weight: 600;
+}
+
+.app-sidebar__topic[aria-current='page'] .app-sidebar__progress-count {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Align the meter with the label text, not the bullet. */
+.app-sidebar__topic .design-meter {
+  margin-left: calc(var(--sb-icon) + 0.25rem);
+  width: calc(100% - var(--sb-icon) - 0.25rem);
+  opacity: 0.85;
+}
+
+/* ── problem context (where you are) ─────────────────────────────────────── */
+
+/*
+ * The open item's topic, listed in stepping order. Reads as a heading plus
+ * leaves — the same ladder as the library tree — so the eye does not have to
+ * learn a second vocabulary for "the list I am working through".
+ */
+.app-sidebar__context {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.4375rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.app-sidebar__context-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: var(--sb-row-h);
+  padding-inline: 0.125rem 0.125rem;
+}
+
+.app-sidebar__context-trail {
+  padding: 0.125rem 0.3125rem;
+  border-radius: var(--sb-radius);
+  line-height: 1.25;
+}
+
+.app-sidebar__context-trail:hover {
+  background: var(--sb-hover);
+}
+
+.app-sidebar__context-label {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 68%, var(--text-2));
+}
+
+.app-sidebar__context-crumb {
+  font-size: var(--fs-2xs);
+  color: color-mix(in srgb, var(--text-3) 88%, transparent);
+}
+
+.app-sidebar__context-trail:hover .app-sidebar__context-crumb {
+  color: var(--text-2);
+}
+
+.app-sidebar__context-head > .app-sidebar__progress-count {
+  padding-inline: 0.125rem;
+}
+
+.app-sidebar__context-pager {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.app-sidebar__context-step {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 0.3125rem;
+  color: color-mix(in srgb, var(--text-3) 85%, transparent);
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.app-sidebar__context-step svg {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.app-sidebar__context-step:not([aria-disabled='true']):hover {
+  background: var(--sb-hover);
+  color: var(--text);
+}
+
+.app-sidebar__context-step[aria-disabled='true'] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Flat list: no twisty column to hold open, so the rows take the full width. */
+.app-sidebar__context-node {
+  padding-left: 0.125rem;
+}
+
+.app-sidebar__context-meter {
+  display: block;
+  padding-inline: 0.3125rem;
+  margin-bottom: 0.1875rem;
+  opacity: 0.85;
+}
+
+/* A started-but-unfinished item: hollow ring where the dot would be. */
+.app-sidebar__leaf-bullet[data-started='true']::before {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: 0.7;
+}
+
+/*
+ * Difficulty as a trailing tinted letter (E / M / H) — secondary to the title,
+ * never a chip. A letter, not a dot: colour alone would hide Easy vs Hard
+ * from red/green colour-blind learners.
+ */
+.app-sidebar__difficulty {
+  min-width: 0.75rem;
+  margin-inline: 0.125rem;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  color: var(--sb-difficulty, var(--text-3));
+  opacity: 0.8;
+}
+
+.app-sidebar__topic[aria-current='page'] .app-sidebar__difficulty {
+  opacity: 1;
+}
+
+/* ── docked utility groups ───────────────────────────────────────────────── */
+
+/*
+ * One pinned bar: Help & support (opens its destinations in a panel floating
+ * above it) beside the sidebar-mode control. Out of the scroll, so both stay
+ * one click away and the tree above stays free for where you are.
+ */
+.app-sidebar__bottom {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: var(--sb-pad);
+  /* Reads as pinned furniture rather than the tail of the scrolling tree. */
+  border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+.app-sidebar__dock-group {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-sidebar__dock-btn {
+  width: 100%;
+  gap: var(--sb-gap);
+}
+
+.app-sidebar__dock-caret {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  opacity: 0.55;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-sidebar__dock-panel {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0.3125rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 0.625rem;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 3%, transparent),
+    0 0.75rem 1.75rem -0.5rem color-mix(in srgb, var(--text) 22%, transparent);
+  animation: app-sidebar-dock-in 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.app-sidebar__dock-panel .app-sidebar__row {
+  flex: none;
+}
+
+/* ── Supabase-style sidebar behavior control ────────────────────────────── */
+
+.app-sidebar__control-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.app-sidebar__control {
+  display: grid;
+  width: var(--sb-row-h);
+  height: var(--sb-row-h);
+  place-items: center;
+  border-radius: var(--sb-radius);
+  color: var(--text-3);
+  outline: none;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.app-sidebar__control > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.app-sidebar__control:hover,
+.app-sidebar__control[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--sb-hover);
+}
+
+.app-sidebar__control-menu {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  width: 10rem;
+  padding: 0.3125rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 0.5rem;
+  color: var(--text-2);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text) 3%, transparent),
+    0 0.75rem 1.75rem -0.5rem color-mix(in srgb, var(--text) 22%, transparent);
+  animation: app-sidebar-dock-in 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.app-sidebar__control-label {
+  padding: 0.375rem 0.5rem;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.app-sidebar__control-separator {
+  height: 1px;
+  margin: 0.25rem -0.25rem;
+  background: color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.app-sidebar__control-option {
+  display: grid;
+  width: 100%;
+  min-height: 1.75rem;
+  grid-template-columns: 0.875rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3125rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  text-align: left;
+  outline: none;
+}
+
+.app-sidebar__control-option:hover,
+.app-sidebar__control-option:focus-visible {
+  color: var(--text);
+  background: var(--sb-hover);
+}
+
+.app-sidebar__control-indicator {
+  display: grid;
+  width: 0.875rem;
+  height: 0.875rem;
+  place-items: center;
+}
+
+.app-sidebar__control-indicator > span {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.app-sidebar__control:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
+}
+
+/* Expanded, the control sits at the bar's right end, so its menu opens leftward. */
+.app-sidebar:not([data-collapsed='true']) .app-sidebar__control-menu {
+  right: 0;
+  left: auto;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__bottom {
+  flex-direction: column;
+  padding: 0.3125rem;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-group,
+.app-sidebar[data-collapsed='true'] .app-sidebar__control-wrap {
+  flex: none;
+  margin-left: 0;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__control {
+  width: 2rem;
+  height: 2rem;
+}
+
+.app-sidebar[data-control-open='true'],
+.app-sidebar:has(.app-sidebar__dock-panel) {
+  overflow: visible;
+}
+
+@keyframes app-sidebar-dock-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* In the rail there is no width to drop a panel into — it opens to the side. */
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-caret {
+  display: none;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-btn {
+  width: 2rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-panel {
+  right: auto;
+  bottom: 0;
+  left: calc(100% + 0.375rem);
+  width: max-content;
+  min-width: 10rem;
+}
+
+/*
+ * The panel clips against the sidebar's own `overflow: clip` — which the rail
+ * needs for its width animation — so it is lifted only while a side-opening
+ * menu is actually mounted.
+ */
+.app-sidebar[data-collapsed='true']:has(.app-sidebar__dock-panel) {
+  overflow: visible;
+}
+
+/*
+ * The menu is a full-width surface even when the sidebar is a rail, so the rail
+ * treatment (hidden labels, 2rem square rows) must stop at its edge — otherwise
+ * it opens as three anonymous icons.
+ */
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-panel .app-sidebar__label {
+  display: block;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-panel .app-sidebar__row {
+  width: auto;
+  min-height: var(--sb-row-h);
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  padding-block: 0.1875rem;
+  padding-inline: 0.4375rem;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-panel .app-sidebar__row > svg,
+.app-sidebar[data-collapsed='true'] .app-sidebar__dock-panel .app-sidebar__row > span:has(> svg) {
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+}
+
+/*
+ * This app has no global focus ring, and the tree adds a tab stop per twisty
+ * and section heading. Inset so the scroll container cannot clip it.
+ */
+.app-sidebar__nav :focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -1px;
+}
+
+/* ── rail (collapsed) ────────────────────────────────────────────────────── */
+
+/* The rail is the expanded tree with its text stripped, not a second tree. */
+.app-sidebar[data-collapsed='true'] .app-sidebar__label,
+.app-sidebar[data-collapsed='true'] .app-sidebar__group-head,
+.app-sidebar[data-collapsed='true'] .app-sidebar__subtree,
+.app-sidebar[data-collapsed='true'] .app-sidebar__context,
+.app-sidebar[data-collapsed='true'] .app-sidebar__twisty,
+.app-sidebar[data-collapsed='true'] .app-sidebar__continue-text,
+.app-sidebar[data-collapsed='true'] .app-sidebar__due,
+.app-sidebar[data-collapsed='true'] .app-sidebar__badge,
+.app-sidebar[data-collapsed='true'] .app-sidebar__track-count,
+.app-sidebar[data-collapsed='true'] .app-sidebar__search-label,
+.app-sidebar[data-collapsed='true'] .app-sidebar__search-kbd {
+  display: none;
+}
+
+/* Search button in rail mode */
+.app-sidebar[data-collapsed='true'] .app-sidebar__search-block {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__search-btn {
+  width: 2rem;
+  height: 2rem;
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__search-btn:hover {
+  background: var(--sb-hover);
+  border-color: transparent;
+}
+
+/* Continue keeps its jump in the rail as an accent icon square. */
+.app-sidebar[data-collapsed='true'] .app-sidebar__continue {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  justify-content: center;
+  margin-bottom: 0.125rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__continue-icon-wrap {
+  width: auto;
+  height: auto;
+  background: transparent;
+  border: none;
+}
+
+/* Flatten the ladder — with labels hidden there is nothing left to indent. */
+.app-sidebar[data-collapsed='true'] .app-sidebar__node {
+  padding-left: 0;
+  min-height: 2rem;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__node::before {
+  display: none;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__nav {
+  background-image: none;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__nav {
+  align-items: center;
+  padding: 0.3125rem;
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__nav {
+  gap: 0.125rem;
+}
+
+/* Section headings are hidden in the rail, so a rule takes over as the divider. */
+.app-sidebar[data-collapsed='true'] .app-sidebar__group {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.3125rem;
+  padding-top: 0.3125rem;
+  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__row {
+  width: 2rem;
+  min-height: 2rem;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+}
+
+/*
+ * In the rail the accent *text* that marks the trail upstairs is invisible —
+ * there is no text — so an active row takes the pill back.
+ */
+.app-sidebar[data-collapsed='true'] .app-sidebar__row[data-active='true'] {
+  background-color: var(--sb-active-bg);
+}
+
+.app-sidebar[data-collapsed='true'] .app-sidebar__row > svg,
+.app-sidebar[data-collapsed='true'] .app-sidebar__row > span:has(> svg) {
+  width: 0.9375rem;
+  height: 0.9375rem;
+}
+
+/* The marker moves to the rail's edge; the row itself is centred in the column. */
+.app-sidebar[data-collapsed='true'] .app-sidebar__row[aria-current='page']::before,
+.app-sidebar[data-collapsed='true'] .app-sidebar__row[data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: -0.3125rem;
+  top: 50%;
+  width: 2px;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: var(--sb-active-ink);
+  transform: translateY(-50%);
+}
+
+.app-sidebar[data-flyout='true'] {
+  box-shadow:
+    4px 0 22px color-mix(in srgb, var(--text) 8%, transparent),
+    1px 0 0 color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+@media (max-height: 720px) {
+  .app-sidebar {
+    --sb-row-h: 1.5625rem;
+  }
+
+  .app-sidebar__continue {
+    margin-bottom: 0.3125rem;
+    padding-block: 0.25rem;
+  }
+
+  .app-sidebar__group {
+    margin-top: 0.375rem;
+    padding-top: 0.3125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar {
+    transition: none !important;
+  }
+
+  .app-sidebar__twisty svg,
+  .app-sidebar__group-caret,
+  .app-sidebar__group-caret svg,
+  .app-sidebar__twisty,
+  .app-sidebar__dock-caret,
+  .app-sidebar__continue > svg {
+    transition: none !important;
+  }
+
+  .app-sidebar__dock-panel {
+    animation: none;
+  }
+
+  .app-sidebar__control-menu {
+    animation: none;
+  }
+
+  .app-sidebar__continue:hover > svg {
+    transform: none;
+  }
+}

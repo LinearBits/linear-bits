@@ -1,0 +1,37 @@
+package entitlementkit
+
+import (
+	"context"
+	"net/http"
+)
+
+// Resolver resolves what a caller is entitled to. The commerce entitlement
+// engine implements it.
+type Resolver interface {
+	Resolve(ctx context.Context, opts ResolveOptions) (*Resolved, error)
+}
+
+// Unavailable still denies, but as a retryable outage: telling a subscriber
+// to "upgrade" because the lookup failed is wrong.
+func Unavailable() (int, string) {
+	return http.StatusServiceUnavailable, "entitlements temporarily unavailable"
+}
+
+// Require returns an HTTP error when the profile lacks a feature flag. A nil
+// resolver denies with 402.
+func Require(ctx context.Context, r Resolver, opts ResolveOptions, flag string) (int, string) {
+	if Bypass(opts) {
+		return 0, ""
+	}
+	if r == nil {
+		return http.StatusPaymentRequired, "upgrade required"
+	}
+	res, err := r.Resolve(ctx, opts)
+	if err != nil {
+		return Unavailable()
+	}
+	if res == nil || !res.HasFlag(flag) {
+		return http.StatusPaymentRequired, "upgrade required"
+	}
+	return 0, ""
+}

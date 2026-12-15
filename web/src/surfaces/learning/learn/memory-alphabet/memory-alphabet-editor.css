@@ -1,0 +1,238 @@
+.peg-inspector__reason {
+  margin: 8px 0 0;
+  color: var(--peg-muted, #6b6f76);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.peg-plate__emoji {
+  position: absolute;
+  z-index: 3;
+  inset: 12%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(32px, 6vw, 78px);
+  line-height: 1;
+  filter: drop-shadow(0 9px 5px rgb(0 0 0 / 12%));
+}
+
+.peg-plate--sm .peg-plate__emoji {
+  font-size: 29px;
+  filter: none;
+}
+
+.peg-personal {
+  margin-top: 18px;
+  min-width: 0;
+  color: var(--peg-ink, #282d30);
+  text-align: start;
+}
+
+.peg-personal__toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 10px 13px;
+  border: 1px dashed var(--peg-line, #d5d9d5);
+  border-radius: 12px;
+  background: var(--peg-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.peg-personal__toggle span {
+  flex: 1;
+  text-align: start;
+}
+.peg-personal__chevron--open {
+  transform: rotate(180deg);
+}
+
+.peg-personal__form,
+.peg-hook {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 16px;
+  border: 1px solid var(--peg-line, #e1e4df);
+  border-radius: 15px;
+  background: var(--peg-wash, #f8f9f5);
+}
+
+.peg-hook {
+  margin-top: 20px;
+}
+.peg-hook h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.peg-personal__hint {
+  margin: 0 0 5px;
+  color: var(--peg-muted, #6b6f76);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.peg-personal label {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.peg-personal label span {
+  font-weight: 400;
+  color: var(--peg-muted, #6b6f76);
+}
+
+.peg-personal input,
+.peg-personal textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 11px;
+  border: 1px solid var(--peg-line, #d5d9d5);
+  border-radius: 9px;
+  background: var(--peg-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.peg-personal textarea {
+  resize: vertical;
+  min-height: 92px;
+}
+.peg-personal input::placeholder,
+.peg-personal textarea::placeholder {
+  color: var(--peg-muted, #777e7e);
+  opacity: 1;
+}
+.peg-personal :is(input, textarea, button):focus-visible {
+  outline: 3px solid var(--peg-accent, #377e6e);
+  outline-offset: 3px;
+}
+.peg-personal__emoji-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.peg-personal input.peg-personal__emoji-input {
+  flex: 0 0 68px;
+  width: 68px;
+  text-align: center;
+  font-size: 24px;
+}
+.peg-personal__preview {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.peg-personal__emoji-options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+}
+.peg-personal__emoji-options button {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 23px;
+  cursor: pointer;
+}
+.peg-personal__emoji-options button[aria-pressed='true'] {
+  background: var(--peg-surface, #fff);
+  border-color: var(--peg-accent, #377e6e);
+}
+
+.peg-personal__primary,
+.peg-personal__suggest,
+.peg-personal__text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.peg-personal__primary {
+  /* The theme's accent pair. --peg-accent is --ma-accent-ink inside the studio —
+     half accent, half text colour — so on a dark theme it is a light fill, and the
+     hardcoded white text on it was unreadable. --accent-contrast is the foreground
+     each theme guarantees against --accent. */
+  background: var(--accent, #256d5d);
+  color: var(--accent-contrast, #fff);
+}
+.peg-personal__suggest,
+.peg-personal__text-button {
+  background: transparent;
+  color: var(--peg-accent, #256d5d);
+}
+.peg-personal__suggest {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+.peg-personal button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.peg-hook__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.peg-hook__actions .peg-personal__primary {
+  flex: 1;
+}
+.peg-personal__error {
+  margin: 0;
+  color: var(--bad, #b12d28);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.peg-personal__notice {
+  margin: 0;
+  color: var(--peg-accent, #256d5d);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .peg-personal__form,
+  .peg-hook {
+    padding: 13px;
+  }
+  .peg-personal input,
+  .peg-personal textarea {
+    font-size: 16px;
+  }
+}
+
+@media (forced-colors: active) {
+  .peg-personal button {
+    border: 1px solid ButtonText;
+  }
+  .peg-personal__emoji-options button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

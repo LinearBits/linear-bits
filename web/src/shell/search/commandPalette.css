@@ -1,0 +1,109 @@
+.command-palette-overlay {
+  background: rgb(0 0 0 / 0.46);
+  backdrop-filter: blur(3px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.command-palette {
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+}
+
+.command-palette--enter {
+  animation: command-palette-enter 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes command-palette-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.command-palette__search:focus-within {
+  border-color: var(--studio-active);
+}
+
+.command-palette__input {
+  min-height: 52px;
+  font-size: 1rem;
+}
+
+.command-palette__section + .command-palette__section {
+  margin-block-start: 0.375rem;
+  border-block-start: 1px solid var(--studio-line);
+}
+
+.command-palette .command-palette__section-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.015em;
+}
+
+.command-palette__option {
+  position: relative;
+  font-size: 0.875rem;
+  scroll-margin-block: 0.375rem;
+}
+
+.command-palette__option--active {
+  background: var(--studio-selected);
+}
+
+.command-palette__option--active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0.625rem;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--studio-active);
+}
+
+.command-palette__opt-icon {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.command-palette .command-palette__opt-token {
+  display: block;
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  border-color: transparent;
+  background: transparent;
+}
+
+.command-palette .command-palette__opt-token--active {
+  color: var(--text-2);
+}
+
+.command-palette__footer {
+  background: var(--studio-rail);
+}
+
+@media (max-height: 32rem) {
+  .command-palette .command-palette__footer {
+    display: none;
+  }
+}
+
+.command-palette__footer .chrome-kbd {
+  min-width: 1.35rem;
+  justify-content: center;
+  font-size: 0.65rem;
+}
+
+.command-palette__empty {
+  color: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .command-palette--enter {
+    animation: none;
+  }
+}

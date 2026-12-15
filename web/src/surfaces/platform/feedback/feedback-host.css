@@ -1,0 +1,38 @@
+.learn-feedback-host {
+  display: contents;
+}
+
+/* The mobile plan tray pill docks to the bottom edge (theme.css publishes its
+   height as --plan-tray-dock). Float the launcher above it instead of over its
+   progress counter, and stand down entirely while the sheet is open — it would
+   otherwise sit on the Start run button. */
+.learn-feedback-host > .lb-fb-launcher[data-placement='bottom-right'] {
+  bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--plan-tray-dock, 0px));
+}
+
+body:has(.plan-tray-mobile-backdrop) .learn-feedback-host > .lb-fb-launcher {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 400px) {
+  body:has(.studio-library-pager) .learn-feedback-host > .lb-fb-launcher {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* The cookie banner docks over the same corner. Consent has to be answered
+   first anyway, so the launcher waits for it rather than every page padding its
+   scroller for a dismissable banner. */
+html[data-consent-due] body:has(.cookie-consent-shell) .learn-feedback-host > .lb-fb-launcher {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Composers that end in a bottom-right Send button (Hiring inbox) mark themselves
+   with data-feedback-yield; while one is being used the launcher steps aside. */
+body:has([data-feedback-yield]:focus-within) .learn-feedback-host > .lb-fb-launcher {
+  visibility: hidden;
+  pointer-events: none;
+}

@@ -1,0 +1,156 @@
+/*
+ * Mask Vault board (bitmask subsets).
+ *
+ * One game's board styles, loaded with that game.
+ *
+ * Imported by BitmaskDojoPage.tsx, the page module both the /dojo route and
+ * makeArcadeInstance (a problem's own arcade copy of this game) pull, so a
+ * player who opens this board downloads this sheet and no other game's. Until
+ * this file existed all ~58 boards shared one 10k-line sheet, which every dojo
+ * surface loaded in full.
+ *
+ * Shared dojo chrome — frame, stage, dialog, key feedback, the `vim-*`
+ * primitives, and the `:root` legacy aliases these rules read through
+ * `var(--panel2)` and `var(--ink)` — stays in
+ * src/surfaces/learning/dojo/dojo-chrome.css and loads first. Rules here may depend on it;
+ * nothing there may depend on this.
+ */
+
+.mask-board {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mask-board__op {
+  max-width: 34rem;
+  text-align: center;
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.mask-board__op-kind {
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0.05rem 0.45rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.mask-board__vault {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.mask-board__dials {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.mask-board__dial {
+  display: flex;
+  width: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.mask-board__dial-key {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.mask-board__lamp {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.mask-board__lamp--lit {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
+  box-shadow: 0 0 0.625rem color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* The dial a membership test is asking about. */
+.mask-board__lamp--probed {
+  border-color: var(--good);
+  border-style: dashed;
+  border-width: 2px;
+}
+
+/* Still missing from the target subset of a build. */
+.mask-board__lamp--wanted {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-2));
+}
+
+.mask-board__item {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2xs, 0.6875rem);
+  color: var(--text-3);
+}
+
+.mask-board__readout {
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--text-2);
+}
+
+.mask-board__readout-value {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.mask-board__readout-set {
+  font-family: var(--mono);
+  color: var(--text-3);
+}
+
+.mask-board__trail {
+  display: flex;
+  max-width: 32rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.mask-board__stop {
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  background: var(--surface-2);
+  padding: 0.1rem 0.45rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-3);
+}
+
+.mask-board__stop--now {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--text);
+}

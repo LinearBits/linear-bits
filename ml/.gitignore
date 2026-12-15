@@ -1,0 +1,62 @@
+# Python / uv
+.venv/
+**/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ML artifacts / local stores (only the empty build directories are tracked)
+**/artifacts/
+!/artifacts/
+/artifacts/**
+!/artifacts/.gitkeep
+!/artifacts/education/
+!/artifacts/education/.gitkeep
+!/artifacts/skills/
+!/artifacts/skills/.gitkeep
+!/artifacts/resume_sections/
+!/artifacts/resume_sections/.gitkeep
+# Bulk data is local; keep DVC pointer files, READMEs, and placeholders trackable.
+/data/**
+!/data/**/
+!/data/**/*.dvc
+!/data/**/.gitignore
+!/data/**/README.md
+!/data/datasets/.gitkeep
+mlruns/
+mlartifacts/
+outputs/
+.hydra/
+
+# Native workstation runtime (file-backed MLflow/Prefect/DVC/logs)
+.local/
+*.keras
+*.h5
+*.tflite
+tfjs_model/
+
+# Resume service local Java/Spark runtime + Spark scratch
+services/resume/.runtime/
+.spark-warehouse/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Secrets / env
+.env
+.env.local
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store

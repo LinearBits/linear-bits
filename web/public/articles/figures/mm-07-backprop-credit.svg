@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="The credit assignment problem, and its answer" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>The credit assignment problem, and its answer</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">The credit assignment problem, and its answer</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The network guesses. The guess is wrong by some amount. The question that stalled the field for fifteen years:</text>
+<text x="40" y="93" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">which of the middle weights caused that, and by how much?</text>
+<rect x="40" y="200" width="197.5" height="96" rx="11" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<text x="138.75" y="236" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="middle" letter-spacing="0">Input</text>
+<text x="54" y="260" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The raw pattern</text>
+<line x1="241.5" y1="248" x2="263.5" y2="248" stroke="#88d7c6" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+<rect x="267.5" y="200" width="197.5" height="96" rx="11" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="366.25" y="236" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="middle" letter-spacing="0">Hidden layer 1</text>
+<text x="281.5" y="260" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Features nobody specified</text>
+<line x1="469" y1="248" x2="491" y2="248" stroke="#88d7c6" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+<rect x="495" y="200" width="197.5" height="96" rx="11" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<text x="593.75" y="236" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="middle" letter-spacing="0">Hidden layer 2</text>
+<text x="509" y="260" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Features built from</text>
+<text x="509" y="276" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">features</text>
+<line x1="696.5" y1="248" x2="718.5" y2="248" stroke="#88d7c6" stroke-width="1.8" marker-end="url(#arrow-accent)"/>
+<rect x="722.5" y="200" width="197.5" height="96" rx="11" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<text x="821.25" y="236" font-size="14.5" fill="#f1f4ef" font-weight="600" text-anchor="middle" letter-spacing="0">Output</text>
+<text x="736.5" y="260" font-size="12" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">The guess</text>
+<text x="40" y="180" font-size="12" fill="#88d7c6" font-weight="700" text-anchor="start" letter-spacing="1.2">FORWARD — a guess</text>
+<line x1="920" y1="368" x2="42" y2="368" stroke="#e0703f" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow-warm)"/>
+<text x="920" y="350" font-size="12" fill="#e0703f" font-weight="700" text-anchor="end" letter-spacing="1.2">BACKWARD — who is to blame</text>
+<line x1="138.75" y1="300" x2="138.75" y2="362" stroke="#3a231a" stroke-width="1"/>
+<text x="138.75" y="394" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">no blame to assign</text>
+<line x1="366.25" y1="300" x2="366.25" y2="362" stroke="#3a231a" stroke-width="1"/>
+<text x="366.25" y="394" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">gets its share</text>
+<line x1="593.75" y1="300" x2="593.75" y2="362" stroke="#3a231a" stroke-width="1"/>
+<text x="593.75" y="394" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">gets its share</text>
+<line x1="821.25" y1="300" x2="821.25" y2="362" stroke="#3a231a" stroke-width="1"/>
+<text x="821.25" y="394" font-size="12.5" fill="#c1cbc5" font-weight="400" text-anchor="middle" letter-spacing="0">error measured here</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">The answer is the chain rule, applied backwards through the whole network.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Each layer receives the error passed back from the one in front, scaled by how much it contributed. It is not a new</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">mathematical idea. It is an old one, applied where nobody had thought to apply it.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Machines That Learned — Part 4</text>
+</svg>

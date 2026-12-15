@@ -1,0 +1,53 @@
+{
+  "name": "@linear-anim/animations",
+  "author": "Ahmed Abdelmaaboud",
+  "version": "0.1.8",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LinearBits/linear-bits-oss.git",
+    "directory": "packages/anim-animations"
+  },
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": [
+    "NOTICE",
+    "src",
+    "manifest.json",
+    "problemVariants.json"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./authoring": "./src/entry.ts",
+    "./public": "./src/publicEntry.ts",
+    "./public-build-boundary": "./src/publicBuildBoundary.ts",
+    "./manifest.json": "./manifest.json",
+    "./problemVariants.json": "./problemVariants.json",
+    "./registry": "./src/registry.ts"
+  },
+  "scripts": {
+    "pretypecheck": "node ../../scripts/ensure-content-sync.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json --incremental --tsBuildInfoFile ../../node_modules/anim-animations.tsbuildinfo",
+    "pretest": "node ../../scripts/ensure-content-sync.mjs",
+    "test": "vitest run && node --experimental-strip-types --test \"src/**/*.test.mjs\"",
+    "build:manifest": "node scripts/build-manifest.mjs",
+    "check:manifest": "node scripts/build-manifest.mjs --check",
+    "sync:alternatives": "tsx scripts/sync-alternative-variants.mts && node scripts/build-manifest.mjs"
+  },
+  "dependencies": {
+    "@linear-anim/runtime": "file:../anim-runtime",
+    "@xyflow/react": "^12.11.2",
+    "lucide-react": "^0.456.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^5.6.3",
+    "vite": "^8.4.2"
+  }
+}

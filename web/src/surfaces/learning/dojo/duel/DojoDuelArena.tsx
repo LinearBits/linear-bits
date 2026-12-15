@@ -1,0 +1,374 @@
+import { useState, useEffect, useRef } from 'react';
+import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { Swords, Trophy, RotateCcw, Flame } from 'lucide-react';
+import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
+import { FREE_ROOM_HREF, requestWelcomeDock } from '@/surfaces/account/onboarding/freeRoom';
+import { useOptionalWorkspaceNavigation } from '@/store/workspace/useWorkspace';
+import { requireMemoryTopic } from '@/lib/memory/memoryLanguage';
+import { isEditableTarget } from '@/lib/utils/keyboard';
+import './dojoDuel.css';
+
+type DuelRoundDef = {
+  id: string;
+  pattern: string;
+  /** Registry topic: the hall and guide come from the memory language. */
+  topicId: string;
+  prompt: string;
+  codeSnippet: string;
+  correctChoice: 'A' | 'B';
+  choiceA: string;
+  choiceB: string;
+};
+
+export type DuelRound = DuelRoundDef & { roomName: string; guide: string };
+
+const DUEL_ROUND_DEFS: readonly DuelRoundDef[] = [
+  {
+    id: 'two-pointers-gt',
+    pattern: 'Two Pointers',
+    topicId: 'two-pointers',
+    prompt: 'Sorted Array Two Sum: current sum > target. Invariant decision:',
+    codeSnippet: 'if (nums[l] + nums[r] > target) { ??? }',
+    correctChoice: 'B',
+    choiceA: 'left++',
+    choiceB: 'right--',
+  },
+  {
+    id: 'sliding-window-valid',
+    pattern: 'Sliding Window',
+    topicId: 'sliding-window',
+    prompt: 'Minimum Window: current window contains all target chars. To find minimum:',
+    codeSnippet: 'while (windowValid) { minLen = min(minLen, r - l + 1); ??? }',
+    correctChoice: 'A',
+    choiceA: 'left++',
+    choiceB: 'right++',
+  },
+  {
+    id: 'mono-stack-greater',
+    pattern: 'Monotonic Stack',
+    topicId: 'monotonic-stack',
+    prompt: 'Next Greater Element: new arrival val is greater than stack top. Invariant decision:',
+    codeSnippet: 'while (!stack.empty() && nums[stack.peek()] < val) { ??? }',
+    correctChoice: 'B',
+    choiceA: 'stack.push(val)',
+    choiceB: 'stack.pop()',
+  },
+  {
+    id: 'binary-search-gt',
+    pattern: 'Binary Search',
+    topicId: 'binary-search',
+    prompt: 'Target is strictly greater than midpoint element. Advance search bound:',
+    codeSnippet: 'if (nums[mid] < target) { ??? }',
+    correctChoice: 'A',
+    choiceA: 'low = mid + 1',
+    choiceB: 'high = mid - 1',
+  },
+  {
+    id: 'prefix-diff',
+    pattern: 'Prefix Sum',
+    topicId: 'prefix-sum',
+    prompt: 'Subarray sum equals k: query frequency map for required prefix difference:',
+    codeSnippet: 'count += map.getOrDefault(???, 0)',
+    correctChoice: 'B',
+    choiceA: 'curr + k',
+    choiceB: 'curr - k',
+  },
+];
+
+export const DUEL_ROUNDS: readonly DuelRound[] = DUEL_ROUND_DEFS.map((def) => {
+  const topic = requireMemoryTopic(def.topicId);
+  return { ...def, roomName: topic.hall ?? topic.label, guide: topic.guide };
+});
+
+/**
+ * The results card's offer: the free room (Two Sum with its welcome dock), the
+ * one entry every first-visit CTA shares now that `/start` only forwards there.
+ * The old link promised a "14-Day Memory Room Sprint" through `?pace=sprint`,
+ * which nothing reads. `ref=dojo_duel` stays as the duel's source tag.
+ */
+export const DUEL_ROOM_CTA_HREF = `${FREE_ROOM_HREF}&ref=dojo_duel`;
+
+const DUEL_SECONDS = 30;
+const DUEL_MS = DUEL_SECONDS * 1000;
+const DUEL_TICK_MS = 250;
+
+function isPageHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden';
+}
+
+export function DojoDuelArena() {
+  useSeoRoute('dojo-duel');
+
+  const [roundIndex, setRoundIndex] = useState(0);
+  const [playerScore, setPlayerScore] = useState(0);
+  const [opponentScore, setOpponentScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(DUEL_SECONDS);
+  const [duelEnded, setDuelEnded] = useState(false);
+  const [lastVerdict, setLastVerdict] = useState<'hit' | 'miss' | null>(null);
+  const [pageHidden, setPageHidden] = useState(isPageHidden);
+
+  const navigation = useOptionalWorkspaceNavigation();
+  /** Time left while the clock is stopped; `deadlineRef` while it runs. */
+  const remainingMsRef = useRef(DUEL_MS);
+  const deadlineRef = useRef(0);
+  const botSecondsRef = useRef(0);
+
+  const round = DUEL_ROUNDS[roundIndex % DUEL_ROUNDS.length]!;
+
+  useEffect(() => {
+    const onVisibility = () => setPageHidden(isPageHidden());
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  // Countdown clock, stopped while the tab is hidden. Time left is read off a
+  // deadline, so pausing and resuming never loses the part-second played.
+  useEffect(() => {
+    if (duelEnded || pageHidden) return;
+    deadlineRef.current = performance.now() + remainingMsRef.current;
+    let timer = 0;
+    const tick = () => {
+      const remaining = Math.max(0, deadlineRef.current - performance.now());
+      // The bot answers once per second played, but not on the expiry second.
+      const played = Math.min(DUEL_SECONDS - 1, Math.floor((DUEL_MS - remaining) / 1000));
+      let botPoints = 0;
+      while (botSecondsRef.current < played) {
+        botSecondsRef.current += 1;
+        if (Math.random() > 0.45) botPoints += 75;
+      }
+      if (botPoints > 0) setOpponentScore((s) => s + botPoints);
+      setSecondsLeft(Math.ceil(remaining / 1000));
+      if (remaining <= 0) {
+        window.clearInterval(timer);
+        setDuelEnded(true);
+      }
+    };
+    timer = window.setInterval(tick, DUEL_TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+      remainingMsRef.current = Math.max(0, deadlineRef.current - performance.now());
+    };
+  }, [duelEnded, pageHidden]);
+
+  const handleChoice = (choice: 'A' | 'B') => {
+    if (duelEnded) return;
+
+    const isCorrect = choice === round.correctChoice;
+    if (isCorrect) {
+      const multiplier = 1 + streak * 0.2;
+      const points = Math.round(100 * multiplier);
+      setPlayerScore((s) => s + points);
+      setStreak((st) => st + 1);
+      setLastVerdict('hit');
+    } else {
+      setStreak(0);
+      setLastVerdict('miss');
+    }
+
+    // Move to next challenge
+    setRoundIndex((i) => i + 1);
+  };
+
+  const handleChoiceRef = useRef(handleChoice);
+  handleChoiceRef.current = handleChoice;
+
+  useEffect(() => {
+    if (duelEnded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableTarget(e.target)) return;
+      const k = e.key.toLowerCase();
+      const choice = k === 'a' || k === '1' ? 'A' : k === 'b' || k === '2' ? 'B' : null;
+      if (!choice) return;
+      e.preventDefault();
+      handleChoiceRef.current(choice);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [duelEnded]);
+
+  const handleRestart = () => {
+    remainingMsRef.current = DUEL_MS;
+    botSecondsRef.current = 0;
+    setRoundIndex(0);
+    setPlayerScore(0);
+    setOpponentScore(0);
+    setStreak(0);
+    setSecondsLeft(DUEL_SECONDS);
+    setDuelEnded(false);
+    setLastVerdict(null);
+  };
+
+  // Equal scores are a draw, not a win: `>=` crowned the player on every tie.
+  const outcome =
+    playerScore > opponentScore ? 'win' : playerScore < opponentScore ? 'loss' : 'draw';
+  const playerWon = outcome === 'win';
+
+  return (
+    <div className="duel-page">
+      <header className="duel-header">
+        <div className="duel-header__inner">
+          <div className="duel-brand">
+            <Swords className="w-5 h-5 text-sky-400" />
+            <h1 className="m-0 text-inherit font-inherit">Memory Dojo Duel</h1>
+          </div>
+
+          <div className="duel-timer">
+            <span className="duel-timer__lbl">Time Remaining</span>
+            <span
+              className={`duel-timer__val ${secondsLeft <= 5 ? 'is-danger' : ''}`}
+              aria-live={secondsLeft <= 5 ? 'polite' : undefined}
+            >
+              {secondsLeft}s
+            </span>
+          </div>
+
+          <div className="duel-streak">
+            <Flame className="w-4 h-4 text-amber-400" />
+            <span>{streak}x Combo</span>
+          </div>
+        </div>
+
+        {/* Solo play: the other column is a bot, not another learner. */}
+        <div className="duel-scoreboard">
+          <div className="duel-fighter duel-fighter--player">
+            <span className="duel-fighter__name">You (Spatial Loci)</span>
+            <span className="duel-fighter__score">{playerScore} pts</span>
+          </div>
+
+          <div
+            className="duel-score-bar-track"
+            role="progressbar"
+            aria-label="Your share of total duel points"
+            aria-valuenow={Math.round(
+              (playerScore / Math.max(1, playerScore + opponentScore)) * 100,
+            )}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="duel-score-bar-fill"
+              style={{
+                width: `${Math.max(
+                  15,
+                  Math.min(85, (playerScore / Math.max(1, playerScore + opponentScore)) * 100),
+                )}%`,
+              }}
+            />
+          </div>
+
+          <div className="duel-fighter duel-fighter--opponent">
+            <span className="duel-fighter__name">Practice Bot</span>
+            <span className="duel-fighter__score">{opponentScore} pts</span>
+          </div>
+        </div>
+
+        <p className="duel-mode">
+          Solo practice against a bot that answers at random. Scores stay on this page.
+        </p>
+      </header>
+
+      <div className="duel-arena">
+        {!duelEnded ? (
+          <div className="duel-card">
+            <div className="duel-card__top">
+              <span className="duel-pattern-badge">{round.pattern}</span>
+              <span className="duel-room-badge">
+                🏛️ {round.roomName} · {round.guide}
+              </span>
+            </div>
+
+            <h2 className="duel-prompt">{round.prompt}</h2>
+
+            <div className="duel-code-box">
+              <code>{round.codeSnippet}</code>
+            </div>
+
+            {lastVerdict && (
+              <div
+                aria-live="polite"
+                className={`duel-verdict-flash ${lastVerdict === 'hit' ? 'is-hit' : 'is-miss'}`}
+              >
+                {lastVerdict === 'hit' ? '✓ INVARIANT HELD!' : '✗ INVARIANT BROKEN!'}
+              </div>
+            )}
+
+            <div className="duel-choice-grid">
+              <button
+                type="button"
+                className="duel-choice-btn duel-choice-btn--a"
+                aria-keyshortcuts="a 1"
+                onClick={() => handleChoice('A')}
+              >
+                <span className="duel-choice-tag">Option A</span>
+                <span className="duel-choice-code">{round.choiceA}</span>
+              </button>
+
+              <button
+                type="button"
+                className="duel-choice-btn duel-choice-btn--b"
+                aria-keyshortcuts="b 2"
+                onClick={() => handleChoice('B')}
+              >
+                <span className="duel-choice-tag">Option B</span>
+                <span className="duel-choice-code">{round.choiceB}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="duel-results">
+            <div className="duel-results__hero">
+              <Trophy className={`w-16 h-16 ${playerWon ? 'text-amber-400' : 'text-zinc-500'}`} />
+              <h2 className="duel-results__title">
+                {outcome === 'win'
+                  ? 'Victory! You Beat the Bot!'
+                  : outcome === 'draw'
+                    ? 'Draw! Dead Even With the Bot!'
+                    : 'Defeat! The Bot Out-Scored You!'}
+              </h2>
+              <p className="duel-results__subtitle">
+                Final Score: You {playerScore} pts vs Bot {opponentScore} pts
+              </p>
+            </div>
+
+            <div className="duel-results__cta-card">
+              <h3>Lock In Your Invariants Under True Screen Pressure</h3>
+              <p>
+                Dojo Duels test rapid retrieval. Back up your speed by walking each pattern&apos;s
+                memory room and reviewing it on a spaced schedule.
+              </p>
+
+              <div className="duel-actions">
+                <CtaLink
+                  href={DUEL_ROOM_CTA_HREF}
+                  className="duel-action-btn duel-action-btn--primary"
+                  ariaLabel="Walk your first memory room free"
+                  {...(navigation
+                    ? {
+                        onClick: () => {
+                          requestWelcomeDock();
+                          navigation.navigateToAppUrl(DUEL_ROOM_CTA_HREF);
+                        },
+                      }
+                    : {})}
+                >
+                  Walk Your First Memory Room Free →
+                </CtaLink>
+
+                <button
+                  type="button"
+                  className="duel-action-btn duel-action-btn--restart"
+                  onClick={handleRestart}
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Rematch</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

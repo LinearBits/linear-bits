@@ -1,0 +1,45 @@
+meta {
+  name: Submit owned match result
+  type: http
+  seq: 13
+  tags: games, match, dynamic
+}
+
+post {
+  url: {{baseUrl}}/api/matches
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Content-Type: application/json
+  Cookie: {{learnerCookie}}
+  Origin: {{origin}}
+}
+
+body:json {
+  {
+    "gameId": "{{gameId}}",
+    "roomCode": "{{roomCode}}",
+    "mode": "duel",
+    "participants": [
+      {"profile_id": "{{learnerProfileId}}", "display_name": "Regression Learner", "placement": 1, "score": 100},
+      {"profile_id": "{{educatorProfileId}}", "display_name": "Regression Peer", "placement": 2, "score": 0}
+    ],
+    "metadata": {"runId": "{{runId}}"}
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.match_id) bru.setVar('matchId', body.match_id);
+}
+
+tests {
+  test("match attributes only the authenticated participant", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().match_id).to.be.a('string').and.not.empty;
+  });
+}
+

@@ -1,0 +1,184 @@
+package entitlement
+
+import "github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+
+// FeatureSurface tells the admin console what a feature flag opens, where its
+// plan decision is checked, and what switching it off does, so an operator
+// never moves a feature between plans without knowing who enforces it.
+type FeatureSurface struct {
+	// Module groups the row in the Pro features matrix (see FeatureModules).
+	Module string `json:"module"`
+	// Order sorts rows inside a module.
+	Order int `json:"-"`
+	// Surface is what the feature opens, in operator words.
+	Surface string `json:"surface,omitempty"`
+	// Enforcement is where the plan decision is checked: "api" (the server
+	// refuses), "app" (the learner app hides or walls the surface; the data is
+	// public anyway), "api+app", or "none" (sold as a label only, or owned by
+	// another service).
+	Enforcement string `json:"enforcement"`
+	// Core features stay on the Free plan and cannot be switched off here.
+	Core bool `json:"core,omitempty"`
+	// OffMeans is what deactivating the entitlement row does: "open" lifts
+	// the gate for everyone (the row is the policy's kill switch), "closed"
+	// leaves no plan granting it.
+	OffMeans string `json:"off_means,omitempty"`
+	// ActiveLocked rows cannot be switched on or off from the matrix: their
+	// row is a platform-wide policy switch with effects far beyond one gate.
+	ActiveLocked string `json:"active_locked,omitempty"`
+	// Meters are the usage limits that cap the feature per period.
+	Meters []string `json:"meters,omitempty"`
+}
+
+// FeatureModule is one group in the Pro features matrix.
+type FeatureModule struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+// FeatureModules is the matrix's grouping, in display order.
+var FeatureModules = []FeatureModule{
+	{ID: "library", Label: "Problem library"},
+	{ID: "runner", Label: "Code runner"},
+	{ID: "study", Label: "Study tools"},
+	{ID: "saved", Label: "Saved learning"},
+	{ID: "practice", Label: "Dojo & arcade"},
+	{ID: "collab", Label: "Boards & scheduling"},
+	{ID: "ai", Label: "AI"},
+	{ID: "career", Label: "Career (Jobs)"},
+	{ID: "perks", Label: "Membership perks"},
+	{ID: "other", Label: "Other"},
+}
+
+// FeatureModuleRank orders a module id by FeatureModules; unknown ids sort last.
+func FeatureModuleRank(module string) int {
+	for i, m := range FeatureModules {
+		if m.ID == module {
+			return i
+		}
+	}
+	return len(FeatureModules)
+}
+
+var featureSurfaces = map[string]FeatureSurface{
+	entitlementkit.FlagLearn: {
+		Module: "library", Order: 0, Core: true, Enforcement: "none",
+		ActiveLocked: "Learn is the product; take it offline with the learn release flag in Feature Flags.",
+		Surface:      "The Learn product itself. Release flags take it offline; plans always include it.",
+	},
+	entitlementkit.FlagPremiumContent: {
+		Module: "library", Order: 1, Enforcement: "api+app", OffMeans: "closed",
+		ActiveLocked: "Switching it off would take Pro problems away from paying members and open every memory room; mark problems free in Content access instead.",
+		Surface:      "Pro problems: full practice, official solutions, quizzes and hidden tests on every problem Content access marks Pro. Guests and Free keep a read preview. The app also opens the code insight tools with it on every problem: 3D code shape, in-code notes, line explanations, code map, concepts, code echoes and the pattern library.",
+	},
+	entitlementkit.FlagExtraSolutions: {
+		Module: "library", Order: 2, Enforcement: "api+app", OffMeans: "closed",
+		Surface: "Solutions in every language beyond the free ones (Site Config → Solution languages), and multi-language replay.",
+	},
+	entitlementkit.FlagProblemScenes: {
+		Module: "library", Order: 3, Enforcement: "app", OffMeans: "closed",
+		Surface: "The Memory House walk and the Scene Book. The app walls both pages; a room of a Pro problem also needs the Full Problem Library, and the API serves a problem's room whenever the problem itself is open.",
+	},
+	"problem_videos": {
+		Module: "library", Order: 4, Enforcement: "none", OffMeans: "closed",
+		Surface: "Retired by migration 167. Walkthrough videos are public assets and no gate reads this.",
+	},
+	entitlementkit.FlagCodeExecution: {
+		Module: "runner", Order: 0, Enforcement: "api+app", OffMeans: "open",
+		Meters:  []string{entitlementkit.MeterSandboxRuns},
+		Surface: "Code runs for plans without a Sandbox runs allowance. A plan with an allowance runs on it either way. Switching the row off opens unmetered runs to everyone, guests included.",
+	},
+	entitlementkit.FlagDebugTrace: {
+		Module: "runner", Order: 1, Enforcement: "app", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterDebugTraces},
+		Surface: "The Debug button in the runner. Each trace also spends the Debug traces allowance, which the API enforces.",
+	},
+	entitlementkit.FlagMemorization: {
+		Module: "study", Order: 0, Enforcement: "app", OffMeans: "closed",
+		Surface: "Spaced-repetition review queue, due counts and review reminders. Grading always records history so an upgrade starts with it.",
+	},
+	entitlementkit.FlagPlans: {
+		Module: "study", Order: 1, Enforcement: "app", OffMeans: "closed",
+		Surface: "Practice plans and the coding-interview plan surface.",
+	},
+	entitlementkit.FlagPrintablePacks: {
+		Module: "study", Order: 2, Enforcement: "api+app", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterPrintablePacks},
+		Surface: "Printable / PDF study packs from plans, capped by the Printable packs allowance.",
+	},
+	entitlementkit.FlagTimedAssessments: {
+		Module: "study", Order: 3, Enforcement: "api+app", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterTimedAssessments},
+		Surface: "Timed mock assessments, capped by the Timed assessments allowance.",
+	},
+	entitlementkit.FlagPersonalization: {
+		Module: "saved", Order: 0, Enforcement: "api+app", OffMeans: "open",
+		ActiveLocked: "This row is the free-learning policy switch: off would bring back guest sign-in walls, token spends and owner-only routes across Learn.",
+		Meters:       []string{entitlementkit.MeterCertificateClaims},
+		Surface:      "Saves notes, progress, drafts, plans, review history, preferences, and basic insights to the account. Without it, guests and Free accounts keep learning in their browser; bookmarks, tags, and appearance follow every account. Pro learners can still keep learning on one device. Verified credentials are a separate paid operation.",
+	},
+	entitlementkit.FlagDojo: {
+		Module: "practice", Order: 0, Enforcement: "app", OffMeans: "closed",
+		Surface: "Recall Dojo sessions on problems. They are retired in this build, so nothing live reads this flag today; every game, each problem's own game included, follows Games.",
+	},
+	entitlementkit.FlagGames: {
+		Module: "practice", Order: 1, Enforcement: "app", OffMeans: "closed",
+		Surface: "Game Dojos: the hub and every game, each problem's own game included.",
+	},
+	entitlementkit.FlagCanvas: {
+		Module: "collab", Order: 0, Enforcement: "app", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterInterviewBoards, entitlementkit.MeterBoardGuests},
+		Surface: "Collaboration and interview boards. Board and guest counts are capped by Usage limits.",
+	},
+	entitlementkit.FlagVideoCreatives: {
+		Module: "collab", Order: 1, Enforcement: "api+app", OffMeans: "closed",
+		Surface: "Video Creatives mode on the collaboration board, with account-owned scripts, rehearsal and publish preparation.",
+	},
+	entitlementkit.FlagScheduling: {
+		Module: "collab", Order: 2, Enforcement: "app", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterBookingLinks},
+		Surface: "Personal scheduling links and bookings. The app walls the page; the API enforces the Booking links allowance.",
+	},
+	entitlementkit.FlagUnlimitedAI: {
+		Module: "ai", Order: 0, Enforcement: "none", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterAIRequests},
+		Surface: "Legacy unlimited-AI label. The AI coach is metered by AI requests in Usage limits.",
+	},
+	entitlementkit.FlagAIResume: {
+		Module: "career", Order: 3, Enforcement: "none", OffMeans: "closed",
+		Surface: "AI resume tailoring in the Jobs app (enforced by the Jobs service).",
+	},
+	entitlementkit.FlagResumes: {
+		Module: "career", Order: 0, Enforcement: "none", OffMeans: "closed",
+		Surface: "Resume Studio in the Jobs app (enforced by the Jobs service).",
+	},
+	entitlementkit.FlagJobtrace: {
+		Module: "career", Order: 1, Enforcement: "none", OffMeans: "closed",
+		Surface: "Job tracker in the Jobs app (enforced by the Jobs service).",
+	},
+	entitlementkit.FlagAutoApply: {
+		Module: "career", Order: 2, Enforcement: "api+app", OffMeans: "closed",
+		Meters:  []string{entitlementkit.MeterJobApplies},
+		Surface: "AI Apply in Jobs: match deck, autopilot, automated queue & browser runner, email auto-apply, simulator, and pre-flight. Requires Pro.",
+	},
+	entitlementkit.FlagPrioritySupport: {
+		Module: "perks", Order: 0, Enforcement: "api", OffMeans: "closed",
+		Surface: "Support threads are tagged priority for members who hold it.",
+	},
+	entitlementkit.FlagNewFeatures: {
+		Module: "perks", Order: 1, Enforcement: "none", OffMeans: "closed",
+		Surface: "Early access label on the pricing page.",
+	},
+}
+
+// FeatureSurfaceFor describes a flag for the admin console. A flag this
+// service has never heard of (an operator-made one) lands in "other" as a
+// label until something reads it.
+func FeatureSurfaceFor(key, serviceID string) FeatureSurface {
+	if s, ok := featureSurfaces[key]; ok {
+		return s
+	}
+	_ = serviceID
+	return FeatureSurface{Module: "other", Enforcement: "none", OffMeans: "closed",
+		Surface: "Not read by this service yet: a plan can include it, but nothing gates on it."}
+}

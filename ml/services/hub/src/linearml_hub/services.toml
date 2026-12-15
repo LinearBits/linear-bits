@@ -1,0 +1,128 @@
+[[services]]
+id = "pad"
+name = "Pad Intelligence"
+application = "linear-pad"
+description = "Deterministic job, role, skill, feedback, code, and study-planning helpers for Linear Pad."
+url_env = "LINEAR_ML_HUB__PAD_URL"
+public_url_env = "LINEAR_ML_HUB__PAD_PUBLIC_URL"
+api_key_envs = ["LINEAR_ML_HUB__PAD_API_KEY", "LINEAR_ML_API_KEY", "LINEAR_ML_API__API_KEY"]
+default_url = "http://localhost:8092"
+readiness_path = "/readyz"
+catalog_adapter = "pad"
+catalog_paths = { models = "/models" }
+owner = "Linear Pad"
+capabilities = ["job intelligence", "role matching", "skill extraction", "education extraction", "code language identification", "feedback triage", "near-duplicate detection", "sentiment", "anomaly detection", "study planning", "spaced repetition"]
+
+[[services]]
+id = "erp"
+name = "ERP Intelligence"
+application = "LINEARBITS ERP"
+description = "Forecasting, recommendations, anomaly detection, NLP, vision, pricing, and operations intelligence."
+url_env = "LINEAR_ML_HUB__ERP_URL"
+public_url_env = "LINEAR_ML_HUB__ERP_PUBLIC_URL"
+api_key_envs = ["LINEAR_ML_HUB__ERP_API_KEY", "LINEAR_ML_API__API_KEY", "LINEAR_ML_API_KEY"]
+default_url = "http://localhost:8093"
+readiness_path = "/readyz"
+catalog_adapter = "erp"
+catalog_paths = { tasks = "/tasks" }
+owner = "ERP Platform"
+capabilities = ["forecasting", "recommendations", "customer intelligence", "pricing", "anomaly detection", "NLP", "vision", "operations", "people analytics"]
+
+[[services]]
+id = "news"
+name = "News Intelligence"
+application = "Open News"
+description = "Deterministic ranking, hash vectors, and impression logging."
+url_env = "LINEAR_ML_HUB__NEWS_URL"
+public_url_env = "LINEAR_ML_HUB__NEWS_PUBLIC_URL"
+api_key_envs = ["LINEAR_ML_HUB__NEWS_API_KEY", "LINEAR_ML_API__API_KEY", "LINEAR_ML_API_KEY"]
+default_url = "http://localhost:8094"
+readiness_path = "/readyz"
+catalog_adapter = "news"
+catalog_paths = { models = "/models" }
+owner = "Linear Trading"
+capabilities = ["hash vectors", "heuristic ranking", "impression logging"]
+
+[[services]]
+id = "resume"
+name = "Resume Intelligence"
+application = "Resume Canvas"
+description = "Secure document extraction, parsing, enrichment, and configurable language intelligence."
+url_env = "LINEAR_ML_HUB__RESUME_URL"
+public_url_env = "LINEAR_ML_HUB__RESUME_PUBLIC_URL"
+api_key_envs = ["LINEAR_ML_HUB__RESUME_API_KEY", "RESUME_PARSER_API_KEY", "LINEAR_ML_API__API_KEY", "LINEAR_ML_API_KEY"]
+default_url = "http://localhost:8091"
+readiness_path = "/readyz"
+catalog_adapter = "resume"
+catalog_paths = { parsers = "/api/parsers", formats = "/api/formats" }
+owner = "Linear Pad"
+capabilities = ["document extraction", "resume parsing", "entity recognition", "format detection", "LLM enrichment"]
+
+[[services]]
+id = "voice"
+name = "Voice Clone"
+application = "Voice Clone"
+description = "Voice API compatibility and developer audio fixtures."
+url_env = "LINEAR_ML_HUB__VOICE_URL"
+public_url_env = "LINEAR_ML_HUB__VOICE_PUBLIC_URL"
+api_key_envs = ["LINEAR_ML_HUB__VOICE_API_KEY", "VOICE_ML_API_KEY", "LINEAR_ML_API__API_KEY", "LINEAR_ML_API_KEY"]
+default_url = "http://localhost:8095"
+readiness_path = "/readyz"
+catalog_adapter = "generic"
+catalog_paths = { models = "/models" }
+owner = "Linear Tools"
+capabilities = ["voice API compatibility"]
+
+[[tools]]
+id = "mlflow"
+name = "MLflow"
+description = "Experiment tracking, model lineage, artifacts, and registry workflows."
+url_env = "LINEAR_ML_HUB__MLFLOW_URL"
+default_url = "http://localhost:5001"
+category = "Lifecycle"
+source_url = "https://github.com/mlflow/mlflow"
+
+[[tools]]
+id = "prefect"
+name = "Prefect"
+description = "Durable workflow orchestration, schedules, retries, and run visibility."
+url_env = "LINEAR_ML_HUB__PREFECT_URL"
+default_url = "http://localhost:4200"
+category = "Orchestration"
+source_url = "https://github.com/PrefectHQ/prefect"
+
+[[tools]]
+id = "label-studio"
+name = "Label Studio"
+description = "Collaborative data labeling with model-assisted pre-annotations."
+url_env = "LINEAR_ML_HUB__LABEL_STUDIO_URL"
+default_url = "http://localhost:8085"
+category = "Data"
+source_url = "https://github.com/HumanSignal/label-studio"
+
+[[tools]]
+id = "minio"
+name = "MinIO"
+description = "Optional Docker S3-compatible storage (native stack uses .local/ filesystem instead)."
+url_env = "LINEAR_ML_HUB__MINIO_URL"
+default_url = "http://localhost:9001"
+category = "Storage"
+source_url = "https://github.com/minio/minio"
+
+[[tools]]
+id = "evidently"
+name = "Evidently"
+description = "Data drift and model quality reports via linear-ml-monitor (HTML under .local/reports/) and the ERP studio."
+url_env = "LINEAR_ML_HUB__ERP_UI_URL"
+default_url = "http://localhost:8501"
+category = "Observability"
+source_url = "https://github.com/evidentlyai/evidently"
+
+[[tools]]
+id = "jupyter"
+name = "JupyterLab"
+description = "Isolated research workbench for exploration, notebooks, and model prototyping."
+url_env = "LINEAR_ML_HUB__JUPYTER_URL"
+default_url = "http://localhost:8888"
+category = "Workbench"
+source_url = "https://github.com/jupyterlab/jupyterlab"

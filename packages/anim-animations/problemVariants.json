@@ -1,0 +1,937 @@
+{
+  "$comment": "Generated replay registry. Course-owned animation-variants.json entries supply declared order, default, and labels. Run npm run sync:alternatives after changing replay files or course pins. Problems absent here use their own animation ID.",
+  "variants": {
+    "binary-search": {
+      "animations": ["binary-search", "binary-search-recursive"],
+      "default": "binary-search",
+      "labels": {
+        "binary-search": "Iterative",
+        "binary-search-recursive": "Recursive"
+      }
+    },
+    "bubble-sort": {
+      "animations": ["bubble-sort", "bubble-sort--cocktail-shaker-passes"],
+      "default": "bubble-sort",
+      "labels": {
+        "bubble-sort": "Adjacent swaps",
+        "bubble-sort--cocktail-shaker-passes": "Cocktail shaker passes"
+      }
+    },
+    "heap-sort": {
+      "animations": ["heap-sort", "heap-sort--auxiliary-min-heap-extraction"],
+      "default": "heap-sort",
+      "labels": {
+        "heap-sort": "In-place max-heap",
+        "heap-sort--auxiliary-min-heap-extraction": "Auxiliary min-heap extraction"
+      }
+    },
+    "imp-0-01-bfs-shortest-reach": {
+      "animations": [
+        "imp-0-01-bfs-shortest-reach",
+        "imp-0-01-bfs-shortest-reach--bellman-ford-relaxation"
+      ],
+      "default": "imp-0-01-bfs-shortest-reach",
+      "labels": {
+        "imp-0-01-bfs-shortest-reach": "BFS from start node",
+        "imp-0-01-bfs-shortest-reach--bellman-ford-relaxation": "Bellman-Ford relaxation"
+      }
+    },
+    "imp-0-02-clone-graph": {
+      "animations": ["imp-0-02-clone-graph", "imp-0-02-clone-graph--iterative-breadth-first-clone"],
+      "default": "imp-0-02-clone-graph",
+      "labels": {
+        "imp-0-02-clone-graph": "DFS clone with hash map",
+        "imp-0-02-clone-graph--iterative-breadth-first-clone": "Iterative breadth-first clone"
+      }
+    },
+    "imp-0-03-find-shortest-path-with-bfs": {
+      "animations": [
+        "imp-0-03-find-shortest-path-with-bfs",
+        "imp-0-03-find-shortest-path-with-bfs--two-distance-path-reconstruction"
+      ],
+      "default": "imp-0-03-find-shortest-path-with-bfs",
+      "labels": {
+        "imp-0-03-find-shortest-path-with-bfs": "BFS shortest path unweighted",
+        "imp-0-03-find-shortest-path-with-bfs--two-distance-path-reconstruction": "Two-distance path reconstruction"
+      }
+    },
+    "imp-0-04-graph-traversal": {
+      "animations": [
+        "imp-0-04-graph-traversal",
+        "imp-0-04-graph-traversal--iterative-frontier-traversals"
+      ],
+      "default": "imp-0-04-graph-traversal",
+      "labels": {
+        "imp-0-04-graph-traversal": "DFS and BFS traversal",
+        "imp-0-04-graph-traversal--iterative-frontier-traversals": "Iterative frontier traversals"
+      }
+    },
+    "imp-0-05-has-path-from-source-to-destination": {
+      "animations": [
+        "imp-0-05-has-path-from-source-to-destination",
+        "imp-0-05-has-path-from-source-to-destination--recursive-dfs-reachability"
+      ],
+      "default": "imp-0-05-has-path-from-source-to-destination",
+      "labels": {
+        "imp-0-05-has-path-from-source-to-destination": "BFS reachability",
+        "imp-0-05-has-path-from-source-to-destination--recursive-dfs-reachability": "Recursive DFS reachability"
+      }
+    },
+    "imp-0-06-print-all-paths-from-source-to-destination": {
+      "animations": [
+        "imp-0-06-print-all-paths-from-source-to-destination",
+        "imp-0-06-print-all-paths-from-source-to-destination--explicit-path-state-stack"
+      ],
+      "default": "imp-0-06-print-all-paths-from-source-to-destination",
+      "labels": {
+        "imp-0-06-print-all-paths-from-source-to-destination": "DFS path backtracking",
+        "imp-0-06-print-all-paths-from-source-to-destination--explicit-path-state-stack": "Explicit path-state stack"
+      }
+    },
+    "imp-0-07-shortest-distance-from-all-buildings": {
+      "animations": [
+        "imp-0-07-shortest-distance-from-all-buildings",
+        "imp-0-07-shortest-distance-from-all-buildings--progressive-grid-marking"
+      ],
+      "default": "imp-0-07-shortest-distance-from-all-buildings",
+      "labels": {
+        "imp-0-07-shortest-distance-from-all-buildings": "BFS from each building",
+        "imp-0-07-shortest-distance-from-all-buildings--progressive-grid-marking": "Progressive grid marking"
+      }
+    },
+    "imp-0-08-topological-sort-with-dfs": {
+      "animations": [
+        "imp-0-08-topological-sort-with-dfs",
+        "imp-0-08-topological-sort-with-dfs--indegree-queue-topological-sort"
+      ],
+      "default": "imp-0-08-topological-sort-with-dfs",
+      "labels": {
+        "imp-0-08-topological-sort-with-dfs": "Topological sort DFS post-order",
+        "imp-0-08-topological-sort-with-dfs--indegree-queue-topological-sort": "Indegree-queue topological sort"
+      }
+    },
+    "imp-1-subset-component": {
+      "animations": ["imp-1-subset-component", "imp-1-subset-component--iterative-subset-dsu"],
+      "default": "imp-1-subset-component",
+      "labels": {
+        "imp-1-subset-component": "Subset DFS + 64-bit DSU",
+        "imp-1-subset-component--iterative-subset-dsu": "Iterative subset DSU"
+      }
+    },
+    "imp-10-word-ladder": {
+      "animations": ["imp-10-word-ladder", "imp-10-word-ladder--bidirectional-bfs"],
+      "default": "imp-10-word-ladder",
+      "labels": {
+        "imp-10-word-ladder": "BFS level-by-level",
+        "imp-10-word-ladder--bidirectional-bfs": "Bidirectional BFS"
+      }
+    },
+    "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati": {
+      "animations": [
+        "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati",
+        "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati--remaining-budget-dominance"
+      ],
+      "default": "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati",
+      "labels": {
+        "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati": "BFS with (r,c,remaining) state",
+        "imp-11-shortest-path-in-a-grid-with-obstacles-eliminati--remaining-budget-dominance": "Remaining-budget dominance"
+      }
+    },
+    "imp-12-shortest-path-in-binary-matrix": {
+      "animations": [
+        "imp-12-shortest-path-in-binary-matrix",
+        "imp-12-shortest-path-in-binary-matrix--a-star-grid-search"
+      ],
+      "default": "imp-12-shortest-path-in-binary-matrix",
+      "labels": {
+        "imp-12-shortest-path-in-binary-matrix": "BFS 8-directional",
+        "imp-12-shortest-path-in-binary-matrix--a-star-grid-search": "A* grid search"
+      }
+    },
+    "imp-13-robot-room-cleaner": {
+      "animations": [
+        "imp-13-robot-room-cleaner",
+        "imp-13-robot-room-cleaner--iterative-backtracking-stack"
+      ],
+      "default": "imp-13-robot-room-cleaner",
+      "labels": {
+        "imp-13-robot-room-cleaner": "DFS with relative coordinates",
+        "imp-13-robot-room-cleaner--iterative-backtracking-stack": "Iterative backtracking stack"
+      }
+    },
+    "imp-14-the-earliest-moment-when-everyone-become-friends": {
+      "animations": [
+        "imp-14-the-earliest-moment-when-everyone-become-friends",
+        "imp-14-the-earliest-moment-when-everyone-become-friends--binary-search-connectivity-time"
+      ],
+      "default": "imp-14-the-earliest-moment-when-everyone-become-friends",
+      "labels": {
+        "imp-14-the-earliest-moment-when-everyone-become-friends": "Sort + Union-Find",
+        "imp-14-the-earliest-moment-when-everyone-become-friends--binary-search-connectivity-time": "Binary-search connectivity time"
+      }
+    },
+    "imp-15-find-all-possible-recipes-from-given-supplies": {
+      "animations": [
+        "imp-15-find-all-possible-recipes-from-given-supplies",
+        "imp-15-find-all-possible-recipes-from-given-supplies--fixed-point-availability-scan"
+      ],
+      "default": "imp-15-find-all-possible-recipes-from-given-supplies",
+      "labels": {
+        "imp-15-find-all-possible-recipes-from-given-supplies": "Topological sort (Kahn's)",
+        "imp-15-find-all-possible-recipes-from-given-supplies--fixed-point-availability-scan": "Fixed-point availability scan"
+      }
+    },
+    "imp-16-detonate-the-maximum-bombs": {
+      "animations": [
+        "imp-16-detonate-the-maximum-bombs",
+        "imp-16-detonate-the-maximum-bombs--bfs-detonation-spread"
+      ],
+      "default": "imp-16-detonate-the-maximum-bombs",
+      "labels": {
+        "imp-16-detonate-the-maximum-bombs": "Directed graph + DFS from each node",
+        "imp-16-detonate-the-maximum-bombs--bfs-detonation-spread": "BFS detonation spread"
+      }
+    },
+    "imp-17-maximal-network-rank": {
+      "animations": [
+        "imp-17-maximal-network-rank",
+        "imp-17-maximal-network-rank--adjacency-matrix-rank"
+      ],
+      "default": "imp-17-maximal-network-rank",
+      "labels": {
+        "imp-17-maximal-network-rank": "Degree counting + edge set",
+        "imp-17-maximal-network-rank--adjacency-matrix-rank": "Adjacency-matrix rank"
+      }
+    },
+    "imp-18-number-of-good-paths": {
+      "animations": [
+        "imp-18-number-of-good-paths",
+        "imp-18-number-of-good-paths--active-value-groups-union-find"
+      ],
+      "default": "imp-18-number-of-good-paths",
+      "labels": {
+        "imp-18-number-of-good-paths": "Union-Find + sort by value",
+        "imp-18-number-of-good-paths--active-value-groups-union-find": "Active value-group union-find"
+      }
+    },
+    "imp-19-maximum-score-of-a-node-sequence": {
+      "animations": [
+        "imp-19-maximum-score-of-a-node-sequence",
+        "imp-19-maximum-score-of-a-node-sequence--full-neighbor-path-enumeration"
+      ],
+      "default": "imp-19-maximum-score-of-a-node-sequence",
+      "labels": {
+        "imp-19-maximum-score-of-a-node-sequence": "Top-3 neighbors + edge enumeration",
+        "imp-19-maximum-score-of-a-node-sequence--full-neighbor-path-enumeration": "Full neighbor-path enumeration"
+      }
+    },
+    "imp-2-alien-dictionary": {
+      "animations": [
+        "imp-2-alien-dictionary",
+        "imp-2-alien-dictionary--depth-first-character-order"
+      ],
+      "default": "imp-2-alien-dictionary",
+      "labels": {
+        "imp-2-alien-dictionary": "BFS topological sort (Kahn's)",
+        "imp-2-alien-dictionary--depth-first-character-order": "Depth-first character order"
+      }
+    },
+    "imp-20-course-schedule": {
+      "animations": ["imp-20-course-schedule", "imp-20-course-schedule--dfs-topological-sort"],
+      "default": "imp-20-course-schedule",
+      "labels": {
+        "imp-20-course-schedule": "Kahn BFS topological sort",
+        "imp-20-course-schedule--dfs-topological-sort": "DFS topological sort"
+      }
+    },
+    "imp-22-find-degree-of-vertex": {
+      "animations": [
+        "imp-22-find-degree-of-vertex",
+        "imp-22-find-degree-of-vertex--explicit-adjacency-counting"
+      ],
+      "default": "imp-22-find-degree-of-vertex",
+      "labels": {
+        "imp-22-find-degree-of-vertex": "Degree count from adjacency",
+        "imp-22-find-degree-of-vertex--explicit-adjacency-counting": "Explicit adjacency counting"
+      }
+    },
+    "imp-23-detect-cycle": {
+      "animations": ["imp-23-detect-cycle", "imp-23-detect-cycle--union-find-and-kahn-elimination"],
+      "default": "imp-23-detect-cycle",
+      "labels": {
+        "imp-23-detect-cycle": "Cycle detection DFS",
+        "imp-23-detect-cycle--union-find-and-kahn-elimination": "Union-find and Kahn elimination"
+      }
+    },
+    "imp-24-number-of-islands": {
+      "animations": [
+        "imp-24-number-of-islands",
+        "imp-24-number-of-islands--breadth-first-flood-fill"
+      ],
+      "default": "imp-24-number-of-islands",
+      "labels": {
+        "imp-24-number-of-islands": "DFS flood fill",
+        "imp-24-number-of-islands--breadth-first-flood-fill": "Breadth-first flood fill"
+      }
+    },
+    "imp-25-critical-connections-in-a-network": {
+      "animations": [
+        "imp-25-critical-connections-in-a-network",
+        "imp-25-critical-connections-in-a-network--edge-removal-reachability-check"
+      ],
+      "default": "imp-25-critical-connections-in-a-network",
+      "labels": {
+        "imp-25-critical-connections-in-a-network": "Tarjan's DFS (disc/low arrays)",
+        "imp-25-critical-connections-in-a-network--edge-removal-reachability-check": "Edge-removal reachability check"
+      }
+    },
+    "imp-3-remove-invalid-parentheses": {
+      "animations": [
+        "imp-3-remove-invalid-parentheses",
+        "imp-3-remove-invalid-parentheses--stack-index-filter"
+      ],
+      "default": "imp-3-remove-invalid-parentheses",
+      "labels": {
+        "imp-3-remove-invalid-parentheses": "BFS level-by-level",
+        "imp-3-remove-invalid-parentheses--stack-index-filter": "Counted-removal backtracking"
+      }
+    },
+    "imp-4-floyd-city-of-blinding-lights": {
+      "animations": [
+        "imp-4-floyd-city-of-blinding-lights",
+        "imp-4-floyd-city-of-blinding-lights--all-sources-dijkstra"
+      ],
+      "default": "imp-4-floyd-city-of-blinding-lights",
+      "labels": {
+        "imp-4-floyd-city-of-blinding-lights": "Floyd-Warshall all-pairs shortest paths",
+        "imp-4-floyd-city-of-blinding-lights--all-sources-dijkstra": "All-sources Dijkstra"
+      }
+    },
+    "imp-5-swim-in-rising-water": {
+      "animations": [
+        "imp-5-swim-in-rising-water",
+        "imp-5-swim-in-rising-water--binary-search-reachability"
+      ],
+      "default": "imp-5-swim-in-rising-water",
+      "labels": {
+        "imp-5-swim-in-rising-water": "Dijkstra min-heap tracking max elevation",
+        "imp-5-swim-in-rising-water--binary-search-reachability": "Binary-search reachability"
+      }
+    },
+    "imp-57-check-if-an-original-string-exists-given-two-enc": {
+      "animations": [
+        "imp-57-check-if-an-original-string-exists-given-two-enc",
+        "imp-57-check-if-an-original-string-exists-given-two-enc--breadth-first-encoded-state-search"
+      ],
+      "default": "imp-57-check-if-an-original-string-exists-given-two-enc",
+      "labels": {
+        "imp-57-check-if-an-original-string-exists-given-two-enc": "Memoized DFS (i, j, diff)",
+        "imp-57-check-if-an-original-string-exists-given-two-enc--breadth-first-encoded-state-search": "Breadth-first encoded-state search"
+      }
+    },
+    "imp-58-climbing-stairs": {
+      "animations": ["imp-58-climbing-stairs", "imp-58-climbing-stairs--top-down-memoization"],
+      "default": "imp-58-climbing-stairs",
+      "labels": {
+        "imp-58-climbing-stairs": "1D DP / Fibonacci",
+        "imp-58-climbing-stairs--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-59-coin-change": {
+      "animations": ["imp-59-coin-change", "imp-59-coin-change--top-down-memoization"],
+      "default": "imp-59-coin-change",
+      "labels": {
+        "imp-59-coin-change": "Unbounded knapsack / min coins DP",
+        "imp-59-coin-change--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-6-find-shortest-path-with-dijkstra-s": {
+      "animations": [
+        "imp-6-find-shortest-path-with-dijkstra-s",
+        "imp-6-find-shortest-path-with-dijkstra-s--bellman-ford-edge-relaxation"
+      ],
+      "default": "imp-6-find-shortest-path-with-dijkstra-s",
+      "labels": {
+        "imp-6-find-shortest-path-with-dijkstra-s": "Dijkstra min-heap",
+        "imp-6-find-shortest-path-with-dijkstra-s--bellman-ford-edge-relaxation": "Bellman-Ford edge relaxation"
+      }
+    },
+    "imp-60-coin-change-ii": {
+      "animations": ["imp-60-coin-change-ii", "imp-60-coin-change-ii--top-down-coin-index-memo"],
+      "default": "imp-60-coin-change-ii",
+      "labels": {
+        "imp-60-coin-change-ii": "Unbounded knapsack / count ways DP",
+        "imp-60-coin-change-ii--top-down-coin-index-memo": "Top-down coin-index memo"
+      }
+    },
+    "imp-61-edit-distance": {
+      "animations": ["imp-61-edit-distance", "imp-61-edit-distance--top-down-memoization"],
+      "default": "imp-61-edit-distance",
+      "labels": {
+        "imp-61-edit-distance": "2D DP edit distance",
+        "imp-61-edit-distance--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-62-filling-bookcase-shelves": {
+      "animations": [
+        "imp-62-filling-bookcase-shelves",
+        "imp-62-filling-bookcase-shelves--top-down-shelf-breaks"
+      ],
+      "default": "imp-62-filling-bookcase-shelves",
+      "labels": {
+        "imp-62-filling-bookcase-shelves": "Bottom-Up DP",
+        "imp-62-filling-bookcase-shelves--top-down-shelf-breaks": "Top-down shelf breaks"
+      }
+    },
+    "imp-63-0-1-knapsack": {
+      "animations": ["imp-63-0-1-knapsack", "imp-63-0-1-knapsack--top-down-memoization"],
+      "default": "imp-63-0-1-knapsack",
+      "labels": {
+        "imp-63-0-1-knapsack": "0/1 Knapsack",
+        "imp-63-0-1-knapsack--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-64-perfect-squares": {
+      "animations": [
+        "imp-64-perfect-squares",
+        "imp-64-perfect-squares--breadth-first-square-removal"
+      ],
+      "default": "imp-64-perfect-squares",
+      "labels": {
+        "imp-64-perfect-squares": "DP least perfect squares",
+        "imp-64-perfect-squares--breadth-first-square-removal": "Breadth-first square removal"
+      }
+    },
+    "imp-65-longest-common-subsequence": {
+      "animations": [
+        "imp-65-longest-common-subsequence",
+        "imp-65-longest-common-subsequence--top-down-memoization"
+      ],
+      "default": "imp-65-longest-common-subsequence",
+      "labels": {
+        "imp-65-longest-common-subsequence": "2D DP longest common subsequence",
+        "imp-65-longest-common-subsequence--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-66-longest-increasing-subsequence": {
+      "animations": [
+        "imp-66-longest-increasing-subsequence",
+        "imp-66-longest-increasing-subsequence--quadratic-dynamic-programming"
+      ],
+      "default": "imp-66-longest-increasing-subsequence",
+      "labels": {
+        "imp-66-longest-increasing-subsequence": "LIS patience sorting / binary search",
+        "imp-66-longest-increasing-subsequence--quadratic-dynamic-programming": "Quadratic dynamic programming"
+      }
+    },
+    "imp-67-longest-palindromic-subsequence": {
+      "animations": [
+        "imp-67-longest-palindromic-subsequence",
+        "imp-67-longest-palindromic-subsequence--top-down-memoization"
+      ],
+      "default": "imp-67-longest-palindromic-subsequence",
+      "labels": {
+        "imp-67-longest-palindromic-subsequence": "Interval DP palindromic subsequence",
+        "imp-67-longest-palindromic-subsequence--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-68-longest-string-chain": {
+      "animations": [
+        "imp-68-longest-string-chain",
+        "imp-68-longest-string-chain--pairwise-predecessor-dynamic-programming"
+      ],
+      "default": "imp-68-longest-string-chain",
+      "labels": {
+        "imp-68-longest-string-chain": "Sort by length + DP map",
+        "imp-68-longest-string-chain--pairwise-predecessor-dynamic-programming": "Pairwise predecessor dynamic programming"
+      }
+    },
+    "imp-69-longest-valid-parentheses": {
+      "animations": [
+        "imp-69-longest-valid-parentheses",
+        "imp-69-longest-valid-parentheses--bidirectional-counter-scan"
+      ],
+      "default": "imp-69-longest-valid-parentheses",
+      "labels": {
+        "imp-69-longest-valid-parentheses": "Stack",
+        "imp-69-longest-valid-parentheses--bidirectional-counter-scan": "Bidirectional counter scan"
+      }
+    },
+    "imp-7-is-graph-bipartite": {
+      "animations": ["imp-7-is-graph-bipartite", "imp-7-is-graph-bipartite--dfs-two-coloring"],
+      "default": "imp-7-is-graph-bipartite",
+      "labels": {
+        "imp-7-is-graph-bipartite": "BFS 2-coloring",
+        "imp-7-is-graph-bipartite--dfs-two-coloring": "DFS two-coloring"
+      }
+    },
+    "imp-70-maximal-rectangle": {
+      "animations": [
+        "imp-70-maximal-rectangle",
+        "imp-70-maximal-rectangle--row-boundary-dynamic-programming"
+      ],
+      "default": "imp-70-maximal-rectangle",
+      "labels": {
+        "imp-70-maximal-rectangle": "Histogram DP + monotonic stack",
+        "imp-70-maximal-rectangle--row-boundary-dynamic-programming": "Row-boundary dynamic programming"
+      }
+    },
+    "imp-71-maximal-square": {
+      "animations": [
+        "imp-71-maximal-square",
+        "imp-71-maximal-square--rolling-row-dynamic-programming"
+      ],
+      "default": "imp-71-maximal-square",
+      "labels": {
+        "imp-71-maximal-square": "Grid DP maximal square",
+        "imp-71-maximal-square--rolling-row-dynamic-programming": "Rolling-row dynamic programming"
+      }
+    },
+    "imp-72-maximum-and-sum-of-array": {
+      "animations": [
+        "imp-72-maximum-and-sum-of-array",
+        "imp-72-maximum-and-sum-of-array--iterative-slot-mask-dynamic-programming"
+      ],
+      "default": "imp-72-maximum-and-sum-of-array",
+      "labels": {
+        "imp-72-maximum-and-sum-of-array": "Bitmask DP (base-3 state)",
+        "imp-72-maximum-and-sum-of-array--iterative-slot-mask-dynamic-programming": "Iterative slot-mask dynamic programming"
+      }
+    },
+    "imp-73-maximum-number-of-points-with-cost": {
+      "animations": [
+        "imp-73-maximum-number-of-points-with-cost",
+        "imp-73-maximum-number-of-points-with-cost--quadratic-transition-dynamic-programming"
+      ],
+      "default": "imp-73-maximum-number-of-points-with-cost",
+      "labels": {
+        "imp-73-maximum-number-of-points-with-cost": "DP + left/right max sweep",
+        "imp-73-maximum-number-of-points-with-cost--quadratic-transition-dynamic-programming": "Quadratic transition dynamic programming"
+      }
+    },
+    "imp-74-minimum-path-sum": {
+      "animations": ["imp-74-minimum-path-sum", "imp-74-minimum-path-sum--top-down-memoization"],
+      "default": "imp-74-minimum-path-sum",
+      "labels": {
+        "imp-74-minimum-path-sum": "Grid DP min path sum",
+        "imp-74-minimum-path-sum--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-75-minimum-deletions-to-make-string-balanced": {
+      "animations": [
+        "imp-75-minimum-deletions-to-make-string-balanced",
+        "imp-75-minimum-deletions-to-make-string-balanced--split-point-prefix-suffix-counts"
+      ],
+      "default": "imp-75-minimum-deletions-to-make-string-balanced",
+      "labels": {
+        "imp-75-minimum-deletions-to-make-string-balanced": "Single pass DP",
+        "imp-75-minimum-deletions-to-make-string-balanced--split-point-prefix-suffix-counts": "Split-point prefix/suffix counts"
+      }
+    },
+    "imp-76-distinct-subsequences": {
+      "animations": [
+        "imp-76-distinct-subsequences",
+        "imp-76-distinct-subsequences--top-down-memoization"
+      ],
+      "default": "imp-76-distinct-subsequences",
+      "labels": {
+        "imp-76-distinct-subsequences": "2D DP distinct subsequences",
+        "imp-76-distinct-subsequences--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-77-unique-paths": {
+      "animations": ["imp-77-unique-paths", "imp-77-unique-paths--top-down-memoization"],
+      "default": "imp-77-unique-paths",
+      "labels": {
+        "imp-77-unique-paths": "Grid DP unique paths",
+        "imp-77-unique-paths--top-down-memoization": "Top-down memoization"
+      }
+    },
+    "imp-78-decode-ways": {
+      "animations": ["imp-78-decode-ways", "imp-78-decode-ways--bottom-up-decoding-table"],
+      "default": "imp-78-decode-ways",
+      "labels": {
+        "imp-78-decode-ways": "1D DP decode ways",
+        "imp-78-decode-ways--bottom-up-decoding-table": "Bottom-up decoding table"
+      }
+    },
+    "imp-79-partition-array-into-two-arrays-to-minimize-sum-": {
+      "animations": [
+        "imp-79-partition-array-into-two-arrays-to-minimize-sum-",
+        "imp-79-partition-array-into-two-arrays-to-minimize-sum---two-pointer-meet-in-the-middle"
+      ],
+      "default": "imp-79-partition-array-into-two-arrays-to-minimize-sum-",
+      "labels": {
+        "imp-79-partition-array-into-two-arrays-to-minimize-sum-": "Meet in the middle + binary search",
+        "imp-79-partition-array-into-two-arrays-to-minimize-sum---two-pointer-meet-in-the-middle": "Two-pointer meet in the middle"
+      }
+    },
+    "imp-8-merging-communities": {
+      "animations": [
+        "imp-8-merging-communities",
+        "imp-8-merging-communities--iterative-rank-union-find"
+      ],
+      "default": "imp-8-merging-communities",
+      "labels": {
+        "imp-8-merging-communities": "Union-Find with path compression and union by size",
+        "imp-8-merging-communities--iterative-rank-union-find": "Iterative rank union-find"
+      }
+    },
+    "imp-80-race-car": {
+      "animations": ["imp-80-race-car", "imp-80-race-car--distance-decomposition-dp"],
+      "default": "imp-80-race-car",
+      "labels": {
+        "imp-80-race-car": "BFS with (pos, speed) state",
+        "imp-80-race-car--distance-decomposition-dp": "Distance decomposition DP"
+      }
+    },
+    "imp-81-range-sum-query-2d-immutable": {
+      "animations": [
+        "imp-81-range-sum-query-2d-immutable",
+        "imp-81-range-sum-query-2d-immutable--row-prefix-sums"
+      ],
+      "default": "imp-81-range-sum-query-2d-immutable",
+      "labels": {
+        "imp-81-range-sum-query-2d-immutable": "2D prefix sum / range query",
+        "imp-81-range-sum-query-2d-immutable--row-prefix-sums": "Row prefix sums"
+      }
+    },
+    "imp-82-regular-expression-matching": {
+      "animations": [
+        "imp-82-regular-expression-matching",
+        "imp-82-regular-expression-matching--bottom-up-regex-table"
+      ],
+      "default": "imp-82-regular-expression-matching",
+      "labels": {
+        "imp-82-regular-expression-matching": "Memoized DFS",
+        "imp-82-regular-expression-matching--bottom-up-regex-table": "Bottom-up regex table"
+      }
+    },
+    "imp-83-sentence-screen-fitting": {
+      "animations": [
+        "imp-83-sentence-screen-fitting",
+        "imp-83-sentence-screen-fitting--row-transition-cache"
+      ],
+      "default": "imp-83-sentence-screen-fitting",
+      "labels": {
+        "imp-83-sentence-screen-fitting": "Pointer simulation",
+        "imp-83-sentence-screen-fitting--row-transition-cache": "Row transition cache"
+      }
+    },
+    "imp-84-student-attendance-record-ii": {
+      "animations": [
+        "imp-84-student-attendance-record-ii",
+        "imp-84-student-attendance-record-ii--split-around-single-absence"
+      ],
+      "default": "imp-84-student-attendance-record-ii",
+      "labels": {
+        "imp-84-student-attendance-record-ii": "DP with 6 states [2A][3L]",
+        "imp-84-student-attendance-record-ii--split-around-single-absence": "Split around the single absence"
+      }
+    },
+    "imp-85-valid-palindrome-iii": {
+      "animations": [
+        "imp-85-valid-palindrome-iii",
+        "imp-85-valid-palindrome-iii--interval-minimum-deletions-dp"
+      ],
+      "default": "imp-85-valid-palindrome-iii",
+      "labels": {
+        "imp-85-valid-palindrome-iii": "LPS space-optimized DP",
+        "imp-85-valid-palindrome-iii--interval-minimum-deletions-dp": "Interval minimum-deletions DP"
+      }
+    },
+    "imp-9-similar-string-groups": {
+      "animations": [
+        "imp-9-similar-string-groups",
+        "imp-9-similar-string-groups--similarity-graph-components"
+      ],
+      "default": "imp-9-similar-string-groups",
+      "labels": {
+        "imp-9-similar-string-groups": "Union-Find + pairwise similarity check",
+        "imp-9-similar-string-groups--similarity-graph-components": "Similarity graph components"
+      }
+    },
+    "insertion-sort": {
+      "animations": ["insertion-sort", "insertion-sort--binary-position-insertion"],
+      "default": "insertion-sort",
+      "labels": {
+        "insertion-sort": "Shift and insert",
+        "insertion-sort--binary-position-insertion": "Binary-position insertion"
+      }
+    },
+    "longest-substring": {
+      "animations": ["longest-substring", "longest-substring--duplicate-shrinking-set"],
+      "default": "longest-substring",
+      "labels": {
+        "longest-substring": "Last-seen index window",
+        "longest-substring--duplicate-shrinking-set": "Duplicate-shrinking set"
+      }
+    },
+    "max-subarray-sum-k": {
+      "animations": ["max-subarray-sum-k", "max-subarray-sum-k--prefix-sum-window-query"],
+      "default": "max-subarray-sum-k",
+      "labels": {
+        "max-subarray-sum-k": "Sliding window",
+        "max-subarray-sum-k--prefix-sum-window-query": "Prefix-sum window query"
+      }
+    },
+    "merge-sort": {
+      "animations": ["merge-sort", "merge-sort--top-down-shared-buffer"],
+      "default": "merge-sort",
+      "labels": {
+        "merge-sort": "Bottom-up merge",
+        "merge-sort--top-down-shared-buffer": "Top-down shared-buffer merge"
+      }
+    },
+    "prep-arrays-find-duplicate-and-missing": {
+      "animations": [
+        "prep-arrays-find-duplicate-and-missing",
+        "prep-arrays-find-duplicate-and-missing--frequency-counting"
+      ],
+      "default": "prep-arrays-find-duplicate-and-missing",
+      "labels": {
+        "prep-arrays-find-duplicate-and-missing": "XOR + math",
+        "prep-arrays-find-duplicate-and-missing--frequency-counting": "Frequency counting"
+      }
+    },
+    "prep-arrays-find-duplicate-number": {
+      "animations": [
+        "prep-arrays-find-duplicate-number",
+        "prep-arrays-find-duplicate-number--hash-set-lookup"
+      ],
+      "default": "prep-arrays-find-duplicate-number",
+      "labels": {
+        "prep-arrays-find-duplicate-number": "Floyd cycle",
+        "prep-arrays-find-duplicate-number--hash-set-lookup": "Hash set lookup"
+      }
+    },
+    "prep-arrays-find-intersection-of-two-sorted": {
+      "animations": [
+        "prep-arrays-find-intersection-of-two-sorted",
+        "prep-arrays-find-intersection-of-two-sorted--frequency-counted-intersection"
+      ],
+      "default": "prep-arrays-find-intersection-of-two-sorted",
+      "labels": {
+        "prep-arrays-find-intersection-of-two-sorted": "Two pointers",
+        "prep-arrays-find-intersection-of-two-sorted--frequency-counted-intersection": "Frequency-counted intersection"
+      }
+    },
+    "prep-arrays-find-majority-element": {
+      "animations": [
+        "prep-arrays-find-majority-element",
+        "prep-arrays-find-majority-element--frequency-map"
+      ],
+      "default": "prep-arrays-find-majority-element",
+      "labels": {
+        "prep-arrays-find-majority-element": "Boyer-Moore voting",
+        "prep-arrays-find-majority-element--frequency-map": "Frequency map"
+      }
+    },
+    "prep-arrays-jump-game": {
+      "animations": ["prep-arrays-jump-game", "prep-arrays-jump-game--bottom-up-reachability"],
+      "default": "prep-arrays-jump-game",
+      "labels": {
+        "prep-arrays-jump-game": "Greedy reach",
+        "prep-arrays-jump-game--bottom-up-reachability": "Bottom-up reachability DP"
+      }
+    },
+    "prep-arrays-max-product-of-subarray": {
+      "animations": [
+        "prep-arrays-max-product-of-subarray",
+        "prep-arrays-max-product-of-subarray--brute-force-subarray-products"
+      ],
+      "default": "prep-arrays-max-product-of-subarray",
+      "labels": {
+        "prep-arrays-max-product-of-subarray": "Track min/max product",
+        "prep-arrays-max-product-of-subarray--brute-force-subarray-products": "Brute-force subarray products"
+      }
+    },
+    "prep-arrays-max-profit-selling-stocks": {
+      "animations": [
+        "prep-arrays-max-profit-selling-stocks",
+        "prep-arrays-max-profit-selling-stocks--brute-force-pairs"
+      ],
+      "default": "prep-arrays-max-profit-selling-stocks",
+      "labels": {
+        "prep-arrays-max-profit-selling-stocks": "One pass min price",
+        "prep-arrays-max-profit-selling-stocks--brute-force-pairs": "Brute-force buy/sell pairs"
+      }
+    },
+    "prep-arrays-max-rectangle-in-histogram": {
+      "animations": [
+        "prep-arrays-max-rectangle-in-histogram",
+        "prep-arrays-max-rectangle-in-histogram--expand-around-each-bar"
+      ],
+      "default": "prep-arrays-max-rectangle-in-histogram",
+      "labels": {
+        "prep-arrays-max-rectangle-in-histogram": "Monotonic stack",
+        "prep-arrays-max-rectangle-in-histogram--expand-around-each-bar": "Expand around each bar"
+      }
+    },
+    "prep-arrays-max-sum-of-subarray-size-k": {
+      "animations": [
+        "prep-arrays-max-sum-of-subarray-size-k",
+        "prep-arrays-max-sum-of-subarray-size-k--brute-force-windows"
+      ],
+      "default": "prep-arrays-max-sum-of-subarray-size-k",
+      "labels": {
+        "prep-arrays-max-sum-of-subarray-size-k": "Sliding window",
+        "prep-arrays-max-sum-of-subarray-size-k--brute-force-windows": "Brute-force windows"
+      }
+    },
+    "prep-arrays-merge-two-sorted-arrays": {
+      "animations": [
+        "prep-arrays-merge-two-sorted-arrays",
+        "prep-arrays-merge-two-sorted-arrays--front-buffer-merge"
+      ],
+      "default": "prep-arrays-merge-two-sorted-arrays",
+      "labels": {
+        "prep-arrays-merge-two-sorted-arrays": "Merge from end",
+        "prep-arrays-merge-two-sorted-arrays--front-buffer-merge": "Front-buffer merge"
+      }
+    },
+    "prep-arrays-move-all-zeros-to-end": {
+      "animations": [
+        "prep-arrays-move-all-zeros-to-end",
+        "prep-arrays-move-all-zeros-to-end--stable-buffer-rewrite"
+      ],
+      "default": "prep-arrays-move-all-zeros-to-end",
+      "labels": {
+        "prep-arrays-move-all-zeros-to-end": "Two pointers",
+        "prep-arrays-move-all-zeros-to-end--stable-buffer-rewrite": "Stable buffer rewrite"
+      }
+    },
+    "prep-arrays-next-permutation": {
+      "animations": [
+        "prep-arrays-next-permutation",
+        "prep-arrays-next-permutation--sort-suffix-after-pivot"
+      ],
+      "default": "prep-arrays-next-permutation",
+      "labels": {
+        "prep-arrays-next-permutation": "Scan from right",
+        "prep-arrays-next-permutation--sort-suffix-after-pivot": "Sort suffix after pivot"
+      }
+    },
+    "prep-arrays-remove-duplicates-in-place": {
+      "animations": [
+        "prep-arrays-remove-duplicates-in-place",
+        "prep-arrays-remove-duplicates-in-place--seen-set-compaction"
+      ],
+      "default": "prep-arrays-remove-duplicates-in-place",
+      "labels": {
+        "prep-arrays-remove-duplicates-in-place": "Two pointers",
+        "prep-arrays-remove-duplicates-in-place--seen-set-compaction": "Seen-set compaction"
+      }
+    },
+    "prep-arrays-reverse-array": {
+      "animations": ["prep-arrays-reverse-array", "prep-arrays-reverse-array--extra-buffer-copy"],
+      "default": "prep-arrays-reverse-array",
+      "labels": {
+        "prep-arrays-reverse-array": "Two pointers swap",
+        "prep-arrays-reverse-array--extra-buffer-copy": "Extra-buffer copy"
+      }
+    },
+    "prep-arrays-rotate-array": {
+      "animations": ["prep-arrays-rotate-array", "prep-arrays-rotate-array--extra-buffer-copy"],
+      "default": "prep-arrays-rotate-array",
+      "labels": {
+        "prep-arrays-rotate-array": "Reverse segments",
+        "prep-arrays-rotate-array--extra-buffer-copy": "Extra-buffer rotation"
+      }
+    },
+    "prep-arrays-self-exclude-product": {
+      "animations": [
+        "prep-arrays-self-exclude-product",
+        "prep-arrays-self-exclude-product--division-with-zero-count"
+      ],
+      "default": "prep-arrays-self-exclude-product",
+      "labels": {
+        "prep-arrays-self-exclude-product": "Prefix + suffix pass",
+        "prep-arrays-self-exclude-product--division-with-zero-count": "Division with zero count (not allowed here)"
+      }
+    },
+    "prep-arrays-task-scheduler": {
+      "animations": [
+        "prep-arrays-task-scheduler",
+        "prep-arrays-task-scheduler--priority-queue-cooldown-simulation"
+      ],
+      "default": "prep-arrays-task-scheduler",
+      "labels": {
+        "prep-arrays-task-scheduler": "Frequency Counting + Greedy Formula",
+        "prep-arrays-task-scheduler--priority-queue-cooldown-simulation": "Priority-queue cooldown simulation"
+      }
+    },
+    "prep-arrays-trap-most-water": {
+      "animations": [
+        "prep-arrays-trap-most-water",
+        "prep-arrays-trap-most-water--all-pairs-area-scan"
+      ],
+      "default": "prep-arrays-trap-most-water",
+      "labels": {
+        "prep-arrays-trap-most-water": "Two pointers",
+        "prep-arrays-trap-most-water--all-pairs-area-scan": "All-pairs area scan"
+      }
+    },
+    "prep-arrays-trap-rain-water": {
+      "animations": [
+        "prep-arrays-trap-rain-water",
+        "prep-arrays-trap-rain-water--monotonic-stack-basins",
+        "prep-arrays-trap-rain-water--prefix-suffix-maxima"
+      ],
+      "default": "prep-arrays-trap-rain-water",
+      "labels": {
+        "prep-arrays-trap-rain-water": "Two pointers",
+        "prep-arrays-trap-rain-water--monotonic-stack-basins": "Monotonic stack basins",
+        "prep-arrays-trap-rain-water--prefix-suffix-maxima": "Prefix/suffix maxima"
+      }
+    },
+    "prep-arrays-two-sum": {
+      "animations": ["prep-arrays-two-sum", "prep-arrays-two-sum--brute-force-pairs"],
+      "default": "prep-arrays-two-sum",
+      "labels": {
+        "prep-arrays-two-sum": "Hash map",
+        "prep-arrays-two-sum--brute-force-pairs": "Brute-force pairs"
+      }
+    },
+    "prep-sorting-3sum": {
+      "animations": ["prep-sorting-3sum", "prep-sorting-3sum--pair-complement-hash-set"],
+      "default": "prep-sorting-3sum",
+      "labels": {
+        "prep-sorting-3sum": "Sort + Two Pointers",
+        "prep-sorting-3sum--pair-complement-hash-set": "Pair complement hash set"
+      }
+    },
+    "quick-sort": {
+      "animations": ["quick-sort", "quick-sort--three-way-middle-pivot"],
+      "default": "quick-sort",
+      "labels": {
+        "quick-sort": "Lomuto partition",
+        "quick-sort--three-way-middle-pivot": "Three-way middle-pivot partition"
+      }
+    },
+    "selection-sort": {
+      "animations": ["selection-sort", "selection-sort--bidirectional-min-max-selection"],
+      "default": "selection-sort",
+      "labels": {
+        "selection-sort": "Select the minimum",
+        "selection-sort--bidirectional-min-max-selection": "Bidirectional min-max selection"
+      }
+    },
+    "two-sum-sorted": {
+      "animations": ["two-sum-sorted", "two-sum-sorted--per-index-complement-search"],
+      "default": "two-sum-sorted",
+      "labels": {
+        "two-sum-sorted": "Two pointers",
+        "two-sum-sorted--per-index-complement-search": "Per-index complement search"
+      }
+    },
+    "union-find": {
+      "animations": ["union-find", "union-find--prim-cut-scan"],
+      "default": "union-find",
+      "labels": {
+        "union-find": "Kruskal + union-find",
+        "union-find--prim-cut-scan": "Prim cut scan"
+      }
+    }
+  }
+}

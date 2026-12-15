@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-label="Three machines, one problem: how do you find what you stored?" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif">
+<title>Three machines, one problem: how do you find what you stored?</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8fa099"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#88d7c6"/></marker>
+<marker id="arrow-warm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e0703f"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="570" fill="#131b1a"/>
+<text x="40" y="46" font-size="23" fill="#f1f4ef" font-weight="700" text-anchor="start" letter-spacing="0">Three machines, one problem: how do you find what you stored?</text>
+<text x="40" y="72" font-size="14.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Forty years apart, and all three answer the addressing question rather than the storage question.</text>
+<rect x="40" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#16242e" stroke="#1d3a52" stroke-width="1.5"/>
+<rect x="40" y="130" width="274.6666666666667" height="44" rx="12" fill="#3987e5"/>
+<rect x="40" y="162" width="274.6666666666667" height="12" rx="0" fill="#3987e5"/>
+<text x="62" y="158" font-size="12.5" fill="#ffffff" font-weight="700" text-anchor="start" letter-spacing="1.2">HOPFIELD NETWORK, 1982</text>
+<circle cx="66" cy="198" r="4" fill="#3987e5"/>
+<text x="84" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Patterns as stable states of</text>
+<text x="84" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">a network</text>
+<circle cx="66" cy="251.575" r="4" fill="#3987e5"/>
+<text x="84" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A fragment settles into the</text>
+<text x="84" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">nearest one</text>
+<circle cx="66" cy="305.15" r="4" fill="#3987e5"/>
+<text x="84" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Content-addressable by</text>
+<text x="84" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">construction</text>
+<circle cx="66" cy="358.72499999999997" r="4" fill="#3987e5"/>
+<text x="84" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Shared the 2024 Nobel Prize</text>
+<text x="84" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">in Physics</text>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#15251f" stroke="#22483c" stroke-width="1.5"/>
+<rect x="342.6666666666667" y="130" width="274.6666666666667" height="44" rx="12" fill="#88d7c6"/>
+<rect x="342.6666666666667" y="162" width="274.6666666666667" height="12" rx="0" fill="#88d7c6"/>
+<text x="364.6666666666667" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">LSTM, 1997</text>
+<circle cx="368.6666666666667" cy="198" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">A cell that holds a value</text>
+<text x="386.6666666666667" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">across time</text>
+<circle cx="368.6666666666667" cy="251.575" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Gates decide what is</text>
+<text x="386.6666666666667" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">written and read</text>
+<circle cx="368.6666666666667" cy="305.15" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Survived the vanishing</text>
+<text x="386.6666666666667" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">gradient</text>
+<circle cx="368.6666666666667" cy="358.72499999999997" r="4" fill="#88d7c6"/>
+<text x="386.6666666666667" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Powered translation in the</text>
+<text x="386.6666666666667" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">2010s</text>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="291.4" rx="12" fill="#241f14" stroke="#463a21" stroke-width="1.5"/>
+<rect x="645.3333333333334" y="130" width="274.6666666666667" height="44" rx="12" fill="#efb967"/>
+<rect x="645.3333333333334" y="162" width="274.6666666666667" height="12" rx="0" fill="#efb967"/>
+<text x="667.3333333333334" y="158" font-size="12.5" fill="#0d211c" font-weight="700" text-anchor="start" letter-spacing="1.2">TRANSFORMER, 2017</text>
+<circle cx="671.3333333333334" cy="198" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="203" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Every position sees every</text>
+<text x="689.3333333333334" y="222.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">other</text>
+<circle cx="671.3333333333334" cy="251.575" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="256.575" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Retrieval by content match,</text>
+<text x="689.3333333333334" y="276.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">in parallel</text>
+<circle cx="671.3333333333334" cy="305.15" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="310.15" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Scales with hardware as</text>
+<text x="689.3333333333334" y="329.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">recurrence did not</text>
+<circle cx="671.3333333333334" cy="358.72499999999997" r="4" fill="#efb967"/>
+<text x="689.3333333333334" y="363.72499999999997" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">Behind current language</text>
+<text x="689.3333333333334" y="383.29999999999995" font-size="14.5" fill="#f1f4ef" font-weight="400" text-anchor="start" letter-spacing="0">models</text>
+<rect x="40" y="443" width="880" height="87" rx="10" fill="#182220"/>
+<text x="62" y="477" font-size="16" fill="#f1f4ef" font-weight="600" text-anchor="start" letter-spacing="0">Storage was never the hard part, in brains or in machines.</text>
+<text x="62" y="501" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">Both fields spent decades discovering the same thing: capacity is cheap, and everything interesting is in how you get</text>
+<text x="62" y="520" font-size="13.5" fill="#c1cbc5" font-weight="400" text-anchor="start" letter-spacing="0">back to what you already have.</text>
+<text x="40" y="552" font-size="11.5" fill="#8fa099" font-weight="400" text-anchor="start" letter-spacing="0">Machines That Learned — Part 6</text>
+</svg>

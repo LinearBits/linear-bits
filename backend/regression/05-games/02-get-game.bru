@@ -1,0 +1,25 @@
+meta {
+  name: Read captured game
+  type: http
+  seq: 2
+  tags: games, dynamic
+}
+
+get {
+  url: {{baseUrl}}/api/games/{{gameId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  Origin: {{origin}}
+}
+
+tests {
+  test("captured game is readable", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().id).to.equal(bru.getVar('gameId'));
+  });
+}
+
