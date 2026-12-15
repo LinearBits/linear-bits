@@ -1,6 +1,6 @@
 /**
  * The sitemap rows a detached build must drop. Without the
- * linear-memory-language-oss checkout, `/learn/memory-language` (and its
+ * linear-memory-language checkout, `/learn/memory-language` (and its
  * chapters) and `/learn/memory-rooms` serve the `unavailableMemoryLanguage`
  * stubs, so a sitemap listing them advertises pages that are not there. The
  * committed `public/sitemap.xml` is generated attached; the build strips these

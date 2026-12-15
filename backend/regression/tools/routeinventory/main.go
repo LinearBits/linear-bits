@@ -77,7 +77,7 @@ func serviceRoutes(root string) ([]route, error) {
 			return nil, fmt.Errorf("core route %s from %s lacks an HTTP method", entry.Pattern, entry.Module)
 		}
 		relative, err := filepath.Rel(root, entry.SourceFile)
-		validSource := err == nil && entry.SourceLine >= 1 && (filepath.IsLocal(relative) || (entry.Module == "jobs" && strings.HasPrefix(filepath.ToSlash(relative), "../../linear-job-oss/backend/")))
+		validSource := err == nil && entry.SourceLine >= 1 && (filepath.IsLocal(relative) || (entry.Module == "jobs" && strings.HasPrefix(filepath.ToSlash(relative), "../../linear-job/backend/")))
 		if !validSource {
 			return nil, fmt.Errorf("could not locate core route %s from %s at %s:%d", entry.Pattern, entry.Module, entry.SourceFile, entry.SourceLine)
 		}

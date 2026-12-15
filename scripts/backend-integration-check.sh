@@ -15,8 +15,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 source "$ROOT/scripts/test-postgres.sh"
-erp_backend="$ROOT/../linear-erp-oss/backend"
-jobs_backend="$ROOT/../linear-job-oss/backend"
+erp_backend="$ROOT/../linear-erp/backend"
+jobs_backend="$ROOT/../linear-job/backend"
 
 for tool in go node openssl psql; do
   if ! command -v "$tool" >/dev/null; then

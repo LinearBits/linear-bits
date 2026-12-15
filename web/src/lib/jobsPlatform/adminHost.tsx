@@ -5,11 +5,11 @@ import type { AdminGrantLevel, AdminModuleId } from '@linearbits/shared/permissi
 
 /**
  * Typed host adapter seam between the sealed Admin console (`@admin/*`) and
- * the sibling Jobs operator console (`@jobs-platform/*` in `../linear-job-oss`).
+ * the sibling Jobs operator console (`@jobs-platform/*` in `../linear-job`).
  *
  * The thin `JobsWorkbench.tsx` wrapper inside `@admin` provides the real
  * console primitives and hooks through `JobsAdminHostProvider`, keeping zero
- * `@admin/*` imports in `../linear-job-oss` while preserving identical console UI.
+ * `@admin/*` imports in `../linear-job` while preserving identical console UI.
  */
 
 export type JobsAdminToastVariant = 'good' | 'bad' | 'info';

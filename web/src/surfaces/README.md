@@ -9,8 +9,8 @@ workspace framing. Self-contained extension manifests live in `src/modules/<doma
 | Surface | Alias | Route | Entry |
 | --- | --- | --- | --- |
 | `platform/admin/` | `@admin` | `/admin` | `AdminConsole.tsx` |
-| `../../linear-job-oss/web/apps/jobs` | `@jobs` | `/jobs` | `JobsApp.tsx` (sibling repo overlay) |
-| `../../linear-erp-oss/web/apps/erp` | `@erp` | `/erp` | `ErpApp.tsx` (sibling private repo overlay) |
+| `../../linear-job/web/apps/jobs` | `@jobs` | `/jobs` | `JobsApp.tsx` (sibling repo overlay) |
+| `../../linear-erp/web/apps/erp` | `@erp` | `/erp` | `ErpApp.tsx` (sibling private repo overlay) |
 
 A sealed surface may import the host app's seams (`@/lib`, `@/platform`, `@/design`,
 `@/shell/<slice>`, `@/surfaces/<domain>/<slice>`). Nothing outside it may import it
@@ -32,7 +32,7 @@ except the lazy `import()` calls in its route entry under `src/shell/routing/`.
 
 ## Mounting a sibling suite
 
-A suite (Jobs in `../linear-job-oss`, ERP in `../linear-erp-oss`, Memory Language in `../linear-memory-language-oss`)
+A suite (Jobs in `../linear-job`, ERP in `../linear-erp`, Memory Language in `../linear-memory-language`)
 mounts from one record in
 [`web/scripts/lib/siblingSuites.mjs`](../../scripts/lib/siblingSuites.mjs): its repository, import
 aliases, stub folder, modules folder, source and release-test folders, the host modules only it

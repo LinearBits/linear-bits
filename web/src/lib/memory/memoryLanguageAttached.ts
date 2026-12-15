@@ -1,5 +1,5 @@
 /**
- * Whether this build mounts the linear-memory-language-oss checkout. A detached
+ * Whether this build mounts the linear-memory-language checkout. A detached
  * (OSS) build serves the `unavailableMemoryLanguage` stubs instead, so nothing
  * may advertise Memory Language: no nav entry, no sitemap row.
  *

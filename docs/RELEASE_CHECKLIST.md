@@ -66,7 +66,7 @@ make backend-check
 Hosted backend recovery stages its runtime inputs from the reviewed maintainer commit,
 including private inputs needed by the hosted Studio.
 
-The Memory Room source artwork lives in the sibling `../linear-memory-language-oss` repository
+The Memory Room source artwork lives in the sibling `../linear-memory-language` repository
 and is not part of the export. For a GitHub import, run
 `npm run source-export:prepare-repo` (or use `-- --dry-run` to check an extraction
 and preview the batches). This verifies the source export and commits it to a new

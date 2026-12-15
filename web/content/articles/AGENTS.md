@@ -1,6 +1,6 @@
 # Articles Studio agent contract
 
-Read [AUTHORING.md](AUTHORING.md) before changing article prose, visual storyboards, scenes, covers, generated modules, or reader behavior. This folder is the authored source for Articles Studio. The [Memory Room Grammar](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar.md) supplies the base visual language; AUTHORING.md adds article-specific story, writing, cover, and verification rules.
+Read [AUTHORING.md](AUTHORING.md) before changing article prose, visual storyboards, scenes, covers, generated modules, or reader behavior. This folder is the authored source for Articles Studio. The [Memory Room Grammar](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar.md) supplies the base visual language; AUTHORING.md adds article-specific story, writing, cover, and verification rules.
 
 For every new or revised article:
 

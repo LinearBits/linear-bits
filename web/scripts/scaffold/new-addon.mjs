@@ -72,14 +72,14 @@ export function planAddonPack(id, title, { targetModule, kind = 'templates', inM
     version: '0.1.0',
     description: `${title} add-on for LinearBits (${targetModule}).`,
     license: 'AGPL-3.0-or-later',
-    homepage: `https://github.com/LinearBits/linear-bits-oss/tree/main/addons/${id}#readme`,
+    homepage: `https://github.com/LinearBits/linear-bits/tree/main/addons/${id}#readme`,
     repository: {
       type: 'git',
-      url: 'git+https://github.com/LinearBits/linear-bits-oss.git',
+      url: 'git+https://github.com/LinearBits/linear-bits.git',
       directory: `addons/${id}`,
     },
     bugs: {
-      url: 'https://github.com/LinearBits/linear-bits-oss/issues',
+      url: 'https://github.com/LinearBits/linear-bits/issues',
     },
     type: 'module',
     engines: {

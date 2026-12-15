@@ -39,7 +39,7 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   'src/lib/extensions/addons.ts',
   'src/lib/_generated/discoveredAddonPacks.ts',
   'src/lib/_generated/discoveredErpPacks.ts',
-  // OSS fallback role taxonomy mirror used by siteConfig.test.ts when ../linear-job-oss is absent.
+  // OSS fallback role taxonomy mirror used by siteConfig.test.ts when ../linear-job is absent.
   'src/lib/jobsPlatform/unavailableJobs/shell/jobs/data/roleTaxonomy.ts',
   // Reference module: underscore folders are excluded from module discovery, so
   // only the contract tests (shell/extensions) load it.
@@ -72,7 +72,7 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   'src/surfaces/learning/learn/studio/notebook/pattern-memory/patternMusicSignatures.ts',
   // Terms acceptance contract + endpoint client; exercised by termsAcceptance.test.ts.
   'src/surfaces/marketing/legal/termsAcceptance.ts',
-  // The catalog ../linear-memory-language-oss/docs/TECHNICAL_CAST.md names as owner of its
+  // The catalog ../linear-memory-language/docs/TECHNICAL_CAST.md names as owner of its
   // eleven guest sheets. Its public gallery went with the 2026-10-24 private
   // authoring split; memoryLanguageTechnicalCast.test.ts keeps it in step with
   // the doc and the shipped sheets.
@@ -89,7 +89,7 @@ const SERVER_TOOLING_MODULES = new Set([
   // Builds public/spa-routes.json, the production server's path allowlist
   // (scripts/generators/build-route-manifest.mts). No browser module needs it.
   'src/lib/navigation/spaRoutes.ts',
-  // Build-time parser + showcase deriver for ../linear-memory-language-oss/docs/memory-room-grammar.md
+  // Build-time parser + showcase deriver for ../linear-memory-language/docs/memory-room-grammar.md
   // (scripts/generators/build-memory-room-grammar.mts). Since the 2026-10-24 private authoring
   // split no public page imports them or their generated outputs,
   // src/content/_generated/memoryRoomGrammar.ts and memoryLanguageShowcase.ts; only the admin
@@ -131,7 +131,7 @@ const NON_BROWSER_GRAPH_ENTRIES = new Set([
   'src/content/lessons/index.ts',
   'src/content/memoryRoomSpecs.ts',
   // The Memory Language chapter contract: build-seo-assets.mts and
-  // build-flag-impact.mts read it; the reader itself lives in ../linear-memory-language-oss.
+  // build-flag-impact.mts read it; the reader itself lives in ../linear-memory-language.
   'src/content/_generated/memoryLanguageChapters.ts',
   // The chapters generator's detached fallback for @memory/reader/memoryLanguageQuizData.
   'src/lib/memory/unavailableMemoryLanguage/reader/memoryLanguageQuizData.ts',

@@ -4,14 +4,14 @@
   "description": "Zero-dependency code-typing practice engine, comment skipper, heuristic sectionizer, line explainer, syntax tokenizer, and concept extractor.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/typealong#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/typealong#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/typealong"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

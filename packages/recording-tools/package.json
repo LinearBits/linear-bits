@@ -6,7 +6,7 @@
   "description": "Shared React recording overlay and remote control protocol for LinearBits Creators and LinearBits Web.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/recording-tools"
   },
   "type": "module",

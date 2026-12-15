@@ -1,7 +1,7 @@
 """linearml_core — shared foundation for the LinearBits ML hub.
 
 Every service in the hub (pad helpers, resume parsing, news, voice, the ERP
-service in ``linear-erp-oss/ml``, plus ad-hoc notebook work) builds on the same
+service in ``linear-erp/ml``, plus ad-hoc notebook work) builds on the same
 primitives exposed here:
 
 - :mod:`linearml_core.config` — env-driven settings (``LINEAR_ML_*``, ``DATABASE_URL``).

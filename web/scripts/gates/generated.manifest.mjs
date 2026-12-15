@@ -74,8 +74,8 @@
  * A path declared foreign that this repo tracks means this list is stale.
  */
 export const FOREIGN_OUTPUT_ROOTS = [
-  '../linear-mobile-oss/',
-  '../linear-memory-language-oss/',
+  '../linear-mobile/',
+  '../linear-memory-language/',
   '../linear-private/',
 ];
 
@@ -193,7 +193,7 @@ export const GENERATED_ARTIFACTS = [
     entry: 'scripts/generators/export-native-image-quizzes.mts',
     env: {},
     extraArgs: [],
-    outputs: ['../linear-mobile-oss/src/data/dataStructureImageQuizzes.ts'],
+    outputs: ['../linear-mobile/src/data/dataStructureImageQuizzes.ts'],
     gated: true,
   },
   {
@@ -205,7 +205,7 @@ export const GENERATED_ARTIFACTS = [
     extraArgs: [],
     outputs: [
       'backend/internal/domains/learning/learning/recall_dojos.json',
-      '../linear-mobile-oss/src/data/recallDojoPluginIds.ts',
+      '../linear-mobile/src/data/recallDojoPluginIds.ts',
     ],
     gated: true,
   },
@@ -265,11 +265,11 @@ export const GENERATED_ARTIFACTS = [
     entry: 'scripts/generators/build-memory-language-inference-assets.mts',
     env: {},
     extraArgs: [],
-    // Writes only into the Designed-Asset workstation in ../linear-memory-language-oss; the
+    // Writes only into the Designed-Asset workstation in ../linear-memory-language; the
     // canonical source (linear-memory-language/docs/memory-room-grammar.md) stays hand-authored.
     outputs: [
-      '../linear-memory-language-oss/catalog/designed/memory-language/',
-      '../linear-memory-language-oss/catalog/designed/assets/asset-index.json',
+      '../linear-memory-language/catalog/designed/memory-language/',
+      '../linear-memory-language/catalog/designed/assets/asset-index.json',
     ],
     gated: true,
   },
@@ -456,7 +456,7 @@ export const GENERATED_ARTIFACTS = [
     extraArgs: [],
     outputs: [
       'backend/internal/domains/learning/techskills/tech_skills.json',
-      '../linear-mobile-oss/src/lib/techEncyclopedia.catalog.json',
+      '../linear-mobile/src/lib/techEncyclopedia.catalog.json',
     ],
     gated: true,
   },
@@ -763,7 +763,7 @@ export const GENERATED_ARTIFACTS = [
   },
   {
     // WebP scene plates for the Memory alphabet studio, re-encoded through
-    // sharp from PNG sources in ../linear-memory-language-oss/catalog/designed (gitignored renders). --check compares the WebP bytes.
+    // sharp from PNG sources in ../linear-memory-language/catalog/designed (gitignored renders). --check compares the WebP bytes.
     id: 'memory-alphabet-scenes',
     npmScript: 'build-memory-alphabet-scenes',
     checkScript: 'check-memory-alphabet-scenes',
@@ -778,14 +778,14 @@ export const GENERATED_ARTIFACTS = [
   },
   {
     // Image-generation prompts for the alternate choice-dialog scenes. Both its
-    // source manifest and its outputs live in ../linear-memory-language-oss/catalog/designed.
+    // source manifest and its outputs live in ../linear-memory-language/catalog/designed.
     id: 'memory-alphabet-choice-prompts',
     npmScript: 'build-memory-alphabet-choice-prompts',
     checkScript: 'check-memory-alphabet-choice-prompts',
     entry: 'scripts/generators/build-memory-alphabet-choice-prompts.mts',
     env: {},
     extraArgs: [],
-    outputs: ['../linear-memory-language-oss/catalog/designed/memory-alphabet-choice-scenes/'],
+    outputs: ['../linear-memory-language/catalog/designed/memory-alphabet-choice-scenes/'],
     gated: false,
   },
   {
@@ -831,7 +831,7 @@ export const GENERATED_WIRING_EXCEPTIONS = new Map([
   ],
   [
     'memory-alphabet-scenes',
-    'Reads PNG sources from ../linear-memory-language-oss/catalog/designed (gitignored renders, published on the catalog ' +
+    'Reads PNG sources from ../linear-memory-language/catalog/designed (gitignored renders, published on the catalog ' +
       'worker) and --check compares WebP bytes that sharp re-encodes — the same libvips ' +
       'instability that exempts brand-icons. Run `npm run check-memory-alphabet-scenes` by ' +
       'hand after authoring scenes; the committed WebPs and the generated module are the ' +
@@ -839,7 +839,7 @@ export const GENERATED_WIRING_EXCEPTIONS = new Map([
   ],
   [
     'memory-alphabet-choice-prompts',
-    'Writes prompt markdown under ../linear-memory-language-oss/catalog/designed/memory-alphabet-choice-scenes from ' +
+    'Writes prompt markdown under ../linear-memory-language/catalog/designed/memory-alphabet-choice-scenes from ' +
       'catalog/designed/memory-alphabet/index.json. The prompts are reviewed with the ' +
       'workstation; check:generated does not byte-compare that tree.',
   ],

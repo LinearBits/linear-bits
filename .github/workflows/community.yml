@@ -20,24 +20,24 @@ jobs:
     timeout-minutes: 35
     defaults:
       run:
-        working-directory: linear-bits-oss
+        working-directory: linear-bits
     steps:
       - uses: actions/checkout@v4
         with:
-          path: linear-bits-oss
+          path: linear-bits
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version-file: linear-bits-oss/.nvmrc
+          node-version-file: linear-bits/.nvmrc
       - uses: actions/setup-go@v5
         with:
-          go-version-file: linear-bits-oss/backend/go.mod
-          cache-dependency-path: linear-bits-oss/backend/go.sum
+          go-version-file: linear-bits/backend/go.mod
+          cache-dependency-path: linear-bits/backend/go.sum
       - name: Read pinned workspace revisions
         id: workspace
         shell: bash
         run: echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: ./linear-bits-oss/.github/actions/checkout-workspace
+      - uses: ./linear-bits/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -57,26 +57,26 @@ jobs:
           PAD_DEV_API_PORT: 18170
           PAD_DEV_CATALOG_PORT: 14490
         run: |
-          source_dir="$RUNNER_TEMP/linear-bits-oss-source"
+          source_dir="$RUNNER_TEMP/linear-bits-source"
           mkdir "$source_dir"
           node scripts/prepare-source-export.mjs --revision HEAD --directory "$source_dir"
-          if [[ -d "$GITHUB_WORKSPACE/linear-courses-oss" ]]; then
-            ln -s "$GITHUB_WORKSPACE/linear-courses-oss" "$RUNNER_TEMP/linear-courses-oss"
+          if [[ -d "$GITHUB_WORKSPACE/linear-courses" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-courses" "$RUNNER_TEMP/linear-courses"
           fi
-          if [[ -d "$GITHUB_WORKSPACE/linear-encyclopedia-oss" ]]; then
-            ln -s "$GITHUB_WORKSPACE/linear-encyclopedia-oss" "$RUNNER_TEMP/linear-encyclopedia-oss"
+          if [[ -d "$GITHUB_WORKSPACE/linear-encyclopedia" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-encyclopedia" "$RUNNER_TEMP/linear-encyclopedia"
           fi
-          if [[ -d "$GITHUB_WORKSPACE/linear-erp-oss" ]]; then
-            ln -s "$GITHUB_WORKSPACE/linear-erp-oss" "$RUNNER_TEMP/linear-erp-oss"
+          if [[ -d "$GITHUB_WORKSPACE/linear-erp" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-erp" "$RUNNER_TEMP/linear-erp"
           fi
-          if [[ -d "$GITHUB_WORKSPACE/linear-job-oss" ]]; then
-            ln -s "$GITHUB_WORKSPACE/linear-job-oss" "$RUNNER_TEMP/linear-job-oss"
+          if [[ -d "$GITHUB_WORKSPACE/linear-job" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-job" "$RUNNER_TEMP/linear-job"
           fi
-          if [[ -d "$GITHUB_WORKSPACE/linear-browser-extension-oss" ]]; then
-            ln -s "$GITHUB_WORKSPACE/linear-browser-extension-oss" "$RUNNER_TEMP/linear-browser-extension-oss"
+          if [[ -d "$GITHUB_WORKSPACE/linear-browser-extension" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-browser-extension" "$RUNNER_TEMP/linear-browser-extension"
           fi
-          if [[ -d "$GITHUB_WORKSPACE/linear-memory-language-oss" ]]; then
-            ln -s "$GITHUB_WORKSPACE/linear-memory-language-oss" "$RUNNER_TEMP/linear-memory-language-oss"
+          if [[ -d "$GITHUB_WORKSPACE/linear-memory-language" ]]; then
+            ln -s "$GITHUB_WORKSPACE/linear-memory-language" "$RUNNER_TEMP/linear-memory-language"
           fi
           for seed in backend/db/seeds/achievement_seed.sql backend/db/seeds/content_seed.sql backend/db/seeds/enrichment_seed.sql backend/db/seeds/jobtrace_seed.sql backend/db/seeds/memory_room_seed.sql; do
             git show "HEAD:$seed" | cmp - "$source_dir/$seed"
@@ -91,8 +91,8 @@ jobs:
                 exit 1
               fi
             done
-          du -sh "$GITHUB_WORKSPACE/linear-bits-oss/.git"
-          rm -rf -- "$GITHUB_WORKSPACE/linear-bits-oss/.git"
+          du -sh "$GITHUB_WORKSPACE/linear-bits/.git"
+          rm -rf -- "$GITHUB_WORKSPACE/linear-bits/.git"
           df -h "$RUNNER_TEMP"
           cd "$source_dir"
           node scripts/check-docs.mjs --source-export
@@ -142,7 +142,7 @@ jobs:
       - name: Check independent packages from the source export
         shell: bash
         run: |
-          cd "$RUNNER_TEMP/linear-bits-oss-source"
+          cd "$RUNNER_TEMP/linear-bits-source"
           npm run test:shared
           npm run test:realtime
           npm run test:sdk
@@ -153,7 +153,7 @@ jobs:
           npm --prefix web run check-orphans
           npm --prefix web run check:company-interviews
           npm exec --workspace web -- vitest run src/content/companyInterviews.test.ts
-          if [[ -d ../linear-job-oss ]]; then
+          if [[ -d ../linear-job ]]; then
             npm exec --workspace web -- vitest run --config vitest.jobs.config.ts \
               workSearchExport.test.ts WorkSearchExportDialog.test.tsx
           fi
@@ -168,7 +168,7 @@ jobs:
       - name: Build Learn and verify the exported API
         shell: bash
         run: |
-          cd "$RUNNER_TEMP/linear-bits-oss-source"
+          cd "$RUNNER_TEMP/linear-bits-source"
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg

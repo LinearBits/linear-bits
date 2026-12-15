@@ -4,7 +4,7 @@ Every email the platform sends is rendered here, including plain candidate corre
 each concrete message with sample data; the admin console's Templates module reads it live. An
 embedded product describes its own messages with `RegisterMessages` from an `init` function: Jobs
 registers its notifications, letters, saved-search digest and team invitation from
-`../linear-job-oss/backend/internal/jobmail`, so a build without Jobs lists none of them.
+`../linear-job/backend/internal/jobmail`, so a build without Jobs lists none of them.
 
 ## Design system
 

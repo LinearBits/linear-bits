@@ -1,5 +1,5 @@
 /**
- * Fallback stub when the sibling `../../linear-erp-oss` checkout is absent: the
+ * Fallback stub when the sibling `../../linear-erp` checkout is absent: the
  * part of ERP's platform API the admin dashboard reads.
  */
 export interface PlatformTenantSummary {

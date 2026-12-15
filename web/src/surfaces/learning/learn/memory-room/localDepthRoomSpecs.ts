@@ -1,5 +1,5 @@
 /**
- * A depth room's v3.1 spec in `linear-memory-language-oss/docs/memory-room-specs`
+ * A depth room's v3.1 spec in `linear-memory-language/docs/memory-room-specs`
  * is the source of truth for its publication state and its causal-inference
  * chain (Visual Paradox → Constraint Question → Invariant Rule → Code Mapping).
  * `localDepthRoomSpecs.generated.ts` indexes every current spec by room id, spec

@@ -6,7 +6,7 @@ import {
 
 /**
  * Jobs platform overview KPIs shared by the Admin Dashboard summary and the
- * sibling `../linear-job-oss/web/jobsPlatform` operator console.
+ * sibling `../linear-job/web/jobsPlatform` operator console.
  */
 export type JobsKpis = {
   generatedAt: string;

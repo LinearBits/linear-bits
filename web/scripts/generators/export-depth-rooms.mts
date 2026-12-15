@@ -5,7 +5,7 @@
  * the entitlement-checked `GET /api/learn/depth-rooms/{itemId}`. A production
  * bundle never carries them.
  *
- * It first indexes the v3.1 room specs in linear-memory-language-oss into
+ * It first indexes the v3.1 room specs in linear-memory-language into
  * `localDepthRoomSpecs.generated.ts`: each served room carries its spec's
  * causal-inference chain and publication state. The export fails when a served
  * room has no spec, when a v3.1 card lacks its chain, or when a room whose spec

@@ -6,7 +6,7 @@ labels: "curriculum, needs triage"
 assignees: ''
 ---
 
-Use [private reporting](https://github.com/LinearBits/linear-bits-oss/blob/main/SECURITY.md) for security issues. Keep learner records, private board links and unpublished course materials out of this issue.
+Use [private reporting](https://github.com/LinearBits/linear-bits/blob/main/SECURITY.md) for security issues. Keep learner records, private board links and unpublished course materials out of this issue.
 
 **Contribution type**
 - [ ] Problem & Algorithm Animation (`packages/anim-animations` + `web/src/content/community/entries/`)

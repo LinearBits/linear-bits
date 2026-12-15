@@ -501,7 +501,7 @@ test('new-addon --dry-run emits @linearbits/sdk/addon package with linearbits.ki
   assert.match(out, /addons\/retail-receipts\/package\.json/);
   assert.match(out, /"kind": "addon"/);
   assert.match(out, /"targetModule": "price-tags"/);
-  assert.match(out, /"url": "git\+https:\/\/github\.com\/LinearBits\/linear-bits-oss\.git"/);
+  assert.match(out, /"url": "git\+https:\/\/github\.com\/LinearBits\/linear-bits\.git"/);
   assert.match(out, /"directory": "addons\/retail-receipts"/);
   assert.match(out, /"extends": "\.\.\/tsconfig\.base\.json"/);
   assert.match(out, /defineAddon/);

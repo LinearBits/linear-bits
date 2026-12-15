@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const defaultRepoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /**
- * Resolves the sibling `linear-courses-oss` checkout (`../linear-courses-oss`, or
+ * Resolves the sibling `linear-courses` checkout (`../linear-courses`, or
  * `/linear-courses` inside the root Dockerfile stage), overridable via
  * `LINEARBITS_COURSES_DIR`.
  */
@@ -15,8 +15,8 @@ export function resolveSiblingCoursesDir(repoRoot = defaultRepoRoot, env = proce
     return existsSync(join(configured, 'courses')) ? configured : null;
   }
   for (const candidate of [
-    resolve(repoRoot, '..', 'linear-courses-oss'),
-    '/linear-courses-oss',
+    resolve(repoRoot, '..', 'linear-courses'),
+    '/linear-courses',
     '/linear-courses',
   ]) {
     if (existsSync(join(candidate, 'courses'))) return candidate;
@@ -25,7 +25,7 @@ export function resolveSiblingCoursesDir(repoRoot = defaultRepoRoot, env = proce
 }
 
 /**
- * Resolves the sibling `linear-encyclopedia-oss` checkout (`../linear-encyclopedia-oss`,
+ * Resolves the sibling `linear-encyclopedia` checkout (`../linear-encyclopedia`,
  * or `/linear-encyclopedia` inside the root Dockerfile stage), overridable via
  * `LINEARBITS_ENCYCLOPEDIA_DIR`.
  */
@@ -35,8 +35,8 @@ export function resolveSiblingEncyclopediaDir(repoRoot = defaultRepoRoot, env = 
     return existsSync(join(configured, 'package.json')) ? configured : null;
   }
   for (const candidate of [
-    resolve(repoRoot, '..', 'linear-encyclopedia-oss'),
-    '/linear-encyclopedia-oss',
+    resolve(repoRoot, '..', 'linear-encyclopedia'),
+    '/linear-encyclopedia',
     '/linear-encyclopedia',
   ]) {
     if (existsSync(join(candidate, 'package.json'))) return candidate;
@@ -46,7 +46,7 @@ export function resolveSiblingEncyclopediaDir(repoRoot = defaultRepoRoot, env = 
 
 /**
  * Discovers every `@linearbits/course-*` package inside the sibling
- * `linear-courses-oss` checkout.
+ * `linear-courses` checkout.
  */
 export function discoverSiblingCoursePacks(repoRoot = defaultRepoRoot, env = process.env) {
   const coursesRepo = resolveSiblingCoursesDir(repoRoot, env);

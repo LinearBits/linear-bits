@@ -48,7 +48,7 @@ Do not prepare different targets concurrently in the same checkout.
 Point the frontend at this service with `VITE_API_SERVER_URL`; see
 `web/.env.example`.
 
-Jobs is served by the sibling `../linear-job-oss/backend` Go module (`github.com/LinearBits/linear-job`, injected via `-tags jobs_embedded` through `shared/jobcontract` and `internal/app/subsystem_jobs.go`) for Learn's `/jobs` module:
+Jobs is served by the sibling `../linear-job/backend` Go module (`github.com/LinearBits/linear-job`, injected via `-tags jobs_embedded` through `shared/jobcontract` and `internal/app/subsystem_jobs.go`) for Learn's `/jobs` module:
 `/api/jobs/*`, `/api/resumes/*`, `/api/employer/*`, `/api/extension/v1/*` and
 the Resend inbound-mail webhook `/api/mail/inbound/webhook`, on Pad's own
 sessions and the `linear_job` schema. Every route closes with the `jobs` flag;
@@ -69,7 +69,7 @@ narrows ingest further to a market (United States or worldwide) and a set of the
 13 tech role categories, and lets feeds register the public ATS boards their
 postings link to.
 
-Job Companion (`../linear-browser-extension-oss/extensions/job-companion`) calls `/api/extension/v1/*` from a
+Job Companion (`../linear-browser-extension/extensions/job-companion`) calls `/api/extension/v1/*` from a
 `chrome-extension://` or `moz-extension://` origin with its `ljx_` bearer
 token; those bearer calls skip the browser-Origin allowlist (the token routes
 under `/api/extension/v1/tokens` are cookie-authenticated and keep it).
@@ -209,7 +209,7 @@ internal/
   domains/
     identity/               auth, profile, people (unified cross-module presence & directory)
     learning/               content, learning, prep, games, learndrip, ext_study_journal
-    career/                 resume (shared résumé parser), voiceclone (Jobs lives in ../linear-job-oss/backend)
+    career/                 resume (shared résumé parser), voiceclone (Jobs lives in ../linear-job/backend)
     commerce/               billing (Stripe subscriptions/purchases/ledgers), bookings (unified crm_ops.appointments)
     collab/                 canvas, problemcanvas, interview, collab, collabrelay
     enterprise/             erpbridge (workspaces, HR certifications sync, revenue poster), search (unified /api/search), notifications (/api/notifications), feedback (crm_ops.tickets), extstorage
@@ -248,7 +248,7 @@ third_party/linear-shared/  module github.com/LinearBits/linear-shared
 | `domains/learning/prep` | Owner-held ordered prep plans + Pad ML session ranking | `/api/prep-plans/*` |
 | `domains/commerce/billing` | Stripe plans, Embedded Checkout, portal, promo codes, `billing.*` ledgers | `/api/billing/*` |
 | `domains/commerce/bookings` | Unified scheduling & booking reminders (`crm_ops.appointments`) | `/api/bookings/*` |
-| `../linear-job-oss/backend` (`shared/jobcontract`) | Embedded Jobs board, ingest, applications, AI Apply, résumés, employer workspace, ERP hiring sync, global career search (injected via `-tags jobs_embedded`) | `/api/jobs/*`, `/api/resumes/*`, `/api/employer/*`, `/api/extension/v1/*` |
+| `../linear-job/backend` (`shared/jobcontract`) | Embedded Jobs board, ingest, applications, AI Apply, résumés, employer workspace, ERP hiring sync, global career search (injected via `-tags jobs_embedded`) | `/api/jobs/*`, `/api/resumes/*`, `/api/employer/*`, `/api/extension/v1/*` |
 | `domains/enterprise/erpbridge` | Pad ↔ ERP workspace bridge, HR certifications sync (`people.employee_certifications`), Learn progress sync, platform revenue poster | `/api/erp/*` |
 | `domains/enterprise/search` | Unified cross-module enterprise search across Learn, Jobs, People, Knowledge, Support, Bookings, Collab, ERP, and `app.SearchableModule` extensions | `/api/search` |
 | `domains/enterprise/notifications` | Persistent Notification & Activity Center (`kernel.notifications`, `kernel.notification_preferences`, and `app.NotifyModule` sources) | `/api/notifications/*` |

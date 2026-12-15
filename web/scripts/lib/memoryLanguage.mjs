@@ -1,4 +1,4 @@
-// The Memory Language sources live in the sibling checkout ../linear-memory-language-oss:
+// The Memory Language sources live in the sibling checkout ../linear-memory-language:
 // the grammar, book and room-spec docs, the designed-asset catalog workstation,
 // the authoring art, and Big O City (city/). Learn keeps the UI and the files
 // generated from those sources; every script that reads a source resolves it here.
@@ -7,17 +7,17 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const MEMORY_LANGUAGE_REPO = 'linear-memory-language-oss';
+export const MEMORY_LANGUAGE_REPO = 'linear-memory-language';
 export const MEMORY_LANGUAGE_REQUIRE_ENV = 'LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE';
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** The checkout beside linear-bits-oss, overridable with MEMORY_LANGUAGE_DIR. */
+/** The checkout beside linear-bits, overridable with MEMORY_LANGUAGE_DIR. */
 export const MEMORY_LANGUAGE_ROOT = path.resolve(
   process.env.MEMORY_LANGUAGE_DIR || path.join(webRoot, '../..', MEMORY_LANGUAGE_REPO),
 );
 
-/** An absolute path inside the linear-memory-language-oss checkout. */
+/** An absolute path inside the linear-memory-language checkout. */
 export function memoryLanguagePath(...parts) {
   return path.join(MEMORY_LANGUAGE_ROOT, ...parts);
 }
@@ -31,7 +31,7 @@ export function requireMemoryLanguage(what) {
   if (hasMemoryLanguage()) return MEMORY_LANGUAGE_ROOT;
   throw new Error(
     `${what} reads Memory Language sources from ../${MEMORY_LANGUAGE_REPO}; ` +
-      `check it out beside linear-bits-oss (or set MEMORY_LANGUAGE_DIR).`,
+      `check it out beside linear-bits (or set MEMORY_LANGUAGE_DIR).`,
   );
 }
 

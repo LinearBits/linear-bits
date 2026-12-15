@@ -1,6 +1,6 @@
 <img align="right" src=".github/icon.svg" width="84" height="84" alt="Three isometric building blocks">
 
-# LinearBits Enterprise Platform (`linear-bits-oss`)
+# LinearBits Enterprise Platform (`linear-bits`)
 
 [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
 
@@ -11,14 +11,14 @@ Created by **Ahmed Abdelmaaboud**. The application is [source available under BS
 ## Start here
 
 ```bash
-git clone https://github.com/LinearBits/linear-bits-oss.git
-cd linear-bits-oss
+git clone https://github.com/LinearBits/linear-bits.git
+cd linear-bits
 make community-dev
 ```
 
 With Docker Compose, Node, and Go installed, this starts a standalone development stack at http://127.0.0.1:4431 using its own PostgreSQL database and local catalog fixtures. See the [standalone setup](docs/DEVELOPMENT.md#standalone-contributor-setup) for requirements, local admin access, and ports.
 
-The launcher downloads the course and encyclopedia repositories beside this directory. For a manual install, run `node scripts/prepare-courses.mjs` first. Keep the default `-oss` directory names when cloning sibling repositories.
+The launcher downloads the course and encyclopedia repositories beside this directory. For a manual install, run `node scripts/prepare-courses.mjs` first. Keep the default repository directory names when cloning sibling repositories.
 
 For local development with the workspace installed, run
 
@@ -34,7 +34,7 @@ audit also pins PostgreSQL 18. The full workspace uses Go, Docker, and `uv`; see
 
 ## Public ecosystem
 
-Explore the public [course catalog](https://linearbits.github.io/linear-courses-oss/), [encyclopedia](https://linearbits.github.io/linear-encyclopedia-oss/), [Big O City](https://linearbits.github.io/linear-memory-language-oss/) and [runtime demo](https://linearbits.github.io/linear-runtime-oss/). GitHub hosts the [browser downloads](https://github.com/LinearBits/linear-browser-extension-oss/releases/latest) and [mobile preview sources](https://github.com/LinearBits/linear-mobile-oss/releases/latest).
+Explore the public [course catalog](https://linearbits.github.io/linear-courses/), [encyclopedia](https://linearbits.github.io/linear-encyclopedia/), [Big O City](https://linearbits.github.io/linear-memory-language/) and [runtime demo](https://linearbits.github.io/linear-runtime/). GitHub hosts the [browser downloads](https://github.com/LinearBits/linear-browser-extension/releases/latest) and [mobile preview sources](https://github.com/LinearBits/linear-mobile/releases/latest).
 
 ## Canonical documentation
 
@@ -58,13 +58,13 @@ Explore the public [course catalog](https://linearbits.github.io/linear-courses-
 | `web/` | Main React/Vite application (`src/shell/` host chrome, `src/surfaces/` product verticals, `src/modules/` drop-in SDK modules) and trusted judge proxy |
 | `packages/` | In-tree shared libraries (`design`, `shared`, `realtime`, `sdk`, `block-editor`, `code-puzzle`, `draft-editor`, `rooms-3d`, `typealong`, `recording-tools`, `credentials-contracts`, `arch-tools`, `anim-*`) |
 | `extensions/` | Workspace extension modules (`animation-hub`, `course-workbench`, `study-journal`) built on `@linearbits/sdk` |
-| `../linear-browser-extension-oss/` | Chrome MV3 browser extensions (`creators`, `job-companion`, `leetcode`) in the sibling `linear-browser-extension-oss` repository (AGPL-3.0-or-later) |
-| `../linear-courses-oss/` | Course packs (`algorithms`, `data-structures`, `design`, `go`, `java`, `math`, `python`) in the sibling [`LinearBits/linear-courses`](https://github.com/LinearBits/linear-courses-oss) repository built on `@linearbits/sdk` |
-| `../linear-encyclopedia-oss/` | Tech Encyclopedia (`@linearbits/encyclopedia`) in the sibling [`LinearBits/linear-encyclopedia`](https://github.com/LinearBits/linear-encyclopedia-oss) repository |
-| `../linear-job-oss/` | Linear Jobs sibling repository (`github.com/LinearBits/linear-job`, `@jobs/*`, `@jobs-platform/*`), with [licensing details](https://github.com/LinearBits/linear-job-oss/blob/main/LICENSE-MAP.md), injected via `-tags jobs_embedded` (`!no_jobs`) |
-| `../linear-memory-language-oss/` | The Memory Language: grammar, book, room specs, Designed-Asset catalog, authoring art, and Big O City, in the [Memory Language repository](https://github.com/LinearBits/linear-memory-language-oss). Learn's generators read it and commit their outputs here |
-| `../linear-mobile-oss/` | Unified Expo client for iOS and Android (Learn + ERP), in the `linear-mobile-oss` repository inside `linearbits/` (own lockfile, outside core source export) |
-| `../linear-erp-oss/` | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp`, `@erp/*`, and ERP ML), with [licensing details](https://github.com/LinearBits/linear-erp-oss/blob/main/LICENSE-MAP.md), injected via `-tags erp_embedded` (`!no_erp`) |
+| `../linear-browser-extension/` | Chrome MV3 browser extensions (`creators`, `job-companion`, `leetcode`) in the sibling `linear-browser-extension` repository (AGPL-3.0-or-later) |
+| `../linear-courses/` | Course packs (`algorithms`, `data-structures`, `design`, `go`, `java`, `math`, `python`) in the sibling [`LinearBits/linear-courses`](https://github.com/LinearBits/linear-courses) repository built on `@linearbits/sdk` |
+| `../linear-encyclopedia/` | Tech Encyclopedia (`@linearbits/encyclopedia`) in the sibling [`LinearBits/linear-encyclopedia`](https://github.com/LinearBits/linear-encyclopedia) repository |
+| `../linear-job/` | Linear Jobs sibling repository (`github.com/LinearBits/linear-job`, `@jobs/*`, `@jobs-platform/*`), with [licensing details](https://github.com/LinearBits/linear-job/blob/main/LICENSE-MAP.md), injected via `-tags jobs_embedded` (`!no_jobs`) |
+| `../linear-memory-language/` | The Memory Language: grammar, book, room specs, Designed-Asset catalog, authoring art, and Big O City, in the [Memory Language repository](https://github.com/LinearBits/linear-memory-language). Learn's generators read it and commit their outputs here |
+| `../linear-mobile/` | Unified Expo client for iOS and Android (Learn + ERP), in the `linear-mobile` repository inside `linearbits/` (own lockfile, outside core source export) |
+| `../linear-erp/` | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp`, `@erp/*`, and ERP ML), with [licensing details](https://github.com/LinearBits/linear-erp/blob/main/LICENSE-MAP.md), injected via `-tags erp_embedded` (`!no_erp`) |
 | `ml/` | Unified Python workspace (`services/gateway/` FastAPI gateway over `linearml-{pad,news,resume,voice,hub}`) |
 | `linear-services/hocuspocus/` | Yjs collaboration service (embedded in `linearbits-app` at `/collab`) |
 | `linear-services/workers/` | Cloudflare Workers (`assets-cdn`, redirects) |

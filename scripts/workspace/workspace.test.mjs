@@ -69,7 +69,7 @@ test('consolidated workspace contains zero legacy packs tarballs and zero file:.
   const manifest = loadWorkspaceManifest(REPO_ROOT);
   const ids = manifest.repositories.map((repo) => repo.id);
   assert.equal(new Set(ids).size, ids.length, 'duplicate repository id');
-  assert.equal(ids[0], 'linear-bits-oss');
+  assert.equal(ids[0], 'linear-bits');
 
   for (const bucket of ['plugins', 'extensions', 'addons', 'libs']) {
     const dir = join(REPO_ROOT, 'packs', bucket);

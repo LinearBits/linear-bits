@@ -1,4 +1,4 @@
-"""Canonical skill lexicon, ported from linear-job-oss's jobDigest.ts ``SKILL_LEXICON``.
+"""Canonical skill lexicon, ported from linear-job's jobDigest.ts ``SKILL_LEXICON``.
 
 Kept in the source order of the TypeScript table (roughly: how strongly a hit
 signals the tech stack). Alias regexes are translated verbatim; each entry is

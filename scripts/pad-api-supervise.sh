@@ -119,12 +119,12 @@ start_child() {
         fi
       fi
       build_tags="ext_study_journal"
-      if [ -f "$1/../linear-erp-oss/backend/go.mod" ] && grep -q "github\.com/LinearBits/linear-erp" go.mod; then
+      if [ -f "$1/../linear-erp/backend/go.mod" ] && grep -q "github\.com/LinearBits/linear-erp" go.mod; then
         build_tags="erp_embedded $build_tags"
       else
         build_tags="no_erp $build_tags"
       fi
-      if [ -f "$1/../linear-job-oss/backend/go.mod" ] && grep -q "github\.com/LinearBits/linear-job" go.mod; then
+      if [ -f "$1/../linear-job/backend/go.mod" ] && grep -q "github\.com/LinearBits/linear-job" go.mod; then
         build_tags="$build_tags jobs_embedded"
       else
         build_tags="$build_tags no_jobs"

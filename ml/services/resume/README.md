@@ -4,7 +4,7 @@ FastAPI service for deterministic document extraction and resume parsing. Users 
 
 ## Run
 
-This service lives in the LinearBits ML hub (`linear-bits-oss/ml/services/resume`). Run it
+This service lives in the LinearBits ML hub (`linear-bits/ml/services/resume`). Run it
 standalone from the hub workspace root:
 
 ```bash
@@ -13,7 +13,7 @@ uv run --package linearml-resume uvicorn linearml_resume.main:app --host 0.0.0.0
 ```
 
 The React comparison canvas is the ERP module at `/erp/resume-parser` in Learn
-(`web/src/modules/career/resume-parser`). From `linear-bits-oss`,
+(`web/src/modules/career/resume-parser`). From `linear-bits`,
 `make dev` serves it on `http://localhost:4321/erp/resume-parser`, and
 `make resume-parser-dev` runs this API on `http://localhost:8091` with
 `RESUME_PARSER_ALLOWED_ORIGINS` set to the Learn origin.

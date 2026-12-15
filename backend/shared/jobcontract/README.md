@@ -3,13 +3,13 @@
 Release-flag policy for the embedded Jobs product, whose flag keys are
 declared in [featureflags.go](featureflags.go). The flag contract is
 [docs/FEATURE-FLAGS.md](../../../docs/FEATURE-FLAGS.md#jobs-module-flags).
-Paths starting with `../linear-job-oss/` are in the sibling Jobs repository, next to
+Paths starting with `../linear-job/` are in the sibling Jobs repository, next to
 this one.
 
 ## One guarded router
 
-`../linear-job-oss/backend` (injected via `-tags jobs_embedded` through `backend/shared/jobcontract`) is the one deliberate exception to per-route gating: its
-`Register` hands every handler to a guarded router (`../linear-job-oss/backend/guard.go`)
+`../linear-job/backend` (injected via `-tags jobs_embedded` through `backend/shared/jobcontract`) is the one deliberate exception to per-route gating: its
+`Register` hands every handler to a guarded router (`../linear-job/backend/guard.go`)
 and no Jobs route can reach the mux unwrapped. `jobs` off answers 503 with
 `Retry-After` everywhere, reads included. `jobs_customers` ships **on**: Jobs is
 open to everyone. Turned off, it restores the admin preview, where only a
@@ -22,8 +22,8 @@ signed Telegram webhook, and `GET /api/public/resumes/{slug}`. An MCP call or a
 Telegram action is judged instead by the profile behind its token or chat, on
 every call (`Handler.SetConnectorAudience`): never a suspended or guest account,
 and while `jobs_customers` is off only the owner and admins.
-`../linear-job-oss/backend/hub_test.go` drives every registered route through both flags;
-`../linear-job-oss/backend/connector_routes_test.go` covers the session-less routes.
+`../linear-job/backend/hub_test.go` drives every registered route through both flags;
+`../linear-job/backend/connector_routes_test.go` covers the session-less routes.
 
 ## Jobs module flags
 
@@ -37,7 +37,7 @@ work-search log (`/jobs/work-search`, `/api/jobs/work-search`), settings and
 the Jobs admin console answer to `jobs` alone: AI Apply, the inbox and
 interviews all write into the tracker, and the work-search record is built from it.
 
-| Flag | Pages (`../linear-job-oss/web/apps/jobs`) | API prefixes (`moduleFlagFor`) | Loops it pauses |
+| Flag | Pages (`../linear-job/web/apps/jobs`) | API prefixes (`moduleFlagFor`) | Loops it pauses |
 | --- | --- | --- | --- |
 | `jobs_resumes` | `/jobs/resumes` | `/api/resumes`, `/api/public/resumes`, `/api/{parse,parsers,extract,formats}`, `/api/jobs/resume-intel` | — |
 | `jobs_ai_apply` (needs `jobs_resumes`) | `/jobs/apply/ai` | `/api/jobs/{ai-apply,autopilot,review,apply-preferences,email-apply-operations}` | autopilot, email apply, apply identity |
@@ -50,9 +50,9 @@ interviews all write into the tracker, and the work-search record is built from 
 | `jobs_connectors` | `/jobs/connect` | `/api/mcp`, `/api/oauth`, `/.well-known/oauth-*`, `/api/jobs/{oauth,connected-apps,telegram}`, `/api/telegram` | Telegram summaries |
 
 The client maps pages to modules once (`jobsModuleForPath` in
-`../linear-job-oss/web/apps/jobs/lib/jobsModules.ts`) and the server maps routes once
-(`jobsModuleRoutes` in `../linear-job-oss/backend/guard.go`).
-`../linear-job-oss/backend/module_flags_test.go` fails when a module flag owns no
+`../linear-job/web/apps/jobs/lib/jobsModules.ts`) and the server maps routes once
+(`jobsModuleRoutes` in `../linear-job/backend/guard.go`).
+`../linear-job/backend/module_flags_test.go` fails when a module flag owns no
 registered route. The inbound mail webhook stays on `jobs` alone, so switching
 the inbox off pauses forwarding but loses no mail.
 

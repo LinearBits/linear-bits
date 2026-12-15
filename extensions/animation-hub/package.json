@@ -5,14 +5,14 @@
   "description": "Standalone Animation Hub authoring studio module for LinearBits (AGPL-3.0-or-later).",
   "license": "AGPL-3.0-or-later",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/extensions/animation-hub#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/extensions/animation-hub#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "extensions/animation-hub"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

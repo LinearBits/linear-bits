@@ -1,5 +1,5 @@
 /**
- * Fallback entry when the private sibling `../../linear-erp-oss` checkout is not
+ * Fallback entry when the private sibling `../../linear-erp` checkout is not
  * present (for standalone OSS Pad builds/typechecks).
  */
 export function ErpApp() {

@@ -1019,7 +1019,7 @@ run_backend_integration() {
   local seed_database_url
   for seed_database_url in "$learn_database_url" "$live_database_url"; do
     run_isolated env "${erp_fixture_env[@]}" APP_ENV=test DATABASE_URL="$seed_database_url" \
-      SEED_PROFILE=development SEED_DATA_DIR="$BACKEND_DIR/../../linear-erp-oss/backend/db/seed/data" \
+      SEED_PROFILE=development SEED_DATA_DIR="$BACKEND_DIR/../../linear-erp/backend/db/seed/data" \
       go -C "$BACKEND_DIR" run github.com/LinearBits/linear-erp/cmd/seed --no-backup || return 1
   done
   run_isolated env "${erp_fixture_env[@]}" APP_ENV=test DATABASE_URL="$learn_database_url" \

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Workspace verification runner rooted at `linear-bits-oss`.
+ * Workspace verification runner rooted at `linear-bits`.
  *
  *   node scripts/workspace/verify-workspace.mjs --list
  *   node scripts/workspace/verify-workspace.mjs --check-sync
- *   node scripts/workspace/verify-workspace.mjs --only linear-runtime-oss
+ *   node scripts/workspace/verify-workspace.mjs --only linear-runtime
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';

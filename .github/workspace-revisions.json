@@ -1,10 +1,10 @@
 {
-  "linear-browser-extension-oss": "9a69439fa395f78ebd37340197ec2a29bb85c1d3",
-  "linear-courses-oss": "cbbe3bb125bcb50da7120857e0b751fd91ca9b4b",
-  "linear-encyclopedia-oss": "02dcee2c39ed39f2b8371435060c1e0c5a65b49b",
-  "linear-erp-oss": "1070f568ee052b1fee6cdf93773defb99b14a2f8",
-  "linear-job-oss": "c61332435b4cd8082267adaecc00f32c13590a40",
-  "linear-memory-language-oss": "7cda8d8e5d3d8d0efd918d4b890d7440e17639d6",
-  "linear-mobile-oss": "4862c312df2a353c78acd08f72d240600ea43134",
-  "linear-private": "2df0008bbf2c74efb9a5ee6fb48152a5c07714f8"
+  "linear-browser-extension": "df591aa8c10bf315f1bda6b7e766b4ccc159011a",
+  "linear-courses": "ff2241aa50ad49e290b64a5bfb323dc890cd7ba5",
+  "linear-encyclopedia": "6884b93d5cfb42edbc25ee08886ccaf2f35f248c",
+  "linear-erp": "ed1882f4a4ae0f094a79fb6315313162e94f15ab",
+  "linear-job": "ae7b39fe40cde18ab9d0efa2169bda05b3540c6c",
+  "linear-memory-language": "f3f7a5db7d3913156edfd542bfcc5fda85e7d3bd",
+  "linear-mobile": "a0879fbb14057063448574b5438c6421aa9419e0",
+  "linear-private": "b5ffb3c2e521ebc5cef0ce20067a4f1e5db06244"
 }

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 const WEB = resolve(__dirname, '../../..');
 const STUBS = join(WEB, 'src/lib/memory/unavailableMemoryLanguage');
-const SUITE = resolve(WEB, '../../linear-memory-language-oss/web');
+const SUITE = resolve(WEB, '../../linear-memory-language/web');
 const MOUNTS: Record<string, string> = {
   '@memory': join(SUITE, 'apps/memory-language'),
   '@memory-platform': join(SUITE, 'memoryPlatform'),

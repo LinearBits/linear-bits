@@ -6,7 +6,7 @@ verticals. Its place in the layer graph is in [the architecture](../../../docs/A
 ## App chrome
 
 Every routed app page shares one header (`src/shell/chrome/AppHeader.tsx`) and one platform
-sidebar, the unified rail (`ErpSidebarHost` in `../linear-erp-oss/web/apps/erp/shell`). Both read the
+sidebar, the unified rail (`ErpSidebarHost` in `../linear-erp/web/apps/erp/shell`). Both read the
 same module registry (`defineModule` manifests), so a new module appears in the rail, the 9-dots
 launcher and the header without chrome code of its own. The header shows the app icon, app name
 and active section or page title beside the launcher (`AppContextSlot` and `AppContextNav.tsx`).

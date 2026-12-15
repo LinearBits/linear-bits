@@ -4,14 +4,14 @@
   "description": "Rich-text Draft.js notes editor with checklists, raw JSON serializer/viewer, and safe link/image toolbars.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/draft-editor#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/draft-editor#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/draft-editor"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

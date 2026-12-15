@@ -278,7 +278,7 @@ cutover() {
 unified_seeds() {
   (cd "$ROOT" && isolated DATABASE_URL="$TARGET_URL" SEED_CONTENT=1 ./scripts/migrate-db.sh) || return 1
   (cd "$ROOT/backend" && isolated DATABASE_URL="$TARGET_URL" SEED_PROFILE=development SEED_SKIP_BACKUP=1 \
-    SEED_DATA_DIR="$ROOT/../linear-erp-oss/backend/db/seed/data" SEED_DEV_USER_PASSWORD='Rehearsal-seed-password-1' \
+    SEED_DATA_DIR="$ROOT/../linear-erp/backend/db/seed/data" SEED_DEV_USER_PASSWORD='Rehearsal-seed-password-1' \
     APP_ENCRYPTION_KEY="$(openssl rand -hex 32)" JWT_SECRET="$(openssl rand -hex 32)" \
     go run github.com/LinearBits/linear-erp/cmd/seed)
 }

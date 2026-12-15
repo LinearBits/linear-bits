@@ -23,16 +23,16 @@ import {
 function fixture(t, { studyJournal = false, business = false } = {}) {
   const workspace = mkdtempSync(join(tmpdir(), 'linearbits-release-deps-test-'));
   t.after(() => rmSync(workspace, { recursive: true, force: true }));
-  const root = join(workspace, 'linear-bits-oss');
+  const root = join(workspace, 'linear-bits');
   mkdirSync(root);
   const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe', encoding: 'utf8' });
   for (const name of [
-    'linear-erp-oss',
-    'linear-job-oss',
-    'linear-memory-language-oss',
-    'linear-browser-extension-oss',
-    'linear-courses-oss',
-    'linear-encyclopedia-oss',
+    'linear-erp',
+    'linear-job',
+    'linear-memory-language',
+    'linear-browser-extension',
+    'linear-courses',
+    'linear-encyclopedia',
     ...(studyJournal ? ['linear-ext-study-journal'] : []),
   ]) {
     const repo = join(workspace, name);
@@ -86,10 +86,10 @@ function fixture(t, { studyJournal = false, business = false } = {}) {
       'scripts/extension-notices.mjs': 'export const extensionNotices = [];\n',
       '.gitignore': '.env\n',
     };
-    if (business && ['linear-erp-oss', 'linear-job-oss'].includes(name)) {
+    if (business && ['linear-erp', 'linear-job'].includes(name)) {
       files['LICENSE-AGPL'] = files.LICENSE;
       files.LICENSE = 'Business Source License 1.1\n';
-      if (name === 'linear-erp-oss') files['LICENSE-APACHE'] = 'Apache License, Version 2.0\n';
+      if (name === 'linear-erp') files['LICENSE-APACHE'] = 'Apache License, Version 2.0\n';
     }
     for (const [path, contents] of Object.entries(files)) {
       mkdirSync(dirname(join(repo, path)), { recursive: true });
@@ -112,9 +112,9 @@ function archiveWorkspace(
   { jobs = true, browserExtension = true, studyJournal = false } = {},
 ) {
   const names = [
-    'linear-erp-oss',
-    ...(jobs ? ['linear-job-oss'] : []),
-    ...(browserExtension ? ['linear-browser-extension-oss'] : []),
+    'linear-erp',
+    ...(jobs ? ['linear-job'] : []),
+    ...(browserExtension ? ['linear-browser-extension'] : []),
     ...(studyJournal ? ['linear-ext-study-journal'] : []),
   ];
   const pins = Object.fromEntries(
@@ -143,9 +143,9 @@ test('backend staging pins clean pushed sources and detects artifact changes', (
   const manifest = stageReleaseDependencies({ ...f, target: 'backend', requirePushed: true });
   assert.equal(manifest.repositories.length, 2);
   assert.ok(manifest.repositories.every((repo) => repo.pushed && !repo.dirty));
-  assert.equal(existsSync(join(f.dest, '.release-deps/linear-erp-oss/.env')), false);
-  assert.equal(existsSync(join(f.dest, '.release-deps/linear-erp-oss/web')), false);
-  const source = join(f.dest, '.release-deps/linear-erp-oss/backend/go.mod');
+  assert.equal(existsSync(join(f.dest, '.release-deps/linear-erp/.env')), false);
+  assert.equal(existsSync(join(f.dest, '.release-deps/linear-erp/web')), false);
+  const source = join(f.dest, '.release-deps/linear-erp/backend/go.mod');
   writeFileSync(source, `${readFileSync(source, 'utf8')}\n// changed\n`);
   assert.throws(() => checkReleaseDependencies({ ...f, target: 'backend' }), /source hash/);
 });
@@ -156,7 +156,7 @@ test('verification rejects manifest paths that cross into another staged reposit
   const manifest = stageReleaseDependencies(options);
   const [erp, jobs] = manifest.repositories;
   const jobModule = jobs.files.find((file) => file.path === 'backend/go.mod');
-  erp.files.push({ path: '../linear-job-oss/backend/go.mod', sha256: jobModule.sha256 });
+  erp.files.push({ path: '../linear-job/backend/go.mod', sha256: jobModule.sha256 });
   writeFileSync(join(f.dest, '.release-deps/manifest.json'), JSON.stringify(manifest));
   assert.throws(() => checkReleaseDependencies(options), /path escapes its staging root/);
 });
@@ -165,7 +165,7 @@ test('verification rejects a link in the path to a staged source file', (t) => {
   const f = fixture(t);
   const options = { ...f, target: 'backend' };
   stageReleaseDependencies(options);
-  const directory = join(f.dest, '.release-deps/linear-erp-oss/backend');
+  const directory = join(f.dest, '.release-deps/linear-erp/backend');
   const original = join(f.workspace, 'moved-erp-backend');
   renameSync(directory, original);
   symlinkSync(original, directory, 'dir');
@@ -174,7 +174,7 @@ test('verification rejects a link in the path to a staged source file', (t) => {
 
 test('strict staging refuses dirty or unpushed source', (t) => {
   const f = fixture(t);
-  const repo = join(f.workspace, 'linear-erp-oss');
+  const repo = join(f.workspace, 'linear-erp');
   writeFileSync(join(repo, 'backend/new.go'), 'package erp\n');
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'backend', requirePushed: true }),
@@ -198,11 +198,11 @@ test('pinned staging refuses a sibling that moved past its pin', (t) => {
     requirePinned: true,
   });
   assert.equal(
-    manifest.repositories.find((repo) => repo.name === 'linear-erp-oss').revision,
-    pins['linear-erp-oss'],
+    manifest.repositories.find((repo) => repo.name === 'linear-erp').revision,
+    pins['linear-erp'],
   );
 
-  const repo = join(f.workspace, 'linear-erp-oss');
+  const repo = join(f.workspace, 'linear-erp');
   writeFileSync(join(repo, 'backend/next.go'), 'package erp\n');
   f.git(repo, 'add', '.');
   f.git(repo, 'commit', '-m', 'past the pin');
@@ -216,12 +216,12 @@ test('pinned staging refuses a sibling that moved past its pin', (t) => {
         requirePushed: true,
         requirePinned: true,
       }),
-    /linear-erp-oss is at [0-9a-f]{12}, but \.github\/workspace-revisions\.json pins [0-9a-f]{12}/,
+    /linear-erp is at [0-9a-f]{12}, but \.github\/workspace-revisions\.json pins [0-9a-f]{12}/,
   );
 
   writeFileSync(
     pinsPath,
-    JSON.stringify({ ...pins, 'linear-erp-oss': f.git(repo, 'rev-parse', 'HEAD').trim() }),
+    JSON.stringify({ ...pins, 'linear-erp': f.git(repo, 'rev-parse', 'HEAD').trim() }),
   );
   assert.equal(
     stageReleaseDependencies({
@@ -237,7 +237,7 @@ test('pinned staging refuses a sibling that moved past its pin', (t) => {
 
 test('archive stages the selected Pad pins and ignores live sibling changes', (t) => {
   const f = fixture(t);
-  const erp = join(f.workspace, 'linear-erp-oss');
+  const erp = join(f.workspace, 'linear-erp');
   const path = 'packages/erp-shared/contract.ts';
   const placeholder = 'export const release = "$Format:%H$";\n';
   writeFileSync(join(erp, '.gitattributes'), `${path} export-ignore export-subst\n`);
@@ -261,7 +261,7 @@ test('archive stages the selected Pad pins and ignores live sibling changes', (t
     pins,
   );
   assert.ok(manifest.repositories.every((repo) => repo.pushed && !repo.dirty));
-  const stagedErp = join(f.dest, '.release-deps/linear-erp-oss');
+  const stagedErp = join(f.dest, '.release-deps/linear-erp');
   assert.equal(readFileSync(join(stagedErp, path), 'utf8'), placeholder);
   assert.equal(existsSync(join(stagedErp, 'backend/untracked.go')), false);
   assert.deepEqual(checkReleaseDependencies(options), manifest);
@@ -269,21 +269,21 @@ test('archive stages the selected Pad pins and ignores live sibling changes', (t
 
 test('archive refuses an unpublished pin even if that commit exists locally', (t) => {
   const f = fixture(t);
-  const erp = join(f.workspace, 'linear-erp-oss');
+  const erp = join(f.workspace, 'linear-erp');
   f.git(erp, 'commit', '--allow-empty', '-m', 'local only');
   const { workspaceRef } = archiveWorkspace(f);
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'all', requirePushed: true, workspaceRef }),
-    /linear-erp-oss pinned commit .*not reachable from a published branch/,
+    /linear-erp pinned commit .*not reachable from a published branch/,
   );
 });
 
 test('archive refuses a pinned commit unavailable in the checkout', (t) => {
   const f = fixture(t);
-  const { workspaceRef } = archiveWorkspace(f, { 'linear-erp-oss': '1'.repeat(40) });
+  const { workspaceRef } = archiveWorkspace(f, { 'linear-erp': '1'.repeat(40) });
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'all', requirePushed: true, workspaceRef }),
-    /linear-erp-oss pinned commit .*unavailable in the local checkout/,
+    /linear-erp pinned commit .*unavailable in the local checkout/,
   );
 });
 
@@ -294,10 +294,10 @@ test('archives that predate the Jobs split stage only their external ERP source'
   const manifest = stageReleaseDependencies(options);
   assert.deepEqual(
     manifest.repositories.map((repo) => repo.name),
-    ['linear-erp-oss'],
+    ['linear-erp'],
   );
-  assert.equal(existsSync(join(f.dest, '.release-deps/linear-job-oss')), false);
-  assert.equal(existsSync(join(f.dest, '.release-deps/linear-browser-extension-oss')), false);
+  assert.equal(existsSync(join(f.dest, '.release-deps/linear-job')), false);
+  assert.equal(existsSync(join(f.dest, '.release-deps/linear-browser-extension')), false);
   assert.deepEqual(checkReleaseDependencies(options), manifest);
 });
 
@@ -327,35 +327,35 @@ test('Learn includes private frontend sources and checks without sibling access'
     'CLA.md',
     'scripts/extension-notices.mjs',
   ]) {
-    assert.ok(existsSync(join(f.dest, '.release-deps/linear-browser-extension-oss', file)), file);
+    assert.ok(existsSync(join(f.dest, '.release-deps/linear-browser-extension', file)), file);
   }
-  for (const repo of ['linear-erp-oss', 'linear-job-oss']) {
+  for (const repo of ['linear-erp', 'linear-job']) {
     for (const file of ['LICENSE', 'NOTICE', 'LICENSE-MAP.md', 'LICENSE-CANVAS.md', 'CLA.md']) {
       assert.ok(existsSync(join(f.dest, '.release-deps', repo, file)), `${repo}/${file}`);
     }
   }
   for (const repo of [
-    'linear-courses-oss',
-    'linear-encyclopedia-oss',
-    'linear-memory-language-oss',
+    'linear-courses',
+    'linear-encyclopedia',
+    'linear-memory-language',
   ]) {
     for (const file of ['LICENSE', 'NOTICE', 'LICENSE-MAP.md', 'LICENSE-CONTENT.md', 'CLA.md']) {
       assert.ok(existsSync(join(f.dest, '.release-deps', repo, file)), `${repo}/${file}`);
     }
   }
   assert.ok(
-    existsSync(join(f.dest, '.release-deps/linear-erp-oss/packages/erp-shared/contract.ts')),
+    existsSync(join(f.dest, '.release-deps/linear-erp/packages/erp-shared/contract.ts')),
   );
   assert.ok(
     existsSync(
-      join(f.dest, '.release-deps/linear-job-oss/web/jobsPlatform/JobsPlatformConsole.tsx'),
+      join(f.dest, '.release-deps/linear-job/web/jobsPlatform/JobsPlatformConsole.tsx'),
     ),
   );
   assert.ok(
     existsSync(
       join(
         f.dest,
-        '.release-deps/linear-memory-language-oss/web/apps/memory-language/reader/MemoryLanguagePage.tsx',
+        '.release-deps/linear-memory-language/web/apps/memory-language/reader/MemoryLanguagePage.tsx',
       ),
     ),
   );
@@ -363,41 +363,41 @@ test('Learn includes private frontend sources and checks without sibling access'
     existsSync(
       join(
         f.dest,
-        '.release-deps/linear-browser-extension-oss/extensions/creators/scripts/customize-zip.mjs',
+        '.release-deps/linear-browser-extension/extensions/creators/scripts/customize-zip.mjs',
       ),
     ),
   );
-  assert.equal(existsSync(join(f.dest, '.release-deps/linear-erp-oss/backend')), false);
-  assert.equal(existsSync(join(f.dest, '.release-deps/linear-job-oss/backend')), false);
-  rmSync(join(f.workspace, 'linear-erp-oss'), { recursive: true, force: true });
-  rmSync(join(f.workspace, 'linear-job-oss'), { recursive: true, force: true });
-  rmSync(join(f.workspace, 'linear-memory-language-oss'), { recursive: true, force: true });
-  rmSync(join(f.workspace, 'linear-browser-extension-oss'), { recursive: true, force: true });
-  rmSync(join(f.workspace, 'linear-courses-oss'), { recursive: true, force: true });
-  rmSync(join(f.workspace, 'linear-encyclopedia-oss'), { recursive: true, force: true });
+  assert.equal(existsSync(join(f.dest, '.release-deps/linear-erp/backend')), false);
+  assert.equal(existsSync(join(f.dest, '.release-deps/linear-job/backend')), false);
+  rmSync(join(f.workspace, 'linear-erp'), { recursive: true, force: true });
+  rmSync(join(f.workspace, 'linear-job'), { recursive: true, force: true });
+  rmSync(join(f.workspace, 'linear-memory-language'), { recursive: true, force: true });
+  rmSync(join(f.workspace, 'linear-browser-extension'), { recursive: true, force: true });
+  rmSync(join(f.workspace, 'linear-courses'), { recursive: true, force: true });
+  rmSync(join(f.workspace, 'linear-encyclopedia'), { recursive: true, force: true });
   assert.equal(
     checkReleaseDependencies({ ...f, target: 'learn', requirePushed: true }).target,
     'learn',
   );
 });
 
-test('worker target stages Job Companion runner files from linear-browser-extension-oss', (t) => {
+test('worker target stages Job Companion runner files from linear-browser-extension', (t) => {
   const f = fixture(t);
   const manifest = stageReleaseDependencies({ ...f, target: 'worker', requirePushed: true });
   assert.deepEqual(
     manifest.repositories.map((repo) => repo.name),
-    ['linear-browser-extension-oss'],
+    ['linear-browser-extension'],
   );
   assert.ok(
     existsSync(
       join(
         f.dest,
-        '.release-deps/linear-browser-extension-oss/extensions/job-companion/ai-apply.js',
+        '.release-deps/linear-browser-extension/extensions/job-companion/ai-apply.js',
       ),
     ),
   );
   assert.equal(
-    existsSync(join(f.dest, '.release-deps/linear-browser-extension-oss/extensions/creators')),
+    existsSync(join(f.dest, '.release-deps/linear-browser-extension/extensions/creators')),
     false,
   );
   assert.equal(
@@ -409,7 +409,7 @@ test('worker target stages Job Companion runner files from linear-browser-extens
 test('diagnostic staging records dirty source and cannot pass strict verification', (t) => {
   const f = fixture(t);
   writeFileSync(
-    join(f.workspace, 'linear-erp-oss/web/apps/erp/shell/moduleRegistry.ts'),
+    join(f.workspace, 'linear-erp/web/apps/erp/shell/moduleRegistry.ts'),
     'export const modules = [1];\n',
   );
   stageReleaseDependencies({ ...f, target: 'all' });
@@ -444,11 +444,11 @@ test('CLI staging executes through an aliased checkout path', (t) => {
 
 test('diagnostic staging skips unstaged deleted files and records dirty source', (t) => {
   const f = fixture(t);
-  unlinkSync(join(f.workspace, 'linear-erp-oss/packages/erp-shared/contract.ts'));
+  unlinkSync(join(f.workspace, 'linear-erp/packages/erp-shared/contract.ts'));
   const staged = stageReleaseDependencies({ ...f, target: 'all' });
-  const erpManifest = staged.repositories.find((repo) => repo.name === 'linear-erp-oss');
+  const erpManifest = staged.repositories.find((repo) => repo.name === 'linear-erp');
   assert.equal(erpManifest?.dirty, true);
-  assert.equal(existsSync(join(f.dest, 'linear-erp-oss/packages/erp-shared/contract.ts')), false);
+  assert.equal(existsSync(join(f.dest, 'linear-erp/packages/erp-shared/contract.ts')), false);
   assert.throws(
     () => checkReleaseDependencies({ ...f, target: 'all', requirePushed: true }),
     /clean pushed source/,
@@ -457,7 +457,7 @@ test('diagnostic staging skips unstaged deleted files and records dirty source',
 
 test('learn staging rejects a missing Creators grant before the container build', (t) => {
   const f = fixture(t);
-  unlinkSync(join(f.workspace, 'linear-browser-extension-oss', 'LICENSE-MAP.md'));
+  unlinkSync(join(f.workspace, 'linear-browser-extension', 'LICENSE-MAP.md'));
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'learn' }),
     /missing required release source LICENSE-MAP.md/,
@@ -470,7 +470,7 @@ test('whole-directory extension copies retain every available notice in the arch
   const options = { ...f, target: 'learn', workspaceRef };
   stageReleaseDependencies(options);
   const { repositories } = checkReleaseDependencies(options);
-  const ext = repositories.find((repo) => repo.name === 'linear-browser-extension-oss');
+  const ext = repositories.find((repo) => repo.name === 'linear-browser-extension');
   for (const file of [
     'LICENSE',
     'NOTICE',
@@ -490,14 +490,14 @@ test('whole-directory extension copies retain every available notice in the arch
 
 test('archived builds retain compatibility with older Creators inputs', (t) => {
   const f = fixture(t);
-  const ext = join(f.workspace, 'linear-browser-extension-oss');
+  const ext = join(f.workspace, 'linear-browser-extension');
   f.git(ext, 'rm', 'NOTICE', 'scripts/extension-notices.mjs');
   f.git(ext, 'commit', '-m', 'simulate older archive');
   const { workspaceRef } = archiveWorkspace(f);
   stageReleaseDependencies({ ...f, target: 'learn', workspaceRef });
   assert.ok(
     existsSync(
-      join(f.dest, '.release-deps/linear-browser-extension-oss/extensions/creators/package.json'),
+      join(f.dest, '.release-deps/linear-browser-extension/extensions/creators/package.json'),
     ),
   );
 });
@@ -505,7 +505,7 @@ test('archived builds retain compatibility with older Creators inputs', (t) => {
 test('archive verification resolves legacy pin names like staging', (t) => {
   const f = fixture(t);
   const { pins, pinsPath } = archiveWorkspace(f, {}, { jobs: false, browserExtension: false });
-  writeFileSync(pinsPath, JSON.stringify({ 'linear-erp': pins['linear-erp-oss'] }));
+  writeFileSync(pinsPath, JSON.stringify({ 'linear-erp-oss': pins['linear-erp'] }));
   f.git(f.root, 'commit', '-am', 'pin the legacy name');
   const workspaceRef = f.git(f.root, 'rev-parse', 'HEAD').trim();
   const options = { ...f, target: 'backend', workspaceRef };
@@ -527,13 +527,13 @@ test('BUSL staging includes component licenses and verifies manifest coverage', 
   writeFileSync(join(f.dest, '.release-deps/manifest.json'), JSON.stringify(manifest));
   assert.throws(
     () => checkReleaseDependencies(options),
-    /linear-job-oss is missing required release source LICENSE-AGPL/,
+    /linear-job is missing required release source LICENSE-AGPL/,
   );
 });
 
 test('BUSL staging checks the selected archive even when the working copy has different terms', (t) => {
   const f = fixture(t, { business: true });
-  const erp = join(f.workspace, 'linear-erp-oss');
+  const erp = join(f.workspace, 'linear-erp');
   f.git(erp, 'rm', 'LICENSE-APACHE');
   f.git(erp, 'commit', '-m', 'incomplete ERP terms');
   const { workspaceRef } = archiveWorkspace(f);
@@ -541,28 +541,28 @@ test('BUSL staging checks the selected archive even when the working copy has di
   writeFileSync(join(erp, 'LICENSE-APACHE'), 'Apache License, Version 2.0\n');
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'learn', workspaceRef }),
-    /linear-erp-oss is missing required release source LICENSE-APACHE/,
+    /linear-erp is missing required release source LICENSE-APACHE/,
   );
   assert.equal(existsSync(join(f.dest, '.release-deps/manifest.json')), false);
 });
 
 test('BUSL staging rejects an empty or missing AGPL copy', (t) => {
   const f = fixture(t, { business: true });
-  writeFileSync(join(f.workspace, 'linear-job-oss', 'LICENSE-AGPL'), ' \n');
+  writeFileSync(join(f.workspace, 'linear-job', 'LICENSE-AGPL'), ' \n');
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'backend' }),
-    /linear-job-oss is missing required release source LICENSE-AGPL/,
+    /linear-job is missing required release source LICENSE-AGPL/,
   );
-  unlinkSync(join(f.workspace, 'linear-erp-oss', 'LICENSE-AGPL'));
+  unlinkSync(join(f.workspace, 'linear-erp', 'LICENSE-AGPL'));
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'backend', dest: join(f.workspace, 'missing') }),
-    /linear-erp-oss is missing required release source LICENSE-AGPL/,
+    /linear-erp is missing required release source LICENSE-AGPL/,
   );
 });
 
 test('backend staging rejects a missing root license', (t) => {
   const f = fixture(t);
-  unlinkSync(join(f.workspace, 'linear-erp-oss', 'LICENSE'));
+  unlinkSync(join(f.workspace, 'linear-erp', 'LICENSE'));
   assert.throws(
     () => stageReleaseDependencies({ ...f, target: 'backend' }),
     /missing required release source LICENSE/,

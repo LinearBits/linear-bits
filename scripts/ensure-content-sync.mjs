@@ -197,8 +197,8 @@ export function ensureContentSync({ force = false } = {}) {
   const hasWebScripts = existsSync(join(repoRoot, 'web/scripts/generators/build-plugin-meta.mts'));
   if (hasWebScripts && (!coursesDir || !encyclopediaDir)) {
     const missing = [
-      !coursesDir ? '../linear-courses-oss' : null,
-      !encyclopediaDir ? '../linear-encyclopedia-oss' : null,
+      !coursesDir ? '../linear-courses' : null,
+      !encyclopediaDir ? '../linear-encyclopedia' : null,
     ].filter(Boolean);
     throw new Error(
       `Missing sibling checkout(s): ${missing.join(', ')}. Clone them beside linear-bits or run: node scripts/prepare-courses.mjs`,

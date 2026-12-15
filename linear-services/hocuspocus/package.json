@@ -5,7 +5,7 @@
   "license": "SEE LICENSE IN LICENSE-CANVAS.md",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "https://github.com/LinearBits/linear-bits.git",
     "directory": "linear-services/hocuspocus"
   },
   "version": "1.0.0",

@@ -10,8 +10,8 @@ import { prepareSiblingCourses } from './prepare-courses.mjs';
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'course-setup-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const repoRoot = join(root, 'linear-bits-oss');
-  const courses = join(root, 'linear-courses-oss');
+  const repoRoot = join(root, 'linear-bits');
+  const courses = join(root, 'linear-courses');
   mkdirSync(repoRoot);
   mkdirSync(courses);
   return { repoRoot, courses };

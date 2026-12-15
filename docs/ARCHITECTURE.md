@@ -7,7 +7,7 @@ indexed by [the docs index](README.md).
 
 ## Product boundary
 
-LinearBits runs as one unified single-environment application (`linearbits-app`, built from the repository root `Dockerfile`) backed by a single PostgreSQL database and optional ML (`linearbits-ml`) and AI Apply worker (`ai-apply-worker`) sidecars, with workspace packages and extensions consolidated in-repo, while courses (`../linear-courses-oss`), Tech Encyclopedia (`../linear-encyclopedia-oss`), Enterprise/ERP (`../linear-erp-oss`), Linear Jobs (`../linear-job-oss`), and native mobile (`../linear-mobile-oss`) live in sibling repositories inside `linearbits/`:
+LinearBits runs as one unified single-environment application (`linearbits-app`, built from the repository root `Dockerfile`) backed by a single PostgreSQL database and optional ML (`linearbits-ml`) and AI Apply worker (`ai-apply-worker`) sidecars, with workspace packages and extensions consolidated in-repo, while courses (`../linear-courses`), Tech Encyclopedia (`../linear-encyclopedia`), Enterprise/ERP (`../linear-erp`), Linear Jobs (`../linear-job`), and native mobile (`../linear-mobile`) live in sibling repositories inside `linearbits/`:
 
 ```text
 Browser
@@ -21,13 +21,13 @@ Browser
 
 | Repository               | Responsibility                                                                                                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `linear-bits-oss`            | Unified core platform (`backend/` modular Go API & canonical `backend/db/`, `web/` shell/surfaces/modules, `ml/services/gateway/` unified ML API, `linear-services/`, workspace `packages/*`, `extensions/*`, build & verification scripts) |
-| `linear-courses-oss`         | Open-source curriculum monorepo (`https://github.com/LinearBits/linear-courses-oss`, `courses/{algorithms,data-structures,design,go,java,math,python}`) built on `@linearbits/sdk` |
-| `linear-encyclopedia-oss`    | Tech Encyclopedia sibling repository (`https://github.com/LinearBits/linear-encyclopedia-oss`, `@linearbits/encyclopedia`) |
-| `linear-mobile-oss`      | Unified native iOS and Android Expo client (`../linear-mobile-oss/`, Learn + ERP), co-located inside `linearbits/` with its own lockfile |
-| `linear-erp-oss`             | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp` Go module injected via `-tags erp_embedded` (`!no_erp`), `@erp/*` & `@erp-platform/*` web modules and `../linear-erp-oss/web/apps/erp`, the ERP data add-ons in `../linear-erp-oss/addons/*`, and ERP ML service), with BSL 1.1 application code and separate terms for Canvas and other components |
-| `linear-memory-language-oss`        | Memory Language sibling repository (grammar, book, room specs, Designed-Asset catalog, Big O City, and the `@memory/*` and `@memory-platform/*` web UI) |
-| `linear-job-oss`             | Linear Jobs sibling repository (`github.com/LinearBits/linear-job` Go module injected via `-tags jobs_embedded` (`!no_jobs`), `@jobs/*`, `@jobs-platform/*` admin console, and `../linear-job-oss/web/modules/career`), with BSL 1.1 application code and separate terms for Canvas and other components |
+| `linear-bits`            | Unified core platform (`backend/` modular Go API & canonical `backend/db/`, `web/` shell/surfaces/modules, `ml/services/gateway/` unified ML API, `linear-services/`, workspace `packages/*`, `extensions/*`, build & verification scripts) |
+| `linear-courses`         | Open-source curriculum monorepo (`https://github.com/LinearBits/linear-courses`, `courses/{algorithms,data-structures,design,go,java,math,python}`) built on `@linearbits/sdk` |
+| `linear-encyclopedia`    | Tech Encyclopedia sibling repository (`https://github.com/LinearBits/linear-encyclopedia`, `@linearbits/encyclopedia`) |
+| `linear-mobile`      | Unified native iOS and Android Expo client (`../linear-mobile/`, Learn + ERP), co-located inside `linearbits/` with its own lockfile |
+| `linear-erp`             | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp` Go module injected via `-tags erp_embedded` (`!no_erp`), `@erp/*` & `@erp-platform/*` web modules and `../linear-erp/web/apps/erp`, the ERP data add-ons in `../linear-erp/addons/*`, and ERP ML service), with BSL 1.1 application code and separate terms for Canvas and other components |
+| `linear-memory-language`        | Memory Language sibling repository (grammar, book, room specs, Designed-Asset catalog, Big O City, and the `@memory/*` and `@memory-platform/*` web UI) |
+| `linear-job`             | Linear Jobs sibling repository (`github.com/LinearBits/linear-job` Go module injected via `-tags jobs_embedded` (`!no_jobs`), `@jobs/*`, `@jobs-platform/*` admin console, and `../linear-job/web/modules/career`), with BSL 1.1 application code and separate terms for Canvas and other components |
 | `../../archived/cleanup-2026-12-03/*` | Archived legacy and retired single-purpose checkouts excluded from active builds and deployment |
 
 Each area's source entry points are in [the contributor stack](MODULES.md#contributor-stack).
@@ -52,14 +52,14 @@ store           — client state
 plugins         — problem-specific behavior
 hooks           — React bindings; peer of shell, not beneath it
 shell           — host chrome, routing, global providers, and layout shells (no feature verticals)
-surfaces/<d>/<s> — domain-grouped product verticals (`account`, `career`, `collaboration`, `commerce`, `labs`, `learning`, `marketing`, `platform`) and sealed apps (`admin`, `jobs`, external `linear-erp-oss`) sharing one app router
+surfaces/<d>/<s> — domain-grouped product verticals (`account`, `career`, `collaboration`, `commerce`, `labs`, `learning`, `marketing`, `platform`) and sealed apps (`admin`, `jobs`, external `linear-erp`) sharing one app router
 modules/<domain>/<id> — unified drop-in platform modules, grouped by manifest category (`overview`, `learning`, `career`, `sales`, `customers`, `finance`, `people`, `operations`, `automation`, `workspace`); zero cross-module imports and zero modules -> shell/surfaces leaks
 ```
 
 ```mermaid
 flowchart BT
   domain["domain/learn"]; surfaces["surfaces/<domain>/<slice>"]; admin["surfaces/platform/admin"]
-  jobs["../linear-job-oss/web/apps/jobs"]; components[components]
+  jobs["../linear-job/web/apps/jobs"]; components[components]
   design --> lib --> content & core & domain
   content & core & domain & platform --> store --> shell --> surfaces & admin & jobs
 ```
@@ -88,8 +88,8 @@ A product vertical large enough to own its sub-layers lives under `web/src/surfa
 `surfaces/commerce/billing`, `surfaces/collaboration/{canvas,collab,board}`, `surfaces/platform/admin`,
 and `surfaces/labs/experiments`. Sealed sub-applications include the in-tree admin console
 (`surfaces/platform/admin`, alias `@admin`, `/admin`, declared in `SEALED_APPS`), the external Linear Jobs
-suite (`../../linear-job-oss/web/apps/jobs`, alias `@jobs`, `/jobs`, and `@jobs-platform` for the admin console, backed by OSS stubs in
-`web/src/lib/jobsPlatform/unavailableJobs/` when detached), and the external Linear ERP (`../../linear-erp-oss/web/apps/erp`,
+suite (`../../linear-job/web/apps/jobs`, alias `@jobs`, `/jobs`, and `@jobs-platform` for the admin console, backed by OSS stubs in
+`web/src/lib/jobsPlatform/unavailableJobs/` when detached), and the external Linear ERP (`../../linear-erp/web/apps/erp`,
 alias `@erp`, `/erp`, backed by OSS stubs in `web/src/lib/erpPlatform/unavailableErp/` when detached):
 
 - A surface or sealed app may import learner seams (`@/lib`, `@/platform`, `@/design`, `@/shell/<slice>`). Nothing
@@ -100,15 +100,15 @@ alias `@erp`, `/erp`, backed by OSS stubs in `web/src/lib/erpPlatform/unavailabl
   `@linearbits/shared`.
 - `SEALED_APPS` and the surface directories are verified in both directions by `check:boundaries`.
 
-Linear ERP lives in the external `../linear-erp-oss` sibling repository (`github.com/LinearBits/linear-erp`), sharing `@linearbits/design`
-primitives, portable ERP calculation/RBAC/policy modules in `../linear-erp-oss/packages/erp-shared/`, and
+Linear ERP lives in the external `../linear-erp` sibling repository (`github.com/LinearBits/linear-erp`), sharing `@linearbits/design`
+primitives, portable ERP calculation/RBAC/policy modules in `../linear-erp/packages/erp-shared/`, and
 the tenant workspace / `/erp/site` routes (`/admin/erp` hosts ERP Platform Ops).
-It reaches the in-process ERP runtime (`../linear-erp-oss/backend`, compiled with `-tags erp_embedded` and mounted at `/api/v1/*` and `/api/platform/*`)
+It reaches the in-process ERP runtime (`../linear-erp/backend`, compiled with `-tags erp_embedded` and mounted at `/api/v1/*` and `/api/platform/*`)
 directly via the LinearBits session cookie (`credentials: 'include'`) and `X-Tenant-ID` /
 `X-Company-ID` scope headers, with no second sign-in or intermediate SSO handoff. Each ERP
 domain declares one of the 8 canonical suites (`ErpSuiteId` from `@linearbits/sdk`: `kernel` plus
 `commerce`, `supply`, `finance`, `people`, `crm-ops`, `analytics`, `automation`) and can be filtered via `VITE_ERP_SUITES`. See
-[the ERP module contract](https://github.com/LinearBits/linear-erp-oss/tree/main/web/apps/erp/README.md).
+[the ERP module contract](https://github.com/LinearBits/linear-erp/tree/main/web/apps/erp/README.md).
 
 Learn, Jobs and the ERP share one database, but each owns its tables: Pad code reaches ERP data only
 through exported `erpcontract` methods, and the ERP never reads Pad's tables. The cross-module flows
@@ -126,7 +126,7 @@ suite are step lists in [the surfaces README](../web/src/surfaces/README.md).
 `src/modules/` is the single canonical home for in-tree drop-in platform modules (studios, imported
 tools, and pure `@linearbits/sdk` modules), grouped as `src/modules/<domain>/<id>/` by manifest
 category (the [domain map](MODULES.md#platform-module-domains)); a sibling suite keeps its modules
-in the same layout under its record's `modulesDir` (the ERP domains in `../linear-erp-oss/web/modules`).
+in the same layout under its record's `modulesDir` (the ERP domains in `../linear-erp/web/modules`).
 Sibling modules never import one another, and pure `@linearbits/sdk` modules may import only their
 own folder, `@linearbits/sdk`, `react`, and `lucide-react`. `scripts/sync-installed-packs.mjs`
 auto-discovers `@linearbits/sdk` npm course packs from `web/package.json` into `lib/_generated/` and
@@ -224,7 +224,7 @@ inventory with each declaration, and `route_access_test.go` and `route_entitleme
 | State                                                       | System of record                                                                                                            |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Accounts, entitlements, learning progress, content, billing | Pad API + PostgreSQL                                                                                                        |
-| Jobs applications, résumés, employer data                   | Embedded Linear Jobs (`../linear-job-oss/backend` via `backend/shared/jobcontract`) + PostgreSQL `linear_job` schema                                                        |
+| Jobs applications, résumés, employer data                   | Embedded Linear Jobs (`../linear-job/backend` via `backend/shared/jobcontract`) + PostgreSQL `linear_job` schema                                                        |
 | Live collaborative document state                           | Hocuspocus/Yjs + PostgreSQL (`yjs_documents`), reached at the Pad API `/collab` websocket when `COLLAB_RELAY_EMBEDDED=true` |
 | Browser preferences and recoverable guest progress          | Client storage, migrated after sign-in                                                                                      |
 | Problem and lesson source                                   | TypeScript content sources plus generated SQL/catalog artifacts                                                             |
@@ -271,7 +271,7 @@ assets must be changed through their owning generator.
 `backend/db/` and are embedded directly by the Go API.
 
 `LINEARBITS_PROFILE` decides what the API links: `full` builds with the `erp_embedded
-ext_study_journal jobs_embedded` tags and needs `../linear-erp-oss` and `../linear-job-oss` at their pins;
+ext_study_journal jobs_embedded` tags and needs `../linear-erp` and `../linear-job` at their pins;
 `oss` builds with `no_erp ext_study_journal no_jobs` from this repository alone, against the OSS
 stubs. A checkout with only one sibling stops `make`. See [Build profiles](BUILD.md#build-profiles).
 
@@ -285,29 +285,29 @@ production, refuses to start while a migration is pending. Migrations and seeds 
 
 ## Jobs
 
-Jobs (`/jobs`) is LinearBits' tech job search, owned by the sibling `../linear-job-oss` repository.
+Jobs (`/jobs`) is LinearBits' tech job search, owned by the sibling `../linear-job` repository.
 Its product behavior (eligibility rules, ingest, résumés, AI Apply, Telegram, MCP/OAuth, design
 system) is documented in
-[the Linear Jobs architecture](https://github.com/LinearBits/linear-job-oss/blob/main/docs/ARCHITECTURE.md).
+[the Linear Jobs architecture](https://github.com/LinearBits/linear-job/blob/main/docs/ARCHITECTURE.md).
 This repository keeps only the integration contract:
 
-- **Web:** `../linear-job-oss/web/apps/jobs/` (`@jobs/*`) is a sealed app surface with its own router
+- **Web:** `../linear-job/web/apps/jobs/` (`@jobs/*`) is a sealed app surface with its own router
   under `/jobs`, reached only through the lazy imports in `web/src/shell/routing/pages/JobsRoute.tsx`. It
   renders inside Learn's chrome with Learn's session, design tokens, toasts, analytics and checkout,
   and scopes its styles under `.jobs-app`. The operator console is `@jobs-platform/*`
-  (`../linear-job-oss/web/jobsPlatform/`) mounted by
+  (`../linear-job/web/jobsPlatform/`) mounted by
   `web/src/surfaces/platform/admin/modules/jobs/JobsWorkbench.tsx`. Without the sibling checkout,
   the aliases fall back to `web/src/lib/jobsPlatform/unavailableJobs/`.
-- **API:** `../linear-job-oss/backend` (`github.com/LinearBits/linear-job`) is injected with
+- **API:** `../linear-job/backend` (`github.com/LinearBits/linear-job`) is injected with
   `-tags jobs_embedded` through `backend/shared/jobcontract` and
   `backend/internal/app/subsystem_jobs_embedded.go`; the host never imports Jobs packages
   elsewhere.
 - **Data:** Jobs owns the `linear_job` schema, migrated from this repository's
   `backend/db/migrations/` (see [DATABASE.md](DATABASE.md)).
 - **Host seams Jobs may import:** `@/lib`, `@/platform`, `@/design` and `@/shell/<slice>`
-  (enforced by `../linear-job-oss/scripts/check-arch.mjs`). Jobs pages remount on a session or
+  (enforced by `../linear-job/scripts/check-arch.mjs`). Jobs pages remount on a session or
   account change so in-memory data never crosses accounts.
-- **Clients:** the Job Companion extension lives in `../linear-browser-extension-oss/extensions/job-companion/` and the self-hosted AI Apply worker in `../linear-browser-extension-oss/services/ai-apply-worker/`.
+- **Clients:** the Job Companion extension lives in `../linear-browser-extension/extensions/job-companion/` and the self-hosted AI Apply worker in `../linear-browser-extension/services/ai-apply-worker/`.
 
 ## Security boundary
 

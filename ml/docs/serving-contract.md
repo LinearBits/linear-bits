@@ -33,7 +33,7 @@ A service that already has its own richer `/healthz` (resume) can add just
 | news | `{ok, service, engine, embedding_engine, degraded}` | always ready: embed, sentiment, and rank are deterministic |
 | voice | `{ok, service, mode}` | production (`mode: retired`) is always ready; outside production the `VOICE_ML_STUB=1` stub is loaded and FFmpeg and FFprobe are available |
 
-The ERP service in `linear-erp-oss/ml` uses the same routes from `linearml_core.serving`
+The ERP service in `linear-erp/ml` uses the same routes from `linearml_core.serving`
 and documents its own readiness and task contract there.
 
 Docker Compose healthchecks (see `docker-compose.yml`) probe `/readyz` for all

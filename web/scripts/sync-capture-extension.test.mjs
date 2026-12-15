@@ -34,7 +34,7 @@ async function prebuiltFixture(t) {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repoDir = join(root, 'linear-bits');
   const webDir = join(repoDir, 'web');
-  const extRepo = join(root, 'linear-browser-extension-oss');
+  const extRepo = join(root, 'linear-browser-extension');
   mkdirSync(webDir, { recursive: true });
   mkdirSync(join(extRepo, 'extensions/creators/dist'), { recursive: true });
   writeFileSync(
@@ -121,7 +121,7 @@ test('syncCaptureExtension skips when sibling exists without built zip or node_m
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repoDir = join(root, 'linear-bits');
   const webDir = join(repoDir, 'web');
-  const extRepo = join(root, 'linear-browser-extension-oss');
+  const extRepo = join(root, 'linear-browser-extension');
   mkdirSync(webDir, { recursive: true });
   mkdirSync(join(extRepo, 'extensions/creators'), { recursive: true });
   writeFileSync(

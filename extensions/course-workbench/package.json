@@ -4,14 +4,14 @@
   "description": "Course Workbench extension module for LinearBits built on @linearbits/sdk.",
   "license": "AGPL-3.0-or-later",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/extensions/course-workbench#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/extensions/course-workbench#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "extensions/course-workbench"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

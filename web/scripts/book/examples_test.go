@@ -462,11 +462,11 @@ func TestBookExamplesMetadataAndSource(t *testing.T) {
 	}
 	docs := os.Getenv("MEMORY_LANGUAGE_DIR")
 	if docs == "" {
-		docs = filepath.Join(root, "../../../../linear-memory-language-oss")
+		docs = filepath.Join(root, "../../../../linear-memory-language")
 	}
 	raw, err := os.ReadFile(filepath.Join(docs, "docs/memory-language-book-examples.json"))
 	if os.IsNotExist(err) {
-		t.Skip("../linear-memory-language-oss is not checked out")
+		t.Skip("../linear-memory-language is not checked out")
 	}
 	if err != nil {
 		t.Fatal(err)

@@ -13,8 +13,8 @@ const require = createRequire(import.meta.url);
 const { check } = parseArgs(process.argv.slice(2), ['--check']);
 const mobileCatalog = 'src/lib/techEncyclopedia.catalog.json';
 assertSiblingsPinned('export-tech-skills', [
-  { repo: 'linear-encyclopedia-oss', dir: resolveSiblingEncyclopediaDir(root) },
-  { repo: 'linear-mobile-oss', dir: nativeLearnAppRoot(root), paths: [mobileCatalog] },
+  { repo: 'linear-encyclopedia', dir: resolveSiblingEncyclopediaDir(root) },
+  { repo: 'linear-mobile', dir: nativeLearnAppRoot(root), paths: [mobileCatalog] },
 ]);
 const nativeTargets = nativeLearnAppTargets(root, [
   [mobileCatalog, readFileSync(require.resolve('@linearbits/encyclopedia/mobile.json'), 'utf8')],

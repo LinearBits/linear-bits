@@ -30,9 +30,9 @@ view for OBS capture; the script outline links production cues directly to their
 The pop-out also offers local Chrome tab/window capture with optional microphone mixing,
 synchronized prompter playback, pause, automatic download on stop, and a second save action. A
 whole-display capture includes the pop-out. The LinearBits Creators Chrome extension
-(`../linear-browser-extension-oss/extensions/creators/`) drives this overlay from an off-page dock and floating
+(`../linear-browser-extension/extensions/creators/`) drives this overlay from an off-page dock and floating
 prompter; its window, bridge, Picture-in-Picture and shortcut design is documented in [its
-README](https://github.com/LinearBits/linear-browser-extension-oss/blob/main/extensions/creators/README.md#architecture).
+README](https://github.com/LinearBits/linear-browser-extension/blob/main/extensions/creators/README.md#architecture).
 The recording overlay keeps bounded undo/redo history for marks, erasure, spotlight, clear, and
 zoom; the prompter also has an adjustable transparent theme. Document Picture-in-Picture does not
 guarantee a see-through operating-system window on every platform.

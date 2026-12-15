@@ -1,5 +1,5 @@
 /**
- * Fallback stub when the sibling `../../linear-erp-oss` checkout is absent
+ * Fallback stub when the sibling `../../linear-erp` checkout is absent
  * (for standalone OSS Pad builds and typechecks).
  */
 export const ERP_PLATFORM_TABS = [

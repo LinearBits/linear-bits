@@ -232,13 +232,13 @@ export default defineConfig(({ command, mode }): UserConfig => {
       isEnabled(env.LINEARBITS_REQUIRE_COURSES_SOURCE) &&
       !resolveSiblingCoursesDir(repoRoot, env)
     ) {
-      throw new Error('Production builds require the staged linear-courses-oss source.');
+      throw new Error('Production builds require the staged linear-courses source.');
     }
     if (
       isEnabled(env.LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE) &&
       !resolveSiblingEncyclopediaDir(repoRoot, env)
     ) {
-      throw new Error('Production builds require the staged linear-encyclopedia-oss source.');
+      throw new Error('Production builds require the staged linear-encyclopedia source.');
     }
   }
 
@@ -352,7 +352,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
         },
       },
       {
-        // Depth-room preview paintings live in ../linear-memory-language-oss. Production serves
+        // Depth-room preview paintings live in ../linear-memory-language. Production serves
         // their catalog CDN copies; the dev server reads the originals from there.
         name: 'memory-language-scene-previews',
         configureServer(server) {

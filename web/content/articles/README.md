@@ -45,7 +45,7 @@ The reader shows the question and route before the article, then reveals each co
 after the reader checks the scene's meaning. Review the whole route for a coherent progression:
 each room must advance the central answer, not merely illustrate an isolated paragraph.
 
-Article scenes adapt the prime rules in the [Memory Room Grammar](https://github.com/LinearBits/linear-memory-language-oss/blob/main/docs/memory-room-grammar.md): a believable
+Article scenes adapt the prime rules in the [Memory Room Grammar](https://github.com/LinearBits/linear-memory-language/blob/main/docs/memory-room-grammar.md): a believable
 interior, one focal action with a visible consequence, calm density, universal objects,
 no explanatory words inside the illustration, and an explicit cue → attempt → reveal loop.
 The character must physically interact with the room and its objects; a static cutout,

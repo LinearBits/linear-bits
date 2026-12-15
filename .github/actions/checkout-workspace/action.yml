@@ -5,27 +5,27 @@ inputs:
     description: JSON mapping repository names to verified commit SHAs.
     required: true
   erp-key:
-    description: Optional read-only deploy key for linear-erp-oss (needed only for private mirrors).
+    description: Optional read-only deploy key for linear-erp (needed only for private mirrors).
     required: false
     default: ''
   jobs-key:
-    description: Optional read-only deploy key for linear-job-oss (needed only for private mirrors).
+    description: Optional read-only deploy key for linear-job (needed only for private mirrors).
     required: false
     default: ''
   browser-extension-key:
-    description: Optional read-only deploy key for linear-browser-extension-oss (needed only for private mirrors).
+    description: Optional read-only deploy key for linear-browser-extension (needed only for private mirrors).
     required: false
     default: ''
   courses-key:
-    description: Optional read-only deploy key for linear-courses-oss (needed only for private mirrors).
+    description: Optional read-only deploy key for linear-courses (needed only for private mirrors).
     required: false
     default: ''
   encyclopedia-key:
-    description: Optional read-only deploy key for linear-encyclopedia-oss (needed only for private mirrors).
+    description: Optional read-only deploy key for linear-encyclopedia (needed only for private mirrors).
     required: false
     default: ''
   memory-language-key:
-    description: Optional read-only deploy key for linear-memory-language-oss (needed only for private mirrors).
+    description: Optional read-only deploy key for linear-memory-language (needed only for private mirrors).
     required: false
     default: ''
 runs:
@@ -33,44 +33,44 @@ runs:
   steps:
     - uses: actions/checkout@v4
       with:
-        repository: LinearBits/linear-courses-oss
-        ref: ${{ fromJSON(inputs.revisions)['linear-courses-oss'] || fromJSON(inputs.revisions)['linear-courses'] }}
-        path: linear-courses-oss
+        repository: LinearBits/linear-courses
+        ref: ${{ fromJSON(inputs.revisions)['linear-courses'] }}
+        path: linear-courses
         ssh-key: ${{ inputs.courses-key }}
         persist-credentials: false
     - uses: actions/checkout@v4
       with:
-        repository: LinearBits/linear-encyclopedia-oss
-        ref: ${{ fromJSON(inputs.revisions)['linear-encyclopedia-oss'] || fromJSON(inputs.revisions)['linear-encyclopedia'] }}
-        path: linear-encyclopedia-oss
+        repository: LinearBits/linear-encyclopedia
+        ref: ${{ fromJSON(inputs.revisions)['linear-encyclopedia'] }}
+        path: linear-encyclopedia
         ssh-key: ${{ inputs.encyclopedia-key }}
         persist-credentials: false
     - uses: actions/checkout@v4
       with:
-        repository: LinearBits/linear-erp-oss
-        ref: ${{ fromJSON(inputs.revisions)['linear-erp-oss'] || fromJSON(inputs.revisions)['linear-erp'] }}
-        path: linear-erp-oss
+        repository: LinearBits/linear-erp
+        ref: ${{ fromJSON(inputs.revisions)['linear-erp'] }}
+        path: linear-erp
         ssh-key: ${{ inputs.erp-key }}
         persist-credentials: false
     - uses: actions/checkout@v4
       with:
-        repository: LinearBits/linear-job-oss
-        ref: ${{ fromJSON(inputs.revisions)['linear-job-oss'] || fromJSON(inputs.revisions)['linear-job'] }}
-        path: linear-job-oss
+        repository: LinearBits/linear-job
+        ref: ${{ fromJSON(inputs.revisions)['linear-job'] }}
+        path: linear-job
         ssh-key: ${{ inputs.jobs-key }}
         persist-credentials: false
     - uses: actions/checkout@v4
       with:
-        repository: LinearBits/linear-browser-extension-oss
-        ref: ${{ fromJSON(inputs.revisions)['linear-browser-extension-oss'] || fromJSON(inputs.revisions)['linear-browser-extension'] }}
-        path: linear-browser-extension-oss
+        repository: LinearBits/linear-browser-extension
+        ref: ${{ fromJSON(inputs.revisions)['linear-browser-extension'] }}
+        path: linear-browser-extension
         ssh-key: ${{ inputs.browser-extension-key }}
         persist-credentials: false
     - uses: actions/checkout@v4
       with:
-        repository: LinearBits/linear-memory-language-oss
-        ref: ${{ fromJSON(inputs.revisions)['linear-memory-language-oss'] || fromJSON(inputs.revisions)['linear-memory-language'] }}
-        path: linear-memory-language-oss
+        repository: LinearBits/linear-memory-language
+        ref: ${{ fromJSON(inputs.revisions)['linear-memory-language'] }}
+        path: linear-memory-language
         lfs: false
         ssh-key: ${{ inputs.memory-language-key }}
         persist-credentials: false

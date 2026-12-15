@@ -24,10 +24,10 @@ describe('Big O notation art', () => {
     }
   });
 
-  // The room catalog lives in the ../linear-memory-language-oss checkout beside linear-bits.
+  // The room catalog lives in the ../linear-memory-language checkout beside linear-bits.
   const roomsPath = join(
     here,
-    '../../../../../linear-memory-language-oss/catalog/designed/problems/rooms.json',
+    '../../../../../linear-memory-language/catalog/designed/problems/rooms.json',
   );
 
   it.skipIf(!existsSync(roomsPath))(

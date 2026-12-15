@@ -4,14 +4,14 @@
   "description": "ERC-5192 soulbound credential contract and offline Ed25519 JWS + RFC 8785 JCS + Merkle anchor verifier for LinearBits proof-of-mastery credentials.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/credentials-contracts#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/credentials-contracts#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/credentials-contracts"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

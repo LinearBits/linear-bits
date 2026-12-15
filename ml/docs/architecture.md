@@ -10,7 +10,7 @@ catalog metadata without importing their code.
 
 ```mermaid
 flowchart LR
-    subgraph ws [linear-bits-oss/ml workspace]
+    subgraph ws [linear-bits/ml workspace]
         core[linearml-core]
         gateway["gateway :8088 (production image)"]
         hub["hub control plane :8088"]
@@ -19,7 +19,7 @@ flowchart LR
         news["news :8094"]
         voice["voice compatibility :8095"]
     end
-    subgraph erpws [linear-erp-oss/ml workspace]
+    subgraph erpws [linear-erp/ml workspace]
         erp["erp API :8093"]
     end
     learn["Learn Go backend"] -->|"/pad, /resume/api"| gateway
@@ -66,8 +66,8 @@ profiles.
   answers `410` for `/clone` and `/dub`; outside production `VOICE_ML_STUB=1`
   serves a development stub for fixtures.
 
-The ERP service lives in the sibling `linear-erp-oss/ml` workspace. It installs
-`linearml-core` from `../../linear-bits-oss/ml/packages/core` as an editable path
+The ERP service lives in the sibling `linear-erp/ml` workspace. It installs
+`linearml-core` from `../../linear-bits/ml/packages/core` as an editable path
 dependency, so the core modules it imports (`embeddings`, `evaluation`, `hpo`,
 `model_zoo`, `tracking`, `serving`) stay here even though no service in this
 workspace uses them. The hub registers it like any other service.
@@ -93,7 +93,7 @@ system and one uniform health/readiness contract (see
 |---|---|---|
 | Learn similar items and résumé chunks (Go backend) | Hosted embedding model from the configured AI provider | Stored with its model name; the Go backend never calls this workspace for embeddings |
 | News `/predict/embed` | Deterministic 384-d hash vectors | The engine name carries a `+hash` suffix so callers cannot mistake it for a model |
-| ERP semantic search and résumé matching (`linear-erp-oss/ml`) | `linearml_core.embeddings` spaces | MiniLM or hashing, recorded per artifact |
+| ERP semantic search and résumé matching (`linear-erp/ml`) | `linearml_core.embeddings` spaces | MiniLM or hashing, recorded per artifact |
 
 ## Consumers
 

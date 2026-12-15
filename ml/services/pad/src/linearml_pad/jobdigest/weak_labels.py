@@ -1,6 +1,6 @@
 """Rule cascade for job-description structure.
 
-A port of linear-job-oss's ``src/shell/jobs/data/jobDigest.ts`` — the same ordered
+A port of linear-job's ``src/shell/jobs/data/jobDigest.ts`` — the same ordered
 heading rules, bullet regex, and "does this read like a requirement" test —
 following the precedent set by ``roles/weak_labels.py`` porting
 ``roleTaxonomy.ts``.

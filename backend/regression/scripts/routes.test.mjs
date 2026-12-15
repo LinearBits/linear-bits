@@ -8,14 +8,14 @@ import { routeIsPublic, routeNeedsAdmin, routeRequiresServiceCredential, serverB
 test('the route inventory compiles the embedded siblings that are present', (t) => {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), 'route-tags-'));
   t.after(() => fs.rmSync(workspace, { recursive: true, force: true }));
-  const host = path.join(workspace, 'linear-bits-oss', 'backend');
+  const host = path.join(workspace, 'linear-bits', 'backend');
   fs.mkdirSync(host, { recursive: true });
   fs.writeFileSync(path.join(host, 'go.mod'), 'require github.com/LinearBits/linear-job v0.0.0\n');
   assert.equal(serverBuildTags(host), 'no_erp ext_study_journal no_jobs');
-  fs.mkdirSync(path.join(workspace, 'linear-job-oss', 'backend'), { recursive: true });
-  fs.writeFileSync(path.join(workspace, 'linear-job-oss', 'backend', 'go.mod'), 'module github.com/LinearBits/linear-job\n');
+  fs.mkdirSync(path.join(workspace, 'linear-job', 'backend'), { recursive: true });
+  fs.writeFileSync(path.join(workspace, 'linear-job', 'backend', 'go.mod'), 'module github.com/LinearBits/linear-job\n');
   assert.equal(serverBuildTags(host), 'no_erp ext_study_journal jobs_embedded');
-  const erp = path.join(workspace, 'linear-erp-oss', 'backend');
+  const erp = path.join(workspace, 'linear-erp', 'backend');
   fs.mkdirSync(erp, { recursive: true });
   fs.writeFileSync(path.join(erp, 'go.mod'), 'module github.com/LinearBits/linear-erp\n');
   assert.equal(serverBuildTags(host), 'no_erp ext_study_journal jobs_embedded');

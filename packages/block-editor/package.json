@@ -4,14 +4,14 @@
   "description": "Notion-style React block editor with slash menu, drag-and-drop blocks, comments, and rich plugin registry.",
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits-oss/tree/main/packages/block-editor#readme",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/block-editor#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/LinearBits/linear-bits-oss.git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/block-editor"
   },
   "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits-oss/issues"
+    "url": "https://github.com/LinearBits/linear-bits/issues"
   },
   "type": "module",
   "engines": {

@@ -56,7 +56,7 @@ export function checkPinnedBigOCityRelease() {
   if (!existsSync(pinPath)) return null;
   const pin = JSON.parse(readFileSync(pinPath, 'utf8'));
   if (
-    pin.repository !== 'LinearBits/linear-memory-language-oss' ||
+    pin.repository !== 'LinearBits/linear-memory-language' ||
     pin.path !== 'city' ||
     !/^[a-f0-9]{40}$/.test(pin.commit)
   ) {
@@ -146,7 +146,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const manifestBytes = committedFile(source, commit, 'city/content/manifest.json');
     const grammarBytes = committedFile(source, commit, 'city/content/memory-language/grammar.md');
     const pin = {
-      repository: 'LinearBits/linear-memory-language-oss',
+      repository: 'LinearBits/linear-memory-language',
       path: 'city',
       commit,
       manifestSha256: sha256(manifestBytes),

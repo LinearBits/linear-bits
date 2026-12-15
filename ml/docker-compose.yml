@@ -10,7 +10,7 @@
 #   docker compose --profile serving --profile mlops up -d
 #
 # Individual APIs also have their own profile (pad / resume).
-# The ERP task backend and its labeling tooling live in ../linear-erp-oss/ml.
+# The ERP task backend and its labeling tooling live in ../linear-erp/ml.
 #
 # The linear-pad application database is treated as EXTERNAL. Point the
 # services at them via .env (see .env.example); host.docker.internal reaches the

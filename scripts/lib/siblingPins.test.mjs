@@ -6,12 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assertSiblingsPinned, siblingPinProblems } from './siblingPins.mjs';
 
-/** A scratch `<parent>/linear-bits-oss` pinning a committed `<parent>/linear-courses-oss`. */
+/** A scratch `<parent>/linear-bits` pinning a committed `<parent>/linear-courses`. */
 function workspace(t) {
   const parent = mkdtempSync(join(tmpdir(), 'sibling-pins-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
-  const repoRoot = join(parent, 'linear-bits-oss');
-  const sibling = join(parent, 'linear-courses-oss');
+  const repoRoot = join(parent, 'linear-bits');
+  const sibling = join(parent, 'linear-courses');
   mkdirSync(join(repoRoot, '.github'), { recursive: true });
   mkdirSync(sibling);
   const git = (...args) =>
@@ -33,10 +33,10 @@ function workspace(t) {
   const pin = (sha) =>
     writeFileSync(
       join(repoRoot, '.github/workspace-revisions.json'),
-      JSON.stringify({ 'linear-courses-oss': sha }),
+      JSON.stringify({ 'linear-courses': sha }),
     );
   pin(git('rev-parse', 'HEAD'));
-  return { repoRoot, sibling, git, pin, siblings: [{ repo: 'linear-courses-oss', dir: sibling }] };
+  return { repoRoot, sibling, git, pin, siblings: [{ repo: 'linear-courses', dir: sibling }] };
 }
 
 test('a sibling at its pin with a clean tree passes', (t) => {
@@ -51,7 +51,7 @@ test('a sibling ahead of its pin fails', (t) => {
   git('commit', '--quiet', '-am', 'two');
   assert.throws(
     () => assertSiblingsPinned('build-pack-catalog', siblings, { repoRoot, env: {} }),
-    /build-pack-catalog reads sibling checkouts[\s\S]*linear-courses-oss: HEAD is [0-9a-f]{40}, pinned/,
+    /build-pack-catalog reads sibling checkouts[\s\S]*linear-courses: HEAD is [0-9a-f]{40}, pinned/,
   );
 });
 
@@ -60,7 +60,7 @@ test('uncommitted and untracked sibling changes fail', (t) => {
   writeFileSync(join(sibling, 'new-lesson.md'), 'draft\n');
   assert.match(
     siblingPinProblems(siblings, { repoRoot }).join('\n'),
-    /linear-courses-oss: 1 uncommitted change\(s\), first new-lesson\.md/,
+    /linear-courses: 1 uncommitted change\(s\), first new-lesson\.md/,
   );
   assert.deepEqual(
     siblingPinProblems([{ ...siblings[0], paths: ['lesson.md'] }], { repoRoot }),
@@ -91,7 +91,7 @@ test('the override warns instead of failing', (t) => {
 test('a missing sibling is left to the caller, a missing pin fails', (t) => {
   const { repoRoot, pin, siblings } = workspace(t);
   assert.deepEqual(
-    siblingPinProblems([{ repo: 'linear-courses-oss', dir: null }], { repoRoot }),
+    siblingPinProblems([{ repo: 'linear-courses', dir: null }], { repoRoot }),
     [],
   );
   pin(undefined);
