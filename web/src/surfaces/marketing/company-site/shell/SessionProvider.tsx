@@ -7,7 +7,7 @@ interface SessionApi {
   signedIn: boolean;
   /** Deep-link into the product on this origin. */
   appUrl: (path?: string) => string;
-  /** Linear Job (`/jobs`). */
+  /** Linear Jobs (`/jobs`). */
   jobUrl: (path?: string) => string;
   /** Linear ERP (`/erp`). Nullable so callers keep a contact-form fallback. */
   erpUrl: (path?: string) => string | null;

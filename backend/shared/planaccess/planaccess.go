@@ -6,6 +6,7 @@ package planaccess
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -28,41 +29,61 @@ func NormalizePlanID(planID string) string {
 	}
 }
 
-// EffectivePlanIDAt returns the plan gating access at now. "comp" reads
-// periodEnd as the admin grant's expiry (none means indefinite) and the dunning
-// statuses read it as the end of the period Stripe is still collecting for;
-// active and trialing renewals are owned by webhooks and ignore it.
+type expiryPolicy uint8
+
+const (
+	webhookManaged expiryPolicy = iota
+	optionalExpiry
+	requiredExpiry
+)
+
+var subscriptionRules = []struct {
+	statuses []string
+	expiry   expiryPolicy
+}{
+	{[]string{"active", "trialing"}, webhookManaged},
+	{[]string{"comp"}, optionalExpiry},
+	// Dunning keeps access only through the period being collected for.
+	// The profiles trigger in migration 347 caps it at 14 days.
+	{[]string{"past_due", "unpaid"}, requiredExpiry},
+}
+
+// EffectivePlanIDAt returns the plan gating access at now.
 func EffectivePlanIDAt(planID, subscriptionStatus string, periodEnd *time.Time, now time.Time) string {
 	planID = NormalizePlanID(planID)
 	if planID == PlanFree {
 		return PlanFree
 	}
-	switch strings.TrimSpace(strings.ToLower(subscriptionStatus)) {
-	case "active", "trialing":
-		return planID
-	case "comp":
-		if periodEnd != nil && !periodEnd.After(now) {
-			return PlanFree
+	status := strings.TrimSpace(strings.ToLower(subscriptionStatus))
+	for _, rule := range subscriptionRules {
+		if !slices.Contains(rule.statuses, status) {
+			continue
 		}
-		return planID
-	case "past_due", "unpaid":
-		// Dunning is not cancellation. Dropping to free on the first failed
-		// charge took Pro away mid-cycle while Stripe was still retrying and
-		// the customer could still fix their card — from a portal that stays
-		// open for exactly these statuses. Access lasts as long as the period
-		// being collected for, which the profiles trigger from migration 347
-		// caps at 14 days after dunning started: Stripe advances the period
-		// on an unpaid renewal, so uncapped it was the whole unpaid period.
-		//
-		// A missing period end falls back to free: with no deadline there is no
-		// bounded grace, and an unbounded one never revokes at all.
-		if periodEnd == nil || !periodEnd.After(now) {
-			return PlanFree
+		if rule.expiry == webhookManaged || (periodEnd == nil && rule.expiry == optionalExpiry) ||
+			(periodEnd != nil && periodEnd.After(now)) {
+			return planID
 		}
-		return planID
-	default:
-		return PlanFree
+		break
 	}
+	return PlanFree
+}
+
+// ProfileSubscriptionSQL checks subscription status and expiry for profile
+// alias p. The caller supplies the 1-based time parameter and the plan gate.
+func ProfileSubscriptionSQL(nowParam int) string {
+	future := fmt.Sprintf("p.current_period_end > $%d", nowParam)
+	terms := make([]string, 0, len(subscriptionRules))
+	for _, rule := range subscriptionRules {
+		match := "lower(btrim(coalesce(p.subscription_status, ''))) in ('" + strings.Join(rule.statuses, "', '") + "')"
+		switch rule.expiry {
+		case optionalExpiry:
+			match += " and (p.current_period_end is null or " + future + ")"
+		case requiredExpiry:
+			match += " and p.current_period_end is not null and " + future
+		}
+		terms = append(terms, "("+match+")")
+	}
+	return "(" + strings.Join(terms, " or ") + ")"
 }
 
 // NormalizeAllowancePeriod maps a stored reset_period onto a period

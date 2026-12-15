@@ -25,11 +25,12 @@ import {
   type CoalescedBlobWriter,
 } from '@/store/persistence/sync/coalescedWrites';
 import { announceStorageKey } from '@/store/persistence/announceStorageKey';
-import { pushRowsInChunksOrPending, utf8Bytes } from '@/store/persistence/sync/requestBudget';
+import { pushRowsInChunksOrPending } from '@/store/persistence/sync/requestBudget';
 import { deleteNote, pullNotes, pushNotes, setNoteArchived, type NoteRow } from '@/platform';
 import { createPendingDeletes } from '@/store/persistence/sync/pendingDeletes';
 import { canonicalItemId, legacyItemIdsFor } from '@/lib/content/itemAliases';
 import { learningEventQueueScope } from '@/store/persistence/learningEventQueue';
+import { createDeviceOnlyRetention } from './sync/deviceOnlyRetention';
 import {
   readStorageJson,
   readStorageText,
@@ -418,7 +419,7 @@ const warnedOversized = new Set<string>();
  * typing. Mirrors the storage.ts / codeDrafts.ts warn-once pattern.
  */
 function withinNoteBodyCap(itemId: string, kind: NoteRow['kind'], body: string): boolean {
-  if (utf8Bytes(body) <= MAX_NOTE_BODY_BYTES) return true;
+  if (!retention.exceedsCap(body)) return true;
   const warnKey = `${kind}:${itemId}`;
   if (!warnedOversized.has(warnKey)) {
     warnedOversized.add(warnKey);
@@ -534,13 +535,7 @@ function dataToRowsForPush(
  * scope that wrote them — the unpushed marker's ownership rule, so a pull for
  * another account never adopts this account's device-only notes.
  */
-const DEVICE_ONLY_KEY = `${KEY}:device-only`;
-
-function setDeviceOnly(on: boolean): void {
-  const scope = learningEventQueueScope();
-  if (!on) removeStorageValue(DEVICE_ONLY_KEY);
-  else if (readStorageText(DEVICE_ONLY_KEY) !== scope) writeStorageText(DEVICE_ONLY_KEY, scope);
-}
+const retention = createDeviceOnlyRetention(KEY, MAX_NOTE_BODY_BYTES);
 
 /**
  * Carry this device's over-cap notes into a pulled value, so a replace keeps
@@ -551,7 +546,8 @@ function keepDeviceOnlyNotes(
   local: NotesData,
   tombstones: NoteTombstones,
 ): NotesData {
-  if (readStorageText(DEVICE_ONLY_KEY) !== learningEventQueueScope()) return remote;
+  const keep = retention.forPull();
+  if (!keep) return remote;
   const carry = (
     from: Record<string, NoteEntry>,
     into: Record<string, NoteEntry>,
@@ -559,11 +555,9 @@ function keepDeviceOnlyNotes(
   ): Record<string, NoteEntry> => {
     let out: Record<string, NoteEntry> | null = null;
     for (const [id, entry] of Object.entries(from)) {
-      if (utf8Bytes(entry.body) <= MAX_NOTE_BODY_BYTES) continue;
       const theirs = Object.hasOwn(into, id) ? into[id] : undefined;
-      if (theirs && theirs.updatedAt >= entry.updatedAt) continue;
       const deletedAt = tombstones.get(tombstoneKey(kind, id));
-      if (deletedAt !== undefined && entry.updatedAt <= deletedAt) continue;
+      if (!keep(entry.body, entry.updatedAt, theirs?.updatedAt, deletedAt)) continue;
       out ??= { ...into };
       out[id] = theirs ? mergeEntry(entry, theirs) : entry;
     }
@@ -705,7 +699,7 @@ const notesSync = createServerSync<NotesData>({
     const { rows, entries, omittedBeforeChunking, oversizedNoteIds, deviceOnly } =
       dataToRowsForPush(applyPendingDeletes(data), serverHeld);
     setOversizedNotes(oversizedNoteIds);
-    setDeviceOnly(deviceOnly);
+    retention.mark(deviceOnly);
     const acknowledged: NoteRow[] = [];
     const result = await pushRowsInChunksOrPending(
       rows,
@@ -764,7 +758,7 @@ const notesSync = createServerSync<NotesData>({
     serverHeld = new WeakSet();
     // The marks name the previous account's notes; the next push recomputes them.
     setOversizedNotes([]);
-    setDeviceOnly(false);
+    retention.mark(false);
   },
 });
 

@@ -7,18 +7,18 @@ export interface Step {
 export const STEPS: Step[] = [
   {
     id: 's1',
-    title: 'Pick your interview tracks',
-    body: 'Start with Data Structures, System Design, the 160-skill Full-Stack Tech Hub, or Company Loops calibrated to your target role.',
+    title: 'Choose a role',
+    body: 'Save a job in Linear Jobs. Look for the languages, systems, and skills the team uses.',
   },
   {
     id: 's2',
-    title: 'Lock it in with Memory System',
-    body: 'Walk visual Memory Rooms, explore Big O City, and rebuild solutions from recall on a spaced schedule — free to begin, no card required.',
+    title: 'Practice a likely question',
+    body: 'Pick a related problem in LinearBits Learn. Step through the solution, then close your notes and explain why it works.',
   },
   {
     id: 's3',
-    title: 'Turn prep into offers',
-    body: 'Move straight into Job Search, ATS Résumés, Cover Letters, and Interview Pipeline — while Linear ERP stays cleanly separate at /erp.',
+    title: 'Prepare for the next round',
+    body: 'Track the interview in Pipeline. Revisit the problems you found difficult and try solving them from memory.',
   },
 ];
 
@@ -29,23 +29,23 @@ export interface Faq {
 
 export const FAQ: Faq[] = [
   {
-    q: 'What is included for free?',
-    a: 'All Easy coding problems, core lessons, topic checkpoints, interactive Memory Rooms, Big O City exploration, and starter Job Search & résumé tools stay free — no card required.',
+    q: 'What can I do for free?',
+    a: 'In LinearBits Learn, you can study lessons, explore Memory Rooms, and solve Easy problems. Your progress stays in this browser. In Linear Jobs, you can search for jobs and manage your applications.',
   },
   {
-    q: 'How does Tech Prep Pro billing work?',
-    a: 'One unified Pro subscription ($7/wk, $17/mo, or $79/yr via Stripe checkout) unlocks every Medium and Hard coding problem, Full-Stack practice sets, cloud sync, AI coaching, Collaboration boards, and managed AI Apply across Learn and Career tools.',
+    q: 'What does Pro include?',
+    a: 'Pro unlocks Medium and Hard problems, saves progress across devices, and adds AI coaching in LinearBits Learn. It also includes managed AI Apply in Linear Jobs. See Pricing for current rates and usage limits.',
   },
   {
-    q: 'What is the Full-Stack Tech Hub?',
-    a: 'Available at linearbits.com/learn/tech, it covers 160+ topics across Frontend, Backend, Databases, Infrastructure, and AI/ML with 800 flashcards, 30-second TL;DR theory drills, 16 tech comparisons, 8 reference stacks, and an ADR builder.',
+    q: 'How do Memory Rooms work?',
+    a: 'A Memory Room shows how an algorithm works through a visual scene. Walk through the steps, then use the scene to recall the solution as you write the code.',
   },
   {
-    q: 'Why is Linear ERP separate at /erp?',
-    a: 'Linear ERP is our independent business suite (Point of Sale, Inventory, Purchasing, Accounting & Finance, and HR starting at $5/mo). Keeping it at /erp means technical interview prep on linearbits.com stays clean and focused while sharing the same LinearBits account.',
+    q: 'Is Linear ERP included in Pro?',
+    a: 'No. You can use the same LinearBits account, but Linear ERP has its own workspace and subscription for business operations.',
   },
   {
-    q: 'Do you sell my data?',
-    a: 'Never. Your learning history, résumés, job pipeline, and business records stay private by default, and we never run a data-brokerage business.',
+    q: 'Does LinearBits sell my data?',
+    a: 'No. We do not sell your personal data.',
   },
 ];

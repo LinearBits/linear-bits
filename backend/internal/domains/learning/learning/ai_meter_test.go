@@ -147,10 +147,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}
 	grant := func(limit int, now time.Time, want int) {
 		t.Helper()
-		if err := grantAIDailyAllowance(ctx, engine, ownerID, limit, now); err != nil {
-			t.Fatal(err)
-		}
-		bal, err := engine.Balance(ctx, ownerID, entitlementkit.MeterAIRequests, 0)
+		bal, err := engine.MeteredAllowance(ctx, entitlementkit.MeterAIRequests, now).Balance(ctx, ownerID, limit)
 		if err != nil || bal != want {
 			t.Fatalf("after grant at limit %d: balance=%d err=%v, want %d", limit, bal, err, want)
 		}

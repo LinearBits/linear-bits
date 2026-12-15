@@ -7,8 +7,8 @@ export function HowItWorks() {
     <section id="how" className="relative py-24">
       <SectionHeading
         eyebrow="How it works"
-        title={<>From first click to fully running</>}
-        subtitle="Three calm steps. No clutter, no lock-in — just momentum you can see."
+        title="How to prepare for a role"
+        subtitle="Use the job description to decide what to practice before your next interview."
       />
 
       <div className="shell relative mt-16">

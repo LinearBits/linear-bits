@@ -33,7 +33,6 @@ import { type SyncResult } from '@/lib/network/syncResult';
 import {
   chunkRowsByBytes,
   pushRowsInChunksOrPending,
-  utf8Bytes,
 } from '@/store/persistence/sync/requestBudget';
 import {
   abandonPersistedDraftWrites,
@@ -47,7 +46,7 @@ import {
   removeStorageValue,
   writeStorageText,
 } from '@/store/persistence/storage';
-import { learningEventQueueScope } from '@/store/persistence/learningEventQueue';
+import { createDeviceOnlyRetention } from './sync/deviceOnlyRetention';
 import { eachStorageKey } from '@/lib/persistence/safeStorage';
 
 interface CodeDraftEntry {
@@ -328,7 +327,7 @@ function codeDraftsToRowsForPush(
   let deviceOnly = false;
   for (const [itemId, langs] of Object.entries(data.drafts)) {
     for (const [language, entry] of Object.entries(langs)) {
-      if (utf8Bytes(entry.code) > MAX_DRAFT_CODE_BYTES) {
+      if (retention.exceedsCap(entry.code)) {
         // Mirror the storage.ts warn-once pattern: the server rejects the whole
         // PUT for one oversized row, so it must never enter the payload.
         const warnKey = `${itemId}:${language}`;
@@ -366,24 +365,18 @@ function codeDraftsToRowsForPush(
   return { rows, entries, omittedBeforeChunking, deviceOnly };
 }
 
-const DEVICE_ONLY_KEY = `${KEY}:device-only`;
-
-function setDeviceOnly(on: boolean): void {
-  const scope = learningEventQueueScope();
-  if (!on) removeStorageValue(DEVICE_ONLY_KEY);
-  else if (readStorageText(DEVICE_ONLY_KEY) !== scope) writeStorageText(DEVICE_ONLY_KEY, scope);
-}
+const retention = createDeviceOnlyRetention(KEY, MAX_DRAFT_CODE_BYTES);
 
 function keepDeviceOnlyDrafts(remote: CodeDraftsData, local: CodeDraftsData): CodeDraftsData {
-  if (readStorageText(DEVICE_ONLY_KEY) !== learningEventQueueScope()) return remote;
+  const keep = retention.forPull();
+  if (!keep) return remote;
   let nextDrafts: Record<string, Record<string, CodeDraftEntry>> | null = null;
   for (const [itemId, langs] of Object.entries(local.drafts)) {
     for (const [language, entry] of Object.entries(langs)) {
-      if (utf8Bytes(entry.code) <= MAX_DRAFT_CODE_BYTES) continue;
       const remoteLangs = Object.hasOwn(remote.drafts, itemId) ? remote.drafts[itemId] : undefined;
       const theirs =
         remoteLangs && Object.hasOwn(remoteLangs, language) ? remoteLangs[language] : undefined;
-      if (theirs && theirs.updatedAt >= entry.updatedAt) continue;
+      if (!keep(entry.code, entry.updatedAt, theirs?.updatedAt)) continue;
       nextDrafts ??= { ...remote.drafts };
       nextDrafts[itemId] = { ...nextDrafts[itemId], [language]: entry };
     }
@@ -482,7 +475,7 @@ const draftsSync: ServerSync<CodeDraftsData> = createServerSync<CodeDraftsData>(
       data,
       serverHeld,
     );
-    setDeviceOnly(deviceOnly);
+    retention.mark(deviceOnly);
     return pushDraftChunks(rows, entries, opts, omittedBeforeChunking);
   },
   merge: (local, remote) => {
@@ -503,7 +496,7 @@ const draftsSync: ServerSync<CodeDraftsData> = createServerSync<CodeDraftsData>(
     abandonPersistedDraftWrites();
     removeLegacyDraftKeys();
     serverHeld = new WeakSet();
-    setDeviceOnly(false);
+    retention.mark(false);
   },
 });
 

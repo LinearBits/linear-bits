@@ -90,14 +90,12 @@ export function Contact() {
 
       <div className="shell grid items-start gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <span className="eyebrow">Say hello</span>
+          <span className="eyebrow">Contact</span>
           <h2 className="mt-4 text-balance text-3xl font-bold leading-tight sm:text-4xl">
-            Have an idea for a service that would make life{' '}
-            <span className="text-gradient">lighter</span>?
+            How can we <span className="text-gradient">help</span>?
           </h2>
           <p className="mt-5 max-w-md text-pretty text-base leading-relaxed text-ink2">
-            Partnerships, press, feedback, or a friction you wish someone would fix — we read every
-            note. It routes straight through our own backend.
+            Ask a question, report a problem, or get in touch about a partnership or press inquiry.
           </p>
           <a
             href={`mailto:${COMPANY.email}`}
@@ -117,11 +115,10 @@ export function Contact() {
                   tabIndex={-1}
                   className="text-xl font-semibold text-ink outline-none"
                 >
-                  Message sent — thank you.
+                  Thanks for your message.
                 </h3>
                 <p className="max-w-sm text-sm text-ink2">
-                  We’ll get back to you at the email you provided. In the meantime, the app is free
-                  to explore.
+                  We’ll reply to the email address you provided.
                 </p>
                 <button
                   type="button"

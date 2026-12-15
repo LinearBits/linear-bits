@@ -9,15 +9,15 @@ export type ProductMode = 'erp' | 'learn' | 'jobs' | 'admin';
 const MODES = [
   {
     id: 'erp',
-    name: 'LinearBits ERP',
-    description: 'Unified company workspace & apps',
+    name: 'Linear ERP',
+    description: 'Manage sales, inventory, and finances',
     icon: Layers,
   },
-  { id: 'learn', name: 'LinearBits', description: 'Learn, practice & remember', icon: BookOpen },
+  { id: 'learn', name: 'LinearBits Learn', description: 'Practice coding and system design', icon: BookOpen },
   {
     id: 'jobs',
-    name: 'LinearJob',
-    description: 'Find your next opportunity',
+    name: 'Linear Jobs',
+    description: 'Find jobs and track applications',
     icon: BriefcaseBusiness,
   },
   {

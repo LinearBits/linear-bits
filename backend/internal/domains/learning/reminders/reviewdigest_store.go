@@ -10,6 +10,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
+	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -18,27 +19,17 @@ type reviewDigestPostgresStore struct {
 	pool *pgxpool.Pool
 }
 
+var reviewDigestLibraryAccess = fmt.Sprintf(
+	`coalesce(p.is_admin, false) or (lower(btrim(coalesce(p.plan_id, ''))) = '%s' and %s)`,
+	planaccess.PlanPro, planaccess.ProfileSubscriptionSQL(2),
+)
+
 // reviewDigestSignalQuery keeps lifecycle mail inside the same launch boundary
 // as the learner UI. Review rows survive a downgrade by design, but locked,
 // unpublished, archived, and unknown rows must not become reminder counts.
 var reviewDigestSignalQuery = fmt.Sprintf(`
 		with viewer as (
-		  select coalesce(p.is_admin, false) or (
-		    lower(btrim(coalesce(p.plan_id, ''))) = 'pro'
-		    and (
-		      lower(btrim(coalesce(p.subscription_status, ''))) in ('active', 'trialing')
-		      or (
-		        lower(btrim(coalesce(p.subscription_status, ''))) = 'comp'
-		        and (p.current_period_end is null or p.current_period_end > $2)
-		      )
-		      -- Dunning keeps the plan until the period being collected for ends
-		      -- (entitlement.EffectivePlanIDAt).
-		      or (
-		        lower(btrim(coalesce(p.subscription_status, ''))) in ('past_due', 'unpaid')
-		        and p.current_period_end > $2
-		      )
-		    )
-		  ) as full_library
+		  select %s as full_library
 		  from public.profiles p
 		  where p.id = $1::uuid
 		), accessible_reviews as (
@@ -107,7 +98,7 @@ var reviewDigestSignalQuery = fmt.Sprintf(`
 		      -- 400 days: a 32-day window capped every streak the digest quoted
 		      -- at about a month.
 		      and ad.day >= (($2::timestamptz) at time zone 'utc')::date - 400)`,
-	database.CanonicalFreePracticeGuestTasteCount,
+	reviewDigestLibraryAccess, database.CanonicalFreePracticeGuestTasteCount,
 )
 
 // activityStreak reads activity timestamps into the two streak fields on the

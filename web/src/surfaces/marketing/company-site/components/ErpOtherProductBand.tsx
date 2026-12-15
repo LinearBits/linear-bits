@@ -5,11 +5,11 @@ import { newTabProps } from '@/surfaces/marketing/company-site/lib/serviceHref';
 import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
 
 const ERP_HIGHLIGHT_PILLARS = [
-  { id: 'pos', name: 'POS & Storefront', appPath: '/product/pos' },
-  { id: 'inventory', name: 'Inventory & Warehouses', appPath: '/product/inventory' },
-  { id: 'finance', name: 'Double-Entry Accounting', appPath: '/product/finance' },
-  { id: 'hr', name: 'People & Payroll', appPath: '/product/hr' },
-  { id: 'crm', name: 'Sales & CRM', appPath: '/product/sales' },
+  { id: 'pos', name: 'Point of Sale', appPath: '/product/pos' },
+  { id: 'inventory', name: 'Inventory', appPath: '/product/inventory' },
+  { id: 'finance', name: 'Finance', appPath: '/product/finance' },
+  { id: 'hr', name: 'HR', appPath: '/product/hr' },
+  { id: 'crm', name: 'Sales', appPath: '/product/sales' },
 ] as const;
 
 /**
@@ -29,16 +29,14 @@ export function ErpOtherProductBand() {
               <div className="max-w-2xl space-y-2.5">
                 <div className="inline-flex items-center gap-2 font-brand text-co-2xs uppercase tracking-widest text-ink3">
                   <Boxes className="h-3.5 w-3.5 text-primaryBright" aria-hidden="true" />
-                  <span>Another product by LinearBits</span>
+                  <span>Business software</span>
                 </div>
                 <h2 className="text-2xl font-bold text-ink sm:text-3xl">
-                  Running a business too? Meet Linear ERP.
+                  Linear ERP
                 </h2>
                 <p className="text-sm leading-relaxed text-ink2 sm:text-base">
-                  Point of Sale, Inventory, Purchasing, Double-Entry Accounting, and People live in
-                  their own separate suite at <span className="font-brand text-ink">/erp</span> on
-                  the same LinearBits account — starting at $5/mo — keeping your interview prep clean
-                  and distraction-free.
+                  Record sales, track stock, and manage purchase orders and accounting in one
+                  workspace. Sign in with your LinearBits account.
                 </p>
               </div>
 

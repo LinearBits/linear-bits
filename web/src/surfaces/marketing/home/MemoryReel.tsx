@@ -85,25 +85,24 @@ export function MemoryReel({ roomsEnabled }: { roomsEnabled: boolean }) {
     <section className="lp-band lp-memory" id="memory" aria-labelledby="lp-memory-title">
       <div className="lp-wrap lp-memory__head">
         <div>
-          <p className="lp-kick lp-kick--amber">The part most prep skips</p>
+          <p className="lp-kick lp-kick--amber">Memory Language</p>
           <h2 id="lp-memory-title">
-            Every problem gets a <span className="lp-hl">memory room</span>.
+            What’s inside a <span className="lp-hl">Memory Room</span>?
           </h2>
         </div>
         <div className="lp-memory__side">
           <p>
-            Re-reading a solution fades within days. A picture with a character, a prop and one move
-            is easier to bring back — so each problem is also painted as a small scene you can walk
-            through in your head on interview day.
+            In Two Sum, a cabinet stands in for a hash map. Picture checking a drawer before you
+            file the next number. That’s the order your code needs to follow.
           </p>
           <p className="lp-memory__links">
             {roomsEnabled ? (
               <CtaLink
                 href={HOME_HREFS.rooms}
                 className="lp-btn lp-btn--amber"
-                ariaLabel="Walk a memory room"
+                ariaLabel="Browse Memory Rooms"
               >
-                Walk a memory room <ArrowRight className="h-4 w-4" aria-hidden />
+                Browse Memory Rooms <ArrowRight className="h-4 w-4" aria-hidden />
               </CtaLink>
             ) : null}
             <CtaLink

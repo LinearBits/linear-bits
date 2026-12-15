@@ -10,7 +10,7 @@ import {
 import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
 
 export interface BillingCheckoutApi {
-  /** Stripe checkout for Linear Job Pro; unsigned visitors go to sign-in first. */
+  /** Stripe checkout for Pro; unsigned visitors go to sign-in first. */
   startProCheckout: () => Promise<void>;
   /** Parameterized plan checkout for live catalog options. */
   startPlanCheckout: (

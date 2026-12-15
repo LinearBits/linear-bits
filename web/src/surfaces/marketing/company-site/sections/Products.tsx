@@ -12,9 +12,9 @@ export function Products() {
       <section id="products" className="relative py-20">
         <div className="shell">
           <SectionHeading
-            eyebrow="Tech Prep Tracks"
-            title="Everything between study and a signed offer"
-            subtitle="Explore Full-Stack engineering, Data Structures & Memory Rooms, System Design, Company Loops, and Career Tracking without clutter."
+            eyebrow="Tech Prep"
+            title="Tools for interview prep and job search"
+            subtitle="Choose a topic in LinearBits Learn or start with a job opening in Linear Jobs."
           />
 
           <TrackShowcase />

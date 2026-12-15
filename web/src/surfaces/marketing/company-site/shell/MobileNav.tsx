@@ -230,7 +230,7 @@ export function MobileNav({ nav, activeSection, desktopFocusRef }: MobileNavProp
                 onClick={() => setOpen(false)}
                 className="btn btn-primary mt-4 w-full justify-center"
               >
-                {signedIn ? 'Open Dashboard' : 'Start preparing free'}
+                {signedIn ? 'Open My Learning' : 'Start practicing for free'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>

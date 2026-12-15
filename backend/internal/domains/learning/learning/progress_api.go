@@ -60,38 +60,28 @@ func (h *Handler) handleGetProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	owner := ownerProfile.ID
 	limit := getCap(r, maxProgressPush)
-	var (
-		list []ProblemProgressDTO
-		err  error
-	)
 	cursor, valid := stateCursorParams(w, r)
 	if !valid {
 		return
 	}
-	if store, ok := h.repo.(pagedProgressStore); ok && (cursor == nil || cursor.ID != "") {
-		list, err = store.ListProgressPage(r.Context(), owner, cursor, limit)
-	} else if cursor != nil {
-		type progressPageStore interface {
-			ListProgressBefore(ctx context.Context, ownerID string, before time.Time, limit int) ([]ProblemProgressDTO, error)
-		}
-		if store, ok := h.repo.(progressPageStore); ok {
-			list, err = store.ListProgressBefore(r.Context(), owner, cursor.At, limit)
-		} else {
-			list, err = h.repo.ListProgress(r.Context(), owner, limit)
-		}
-	} else {
-		list, err = h.repo.ListProgress(r.Context(), owner, limit)
+	reader := statePageReader[ProblemProgressDTO]{
+		list: h.repo.ListProgress,
+		key: func(row ProblemProgressDTO) statePageCursor {
+			return statePageCursor{At: row.UpdatedAt, ID: row.ProblemID}
+		},
 	}
+	if store, ok := h.repo.(pagedProgressStore); ok {
+		reader.page = store.ListProgressPage
+	}
+	if store, ok := h.repo.(interface {
+		ListProgressBefore(context.Context, string, time.Time, int) ([]ProblemProgressDTO, error)
+	}); ok {
+		reader.before = store.ListProgressBefore
+	}
+	list, next, err := reader.read(r.Context(), owner, cursor, limit)
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
-	}
-	pageFull := limit > 0 && len(list) == limit
-	var nextBefore time.Time
-	var nextBeforeID string
-	if pageFull {
-		nextBefore = list[len(list)-1].UpdatedAt
-		nextBeforeID = list[len(list)-1].ProblemID
 	}
 	list, err = h.accessibleProgress(r.Context(), ownerProfile, list)
 	if err != nil {
@@ -99,10 +89,7 @@ func (h *Handler) handleGetProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := map[string]any{"problems": list}
-	if pageFull {
-		resp["nextBefore"] = nextBefore.UTC().Format(time.RFC3339Nano)
-		resp["nextBeforeId"] = nextBeforeID
-	}
+	next.addTo(resp)
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 
@@ -393,10 +380,6 @@ func (h *Handler) handleGetMistakes(w http.ResponseWriter, r *http.Request) {
 	}
 	owner := ownerProfile.ID
 	limit := getCap(r, maxMistakesPush)
-	var (
-		list []AttemptDTO
-		err  error
-	)
 	cursor, valid := stateCursorParams(w, r)
 	if !valid {
 		return
@@ -407,30 +390,24 @@ func (h *Handler) handleGetMistakes(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if store, ok := h.repo.(pagedMistakesStore); ok && (cursor == nil || cursor.ID != "") {
-		list, err = store.ListMistakesPage(r.Context(), owner, cursor, limit)
-	} else if cursor != nil {
-		type mistakesPageStore interface {
-			ListMistakesBefore(ctx context.Context, ownerID string, before time.Time, limit int) ([]AttemptDTO, error)
-		}
-		if store, ok := h.repo.(mistakesPageStore); ok {
-			list, err = store.ListMistakesBefore(r.Context(), owner, cursor.At, limit)
-		} else {
-			list, err = h.repo.ListMistakes(r.Context(), owner, limit)
-		}
-	} else {
-		list, err = h.repo.ListMistakes(r.Context(), owner, limit)
+	reader := statePageReader[AttemptDTO]{
+		list: h.repo.ListMistakes,
+		key: func(row AttemptDTO) statePageCursor {
+			return statePageCursor{At: row.CreatedAt, ID: row.ID}
+		},
 	}
+	if store, ok := h.repo.(pagedMistakesStore); ok {
+		reader.page = store.ListMistakesPage
+	}
+	if store, ok := h.repo.(interface {
+		ListMistakesBefore(context.Context, string, time.Time, int) ([]AttemptDTO, error)
+	}); ok {
+		reader.before = store.ListMistakesBefore
+	}
+	list, next, err := reader.read(r.Context(), owner, cursor, limit)
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
-	}
-	pageFull := len(list) == limit && limit > 0
-	var nextBefore time.Time
-	var nextBeforeID string
-	if pageFull {
-		nextBefore = list[len(list)-1].CreatedAt
-		nextBeforeID = list[len(list)-1].ID
 	}
 	list, err = h.accessibleAttempts(r.Context(), ownerProfile, list)
 	if err != nil {
@@ -438,9 +415,6 @@ func (h *Handler) handleGetMistakes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := map[string]any{"mistakes": list}
-	if pageFull {
-		resp["nextBefore"] = nextBefore.UTC().Format(time.RFC3339Nano)
-		resp["nextBeforeId"] = nextBeforeID
-	}
+	next.addTo(resp)
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }

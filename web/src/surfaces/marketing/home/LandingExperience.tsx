@@ -29,7 +29,7 @@ function LandingPricingFallback() {
     <section id={PRICING_SECTION_ID} className="lp-band lp-pricing" aria-labelledby="pricing-title">
       <div className="lp-wrap lp-sechead lp-pricing__head">
         <p className="lp-kick">Simple pricing</p>
-        <h2 id="pricing-title">Learn for free. Save with Pro.</h2>
+        <h2 id="pricing-title">Start free. Go Pro when you need more.</h2>
       </div>
     </section>
   );
@@ -41,7 +41,7 @@ function FaqSection({ faq }: { faq: readonly FaqEntry[] }) {
       <div className="lp-wrap lp-faq__grid">
         <header className="lp-sechead">
           <p className="lp-kick">Before you start</p>
-          <h2 id="landing-faq-title">Questions, answered</h2>
+          <h2 id="landing-faq-title">Frequently asked questions</h2>
         </header>
         {/* Rendered from the same array the FAQPage JSON-LD is built from —
             markup for questions that are not on the page is a policy breach. */}
@@ -81,19 +81,21 @@ function FinalSection({
         decoding="async"
       />
       <div className="lp-wrap lp-final__inner">
-        <span className="lp-note lp-note--final" aria-hidden>
-          it starts with one problem
-          <HandArrow variant="down-right" />
-        </span>
+        {learnEnabled && (
+          <span className="lp-note lp-note--final" aria-hidden>
+            try it yourself
+            <HandArrow variant="down-right" />
+          </span>
+        )}
         <h2 id="lp-final-title">
           {learnEnabled
-            ? 'Walk into every interview with the room already built.'
-            : 'Explore the career suite with LinearBits.'}
+            ? 'Start with the Two Sum Memory Room'
+            : 'Find your next role with Linear Jobs'}
         </h2>
         <p>
           {learnEnabled
-            ? 'Picture the pattern in a memory room, watch the state move, and rebuild the solution from recall — start with Two Sum for free.'
-            : 'Search software engineering roles, tailor résumés, and track applications in one focused workspace.'}
+            ? 'See how a hash map helps you find two numbers that add up to a target. Then try writing the solution yourself.'
+            : 'Search for engineering roles, tailor your résumé and track applications.'}
         </p>
         <div className="lp-final__row">
           {learnEnabled ? (
@@ -109,10 +111,10 @@ function FinalSection({
               <CtaLink
                 href={HOME_HREFS.library}
                 className="lp-btn lp-btn--glass lp-btn--lg"
-                ariaLabel="Browse the library"
+                ariaLabel="Browse problems"
                 onClick={onBrowse}
               >
-                Browse the library
+                Browse problems
               </CtaLink>
             </>
           ) : null}
@@ -122,9 +124,9 @@ function FinalSection({
               className={
                 learnEnabled ? 'lp-textlink lp-final__career' : 'lp-btn lp-btn--cta lp-btn--lg'
               }
-              ariaLabel="Explore Career & Jobs suite"
+              ariaLabel="Open Linear Jobs"
             >
-              Explore Jobs suite
+              Open Linear Jobs
             </CtaLink>
           )}
         </div>
@@ -167,7 +169,7 @@ function useOffscreenBands(root: RefObject<HTMLElement | null>): void {
 }
 
 export interface LandingExperienceProps {
-  /** BigO City guides (one per district). */
+  /** Big O City guides (one per district). */
   districtCount: number;
   /** Feature flags; a station or tile whose flag is off is not rendered. */
   flags: HomeFlags;
@@ -178,7 +180,7 @@ export interface LandingExperienceProps {
   /** Signed-in learner's last problem; replaces "Browse problems" in the hero. */
   continueItem: { id: string; title: string } | null;
   onContinue: () => void;
-  /** Every "Try free room" CTA: Two Sum with the welcome dock. */
+  /** Every "Try a free room" CTA: Two Sum with the welcome dock. */
   onStartFreeRoom: (placement: StartPlacement) => void;
   onBrowse: () => void;
   onEnterCity: () => void;

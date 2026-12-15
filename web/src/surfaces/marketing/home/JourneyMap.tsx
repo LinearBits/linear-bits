@@ -81,7 +81,7 @@ function Art({ kind }: { kind: StationArt }) {
       return (
         <div className="lp-art lp-art--talk">
           <span>Why a hash map?</span>
-          <span className="is-me">One pass: look up the complement.</span>
+          <span className="is-me">I can find the pair in one pass.</span>
         </div>
       );
   }
@@ -271,11 +271,11 @@ export function JourneyMap({
     <section className="lp-band lp-journey" id="journey" aria-labelledby="lp-journey-title">
       <div className="lp-wrap">
         <header className="lp-sechead lp-sechead--center">
-          <p className="lp-kick">How retention works</p>
-          <h2 id="lp-journey-title">From first anchor to lasting interview recall — one map.</h2>
+          <p className="lp-kick">How it works</p>
+          <h2 id="lp-journey-title">From reading a problem to explaining your solution</h2>
           <p className="lp-sechead__lede">
-            Every stop lives in one app. The two marked memory are the ones most prep skips, and the
-            reason the rest sticks.
+            Follow Two Sum through a practice session. The stops marked “memory” show you how to
+            picture the pattern and test your recall later.
           </p>
           <span className="lp-note lp-note--follow" aria-hidden>
             follow the arrows
@@ -329,7 +329,7 @@ export function JourneyMap({
               aria-hidden
             >
               ↑ review loop
-              <small>back to the picture until it sticks</small>
+              <small>revisit the scene</small>
             </span>
           ) : null}
 
@@ -382,17 +382,17 @@ export function JourneyMap({
               <Flag className="h-5 w-5" />
             </span>
             <p className="lp-journey__endcopy">
-              <span className="lp-kick">Finish line</span>
-              <b>Interview day — and the pattern is still there.</b>
+              <span className="lp-kick">Your turn</span>
+              <b>Can you explain why a hash map works?</b>
             </p>
             {learnEnabled ? (
               <CtaLink
                 href={FREE_ROOM_HREF}
                 className="lp-btn lp-btn--cta"
-                ariaLabel="Start at stop 01 with Two Sum"
+                ariaLabel="Start with Two Sum"
                 onClick={onStart}
               >
-                Start at stop 01 <ArrowRight className="h-4 w-4" aria-hidden />
+                Start with Two Sum <ArrowRight className="h-4 w-4" aria-hidden />
               </CtaLink>
             ) : null}
           </div>

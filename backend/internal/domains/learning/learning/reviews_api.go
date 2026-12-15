@@ -18,38 +18,28 @@ func (h *Handler) handleGetReviews(w http.ResponseWriter, r *http.Request) {
 	}
 	owner := ownerProfile.ID
 	limit := getCap(r, maxReviewsPush)
-	var (
-		list []ReviewCardDTO
-		err  error
-	)
 	cursor, valid := stateCursorParams(w, r)
 	if !valid {
 		return
 	}
-	if store, ok := h.repo.(pagedReviewsStore); ok && (cursor == nil || cursor.ID != "") {
-		list, err = store.ListReviewsPage(r.Context(), owner, cursor, limit)
-	} else if cursor != nil {
-		type reviewsPageStore interface {
-			ListReviewsBefore(ctx context.Context, ownerID string, before time.Time, limit int) ([]ReviewCardDTO, error)
-		}
-		if store, ok := h.repo.(reviewsPageStore); ok {
-			list, err = store.ListReviewsBefore(r.Context(), owner, cursor.At, limit)
-		} else {
-			list, err = h.repo.ListReviews(r.Context(), owner, limit)
-		}
-	} else {
-		list, err = h.repo.ListReviews(r.Context(), owner, limit)
+	reader := statePageReader[ReviewCardDTO]{
+		list: h.repo.ListReviews,
+		key: func(row ReviewCardDTO) statePageCursor {
+			return statePageCursor{At: row.UpdatedAt, ID: row.ProblemID}
+		},
 	}
+	if store, ok := h.repo.(pagedReviewsStore); ok {
+		reader.page = store.ListReviewsPage
+	}
+	if store, ok := h.repo.(interface {
+		ListReviewsBefore(context.Context, string, time.Time, int) ([]ReviewCardDTO, error)
+	}); ok {
+		reader.before = store.ListReviewsBefore
+	}
+	list, next, err := reader.read(r.Context(), owner, cursor, limit)
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "query failed")
 		return
-	}
-	pageFull := limit > 0 && len(list) == limit
-	var nextBefore time.Time
-	var nextBeforeID string
-	if pageFull {
-		nextBefore = list[len(list)-1].UpdatedAt
-		nextBeforeID = list[len(list)-1].ProblemID
 	}
 	list, err = h.accessibleReviewCards(r.Context(), ownerProfile, list)
 	if err != nil {
@@ -57,10 +47,7 @@ func (h *Handler) handleGetReviews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	resp := map[string]any{"cards": list}
-	if pageFull {
-		resp["nextBefore"] = nextBefore.UTC().Format(time.RFC3339Nano)
-		resp["nextBeforeId"] = nextBeforeID
-	}
+	next.addTo(resp)
 	httputil.WriteJSON(w, http.StatusOK, resp)
 }
 

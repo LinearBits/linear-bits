@@ -10,7 +10,7 @@ import { ROUTE_DEFS } from '@/lib/navigation/routeDefs';
  * destination is the free room: Two Sum with the welcome dock (`/start#room`
  * forwards there too, which is why the boot shell's plain anchor still uses it).
  */
-export const PRIMARY_CTA = 'Try free room';
+export const PRIMARY_CTA = 'Try a free room';
 
 /**
  * The upgrade comparison link, in one place.

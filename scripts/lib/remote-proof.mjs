@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+export { verifyRemoteBytes } from '../portable/catalog-inventory.mjs';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -61,24 +61,6 @@ export function catalogR2Object(key, env = process.env) {
     throw new Error('ASSETS_R2_BUCKET must be an R2 bucket name.');
   }
   return `${bucket}/${key.startsWith('catalog/') ? key : `catalog/${key}`}`;
-}
-
-export function verifyRemoteBytes(bytes, entry) {
-  if (remoteProof?.verifyRemoteBytes) return remoteProof.verifyRemoteBytes(bytes, entry);
-  if (!entry || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(entry.sha256)) {
-    return { ok: false, error: 'manifest sha256 is missing or invalid' };
-  }
-  if (!Number.isSafeInteger(entry.bytes) || entry.bytes < 0) {
-    return { ok: false, error: 'manifest byte count is missing or invalid' };
-  }
-  if (bytes.length !== entry.bytes) {
-    return { ok: false, error: `byte mismatch: expected ${entry.bytes}, got ${bytes.length}` };
-  }
-  const actual = createHash('sha256').update(bytes).digest('hex');
-  if (actual !== entry.sha256.toLowerCase()) {
-    return { ok: false, error: `sha256 mismatch: expected ${entry.sha256}, got ${actual}` };
-  }
-  return { ok: true, bytes: bytes.length, sha256: actual };
 }
 
 export function requireRemoteProof() {

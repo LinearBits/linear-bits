@@ -42,7 +42,7 @@ const FREE_TIER_FAQ_QUESTION = 'What can I use LinearBits for free?';
 const JOBS_FAQ = {
   question: 'Can I search for tech jobs on LinearBits?',
   answer:
-    'Yes. Jobs searches software engineering roles gathered from job boards in one place. Save the roles you want, tailor a résumé to each posting and track every application to the offer — then prepare for the interview in the same account, with interview problems, replays and memory scenes.',
+    'Yes. Use Linear Jobs to search for engineering roles, tailor your résumé and track applications. With the same account, you can practice interview questions in LinearBits Learn.',
 } as const;
 const STUDIO_PATH = pagePath('workspace');
 const CODE_STUDIO_HREF = `${STUDIO_PATH}?item=${encodeURIComponent(FEATURED_CODE_ID)}`;
@@ -111,8 +111,7 @@ export function LandingPage() {
   // analytics consent was already granted at mount is eligible: consent given
   // mid-view must not swap the headline. The first paint is always the
   // remembered arm or the shipped default — PostHog must not blank the words
-  // while `/flags` is in flight. A visitor who can open Jobs sees the
-  // two-sided hero, not either prep-only arm, so they stay out of it.
+  // while `/flags` is in flight.
   const consentAtMount = useRef(analyticsAllowed());
   const heroVariant = useExperimentVariant('landing-hero-copy', consentAtMount.current);
   const landingFaq = useMemo(() => {
