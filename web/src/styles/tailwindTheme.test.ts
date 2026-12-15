@@ -46,6 +46,8 @@ describe('Tailwind theme', () => {
       expect(boot).toContain(`--${token}: var(--surface);`);
     }
     expect(boot).toContain('--panel2: var(--surface-2);');
+    expect(boot).toContain('--radius-lg:');
+    expect(boot).toContain('--font-mono: var(--mono);');
   });
 
   it('emits the panel, menu and notification colours used by the shell and suites', async () => {
@@ -56,13 +58,23 @@ describe('Tailwind theme', () => {
       'bg-surface-raised': 'surface-2',
       'bg-panel': 'surface',
       'border-line': 'border',
-      'text-danger': 'bad',
+      'text-danger': 'bad-text',
       'bg-danger': 'bad',
       'text-ink-soft': 'text-3',
     };
     const css = await compile(Object.keys(tokens));
     for (const [className, token] of Object.entries(tokens)) {
       expect(ruleFor(css, className), className).toContain(`var(--${token})`);
+    }
+  });
+
+  it('separates readable status labels from solid fills and their foregrounds', async () => {
+    for (const tone of ['accent', 'good', 'warn', 'bad']) {
+      const ink = tone === 'accent' ? 'accent-contrast' : `${tone}-foreground`;
+      const css = await compile([`text-${tone}`, `text-${ink}`, `bg-${tone}`]);
+      expect(ruleFor(css, `text-${tone}`)).toContain(`color: var(--${tone}-text);`);
+      expect(ruleFor(css, `bg-${tone}`)).toContain(`background-color: var(--${tone});`);
+      expect(ruleFor(css, `text-${ink}`)).toContain(`color: var(--${tone}-contrast);`);
     }
   });
 

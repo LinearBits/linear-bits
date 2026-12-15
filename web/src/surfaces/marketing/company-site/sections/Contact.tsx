@@ -83,7 +83,7 @@ export function Contact() {
     <section id="contact" className="relative py-14">
       <GradientBlob
         id="contact-a"
-        className="left-[-6%] bottom-[-4%] h-[26rem] w-[26rem]"
+        className="left-[-6%] bottom-[-4%] aspect-square w-[min(26rem,100%)]"
         from="var(--accent)"
         to="var(--bg-3)"
       />

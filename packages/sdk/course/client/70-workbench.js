@@ -115,6 +115,7 @@ if (wbMount && courseData?.toolkit) {
           const plotCanvas = panel.querySelector('[data-calc-canvas]');
           if (plotCanvas && result.plot) drawCalculusPlotCanvas(plotCanvas, result.plot);
         };
+        panel.querySelector('[data-calc-canvas]')?.addEventListener('redraw', update);
         for (const el of panel.querySelectorAll('[data-calc-input]')) {
           el.addEventListener('input', update);
           el.addEventListener('change', update);
@@ -343,7 +344,8 @@ if (wbMount && courseData?.toolkit) {
       ctx.fillRect(rx, ry, rw, rh);
     }
 
-    ctx.strokeStyle = '#467be7';
+    const palette = scenePalette();
+    ctx.strokeStyle = palette.blue;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     for (let xv = -3; xv <= 3; xv += 0.05) {
@@ -353,7 +355,7 @@ if (wbMount && courseData?.toolkit) {
     ctx.stroke();
 
     const y0 = fn(x0);
-    ctx.strokeStyle = '#c54481';
+    ctx.strokeStyle = palette.pink;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.moveTo(xMap(x0 - 1.2), yMap(y0 - secant * 1.2));

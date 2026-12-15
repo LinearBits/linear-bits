@@ -50,7 +50,7 @@ export function MemoryNavPill({ item, iconOnly = false }: { item: NavItem; iconO
       data-skin="memory"
       data-active={item.active || item.activeArea ? '' : undefined}
       aria-label={item.planLocked ? `${item.label}${PRO_LOCK_SR_SUFFIX}` : item.label}
-      title={iconOnly ? item.label : undefined}
+      title={item.label}
       aria-current={item.active ? 'page' : undefined}
     >
       <span

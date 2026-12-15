@@ -73,7 +73,7 @@
 
 .course-canvas__controls.react-flow__controls button:hover {
   background: color-mix(in srgb, var(--accent) 15%, var(--panel));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- Embedded stateless preview ---------- */
@@ -268,7 +268,7 @@
   margin-left: 2px;
   padding: 0 8px;
   border-radius: 999px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 10px;
   font-weight: 700;
 }

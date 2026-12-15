@@ -3,17 +3,6 @@
   'use strict';
 
   // === 00-store-theme.js ===
-  const palette = {
-    pink: '#c54481',
-    blue: '#467be7',
-    orange: '#d67532',
-    green: '#36835e',
-    purple: '#8e65ca',
-    teal: '#2e827f',
-    yellow: '#c48c21',
-    red: '#cf595b',
-  };
-
   function esc(value) {
     return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;',
@@ -152,7 +141,19 @@
 
   // --- Theme Switcher (System / Light / Dark / Calm) ---
   const themes = ['', 'light', 'dark', 'calm'];
+  const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+  function redrawCanvases() {
+    for (const canvas of document.querySelectorAll('canvas[data-scene]')) draw(canvas);
+    for (const canvas of document.querySelectorAll('canvas[data-calc-canvas]')) {
+      canvas.dispatchEvent(new Event('redraw'));
+    }
+  }
+  systemDark?.addEventListener('change', () => {
+    if (!store.theme) redrawCanvases();
+  });
+
   function applyTheme(theme) {
+    if (!themes.includes(theme)) theme = store.theme = '';
     if (theme) document.documentElement.dataset.theme = theme;
     else delete document.documentElement.dataset.theme;
     const themeName = theme ? theme[0].toUpperCase() + theme.slice(1) : 'Auto';
@@ -162,9 +163,9 @@
       else btn.textContent = `Theme: ${themeName}`;
       btn.setAttribute('aria-label', `Switch theme, ${themeName}`);
     }
-    for (const canvas of document.querySelectorAll('canvas[data-scene]')) draw(canvas);
+    redrawCanvases();
   }
-  if (store.theme) applyTheme(store.theme);
+  applyTheme(store.theme);
   for (const btn of document.querySelectorAll('[data-cycle-theme]')) {
     btn.addEventListener('click', () => {
       const next = themes[(themes.indexOf(store.theme) + 1) % themes.length];
@@ -176,6 +177,17 @@
 
   // === 10-canvas-renderer.js ===
   // --- Canvas Scene Renderer ---
+  function scenePalette() {
+    const dark = store.theme === 'dark' || (!store.theme && systemDark?.matches);
+    return dark ? {
+      pink: '#ff94c5', blue: '#91c5ff', orange: '#ffc083', green: '#66d2a0',
+      purple: '#cbb0ff', teal: '#66d2ce', yellow: '#fbd26c', red: '#ff9294',
+    } : {
+      pink: '#a12664', blue: '#285fa1', orange: '#934607', green: '#06734d',
+      purple: '#7344ae', teal: '#106865', yellow: '#795400', red: '#b03551',
+    };
+  }
+
   function draw(canvas) {
     const scene = JSON.parse(canvas.dataset.scene);
     const context = canvas.getContext('2d');
@@ -185,6 +197,7 @@
     const ink = styles.color || '#23252c';
     const bg = styles.backgroundColor || '#fffdf9';
     const { width, height } = canvas;
+    const palette = scenePalette();
     const color = (tone) => palette[tone] ?? ink;
     context.clearRect(0, 0, width, height);
     context.font = '15px system-ui, sans-serif';
@@ -392,8 +405,6 @@
       text(`↑${ptr.label ?? ''}`, x, Math.min(height - 6, y), color(ptr.tone ?? 'pink'));
     }
   }
-
-  for (const canvas of document.querySelectorAll('canvas[data-scene]')) draw(canvas);
 
   // === 20-media-widgets.js ===
   // --- 1. Interactive Animation Transport Player ---
@@ -1451,6 +1462,7 @@
             const plotCanvas = panel.querySelector('[data-calc-canvas]');
             if (plotCanvas && result.plot) drawCalculusPlotCanvas(plotCanvas, result.plot);
           };
+          panel.querySelector('[data-calc-canvas]')?.addEventListener('redraw', update);
           for (const el of panel.querySelectorAll('[data-calc-input]')) {
             el.addEventListener('input', update);
             el.addEventListener('change', update);
@@ -1679,7 +1691,8 @@
         ctx.fillRect(rx, ry, rw, rh);
       }
 
-      ctx.strokeStyle = '#467be7';
+      const palette = scenePalette();
+      ctx.strokeStyle = palette.blue;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       for (let xv = -3; xv <= 3; xv += 0.05) {
@@ -1689,7 +1702,7 @@
       ctx.stroke();
 
       const y0 = fn(x0);
-      ctx.strokeStyle = '#c54481';
+      ctx.strokeStyle = palette.pink;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(xMap(x0 - 1.2), yMap(y0 - secant * 1.2));

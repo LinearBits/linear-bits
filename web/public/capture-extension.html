@@ -3,34 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="author" content="Ahmed Abdelmaaboud" />
     <title>LinearBits Creators for Chrome</title>
     <style>
       :root {
-        color-scheme: dark;
+        color-scheme: light dark;
+        --bg: light-dark(#fcfcfc, #171717);
+        --surface: light-dark(#fff, #1f1f1f);
+        --text: light-dark(#171717, #f2f2f2);
+        --muted: light-dark(#525252, #b4b4b4);
+        --border: light-dark(#e6e6e6, #2e2e2e);
+        --accent: light-dark(#06734d, #3ecf8e);
+        --accent-contrast: light-dark(#fff, #09271a);
         font:
           16px/1.55 system-ui,
           sans-serif;
-        background: #090e18;
-        color: #ecf7f1;
+        background: var(--bg);
+        color: var(--text);
       }
       * {
         box-sizing: border-box;
       }
       body {
         margin: 0;
+        overflow-wrap: anywhere;
       }
       a {
-        color: #96ecc1;
+        color: var(--accent);
       }
       a:focus-visible {
-        outline: 2px solid #96ecc1;
+        outline: 2px solid var(--accent);
         outline-offset: 4px;
       }
       header {
-        border-bottom: 1px solid #284438;
-        background: #0c1620;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
       }
       .shell {
         max-width: 980px;
@@ -46,7 +54,7 @@
         font-weight: 750;
       }
       .brand span {
-        color: #6ee7b7;
+        color: var(--accent);
         font-size: 25px;
       }
       main {
@@ -54,7 +62,7 @@
         padding-bottom: 72px !important;
       }
       .eyebrow {
-        color: #79e4ba;
+        color: var(--accent);
         font-size: 12px;
         font-weight: 800;
         letter-spacing: 0.17em;
@@ -70,27 +78,29 @@
       .lead {
         max-width: 670px;
         margin: 0 0 28px;
-        color: #acc1ba;
+        color: var(--muted);
         font-size: 18px;
       }
       .button {
+        max-width: 100%;
+        text-align: center;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         min-height: 45px;
         padding: 0 18px;
         border-radius: 10px;
-        background: #6ee7b7;
-        color: #09271b;
+        background: var(--accent);
+        color: var(--accent-contrast);
         font-size: 14px;
         font-weight: 800;
         text-decoration: none;
       }
       .button:hover {
-        background: #a7f3d0;
+        background: light-dark(#055f3f, #65dda7);
       }
       .note {
-        color: #9db4ad;
+        color: var(--muted);
         font-size: 13px;
       }
       .grid {
@@ -101,9 +111,9 @@
       }
       .card {
         padding: 22px;
-        border: 1px solid #29463a;
+        border: 1px solid var(--border);
         border-radius: 16px;
-        background: #101e23;
+        background: var(--surface);
       }
       .card strong {
         display: block;
@@ -112,7 +122,7 @@
       }
       .card p {
         margin: 0;
-        color: #a8c0b6;
+        color: var(--muted);
         font-size: 14px;
       }
       section {
@@ -133,21 +143,21 @@
       code {
         padding: 2px 5px;
         border-radius: 5px;
-        background: #20362f;
-        color: #bdf5d7;
+        background: light-dark(#f3f3f3, #262626);
+        color: var(--text);
       }
       .privacy {
-        border-top: 1px solid #29463a;
+        border-top: 1px solid var(--border);
         padding-top: 36px;
       }
       .privacy p,
       .privacy li {
-        color: #b5c9bf;
+        color: var(--muted);
       }
       footer {
-        border-top: 1px solid #29463a;
+        border-top: 1px solid var(--border);
         padding: 23px 0;
-        color: #8fa89d;
+        color: var(--muted);
         font-size: 13px;
       }
       @media (max-width: 700px) {

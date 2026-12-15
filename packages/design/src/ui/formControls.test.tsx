@@ -8,6 +8,13 @@ import { Btn, Button, Field, Hint, TextArea, TextInput } from './formControls';
 
 afterEach(cleanup);
 
+it('pairs the success button with its own foreground even when the accent is different', () => {
+  const { getByRole } = render(<Button variant="good">Save</Button>);
+  const classes = getByRole('button').classList;
+  expect(classes.contains('bg-good')).toBe(true);
+  expect(classes.contains('text-good-foreground')).toBe(true);
+});
+
 describe('Field validation', () => {
   it('removes stale error styling and reconnects the hint after correction', () => {
     const form = (error?: string) => (

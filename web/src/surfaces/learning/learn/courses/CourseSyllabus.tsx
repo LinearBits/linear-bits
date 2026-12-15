@@ -508,8 +508,8 @@ export function CourseSyllabus({
             >
               <div className="courses-chips" role="group" aria-label="Material">
                 {(['all', ...MATERIAL_ORDER] as MaterialFilter[]).map((id) => {
-                  const meta = id === 'all' ? null : MATERIAL_META[id];
-                  const MIcon = meta?.icon;
+                  const { icon: MIcon, label } =
+                    id === 'all' ? { icon: LayoutGrid, label: 'All' } : MATERIAL_META[id];
                   return (
                     <button
                       key={id}
@@ -519,8 +519,8 @@ export function CourseSyllabus({
                       disabled={id !== 'all' && materialCounts[id] === 0}
                       onClick={() => setMaterial(id)}
                     >
-                      {MIcon ? <MIcon size={12} aria-hidden="true" /> : null}
-                      {meta ? meta.label : 'All'}
+                      <MIcon size={12} aria-hidden="true" />
+                      {label}
                       <span className="courses-chip__count">{materialCounts[id]}</span>
                     </button>
                   );

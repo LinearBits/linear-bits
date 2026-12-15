@@ -28,7 +28,7 @@ const SIDE_SLOTS: readonly SlotId[] = ['right', 'bottom'];
 
 function BrandMark() {
   return (
-    <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 text-accent">
+    <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent sm:size-8">
       <svg
         viewBox="0 0 24 24"
         width={18}
@@ -132,14 +132,11 @@ export function TopBar({
         />
         {inHostHeader ? null : (
           <>
-            <div className="hidden sm:block">
-              <BrandMark />
-            </div>
-            <div className="hidden leading-none sm:block">
+            <BrandMark />
+            <div className="leading-none">
               <div className="text-sm font-semibold tracking-tight text-ink">Animation Hub</div>
-              <div className="text-[10px] text-ink3">Linear Animations studio</div>
+              <div className="hidden text-[10px] text-ink3 sm:block">Linear Animations studio</div>
             </div>
-            <span className="text-sm font-semibold text-ink sm:hidden">Animation Hub</span>
           </>
         )}
       </div>

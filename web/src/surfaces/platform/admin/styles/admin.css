@@ -80,7 +80,7 @@
 }
 
 .admin-section-menu__icon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .admin-section-menu__chevron {
@@ -129,8 +129,9 @@
     padding-inline: 0.125rem;
   }
 
-  .admin-section-menu__icon {
-    display: none;
+  .admin-section-menu {
+    gap: 0.125rem;
+    padding-inline: 0.125rem;
   }
 }
 
@@ -163,7 +164,7 @@
 .admin-section-menu:focus-visible,
 .admin-section-menu__panel [role='menuitem']:focus-visible,
 .admin-module-link:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -313,7 +314,7 @@
 }
 
 .admin-module-link[aria-current='page'] svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .admin-table :is(th, td) + :is(th, td) {
@@ -326,7 +327,7 @@
 
 .admin-field-label--required::after {
   margin-left: 0.25rem;
-  color: var(--bad);
+  color: var(--bad-text);
   content: '*';
 }
 

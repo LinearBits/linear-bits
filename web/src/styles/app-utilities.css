@@ -55,16 +55,6 @@ html[data-consent-due]:not([data-consent-visible='false']) body:has(.cookie-cons
   --notice-clearance: calc(4.25rem + env(safe-area-inset-bottom));
 }
 
-body:has(.lb-company) #consent-root {
-  --panel: rgba(9, 28, 26, 0.96);
-  --panel-2: rgba(18, 59, 54, 0.88);
-  --ink: #e5fff9;
-  --ink-2: rgba(229, 255, 249, 0.8);
-  --edge: rgba(58, 208, 127, 0.34);
-  --accent: #3ad07f;
-  --accent-contrast: #04120f;
-}
-
 @media (width < 40rem) {
   body:has(.learn-feedback-host > .lb-fb-launcher) {
     --notice-clearance: calc(4.25rem + env(safe-area-inset-bottom));

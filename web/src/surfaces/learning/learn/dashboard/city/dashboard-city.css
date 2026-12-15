@@ -179,15 +179,15 @@
 }
 
 .city-district__state[data-state='mastered'] {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .city-district__state[data-state='fading'] {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .city-district__state[data-state='active'] {
-  color: color-mix(in srgb, var(--accent) 65%, var(--text));
+  color: var(--accent-text);
 }
 
 .city-legend {
@@ -222,7 +222,7 @@
 }
 
 .learn-runq__guide b {
-  color: color-mix(in srgb, var(--accent) 55%, var(--text));
+  color: var(--accent-text);
   font-weight: 700;
 }
 

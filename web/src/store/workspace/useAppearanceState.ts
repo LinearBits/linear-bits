@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DEFAULT_THEME_PRESET,
   isThemePreset,
   normalizeThemePreset,
   type ThemePreset,
@@ -32,6 +33,14 @@ const prefersReducedMotion = () =>
  * dissolve; unsupported browsers just apply the change instantly.
  */
 function applyAppearance(mutate: () => void, animate: boolean) {
+  const apply = () => {
+    mutate();
+    const chrome = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][media="all"]');
+    if (chrome) {
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+      if (bg && chrome.content !== bg) chrome.content = bg;
+    }
+  };
   const doc = document as Document & {
     startViewTransition?: (cb: () => void) => {
       finished?: Promise<unknown>;
@@ -40,12 +49,12 @@ function applyAppearance(mutate: () => void, animate: boolean) {
     };
   };
   if (animate && typeof doc.startViewTransition === 'function' && !prefersReducedMotion()) {
-    const transition = doc.startViewTransition(mutate);
+    const transition = doc.startViewTransition(apply);
     void transition.finished?.catch(() => undefined);
     void transition.ready?.catch(() => undefined);
     void transition.updateCallbackDone?.catch(() => undefined);
   } else {
-    mutate();
+    apply();
   }
 }
 
@@ -81,7 +90,7 @@ export function useAppearanceState(
   // Slices seeded from someone else's share link render but must not persist —
   // otherwise opening a shared URL permanently overwrites the viewer's saved
   // appearance. A slice starts persisting once the user sets it themselves.
-  const urlSeeded = useRef({
+  const preserveSaved = useRef({
     theme: shared?.theme === 'dark' || shared?.theme === 'light',
     palette: shared?.palette === 'cb' || shared?.palette === 'default',
     themePreset: isThemePreset(shared?.themePreset),
@@ -89,17 +98,17 @@ export function useAppearanceState(
   // Persist directly here too: confirming the seeded value is a same-value
   // setState, so React bails out and the persist effect would never re-run.
   const setTheme = useCallback((t: Theme) => {
-    urlSeeded.current.theme = false;
+    preserveSaved.current.theme = false;
     setThemeState(t);
     patchDefaults({ theme: t });
   }, []);
   const setPalette = useCallback((p: Palette) => {
-    urlSeeded.current.palette = false;
+    preserveSaved.current.palette = false;
     setPaletteState(p);
     patchDefaults({ palette: p });
   }, []);
   const setThemePreset = useCallback((t: ThemePreset) => {
-    urlSeeded.current.themePreset = false;
+    preserveSaved.current.themePreset = false;
     setThemePresetState(t);
     patchDefaults({ themePreset: t });
   }, []);
@@ -129,24 +138,15 @@ export function useAppearanceState(
   }, []);
 
   const themeMounted = useRef(false);
-  const paletteMounted = useRef(false);
   const presetMounted = useRef(false);
 
   useEffect(() => {
-    applyAppearance(
-      () => document.documentElement.classList.toggle('dark', theme === 'dark'),
-      themeMounted.current,
-    );
+    applyAppearance(() => {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+      document.documentElement.classList.toggle('cb', palette === 'cb');
+    }, themeMounted.current);
     themeMounted.current = true;
-  }, [theme]);
-
-  useEffect(() => {
-    applyAppearance(
-      () => document.documentElement.classList.toggle('cb', palette === 'cb'),
-      paletteMounted.current,
-    );
-    paletteMounted.current = true;
-  }, [palette]);
+  }, [theme, palette]);
 
   useEffect(() => {
     ensureThemeFontsLoaded(themePreset);
@@ -160,15 +160,23 @@ export function useAppearanceState(
     };
 
     // Mint tokens ship in the boot CSS; other presets need the deferred pack first.
-    if (themePreset === 'mint-saas') {
+    if (themePreset === DEFAULT_THEME_PRESET) {
       applyPreset();
       return;
     }
 
     let live = true;
-    void ensureThemePacksCssLoaded().then(() => {
-      if (live) applyPreset();
-    });
+    void ensureThemePacksCssLoaded().then(
+      () => {
+        if (live) applyPreset();
+      },
+      () => {
+        if (!live) return;
+        // The fallback is temporary. Keep the user's choice for the next load.
+        preserveSaved.current.themePreset = true;
+        setThemePresetState(DEFAULT_THEME_PRESET);
+      },
+    );
     return () => {
       live = false;
     };
@@ -183,7 +191,7 @@ export function useAppearanceState(
   // Persist appearance so every route (and refresh) reuses the same choice.
   // URL-seeded slices are skipped so the viewer's saved values survive.
   useEffect(() => {
-    const seeded = urlSeeded.current;
+    const seeded = preserveSaved.current;
     patchDefaults({
       ...(seeded.theme ? {} : { theme }),
       ...(seeded.palette ? {} : { palette }),

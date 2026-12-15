@@ -56,7 +56,7 @@
 .studio-gallery-rail {
   --rail-hover: color-mix(in srgb, var(--surface-2) 80%, transparent);
   --rail-active: color-mix(in srgb, var(--accent) 13%, transparent);
-  --rail-ink: color-mix(in srgb, var(--accent) 72%, var(--text));
+  --rail-ink: var(--accent-text);
 
   display: flex;
   position: sticky;
@@ -364,11 +364,11 @@
 }
 
 .studio-gallery-rail__option.is-solved .studio-gallery-rail__mark {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .studio-gallery-rail__option.is-attempted .studio-gallery-rail__mark {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .studio-gallery-rail__option[aria-pressed='true'] .studio-gallery-rail__mark {
@@ -417,6 +417,7 @@
 
 .studio-gallery-rail__tile {
   --tile: var(--text-2);
+  --tile-text: var(--text-2);
 
   display: flex;
   min-width: 0;
@@ -436,18 +437,21 @@
 
 .studio-gallery-rail__tile.is-easy {
   --tile: var(--good);
+  --tile-text: var(--good-text);
 }
 
 .studio-gallery-rail__tile.is-medium {
   --tile: var(--warn);
+  --tile-text: var(--warn-text);
 }
 
 .studio-gallery-rail__tile.is-hard {
   --tile: var(--bad);
+  --tile-text: var(--bad-text);
 }
 
 .studio-gallery-rail__tile-label {
-  color: var(--tile);
+  color: var(--tile-text);
   font-size: var(--fs-xs);
   font-weight: 650;
 }
@@ -462,7 +466,8 @@
 }
 
 .studio-gallery-rail__tile[data-empty='true']:not([aria-pressed='true']) {
-  opacity: 0.55;
+  --tile-text: var(--text-3);
+  border-style: dashed;
 }
 
 /* Course tree */
@@ -597,7 +602,7 @@
 .studio-gallery-rail__title-glyph {
   width: 1rem;
   height: 1rem;
-  color: var(--accent);
+  color: var(--accent-text);
   stroke-width: 1.3;
 }
 
@@ -629,7 +634,7 @@
 }
 
 .studio-gallery-rail__segment[aria-pressed='true'] .library-glyph {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-gallery-rail__tile-label {
@@ -672,7 +677,7 @@
 .studio-gallery-rail__more:focus-visible,
 .studio-gallery-rail__title.is-toggle:focus-visible,
 .studio-gallery-rail__done:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -957,7 +962,7 @@
 .studio-library-table__save:focus-visible,
 .studio-library-table__operator-pin:focus-visible,
 .studio-library-pager__btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1054,7 +1059,7 @@
 
 .studio-library-table__sort:focus-visible {
   border-radius: 0.25rem;
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1171,7 +1176,7 @@
 
 .studio-library-table__open:focus-visible {
   border-radius: 0.2rem;
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1241,7 +1246,7 @@
 }
 
 .studio-library-table__save.is-on {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-library-table__title-row:has(.studio-library-table__operator-pin)
@@ -1265,7 +1270,7 @@
 .studio-library-table__operator-pin:hover,
 .studio-library-table__operator-pin.is-on {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-library-table__operator-pin:disabled {
@@ -1283,7 +1288,7 @@
 }
 
 .studio-library-table__topic-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .studio-library-hover {
@@ -1512,7 +1517,7 @@
 }
 
 .studio-library-game:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1686,7 +1691,7 @@
 }
 
 .studio-library-progress__diff:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1748,7 +1753,7 @@
 }
 
 .studio-library-tools__btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1780,7 +1785,7 @@
 }
 
 .studio-library-sort__field:has(:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -1932,12 +1937,13 @@
 @media (max-width: 375px) {
   .studio-library-tools {
     width: 100%;
-    gap: 0.25rem;
+    gap: 0.125rem;
   }
 
   .studio-library-sort {
     min-width: 0;
     flex: 1;
+    gap: 0.125rem;
   }
 
   .studio-library-sort__field,
@@ -1946,8 +1952,9 @@
     min-width: 0;
   }
 
-  .studio-library-sort__field > svg {
-    display: none;
+  .studio-library-sort__field {
+    gap: 0.125rem;
+    padding-inline: 0.125rem;
   }
 
   .studio-library-pager {

@@ -353,6 +353,18 @@ for (const block of themeBlocks) {
   assertStatusContrast(vars, label);
   assertForegroundContrast(vars, 'accent', 'accent-contrast', label);
   assertForegroundContrast(vars, 'sidebar-primary', 'sidebar-primary-foreground', label);
+  assertForegroundContrast(vars, 'secondary', 'secondary-foreground', label);
+  assertForegroundContrast(vars, 'sidebar', 'sidebar-foreground', label);
+  assertForegroundContrast(vars, 'muted', 'muted-foreground', label);
+  for (const surface of ['bg', 'surface', 'surface-2']) {
+    for (const text of ['text', 'text-2', 'text-3']) {
+      assertForegroundContrast(vars, surface, text, label);
+    }
+    assertToken(
+      contrastRatio(vars[surface], vars.focus) >= 3,
+      `${label} --focus must meet 3:1 on --${surface}`,
+    );
+  }
   for (const [token, value] of Object.entries(expected)) {
     assertToken(vars[token] === value, `${label} --${token} must be ${value}`);
   }

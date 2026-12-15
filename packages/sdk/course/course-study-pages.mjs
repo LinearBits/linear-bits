@@ -10,9 +10,34 @@ export function safeJsonScript(data) {
   return JSON.stringify(data).replaceAll('</', '<\\/').replaceAll('<!--', '<\\!--');
 }
 
+export function studyThemeHead(courseId) {
+  return `<meta name="color-scheme" content="light dark">
+<script data-course-theme-id="${escapeHtml(courseId)}">
+  try {
+    const key = 'linearbits:course-study:' + document.currentScript.dataset.courseThemeId;
+    const base = JSON.parse(localStorage.getItem(key)) || {};
+    const entry = key + ':entry:' + (base.revision || '') + ':' + JSON.stringify(['theme', '']);
+    const theme = JSON.parse(localStorage.getItem(entry)) ?? base.theme;
+    if (['light', 'dark', 'calm'].includes(theme)) document.documentElement.dataset.theme = theme;
+  } catch {}
+</script>`;
+}
+
 export function buildCourseDataAsset(studyData) {
   return `window.__LINEAR_COURSE_DATA__ = ${safeJsonScript(studyData)};\n`;
 }
+
+const STUDY_LINK_ICONS = {
+  syllabus: 'M3 5h1m5 0h12M3 12h1m5 0h12M3 19h1m5 0h12',
+  roadmap: 'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 17l3-7 7-3-3 7z',
+  flashcards: 'M3 8h16v13H3zM6 4h16v14M7 13h8M7 17h4',
+  exam: 'M5 3h14v18H5zM8 12l3 3 5-6',
+  cheatsheet: 'M5 2h10l4 4v16H5zM14 2v5h5M9 11h6M9 15h6M9 19h3',
+  glossary: 'M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1zM12 5v16',
+  bugs: 'M6 10h12v5a6 6 0 0 1-12 0zM8 10V8a4 4 0 0 1 8 0v2M8 5 6 3m10 2 2-2M2 14h4m12 0h4M3 7l3 3m12 0 3-3M3 21l4-4m10 0 4 4M12 14v7',
+  labs: 'M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18',
+  workbench: 'M2 4h20v16H2zM2 9h20M9 9v11',
+};
 
 export function studySuiteBar(fromPath, studyData, active = '') {
   const navPages = [
@@ -34,7 +59,8 @@ export function studySuiteBar(fromPath, studyData, active = '') {
   const links = navPages
     .map(([target, label, key]) => {
       const current = key === active ? ' aria-current="page" class="suite-link active"' : ' class="suite-link"';
-      return `<a href="${rel(fromPath, target)}"${current}>${escapeHtml(label)}</a>`;
+      const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STUDY_LINK_ICONS[key]}"></path></svg>`;
+      return `<a href="${rel(fromPath, target)}"${current}>${icon}${escapeHtml(label)}</a>`;
     })
     .join('');
   const navigation = `<nav class="suite-nav" aria-label="Course study tools">${links}</nav>`;

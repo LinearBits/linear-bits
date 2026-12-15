@@ -129,7 +129,7 @@
   font-weight: 600;
   border-radius: 0.375rem;
   background: rgba(16, 185, 129, 0.15);
-  color: var(--good);
+  color: var(--good-text);
 }
 
 /* 3. Skill Radar Chart */

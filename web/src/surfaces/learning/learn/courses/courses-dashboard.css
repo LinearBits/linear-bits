@@ -95,7 +95,7 @@
 
 .courses-search button:focus-visible,
 .courses-matches [role='status']:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -338,7 +338,7 @@
 }
 
 .courses-link:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- Sections, tracks ---------- */
@@ -416,7 +416,7 @@
 .courses-row__open:focus-visible,
 .syllabus-row:focus-visible,
 .syllabus-outline__item:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -511,12 +511,6 @@
   border-radius: 8px;
 }
 
-.courses-glyph--lg {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-}
-
 .courses-glyph--xl {
   width: 64px;
   height: 64px;
@@ -547,17 +541,17 @@
 
 .courses-state--active {
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .courses-state--review {
   background: var(--warn-bg);
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .courses-state--done {
   background: var(--good-bg);
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .courses-ring {
@@ -835,7 +829,7 @@
   gap: 6px;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .syllabus-hero__extra {
@@ -913,11 +907,11 @@
 
 .syllabus-outline__item.is-current {
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .syllabus-outline__item.is-done .syllabus-outline__count {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .syllabus-outline__index {
@@ -945,6 +939,18 @@
 .syllabus-toolbar {
   margin: 0 0 4px;
   padding: 0 0 10px;
+}
+
+@container (max-width: 28rem) {
+  .syllabus-toolbar .courses-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .syllabus-toolbar .courses-chip__count {
+    margin-inline-start: auto;
+  }
 }
 
 .syllabus-section {
@@ -1025,11 +1031,11 @@
 }
 
 .syllabus-group--learn .syllabus-group__label {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .syllabus-group--check .syllabus-group__label {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .syllabus-rows {
@@ -1083,15 +1089,15 @@
 }
 
 .syllabus-row.is-done .syllabus-row__status {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .syllabus-row--in-progress .syllabus-row__status {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .syllabus-row--review-due .syllabus-row__status {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .syllabus-row__body {
@@ -1144,7 +1150,7 @@
 .syllabus-row:focus-visible .syllabus-row__cta,
 .syllabus-row.is-next .syllabus-row__cta {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .syllabus-tag {
@@ -1167,15 +1173,15 @@
 }
 
 .syllabus-diff--easy {
-  color: var(--good);
+  color: var(--good-text);
 }
 
 .syllabus-diff--medium {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .syllabus-diff--hard {
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 /* ---------- Responsive ---------- */
@@ -1287,7 +1293,7 @@
 }
 
 .syllabus-card:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -1377,12 +1383,12 @@
 }
 
 .syllabus-card--in-progress .syllabus-card__status {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .syllabus-card--review-due .syllabus-card__status {
   background: var(--warn-bg);
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .syllabus-card__body {
@@ -1454,7 +1460,7 @@
 
 .syllabus-card:hover:not([aria-disabled='true']) .syllabus-card__cta,
 .syllabus-card.is-next .syllabus-card__cta {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ---------- Course covers on dashboard cards ---------- */
@@ -1703,7 +1709,7 @@
 }
 
 .courses-path--interactive .courses-path__segment:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 

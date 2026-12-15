@@ -53,7 +53,7 @@ export function DashboardWeakSpotsWidget({
               alignItems: 'center',
               fontSize: '12px',
               fontWeight: 600,
-              color: 'var(--brand-primary, #6366f1)',
+              color: 'var(--accent-text)',
               textDecoration: 'none',
               gap: '4px',
             }}
@@ -97,14 +97,14 @@ export function DashboardWeakSpotsWidget({
         style={{
           marginTop: '10px',
           paddingTop: '8px',
-          borderTop: '1px solid var(--border-subtle, rgba(255,255,255,0.08))',
+          borderTop: '1px solid var(--border-muted)',
         }}
       >
         <BlindspotTestLink
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: 'var(--brand-primary, #6366f1)',
+            color: 'var(--accent-text)',
             textDecoration: 'none',
           }}
         >

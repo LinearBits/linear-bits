@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Map as MapIcon } from 'lucide-react';
+import { BookOpen, FileText, Layers, Map as MapIcon, Wrench } from 'lucide-react';
 import {
   usePlatformContext,
   usePlatformHost,
@@ -25,20 +25,23 @@ import { PANEL_PAD, SECTION_GAP, Toolbar, usePref } from './layout';
 import { StudyBoundary } from './studyUi';
 import { ToolkitView } from './ToolkitView';
 
-type WorkbenchTab = 'tools' | 'flashcards' | 'glossary' | 'cheatsheet';
+const TABS = [
+  { id: 'tools', label: 'Tools', icon: Wrench, what: 'the toolkit' },
+  { id: 'flashcards', label: 'Flashcards', icon: Layers, what: 'the flashcards' },
+  { id: 'glossary', label: 'Glossary', icon: BookOpen, what: 'the glossary' },
+  { id: 'cheatsheet', label: 'Cheatsheet', icon: FileText, what: 'the cheatsheet' },
+] as const;
 
-const TABS: readonly {
-  readonly id: WorkbenchTab;
-  readonly label: string;
-  /** What the tab shows, for "Could not show the glossary." */
-  readonly what: string;
-}[] = [
-  { id: 'tools', label: 'Tools', what: 'the toolkit' },
-  { id: 'flashcards', label: 'Flashcards', what: 'the flashcards' },
-  { id: 'glossary', label: 'Glossary', what: 'the glossary' },
-  { id: 'cheatsheet', label: 'Cheatsheet', what: 'the cheatsheet' },
-];
-
+type WorkbenchTab = (typeof TABS)[number]['id'];
+const TAB_ITEMS = TABS.map(({ id, label, icon: Icon }) => ({
+  id,
+  label: (
+    <span className="flex items-center gap-1">
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {label}
+    </span>
+  ),
+}));
 const TAB_IDS = TABS.map((item) => item.id);
 
 const LAST_KIT_KEY = 'last-kit';
@@ -139,11 +142,12 @@ export default function WorkbenchView() {
                   }}
                 />
               </div>
-              <div data-print="hide">
+              <div className="min-w-0 @max-[26rem]:w-full" data-print="hide">
                 <Tabs
+                  className="@max-[26rem]:grid @max-[26rem]:grid-cols-2"
                   idPrefix={tabsId}
                   aria-label="Workbench views"
-                  items={TABS}
+                  items={TAB_ITEMS}
                   value={tab}
                   onChange={setTab}
                 />

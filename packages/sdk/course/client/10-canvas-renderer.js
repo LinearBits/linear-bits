@@ -1,4 +1,15 @@
 // --- Canvas Scene Renderer ---
+function scenePalette() {
+  const dark = store.theme === 'dark' || (!store.theme && systemDark?.matches);
+  return dark ? {
+    pink: '#ff94c5', blue: '#91c5ff', orange: '#ffc083', green: '#66d2a0',
+    purple: '#cbb0ff', teal: '#66d2ce', yellow: '#fbd26c', red: '#ff9294',
+  } : {
+    pink: '#a12664', blue: '#285fa1', orange: '#934607', green: '#06734d',
+    purple: '#7344ae', teal: '#106865', yellow: '#795400', red: '#b03551',
+  };
+}
+
 function draw(canvas) {
   const scene = JSON.parse(canvas.dataset.scene);
   const context = canvas.getContext('2d');
@@ -8,6 +19,7 @@ function draw(canvas) {
   const ink = styles.color || '#23252c';
   const bg = styles.backgroundColor || '#fffdf9';
   const { width, height } = canvas;
+  const palette = scenePalette();
   const color = (tone) => palette[tone] ?? ink;
   context.clearRect(0, 0, width, height);
   context.font = '15px system-ui, sans-serif';
@@ -215,5 +227,3 @@ function drawGridScene(scene, frame, ctx) {
     text(`↑${ptr.label ?? ''}`, x, Math.min(height - 6, y), color(ptr.tone ?? 'pink'));
   }
 }
-
-for (const canvas of document.querySelectorAll('canvas[data-scene]')) draw(canvas);

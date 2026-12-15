@@ -228,6 +228,8 @@
       } catch (e) { }
     })();
   </script>
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfc" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
   <meta name="color-scheme" content="light dark" />
   <script>
     (function () {
@@ -252,33 +254,23 @@
           } catch (e) { }
           theme = creativeStoredTheme === 'light' ? 'light' : 'dark';
         }
-        if (!theme || !palette || !preset) {
-          var raw = localStorage.getItem('linear-pad:defaults');
-          if (raw) {
-            var d = JSON.parse(raw);
+        try {
+          if (!theme || !palette || !preset) {
+            var raw = localStorage.getItem('linear-pad:defaults');
+            var d = raw && JSON.parse(raw);
             if (!theme && d && (d.theme === 'dark' || d.theme === 'light')) theme = d.theme;
-            if (!palette && d && (d.palette === 'cb' || d.palette === 'default'))
-              palette = d.palette;
-            if (!preset && d && typeof d.themePreset === 'string' && d.themePreset)
-              preset = d.themePreset;
+            if (!palette && d && (d.palette === 'cb' || d.palette === 'default')) palette = d.palette;
+            if (!preset && d && typeof d.themePreset === 'string') preset = d.themePreset;
           }
-        }
-        var migrated = 'learn-theme-migrated-light-v1';
-        if (
-          !fromUrl &&
-          !isCreativeStudio &&
-          theme === 'dark' &&
-          localStorage.getItem(migrated) !== '1'
-        ) {
-          theme = 'light';
-          var stored = localStorage.getItem('linear-pad:defaults');
-          if (stored) {
-            var next = JSON.parse(stored);
-            if (next && typeof next === 'object') {
-              next.theme = 'light';
-              localStorage.setItem('linear-pad:defaults', JSON.stringify(next));
-            }
+          if (!fromUrl && !isCreativeStudio && theme === 'dark' &&
+              localStorage.getItem('learn-theme-migrated-light-v1') !== '1') {
+            theme = 'light';
           }
+        } catch (e) { }
+        var colors = document.querySelectorAll('meta[name="theme-color"]');
+        if (colors.length === 2) {
+          colors[theme === 'dark' ? 0 : 1].setAttribute('media', 'not all');
+          colors[theme === 'dark' ? 1 : 0].setAttribute('media', 'all');
         }
         var root = document.documentElement;
         if (theme === 'dark') root.classList.add('dark');
@@ -323,8 +315,6 @@
   </script>
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="format-detection" content="telephone=no" />
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfc" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LinearBits" />
@@ -379,25 +369,27 @@
   <link rel="dns-prefetch" href="__LINEAR_LEARN_ASSETS_URL__" />
   <style>
     :root {
-      color: #0f2926;
-      background: #f7faf9;
+      color-scheme: light;
+      color: var(--text, light-dark(#171717, #f2f2f2));
+      background: var(--bg, light-dark(#fcfcfc, #171717));
+    }
+
+    :root.dark {
+      color-scheme: dark;
     }
 
     body {
-      min-width: 320px;
+      min-width: min(320px, 100%);
       min-height: 100vh;
+      min-height: 100dvh;
       margin: 0;
-      background:
-        radial-gradient(circle at 20% 0%, rgba(61, 154, 143, 0.18), transparent 30rem),
-        radial-gradient(circle at 85% 15%, rgba(248, 214, 121, 0.14), transparent 26rem),
-        linear-gradient(135deg, #f7faf9 0%, #eef6f4 52%, #e4f0ed 100%);
     }
 
     .boot-shell {
       box-sizing: border-box;
       position: fixed;
       inset: 0;
-      min-height: 100vh;
+      min-height: 100%;
       overflow: auto;
       padding: clamp(7rem, 16vh, 9rem) 1rem 2rem;
       font-family:
@@ -407,7 +399,7 @@
         -apple-system,
         BlinkMacSystemFont,
         sans-serif;
-      color: #0f2926;
+      color: var(--text, light-dark(#171717, #f2f2f2));
     }
 
     html[data-consent-visible='false'] #consent-root {
@@ -437,10 +429,11 @@
       align-items: center;
       gap: 10px;
       width: min(100%, 48rem);
+      box-sizing: border-box;
       padding: 6px 10px;
       border-radius: 12px;
-      background: #fff;
-      color: #0f2926;
+      background: var(--surface, light-dark(#fff, #1f1f1f));
+      color: var(--text, light-dark(#171717, #f2f2f2));
       pointer-events: auto
     }
 
@@ -476,8 +469,8 @@
     }
 
     [data-boot-consent] button:last-child {
-      background: #2f7660;
-      color: #fff
+      background: var(--accent, light-dark(#06734d, #3ecf8e));
+      color: var(--accent-contrast, light-dark(#fff, #09271a))
     }
 
     .cookie-consent-shell {
@@ -527,7 +520,7 @@
     }
 
     .boot-route__actions a+a {
-      margin-left: 0.5rem;
+      margin-inline-start: 0.5rem;
     }
 
     .boot-route__link {
@@ -536,9 +529,9 @@
       min-height: 44px;
       margin-top: 0.5rem;
       padding: 0 1.1rem;
-      border: 1px solid rgba(15, 41, 38, 0.18);
+      border: 1px solid var(--border, light-dark(#e6e6e6, #2e2e2e));
       border-radius: 14px;
-      color: #0f2926;
+      color: var(--text, light-dark(#171717, #f2f2f2));
       font-weight: 600;
       text-decoration: none;
     }
@@ -566,7 +559,7 @@
 
     .boot-route__eyebrow {
       margin: 0 0 0.75rem;
-      color: rgba(15, 41, 38, 0.66);
+      color: var(--text-2, light-dark(#525252, #b4b4b4));
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.12em;
@@ -585,7 +578,7 @@
     .boot-route__summary {
       max-width: 34rem;
       margin: 1.1rem 0 0;
-      color: rgba(15, 41, 38, 0.7);
+      color: var(--text-2, light-dark(#525252, #b4b4b4));
       font-size: 1rem;
       line-height: 1.5;
     }
@@ -602,23 +595,24 @@
       box-sizing: border-box;
       padding: 16px 28px;
       border-radius: 14px;
-      background: #2f7660;
+      background: var(--accent, light-dark(#06734d, #3ecf8e));
       box-shadow:
         0 1px 0 rgba(0, 0, 0, 0.12),
         0 8px 20px -10px rgba(47, 118, 96, 0.9);
-      color: #fff;
+      color: var(--accent-contrast, light-dark(#fff, #09271a));
       font-size: 1.0625rem;
       font-weight: 650;
       text-decoration: none;
-      white-space: nowrap;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     .boot-route__cta:hover {
-      background: #2c6d56;
+      text-decoration: underline;
     }
 
     .boot-route__cta:focus-visible {
-      outline: 2px solid #0f2926;
+      outline: 2px solid var(--focus-ring, light-dark(#06734d, #3ecf8e));
       outline-offset: 3px;
     }
 
@@ -635,7 +629,7 @@
     .seo-prerender {
       width: min(100%, 64rem);
       margin: 0 auto;
-      color: #0f2926;
+      color: var(--text, light-dark(#171717, #f2f2f2));
       line-height: 1.5;
     }
 
@@ -662,7 +656,7 @@
     }
 
     .seo-prerender a {
-      color: #2f7660;
+      color: var(--accent-text, light-dark(#06734d, #3ecf8e));
       font-weight: 700;
     }
 
@@ -676,12 +670,13 @@
     }
 
     .boot-card {
+      box-sizing: border-box;
       width: min(100%, 32rem);
       margin: 0 auto;
       padding: 1.75rem;
-      border: 1px solid rgba(15, 41, 38, 0.12);
+      border: 1px solid var(--border, light-dark(#e6e6e6, #2e2e2e));
       border-radius: 1.25rem;
-      background: rgba(255, 255, 255, 0.82);
+      background: var(--surface, light-dark(#fff, #1f1f1f));
       box-shadow: 0 18px 48px -28px rgba(15, 41, 38, 0.45);
       text-align: center;
     }
@@ -695,7 +690,7 @@
 
     .boot-card p {
       margin: 0.6rem 0 0;
-      color: rgba(15, 41, 38, 0.7);
+      color: var(--text-2, light-dark(#525252, #b4b4b4));
       font-size: 0.95rem;
       line-height: 1.5;
     }
@@ -706,8 +701,8 @@
       height: 2.75rem;
       place-items: center;
       border-radius: 0.9rem;
-      background: #3d9a8f;
-      color: #fff;
+      background: var(--accent, light-dark(#06734d, #3ecf8e));
+      color: var(--accent-contrast, light-dark(#fff, #09271a));
       font-size: 0.95rem;
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -715,13 +710,13 @@
 
     .boot-card__detail {
       margin-top: 0.9rem;
-      text-align: left;
+      text-align: start;
       font-size: 0.78rem;
     }
 
     .boot-card__detail summary {
       cursor: pointer;
-      color: #5b6b68;
+      color: var(--text-2, light-dark(#525252, #b4b4b4));
     }
 
     .boot-card__detail code {
@@ -730,7 +725,7 @@
       margin-top: 0.5rem;
       padding: 0.6rem 0.75rem;
       border-radius: 0.75rem;
-      background: rgba(15, 41, 38, 0.06);
+      background: var(--surface-2, light-dark(#f3f3f3, #262626));
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
@@ -739,8 +734,8 @@
       padding: 0.6rem 1.25rem;
       border: 0;
       border-radius: 999px;
-      background: #3d9a8f;
-      color: #fff;
+      background: var(--accent, light-dark(#06734d, #3ecf8e));
+      color: var(--accent-contrast, light-dark(#fff, #09271a));
       font: inherit;
       font-weight: 600;
       cursor: pointer;
@@ -750,6 +745,7 @@
       box-sizing: border-box;
       display: grid;
       min-height: 100vh;
+      min-height: 100dvh;
       place-items: center;
       padding: 2rem;
       font-family:
@@ -759,16 +755,17 @@
         -apple-system,
         BlinkMacSystemFont,
         sans-serif;
-      color: #0f2926;
+      color: var(--text, light-dark(#171717, #f2f2f2));
       text-align: center;
     }
 
     .noscript-card {
+      box-sizing: border-box;
       width: min(100%, 30rem);
       padding: 2rem;
-      border: 1px solid rgba(15, 41, 38, 0.1);
+      border: 1px solid var(--border, light-dark(#e6e6e6, #2e2e2e));
       border-radius: 1.5rem;
-      background: rgba(255, 255, 255, 0.82);
+      background: var(--surface, light-dark(#fff, #1f1f1f));
       box-shadow: 0 2rem 5rem rgba(15, 41, 38, 0.1);
       backdrop-filter: blur(18px);
     }
@@ -781,7 +778,7 @@
 
     .noscript-card p {
       margin: 0;
-      color: rgba(15, 41, 38, 0.68);
+      color: var(--text-2, light-dark(#525252, #b4b4b4));
     }
   </style>
 </head>

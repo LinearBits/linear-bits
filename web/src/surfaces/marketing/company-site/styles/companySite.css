@@ -57,42 +57,17 @@
 }
 
 .lb-company {
-  --bg: #171717;
-  --bg-2: #1f1f1f;
-  --bg-3: #262626;
-
-  --surface: var(--bg-2);
-  --surface-2: var(--bg-3);
-
-  --border: #2e2e2e;
-  --border-strong: color-mix(in srgb, var(--accent) 55%, var(--border));
-
-  --text: #f2f2f2;
-  --text-2: #b4b4b4;
-  --text-3: #a3a3a3;
-
+  --bg-2: var(--surface);
+  --bg-3: var(--surface-2);
   --primary: var(--accent);
-  --primary-bright: #65dda7;
-  --accent: #3ecf8e;
-  --gold: #f8d679; /* warm gold */
-  --gold-2: #e5b64f;
-
-  --sans: 'Outfit', system-ui, -apple-system, sans-serif;
+  --primary-bright: var(--accent-text);
+  --gold: var(--warn-text);
+  --gold-2: var(--warn);
   --brand: 'Space Mono', ui-monospace, monospace;
-  --mono: 'Space Mono', ui-monospace, monospace;
-
-  --radius: 0.5rem;
-  --radius-lg: 0.75rem;
-
-  --lbc-shadow-glass: 0 2px 6px rgba(0, 0, 0, 0.14);
+  --lbc-shadow-glass: var(--shadow-lg);
   --lbc-shadow-glow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
-
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-
-  --lbc-selection-ink: #f4fffb;
-  --lbc-primary-ink: #09271a;
-
-  color-scheme: dark;
+  --lbc-primary-ink: var(--accent-contrast);
 
   /* The page is its own scroll container inside the app viewport. */
   position: relative;
@@ -109,8 +84,8 @@
   background: var(--bg);
 
   ::selection {
-    background: rgba(58, 208, 127, 0.3);
-    color: var(--lbc-selection-ink);
+    background: var(--accent);
+    color: var(--accent-contrast);
   }
 
   section {
@@ -119,7 +94,7 @@
 
   /* Visible keyboard focus for every interactive element. */
   :where(a, button, input, textarea, select, [tabindex]):focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
     border-radius: 8px;
   }
@@ -142,8 +117,16 @@
     inset: 0;
     pointer-events: none;
     background-image:
-      linear-gradient(to right, rgba(229, 255, 249, 0.045) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(229, 255, 249, 0.045) 1px, transparent 1px);
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--text) 5%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--text) 5%, transparent) 1px,
+        transparent 1px
+      );
     background-size: 56px 56px;
     mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
     -webkit-mask-image: radial-gradient(circle at 50% 30%, #000 0%, transparent 78%);
@@ -154,13 +137,13 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-glass);
+    box-shadow: var(--lbc-shadow-glass);
   }
   .glass-opaque {
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-glass);
+    box-shadow: var(--lbc-shadow-glass);
     isolation: isolate;
   }
   .glass-hover {
@@ -172,7 +155,7 @@
   .glass-hover:hover {
     background: var(--surface-2);
     border-color: var(--border-strong);
-    box-shadow: var(--shadow-glow);
+    box-shadow: var(--lbc-shadow-glow);
   }
 
   /* ---- Type helpers -------------------------------------------------------- */
@@ -181,14 +164,14 @@
     font-size: 0.72rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .text-gradient {
     background: linear-gradient(
       100deg,
       var(--text) 0%,
       var(--primary-bright) 46%,
-      var(--accent) 78%,
+      var(--accent-text) 78%,
       var(--gold) 108%
     );
     -webkit-background-clip: text;
@@ -247,16 +230,16 @@
   }
   .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 18px 42px -14px rgba(58, 208, 127, 0.9);
+    box-shadow: 0 18px 42px -14px color-mix(in srgb, var(--accent) 75%, transparent);
   }
   .btn-ghost {
     color: var(--text);
-    background: rgba(229, 255, 249, 0.04);
+    background: var(--surface);
     border-color: var(--border);
   }
   .btn-ghost:hover {
     border-color: var(--border-strong);
-    background: rgba(58, 208, 127, 0.08);
+    background: var(--accent-bg);
   }
 
   /* ---- Chips --------------------------------------------------------------- */
@@ -269,7 +252,7 @@
     padding: 0.32rem 0.7rem;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: rgba(229, 255, 249, 0.03);
+    background: var(--surface);
     color: var(--text-2);
   }
 
@@ -314,7 +297,7 @@
     will-change: transform;
   }
 
-  /* ---- Billing catalog cards inside dark marketing theme ------------------- */
+  /* ---- Billing catalog cards inside the marketing site ------------------- */
   [data-testid='pricing-grid-card'] {
     background: var(--surface) !important;
     border: 1px solid var(--border) !important;
@@ -333,7 +316,7 @@
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--lbc-primary-ink);
-    background: linear-gradient(180deg, var(--accent), #2fae66);
+    background: var(--accent);
     cursor: pointer;
   }
 
@@ -341,7 +324,7 @@
   &,
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(58, 208, 127, 0.35) transparent;
+    scrollbar-color: var(--border-control) transparent;
   }
   &::-webkit-scrollbar,
   *::-webkit-scrollbar {
@@ -350,7 +333,7 @@
   }
   &::-webkit-scrollbar-thumb,
   *::-webkit-scrollbar-thumb {
-    background: rgba(58, 208, 127, 0.3);
+    background: var(--border-control);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
@@ -388,12 +371,6 @@
     transform: translateY(-16px);
   }
 }
-.cb .lb-company {
-  --accent: #56b4e9;
-  --primary-bright: #89c9ee;
-  --lbc-primary-ink: #07131c;
-}
-
 /* ---- Site display menu: ambient motion stilled, background art off ------ */
 .lb-company[data-motion='still'] {
   .reveal {
@@ -490,13 +467,13 @@
 
   .company-masthead__link:is([aria-current], [data-current], [aria-expanded='true'])
     .company-masthead__glyph {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .company-masthead__link:focus-visible,
   .company-masthead__control:focus-visible,
   .company-mobile-product summary:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus-ring);
     outline-offset: -2px;
   }
 
@@ -548,10 +525,6 @@
 @media (64rem <= width < 80rem) {
   .lb-company .company-masthead__inner {
     padding-inline: 1rem;
-  }
-
-  .lb-company .company-masthead__section-glyph {
-    display: none;
   }
 }
 

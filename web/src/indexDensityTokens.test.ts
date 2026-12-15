@@ -34,6 +34,8 @@ describe('density tokens for portaled UI', () => {
   const spacious = ruleWith("[data-density='spacious']");
 
   it('gives portal layers the compact scale by default and the viewer density when set', () => {
+    expect(compact.selectors).toContain(':where(#consent-root)');
+    expect(compact.tokens).toContain('--fs-tight');
     expect(compact.selectors).toContain(`:where(${PORTAL})`);
     expect(ultra.selectors).toContain(`:where(:root[data-ui-density='ultra'] ${PORTAL})`);
     expect(spacious.selectors).toContain(`:where(:root[data-ui-density='spacious'] ${PORTAL})`);

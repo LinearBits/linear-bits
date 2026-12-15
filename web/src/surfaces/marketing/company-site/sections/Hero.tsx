@@ -13,7 +13,7 @@ export function Hero() {
   const erpHref = appUrl('/erp');
 
   return (
-    <section id="top" className="blueprint relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-20">
+    <section id="top" className="blueprint relative overflow-hidden pt-12 pb-16 sm:pt-20 sm:pb-20">
       <GradientBlob
         id="hero-a"
         className="left-[-12%] top-[-8%] h-[34rem] w-[34rem]"
@@ -46,9 +46,9 @@ export function Hero() {
 
           <Reveal index={2}>
             <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-ink2 lg:mx-0">
-              {name} unites Data Structures, System Design, a 160-skill Full-Stack Tech Hub,
-              Company Loops, and Career Tracking in one uncluttered flow. Also running a business?{' '}
-              Linear ERP lives separately at /erp.
+              {name} unites Data Structures, System Design, a 160-skill Full-Stack Tech Hub, Company
+              Loops, and Career Tracking in one uncluttered flow. Also running a business? Linear
+              ERP lives separately at /erp.
             </p>
           </Reveal>
 

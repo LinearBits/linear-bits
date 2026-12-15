@@ -340,15 +340,32 @@ async function checkDrawer(browser, viewport) {
     return Boolean(button);
   })()`);
   if (!opened) throw new Error('Mobile navigation opener is missing');
-  await delay(250);
-  const nav = await browser.evaluate(`(() => {
-    const el = document.querySelector('.app-header-drawer__nav');
-    if (!el) return null;
-    el.setAttribute('data-scroll-smoke', 'drawer');
-    return { index: 'drawer', label: 'mobile navigation', rect: el.getBoundingClientRect().toJSON() };
-  })()`);
-  if (!nav || nav.rect.height < 1 || nav.rect.bottom > viewport.height + 1) {
-    throw new Error('Mobile navigation does not fit the available viewport');
+  const deadline = Date.now() + 10_000;
+  let nav;
+  while (Date.now() < deadline) {
+    nav = await browser.evaluate(`(() => {
+      const panel = document.querySelector('#app-header-mobile-drawer[open] .app-header-drawer__panel');
+      const el = panel?.querySelector('.app-header-drawer__nav');
+      if (!el || panel.getAnimations().some(a => a.pending || a.playState === 'running')) return null;
+      el.setAttribute('data-scroll-smoke', 'drawer');
+      return { index: 'drawer', label: 'mobile navigation', rect: el.getBoundingClientRect().toJSON() };
+    })()`);
+    if (nav) break;
+    await delay(50);
+  }
+  if (!nav) throw new Error('Mobile navigation did not finish opening within 10 seconds');
+  const { width, height, top, bottom, left, right } = nav.rect;
+  if (
+    width < 1 ||
+    height < 1 ||
+    top < -1 ||
+    left < -1 ||
+    bottom > viewport.height + 1 ||
+    right > viewport.width + 1
+  ) {
+    throw new Error(
+      `Mobile navigation does not fit the available viewport: ${JSON.stringify(nav.rect)}`,
+    );
   }
   await checkScroller(browser, nav, viewport);
   await screenshot(browser, `${viewport.width}x${viewport.height}-drawer-bottom`);
@@ -409,10 +426,24 @@ async function checkInputs(browser, scroller, viewport) {
   }
   if (enabledInputs.has('keyboard')) {
     await reset();
-    const focus = await browser.evaluate(`(() => {
+    const focus = await browser.evaluate(`(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const el=document.querySelector(${JSON.stringify(selector)});
-      const target=[...el.querySelectorAll('a[href],button:not([disabled])')].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&!e.closest('[role=tablist],[role=menu],[role=listbox]')&&!e.matches('[role=tab],[role=menuitem]');});
-      if(!target)return null;target.focus();return {top:el.scrollTop};
+      const target = [...el.querySelectorAll('a[href],button:enabled')].find(e => {
+        // PageDown goes to the nearest scrollable ancestor, e.g. the profile sidebar.
+        for (let node = e.parentElement; node && node !== el; node = node.parentElement) {
+          if (node.scrollHeight > node.clientHeight + 1 &&
+              ['auto', 'scroll'].includes(getComputedStyle(node).overflowY)) return false;
+        }
+        const r = e.getBoundingClientRect();
+        return e.tabIndex >= 0 && r.width > 0 && r.height > 0 &&
+          !e.closest('[aria-hidden="true"],[inert],[role=tablist],[role=menu],[role=listbox]') &&
+          !e.matches('[role=tab],[role=menuitem]') && getComputedStyle(e).visibility === 'visible';
+      });
+      if (!target) return null;
+      target.focus();
+      if (document.activeElement !== target) throw new Error('Keyboard target did not receive focus');
+      return {top: el.scrollTop, tag: target.tagName, className: target.classList[0] || ''};
     })()`);
     if (!focus) unsupported.push('no-native-keyboard-target');
     else {
@@ -425,7 +456,9 @@ async function checkInputs(browser, scroller, viewport) {
         });
       await delay(400);
       if ((await top()) <= focus.top + 2)
-        throw new Error(`${scroller.label}: PageDown did not move content from its native control`);
+        throw new Error(
+          `${scroller.label}: PageDown did not scroll from ${focus.tag}.${focus.className}`,
+        );
       for (const type of ['keyDown', 'keyUp'])
         await browser.send('Input.dispatchKeyEvent', {
           type,

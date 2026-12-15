@@ -95,12 +95,12 @@
 
 .tech-reader-action.is-accent-active svg,
 .tech-compact-nav button[aria-pressed='true'] svg {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tech-reader-action:focus-visible,
 .tech-compact-nav button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -169,8 +169,15 @@
 }
 
 @media (max-width: 359px) {
+  .tech-compact-nav button {
+    gap: 0.1875rem;
+    font-size: 0.75rem;
+  }
+
   .tech-compact-nav button svg {
-    display: none;
+    flex: none;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
   }
 }
 
@@ -224,7 +231,7 @@
   block-size: 2rem;
   border-radius: var(--studio-control, 0.375rem);
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tech-tree__search {
@@ -327,7 +334,7 @@
 }
 
 .tech-tree__filter.is-active {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-bg);
 }
 
@@ -357,7 +364,7 @@
 }
 
 .tech-tree__meta-action {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tech-tree__meta-action:hover {
@@ -474,7 +481,7 @@
 
 /* A collapsed node still has to say "the entry you are reading lives here". */
 .tech-tree__branch.has-active .tech-tree__branch-count {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tech-tree__branch.has-active .tech-tree__branch-title {
@@ -649,7 +656,7 @@
 }
 
 .tech-encyclopedia-reader__scroll:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -828,7 +835,7 @@
 .tech-skill-toc a:hover,
 .tech-skill-toc a.is-active {
   border-color: color-mix(in oklab, var(--accent) 55%, var(--edge));
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in oklab, var(--accent) 8%, transparent);
 }
 
@@ -855,7 +862,7 @@
 
 .tech-header-action:hover {
   border-color: color-mix(in oklab, var(--accent) 55%, var(--edge));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .tech-copy-code {
@@ -873,7 +880,7 @@
 }
 
 .tech-copy-code:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   background: color-mix(in oklab, var(--accent) 10%, transparent);
 }
 

@@ -35,19 +35,17 @@
 /* ---------- Next lesson and topic path ---------- */
 
 .courses-hero {
-  --path-mint: #76efc0;
-  --path-muted: #c1dad5;
-  --path-line: rgb(206 255 242 / 20%);
+  --path-line: var(--border);
   margin-top: 16px;
   padding: 18px 24px;
   border-radius: calc(var(--cd-radius) + 2px);
-  color: #f3fffb;
+  color: var(--text);
   background:
-    linear-gradient(90deg, #092b28, transparent 74%),
-    linear-gradient(rgb(181 255 231 / 4%) 1px, transparent 1px) 0 0 / 36px 36px,
-    linear-gradient(90deg, rgb(181 255 231 / 4%) 1px, transparent 1px) 0 0 / 36px 36px,
-    radial-gradient(ellipse at 95% 0%, #155d4c, transparent 78%),
-    #081f23;
+    linear-gradient(var(--border-muted) 1px, transparent 1px) 0 0 / 36px 36px,
+    linear-gradient(90deg, var(--border-muted) 1px, transparent 1px) 0 0 / 36px 36px,
+    radial-gradient(ellipse at 95% 0%, var(--accent-bg), transparent 72%),
+    var(--surface);
+  border: 1px solid var(--path-line);
 }
 
 .courses-continue {
@@ -75,7 +73,7 @@
   font-weight: 700;
   letter-spacing: 0.075em;
   text-transform: uppercase;
-  color: var(--path-mint);
+  color: var(--accent-text);
 }
 
 .courses-continue__eyebrow h2 {
@@ -83,7 +81,7 @@
   border-inline-start: 1px solid var(--path-line);
   padding-inline-start: 9px;
   font: inherit;
-  color: var(--path-muted);
+  color: var(--text-2);
 }
 
 .courses-continue__next-title {
@@ -97,7 +95,7 @@
 .courses-continue__next-meta,
 .courses-continue__lede {
   margin: 5px 0 0;
-  color: var(--path-muted);
+  color: var(--text-2);
   font-size: 0.8125rem;
   line-height: 1.45;
 }
@@ -108,7 +106,7 @@
 }
 
 .courses-continue__lede {
-  color: #e3f5f0;
+  color: var(--text);
   font-size: 0.875rem;
   text-wrap: pretty;
 }
@@ -120,22 +118,23 @@
 
 .courses-hero .courses-btn {
   border-radius: var(--radius, 8px);
-  background: rgb(255 255 255 / 5%);
-  color: #f3fffb;
+  background: var(--surface-2);
+  color: var(--text);
   border-color: var(--path-line);
   min-height: 36px;
 }
 
 .courses-hero .courses-btn--primary {
-  color: #05251d;
-  background: var(--path-mint);
+  color: var(--accent-contrast);
+  background: var(--accent);
   border-color: transparent;
   font-weight: 700;
 }
 
 .courses-hero .courses-btn:hover {
-  background: #b6ffdf;
-  color: #05251d;
+  text-decoration: underline;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .courses-continue__path {
@@ -146,14 +145,14 @@
 
 .courses-route__head {
   font-size: 0.75rem;
-  color: var(--path-muted);
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 
 .courses-route__head strong {
   margin-inline-end: auto;
   font-size: 0.9375rem;
-  color: #f3fffb;
+  color: var(--text);
 }
 
 .courses-route button {
@@ -166,9 +165,9 @@
 .courses-route__head button {
   width: 28px;
   height: 28px;
-  background: rgb(255 255 255 / 6%);
+  background: var(--surface-2);
   border: 1px solid var(--path-line);
-  color: #f3fffb;
+  color: var(--text);
 }
 
 .courses-route button:disabled {
@@ -177,11 +176,11 @@
 }
 
 .courses-route__head button:enabled:hover {
-  border-color: var(--path-mint);
+  border-color: var(--accent-text);
 }
 
 .courses-hero button:focus-visible {
-  outline: 2px solid var(--path-mint);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
 
@@ -205,7 +204,7 @@
   top: 20px;
   inset-inline-start: calc(50% + 20px);
   width: calc(100% - 40px);
-  border-top: 1px dashed rgb(198 251 234 / 45%);
+  border-top: 1px dashed var(--border-control);
   pointer-events: none;
 }
 
@@ -224,20 +223,20 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid rgb(198 251 234 / 34%);
+  border: 1px solid var(--border-control);
   border-radius: 12px;
-  color: #cefbee;
-  background: rgb(255 255 255 / 7%);
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 .courses-route li :is([aria-current], button:hover) {
-  color: var(--path-mint);
+  color: var(--accent-text);
 }
 
 .courses-route li :is([aria-current], button:hover) .courses-route__node {
-  background: var(--path-mint);
-  color: #082b28;
-  box-shadow: 0 0 0 4px rgb(103 255 200 / 11%);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 0 0 4px var(--accent-bg);
 }
 
 .courses-continue__facts {
@@ -246,7 +245,7 @@
   border-top: 1px solid var(--path-line);
   padding-top: 9px;
   font-size: 0.75rem;
-  color: var(--path-muted);
+  color: var(--text-2);
 }
 
 .courses-breakdown {
@@ -262,7 +261,7 @@
 }
 
 .courses-breakdown span {
-  color: var(--path-muted);
+  color: var(--text-2);
   font-size: 0.8125rem;
 }
 
@@ -271,7 +270,7 @@
 }
 
 .courses-breakdown .courses-bar__fill {
-  background: var(--path-mint);
+  background: var(--accent);
 }
 
 .courses-directory,
@@ -309,7 +308,7 @@
 }
 
 .courses-jump a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .courses-jump span {
@@ -372,7 +371,7 @@
 .courses-dash .courses-chip[aria-pressed='true'],
 .courses-dash .courses-chip:enabled:hover {
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .courses-dash .courses-section {
@@ -490,7 +489,7 @@
 
 .courses-card__start svg {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .courses-card__start svg:last-child {
@@ -499,11 +498,11 @@
 
 .courses-card__start:hover {
   background: var(--accent-bg);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .courses-card__start:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 
@@ -586,7 +585,7 @@
   }
 
   .courses-filter-button[aria-expanded='true'] {
-    color: var(--accent);
+    color: var(--accent-text);
     background: var(--accent-bg);
   }
 

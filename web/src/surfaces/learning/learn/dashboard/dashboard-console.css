@@ -72,12 +72,12 @@
 
 .learn-strip__chip[data-tone='warn'] {
   border-color: var(--warn);
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .learn-strip__chip[data-tone='bad'] {
   border-color: var(--bad);
-  color: var(--bad);
+  color: var(--bad-text);
 }
 
 .learn-strip__chip svg {
@@ -88,7 +88,7 @@
 }
 
 .learn-strip__chip[data-hot='true'] svg {
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 .learn-strip__chip-label {
@@ -373,7 +373,7 @@
 .learn-runq__eyebrow svg {
   width: 0.72rem;
   height: 0.72rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .learn-runq__minutes {
@@ -517,7 +517,7 @@
 
 .learn-runq__step--waypoint .learn-runq__node--waypoint {
   border-color: var(--warn);
-  color: var(--warn);
+  color: var(--warn-text);
 }
 
 /* ── Destination ───────────────────────────────────────────────────────── */
@@ -611,7 +611,7 @@
 }
 
 .learning-command__coach-fold summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: 0.25rem;
 }
@@ -619,7 +619,7 @@
 .learning-command__coach-fold summary svg {
   width: 0.85rem;
   height: 0.85rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .learning-command__coach-fold[open] summary {
