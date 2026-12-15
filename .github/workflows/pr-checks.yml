@@ -241,6 +241,13 @@ jobs:
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
           browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+      - name: Cache the Memory Room preview objects
+        uses: actions/cache@v4
+        with:
+          path: linear-memory-language/.git/lfs/objects
+          key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
+      - name: Materialize preview images for the asset tests
+        run: git -C ../linear-memory-language lfs pull --include="assets/memory-scene-previews/**"
       - name: Learn unit suite and web script tests
         run: |
           npm ci --no-audit --no-fund

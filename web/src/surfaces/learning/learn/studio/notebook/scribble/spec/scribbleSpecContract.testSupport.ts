@@ -20,7 +20,7 @@ interface CatalogProblem {
 
 // The problem catalog lives in the memory-language sibling; without it the
 // reference-code comparison is skipped unless the sibling is required.
-const CATALOG_PATH = 'memory-language/catalog/designed/problems/problems.json';
+const CATALOG_PATH = 'linear-memory-language/catalog/designed/problems/problems.json';
 
 function readCatalog(): Map<string, CatalogProblem> | null {
   try {
