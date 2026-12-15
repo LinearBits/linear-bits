@@ -124,7 +124,10 @@ jobs:
           npm --prefix web run check-orphans
           # Compiles a scaffolded pack with the installed TypeScript, so it runs
           # here, after npm ci, rather than in the install-free docs job.
-          node --test web/scripts/scaffold/new-course-pack.test.mjs
+          npm ci --prefix ../linear-courses --ignore-scripts --no-audit --no-fund
+          mkdir -p ../linear-courses/node_modules/@linearbits
+          ln -s "$PWD/packages/sdk" ../linear-courses/node_modules/@linearbits/sdk
+          node --test ../linear-courses/test/new-course-pack.test.mjs
           # Holds tsconfig, Docker, release, and CI wiring to the sibling-suite registry.
           node --test web/scripts/lib/siblingSuites.test.mjs
           node ../linear-job/scripts/check-arch.mjs

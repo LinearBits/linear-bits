@@ -211,7 +211,7 @@ export async function prepareSourceExport({ repository = repositoryRoot, revisio
         git(scratch, ['update-index', '--cacheinfo', `100644,${blob},${filePath}`], { env });
       }
       const tree = gitText(scratch, ['write-tree'], { env });
-      const timestamp = gitText(scratch, ['show', '--no-patch', '--format=%ct', source], { env });
+      const timestamp = gitText(repository, ['show', '--no-patch', '--format=%ct', source]);
       const author = {
         GIT_AUTHOR_NAME: 'LinearBits Source Export',
         GIT_AUTHOR_EMAIL: 'source-export@example.invalid',
