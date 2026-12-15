@@ -62,3 +62,7 @@ export function takeKeepPlansHash(): boolean {
   keepPlansHash = false;
   return next;
 }
+
+export function readPlanTarget() {
+  return typeof location === 'undefined' ? null : parsePlansHash(location.hash, location.pathname);
+}

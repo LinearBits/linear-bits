@@ -1,3 +1,5 @@
+import { AdminSearchButton, EnvironmentChip } from './AdminHeaderControls';
+import { useAdminSidebarBehavior } from './useAdminSidebarBehavior';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -9,14 +11,10 @@ import {
   LogOut,
   Menu,
   Moon,
-  Search,
   Sun,
   X,
 } from 'lucide-react';
-import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import {
-  DEFAULT_SIDEBAR_BEHAVIOR,
-  isSidebarBehavior,
   SidebarControlMenu,
   SidebarTooltip,
   useHoverExpandSidebar,
@@ -48,12 +46,7 @@ import {
   saveLauncherPreferences,
   useLauncherPreferences,
 } from '@admin/lib/launcherPreferences';
-import { safeLocalStorage } from '@/lib/persistence/safeStorage';
-import {
-  adminEnvironmentToneClass,
-  currentAdminEnvironment,
-  type AdminEnvironment,
-} from './adminEnvironment';
+import { currentAdminEnvironment, type AdminEnvironment } from './adminEnvironment';
 import { KeyboardShortcutsDialog, openAdminKeyboardShortcuts } from './KeyboardShortcutsDialog';
 import { cn } from '@admin/lib/cn';
 import { AdminAppLauncher, AdminModeSwitcher, AdminSectionMenu } from './AdminHeaderNavigation';
@@ -84,67 +77,6 @@ type AdminNavigationProps = {
   onPopoverOpenChange?: ((open: boolean) => void) | undefined;
   controlTriggerRef?: React.RefObject<HTMLButtonElement | null> | undefined;
 };
-
-function EnvironmentChip({
-  environment,
-  short = false,
-}: {
-  environment: AdminEnvironment;
-  short?: boolean;
-}) {
-  return (
-    <span
-      title={`Environment: ${environment.label}`}
-      data-environment={environment.id}
-      className={cn(
-        'inline-flex shrink-0 items-center rounded-full border px-1.5 py-0.5 text-[10px] font-bold uppercase leading-none tracking-wide',
-        adminEnvironmentToneClass[environment.tone],
-      )}
-    >
-      <span className="sr-only">Environment: {environment.label}</span>
-      {short ? (
-        <span aria-hidden="true">{environment.short}</span>
-      ) : (
-        <>
-          <span className="max-[381px]:hidden" aria-hidden="true">
-            {environment.label}
-          </span>
-          <span className="min-[381px]:hidden" aria-hidden="true">
-            {environment.short}
-          </span>
-        </>
-      )}
-    </span>
-  );
-}
-
-function AdminSearchButton({
-  onClick = openAdminCommandPalette,
-  inDrawer = false,
-}: {
-  onClick?: (() => void) | undefined;
-  inDrawer?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label="Search modules and records"
-      aria-keyshortcuts="Meta+K Control+K"
-      onClick={onClick}
-      className={cn('admin-shell-search', inDrawer && 'admin-shell-search--drawer')}
-    >
-      <Search className="size-4 shrink-0" aria-hidden="true" />
-      <span className={cn('min-w-0 truncate', !inDrawer && 'hidden sm:inline')}>
-        Search modules and records
-      </span>
-      <KeyboardShortcut
-        keys={['Meta', 'K']}
-        variant="pill"
-        className={cn('ml-auto shrink-0', !inDrawer && 'hidden sm:inline-flex')}
-      />
-    </button>
-  );
-}
 
 function AccountMenu({
   email,
@@ -533,38 +465,6 @@ function AdminNavigation({
   );
 }
 
-const RAIL_STORAGE_KEY = 'linear-pad.admin.sidebar.rail.v1';
-const BEHAVIOR_STORAGE_KEY = 'linear-pad.admin.sidebar.behavior.v1';
-
-function readAdminSidebarBehavior(): SidebarBehavior {
-  try {
-    const store = safeLocalStorage();
-    const saved = store?.getItem(BEHAVIOR_STORAGE_KEY);
-    if (isSidebarBehavior(saved)) return saved;
-    if (store?.getItem(RAIL_STORAGE_KEY) === '1') return 'closed';
-  } catch {
-    // Storage blocked: fall back to default.
-  }
-  return DEFAULT_SIDEBAR_BEHAVIOR;
-}
-
-function useAdminSidebarBehavior(): [SidebarBehavior, (next: SidebarBehavior) => void] {
-  const [behavior, setBehaviorState] = useState<SidebarBehavior>(readAdminSidebarBehavior);
-  const setBehavior = useCallback((next: SidebarBehavior) => {
-    setBehaviorState(next);
-    try {
-      const store = safeLocalStorage();
-      store?.setItem(BEHAVIOR_STORAGE_KEY, next);
-      if (next === 'closed') store?.setItem(RAIL_STORAGE_KEY, '1');
-      else store?.removeItem(RAIL_STORAGE_KEY);
-    } catch {
-      // Storage blocked: the choice lasts for this page only.
-    }
-  }, []);
-  return [behavior, setBehavior];
-}
-
-/** Lives inside the guard, so a ⌥digit jump prompts for unsaved edits like a sidebar click. */
 function AdminModuleShortcuts({ visibleModules }: { visibleModules: typeof adminModules }) {
   useAdminModuleShortcuts(visibleModules);
   return null;

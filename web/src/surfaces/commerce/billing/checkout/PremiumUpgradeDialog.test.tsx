@@ -312,7 +312,7 @@ describe('PremiumUpgradeDialog flow', () => {
     expect(compare.getAttribute('aria-expanded')).toBe('true');
     expect(compare.getAttribute('aria-controls')).toBe(comparison.id);
     expect(comparison.textContent).toContain(
-      'Your learning saves in this browser. A free account keeps your bookmarks and tags.',
+      'Your progress stays in this browser. A free account keeps your bookmarks and tags.',
     );
     expect(comparison.textContent).not.toMatch(/sign in free to save|free account saves/i);
     expect(comparison.textContent).toContain(

@@ -1063,8 +1063,5 @@ function actionDescription(
   if (action === 'restore') {
     return 'This returns the template to draft. Review it before publishing again.';
   }
-  // Delete is disabled while any learner plan references the template (see the
-  // `referencedPlanCount > 0` guard on the button), so this count was always 0.
-  // Spend the line on identity instead.
   return `This permanently removes “${template?.title ?? 'this template'}” and its ordered items. It cannot be undone.`;
 }

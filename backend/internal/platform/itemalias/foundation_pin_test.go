@@ -22,7 +22,7 @@ func TestFoundationMatchesCatalog(t *testing.T) {
 	path := filepath.Join("..", "..", "..", "..", "web", "src", "lib", "_generated", "catalogBoot.ts")
 	raw, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
-		t.Skip("linear-learn is not checked out next to the backend")
+		t.Skip("catalogBoot.ts is not generated in backend-only builds")
 	}
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)

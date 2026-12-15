@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
+import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';

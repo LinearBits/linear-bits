@@ -1,4 +1,4 @@
-import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
+import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import './compareCodingDrills.css';
 

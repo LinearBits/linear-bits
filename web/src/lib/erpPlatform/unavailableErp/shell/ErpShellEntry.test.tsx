@@ -6,6 +6,7 @@ import { ExtensionAccessProvider } from '@/lib/extensions/access';
 import {
   resetAppSidebarPrefsForTests,
   setAppSidebarBehavior,
+  useAppSidebarBehavior,
 } from '@/store/user-prefs/appSidebarPrefs';
 import { AppLauncherEntry, ErpSidebarEntry } from './ErpShellEntry';
 
@@ -17,11 +18,17 @@ afterEach(() => {
 describe('Community workspace sidebar', () => {
   it('supports Supabase 3-mode Sidebar control and auto-collapses pinned mode on immersive pages', () => {
     setAppSidebarBehavior('open');
-    const { rerender } = render(<ErpSidebarEntry />);
+    function Sidebar({ defaultCollapsed = false }) {
+      const fallbackBehavior = useAppSidebarBehavior();
+      return (
+        <ErpSidebarEntry defaultCollapsed={defaultCollapsed} fallbackBehavior={fallbackBehavior} />
+      );
+    }
+    const { rerender } = render(<Sidebar />);
     const aside = () => screen.getByRole('complementary', { name: 'Workspace' });
     expect(aside().hasAttribute('data-collapsed')).toBe(false);
 
-    rerender(<ErpSidebarEntry defaultCollapsed />);
+    rerender(<Sidebar defaultCollapsed />);
     expect(aside().hasAttribute('data-collapsed')).toBe(true);
     expect(aside().getAttribute('data-behavior')).toBe('expandable');
 
@@ -32,7 +39,7 @@ describe('Community workspace sidebar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Sidebar control' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Expanded/ }));
-    rerender(<ErpSidebarEntry />);
+    rerender(<Sidebar />);
     expect(aside().hasAttribute('data-collapsed')).toBe(false);
   });
 });
@@ -69,7 +76,7 @@ describe('Personal & Community AppLauncherEntry', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open app switcher' }));
     await screen.findByRole('dialog', { name: 'Apps switcher' });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Learn Studio' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Learn' })).toBeTruthy();
     });
 
     expect(screen.queryByRole('button', { name: 'Jobs' })).toBeNull();
