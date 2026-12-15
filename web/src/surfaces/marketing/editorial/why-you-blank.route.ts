@@ -15,8 +15,8 @@ export default defineRoute({
       key: 'why-you-blank',
       title: pageTitle('Why you blank on coding problems'),
       description:
-        'Why developers blank on Trapping Rain Water, Course Schedule, and Two Sum in technical screens, and how spatial memory rooms fix working memory decay.',
-      summary: 'Cognitive analysis and tactile memory fixes for interview mental blanks.',
+        'Stuck on a problem you solved before? Work through five coding examples and practice explaining the next step in each solution.',
+      summary: 'Common mistakes and ways to remember the next step in a coding interview.',
       changefreq: 'monthly',
       priority: 0.8,
       section: 'product',
@@ -25,7 +25,7 @@ export default defineRoute({
   commands: [
     {
       id: 'nav:why-you-blank',
-      title: 'Why You Blank on Interviews Guide',
+      title: 'Why You Blank on Coding Problems',
       hint: 'action',
       keywords: ['blank', 'panic', 'editorial', 'cognitive', '3sum', 'lru cache', 'guide'],
     },

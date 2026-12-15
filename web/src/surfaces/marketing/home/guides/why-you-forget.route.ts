@@ -5,7 +5,7 @@ export default defineRoute({
   id: 'why-you-forget',
   path: '/why-you-forget',
   label: 'Why you forget',
-  title: 'Why you forget solved problems',
+  title: 'Why you forget problems you already solved',
   load: () => import('./GuidePage').then((m) => ({ default: m.WhyYouForgetPage })),
   analytics: 'guide',
   chrome: { sidebar: false, tabs: false, marketing: true },
@@ -14,9 +14,8 @@ export default defineRoute({
       key: 'why-you-forget',
       title: pageTitle('Why you forget solved problems'),
       description:
-        'You solved it last week and cannot write it today. Recognition is cheap. Interviews ask for recall — walk a room, hide the notes, come back on a schedule.',
-      summary:
-        'Why finished problem lists still fail mocks: they train recognition. LinearBits schedules retrieval with a memory room and a notes-away rebuild.',
+        'Use Two Sum to find the first step you forgot. Try a repeated number, check your reasoning and solve the problem again with a new input.',
+      summary: 'A practical way to move from recognizing a solution to writing it from memory.',
       changefreq: 'monthly',
       priority: 0.7,
       section: 'product',

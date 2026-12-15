@@ -3,6 +3,7 @@
  * IDs match Linear Pad pluginIds (binary-search, imp-*, prep-*, …).
  */
 import type { ProblemPlugin, PluginMeta } from '@linear-anim/runtime';
+import { createAnimationLoader } from './animationLoader';
 import { curatedPlugins, GROUP_LOADERS, type PluginGroup } from './index';
 import manifest from '../manifest.json';
 
@@ -91,11 +92,8 @@ export function getAnimationsForProblem(problemId: string): AnimationMeta[] {
     .filter((a): a is AnimationMeta => !!a);
 }
 
-const loaded = new Map<string, ProblemPlugin<any, any>>();
-const MAX_LOADED_ANIMATIONS = 8;
-const pendingLoads = new Map<string, Promise<ProblemPlugin<any, any> | undefined>>();
+const animationLoader = createAnimationLoader(loadUncached);
 const groupMaps = new Map<PluginGroup, Promise<Map<string, ProblemPlugin<any, any>>>>();
-let cacheGeneration = 0;
 type RuntimePrepModule = typeof import('./imported/runtimePrep');
 type RuntimeImportedModule = typeof import('./imported/runtimeImported');
 let runtimePrepModule: Promise<RuntimePrepModule> | undefined;
@@ -202,31 +200,7 @@ async function loadUncached(pluginId: string): Promise<ProblemPlugin<any, any> |
 
 /** Load a full ProblemPlugin (record + View + pedagogy) by animation ID. */
 export function loadAnimation(id: string): Promise<ProblemPlugin<any, any> | undefined> {
-  const pluginId = normalizeId(id);
-  const cached = loaded.get(pluginId);
-  if (cached) {
-    loaded.delete(pluginId);
-    loaded.set(pluginId, cached);
-    return Promise.resolve(cached);
-  }
-
-  const existing = pendingLoads.get(pluginId);
-  if (existing) return existing;
-
-  const generation = cacheGeneration;
-  const pending = loadUncached(pluginId)
-    .then((plugin) => {
-      if (plugin && generation === cacheGeneration && pendingLoads.get(pluginId) === pending) {
-        loaded.set(pluginId, plugin);
-        if (loaded.size > MAX_LOADED_ANIMATIONS) loaded.delete(loaded.keys().next().value!);
-      }
-      return plugin;
-    })
-    .finally(() => {
-      if (pendingLoads.get(pluginId) === pending) pendingLoads.delete(pluginId);
-    });
-  pendingLoads.set(pluginId, pending);
-  return pending;
+  return animationLoader.load(normalizeId(id));
 }
 
 /**
@@ -238,14 +212,7 @@ export function loadAnimation(id: string): Promise<ProblemPlugin<any, any> | und
  */
 export function invalidateAnimation(id?: string): void {
   const pluginId = id ? normalizeId(id) : undefined;
-  cacheGeneration += 1;
-  if (pluginId) {
-    loaded.delete(pluginId);
-    pendingLoads.delete(pluginId);
-  } else {
-    loaded.clear();
-    pendingLoads.clear();
-  }
+  animationLoader.invalidate(pluginId);
   groupMaps.clear();
   queueRuntimePrepInvalidation(pluginId);
   queueRuntimeImportedInvalidation(pluginId);

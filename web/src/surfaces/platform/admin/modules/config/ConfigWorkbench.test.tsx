@@ -242,7 +242,9 @@ describe('ConfigWorkbench', () => {
   });
 
   it('summarises published flags read-only and links to the module that owns them', async () => {
-    serveFlagSnapshot(makeFlagSnapshot({ scenes: { enabled: false, source: 'override', overridden: true } }));
+    serveFlagSnapshot(
+      makeFlagSnapshot({ scenes: { enabled: false, source: 'override', overridden: true } }),
+    );
     render(
       <ToastProvider>
         <ConfigWorkbench />

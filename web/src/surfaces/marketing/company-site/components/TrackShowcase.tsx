@@ -7,6 +7,7 @@ import {
   Compass,
   Layers,
 } from 'lucide-react';
+import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { GlassCard } from '@/surfaces/marketing/company-site/components/GlassCard';
 import { Reveal } from '@/surfaces/marketing/company-site/components/Reveal';
 import { newTabProps } from '@/surfaces/marketing/company-site/lib/serviceHref';
@@ -16,91 +17,103 @@ interface TrackCardSpec {
   readonly id: string;
   readonly category: string;
   readonly title: string;
-  readonly count: string;
+  readonly detail: string;
   readonly summary: string;
   readonly href: string;
   readonly cta: string;
   readonly icon: typeof Layers;
 }
 
+const COURSES: TrackCardSpec = {
+  id: 'courses',
+  category: 'Guided study',
+  title: 'Courses',
+  detail: 'Lessons and checkpoints',
+  summary:
+    'Choose a course, work through its lessons, and check your understanding with practice problems.',
+  href: '/learn/map',
+  cta: 'Browse courses',
+  icon: Layers,
+};
+
+const FULL_STACK: TrackCardSpec = {
+  id: 'full-stack-hub',
+  category: 'Engineering skills',
+  title: 'Full-Stack Hub',
+  detail: 'Flashcards and interview questions',
+  summary:
+    'Review concepts from browser rendering to database indexing. Practice explaining a design choice or diagnosing an incident.',
+  href: '/learn/tech',
+  cta: 'Open Full-Stack Hub',
+  icon: Layers,
+};
+
 const TRACK_CARDS: readonly TrackCardSpec[] = [
   {
-    id: 'full-stack-hub',
-    category: 'Full Stack & Infra',
-    title: 'Full-Stack Tech Hub',
-    count: '160 skills · 15 domains · 800 flashcards',
-    summary:
-      'Role presets for Frontend, Backend, Databases, Infra, and AI/ML with 30s TL;DR theory answers, incident drills, 16 comparisons, 8 stacks, and 6 roadmaps.',
-    href: '/learn/tech',
-    cta: 'Open Tech Hub',
-    icon: Layers,
-  },
-  {
     id: 'dsa-studio',
-    category: 'Algorithms & Coding',
-    title: 'DSA & Coding Studio',
-    count: '8 courses · live runner & debugger',
+    category: 'Coding interviews',
+    title: 'Code Studio',
+    detail: 'Data structures and algorithms',
     summary:
-      'Practice pattern-indexed Easy, Medium, and Hard coding rounds with multi-language playback, complexity analysis, and timed drills.',
+      'Write a solution, step through the code, and check how much time and memory your approach uses.',
     href: '/learn/studio',
-    cta: 'Open Coding Studio',
+    cta: 'Open Code Studio',
     icon: Code2,
   },
   {
     id: 'memory-system',
-    category: 'Visual Recall',
+    category: 'Visual learning',
     title: 'Memory System',
-    count: 'Big O City · Memory Rooms · Palaces',
+    detail: 'Memory Rooms and BigO City',
     summary:
-      'One unified home for Memory Rooms, Mind Maps, 3D Big O City districts, and Memory Palaces — turning algorithms into unforgettable physical scenes.',
+      'Explore a scene that shows an algorithm in action. Use the objects in the room to remember the steps later.',
     href: '/learn/memory',
     cta: 'Explore Memory System',
     icon: Brain,
   },
   {
     id: 'system-design',
-    category: 'Architecture & Languages',
-    title: 'System Design & Languages',
-    count: 'HLD / LLD · Go, Java & Python',
+    category: 'Architecture',
+    title: 'System Design',
+    detail: 'High-level and low-level design',
     summary:
-      'Master distributed architecture, ADR trade-offs, and micro-courses across Go, Java, and Python — plus CS & Math foundations tucked neatly under Courses.',
+      'Break a system into components, decide how they communicate, and explain the trade-offs in your design.',
     href: '/learn/map/design',
-    cta: 'Open System Design',
+    cta: 'Study system design',
     icon: Compass,
   },
   {
     id: 'company-prep',
-    category: 'Targeted Rounds',
-    title: 'Company Loops & Study Plans',
-    count: '14 company playbooks · Dojos',
+    category: 'Company interviews',
+    title: 'Practice',
+    detail: 'Company guides and problem sets',
     summary:
-      'Follow role-calibrated company interview loops across Intern/New Grad, Mid-Level, and Senior tiers with adaptive study plans and recall dojos.',
+      'Choose a target company or a problem set. Focus each practice session on the topics you need to review.',
     href: '/learn/plans',
-    cta: 'Browse Company Loops',
+    cta: 'Open Practice',
     icon: Building2,
   },
   {
     id: 'career-flow',
-    category: 'Land the Offer',
-    title: 'Career, Résumés & Pipeline',
-    count: 'Search · Résumés · Letters · Tracker',
+    category: 'Job search',
+    title: 'Linear Jobs',
+    detail: 'Résumés, cover letters, and application tracking',
     summary:
-      'Move seamlessly from prep into applications: browse engineering roles, customize ATS résumés and cover letters, and track every interview round.',
+      'Find openings, tailor your application to each role, and keep track of interview dates and next steps.',
     href: '/jobs',
-    cta: 'Open Career Hub',
+    cta: 'Open Linear Jobs',
     icon: BriefcaseBusiness,
   },
 ];
 
-/**
- * Core Tech Prep pillars presented in a TechPrep-style high-clarity grid.
- */
 export function TrackShowcase() {
   const { appUrl } = useSession();
+  const gate = useFeatureGate();
+  const cards = [gate(['tech']) ? FULL_STACK : COURSES, ...TRACK_CARDS];
 
   return (
     <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {TRACK_CARDS.map((card, index) => {
+      {cards.map((card, index) => {
         const Icon = card.icon;
         const href = appUrl(card.href);
         return (
@@ -116,7 +129,7 @@ export function TrackShowcase() {
                   </span>
                 </div>
                 <h3 className="mt-3 text-xl font-bold text-ink">{card.title}</h3>
-                <p className="mt-1 font-brand text-xs text-primaryBright">{card.count}</p>
+                <p className="mt-1 font-brand text-xs text-primaryBright">{card.detail}</p>
                 <p className="mt-3 text-sm leading-relaxed text-ink2">{card.summary}</p>
               </div>
               <div className="mt-5 border-t border-edge pt-4">

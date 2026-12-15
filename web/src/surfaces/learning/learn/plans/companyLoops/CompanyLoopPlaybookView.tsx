@@ -395,7 +395,9 @@ function RoundCard({
   onToggleComplete: () => void;
 }) {
   return (
-    <li className={`company-round-card ${completed ? 'is-completed' : ''} ${round.locked ? 'is-locked' : ''}`}>
+    <li
+      className={`company-round-card ${completed ? 'is-completed' : ''} ${round.locked ? 'is-locked' : ''}`}
+    >
       <div className="company-round-card__head">
         <div className="flex items-start gap-2.5">
           <span className="company-round-card__step" aria-hidden>

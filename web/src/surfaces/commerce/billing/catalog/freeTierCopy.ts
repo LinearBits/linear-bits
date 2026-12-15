@@ -44,7 +44,7 @@ export interface FreeTierCopy {
  * tags.
  */
 export function freeTierKeepsLine(): string {
-  return 'Your learning saves in this browser. A free account keeps your bookmarks and tags.';
+  return 'Your progress stays in this browser. A free account keeps your bookmarks and tags.';
 }
 
 const HOSTED_RUNS = ['hosted run', 'hosted runs'] as const;
@@ -80,7 +80,7 @@ export function buildFreeTierCopy(
     ? `${phrase}, verified submissions`
     : 'hosted code execution and verified submissions';
   const proProblemUnlock = full ? '' : 'opens every Medium and Hard problem, ';
-  const proBlurb = `Pro ${proProblemUnlock}saves your progress, notes, and plans to your account on every device, and adds ${hosted}, AI coaching and solution review, more live Canvas boards, and managed AI Apply.`;
+  const proBlurb = `Pro ${proProblemUnlock}saves your progress, notes, and plans to your account on every device. You also get ${hosted}, AI coaching and solution review, more live Canvas boards, and AI Apply in Linear Jobs.`;
   const keepsLine = freeTierKeepsLine();
   return {
     readLead: lead,
@@ -89,9 +89,9 @@ export function buildFreeTierCopy(
       freeTaste ? `${freeTaste} and ` : ''
     }one live Canvas board.`,
     proBlurb,
-    faqAnswer: `Browse ${lead.charAt(0).toLowerCase()}${lead.slice(1)}${
-      full ? '' : ' — plus statement previews of Medium and Hard problems —'
-    } with no account. ${keepsLine} Free also includes ${
+    faqAnswer: `Browse ${library.charAt(0).toLowerCase()}${library.slice(1)}, lessons, and Memory Rooms without an account.${
+      full ? '' : ' You can also preview Medium and Hard problem statements.'
+    } ${keepsLine} Free also includes ${
       freeTaste ? `${freeTaste}, ` : ''
     }one live Canvas board, job search, and application tracking.`,
     heroLede: `${lead}. ${proBlurb}`,

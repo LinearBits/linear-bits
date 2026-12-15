@@ -71,7 +71,7 @@ export const SERVICES: Service[] = [
     name: 'LinearBits Learn',
     tagline: 'Practice coding and system design.',
     description:
-      'Study an algorithm, watch how it works, and write the solution from memory in Studio.',
+      'Study an algorithm, watch how it works, and write the solution from memory in Code Studio.',
     icon: 'book',
     status: 'free',
     surface: 'app',

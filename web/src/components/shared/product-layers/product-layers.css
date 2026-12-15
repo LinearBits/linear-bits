@@ -374,6 +374,10 @@
   list-style: none;
 }
 
+.lbx-plane ul.lbx-plane__apps:has(> :last-child:nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .lbx-plane__apps > li {
   display: flex;
   justify-content: center;
@@ -473,6 +477,9 @@ a.lbx-app:focus-visible .lbx-app__label {
   .lbx-plane ul.lbx-plane__apps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 1rem;
+  }
+  .lbx-plane ul.lbx-plane__apps:has(> :last-child:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lbx-app__icon {
     width: 3.6rem;

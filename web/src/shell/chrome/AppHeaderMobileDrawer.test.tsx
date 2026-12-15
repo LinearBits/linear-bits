@@ -16,7 +16,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
   },
   {
     id: 'memory-language',
-    label: 'Memory Language',
+    label: 'BigO City',
     icon: BookOpen,
     skin: 'memory',
     tier: 'core',
@@ -64,7 +64,7 @@ const samplePrimary = (onJobs = vi.fn()): NavItem[] => [
 ];
 
 describe('AppHeaderMobileDrawer', () => {
-  it('groups Core Memory Language & Prep ahead of Supporting Modules and Jobs', () => {
+  it('groups Core BigO City & Prep ahead of Supporting Modules and Jobs', () => {
     const onClose = vi.fn();
     const onJobs = vi.fn();
     const onOpenCourseSidebar = vi.fn();
@@ -86,11 +86,11 @@ describe('AppHeaderMobileDrawer', () => {
       />,
     );
 
-    const core = screen.getByRole('region', { name: 'Core Memory and Interview Prep' });
-    const secondary = screen.getByRole('region', { name: 'Supporting Modules and Career' });
+    const core = screen.getByRole('region', { name: 'Learning and interview prep' });
+    const secondary = screen.getByRole('region', { name: 'Tools and career' });
 
     expect(
-      within(core).getByRole('button', { name: 'Memory Language' }).getAttribute('aria-current'),
+      within(core).getByRole('button', { name: 'BigO City' }).getAttribute('aria-current'),
     ).toBe('page');
     expect(within(core).getByRole('button', { name: 'Memory Rooms' })).toBeTruthy();
     expect(within(core).getByRole('button', { name: /Browse course shelf/ })).toBeTruthy();
@@ -112,7 +112,7 @@ describe('AppHeaderMobileDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Light theme' }));
     expect(onToggleTheme).toHaveBeenCalledOnce();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Try free room' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try a free room' }));
     expect(onStartRoom).toHaveBeenCalledOnce();
   });
 
@@ -146,7 +146,7 @@ describe('AppHeaderMobileDrawer', () => {
       />,
     );
 
-    const memory = screen.getByRole('button', { name: 'More Memory Language pages' });
+    const memory = screen.getByRole('button', { name: 'More BigO City pages' });
     const tools = screen.getByRole('button', { name: 'More Tools' });
     expect(memory.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(tools);

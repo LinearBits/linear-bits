@@ -3,8 +3,8 @@ type MissionStageId = 'picture' | 'rebuild' | 'keep' | 'prove';
 export interface MissionStageMeta {
   id: MissionStageId;
   numeral: '01' | '02' | '03' | '04';
-  verb: 'Picture it' | 'Rebuild it' | 'Keep it' | 'Prove & land it';
-  shortBadge: '01 Picture' | '02 Rebuild' | '03 Keep' | '04 Prove';
+  verb: 'Picture it' | 'Rebuild it' | 'Keep it' | 'Apply it';
+  shortBadge: '01 Picture' | '02 Rebuild' | '03 Keep' | '04 Apply';
   title: string;
   summary: string;
   modules: readonly string[];
@@ -21,9 +21,8 @@ const STAGE_PICTURE: MissionStageMeta = {
   numeral: '01',
   verb: 'Picture it',
   shortBadge: '01 Picture',
-  title: 'Spatial & visual encoding',
-  summary:
-    'Turn abstract algorithmic invariants into illustrated Memory Rooms, BigO City districts, Mind Maps, and causal stories you can picture on command.',
+  title: 'Visual examples',
+  summary: 'Explore algorithms through Memory Rooms, BigO City, and Mind Maps.',
   modules: [
     'Memory Rooms',
     '3D Rooms Studio',
@@ -39,10 +38,9 @@ const STAGE_REBUILD: MissionStageMeta = {
   numeral: '02',
   verb: 'Rebuild it',
   shortBadge: '02 Rebuild',
-  title: 'Active recall & code reconstruction',
-  summary:
-    'Reconstruct the pattern from a blank editor in Java (Pro adds Go and Python) with step-by-step execution trace visualization and Recall Dojos.',
-  modules: ['Problem Library', 'Coding Studio', 'Practice Plans', 'Recall Dojos', 'My Scratch'],
+  title: 'Coding practice',
+  summary: 'Write a solution from memory, then trace the code to check your reasoning.',
+  modules: ['Problem Library', 'Code Studio', 'Practice Plans', 'Game Dojos', 'My Scratch'],
 };
 
 const STAGE_KEEP: MissionStageMeta = {
@@ -50,21 +48,19 @@ const STAGE_KEEP: MissionStageMeta = {
   numeral: '03',
   verb: 'Keep it',
   shortBadge: '03 Keep',
-  title: 'FSRS-6 spaced retention & calibration',
-  summary:
-    'Schedule reviews before memory decays using FSRS-6 intervals, mobile swipe recall cards, and confidence-vs-outcome calibration analytics.',
+  title: 'Spaced review',
+  summary: 'Review earlier problems and compare your confidence with your results.',
   modules: ['My Learning', 'Spaced Review Queue', 'Swipe Mode', 'Calibration Analytics'],
 };
 
 const STAGE_PROVE: MissionStageMeta = {
   id: 'prove',
   numeral: '04',
-  verb: 'Prove & land it',
-  shortBadge: '04 Prove',
-  title: 'Verified credentials, live interviews & career tools',
-  summary:
-    'Convert durable recall into verifiable public certificates, real-time collaborative interview rooms, and ATS-tailored engineering resumes.',
-  modules: ['Certifications', 'Live Interview Rooms', 'Resume Studio'],
+  verb: 'Apply it',
+  shortBadge: '04 Apply',
+  title: 'Interview practice and job search',
+  summary: 'Earn certificates, practice in interview rooms, and tailor your résumé in Linear Jobs.',
+  modules: ['Certifications', 'Live Interview Rooms', 'Résumés'],
 };
 
 export const MISSION_STAGES: readonly MissionStageMeta[] = [
@@ -80,53 +76,53 @@ export const MISSION_STAGES: readonly MissionStageMeta[] = [
 export const MISSION_TEN_LINES: readonly MissionPoint[] = [
   {
     numeral: '01',
-    title: 'Core Purpose',
-    body: 'LinearBits is a cognitive developer-learning and interview-mastery platform engineered so software engineers can still reconstruct algorithmic patterns from a blank editor on interview day—weeks after studying them.',
+    title: 'Our goal',
+    body: 'Help engineers recognize a coding pattern, explain why it works, and use it in an interview.',
   },
   {
     numeral: '02',
-    title: 'The Problem We Solve',
-    body: 'Traditional interview prep rewards short-term recognition; engineers grind hundreds of problems only to blank under pressure because they memorized syntax instead of encoding the underlying invariant.',
+    title: 'The challenge',
+    body: 'It’s easy to follow a solution with the code in front of you. A blank editor asks you to decide where to start.',
   },
   {
     numeral: '03',
-    title: 'Stage 01 — Picture It (Spatial & Visual Encoding)',
-    body: 'We translate abstract algorithms into memorable spatial architectures—illustrated Memory Rooms, the BigO City districts, the 0–9/A–Z Memory Alphabet, interactive Mind Maps, and causal stories—anchored by Visual Paradox → Constraint Question → Invariant Rule → Code Mapping.',
+    title: 'Visual examples',
+    body: 'Memory Rooms show algorithms in action. In Two Sum, a cabinet represents the hash map that stores numbers you’ve already seen.',
   },
   {
     numeral: '04',
-    title: 'Stage 02 — Rebuild It (Deliberate Reconstruction)',
-    body: 'Learners move immediately from visual intuition into a browser studio with reference solutions in every language, curated Practice Plans, and Recall Dojos that train active reconstruction; Pro adds hosted runs, verified submissions, and step-by-step debug traces.',
+    title: 'Coding practice',
+    body: 'In Code Studio, start with a blank editor. Write a solution, trace its steps, and compare it with the reference code.',
   },
   {
     numeral: '05',
-    title: 'Stage 03 — Keep It (Science-Backed Retention)',
-    body: 'Every solve feeds an FSRS-6 spaced-repetition scheduler, mobile swipe recall deck, and confidence-calibration engine that resurfaces patterns right before memory decays. Review history is saved in this browser; Pro saves it to your account on every device.',
+    title: 'Spaced review',
+    body: 'Spaced review is free. Your review history stays in this browser. Pro syncs it across devices.',
   },
   {
     numeral: '06',
-    title: 'Stage 04 — Prove & Land It (Career Readiness)',
-    body: 'Engineers convert durable mastery into verifiable public Certifications, rehearse under realistic pressure in real-time collaborative Live Interview Rooms, and tailor ATS-ready resumes in Resume Studio.',
+    title: 'Interview practice',
+    body: 'Work through a problem with a partner and explain your decisions out loud. Use Linear Jobs to track interviews and follow-ups.',
   },
   {
     numeral: '07',
-    title: 'Pedagogical North Star',
-    body: 'Recall over recognition, clarity over noise, and evidence without hype—measuring success by whether an engineer can retrieve and apply an invariant weeks later without notes.',
+    title: 'Transferable skills',
+    body: 'Try changing the input or a constraint. Decide which parts of the solution still work and which need to change.',
   },
   {
     numeral: '08',
-    title: 'Accessible Core Philosophy',
-    body: 'The whole authored library—every problem, lesson, reference solution, room, and scene—is open without a paywall, with learning saved in this browser; Pro saves it to your account on every device and adds hosted runs, AI coaching, and more live collaboration.',
+    title: 'Free access',
+    body: 'Start with Easy problems, lessons, reference solutions, and Memory Rooms. Your progress stays in this browser.',
   },
   {
     numeral: '09',
-    title: 'Unified Full-Stack Craft',
-    body: 'A single cohesive ecosystem uniting an offline-capable React + Three.js learning workspace, deterministic polyglot code execution, and an end-to-end authoring and publishing pipeline.',
+    title: 'Feedback',
+    body: 'Compare your prediction with the result of a test. Trace the first step where the values differ.',
   },
   {
     numeral: '10',
-    title: 'The Mission in One Line',
-    body: 'Replace brute-force algorithm grinding with spatial memory, active reconstruction, and spaced retention—turning fleeting study sessions into permanent engineering intuition.',
+    title: 'Interview readiness',
+    body: 'Before the next interview, try solving a new problem without notes. Explain your reasoning and the time and space your solution uses.',
   },
 ] as const;
 
@@ -153,12 +149,12 @@ const ROUTE_STAGE_MAP: Record<string, { stageId: MissionStageId; moduleLabel: st
   course: { stageId: 'picture', moduleLabel: 'Guided Courses' },
   'pattern-verse': { stageId: 'picture', moduleLabel: 'Pattern Verse' },
   articles: { stageId: 'picture', moduleLabel: 'Pattern Articles' },
-  tech: { stageId: 'picture', moduleLabel: 'Tech Encyclopedia' },
+  tech: { stageId: 'picture', moduleLabel: 'Full-Stack Hub' },
   'animation-hub': { stageId: 'picture', moduleLabel: 'Animation Hub' },
-  onboarding: { stageId: 'rebuild', moduleLabel: 'First-Run Coding Studio' },
-  workspace: { stageId: 'rebuild', moduleLabel: 'Coding Studio' },
+  onboarding: { stageId: 'rebuild', moduleLabel: 'First-Run Code Studio' },
+  workspace: { stageId: 'rebuild', moduleLabel: 'Code Studio' },
   plans: { stageId: 'rebuild', moduleLabel: 'Practice Plans' },
-  dojo: { stageId: 'rebuild', moduleLabel: 'Recall Dojos' },
+  dojo: { stageId: 'rebuild', moduleLabel: 'Game Dojos' },
   scratch: { stageId: 'rebuild', moduleLabel: 'My Scratch' },
   experiments: { stageId: 'rebuild', moduleLabel: 'Experiments Lab' },
   learn: { stageId: 'keep', moduleLabel: 'My Learning & Spaced Review' },

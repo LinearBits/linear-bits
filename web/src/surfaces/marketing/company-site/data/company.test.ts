@@ -102,14 +102,28 @@ describe('catalog integrity', () => {
     );
   });
 
-  it('aligns Overview metadata for unified Tech Prep while separating Linear ERP at /erp', () => {
+  it('uses the same product names and descriptions in the menu and the shared launcher', () => {
+    expect(LAYERS.map((layer) => layer.product)).toEqual([
+      'LinearBits Learn',
+      'Linear Jobs',
+      'Linear ERP',
+    ]);
+    for (const { layer, product } of layerStacks(SERVICES)) {
+      expect(product.name).toBe(layer.product);
+      expect(product.tagline).toBe(layer.blurb);
+    }
+  });
+
+  it('distinguishes Pro from ERP and leaves rates to the live pricing catalog', () => {
     expect(SERVICES.find((s) => s.id === 'job')).toMatchObject({
       name: 'Linear Jobs',
       status: 'free',
     });
-    expect(FAQ.find((entry) => entry.a.includes('/api/billing/catalog') || entry.a.includes('$17/mo'))?.a).toMatch(
-      /\$7\/wk, \$17\/mo, or \$79\/yr/,
+    expect(FAQ.find((entry) => entry.q.includes('ERP'))?.a).toContain(
+      'its own workspace and subscription',
     );
+    expect(FAQ.find((entry) => entry.q.includes('does Pro'))?.a).toContain('AI Apply');
+    expect(JSON.stringify({ FAQ, SERVICES })).not.toMatch(/\$\d/);
     expect(COMPANY.email).toBe('hello@linearbits.com');
   });
 });

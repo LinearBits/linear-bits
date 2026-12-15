@@ -34,7 +34,7 @@ audit also pins PostgreSQL 18. The full workspace uses Go, Docker, and `uv`; see
 
 ## Public ecosystem
 
-Explore the public [course catalog](https://linearbits.github.io/linear-courses/), [encyclopedia](https://linearbits.github.io/linear-encyclopedia/), [Big O City](https://linearbits.github.io/linear-memory-language/) and [runtime demo](https://linearbits.github.io/linear-runtime/). GitHub hosts the [browser downloads](https://github.com/LinearBits/linear-browser-extension/releases/latest) and [mobile preview sources](https://github.com/LinearBits/linear-mobile/releases/latest).
+Explore the public [course catalog](https://courses.linearbits.com/), [encyclopedia](https://encyclopedia.linearbits.com/), [Big O City](https://city.linearbits.com/) and [runtime demo](https://runtime.linearbits.com/). GitHub hosts the [browser downloads](https://github.com/LinearBits/linear-browser-extension/releases/latest) and [mobile preview sources](https://github.com/LinearBits/linear-mobile/releases/latest).
 
 ## Canonical documentation
 

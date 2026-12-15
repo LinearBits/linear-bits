@@ -30,6 +30,7 @@ export interface ProductLayersProps extends HTMLAttributes<HTMLDivElement> {
   focus?: ProductLayerId;
   /** Layers whose product is not open yet: their apps show without links. */
   soon?: readonly ProductLayerId[];
+  availableApps?: readonly ProductApp[];
   appHref?: (app: ProductApp) => string;
   layerHref?: (layer: ProductLayer) => string;
   /** Extra anchor attributes per href, such as a new tab for another origin. */
@@ -49,6 +50,7 @@ const defaultLayerHref = (layer: ProductLayer) => sameOrigin(layer.landingPath);
 export function ProductLayers({
   focus,
   soon = [],
+  availableApps = PRODUCT_APPS,
   appHref = defaultAppHref,
   layerHref = defaultLayerHref,
   linkProps,
@@ -76,7 +78,7 @@ export function ProductLayers({
       {ordered.map((layer, depth) => {
         const isSoon = soon.includes(layer.id);
         const compact = Boolean(front) && layer !== front;
-        const apps = PRODUCT_APPS.filter((a) => a.layer === layer.id);
+        const apps = availableApps.filter((a) => a.layer === layer.id);
         const labelId = `${uid}-${layer.id}`;
         return (
           <div

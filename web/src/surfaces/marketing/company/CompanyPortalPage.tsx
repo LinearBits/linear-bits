@@ -53,24 +53,30 @@ const COMPANY_DEFS: readonly CompanyDef[] = [
     id: 'meta',
     name: 'Meta',
     color: '#0668E1',
-    tagline: 'Pointer convergence, subarray sums and tree levels.',
+    tagline: 'Two pointers, graph searches and sliding windows.',
     suggestedFocus:
-      'Our suggested focus for Meta prep: pointer convergence, palindrome bounds, subarray sums and tree levels, practised until you can explain the invariant without notes.',
+      'Start with a sorted array. Explain which pointer you can move without skipping a valid pair, then try the same reasoning on a sliding window.',
     patterns: [
-      { name: 'Two Pointers & Binary Invariants', topicId: 'two-pointers', note: 'Start here' },
-      { name: 'Graph Traversal & BFS', topicId: 'bfs', note: 'Then' },
-      { name: 'Sliding Window Frames', topicId: 'sliding-window', note: 'Then' },
-      { name: 'Binary Tree Divide-and-Conquer', topicId: 'trees', note: 'Finally' },
+      { name: 'Two pointers on sorted arrays', topicId: 'two-pointers', note: 'Start here' },
+      { name: 'Breadth-first search', topicId: 'bfs', note: 'Then' },
+      { name: 'Sliding windows', topicId: 'sliding-window', note: 'Then' },
+      { name: 'Binary tree recursion', topicId: 'trees', note: 'Finally' },
     ],
     rooms: [
-      { topicId: 'two-pointers', invariant: 'left < right; if (sum > target) right-- else left++' },
+      {
+        topicId: 'two-pointers',
+        invariant:
+          'Stop when the sum matches. If it is too large, move the right pointer left. Otherwise, move the left pointer right.',
+      },
       {
         topicId: 'sliding-window',
-        invariant: 'right expands window; left contracts while window is valid',
+        invariant:
+          'For a minimum window, record each valid window and shrink it from the left until a required character is missing.',
       },
       {
         topicId: 'bfs',
-        invariant: 'FIFO queue ensures shortest path level order; visited set avoids cycles',
+        invariant:
+          'Mark nodes when you add them to the queue. In an unweighted graph, the first visit gives the shortest distance.',
       },
     ],
   },
@@ -78,57 +84,66 @@ const COMPANY_DEFS: readonly CompanyDef[] = [
     id: 'google',
     name: 'Google',
     color: '#EA4335',
-    tagline: 'Dependency graphs, cached subproblems and monotonic bounds.',
+    tagline: 'Dependencies, dynamic programming and prefix sums.',
     suggestedFocus:
-      'Our suggested focus for Google prep: graph ordering, dynamic programming and monotonic structures. Practise explaining the invariant and adapting a solution when the constraints change.',
+      'Draw a graph of course prerequisites. Find a valid order, then explain how you would detect a cycle.',
     patterns: [
       {
-        name: 'Graph Traversal & Topological Ordering',
+        name: 'Topological sorting',
         topicId: 'topological-sort',
         note: 'Start here',
       },
       {
-        name: 'Dynamic Programming & DAG Subproblems',
+        name: 'Dynamic programming on graphs',
         topicId: 'dynamic-programming',
         note: 'Then',
       },
-      { name: 'Monotonic Queue & Window Extrema', topicId: 'monotonic-stack', note: 'Then' },
-      { name: 'Prefix Sum & Cumulative Ledger', topicId: 'prefix-sum', note: 'Finally' },
+      { name: 'Monotonic stacks', topicId: 'monotonic-stack', note: 'Then' },
+      { name: 'Prefix sums', topicId: 'prefix-sum', note: 'Finally' },
     ],
     rooms: [
       {
         topicId: 'monotonic-stack',
-        invariant: 'Monotonic decreasing stack pops violators to find next greater element',
+        invariant:
+          'For the next greater element, pop indices while the current value exceeds the value at the top.',
       },
       {
         topicId: 'dynamic-programming',
-        invariant: 'dp[i] depends strictly on cached subproblems dp[i-1]',
+        invariant: 'Define what each state stores and compute the states it depends on first.',
       },
-      { topicId: 'bfs', invariant: 'Topological sort queue pops nodes with inDegree == 0' },
+      {
+        topicId: 'bfs',
+        invariant:
+          'Queue courses with no remaining prerequisites. Each completed course reduces the counts for its dependents.',
+      },
     ],
   },
   {
     id: 'amazon',
     name: 'Amazon',
     color: '#FF9900',
-    tagline: 'Tree levels, sliding-window streams and monotonic peaks.',
+    tagline: 'Tree traversal, time windows and stacks.',
     suggestedFocus:
-      'Our suggested focus for Amazon prep: tree levels, shortest paths, sliding-window rate limits and monotonic windows, alongside the Leadership Principles.',
+      'Count requests in the last minute. Decide when to remove an old request and what happens at the exact cutoff.',
     patterns: [
-      { name: 'BFS & Tree Level Traversal', topicId: 'bfs', note: 'Start here' },
-      { name: 'Sliding Window Rate Limiters', topicId: 'sliding-window', note: 'Then' },
-      { name: 'Monotonic Stack & Inventory Peaks', topicId: 'monotonic-stack', note: 'Then' },
-      { name: 'Prefix Sum & Range Ledgers', topicId: 'prefix-sum', note: 'Finally' },
+      { name: 'Level-order tree traversal', topicId: 'bfs', note: 'Start here' },
+      { name: 'Sliding window rate limits', topicId: 'sliding-window', note: 'Then' },
+      { name: 'Next greater element', topicId: 'monotonic-stack', note: 'Then' },
+      { name: 'Range sums', topicId: 'prefix-sum', note: 'Finally' },
     ],
     rooms: [
       {
         topicId: 'sliding-window',
-        invariant: 'right expands window; left contracts while capacity exceeded',
+        invariant: 'Remove expired requests before counting requests in the current time window.',
       },
-      { topicId: 'trees', invariant: 'Divide and conquer left and right subtrees recursively' },
+      {
+        topicId: 'trees',
+        invariant:
+          'For level order, process the current queue length before starting the next level.',
+      },
       {
         topicId: 'monotonic-stack',
-        invariant: 'Pop stack while current height >= stack top to calculate bounded water',
+        invariant: 'Keep unresolved indices on the stack until a larger value arrives.',
       },
     ],
   },
@@ -136,27 +151,29 @@ const COMPANY_DEFS: readonly CompanyDef[] = [
     id: 'bloomberg',
     name: 'Bloomberg',
     color: '#4338CA',
-    tagline: 'Order books, price ticks and string parsing.',
+    tagline: 'Price sequences, stock spans and range sums.',
     suggestedFocus:
-      'Our suggested focus for Bloomberg prep: data-structure design (LRU cache, heaps, order books), monotonic price ticks and two-pointer arrays.',
+      'For each price, count consecutive days ending today when the price was at most today’s price. Try two equal prices in a row.',
     patterns: [
-      { name: 'Two Pointers & Array Convergence', topicId: 'two-pointers', note: 'Start here' },
-      { name: 'Monotonic Stack & Stock Span', topicId: 'monotonic-stack', note: 'Then' },
-      { name: 'Prefix Sum & Ledger Offsets', topicId: 'prefix-sum', note: 'Then' },
-      { name: 'Binary Search Trees & Range Queries', topicId: 'trees', note: 'Finally' },
+      { name: 'Two pointers on sorted arrays', topicId: 'two-pointers', note: 'Start here' },
+      { name: 'Stock span with a monotonic stack', topicId: 'monotonic-stack', note: 'Then' },
+      { name: 'Range sums with prefix sums', topicId: 'prefix-sum', note: 'Then' },
+      { name: 'Range queries in binary search trees', topicId: 'trees', note: 'Finally' },
     ],
     rooms: [
       {
         topicId: 'two-pointers',
-        invariant: 'left < right; sorted array converges in O(n) without nested loops',
+        invariant: 'In a sorted array, move past the smaller value when the sum is too low.',
       },
       {
         topicId: 'monotonic-stack',
-        invariant: 'Stack stores [price, span]; pop while price >= current',
+        invariant:
+          'Pop prices less than or equal to today’s price and add their spans to today’s span.',
       },
       {
         topicId: 'prefix-sum',
-        invariant: 'cumulative[r] - cumulative[l-1] yields subarray sum in O(1)',
+        invariant:
+          'If prefix[i] sums the first i values, the sum from l through r is prefix[r + 1] − prefix[l].',
       },
     ],
   },
@@ -164,24 +181,29 @@ const COMPANY_DEFS: readonly CompanyDef[] = [
     id: 'uber',
     name: 'Uber',
     color: '#18181B',
-    tagline: 'Transit networks, shortest-path dispatch and rolling windows.',
+    tagline: 'Routes, overlapping trips and demand over time.',
     suggestedFocus:
-      'Our suggested focus for Uber prep: graph dispatch, shortest-path BFS and Dijkstra, interval scheduling and rolling demand windows.',
+      'Find the route with the fewest stops. Then give each road a different travel time and explain why the fastest route might change.',
     patterns: [
-      { name: 'Graph Transit & Shortest Path', topicId: 'bfs', note: 'Start here' },
-      { name: 'Intervals & Schedule Merging', topicId: 'intervals', note: 'Then' },
-      { name: 'Sliding Window Surge Dispatch', topicId: 'sliding-window', note: 'Then' },
-      { name: 'Prefix Sum & Geo Grid Offsets', topicId: 'prefix-sum', note: 'Finally' },
+      { name: 'Shortest paths', topicId: 'bfs', note: 'Start here' },
+      { name: 'Merging intervals', topicId: 'intervals', note: 'Then' },
+      { name: 'Sliding windows for demand', topicId: 'sliding-window', note: 'Then' },
+      { name: 'Grid sums with prefix sums', topicId: 'prefix-sum', note: 'Finally' },
     ],
     rooms: [
-      { topicId: 'bfs', invariant: 'Queue level order processes nearest available drivers first' },
+      {
+        topicId: 'bfs',
+        invariant:
+          'With equal travel times per edge, breadth-first search reaches the closest stops first.',
+      },
       {
         topicId: 'two-pointers',
-        invariant: 'Two pointers step across interval endpoints to detect collisions',
+        invariant:
+          'For two sorted lists of trips, advance past the trip that ends first after checking for overlap.',
       },
       {
         topicId: 'sliding-window',
-        invariant: 'Expand window for surge; contract when interval expires',
+        invariant: 'Add each new request and remove those that fall outside the time window.',
       },
     ],
   },
@@ -267,13 +289,11 @@ export function CompanyPortalPage() {
     <div className="company-portal-page">
       <header className="company-portal-header">
         <div className="company-portal-header__wrap">
-          <span className="company-portal-pill">Company-Specific DSA Preparation</span>
-          <h1 className="company-portal-title">
-            Targeted Algorithm Invariants for Top Tech On-Sites
-          </h1>
+          <span className="company-portal-pill">Company Prep</span>
+          <h1 className="company-portal-title">Coding interview practice by company</h1>
           <p className="company-portal-subtitle">
-            Our suggested pattern focus for each company, in the order we would study it, with the
-            memory rooms to walk for each pattern. A study plan, not interview data.
+            Choose a company for a suggested study order and practice examples. These plans don’t
+            predict which questions you’ll get.
           </p>
 
           <nav className="company-tabs" aria-label="Target companies">
@@ -307,17 +327,17 @@ export function CompanyPortalPage() {
                 size="lg"
               />
               <div>
-                <h2 className="company-name">{company.name}: our suggested focus</h2>
+                <h2 className="company-name">{company.name} study plan</h2>
                 <p className="company-tagline">{company.tagline}</p>
               </div>
             </div>
             <div className="company-overview-card__actions">
               <CtaLink
-                href={`/start?pace=sprint&company=${company.id}&ref=company_portal`}
+                href={freeRoomEntryHref({ company: company.id, ref: 'company_portal' })}
                 className="company-sprint-btn"
-                ariaLabel={`Start 14-Day ${company.name} Sprint`}
+                ariaLabel={`Try Two Sum for ${company.name} prep`}
               >
-                Start 14-Day {company.name} Sprint →
+                Try Two Sum →
               </CtaLink>
               {jobsAccess ? (
                 <CtaLink
@@ -334,7 +354,7 @@ export function CompanyPortalPage() {
         </section>
 
         <section className="company-patterns-section">
-          <h3 className="section-heading">Suggested Pattern Focus</h3>
+          <h3 className="section-heading">Topics to practice in order</h3>
           <ol className="pattern-bars">
             {company.patterns.map((pat) => (
               <li key={pat.name} className="pattern-bar-card">
@@ -354,7 +374,7 @@ export function CompanyPortalPage() {
         </section>
 
         <section className="company-rooms-section">
-          <h3 className="section-heading">Memory rooms to walk for {company.name}</h3>
+          <h3 className="section-heading">Memory Rooms for {company.name}</h3>
           <div className="rooms-grid">
             {company.rooms.map((room) => (
               <div key={room.title} className="room-card">
@@ -372,7 +392,7 @@ export function CompanyPortalPage() {
                   className="room-walk-btn"
                   ariaLabel={`Try the free room before ${room.title}`}
                 >
-                  Try the free room: Two Sum (3 min) →
+                  Try the free room: Two Sum →
                 </CtaLink>
               </div>
             ))}

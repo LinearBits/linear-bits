@@ -12,17 +12,20 @@ const seed = (ids, retired = []) =>
     "  ('not-an-item', 'x'),",
     'on conflict (id) do nothing;',
     'insert into public.items (id, course_id) values',
-    ...ids.map((id, i) => `  ('${id.replaceAll("'", "''")}', 'arrays')${i === ids.length - 1 ? '' : ','}`),
+    ...ids.map(
+      (id, i) => `  ('${id.replaceAll("'", "''")}', 'arrays')${i === ids.length - 1 ? '' : ','}`,
+    ),
     'on conflict (id) do update set',
     "  ('also-not-an-item', 'x')",
     ...retiredItemsStatement(retired),
   ].join('\n');
 
 test('reads the items a previous seed inserted and retired', () => {
-  assert.deepEqual(
-    [...seededItemIds(seed(['two-sum', "it's"], ['old-lesson']))].sort(),
-    ['it\'s', 'old-lesson', 'two-sum'],
-  );
+  assert.deepEqual([...seededItemIds(seed(['two-sum', "it's"], ['old-lesson']))].sort(), [
+    "it's",
+    'old-lesson',
+    'two-sum',
+  ]);
 });
 
 test('an item that left the source is archived and stays retired', () => {

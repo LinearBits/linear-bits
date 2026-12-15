@@ -10,12 +10,12 @@ describe('CompareCodingDrillsPage', () => {
 
     expect(screen.getByRole('heading', { name: /problem drills vs\. memory rooms/i })).toBeTruthy();
     expect(screen.getByRole('heading', { name: /^problem drills$/i })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /linearbits spatial memory palace/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^memory rooms$/i })).toBeTruthy();
 
-    expect(screen.getByText(/scheduled notes-away rebuilds/i)).toBeTruthy();
+    expect(screen.getByText(/revisit a room and solve from memory/i)).toBeTruthy();
     expect(screen.getByText(/repeat problems on your schedule/i)).toBeTruthy();
 
-    const cta = screen.getByRole('link', { name: /explore a practice plan/i });
-    expect(cta.getAttribute('href')).toContain('pace=sprint');
+    const cta = screen.getByRole('link', { name: /try the two sum room/i });
+    expect(cta.getAttribute('href')).toBe('/start?utm_source=comparison_page#room');
   });
 });

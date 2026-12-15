@@ -4,8 +4,8 @@ import { defineModule } from '@linearbits/sdk';
 export default defineModule({
   id: 'learn-practice',
   suite: 'kernel',
-  title: 'Practice & Dojo',
-  description: 'Structured practice plans, Recall Dojo drills, mobile swipe, and tech guides.',
+  title: 'Practice',
+  description: 'Follow a practice plan, play Game Dojos or prepare for a company interview.',
   icon: ListChecks,
   category: 'Learning',
   order: 20,
@@ -23,7 +23,7 @@ export default defineModule({
     {
       path: 'dojo',
       href: '/learn/dojo',
-      title: 'Memory Dojo',
+      title: 'Game Dojos',
       icon: Dumbbell,
       featureFlag: 'dojo',
     },

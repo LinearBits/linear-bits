@@ -121,8 +121,7 @@ export function useTechPrepController(): TechPrepController {
   const auth = useAuthOptional();
   const { can } = useEntitlements();
 
-  const accountId =
-    auth && !auth.isAnonymous ? (auth.profile?.id ?? auth.userId ?? null) : null;
+  const accountId = auth && !auth.isAnonymous ? (auth.profile?.id ?? auth.userId ?? null) : null;
   const signedIn = Boolean(accountId);
   const viewerKey = accountId ? `account:${accountId}` : 'guest';
   const viewerScope = `${viewerKey}:${auth?.identityEpoch ?? 0}`;
@@ -182,8 +181,7 @@ export function useTechPrepController(): TechPrepController {
   const updateLocal = useCallback(
     (updater: (prev: LocalTechPrepSnapshot) => LocalTechPrepSnapshot) => {
       setLocalState((prev) => {
-        const base =
-          prev.viewerKey === viewerKey ? prev.snapshot : readLocalSnapshot(viewerKey);
+        const base = prev.viewerKey === viewerKey ? prev.snapshot : readLocalSnapshot(viewerKey);
         const next = updater(base);
         writeLocalSnapshot(viewerKey, next);
         return { viewerKey, snapshot: next };
@@ -375,7 +373,10 @@ export function useTechPrepController(): TechPrepController {
           };
           return {
             ...prev,
-            skills: { ...prev.skills, [input.skillId]: computeNextSkill(prev.skills[input.skillId]) },
+            skills: {
+              ...prev.skills,
+              [input.skillId]: computeNextSkill(prev.skills[input.skillId]),
+            },
             statsBySkill: { ...prev.statsBySkill, [input.skillId]: nextStats },
           };
         });

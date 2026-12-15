@@ -213,11 +213,8 @@ export function AppHeaderMobileDrawer({
         </div>
 
         <nav className="app-header-drawer__nav" aria-label="Primary menu">
-          <section
-            className="app-header-drawer__section"
-            aria-label="Core Memory and Interview Prep"
-          >
-            <div className="app-header-drawer__section-label">Memory Language &amp; Prep</div>
+          <section className="app-header-drawer__section" aria-label="Learning and interview prep">
+            <div className="app-header-drawer__section-label">Learning and interview prep</div>
             <div className="app-header-drawer__list">
               {coreItems.map((item) => (
                 <DrawerNavItem key={item.id} item={item} onSelect={activate} />
@@ -248,11 +245,8 @@ export function AppHeaderMobileDrawer({
           {secondaryItems.length > 0 && (
             <>
               <hr className="app-header-drawer__sep" />
-              <section
-                className="app-header-drawer__section"
-                aria-label="Supporting Modules and Career"
-              >
-                <div className="app-header-drawer__section-label">Supporting Modules</div>
+              <section className="app-header-drawer__section" aria-label="Tools and career">
+                <div className="app-header-drawer__section-label">Tools and career</div>
                 <div className="app-header-drawer__list">
                   {secondaryItems.map((item) => (
                     <DrawerNavItem key={item.id} item={item} onSelect={activate} />

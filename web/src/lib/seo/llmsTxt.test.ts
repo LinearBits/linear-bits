@@ -40,7 +40,7 @@ describe('buildLlmsTxt', () => {
     expect(lines[0]).toBe(`# ${SITE_NAME}`);
     // The site is the company platform; Learn is introduced at its own landing.
     expect(txt).toContain(`> ${PLATFORM_SUMMARY}`);
-    expect(txt).toContain(`Linear Learn, at ${LEARN_LANDING_PATH}: ${SITE_ABSTRACT}`);
+    expect(txt).toContain(`LinearBits Learn, at ${LEARN_LANDING_PATH}: ${SITE_ABSTRACT}`);
   });
 
   it('describes pre-rendered public learning routes without mislabeling them as loading shells', () => {

@@ -134,6 +134,7 @@ export function PricingGrid({
       data-testid="pricing-grid"
     >
       {visible.map((plan) => {
+        const price = formatPrice(plan.price_cents ?? 0, plan.interval, plan.currency);
         const highlighted = plan.id === highlightPlanId || plan.highlight;
         const yearly = plan.id !== 'free' ? yearlyFor(plan.id) : undefined;
         const actionDisabled = !allowActionWhenDisabled && !billingEnabled && !enabled;
@@ -150,9 +151,9 @@ export function PricingGrid({
             }}
             data-testid="pricing-grid-card"
           >
-            <div style={{ fontWeight: 600 }}>{plan.name}</div>
+            {plan.name !== price && <div style={{ fontWeight: 600 }}>{plan.name}</div>}
             <div translate="no" style={{ ...billingAmount, margin: '8px 0' }}>
-              {formatPrice(plan.price_cents ?? 0, plan.interval, plan.currency)}
+              {price}
             </div>
             <p style={{ fontSize: 13, color: 'var(--text-2, inherit)', flex: 1, minHeight: 40 }}>
               {plan.description}

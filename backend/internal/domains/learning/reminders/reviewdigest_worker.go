@@ -239,34 +239,10 @@ func runReviewDigestPassFrom(
 			passNow := now().UTC()
 			keys := make([]reviewDigestDecidedKey, 0, len(recipients))
 			for _, recipient := range recipients {
-				if !recipient.OptedIn {
-					continue
+				window, err := reviewDigestWindowAt(recipient, passNow, cfg, locations, ml)
+				if err == nil && window.skip == "" {
+					keys = append(keys, window.key)
 				}
-				tz := strings.TrimSpace(recipient.Timezone)
-				location, cached := locations[tz]
-				if !cached {
-					var locErr error
-					location, locErr = time.LoadLocation(tz)
-					if locErr != nil {
-						continue
-					}
-					locations[tz] = location
-				}
-				localNow := passNow.In(location)
-				if !withinSendWindow(localNow, cfg) {
-					continue
-				}
-				if recipient.Cadence == "weekly" && localNow.Weekday() != time.Monday {
-					continue
-				}
-				localDate := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, location)
-				if ml.waiting(recipient.ProfileID, localDate, localNow) {
-					continue
-				}
-				keys = append(keys, reviewDigestDecidedKey{
-					profileID: recipient.ProfileID,
-					localDate: localDate.Format("2006-01-02"),
-				})
 			}
 			if len(keys) > 0 {
 				if batchRes, batchErr := batchStore.DecidedBatch(ctx, keys); batchErr == nil {
@@ -299,6 +275,52 @@ type reviewDigestBatchDecidedStore interface {
 	DecidedBatch(ctx context.Context, keys []reviewDigestDecidedKey) (map[reviewDigestDecidedKey]bool, error)
 }
 
+type reviewDigestWindow struct {
+	localNow, localDate time.Time
+	key                 reviewDigestDecidedKey
+	skip                string
+}
+
+func reviewDigestWindowAt(
+	recipient reminderSettings,
+	now time.Time,
+	cfg reviewDigestConfig,
+	locations map[string]*time.Location,
+	ml *reviewDigestMLPass,
+) (reviewDigestWindow, error) {
+	if !recipient.OptedIn {
+		return reviewDigestWindow{skip: "opted_out"}, nil
+	}
+	tz := strings.TrimSpace(recipient.Timezone)
+	location, cached := locations[tz]
+	if !cached {
+		var err error
+		location, err = time.LoadLocation(tz)
+		if err != nil {
+			return reviewDigestWindow{}, err
+		}
+		if locations != nil {
+			locations[tz] = location
+		}
+	}
+	localNow := now.In(location)
+	localDate := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, location)
+	window := reviewDigestWindow{
+		localNow:  localNow,
+		localDate: localDate,
+		key:       reviewDigestDecidedKey{profileID: recipient.ProfileID, localDate: localDate.Format(time.DateOnly)},
+	}
+	switch {
+	case !withinSendWindow(localNow, cfg):
+		window.skip = "outside_window"
+	case recipient.Cadence == "weekly" && localNow.Weekday() != time.Monday:
+		window.skip = "not_monday"
+	case ml.waiting(recipient.ProfileID, localDate, localNow):
+		window.skip = "held"
+	}
+	return window, nil
+}
+
 // deliverReviewDigestInWithDecided sends one recipient's digest. locations is
 // a per-pass timezone memo (nil disables it): LoadLocation re-reads tzdata on
 // every call. ml is the pass's timing advice (nil for the default schedule).
@@ -313,49 +335,25 @@ func deliverReviewDigestInWithDecided(
 	ml *reviewDigestMLPass,
 	decidedMap map[reviewDigestDecidedKey]bool,
 ) {
-	// Opt-in is re-asserted here even though ListRecipients filters on it: this
-	// function is the one place a digest becomes an email, and a future caller
-	// must not be able to reach it with an unsubscribed learner.
-	if !recipient.OptedIn {
+	// Re-check opt-in and timing at delivery even if a batch lookup already ran.
+	window, err := reviewDigestWindowAt(recipient, now, cfg, locations, ml)
+	if err != nil {
+		telemetry.Failure(ctx, "notification.review_digest", err, "stage", "timezone", "timezone", recipient.Timezone)
 		return
 	}
-	tz := strings.TrimSpace(recipient.Timezone)
-	location, cached := locations[tz]
-	if !cached {
-		var err error
-		location, err = time.LoadLocation(tz)
-		if err != nil {
-			telemetry.Failure(ctx, "notification.review_digest", err,
-				"stage", "timezone", "timezone", recipient.Timezone)
-			return
+	if window.skip != "" {
+		if window.skip == "held" {
+			ml.held++
 		}
-		if locations != nil {
-			locations[tz] = location
-		}
-	}
-	localNow := now.In(location)
-	if !withinSendWindow(localNow, cfg) {
 		return
 	}
-	if recipient.Cadence == "weekly" && localNow.Weekday() != time.Monday {
-		return
-	}
-	localDate := time.Date(localNow.Year(), localNow.Month(), localNow.Day(), 0, 0, 0, 0, location)
-
-	// An earlier tick held this learner for a later hour of today's window:
-	// nothing is read or written until that hour.
-	if ml.waiting(recipient.ProfileID, localDate, localNow) {
-		return
-	}
+	localNow, localDate := window.localNow, window.localDate
 
 	// Record's conflict guard still decides races; this only spares the heavy
 	// Signal query for a learner an earlier tick (or replica) already handled.
 	var decided bool
 	if decidedMap != nil {
-		decided = decidedMap[reviewDigestDecidedKey{
-			profileID: recipient.ProfileID,
-			localDate: localDate.Format("2006-01-02"),
-		}]
+		decided = decidedMap[window.key]
 	} else {
 		var err error
 		decided, err = store.Decided(ctx, recipient.ProfileID, localDate)

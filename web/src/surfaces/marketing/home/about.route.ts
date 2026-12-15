@@ -15,9 +15,9 @@ export default defineRoute({
       key: 'about',
       title: pageTitle('About'),
       description:
-        'About LinearBits: a memory system for interview algorithms — rooms you can picture, notes-away recall, and review that lasts until interview day.',
+        'Learn how LinearBits uses Memory Rooms, coding practice, and spaced reviews to help engineers prepare for technical interviews.',
       summary:
-        'Company profile, mission, product principles, and the memory-first method behind LinearBits.',
+        'Why we built LinearBits and how visual examples, coding practice, and review work together.',
       changefreq: 'monthly',
       priority: 0.5,
       section: 'product',

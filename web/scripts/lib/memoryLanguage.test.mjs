@@ -11,8 +11,11 @@ const lib = new URL('./memoryLanguage.mjs', import.meta.url).href;
 function skipWith(t, env) {
   const missing = mkdtempSync(join(tmpdir(), 'memory-language-missing-'));
   t.after(() => rmSync(missing, { recursive: true, force: true }));
-  const { GITHUB_ACTIONS: _ci, LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: _flag, ...base } =
-    process.env;
+  const {
+    GITHUB_ACTIONS: _ci,
+    LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: _flag,
+    ...base
+  } = process.env;
   return spawnSync(
     process.execPath,
     [

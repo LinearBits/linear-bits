@@ -546,7 +546,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx'),
               ]),
             );
-            const routes = JSON.stringify(
+            const routeAssets = JSON.stringify(
               [
                 routePreload([landing]),
                 learn,
@@ -559,6 +559,17 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 memoryLanguageCoreChapter,
               ].map((assets) => [assets.js, assets.css]),
             );
+            const assetNames: string[] = routeAssets.match(/"[^"]+\.(?:css|js)"/g) ?? [];
+            const repeated = Array.from(
+              new Set(assetNames.filter((name, i) => assetNames.indexOf(name) !== i)),
+            );
+            const references = routeAssets.replace(/"[^"]+\.(?:css|js)"/g, (name) => {
+              const index = repeated.indexOf(name);
+              return index < 0 ? name : `f[${index}]`;
+            });
+            const routes = repeated.length
+              ? `(f=>${references})([${repeated.join(',')}])`
+              : routeAssets;
             const coreChapterPaths = JSON.stringify(
               MEMORY_LANGUAGE_CORE_CHAPTER_IDS.map((id) => `/learn/memory-language/${id}`),
             );
@@ -649,7 +660,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
         transformIndexHtml: {
           order: 'post',
           handler(html: string) {
-            return html.replace(/<!--[\s\S]*?-->/g, '');
+            return html.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '> <');
           },
         },
       },
@@ -1415,6 +1426,55 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // split, they cost the PWA core precache four files.
                 name: 'product-layers',
                 test: /src[\\/](?:components[\\/]shared[\\/]product-layers[\\/]Product(?:Hero|Layers)\.tsx|lib[\\/]products[\\/](?:AppGlyph\.tsx|productCatalog\.ts))$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'shared-boot',
+                test: /(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/](?:ui[\\/](?:cx|tone|animationFrameScheduler|Skeleton)|billing[\\/]money)\.[jt]sx?$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'jobs-shared',
+                test: /web[\\/]apps[\\/]jobs[\\/](?:design[\\/]jobsHue|lib[\\/](?:resumeLimits|events[\\/]applicationsChanged|format[\\/](?:daysSince|formatDate|formatMoney|isoDate)|persistence[\\/]localId)|platform[\\/]api[\\/]jobsAccessSignal|hooks[\\/](?:useGuestMigrationRefresh|useJobsPrivateSurface|useSignedIn)|store[\\/]jobsAccountScope)\.ts$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'practice-plan',
+                test: /src[\\/]surfaces[\\/]learning[\\/]learn[\\/]plans[\\/](?:data[\\/]freePracticeProjection|planOpenRequest|planState[\\/]usePlanItemsAccess)\.ts$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'workspace-chrome',
+                test: /src[\\/](?:shell[\\/](?:chromeUi|auth[\\/]authEvents)|components[\\/]ProLockBadge|hooks[\\/]useTokens|store[\\/]persistence[\\/]sync[\\/]syncSession)\.tsx?$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'brand-logo',
+                test: /src[\\/]shell[\\/](?:BrandLogo|EagleMark)\.tsx$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'landing-links',
+                test: /src[\\/](?:lib[\\/]navigation[\\/](?:legalPages|pageScroll|openInterviewCanvas)|surfaces[\\/]marketing[\\/](?:legal[\\/]legalPages|home[\\/]landingLinks))\.tsx?$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'free-tier-policy',
+                test: /src[\\/]hooks[\\/]useFree(?:SetConfig|TierPolicy)\.ts$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,

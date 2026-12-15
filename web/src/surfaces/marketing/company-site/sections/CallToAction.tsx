@@ -21,8 +21,8 @@ export function CallToAction() {
               Start with one coding problem
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-ink2">
-              Choose an Easy problem, walk through its Memory Room, then try writing the
-              solution without looking at your notes.
+              Choose an Easy problem, walk through its Memory Room, then try writing the solution
+              without looking at your notes.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <a href={learnHref} {...newTabProps(learnHref)} className="btn btn-primary">

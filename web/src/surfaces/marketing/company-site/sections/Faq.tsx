@@ -32,10 +32,7 @@ export function Faq() {
 
   return (
     <section id="faq" className="relative py-24">
-      <SectionHeading
-        eyebrow="FAQ"
-        title="Plans, accounts, and privacy"
-      />
+      <SectionHeading eyebrow="FAQ" title="Plans, accounts, and privacy" />
 
       <div className="shell mt-12 max-w-3xl">
         <div role="toolbar" aria-label="FAQ tools" className="flex flex-wrap items-center gap-3">

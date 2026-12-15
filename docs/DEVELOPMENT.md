@@ -76,6 +76,14 @@ make workspace-verify      # run typecheck, tests, and audits across workspace t
 The workspace registry lives in [`scripts/workspace/manifest.json`](../scripts/workspace/manifest.json).
 Foundational libraries, kits, and extensions live directly in this repository's npm workspaces (`packages/`, `extensions/`) and `go.work`, while `../linear-courses` (the 7 `@linearbits/course-*` packs), `../linear-encyclopedia` (`@linearbits/encyclopedia`), `../linear-erp` (with its data add-ons in `addons/`), and `../linear-job` live as sibling repositories.
 
+### Shared modules for standalone checkouts
+
+Run `node scripts/portable/sync.mjs` to check the copies used before npm installation and by pinned SDK builds. Edit the canonical module in `scripts/portable/`, the language curriculum in `packages/sdk/src/plugin/`, or the course inventory in `../linear-courses/scripts/lib/`. Run the same command with `--write` to refresh the corresponding files in each consumer’s vendor directory.
+
+Run `node scripts/portable/recording-media.mjs` after installing workspace dependencies. It checks the Studio browser bundle and the compiled Creators fallback for older recording-tools archives against `packages/recording-tools/src/browserMedia.ts`. Use `--write` to rebuild both. Creators uses the workspace source directly when that module is available.
+
+Both checks skip absent sibling repositories. Add `--strict` in the full maintainer workspace to require every consumer.
+
 ## Start the application
 
 ```bash

@@ -185,7 +185,7 @@ export function useNavItems(): NavRegistry {
         });
       }
 
-      // Unified Memory Language pillar: opens BigO City (or Memory Rooms if the
+      // Unified BigO City pillar: opens BigO City (or Memory Rooms if the
       // city flag is off) with companion spatial tools hung off the caret menu.
       // A detached build serves stubs on both routes, so it offers neither.
       const attached = memoryLanguageAttached();
@@ -197,7 +197,7 @@ export function useNavItems(): NavRegistry {
           id: 'memory-rooms',
           label: 'Memory Rooms',
           badge: '01 Anchor',
-          description: 'Walkable visual rooms for every problem',
+          description: 'Use visual clues to recall a solution',
           icon: MemoryHouseIcon,
           active: navActive('memory-rooms', route === 'memory-rooms'),
           onSelect: navSelect('memory-rooms', () => enterMemoryRooms()),
@@ -207,9 +207,9 @@ export function useNavItems(): NavRegistry {
       if (navGate('rooms-studio')) {
         memoryMenu.push({
           id: 'rooms-studio',
-          label: '3D Rooms',
+          label: '3D Rooms Studio',
           badge: '01 Anchor',
-          description: 'Walk a spatial room and reconstruct the pattern',
+          description: 'Explore interactive scenes and their clues',
           icon: Cuboid,
           active: navActive('rooms-studio', route === 'rooms-studio'),
           onSelect: navSelect('rooms-studio', enterRoomsStudio),
@@ -234,14 +234,14 @@ export function useNavItems(): NavRegistry {
       if (hasMemoryLanguage) {
         primary.push({
           id: 'memory-language',
-          label: 'Memory Language',
+          label: 'BigO City',
           icon: Brain,
           skin: 'memory',
           tier: 'core',
           active: navActive('memory-language', route === 'memory-language'),
           activeArea: memoryMenu.some((entry) => entry.active),
           onSelect: navSelect('memory-language', enterMemoryLanguage),
-          menuLabel: 'Memory Language & Spatial Palace',
+          menuLabel: 'BigO City and Memory Rooms',
           ...(memoryMenu.length ? { menu: memoryMenu } : null),
         });
       } else if (hasMemoryRooms) {

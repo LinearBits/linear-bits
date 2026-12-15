@@ -62,18 +62,12 @@ function clampPrefs(value: unknown): AppSidebarPrefs {
 }
 
 const KEY = STORAGE_KEYS.APP_SIDEBAR;
-let explicitBehavior = false;
-
-function readHasExplicitBehavior(): boolean {
-  const raw = readStorageJson<unknown>(KEY, null);
-  return Boolean(
-    raw && typeof raw === 'object' && isSidebarBehavior((raw as Partial<AppSidebarPrefs>).behavior),
-  );
-}
+const explicitBehavior = createMemoryStore(false);
 
 function load(): AppSidebarPrefs {
-  explicitBehavior = readHasExplicitBehavior();
-  return clampPrefs(readStorageJson(KEY, DEFAULTS));
+  const raw = readStorageJson<Partial<AppSidebarPrefs> | null>(KEY, null);
+  explicitBehavior.set(isSidebarBehavior(raw?.behavior));
+  return clampPrefs(raw);
 }
 
 const store = createSyncStore<AppSidebarPrefs>(KEY, load);
@@ -83,6 +77,7 @@ export function useAppSidebarPrefs(): [AppSidebarPrefs, (patch: Partial<AppSideb
   const [prefs, target] = usePersonalizedStore(store, temporary);
   const patchPrefs = useCallback(
     (patch: Partial<AppSidebarPrefs>) => {
+      if (target === store && isSidebarBehavior(patch.behavior)) explicitBehavior.set(true);
       target.update((prev) => clampPrefs({ ...prev, ...patch }));
     },
     [target],
@@ -92,7 +87,7 @@ export function useAppSidebarPrefs(): [AppSidebarPrefs, (patch: Partial<AppSideb
 
 /** True once a desktop sidebar behavior has been explicitly persisted in `appSidebarPrefs`. */
 export function hasExplicitAppSidebarBehavior(): boolean {
-  return explicitBehavior;
+  return explicitBehavior.get();
 }
 
 /** Synchronous read of the desktop sidebar behavior (safe for skeletons/placeholders). */
@@ -103,9 +98,8 @@ export function readAppSidebarBehavior(): SidebarBehavior {
 /** Updates the global desktop sidebar behavior in the persistent store. */
 export function setAppSidebarBehavior(behavior: SidebarBehavior): void {
   if (!isSidebarBehavior(behavior)) return;
-  const wasExplicit = explicitBehavior;
-  explicitBehavior = true;
-  if (wasExplicit && store.get().behavior === behavior) return;
+  if (store.get().behavior === behavior && hasExplicitAppSidebarBehavior()) return;
+  explicitBehavior.set(true);
   store.update((prev) => clampPrefs({ ...prev, behavior }));
 }
 

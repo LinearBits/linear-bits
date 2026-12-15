@@ -117,6 +117,9 @@ register(
     'TestEvidenceAcceptsRunUnderEitherIDPostgres',
   ],
 );
+register(both, 'github.com/LinearBits/linear-bits/internal/platform/itemalias', 'catalogBoot.ts is not generated in backend-only builds', [
+  'TestFoundationMatchesCatalog',
+]);
 register(hermetic, 'github.com/LinearBits/linear-bits/internal/platform/database', 'TEST_DATABASE_URL not set', [
   'TestEnterpriseFreshInstallAndTenancy',
 ]);
@@ -124,6 +127,7 @@ register(hermetic, 'github.com/LinearBits/linear-bits/internal/platform/database
   'TestSeedContentReconcilesPopulatedCatalog',
 ]);
 register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement', 'TEST_DATABASE_URL not set', [
+  'TestMeteredAllowanceKeepsSpendReferenceWhenLimitChanges',
   'TestBalancesMatchesPerMeterBalance',
   'TestRolloverGrantClaimsOncePerPeriodAndStopsAtTheCap',
   'TestSpendForUnlockDebitsAndOpensTheContentItPaidFor',
@@ -408,6 +412,18 @@ register(
   'github.com/LinearBits/linear-job/jobs',
   'TEST_DATABASE_URL is not set',
   [
+    'TestApplyCreditCapacity',
+    'TestBoardCitizenshipFilterIntegration',
+    'TestBoardEligibilityFilterIntegration',
+    'TestBoardKeysetPagingMatchesOffsetOrderIntegration',
+    'TestExtensionAIUsageKindsAndLimits',
+    'TestExtensionTokenScopesRoundTripPostgres',
+    'TestLegacyScoreRowsLabelledFromVectorIntegration',
+    'TestLexiconScoreNeverOverwritesBlendedIntegration',
+    'TestMatchCandidatesNewestCanonicalFirstIntegration',
+    'TestMatchSortIsByScoreWithDismissPenaltyIntegration',
+    'TestTitleSynonymSearchIntegration',
+    'TestToUSDUsesFxRatesIntegration',
     'TestOperatorConsoleRepairsTheJobsCatalogAndMail',
     'TestSourceStatsCountJobsPerSource',
     'TestSourceAdminRoutes',
@@ -461,6 +477,7 @@ register(
   'github.com/LinearBits/linear-job/jobs',
   'TEST_DATABASE_URL not set',
   [
+    'TestJobReportsAndLinkOutDetailIntegration',
     'TestEntityIntelRepositoryIntegration',
     'TestSalaryInsightsRepositoryIntegration',
     'TestSalaryInsightsRobustOutlierFilteringIntegration',
@@ -472,6 +489,13 @@ register(
   'github.com/LinearBits/linear-job/jobs/ingest',
   'TEST_DATABASE_URL not set',
   [
+    'TestExpireClosesStrandedPostingsIntegration',
+    'TestLinkOutAndCredibilityIntegration',
+    'TestMergeKeepsIdentityIntegration',
+    'TestMergeKeepsTheLivePostingsDatesIntegration',
+    'TestPostingContentBackfillIntegration',
+    'TestRepointJobIdentityConflictsAndReplay',
+    'TestUnchangedListingRevivesUnverifiedRolesIntegration',
     'TestSweepITOnlyClassifiesHidesAndRestoresOnlyItsOwnRows',
     'TestIngestClassifiesRolesAndKeepsOperatorOverrides',
     'TestIngestSettingsRoundTrip',
@@ -483,6 +507,15 @@ register(
     'TestBoardSweepSkipsPausedProvidersAndSinksFailingBoards',
     'TestCompanyAndFuzzyDedupeWorkflowIntegration',
     'TestDedupeClusteringAndGonePromotionIntegration',
+  ],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-job/privacy',
+  'TEST_DATABASE_URL is not set',
+  [
+    'TestMemberExportsCoverColumnsWithoutCredentials',
+    'TestRetentionOnlyTrimsFinishedRecords',
   ],
 );
 register(
@@ -852,6 +885,7 @@ register(
   'github.com/LinearBits/linear-erp/internal/platform/docnumber',
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
   [
+    'TestNextFrom_HonoursTheFloorAndStaysUnique',
     'TestNext_ConcurrentTransactionsGetGapFreeUniqueNumbers',
     'TestPeekClaim_ConcurrentTransactionsRetryToGapFreeUniqueNumbers',
   ],

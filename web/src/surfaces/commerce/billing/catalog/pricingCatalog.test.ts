@@ -817,7 +817,7 @@ describe('freePlanCardMeter', () => {
     const meter = freePlanCardMeter({ runs: { limit: 5, period: 'day' } });
     expect(Object.keys(meter)).toEqual(['freeNote']);
     expect(meter.freeNote).toBe(
-      'Sign in free for 5 hosted runs a day. Your learning saves in this browser. A free account keeps your bookmarks and tags.',
+      'Sign in free for 5 hosted runs a day. Your progress stays in this browser. A free account keeps your bookmarks and tags.',
     );
   });
 
@@ -830,7 +830,7 @@ describe('freePlanCardMeter', () => {
   it('uses the current free-run allowance and period', () => {
     const weekly = freePlanCardMeter({ runs: { limit: 20, period: 'week' } });
     expect(weekly.freeNote).toBe(
-      'Sign in free for 20 hosted runs a week. Your learning saves in this browser. A free account keeps your bookmarks and tags.',
+      'Sign in free for 20 hosted runs a week. Your progress stays in this browser. A free account keeps your bookmarks and tags.',
     );
     const unknown = freePlanCardMeter({});
     expect(unknown.freeNote).not.toMatch(/\d/);

@@ -134,10 +134,7 @@ export function CancelPlanDialog({
       >
         {kept ? (
           <>
-            <DialogHeader
-              id={titleId}
-              title={`Your ${planName} plan stays, at the discount`}
-            />
+            <DialogHeader id={titleId} title={`Your ${planName} plan stays, at the discount`} />
             <Admonition
               flush
               type="success"
@@ -237,7 +234,9 @@ export function CancelPlanDialog({
                   disabled={!reason || busy !== null}
                   onClick={() => void submit('switch_yearly')}
                 >
-                  {busy === 'switch_yearly' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {busy === 'switch_yearly' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
                   Review yearly option in portal
                 </button>
               ) : null}

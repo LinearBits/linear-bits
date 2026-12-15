@@ -24,7 +24,7 @@ import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import { refreshPracticePagerScope } from './practicePagerScope';
 import { subscribePlanOpenRequest } from './planOpenRequest';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
-import { parsePlansHash, writePlansHash } from '@/lib/navigation/plansRoute';
+import { readPlanTarget, writePlansHash } from '@/lib/navigation/plansRoute';
 import { subscribePlansChanged } from './data/plansChanged';
 import { PlansHub } from './PlansHub';
 import { PlanStudyTools } from './PlanStudyTools';
@@ -43,10 +43,6 @@ type PlanDetailState = {
   audience: string;
   status: 'loading' | 'ready' | 'failed';
 };
-
-function readPlanTarget() {
-  return typeof location === 'undefined' ? null : parsePlansHash(location.hash, location.pathname);
-}
 
 // ─── Plans page ────────────────────────────────────────────────────────────────
 

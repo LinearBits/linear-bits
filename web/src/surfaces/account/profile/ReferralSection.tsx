@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import {
-  Check,
-  ChevronDown,
-  Copy,
-  Gift,
-  Loader2,
-  Mail,
-  UserPlus,
-} from 'lucide-react';
+import { Check, ChevronDown, Copy, Gift, Loader2, Mail, UserPlus } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { ErrorDisplay } from '@linearbits/design/ui/StatePanels';
 import { publicAppUrl } from '@linearbits/shared/api/config';

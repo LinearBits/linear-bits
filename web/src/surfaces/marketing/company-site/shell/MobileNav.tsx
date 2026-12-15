@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, ArrowUpRight, ChevronDown, Menu, X, type LucideIcon } from 'lucide-react';
+import { useProductApps } from '@/platform/config/useProductApps';
 import { AppGlyph } from '@/lib/products/AppGlyph';
 import { Icon } from '@/surfaces/marketing/company-site/components/Icon';
 import { BrandMark } from '@/surfaces/marketing/company-site/components/BrandMark';
@@ -32,6 +33,7 @@ export function MobileNav({ nav, activeSection, desktopFocusRef }: MobileNavProp
   const [open, setOpen] = useState(false);
   const hrefFor = useSurfaceHref();
   const { services } = useCompanyOverview();
+  const availableApps = useProductApps();
   const { signedIn, appUrl } = useSession();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -91,7 +93,7 @@ export function MobileNav({ nav, activeSection, desktopFocusRef }: MobileNavProp
     };
   }, [desktopFocusRef, open]);
 
-  const stacks = layerStacks(services);
+  const stacks = layerStacks(services, availableApps);
   const ctaHref = appUrl('/learn');
 
   return (

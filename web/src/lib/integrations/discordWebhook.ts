@@ -1,5 +1,5 @@
 /**
- * Daily BigO Paradox post: a Discord & Slack webhook payload template.
+ * Daily coding riddle: a Discord & Slack webhook payload template.
  * LinearBits never sends it — a study group pastes it into a webhook it schedules itself.
  * Districts, guides and room objects come from the memory-language registry, so the
  * riddle describes the room the link opens.
@@ -108,7 +108,7 @@ export function buildDiscordWebhookPayload(riddle: DailyRiddle, baseUrl = defaul
   return {
     username: DAILY_POST_USERNAME,
     avatar_url: `${baseUrl}${DAILY_POST_AVATAR_PATH}`,
-    content: `🌅 **Daily BigO Paradox — Day #${riddle.dayNumber}: ${riddle.problemTitle}**`,
+    content: `🌅 **${DAILY_POST_USERNAME} — Day #${riddle.dayNumber}: ${riddle.problemTitle}**`,
     embeds: [
       {
         title: `🏛️ ${place.title}`,
@@ -117,7 +117,7 @@ export function buildDiscordWebhookPayload(riddle: DailyRiddle, baseUrl = defaul
         color: 0x3b82f6, // LinearBits blue
         fields: [
           {
-            name: '💡 Spatial Hint',
+            name: '💡 Hint',
             value: `||${riddle.hint}||`, // Discord spoiler tags
             inline: false,
           },
@@ -145,7 +145,7 @@ export function buildSlackWebhookPayload(riddle: DailyRiddle, baseUrl = defaultW
         type: 'header',
         text: {
           type: 'plain_text',
-          text: `🌅 Daily BigO Paradox #${riddle.dayNumber}: ${riddle.problemTitle}`,
+          text: `🌅 ${DAILY_POST_USERNAME} #${riddle.dayNumber}: ${riddle.problemTitle}`,
           emoji: true,
         },
       },

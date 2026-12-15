@@ -9,8 +9,7 @@ export default defineModule({
   id: 'article-studio',
   suite: 'kernel',
   title: 'Articles Studio',
-  description:
-    'Compose, version, and publish technical articles and interactive memory scenes backed by unified knowledge documents.',
+  description: 'Write technical articles, track revisions and publish interactive guides.',
   icon: FilePenLine,
   category: 'Learning',
   order: 84,

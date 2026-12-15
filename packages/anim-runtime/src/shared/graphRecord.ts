@@ -1,4 +1,5 @@
 import type { Frame, Tone } from '../core/types';
+import { traverseBreadthFirst } from './breadthFirst';
 import { createRecorder } from './createRecorder';
 
 export interface GraphRecordState {
@@ -84,29 +85,32 @@ export function recordGraphBfs(
   }));
   emit('INIT', `start=${start}`, options.initCaption);
 
-  while (queue.length > 0) {
-    const u = queue.shift()!;
-    emit('DEQUEUE', `u=${u}`, `Dequeue node ${u} (distance ${dist[u]}).`, {
-      active: u,
-      queue: [...queue],
-      visited: [...visited],
-      dist: [...dist],
-    });
-    if (options.onDequeue?.(u, emit, { visited, dist, queue })) break;
-    for (const v of adj[u] ?? []) {
-      if (visited[v]) {
-        emit('SKIP', `${u}→${v}`, `Neighbor ${v} already visited — skip.`, {
-          active: u,
-          edge: [u, v],
-          queue: [...queue],
-          visited: [...visited],
-          dist: [...dist],
-        });
-        continue;
-      }
+  traverseBreadthFirst(queue, {
+    onDequeue(u) {
+      emit('DEQUEUE', `u=${u}`, `Dequeue node ${u} (distance ${dist[u]}).`, {
+        active: u,
+        queue: [...queue],
+        visited: [...visited],
+        dist: [...dist],
+      });
+      return options.onDequeue?.(u, emit, { visited, dist, queue });
+    },
+    neighbors: (u) => adj[u] ?? [],
+    visited: (v) => visited[v],
+    onSkip(u, v) {
+      emit('SKIP', `${u}→${v}`, `Neighbor ${v} already visited — skip.`, {
+        active: u,
+        edge: [u, v],
+        queue: [...queue],
+        visited: [...visited],
+        dist: [...dist],
+      });
+    },
+    discover(u, v) {
       visited[v] = true;
       dist[v] = dist[u] + 1;
-      queue.push(v);
+    },
+    onEnqueue(u, v) {
       emit('ENQUEUE', `${u}→${v}`, `Visit ${v} via ${u}, set dist[${v}]=${dist[v]}, enqueue.`, {
         active: v,
         edge: [u, v],
@@ -114,8 +118,8 @@ export function recordGraphBfs(
         visited: [...visited],
         dist: [...dist],
       });
-    }
-  }
+    },
+  });
 
   options.onFinish?.(emit, { visited, dist });
   return frames;

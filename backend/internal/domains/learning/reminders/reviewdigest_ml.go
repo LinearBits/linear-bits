@@ -131,11 +131,7 @@ func (p *reviewDigestMLPass) waiting(profileID string, localDate, localNow time.
 		return false
 	}
 	plan, ok := p.advisor.plans[reviewDigestPlanKey(profileID, localDate)]
-	if ok && plan.sendHour > localNow.Hour() {
-		p.held++
-		return true
-	}
-	return false
+	return ok && plan.sendHour > localNow.Hour()
 }
 
 // hold reports whether this learner's digest should wait for a later tick of

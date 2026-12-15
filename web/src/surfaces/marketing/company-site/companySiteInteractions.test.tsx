@@ -30,6 +30,7 @@ vi.mock('@/platform/session/authContext', () => ({
   }),
 }));
 
+import { SiteConfigContext, useSiteConfig } from '@/platform/config/siteConfigContext';
 import { ErpOtherProductBand } from './components/ErpOtherProductBand';
 import { HeroTrackPreview } from './components/HeroTrackPreview';
 import { Reveal } from './components/Reveal';
@@ -39,7 +40,7 @@ import { OPEN_PALETTE_EVENT } from './lib/commandPalette';
 import { useBillingCheckout } from './hooks/useBillingCheckout';
 import { Contact } from './sections/Contact';
 import { Pricing } from './sections/Pricing';
-import { CompanyOverviewProvider } from './shell/CompanyOverviewProvider';
+import { CompanyOverviewProvider, useCompanyOverview } from './shell/CompanyOverviewProvider';
 import { SessionProvider } from './shell/SessionProvider';
 import { SiteHeader } from './shell/SiteHeader';
 
@@ -83,23 +84,46 @@ describe('company-site interaction and performance regressions', () => {
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(tabs[0]?.getAttribute('tabindex')).toBe('0');
     expect(tabs[1]?.getAttribute('tabindex')).toBe('-1');
-    expect(
-      screen.getByRole('link', { name: 'Open Full-Stack Hub' }).getAttribute('href'),
-    ).toContain('/learn/tech');
+    expect(screen.getByRole('link', { name: 'Browse courses' }).getAttribute('href')).toContain(
+      '/learn/map',
+    );
+    expect(screen.queryByRole('link', { name: 'Open Full-Stack Hub' })).toBeNull();
 
     tabs[0]!.focus();
     fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
     expect(tabs[1]?.getAttribute('aria-selected')).toBe('true');
     expect(document.activeElement).toBe(tabs[1]);
-    expect(screen.getByRole('link', { name: 'Open Coding Studio' }).getAttribute('href')).toContain(
+    expect(screen.getByRole('link', { name: 'Open Code Studio' }).getAttribute('href')).toContain(
       '/learn/studio',
     );
 
     fireEvent.keyDown(tabs[1]!, { key: 'End' });
     expect(tabs[2]?.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('link', { name: 'Open Career Hub' }).getAttribute('href')).toContain(
+    expect(screen.getByRole('link', { name: 'Open Linear Jobs' }).getAttribute('href')).toContain(
       '/jobs',
     );
+  });
+
+  it('offers the Full-Stack Hub in the preview and tools when it is enabled', () => {
+    function EnabledPreview() {
+      const site = useSiteConfig();
+      const config = { ...site.config, featureFlags: { ...site.config.featureFlags, tech: true } };
+      return (
+        <SiteConfigContext.Provider value={{ ...site, config }}>
+          <HeroTrackPreview />
+          <TrackShowcase />
+        </SiteConfigContext.Provider>
+      );
+    }
+    render(
+      <Providers>
+        <EnabledPreview />
+      </Providers>,
+    );
+    const links = screen.getAllByRole('link', { name: 'Open Full-Stack Hub' });
+    expect(links).toHaveLength(2);
+    for (const link of links)
+      expect(new URL(link.getAttribute('href')!).pathname).toBe('/learn/tech');
   });
 
   it('TrackShowcase and ErpOtherProductBand link cleanly without gating public ERP previews', () => {
@@ -119,8 +143,7 @@ describe('company-site interaction and performance regressions', () => {
         .pathname,
     ).toBe('/erp');
     expect(
-      new URL(screen.getByRole('link', { name: 'POS & Storefront' }).getAttribute('href')!)
-        .pathname,
+      new URL(screen.getByRole('link', { name: 'Point of Sale' }).getAttribute('href')!).pathname,
     ).toBe('/erp/product/pos');
     expect(
       new URL(screen.getByRole('link', { name: 'ERP pricing' }).getAttribute('href')!).pathname,
@@ -231,6 +254,55 @@ describe('company-site interaction and performance regressions', () => {
     });
     expect(api.busy).toBe(false);
     expect(api.error).toBe('Could not start checkout.');
+  });
+
+  it('keeps current names with an older static overview and honors editorial overrides', async () => {
+    const service = {
+      id: 'job',
+      name: 'Linear Job',
+      tagline: 'Earlier copy',
+      status: 'soon' as const,
+    };
+    const snapshot = {
+      name: 'LinearBits',
+      tagline: 'Earlier tagline',
+      mission: 'Earlier mission',
+      services: [service],
+    };
+    billingMocks.fetchCompanyOverview.mockResolvedValueOnce({ ...snapshot, source: 'static' });
+    function Overview() {
+      const { services, mission } = useCompanyOverview();
+      const product = services.find((s) => s.id === 'job')!;
+      return (
+        <p>
+          {product.name} · {product.tagline} · {product.status} · {mission}
+        </p>
+      );
+    }
+    const view = render(
+      <Providers>
+        <Overview />
+      </Providers>,
+    );
+    expect(
+      await screen.findByText(/Linear Jobs · Find jobs and track applications. · soon/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Earlier/)).toBeNull();
+    view.unmount();
+
+    billingMocks.fetchCompanyOverview.mockResolvedValueOnce({
+      ...snapshot,
+      source: 'cms',
+      services: [{ ...service, name: 'Career Center' }],
+    });
+    render(
+      <Providers>
+        <Overview />
+      </Providers>,
+    );
+    expect(
+      await screen.findByText(/Career Center · Earlier copy · soon · Earlier mission/),
+    ).toBeTruthy();
   });
 
   it('CommandPalette holds back a product the API marks coming soon and does not hijack focus on anchor scroll', async () => {

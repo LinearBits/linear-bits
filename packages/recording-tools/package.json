@@ -32,6 +32,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./browser-media": {
+      "types": "./dist/browserMedia.d.ts",
+      "import": "./dist/browserMedia.js"
+    },
     "./remote": {
       "types": "./dist/useRecordingToolsRemote.d.ts",
       "import": "./dist/useRecordingToolsRemote.js"

@@ -5,19 +5,18 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import {
-  useWorkspaceChrome,
-  useWorkspaceNavigation,
-  type AppRoute,
-  type HubPage,
-} from '@/store/workspace';
+import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
 import { ReplayStoreProvider } from '@/store/replay';
+import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
 import { PersonalizationScopeProvider } from '@/store/user-prefs/personalizationScope';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
-import { useAccountSession } from '@/platform/session/useAccountSession';
+import {
+  routeBoundaryResetKey,
+  useAccountBoundaryKey,
+  useOnLandingAlias,
+} from '@/shell/appFrameNavigation';
 import './shell/registerShellSurfaceSlots';
 import { AuthProvider } from '@/shell/auth/AuthProvider';
 import { EmbeddedCheckoutProvider } from '@/surfaces/commerce/billing/checkout/EmbeddedCheckoutProvider';
@@ -34,7 +33,6 @@ import { useOverlayParam } from './lib/navigation/overlayRoute';
 import { getAnalyticsSurface, isReplaySafeSurface } from './lib/analytics/surfaces';
 import { cmsSlugTitle, useCmsPageSlug } from './surfaces/marketing/pages/useCmsPageSlug';
 import { AccountStateBanners } from './shell/chrome/AccountStateBanners';
-import { AppHeader } from './shell/chrome/AppHeader';
 import { AppLauncherSlot } from './shell/chrome/AppLauncherSlot';
 import { AppHeaderProvider, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { NavRegistryHost } from './shell/chrome/NavRegistryHost';
@@ -84,13 +82,16 @@ import {
 import { welcomeDockWanted } from '@/surfaces/account/onboarding/dock/welcomeDockState';
 import { subscribeWelcomeDockRequest } from '@/surfaces/account/onboarding/freeRoom';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
-import { subscribeSharedAppLocation, useAppPathname } from '@/lib/navigation/useAppLocation';
+import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { useDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
 import { useDojoDialogUrlSync } from '@/store/dojo/useDojoDialogUrlSync';
 import { markLearnRouteShellReady } from './lib/performance/learnLoadTiming';
 import { canOpenYouTubeStudio } from './lib/adminAccess';
 import { HAS_EXTENSION_PACKS } from './lib/extensions/presence';
 
+const AppHeader = lazy(() =>
+  import('./shell/chrome/AppHeader').then(({ AppHeader }) => ({ default: AppHeader })),
+);
 const ExtensionHooksHost = lazy(() =>
   import('./shell/extensions/ExtensionHooksHost').then((m) => ({ default: m.ExtensionHooksHost })),
 );
@@ -343,64 +344,10 @@ function WelcomeDockGate() {
   );
 }
 
-/**
- * What the app and route error boundaries reset on. The Library, every problem
- * and the Practice hub are all `route === 'workspace'`, so a crash there keyed
- * on the route alone stayed on screen while the learner picked another problem
- * from the sidebar, the tabs or ⌘K. Inside the workspace the screen and the open
- * item are part of "where the learner is".
- */
-function routeBoundaryResetKey(
-  route: AppRoute,
-  hubPage: HubPage,
-  problemFocused: boolean,
-  activeItemId: string,
-): string {
-  if (route !== 'workspace') return route;
-  return `${route}:${hubPage}:${problemFocused ? activeItemId : ''}`;
-}
-
-/**
- * Routes whose screen stays mounted when the signed-in account leaves. The
- * one-time-token pages strip their token from the URL on mount and hold it
- * across the identity change they exist to perform (a password reset can end
- * the session it ran in), so a remount would lose the token and the result.
- * The sealed apps key their own subtree on the account (see JobsLayout).
- */
-const ACCOUNT_BOUNDARY_FREE_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
-  'reset-password',
-  'activate',
-  'redeem',
-  'jobs',
-  'erp',
-]);
-
-const readOnLandingAlias = () =>
-  typeof location !== 'undefined' && location.pathname.replace(/\/+$/, '') === '/home';
-const notOnLandingAlias = () => false;
-
-/**
- * '/' and '/home' are one route: the signed-in hub and Learn's landing. The
- * logo moves between them without changing the route, so read the path live.
- */
-function useOnLandingAlias(route: AppRoute): boolean {
-  return useSyncExternalStore(
-    subscribeSharedAppLocation,
-    route === 'home' ? readOnLandingAlias : notOnLandingAlias,
-    notOnLandingAlias,
-  );
-}
-
 export function AppFrame() {
   const { route, hubPage, canvasVariant, activeItemId, problemFocused } = useWorkspaceNavigation();
+  const accountBoundaryKey = useAccountBoundaryKey(route);
   const navResetKey = routeBoundaryResetKey(route, hubPage, problemFocused, activeItemId);
-  const { departureCount } = useAccountSession();
-  // Held as state so an exempt route keeps its key through a departure, and
-  // moving between exempt and keyed routes does not remount on its own.
-  const [accountBoundaryKey, setAccountBoundaryKey] = useState(departureCount);
-  if (accountBoundaryKey !== departureCount && !ACCOUNT_BOUNDARY_FREE_ROUTES.has(route)) {
-    setAccountBoundaryKey(departureCount);
-  }
   const auth = useAuthOptional();
   const searchAudienceKey =
     auth?.userId && !auth.isAnonymous ? JSON.stringify([auth.userId, auth.identityEpoch]) : 'guest';
@@ -462,6 +409,7 @@ export function AppFrame() {
   const mobile = useIsMobile();
   const { menuOpen, setMenuOpen } = useWorkspaceChrome();
   const sidebarViewer = useSidebarViewer();
+  const fallbackSidebarProps = { fallbackBehavior: useAppSidebarBehavior() };
   const tabStripViewer = useTabStripViewer();
   // Route eligibility × viewer: marketing/standalone routes never carry the
   // rail; on the routes that do, every visitor gets it.
@@ -595,22 +543,24 @@ export function AppFrame() {
         <RouteFocusManager />
         {showHeader ? (
           <ErrorBoundary label="header" resetKey={route}>
-            <AppHeader
-              desktopNavHidden={hideHeaderNavPills}
-              unifiedRail={showUnifiedErpRail ? (showLearnRailSection ? 'learn' : 'apps') : null}
-              sidebarHidden={sidebarHidden}
-              workspaceLabel={
-                showUnifiedErpRail || isAdminRoute ? routeLabel.split(' — ', 1)[0] : undefined
-              }
-              appLauncher={
-                showUnifiedErpRail ||
-                (!erpPublicPage &&
-                  !jobsPublicPage &&
-                  Boolean(auth && !auth.isAnonymous && (auth.profile || auth.userId))) ? (
-                  <AppLauncherSlot />
-                ) : undefined
-              }
-            />
+            <Suspense fallback={<div className="app-header" aria-hidden="true" />}>
+              <AppHeader
+                desktopNavHidden={hideHeaderNavPills}
+                unifiedRail={showUnifiedErpRail ? (showLearnRailSection ? 'learn' : 'apps') : null}
+                sidebarHidden={sidebarHidden}
+                workspaceLabel={
+                  showUnifiedErpRail || isAdminRoute ? routeLabel.split(' — ', 1)[0] : undefined
+                }
+                appLauncher={
+                  showUnifiedErpRail ||
+                  (!erpPublicPage &&
+                    !jobsPublicPage &&
+                    Boolean(auth && !auth.isAnonymous && (auth.profile || auth.userId))) ? (
+                    <AppLauncherSlot />
+                  ) : undefined
+                }
+              />
+            </Suspense>
           </ErrorBoundary>
         ) : null}
         <ErrorBoundary label="maintenance-banner" fallback={null}>
@@ -645,6 +595,7 @@ export function AppFrame() {
                 fallback={<UnifiedRailPlaceholder collapsed={railStartsCollapsed} />}
               >
                 <ErpSidebarHost
+                  {...fallbackSidebarProps}
                   mobileOpen={drawerOnlyRail && menuOpen}
                   onCloseMobile={() => setMenuOpen(false)}
                   mobileFooter={

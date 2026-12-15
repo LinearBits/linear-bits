@@ -857,6 +857,12 @@ changes, so committed artifacts always come from the pinned sources. Set
 `LINEARBITS_ALLOW_UNPINNED_SIBLINGS=1` to turn that into a warning while you
 draft a change, and regenerate from the pinned commit before committing.
 
+For language packs, `buildLanguageCurriculum` from `@linearbits/sdk/plugin` combines an
+authored source, pack ID and version, chapter checkpoints, migrations, practice
+references and lesson study data. Set `chapterOptions.useQuestionCountAsMinutes`
+to time chapter checkpoints by question count. Otherwise the checkpoint estimate
+or a five-minute default applies.
+
 For third-party registry packs outside `../linear-courses`:
 
 ```bash

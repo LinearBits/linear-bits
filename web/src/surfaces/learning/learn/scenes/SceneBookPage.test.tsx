@@ -109,9 +109,9 @@ describe('SceneBookContent', () => {
     render(<SceneBookContent />);
 
     expect(
-      await screen.findByRole('heading', { name: 'The room contract, on the page.' }),
+      await screen.findByRole('heading', { name: 'Coding problems in pictures' }),
     ).toBeTruthy();
-    expect(await screen.findByText(/Browse every published scene free/)).toBeTruthy();
+    expect(await screen.findByText(/Browse every published scene for free/)).toBeTruthy();
     const firstPage = await screen.findByRole('region', { name: 'Unsorted Two Sum scene page' });
     const secondPage = await screen.findByRole('region', { name: 'Sorted Two Sum scene page' });
     expect(within(firstPage).queryByRole('figure')).toBeNull();

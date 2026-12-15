@@ -1,16 +1,6 @@
-import {
-  ArrowUpRight,
-  Blocks,
-  BookOpen,
-  Briefcase,
-  LayoutGrid,
-  X,
-} from 'lucide-react';
+import { ArrowUpRight, Blocks, BookOpen, Briefcase, LayoutGrid, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  SidebarControlMenu,
-  useHoverExpandSidebar,
-} from '@linearbits/design/ui/SidebarControl';
+import { SidebarControlMenu, useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { useAnchoredPopover } from '@linearbits/design/ui/useAnchoredPopover';
 import { moduleHomePath, isPersonalReady, type PlatformModule } from '@linearbits/sdk';
 import { setUnifiedRailCollapsed } from '@/lib/chrome/unifiedRail';
@@ -22,7 +12,7 @@ import {
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useIsMobile, useMediaQuery } from '@/lib/utils/useMediaQuery';
-import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
+import type { SidebarBehavior } from '@linearbits/design/ui/SidebarControl';
 
 export function ErpSidebarEntry({
   mobileOpen,
@@ -32,7 +22,9 @@ export function ErpSidebarEntry({
   mobileFooter,
   fallbackNavigation,
   onFallbackSearch,
+  fallbackBehavior,
 }: {
+  fallbackBehavior?: [SidebarBehavior, (next: SidebarBehavior) => void];
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
   learnSection?: ReactNode;
@@ -43,7 +35,8 @@ export function ErpSidebarEntry({
 }) {
   const mobile = useIsMobile();
   const tablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
-  const [behavior, setBehavior] = useAppSidebarBehavior();
+  const localBehavior = useState<SidebarBehavior>('expandable');
+  const [behavior, setBehavior] = fallbackBehavior ?? localBehavior;
   const [openPopovers, setOpenPopovers] = useState(0);
   const autoCollapse = Boolean(defaultCollapsed) || tablet;
   const open = Boolean(mobileOpen);

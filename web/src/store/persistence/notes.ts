@@ -30,6 +30,7 @@ import { deleteNote, pullNotes, pushNotes, setNoteArchived, type NoteRow } from 
 import { createPendingDeletes } from '@/store/persistence/sync/pendingDeletes';
 import { canonicalItemId, legacyItemIdsFor } from '@/lib/content/itemAliases';
 import { learningEventQueueScope } from '@/store/persistence/learningEventQueue';
+import { createUploadPlan, acknowledgeRows } from './sync/uploadPlan';
 import { createDeviceOnlyRetention } from './sync/deviceOnlyRetention';
 import {
   readStorageJson,
@@ -481,10 +482,8 @@ function dataToRowsForPush(
   oversizedNoteIds: string[];
   deviceOnly: boolean;
 } {
-  const rows: NoteRow[] = [];
-  const entries = new Map<NoteRow, NoteEntry>();
+  const plan = createUploadPlan<NoteRow, NoteEntry>(MAX_NOTE_ROWS, held);
   const oversizedNoteIds: string[] = [];
-  let omittedBeforeChunking = false;
   let deviceOnly = false;
   for (const [itemId, entry] of Object.entries(data.notes)) {
     if (!entry.body.trim()) continue;
@@ -493,15 +492,12 @@ function dataToRowsForPush(
       oversizedNoteIds.push(itemId);
       continue;
     }
-    if (held?.has(entry)) continue;
-    const row: NoteRow = {
+    plan.add(entry, () => ({
       itemId,
       kind: 'note',
       body: pushableBody(entry.body),
       updatedAt: pushableStamp(entry.updatedAt),
-    };
-    rows.push(row);
-    entries.set(row, entry);
+    }));
   }
   for (const [itemId, entry] of Object.entries(data.edgeCases)) {
     if (!entry.body.trim() || entry.body === '{}') continue;
@@ -509,25 +505,14 @@ function dataToRowsForPush(
       deviceOnly = true;
       continue;
     }
-    if (held?.has(entry)) continue;
-    const row: NoteRow = {
+    plan.add(entry, () => ({
       itemId,
       kind: 'edge_cases',
       body: pushableBody(entry.body),
       updatedAt: pushableStamp(entry.updatedAt),
-    };
-    rows.push(row);
-    entries.set(row, entry);
+    }));
   }
-  // Newest first: both the row cap here and the chunk cap in the push drop from
-  // the tail, so the ordering decides which notes survive a device that owns
-  // more than one sync can carry.
-  rows.sort((a, b) => (a.updatedAt === b.updatedAt ? 0 : a.updatedAt < b.updatedAt ? 1 : -1));
-  if (rows.length > MAX_NOTE_ROWS) {
-    rows.length = MAX_NOTE_ROWS;
-    omittedBeforeChunking = true;
-  }
-  return { rows, entries, omittedBeforeChunking, oversizedNoteIds, deviceOnly };
+  return { ...plan.finish(), oversizedNoteIds, deviceOnly };
 }
 
 /**
@@ -708,10 +693,7 @@ const notesSync = createServerSync<NotesData>({
         if (!response.ok) return response;
         if (!Array.isArray(response.value)) return syncFailure(502, 'missing note acknowledgement');
         acknowledged.push(...(response.value as NoteRow[]));
-        for (const row of chunk) {
-          const entry = entries.get(row);
-          if (entry) serverHeld.add(entry);
-        }
+        acknowledgeRows(chunk, entries, serverHeld);
         return response;
       },
       {

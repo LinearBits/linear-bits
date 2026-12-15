@@ -45,11 +45,11 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'home',
     path: '/',
-    title: 'LinearBits — Tech Interview Preparation and Career Platform',
+    title: 'LinearBits — Technical interview prep and job search',
     description:
-      'Master Data Structures, System Design, Full-Stack prep, and Company Loops in one platform — with Jobs, Resumes, and Pipeline built in, plus Linear ERP.',
+      'Practice coding and system design, find engineering roles, tailor your résumé, and track applications from your first interview to an offer.',
     summary:
-      'LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.',
+      'LinearBits Learn helps you practice coding and system design for technical interviews. Linear Jobs helps you find roles, tailor your résumé, and track applications. Linear ERP is a separate workspace for sales, inventory, purchasing, finance, and HR.',
     changefreq: 'weekly',
     priority: 1,
     section: 'product',
@@ -57,11 +57,11 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'learn-landing',
     path: '/home',
-    title: 'LinearBits — Remember the pattern on interview day',
+    title: 'LinearBits Learn — Coding interview practice with Memory Rooms',
     description:
-      'You solved it once. Can you still write it? Walk a memory room, rebuild the code notes-away, and review on a schedule so interview day isn’t blank.',
+      'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.',
     summary:
-      'The product pitch: you solved it once — can you still write it? LinearBits gives every pattern a room, takes the notes away, grades the rebuild in a real editor, and reviews it as the forgetting curve starts to take it.',
+      'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.',
     changefreq: 'weekly',
     priority: 0.9,
     section: 'product',
@@ -69,10 +69,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'big-o-atlas',
     path: '/big-o-atlas',
-    title: 'BigO City transit atlas — complexity subway map · LinearBits',
+    title: 'BigO City transit atlas · LinearBits',
     description:
-      'Interactive subway map of Big-O lines running across BigO City districts, with the memory room for each pattern.',
-    summary: 'Visual transit subway map of algorithmic complexities and memory rooms.',
+      'Explore BigO City by time complexity. Choose a station to compare how much time and space different algorithms need.',
+    summary: 'A transit map of algorithm examples grouped by time complexity.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -80,11 +80,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'blindspot-test',
     path: '/blindspot-test',
-    title: 'Algorithm recall blindspot diagnostic · LinearBits',
+    title: 'Algorithm recall quiz · LinearBits',
     description:
-      'Test your spatial algorithm retention under pressure. Diagnose pattern blindspots across two pointers, sliding window, and monotonic stacks before interview day.',
-    summary:
-      'Interactive diagnostic test measuring algorithm invariant retention and spatial recall decay curves.',
+      'Choose the next step in five coding problems. Get an explanation after each answer and see which topics to review.',
+    summary: 'A short quiz on pointers, sliding windows, stacks, prefix sums and cycles.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -92,11 +91,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'code-to-pattern',
     path: '/code-to-pattern',
-    title: 'Code-to-pattern memory anchor · LinearBits',
+    title: 'Find a pattern in your code · LinearBits',
     description:
-      'Paste a brute-force coding attempt. A pattern matcher spots common computational patterns and maps them to a BigO City memory room.',
-    summary:
-      'Text pattern matcher mapping common computational bottlenecks to memory palace rooms.',
+      'Paste a code snippet to get a suggested algorithm pattern and a related practice example. The tool matches text and can miss patterns.',
+    summary: 'Text-based suggestions for coding patterns and lessons to practice.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -104,10 +102,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'company-prep',
     path: '/company-prep',
-    title: 'Company-specific DSA pattern prep · LinearBits',
+    title: 'Coding interview practice by company · LinearBits',
     description:
-      'Targeted algorithmic invariant distributions for Meta, Google, Amazon, Bloomberg, and Uber on-site technical interviews.',
-    summary: 'Company-specific DSA pattern focus and the memory rooms to walk for each pattern.',
+      'Explore suggested study plans for Meta, Google, Amazon, Bloomberg and Uber. Pick a topic and practice with a coding example.',
+    summary: 'Suggested topics and examples for coding interview practice by company.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -115,10 +113,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'dojo-duel',
     path: '/dojo/duel',
-    title: 'Memory Dojo duel — solo drill against a bot · LinearBits',
+    title: 'Dojo duel against a practice bot · LinearBits',
     description:
-      'A 30-second solo drill: pick the right invariant move for each algorithm pattern while a practice bot racks up points at random.',
-    summary: 'Solo algorithm invariant recall drill against a practice bot.',
+      'Play a timed round against a practice bot. Choose the next line of code for each algorithm and compare your scores.',
+    summary: 'A timed coding practice game against a bot.',
     changefreq: 'weekly',
     priority: 0.8,
     section: 'learn',
@@ -128,7 +126,7 @@ export const ROUTE_SEO_ROWS = [
     path: '/learn/memory',
     title: 'Memory system · LinearBits',
     description:
-      'Explore Big O City, build memory palaces, and connect algorithm ideas with mind maps and illustrated rooms.',
+      'Explore BigO City, revisit problems in illustrated rooms and use mind maps to connect coding patterns.',
     summary: 'Choose a city district, a memory palace, a room, or a mind map to practice recall.',
     changefreq: 'weekly',
     priority: 0.8,
@@ -166,7 +164,7 @@ export const ROUTE_SEO_ROWS = [
     title: 'BigO City · LinearBits',
     description:
       'Explore algorithm districts, browse illustrated memory rooms, and read the Memory Language guide.',
-    summary: 'Visit Big O City to connect algorithms with familiar places and visual cues.',
+    summary: 'Visit BigO City to connect algorithms with familiar places and visual cues.',
     changefreq: 'weekly',
     priority: 0.8,
     section: 'learn',
@@ -213,11 +211,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'showcase',
     path: '/showcase',
-    title: 'BigO City memory showcases · LinearBits',
+    title: 'Sample memory house profiles · LinearBits',
     description:
-      'Example Memory House portfolios: rooms rebuilt notes-away, recall time, streak and districts. Illustrative sample profiles, not real candidates.',
-    summary:
-      'What a BigO City recall portfolio records, shown with illustrative sample profiles rather than real candidates or verified interview outcomes.',
+      'Explore fictional study profiles in BigO City. Compare practice streaks, recall times and examples of how learners use Memory Rooms.',
+    summary: 'Illustrative sample profiles with practice stats and featured rooms.',
     changefreq: 'weekly',
     priority: 0.8,
     section: 'product',
@@ -227,8 +224,8 @@ export const ROUTE_SEO_ROWS = [
     path: '/vs-coding-drills',
     title: 'Problem drills vs memory rooms · LinearBits',
     description:
-      'Compare coding problem drills with tactile memory rooms, visual cues, notes-away rebuilds, and scheduled review.',
-    summary: 'A comparison of problem drills and memory room practice.',
+      'Compare coding drills with visual practice in Memory Rooms. Try a Two Sum example and explain the solution without looking at your notes.',
+    summary: 'When to use coding drills and when to revisit a solution with visual clues.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -238,8 +235,8 @@ export const ROUTE_SEO_ROWS = [
     path: '/why-you-blank',
     title: 'Why you blank on coding problems · LinearBits',
     description:
-      'Why developers blank on Trapping Rain Water, Course Schedule, and Two Sum in technical screens, and how spatial memory rooms fix working memory decay.',
-    summary: 'Cognitive analysis and tactile memory fixes for interview mental blanks.',
+      'Stuck on a problem you solved before? Work through five coding examples and practice explaining the next step in each solution.',
+    summary: 'Common mistakes and ways to remember the next step in a coding interview.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -247,11 +244,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'anki-vs-memory-room',
     path: '/anki-vs-memory-room',
-    title: 'Anki vs a memory room · LinearBits',
+    title: 'Anki vs memory rooms for coding interviews · LinearBits',
     description:
-      'A card can name a pattern. A memory room makes you write the move notes-away, on the same spacing ladder you already trust.',
-    summary:
-      'FSRS schedules when to ask. A LinearBits room is the cue and the rebuild. Keep cards for names; put algorithm moves in a room you can walk.',
+      'Compare Anki flashcards and Memory Rooms with a Two Sum example. Practice explaining the lookup and writing the solution from memory.',
+    summary: 'How to combine flashcards, visual clues and coding practice.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'product',
@@ -259,10 +255,10 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'discord-bot',
     path: '/integrations/discord',
-    title: 'Daily BigO paradox post · LinearBits',
+    title: 'Discord coding riddles · LinearBits',
     description:
-      'A daily algorithm riddle as a Discord or Slack webhook payload for study groups and CS clubs. Paste it into a webhook you schedule; LinearBits does not send it.',
-    summary: 'Daily algorithm riddle webhook template for Discord and Slack study communities.',
+      'Choose a coding riddle for your Discord study group. Copy the JSON and use your own scheduler to post it through a Discord webhook.',
+    summary: 'A Discord webhook template for sharing coding riddles with a study group.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'product',
@@ -311,9 +307,9 @@ export const ROUTE_SEO_ROWS = [
     path: '/learn/memory-alphabet',
     title: 'Memory alphabet · LinearBits',
     description:
-      'One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.',
+      'Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.',
     summary:
-      'Memory alphabet: One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.',
+      'Memory alphabet: Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'learn',
@@ -349,7 +345,8 @@ export const ROUTE_SEO_ROWS = [
     key: 'learn-scenes',
     path: '/learn/scenes',
     title: 'Scene Book · LinearBits',
-    description: 'The room contract: anchor, invariant, cost. Browse every published scene free.',
+    description:
+      'Explore illustrated algorithms, the rules they follow and their time and space costs. Browse every published scene for free.',
     summary:
       'The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.',
     changefreq: 'weekly',
@@ -362,9 +359,8 @@ export const ROUTE_SEO_ROWS = [
     path: '/spaced-repetition',
     title: 'Spaced repetition for interviews · LinearBits',
     description:
-      'Interview prep that plans for forgetting: retrieve a pattern later today, then in days, then in weeks — not another list you restart every Monday.',
-    summary:
-      'How LinearBits uses a spaced ladder on memory rooms so a two-to-eight-week interview window reviews what you already solved.',
+      'Plan when to revisit coding problems, adjust the time between attempts and fit practice around an interview date.',
+    summary: 'A flexible review schedule for coding problems you have already solved.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'product',
@@ -385,9 +381,8 @@ export const ROUTE_SEO_ROWS = [
     path: '/why-you-forget',
     title: 'Why you forget solved problems · LinearBits',
     description:
-      'You solved it last week and cannot write it today. Recognition is cheap. Interviews ask for recall — walk a room, hide the notes, come back on a schedule.',
-    summary:
-      'Why finished problem lists still fail mocks: they train recognition. LinearBits schedules retrieval with a memory room and a notes-away rebuild.',
+      'Use Two Sum to find the first step you forgot. Try a repeated number, check your reasoning and solve the problem again with a new input.',
+    summary: 'A practical way to move from recognizing a solution to writing it from memory.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'product',
@@ -423,9 +418,9 @@ export const ROUTE_SEO_ROWS = [
     path: '/about',
     title: 'About · LinearBits',
     description:
-      'About LinearBits: a memory system for interview algorithms — rooms you can picture, notes-away recall, and review that lasts until interview day.',
+      'Learn how LinearBits uses Memory Rooms, coding practice, and spaced reviews to help engineers prepare for technical interviews.',
     summary:
-      'Company profile, mission, product principles, and the memory-first method behind LinearBits.',
+      'Why we built LinearBits and how visual examples, coding practice, and review work together.',
     changefreq: 'monthly',
     priority: 0.5,
     section: 'product',

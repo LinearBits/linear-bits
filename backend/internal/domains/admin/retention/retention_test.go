@@ -61,6 +61,16 @@ func TestPassDrainsFullBatchesAndStopsOnAShortOne(t *testing.T) {
 	}
 }
 
+func TestRetentionTargetNamesAreUnique(t *testing.T) {
+	tables := make(map[string]string)
+	for _, target := range Targets(stubGuestPurge) {
+		if other, exists := tables[target.Name]; exists {
+			t.Errorf("retention targets %s and %s share name %q", other, target.Table, target.Name)
+		}
+		tables[target.Name] = target.Table
+	}
+}
+
 func TestPassCapsTheWorkOfOnePass(t *testing.T) {
 	f := fake()
 	seq := make([]int64, maxBatchesPerPass*2)

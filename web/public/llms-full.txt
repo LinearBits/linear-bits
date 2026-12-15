@@ -1,8 +1,8 @@
 # LinearBits
 
-> LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.
+> LinearBits Learn helps you practice coding and system design for technical interviews. Linear Jobs helps you find roles, tailor your résumé, and track applications. Linear ERP is a separate workspace for sales, inventory, purchasing, finance, and HR.
 
-Linear Learn, at /home: LinearBits is a memory system for data structures and algorithms, built for the gap between solving a problem and still being able to write it months later. Every pattern gets a place — a guide and a district in BigO City — and every problem an illustrated room. LinearBits takes the notes away, checks whether the move can be rebuilt in an in-browser code studio, and returns each concept on a spaced-repetition schedule so it can be recalled on interview day.
+LinearBits Learn, at /home: LinearBits Learn helps you prepare for coding interviews. Memory Rooms illustrate how algorithms work. You can trace each step, write your solution in Code Studio, and revisit the pattern on a spaced review schedule.
 
 LinearBits is an interactive single-page app. Every learning URL listed below
 serves pre-rendered semantic learning content before JavaScript runs;
@@ -13,35 +13,35 @@ Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall 
 
 ## Product
 
-- [LinearBits — Tech Interview Preparation and Career Platform](https://linearbits.com/): LinearBits is a tech interview preparation and career platform. One account covers DSA and Memory Rooms, a 160-skill Full-Stack Tech Hub, System Design, Company Loops, and Job Search, Resumes, and Application Pipeline — alongside Linear ERP as an independent business suite.
-- [LinearBits — Remember the pattern on interview day](https://linearbits.com/home): The product pitch: you solved it once — can you still write it? LinearBits gives every pattern a room, takes the notes away, grades the rebuild in a real editor, and reviews it as the forgetting curve starts to take it.
-- [BigO City transit atlas — complexity subway map](https://linearbits.com/big-o-atlas): Visual transit subway map of algorithmic complexities and memory rooms.
-- [Algorithm recall blindspot diagnostic](https://linearbits.com/blindspot-test): Interactive diagnostic test measuring algorithm invariant retention and spatial recall decay curves.
-- [Code-to-pattern memory anchor](https://linearbits.com/code-to-pattern): Text pattern matcher mapping common computational bottlenecks to memory palace rooms.
-- [Company-specific DSA pattern prep](https://linearbits.com/company-prep): Company-specific DSA pattern focus and the memory rooms to walk for each pattern.
+- [LinearBits — Technical interview prep and job search](https://linearbits.com/): LinearBits Learn helps you practice coding and system design for technical interviews. Linear Jobs helps you find roles, tailor your résumé, and track applications. Linear ERP is a separate workspace for sales, inventory, purchasing, finance, and HR.
+- [LinearBits Learn — Coding interview practice with Memory Rooms](https://linearbits.com/home): Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.
+- [BigO City transit atlas](https://linearbits.com/big-o-atlas): A transit map of algorithm examples grouped by time complexity.
+- [Algorithm recall quiz](https://linearbits.com/blindspot-test): A short quiz on pointers, sliding windows, stacks, prefix sums and cycles.
+- [Find a pattern in your code](https://linearbits.com/code-to-pattern): Text-based suggestions for coding patterns and lessons to practice.
+- [Coding interview practice by company](https://linearbits.com/company-prep): Suggested topics and examples for coding interview practice by company.
 - [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
-- [BigO City memory showcases](https://linearbits.com/showcase): What a BigO City recall portfolio records, shown with illustrative sample profiles rather than real candidates or verified interview outcomes.
-- [Problem drills vs memory rooms](https://linearbits.com/vs-coding-drills): A comparison of problem drills and memory room practice.
-- [Why you blank on coding problems](https://linearbits.com/why-you-blank): Cognitive analysis and tactile memory fixes for interview mental blanks.
-- [Anki vs a memory room](https://linearbits.com/anki-vs-memory-room): FSRS schedules when to ask. A LinearBits room is the cue and the rebuild. Keep cards for names; put algorithm moves in a room you can walk.
-- [Daily BigO paradox post](https://linearbits.com/integrations/discord): Daily algorithm riddle webhook template for Discord and Slack study communities.
-- [Spaced repetition for interviews](https://linearbits.com/spaced-repetition): How LinearBits uses a spaced ladder on memory rooms so a two-to-eight-week interview window reviews what you already solved.
+- [Sample memory house profiles](https://linearbits.com/showcase): Illustrative sample profiles with practice stats and featured rooms.
+- [Problem drills vs memory rooms](https://linearbits.com/vs-coding-drills): When to use coding drills and when to revisit a solution with visual clues.
+- [Why you blank on coding problems](https://linearbits.com/why-you-blank): Common mistakes and ways to remember the next step in a coding interview.
+- [Anki vs memory rooms for coding interviews](https://linearbits.com/anki-vs-memory-room): How to combine flashcards, visual clues and coding practice.
+- [Discord coding riddles](https://linearbits.com/integrations/discord): A Discord webhook template for sharing coding riddles with a study group.
+- [Spaced repetition for interviews](https://linearbits.com/spaced-repetition): A flexible review schedule for coding problems you have already solved.
 - [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
-- [Why you forget solved problems](https://linearbits.com/why-you-forget): Why finished problem lists still fail mocks: they train recognition. LinearBits schedules retrieval with a memory room and a notes-away rebuild.
-- [About](https://linearbits.com/about): Company profile, mission, product principles, and the memory-first method behind LinearBits.
+- [Why you forget solved problems](https://linearbits.com/why-you-forget): A practical way to move from recognizing a solution to writing it from memory.
+- [About](https://linearbits.com/about): Why we built LinearBits and how visual examples, coding practice, and review work together.
 
 ## Learning surfaces
 
-- [Memory Dojo duel — solo drill against a bot](https://linearbits.com/dojo/duel): Solo algorithm invariant recall drill against a practice bot.
+- [Dojo duel against a practice bot](https://linearbits.com/dojo/duel): A timed coding practice game against a bot.
 - [Memory system](https://linearbits.com/learn/memory): Choose a city district, a memory palace, a room, or a mind map to practice recall.
 - [Memory language](https://linearbits.com/learn/memory-language): Memory language: Read the signs of BigO City through picture quizzes, then use the pattern in a practice room.
 - [Memory House](https://linearbits.com/learn/memory-rooms): The Memory House: explore algorithm patterns in illustrated rooms that are free to visit.
-- [BigO City](https://linearbits.com/learn/memory/city): Visit Big O City to connect algorithms with familiar places and visual cues.
+- [BigO City](https://linearbits.com/learn/memory/city): Visit BigO City to connect algorithms with familiar places and visual cues.
 - [Memory palaces](https://linearbits.com/learn/memory/palaces): Practice recall by revisiting the places where you stored each idea.
 - [Memory gallery](https://linearbits.com/learn/problems): Practice interview problems across patterns with reference solutions, visual explanations, and Memory Rooms.
 - [Game Dojos](https://linearbits.com/learn/dojo): Hands-on pattern games for recognizing algorithm moves under time pressure. Play published sessions free with results saved in this browser, or save them to your account with Pro.
-- [Course map](https://linearbits.com/learn/map): The Course map: Every course, topic by topic: lessons to learn, problems to practice, and checks that prove it stuck. Browse them all with no account.
-- [Memory alphabet](https://linearbits.com/learn/memory-alphabet): Memory alphabet: One picture for every digit and letter — the pegs you hang a Memory House room on. Try it free; Pro saves your choices to your account.
+- [Course map](https://linearbits.com/learn/map): The Course map: Browse lessons, practice problems and checkpoints without signing in.
+- [Memory alphabet](https://linearbits.com/learn/memory-alphabet): Memory alphabet: Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.
 - [Mind maps](https://linearbits.com/learn/mind-maps): Mind maps: See the whole chapter as one picture — the moves, the traps, which room sits where. Every map is free to explore.
 - [City cast](https://linearbits.com/learn/pattern-verse): City cast: Meet a guide. See their world. Remember the pattern. Free to explore without an account.
 - [Scene Book](https://linearbits.com/learn/scenes): The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.
@@ -863,48 +863,48 @@ LinearBits pairs every data structure and algorithm pattern with an illustrated 
 
 ### What is LinearBits?
 
-LinearBits is a memory system for data structures and algorithms, built for the gap between solving a problem and still being able to write it on interview day. Its patterns live in BigO City — a guide, a district, and memory rooms built so the pattern is something you can picture. A room is the cue: LinearBits takes the notes away and asks for the move, an in-browser code studio checks whether you can rebuild the solution from memory, and spaced repetition brings each room back around the point you would start to lose it.
+LinearBits offers tools for technical interviews and job search. With LinearBits Learn, you can explore coding patterns in Memory Rooms, write solutions in Code Studio, and review them later. Linear Jobs helps you find openings and track applications.
 
 ### Why do I forget problems I already solved?
 
-Practice that only re-reads a solution trains recognition — the feeling that the move looks familiar while it is on screen. An interview takes the notes away and asks for recall. LinearBits walks a spatial cue, hides the notes, and brings the same pattern back later today, then in days, then in weeks, so the rebuild is scheduled instead of hoped for.
+Reading a solution can make it look familiar even when you can’t write it on your own. Close the solution, describe the next step, then try coding it from memory.
 
-### How is LinearBits different from ordinary coding-practice sites?
+### How do Memory Rooms help with coding practice?
 
-Practice sites optimize for finishing a list of problems. LinearBits optimizes for retrieval months later. Every pattern is placed somewhere you can picture, checked with the notes away rather than re-read from a solution, and scheduled to return as the forgetting curve starts to take it. The goal is not solving a problem today; it is recalling the approach when you meet it again.
+A Memory Room turns a coding pattern into a scene. The objects and their movements give you clues to the steps of the algorithm. Use those clues to explain your solution before you write the code.
 
-### How does LinearBits use spaced repetition for coding interviews?
+### How does LinearBits Learn use spaced repetition?
 
-LinearBits schedules a rebuild of the same pattern later today, then in days, then in weeks — on a memory room, not on a new problem list. The first return is the same day, while the walk is still warm. Later returns sit on the forgetting curve so a two-to-eight-week interview window reviews what you already solved.
+LinearBits Learn schedules reviews of problems you’ve already solved. At each review, try to explain the approach and write the solution before checking your notes.
 
 ### Is Anki enough for algorithm interview prep?
 
-A flashcard can name a pattern. An interview asks you to write the move with the notes away. LinearBits keeps a spacing schedule and puts the cue in a room you can walk, then hides the notes and asks for the rebuild. Cards stay useful for names and definitions; algorithm moves belong in a room.
+Flashcards can help you remember definitions and recognize patterns. For a coding interview, also practice choosing an approach, writing working code, and explaining its time and space complexity.
 
 ### What is the difference between recognizing a pattern and recalling it?
 
-Recognition is the feeling that a solution looks familiar while it is on screen. Recall is producing it with nothing on screen, which is what an interview asks for. Re-reading familiar solutions mostly trains recognition. LinearBits takes the notes away and makes you answer from the room alone, then schedules the next attempt as the memory starts to fade.
+Recognition means a solution looks familiar when you see it. Recall means you can describe the approach and write the code without seeing the solution.
 
-### Is memorizing algorithms a bad way to prepare?
+### Should I memorize complete solutions?
 
-LinearBits does not ask you to memorize solutions. It builds recall of the shape of each pattern — the signal that triggers it, the core move, the invariant that must hold, and the cost — so that deriving the rest is fast instead of starting from nothing. Strong engineers already carry these shapes; this makes the process deliberate rather than accidental.
+Focus on when a pattern applies, what must stay true at each step, and how much time and space it uses. Then try applying it to a new problem.
 
-### What can I use LinearBits for free?
+### What can I use for free?
 
 Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.
 
 ### What does Pro add?
 
-Pro saves your progress, notes, drafts, plans, and review history to your account and syncs them on every device. It adds hosted code runs with verified submissions and debug traces; the Go further tools after a solve (interviewer follow-ups, Performance Lab, and AI solution review); the AI Coach; more live Canvas boards and guest seats; and managed AI Apply with other hosted Jobs tools. Without Pro, learning is saved in this browser, and a free account keeps your bookmarks and tags.
+Pro saves your progress, notes, drafts, plans, and review history across devices. Pro also includes hosted code runs with verified submissions and debug traces, AI coaching, more live Canvas boards and guest seats, and managed AI Apply. On Free, learning is saved in this browser, and a free account keeps your bookmarks and tags.
 
-### Which topics does LinearBits cover?
+### Which topics does LinearBits Learn cover?
 
-LinearBits covers arrays, strings, hash maps, sliding window, prefix sum, binary search, sorting, intervals, stacks & queues, linked lists, trees, tries, heaps, graphs, matrices, backtracking, greedy, dynamic programming, math, streams & I/O, system design, database — plus language-specific practice tracks.
+LinearBits Learn covers arrays, strings, hash maps, sliding window, prefix sum, binary search, sorting, intervals, stacks & queues, linked lists, trees, tries, heaps, graphs, matrices, backtracking, greedy, dynamic programming, math, streams & I/O, system design, database. You can also practice individual programming languages.
 
 ### Do I need to install anything?
 
-No. LinearBits runs in the browser, including the code editor and the solution runner. You can also install it as a progressive web app for a focused desktop experience.
+No. LinearBits Learn runs in your browser, including the code editor. You can also install it as a progressive web app for a focused desktop experience.
 
-### What programming languages does LinearBits support?
+### Which languages can I study in LinearBits Learn?
 
-Solutions and visual replays are written in Go, with dedicated micro-coding tracks for Java and Python. The patterns themselves are language-independent, and the code studio runs your submission against the same test cases regardless of how you write it.
+LinearBits Learn includes worked examples in Go and practice tracks for Java and Python. You can apply the same algorithmic patterns across languages.

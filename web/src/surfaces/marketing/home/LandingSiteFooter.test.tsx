@@ -24,8 +24,8 @@ describe('LandingSiteFooter', () => {
     );
 
     expect(screen.getByRole('contentinfo', { name: 'Site footer' })).toBeTruthy();
-    expect(screen.getByText(/Remember the pattern on interview day/i)).toBeTruthy();
-    expect(screen.getByText(/still know this on interview day/i)).toBeTruthy();
+    expect(screen.getByText(/Prepare for coding interviews/i)).toBeTruthy();
+    expect(screen.getByText(/LinearBits Learn · Tech Prep/i)).toBeTruthy();
     expect(screen.queryByText(/September/)).toBeNull();
     expect(
       screen.getByText(new RegExp(`© ${new Date().getFullYear()} Linear Bits LLC`)),
@@ -38,7 +38,7 @@ describe('LandingSiteFooter', () => {
     expect(screen.getByRole('link', { name: 'LinearBits' }).getAttribute('href')).toBe(
       'https://company.test/',
     );
-    expect(screen.getByRole('link', { name: 'Purpose & Mission' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Our mission' }).getAttribute('href')).toBe(
       '/about#mission',
     );
     expect(screen.getByRole('link', { name: 'Contact' }).getAttribute('href')).toBe(
@@ -157,7 +157,7 @@ describe('LandingSiteFooter', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Practice' }));
     fireEvent.click(screen.getByRole('link', { name: 'Pricing' }));
     fireEvent.click(screen.getByRole('link', { name: 'About' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Interview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Interview board' }));
 
     expect(onOpenLearn).toHaveBeenCalledOnce();
     expect(onOpenPlans).toHaveBeenCalledOnce();
@@ -187,16 +187,16 @@ describe('LandingSiteFooter', () => {
       ['Features', '#features'],
       ['Practice', '/learn/plans'],
       ['Pricing', '/pricing'],
-      ['Mind maps', '/learn/mind-maps'],
+      ['Mind Maps', '/learn/mind-maps'],
       ['About', '/about'],
       // Both are indexable in SEO_ROUTES but had no inbound link anywhere in the app.
-      ['Course map', '/learn/map'],
+      ['Courses', '/learn/map'],
       ['Game Dojos', '/learn/dojo'],
       ['Memory gallery', '/learn/problems'],
-      ['City cast', '/learn/pattern-verse'],
+      ['City Cast', '/learn/pattern-verse'],
       ['Why you forget', '/why-you-forget'],
       ['Spaced repetition', '/spaced-repetition'],
-      ['Anki vs a room', '/anki-vs-memory-room'],
+      ['Anki vs. Memory Rooms', '/anki-vs-memory-room'],
     ] as const);
     for (const [name, path] of hrefs) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(path);
@@ -290,7 +290,7 @@ describe('LandingSiteFooter', () => {
     expect(screen.queryByRole('link', { name: 'Learn' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Features' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Practice' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Interview' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Interview board' })).toBeNull();
   });
 
   it('lays out Product, Method, Company and Legal columns with real destinations', () => {
@@ -325,12 +325,12 @@ describe('LandingSiteFooter', () => {
     const hrefs = new Map([
       ['Features', '#features'],
       ['How it works', '#journey'],
-      ['Code studio', '/learn/studio?item=two-sum-sorted'],
+      ['Code Studio', '/learn/studio?item=two-sum-sorted'],
       ['Review deck', '/learn/mobile'],
       ['BigO City', '/learn/memory-language'],
-      ['City cast', '/learn/pattern-verse'],
+      ['City Cast', '/learn/pattern-verse'],
       ['Memory House', '/learn/memory-rooms'],
-      ['Memory alphabet', '/learn/memory-alphabet'],
+      ['Memory Alphabet', '/learn/memory-alphabet'],
       ['Certifications', '/learn/certifications'],
       ['Terms', '/terms'],
     ] as const);
@@ -340,13 +340,13 @@ describe('LandingSiteFooter', () => {
     for (const link of screen.getAllByRole('link')) {
       expect(link.getAttribute('href')).not.toBe('#');
     }
-    fireEvent.click(screen.getByRole('link', { name: 'Code studio' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Code Studio' }));
     fireEvent.click(screen.getByRole('link', { name: 'Review deck' }));
     fireEvent.click(screen.getByRole('link', { name: 'BigO City' }));
-    fireEvent.click(screen.getByRole('link', { name: 'City cast' }));
+    fireEvent.click(screen.getByRole('link', { name: 'City Cast' }));
     expect(screen.queryByRole('link', { name: 'Scene Book' })).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: 'Memory House' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Memory alphabet' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Memory Alphabet' }));
     fireEvent.click(screen.getByRole('link', { name: 'Certifications' }));
     expect(onOpenCodeStudio).toHaveBeenCalledOnce();
     expect(onOpenReviewDeck).toHaveBeenCalledOnce();
@@ -374,7 +374,7 @@ describe('LandingSiteFooter', () => {
     fireEvent.click(scenes);
     expect(onOpenSceneBook).toHaveBeenCalledOnce();
     // LinearBits does not run a bot; the page is a webhook payload template.
-    const discord = screen.getByRole('link', { name: 'Daily BigO Paradox post' });
+    const discord = screen.getByRole('link', { name: 'Discord coding riddles' });
     expect(discord.getAttribute('href')).toBe('/integrations/discord');
     expect(screen.queryByText(/Discord bot/i)).toBeNull();
   });
@@ -399,16 +399,16 @@ describe('LandingSiteFooter', () => {
     );
     for (const name of [
       'Features',
-      'Code studio',
+      'Code Studio',
       'Review deck',
-      'Mind maps',
+      'Mind Maps',
       'BigO City',
-      'City cast',
+      'City Cast',
       'Scene Book',
       'Memory House',
-      'Memory alphabet',
+      'Memory Alphabet',
       'Certifications',
-      'Course map',
+      'Courses',
     ]) {
       expect(screen.queryByRole('link', { name })).toBeNull();
     }
@@ -431,7 +431,7 @@ describe('LandingSiteFooter', () => {
     for (const name of ['Features', 'How it works']) {
       expect(screen.queryByRole('link', { name })).toBeNull();
     }
-    expect(screen.getByRole('link', { name: 'Course map' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Courses' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Practice' })).toBeTruthy();
   });
 

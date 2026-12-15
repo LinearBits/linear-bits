@@ -13,6 +13,20 @@ const jobsModuleManifest = join(
 );
 
 describe('NATIVE_PLATFORM_MODULES', () => {
+  it('uses the landing page names in the learning launcher and destination tabs', () => {
+    const studio = NATIVE_PLATFORM_MODULES.find((mod) => mod.id === 'learn-studio');
+    const practice = NATIVE_PLATFORM_MODULES.find((mod) => mod.id === 'learn-practice');
+    expect(studio?.title).toBe('LinearBits Learn');
+    expect(practice?.title).toBe('Practice');
+    expect(studio?.pages).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ href: '/learn/studio', title: 'Code Studio' }),
+        expect.objectContaining({ href: '/learn/map', title: 'Courses' }),
+      ]),
+    );
+    expect(practice?.pages).toContainEqual(expect.objectContaining({ title: 'Game Dojos' }));
+  });
+
   it('keeps standalone studio tiles aligned with their route gates', () => {
     const studio = (id: string) => NATIVE_PLATFORM_MODULES.find((mod) => mod.id === id);
     expect(studio('article-studio')).toMatchObject({

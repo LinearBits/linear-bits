@@ -17,7 +17,7 @@ describe('WhyYouBlankPage', () => {
     fireEvent.click(courseBtn);
 
     expect(screen.getByRole('heading', { name: /course schedule/i })).toBeTruthy();
-    expect(screen.getByText(/three-state traffic light invariant/i)).toBeTruthy();
+    expect(screen.getByText(/a path back to an active course forms a cycle/i)).toBeTruthy();
   });
 
   it("opens each guide's own Memory House room, never a /#p/ id the catalog lacks", () => {

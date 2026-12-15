@@ -683,6 +683,25 @@
   color: var(--mk-card-ink-2);
 }
 
+@media (max-width: 600px) {
+  .lp-hero-demo__tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lp-hero-demo__tab {
+    flex-direction: column;
+    justify-content: center;
+    padding-inline: 2px;
+    gap: 4px;
+  }
+
+  .lp-hero-demo__tab-tag {
+    white-space: normal;
+    text-align: center;
+  }
+}
+
 @media (max-width: 520px) {
   .lp-hero-demo__step {
     font-size: 0.625rem;

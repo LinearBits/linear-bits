@@ -82,6 +82,25 @@ describe('bookmark delta sync', () => {
     expect(bookmarks.bookmarksSnapshot()).toBe(saved);
   });
 
+  it('sends the last bookmark toggle with keepalive on a final flush', async () => {
+    const server = fakeServer(['two-sum']);
+    const { bookmarks, session, engine } = await load();
+    session.setSyncActive(true);
+    expect(await engine.hydrateReplace()).toBe(true);
+
+    bookmarks.toggleBookmark('two-sum');
+    expect(pushDeltaMock).not.toHaveBeenCalled();
+    engine.flush(true);
+
+    expect(pushDeltaMock).toHaveBeenCalledWith(
+      { add: [], remove: ['two-sum'] },
+      { keepalive: true },
+    );
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(pushDeltaMock).toHaveBeenCalledTimes(1);
+    expect(server.has('two-sum')).toBe(false);
+  });
+
   it("sends only this tab's toggle, so another device's saves survive a stale tab", async () => {
     const server = fakeServer(['old']);
     const { bookmarks, session, engine } = await load();

@@ -3,12 +3,12 @@
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AppHeaderProvider, useAppHeaderModuleNavHostRef } from '@/shell/AppHeaderContext';
+import { AppHeaderProvider, useAppHeaderActionHostRefs } from '@/shell/AppHeaderContext';
 import { ReaderBar } from './ReaderSections';
 
 function HeaderSubbar() {
-  const setHost = useAppHeaderModuleNavHostRef();
-  return <div data-testid="subbar" ref={setHost} />;
+  const { setPageBarHost } = useAppHeaderActionHostRefs();
+  return <div data-testid="subbar" ref={setPageBarHost} />;
 }
 
 const bar = {

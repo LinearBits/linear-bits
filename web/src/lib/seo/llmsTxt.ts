@@ -82,7 +82,7 @@ function header(): string[] {
     '',
     `> ${PLATFORM_SUMMARY}`,
     '',
-    `Linear Learn, at ${LEARN_LANDING_PATH}: ${SITE_ABSTRACT}`,
+    `LinearBits Learn, at ${LEARN_LANDING_PATH}: ${SITE_ABSTRACT}`,
     '',
     `${SITE_NAME} is an interactive single-page app. Every learning URL listed below`,
     'serves pre-rendered semantic learning content before JavaScript runs;',

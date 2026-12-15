@@ -25,8 +25,8 @@ export function Pricing() {
           <p className="text-base font-bold text-ink">Free</p>
           <p className="mt-1 text-2xl font-extrabold text-ink">Start practicing</p>
           <p className="mt-2 text-sm text-ink2">
-            Solve Easy problems, explore Memory Rooms, and track job applications. Learning
-            progress stays in this browser.
+            Solve Easy problems, explore Memory Rooms, and track job applications. Learning progress
+            stays in this browser.
           </p>
         </div>
         <a
@@ -43,8 +43,8 @@ export function Pricing() {
           <p className="text-base font-bold text-ink">Pro</p>
           <p className="mt-1 text-2xl font-extrabold text-ink">Practice across devices</p>
           <p className="mt-2 text-sm text-ink2">
-            Unlock Medium and Hard problems, sync progress across devices, and use AI coaching
-            and managed AI Apply.
+            Unlock Medium and Hard problems, sync your progress, and get AI coaching. Use AI Apply
+            to review job matches or apply automatically.
           </p>
         </div>
         <a
@@ -64,20 +64,13 @@ export function Pricing() {
       <div className="shell">
         <SectionHeading
           eyebrow="Pricing"
-          title="One Pro plan for Learn and Jobs"
-          subtitle="Start for free. Upgrade for more coding problems, progress across devices, and managed AI Apply."
+          title="Plans for Learn and Jobs"
+          subtitle="Use one account for coding practice and job applications. Linear ERP has separate plans."
         />
 
         <div className="mt-10 rounded-panel border border-edge bg-surface p-6 shadow-glass sm:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="text-base font-bold text-ink">
-                Compare Free and Pro
-              </h3>
-              <span className="font-brand text-xs text-ink2">
-                Cancel your Pro subscription at any time.
-              </span>
-            </div>
+            <h3 className="text-base font-bold text-ink">Available plans</h3>
             <a
               href={learnHref}
               {...newTabProps(learnHref)}
@@ -114,9 +107,7 @@ export function Pricing() {
             className="flex flex-wrap items-center justify-between gap-4 rounded-panel px-6 py-4"
           >
             <div>
-              <p className="text-sm font-semibold text-ink">
-                Linear ERP plans
-              </p>
+              <p className="text-sm font-semibold text-ink">Linear ERP plans</p>
               <p className="text-xs text-ink2">
                 Linear ERP is billed separately. Compare plans for your team and store locations.
               </p>

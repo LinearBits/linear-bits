@@ -113,8 +113,8 @@ describe('DojoDuelArena', () => {
   it('renders duel arena with initial scores and first challenge', () => {
     render(<DojoDuelArena />);
 
-    expect(screen.getByRole('heading', { name: 'Memory Dojo Duel' })).toBeTruthy();
-    expect(screen.getByText(/You \(Spatial Loci\)/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Dojo Duel' })).toBeTruthy();
+    expect(screen.getByText(/^You$/i)).toBeTruthy();
     expect(screen.getAllByText(/0 pts/i).length).toBe(2);
     expect(screen.getByText(/30s/i)).toBeTruthy();
     expect(screen.getByText(/Two Pointers Hall/i)).toBeTruthy();
@@ -138,7 +138,7 @@ describe('DojoDuelArena', () => {
     const choiceB = screen.getByRole('button', { name: /Option B right--/i });
     fireEvent.click(choiceB);
 
-    expect(screen.getByText(/✓ INVARIANT HELD!/i)).toBeTruthy();
+    expect(screen.getByText(/✓ Correct!/i)).toBeTruthy();
     expect(screen.getByText(/1x Combo/i)).toBeTruthy();
     expect(screen.getByText(/100 pts/i)).toBeTruthy();
   });
@@ -150,7 +150,7 @@ describe('DojoDuelArena', () => {
     const choiceA = screen.getByRole('button', { name: /Option A left\+\+/i });
     fireEvent.click(choiceA);
 
-    expect(screen.getByText(/✗ INVARIANT BROKEN!/i)).toBeTruthy();
+    expect(screen.getByText(/✗ Incorrect!/i)).toBeTruthy();
     expect(screen.getByText(/0x Combo/i)).toBeTruthy();
   });
 

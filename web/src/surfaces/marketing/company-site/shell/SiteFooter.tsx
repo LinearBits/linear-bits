@@ -1,5 +1,6 @@
 import { reopenConsent } from '@/lib/consent/consentStore';
 import { legalPageHref } from '@/lib/navigation/legalPages';
+import { COMPANY } from '@/surfaces/marketing/company-site/data/company';
 import { BrandMark } from '@/surfaces/marketing/company-site/components/BrandMark';
 import { newTabProps } from '@/surfaces/marketing/company-site/lib/serviceHref';
 import { useCompanyOverview } from '@/surfaces/marketing/company-site/shell/CompanyOverviewProvider';
@@ -40,9 +41,7 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h3 className="font-brand text-co-2xs uppercase tracking-widest text-ink3">
-            Explore
-          </h3>
+          <h3 className="font-brand text-co-2xs uppercase tracking-widest text-ink3">Explore</h3>
           <ul className="mt-3 flex flex-col gap-2 text-sm text-ink2">
             {links.slice(0, 5).map((item) => (
               <li key={item.href}>
@@ -101,11 +100,6 @@ export function SiteFooter() {
             <li>
               <a href={`mailto:${COMPANY.email}`} className="transition-colors hover:text-ink">
                 {COMPANY.email}
-              </a>
-            </li>
-            <li>
-              <a href="#contact" className="transition-colors hover:text-ink">
-                Contact
               </a>
             </li>
           </ul>

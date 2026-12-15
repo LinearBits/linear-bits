@@ -101,10 +101,10 @@ describe('AppFrame error isolation', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps the header and main region alive when the route body throws', () => {
+  it('keeps the header and main region alive when the route body throws', async () => {
     renderFrame();
 
-    expect(screen.getByRole('button', { name: 'Explore' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Explore' })).toBeTruthy();
     expect(screen.getByRole('main')).toBeTruthy();
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByText('route exploded')).toBeTruthy();
@@ -153,7 +153,7 @@ describe('AppFrame error isolation', () => {
 
     await waitFor(() => expect(state.drawerTried).toBe(true));
     expect(screen.getByText('Route body')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Explore' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Explore' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

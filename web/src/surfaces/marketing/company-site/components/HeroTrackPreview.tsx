@@ -1,10 +1,11 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, Brain, BriefcaseBusiness, CheckCircle2, Code2, Layers } from 'lucide-react';
+import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { cn } from '@/lib/utils/cn';
 import { newTabProps } from '@/surfaces/marketing/company-site/lib/serviceHref';
 import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
 
-type PreviewTabId = 'fullstack' | 'dsa' | 'career';
+type PreviewTabId = 'study' | 'dsa' | 'career';
 
 interface PreviewTab {
   readonly id: PreviewTabId;
@@ -18,67 +19,86 @@ interface PreviewTab {
   readonly items: readonly { readonly title: string; readonly detail: string }[];
 }
 
-const PREVIEW_TABS: readonly PreviewTab[] = [
-  {
-    id: 'fullstack',
-    label: 'Full Stack Hub',
-    stat: '160 skills · 800 cards',
-    headline: 'Frontend, Backend, Databases, Infra & AI/ML in one desk',
-    summary:
-      'Switch presets by role, drill 30-second theory Q&As, run incident debugging, and compare stacks side by side.',
-    routePath: '/learn/tech',
-    ctaLabel: 'Open Full-Stack Hub',
-    icon: Layers,
-    items: [
-      { title: 'Frontend & Runtime', detail: 'React, TypeScript, CSS & browser internals' },
-      { title: 'Backend & APIs', detail: 'Node, Go, Python, REST, gRPC, Auth & queues' },
-      { title: 'Compare & ADRs', detail: '16 tech comparisons · 8 reference stacks · 6 roadmaps' },
-    ],
-  },
-  {
-    id: 'dsa',
-    label: 'DSA & Memory',
-    stat: '8 tracks · 467 specs',
-    headline: 'Walk the Memory Room, then rebuild the code from recall',
-    summary:
-      'Every algorithm lives in a spatial scene with causal inference rules, Big O City districts, and spaced repetition.',
-    routePath: '/learn/studio',
-    ctaLabel: 'Open Coding Studio',
-    icon: Brain,
-    items: [
-      { title: 'Pattern & Memory Rooms', detail: 'Two Sum, Sliding Window, BFS & DP scenes' },
-      { title: 'Big O City & Palaces', detail: 'Explorable 3D memory districts under /learn/memory' },
-      { title: 'System Design & Courses', detail: 'Go, Java, Python, Algorithms & System Design maps' },
-    ],
-  },
-  {
-    id: 'career',
-    label: 'Career & Offer',
-    stat: 'Search · Resumes · Pipeline',
-    headline: 'Turn interview readiness directly into offers',
-    summary:
-      'Discover engineering roles, tailor ATS résumés, generate cover letters, track pipeline stages, and prep company loops.',
-    routePath: '/jobs',
-    ctaLabel: 'Open Career Hub',
-    icon: BriefcaseBusiness,
-    items: [
-      { title: 'Company Loop Playbooks', detail: 'Junior, Mid & Senior interview rounds by company' },
-      { title: 'Résumé Studio & Letters', detail: 'Structured versions + AI apply kit under /jobs' },
-      { title: 'Pipeline & Interviews', detail: 'Track applications, inbox replies & live interviews' },
-    ],
-  },
-];
+const COURSES_PREVIEW: PreviewTab = {
+  id: 'study',
+  label: 'Courses',
+  stat: 'LinearBits Learn',
+  headline: 'What will you need to explain in the interview?',
+  summary:
+    'Pick a course that matches the role. Start with one topic, work through an example, then test your understanding.',
+  routePath: '/learn/map',
+  ctaLabel: 'Browse courses',
+  icon: Layers,
+  items: [
+    { title: 'Data structures', detail: 'Choose between arrays, hash tables, and trees.' },
+    { title: 'Algorithms', detail: 'Trace a search and explain its running time.' },
+    { title: 'System design', detail: 'Compare ways to store and retrieve data.' },
+  ],
+};
 
-/**
- * Interactive TechPrep-style preview card on the hero right column: lets
- * visitors preview Full Stack, DSA & Memory, and Career flow in one clean frame.
- */
+const FULL_STACK_PREVIEW: PreviewTab = {
+  id: 'study',
+  label: 'Full stack',
+  stat: 'Full-Stack Hub',
+  headline: 'Practice explaining your technical choices',
+  summary:
+    'Choose a role, review the technologies it uses, and practice answering short interview questions.',
+  routePath: '/learn/tech',
+  ctaLabel: 'Open Full-Stack Hub',
+  icon: Layers,
+  items: [
+    { title: 'Front end', detail: 'Review React, TypeScript, and browser behavior.' },
+    { title: 'Back end', detail: 'Explore APIs, authentication, and message queues.' },
+    { title: 'Architecture', detail: 'Compare technologies and explain the trade-offs.' },
+  ],
+};
+
+const CODING_PREVIEW: PreviewTab = {
+  id: 'dsa',
+  label: 'Coding',
+  stat: 'LinearBits Learn',
+  headline: 'Can you solve it again without notes?',
+  summary:
+    'Try a problem in Code Studio. Use a Memory Room to see how the algorithm works, then reconstruct the solution on your own.',
+  routePath: '/learn/studio',
+  ctaLabel: 'Open Code Studio',
+  icon: Brain,
+  items: [
+    { title: 'Recognize the pattern', detail: 'See when to use two pointers or a sliding window.' },
+    { title: 'Trace the solution', detail: 'Follow the values as each step runs.' },
+    { title: 'Write the code', detail: 'Test your solution and explain its complexity.' },
+  ],
+};
+
+const JOBS_PREVIEW: PreviewTab = {
+  id: 'career',
+  label: 'Jobs',
+  stat: 'Linear Jobs',
+  headline: 'Keep track of each application',
+  summary:
+    'Save roles you want to pursue, tailor your materials, and follow each application from the first conversation to the final decision.',
+  routePath: '/jobs',
+  ctaLabel: 'Open Linear Jobs',
+  icon: BriefcaseBusiness,
+  items: [
+    { title: 'Job search', detail: 'Find openings that match your skills.' },
+    { title: 'Résumés and cover letters', detail: 'Highlight experience relevant to each role.' },
+    { title: 'Pipeline', detail: 'Track applications and upcoming interviews.' },
+  ],
+};
+
 export function HeroTrackPreview() {
-  const [activeTab, setActiveTab] = useState<PreviewTabId>('fullstack');
+  const gate = useFeatureGate();
+  const tabs = [
+    gate(['tech']) ? FULL_STACK_PREVIEW : COURSES_PREVIEW,
+    CODING_PREVIEW,
+    JOBS_PREVIEW,
+  ];
+  const [activeTab, setActiveTab] = useState<PreviewTabId>('study');
   const { appUrl } = useSession();
   const baseId = useId();
   const tabRefs = useRef<Partial<Record<PreviewTabId, HTMLButtonElement | null>>>({});
-  const tab = PREVIEW_TABS.find((t) => t.id === activeTab) ?? PREVIEW_TABS[0]!;
+  const tab = tabs.find((t) => t.id === activeTab) ?? tabs[0]!;
   const Icon = tab.icon;
   const targetHref = appUrl(tab.routePath);
   const tabId = (id: PreviewTabId) => `${baseId}-tab-${id}`;
@@ -86,14 +106,13 @@ export function HeroTrackPreview() {
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % PREVIEW_TABS.length;
-    else if (event.key === 'ArrowLeft')
-      nextIndex = (currentIndex - 1 + PREVIEW_TABS.length) % PREVIEW_TABS.length;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
     else if (event.key === 'Home') nextIndex = 0;
-    else if (event.key === 'End') nextIndex = PREVIEW_TABS.length - 1;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
     if (nextIndex === null) return;
     event.preventDefault();
-    const nextTab = PREVIEW_TABS[nextIndex]!;
+    const nextTab = tabs[nextIndex]!;
     setActiveTab(nextTab.id);
     tabRefs.current[nextTab.id]?.focus();
   };
@@ -109,7 +128,7 @@ export function HeroTrackPreview() {
           role="tablist"
           aria-label="Tech Prep previews"
         >
-          {PREVIEW_TABS.map((item, index) => {
+          {tabs.map((item, index) => {
             const selected = item.id === tab.id;
             return (
               <button
@@ -189,7 +208,7 @@ export function HeroTrackPreview() {
               {...newTabProps(appUrl('/erp'))}
               className="text-xs text-ink3 transition-colors hover:text-ink2"
             >
-              Also by LinearBits: Linear ERP →
+              Explore Linear ERP →
             </a>
           </div>
         </div>

@@ -340,7 +340,9 @@ export function PlanTemplatesPanel() {
     return catalogOptions.filter((option) => !chosen.has(option.id));
   }, [catalogOptions, draft.itemIds]);
   const selectedAddID =
-    (addItemID && addableOptions.some((o) => o.id === addItemID) ? addItemID : addableOptions[0]?.id) ?? '';
+    (addItemID && addableOptions.some((o) => o.id === addItemID)
+      ? addItemID
+      : addableOptions[0]?.id) ?? '';
 
   const filteredTemplates = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1061,8 +1063,5 @@ function actionDescription(
   if (action === 'restore') {
     return 'This returns the template to draft. Review it before publishing again.';
   }
-  // Delete is disabled while any learner plan references the template (see the
-  // `referencedPlanCount > 0` guard on the button), so this count was always 0.
-  // Spend the line on identity instead.
   return `This permanently removes “${template?.title ?? 'this template'}” and its ordered items. It cannot be undone.`;
 }

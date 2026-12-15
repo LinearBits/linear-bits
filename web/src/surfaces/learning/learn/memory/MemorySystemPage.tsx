@@ -56,10 +56,10 @@ interface PillarCard {
 const MEMORY_PILLARS: readonly PillarCard[] = [
   {
     id: 'city',
-    title: 'Big O City 3D',
-    eyebrow: '3D Spatial Atlas',
+    title: 'BigO City',
+    eyebrow: 'Algorithm districts',
     description:
-      'Explore algorithm districts where landmarks encode data structures, complexity bounds, and room grammar.',
+      'Use city landmarks to remember how data structures work and how much time an algorithm takes.',
     href: '/learn/memory/city',
     secondaryLabel: 'Room Library',
     secondaryHref: '/learn/memory/city/rooms',
@@ -67,19 +67,18 @@ const MEMORY_PILLARS: readonly PillarCard[] = [
   },
   {
     id: 'palaces',
-    title: 'Memory Palaces 2D',
-    eyebrow: 'Walkable Worlds',
+    title: 'Memory Palaces',
+    eyebrow: 'Room by room',
     description:
-      'Walk hand-built 2D memory worlds room by room and test active recall where every scene cue lives.',
+      'Walk through a palace and try to recall the idea behind each object before checking the answer.',
     href: '/learn/memory/palaces',
     icon: Castle,
   },
   {
     id: 'rooms',
     title: 'Memory House',
-    eyebrow: 'Problem Halls',
-    description:
-      'Step inside walkable visual rooms mapped directly to coding problems, constraints, and invariants.',
+    eyebrow: 'Coding problems',
+    description: 'Choose a coding problem and use the objects in its room to retrace the solution.',
     href: '/learn/memory-rooms',
     secondaryLabel: 'Scene Book',
     secondaryHref: '/learn/scenes',
@@ -88,9 +87,8 @@ const MEMORY_PILLARS: readonly PillarCard[] = [
   {
     id: 'mind-maps',
     title: 'Mind Maps',
-    eyebrow: 'Pattern Graph',
-    description:
-      'Connect mental models across topics with interactive visual node maps and traversal cues.',
+    eyebrow: 'Related topics',
+    description: 'Follow links between related patterns to see when you can reuse an approach.',
     href: '/learn/mind-maps',
     icon: BrainCircuit,
   },
@@ -99,57 +97,57 @@ const MEMORY_PILLARS: readonly PillarCard[] = [
 const COMPANION_TOOLS = [
   {
     id: 'grammar-decoder',
-    label: 'BigO City Decoder & Grammar',
-    detail: 'Picture-language chapters and City Decoder quiz',
+    label: 'BigO City Decoder',
+    detail: 'Learn what the symbols mean, then try the quiz',
     href: '/learn/memory-language',
     icon: BookOpenText,
   },
   {
     id: 'city-grammar-doc',
-    label: 'City Room Grammar Spec',
-    detail: 'Room sentence structure, guards, and invariants',
+    label: 'Room design guide',
+    detail: 'How a room illustrates the rules of an algorithm',
     href: '/learn/memory/city/grammar',
     icon: Layers,
   },
   {
     id: 'scenes',
     label: 'Scene Book',
-    detail: 'Public picture spreads for algorithm scenes',
+    detail: 'Browse illustrated algorithm examples',
     href: '/learn/scenes',
     icon: Film,
   },
   {
     id: 'pattern-verse',
     label: 'City Cast',
-    detail: 'Characters and guides across the 11 worlds',
+    detail: 'Meet the characters who guide you through the city',
     href: '/learn/pattern-verse',
     icon: Users,
   },
   {
     id: 'alphabet',
     label: 'Memory Alphabet',
-    detail: 'Personal peg images for digits and letters',
+    detail: 'Choose pictures for digits and letters',
     href: '/learn/memory-alphabet',
     icon: Sparkles,
   },
   {
     id: 'rooms-studio',
     label: '3D Rooms Studio',
-    detail: 'Interactive 3D diorama scenes and anchors',
+    detail: 'Explore interactive scenes and their clues',
     href: '/learn/rooms-studio',
     icon: Box,
   },
   {
-    id: 'leetcode-ext',
-    label: 'LeetCode Memory Overlay',
-    detail: 'Chrome extension showing spatial memory rooms on LeetCode',
+    id: 'problem-rooms',
+    label: 'Memory Rooms for coding problems',
+    detail: 'Browse problems and their visual solutions',
     href: '/learn/memory-rooms',
     icon: Puzzle,
   },
   {
     id: 'job-companion-ext',
-    label: 'Job Companion Extension',
-    detail: 'Save roles, check fit, and sync applications into Jobs',
+    label: 'Job Companion support',
+    detail: 'Connect the browser extension to Linear Jobs and troubleshoot syncing',
     href: '/jobs/support/browser-extension',
     icon: Puzzle,
   },
@@ -157,22 +155,16 @@ const COMPANION_TOOLS = [
 
 const STRIP_TABS = [
   { label: 'Overview', href: '/learn/memory', active: true },
-  { label: 'Big O City 3D', href: '/learn/memory/city', active: false },
+  { label: 'BigO City', href: '/learn/memory/city', active: false },
   { label: 'Room Library', href: '/learn/memory/city/rooms', active: false },
-  { label: 'Palaces 2D', href: '/learn/memory/palaces', active: false },
+  { label: 'Memory Palaces', href: '/learn/memory/palaces', active: false },
   { label: 'Memory House', href: '/learn/memory-rooms', active: false },
   { label: 'Mind Maps', href: '/learn/mind-maps', active: false },
 ] as const;
 
 function handleLink(href: string) {
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey ||
-      event.button !== 0
-    ) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
       return;
     }
     event.preventDefault();
@@ -181,8 +173,8 @@ function handleLink(href: string) {
 }
 
 /**
- * Unified Memory System hub at `/learn/memory`: brings Big O City 3D,
- * Memory Palaces 2D, Memory House, and Mind Maps into one clean workflow
+ * Unified Memory System hub at `/learn/memory`: brings BigO City,
+ * Memory Palaces, Memory House, and Mind Maps into one clean workflow
  * while tucking authoring & reference tools cleanly underneath.
  */
 export function MemorySystemPage() {
@@ -238,21 +230,21 @@ export function MemorySystemPage() {
       <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-edge bg-panel p-6">
         <div className="max-w-2xl space-y-2">
           <p className="text-xs font-semibold tracking-wider text-accent uppercase">
-            Spatial Recall Engine
+            LinearBits Learn
           </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            Memory System
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Memory System</h1>
           <p className="text-sm leading-relaxed text-ink2">
-            Learn every algorithm through anchored scenes, 3D districts, walkable 2D worlds, and
-            pattern mind maps — all synced to your study plan in one place.
+            Choose a place to practice. Explore an algorithm in a scene, revisit a problem or see
+            how two patterns connect.
           </p>
         </div>
 
         <dl className="grid grid-cols-3 gap-3 rounded-xl border border-edge bg-panel2/60 px-4 py-3 text-center">
           <div>
             <dt className="text-[11px] text-ink3">City Rooms</dt>
-            <dd className="text-base font-semibold tabular-nums text-ink">{progress.cityVisited}</dd>
+            <dd className="text-base font-semibold tabular-nums text-ink">
+              {progress.cityVisited}
+            </dd>
           </div>
           <div>
             <dt className="text-[11px] text-ink3">Bookmarks</dt>
@@ -322,7 +314,7 @@ export function MemorySystemPage() {
           onClick={() => setToolsOpen((open) => !open)}
           className="flex w-full items-center justify-between gap-2 text-start text-sm font-semibold text-ink"
         >
-          <span>Tools, Grammar &amp; Companion Studios</span>
+          <span>Tools and guides</span>
           <ChevronDown
             className={`size-4 text-ink3 transition-transform ${toolsOpen ? 'rotate-180' : ''}`}
             aria-hidden="true"

@@ -60,7 +60,7 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
   {
     id: 'studio',
     layer: 'learn',
-    name: 'Studio',
+    name: 'Code Studio',
     surface: 'app',
     appPath: '/learn/studio',
   },
@@ -83,7 +83,13 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
   { id: 'job-search', layer: 'jobs', name: 'Find Jobs', surface: 'job', appPath: '/search' },
   { id: 'pipeline', layer: 'jobs', name: 'Pipeline', surface: 'job', appPath: '/pipeline' },
   { id: 'resumes', layer: 'jobs', name: 'Résumés', surface: 'job', appPath: '/resumes' },
-  { id: 'interviews', layer: 'jobs', name: 'Interviews', surface: 'job', appPath: '/pipeline/interviews' },
+  {
+    id: 'interviews',
+    layer: 'jobs',
+    name: 'Interviews',
+    surface: 'job',
+    appPath: '/pipeline/interviews',
+  },
   {
     id: 'cover-letters',
     layer: 'jobs',

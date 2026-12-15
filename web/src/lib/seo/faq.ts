@@ -49,88 +49,68 @@ export const COVERED_TOPICS: readonly string[] = [
   'database',
 ];
 
+export const FREE_TIER_FAQ_QUESTION = 'What can I use for free?';
+
 export const HOME_FAQ: readonly FaqEntry[] = [
   {
     question: 'What is LinearBits?',
     answer:
-      'LinearBits is a memory system for data structures and algorithms, built for the gap ' +
-      'between solving a problem and still being able to write it on interview day. Its ' +
-      'patterns live in BigO City — a guide, a district, and memory rooms built so the pattern ' +
-      'is something you can picture. A room is the cue: LinearBits takes the notes away and ' +
-      'asks for the move, an in-browser code studio checks whether you can rebuild the solution ' +
-      'from memory, and spaced repetition brings each room back around the point you would ' +
-      'start to lose it.',
+      'LinearBits offers tools for technical interviews and job search. With LinearBits Learn, you can explore coding patterns in Memory Rooms, write solutions in Code Studio, and review them later. Linear Jobs helps you find openings and track applications.',
   },
   {
     question: 'Why do I forget problems I already solved?',
     answer:
-      'Practice that only re-reads a solution trains recognition — the feeling that the move looks familiar while it is on screen. An interview takes the notes away and asks for recall. LinearBits walks a spatial cue, hides the notes, and brings the same pattern back later today, then in days, then in weeks, so the rebuild is scheduled instead of hoped for.',
+      'Reading a solution can make it look familiar even when you can’t write it on your own. Close the solution, describe the next step, then try coding it from memory.',
   },
   {
-    question: 'How is LinearBits different from ordinary coding-practice sites?',
+    question: 'How do Memory Rooms help with coding practice?',
     answer:
-      'Practice sites optimize for finishing a list of problems. LinearBits optimizes for ' +
-      'retrieval months later. Every pattern is placed somewhere you can picture, checked with ' +
-      'the notes away rather than re-read from a solution, and scheduled to return as ' +
-      'the forgetting curve starts to take it. The goal is not solving a problem today; it is ' +
-      'recalling the approach when you meet it again.',
+      'A Memory Room turns a coding pattern into a scene. The objects and their movements give you clues to the steps of the algorithm. Use those clues to explain your solution before you write the code.',
   },
   {
-    question: 'How does LinearBits use spaced repetition for coding interviews?',
+    question: 'How does LinearBits Learn use spaced repetition?',
     answer:
-      'LinearBits schedules a rebuild of the same pattern later today, then in days, then in weeks — on a memory room, not on a new problem list. The first return is the same day, while the walk is still warm. Later returns sit on the forgetting curve so a two-to-eight-week interview window reviews what you already solved.',
+      'LinearBits Learn schedules reviews of problems you’ve already solved. At each review, try to explain the approach and write the solution before checking your notes.',
   },
   {
     question: 'Is Anki enough for algorithm interview prep?',
     answer:
-      'A flashcard can name a pattern. An interview asks you to write the move with the notes away. LinearBits keeps a spacing schedule and puts the cue in a room you can walk, then hides the notes and asks for the rebuild. Cards stay useful for names and definitions; algorithm moves belong in a room.',
+      'Flashcards can help you remember definitions and recognize patterns. For a coding interview, also practice choosing an approach, writing working code, and explaining its time and space complexity.',
   },
   {
     question: 'What is the difference between recognizing a pattern and recalling it?',
     answer:
-      'Recognition is the feeling that a solution looks familiar while it is on screen. Recall ' +
-      'is producing it with nothing on screen, which is what an interview asks for. Re-reading ' +
-      'familiar solutions mostly trains recognition. LinearBits takes the notes away and makes ' +
-      'you answer from the room alone, then schedules the next attempt as the memory starts to ' +
-      'fade.',
+      'Recognition means a solution looks familiar when you see it. Recall means you can describe the approach and write the code without seeing the solution.',
   },
   {
-    question: 'Is memorizing algorithms a bad way to prepare?',
+    question: 'Should I memorize complete solutions?',
     answer:
-      'LinearBits does not ask you to memorize solutions. It builds recall of the shape of each ' +
-      'pattern — the signal that triggers it, the core move, the invariant that must hold, and ' +
-      'the cost — so that deriving the rest is fast instead of starting from nothing. Strong ' +
-      'engineers already carry these shapes; this makes the process deliberate rather than ' +
-      'accidental.',
+      'Focus on when a pattern applies, what must stay true at each step, and how much time and space it uses. Then try applying it to a new problem.',
   },
   {
-    question: 'What can I use LinearBits for free?',
+    question: FREE_TIER_FAQ_QUESTION,
     answer: LEARNING_ACCESS_CLAIM,
   },
   {
     question: 'What does Pro add?',
     answer:
-      'Pro saves your progress, notes, drafts, plans, and review history to your account and syncs them on every device. ' +
-      'It adds hosted code runs with verified submissions and debug traces; the Go further tools after a solve ' +
-      '(interviewer follow-ups, Performance Lab, and AI solution review); the AI Coach; more live Canvas boards and guest seats; ' +
-      'and managed AI Apply with other hosted Jobs tools. Without Pro, learning is saved in this browser, ' +
-      'and a free account keeps your bookmarks and tags.',
+      'Pro saves your progress, notes, drafts, plans, and review history across devices. ' +
+      'Pro also includes hosted code runs with verified submissions and debug traces, AI coaching, more live Canvas boards and guest seats, and managed AI Apply. ' +
+      'On Free, learning is saved in this browser, and a free account keeps your bookmarks and tags.',
   },
   {
-    question: 'Which topics does LinearBits cover?',
-    answer: `LinearBits covers ${COVERED_TOPICS.join(', ')} — plus language-specific practice tracks.`,
+    question: 'Which topics does LinearBits Learn cover?',
+    answer: `LinearBits Learn covers ${COVERED_TOPICS.join(', ')}. You can also practice individual programming languages.`,
   },
   {
     question: 'Do I need to install anything?',
     answer:
-      'No. LinearBits runs in the browser, including the code editor and the solution runner. ' +
+      'No. LinearBits Learn runs in your browser, including the code editor. ' +
       'You can also install it as a progressive web app for a focused desktop experience.',
   },
   {
-    question: 'What programming languages does LinearBits support?',
+    question: 'Which languages can I study in LinearBits Learn?',
     answer:
-      'Solutions and visual replays are written in Go, with dedicated micro-coding tracks for ' +
-      'Java and Python. The patterns themselves are language-independent, and the code studio ' +
-      'runs your submission against the same test cases regardless of how you write it.',
+      'LinearBits Learn includes worked examples in Go and practice tracks for Java and Python. You can apply the same algorithmic patterns across languages.',
   },
 ];

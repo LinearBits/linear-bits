@@ -39,11 +39,10 @@ export function DiscordIntegrationPage() {
       <div className="lb-bot-wrap">
         <header className="lb-bot-header">
           <span className="lb-bot-badge">Webhook template</span>
-          <h1 className="lb-bot-title">Daily BigO Paradox post</h1>
+          <h1 className="lb-bot-title">Discord coding riddles</h1>
           <p className="lb-bot-subtitle">
-            A daily memory-room riddle for your university CS Discord, bootcamp cohort, or study
-            group. Choose a riddle and copy its JSON. Your own webhook sends it on the schedule you
-            set.
+            Choose a riddle for your study group and copy its JSON. Use your own scheduler to send
+            it to a Discord channel through a webhook.
           </p>
         </header>
 
@@ -110,7 +109,7 @@ export function DiscordIntegrationPage() {
               </p>
 
               <details className="lb-bot-embed-field" key={activeRiddleIndex}>
-                <summary className="lb-bot-field-title">Spatial hint</summary>
+                <summary className="lb-bot-field-title">Hint</summary>
                 <div className="lb-bot-field-value">{riddle.hint}</div>
               </details>
 

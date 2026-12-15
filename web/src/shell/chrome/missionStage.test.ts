@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { MISSION_STAGES, MISSION_TEN_LINES, missionStageForRoute } from './missionStage';
 
 describe('missionStage', () => {
-  it('defines all four stages in order from 01 Picture to 04 Prove & land', () => {
+  it('defines all four stages in order from 01 Picture to 04 Apply', () => {
     expect(MISSION_STAGES.map((stage) => `${stage.numeral} ${stage.verb}`)).toEqual([
       '01 Picture it',
       '02 Rebuild it',
       '03 Keep it',
-      '04 Prove & land it',
+      '04 Apply it',
     ]);
   });
 
@@ -19,8 +19,10 @@ describe('missionStage', () => {
 
   it('keeps spaced review free and sells only account-saved review history as Pro', () => {
     const keep = MISSION_TEN_LINES.find((point) => point.numeral === '05')?.body ?? '';
-    expect(keep).toMatch(/^Every solve feeds/);
-    expect(keep).toContain('Review history is saved in this browser; Pro saves it to your account');
+    expect(keep).toContain('Spaced review is free.');
+    expect(keep).toContain(
+      'Your review history stays in this browser. Pro syncs it across devices.',
+    );
   });
 
   it('retires the free-core-set and Pro-only-language claims', () => {
@@ -38,7 +40,7 @@ describe('missionStage', () => {
       stage: { id: 'picture', numeral: '01' },
     });
     expect(missionStageForRoute('workspace')).toMatchObject({
-      moduleLabel: 'Coding Studio',
+      moduleLabel: 'Code Studio',
       stage: { id: 'rebuild', numeral: '02' },
     });
     expect(missionStageForRoute('plans', 'browse')).toMatchObject({
@@ -50,7 +52,7 @@ describe('missionStage', () => {
       stage: { id: 'rebuild', numeral: '02' },
     });
     expect(missionStageForRoute('dojo')).toMatchObject({
-      moduleLabel: 'Recall Dojos',
+      moduleLabel: 'Game Dojos',
       stage: { id: 'rebuild', numeral: '02' },
     });
     expect(missionStageForRoute('learn')).toMatchObject({
@@ -74,7 +76,7 @@ describe('missionStage', () => {
       stage: { id: 'prove', numeral: '04' },
     });
     expect(missionStageForRoute('tech')).toMatchObject({
-      moduleLabel: 'Tech Encyclopedia',
+      moduleLabel: 'Full-Stack Hub',
       stage: { id: 'picture', numeral: '01' },
     });
     expect(missionStageForRoute('experiments')).toMatchObject({

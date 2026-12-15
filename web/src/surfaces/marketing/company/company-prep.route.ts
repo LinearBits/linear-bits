@@ -5,7 +5,7 @@ export default defineRoute({
   id: 'company-prep',
   path: '/company-prep',
   label: 'Company Prep',
-  title: 'Company DSA Interview Patterns',
+  title: 'Company Prep',
   load: () => import('./CompanyPortalPage').then((m) => ({ default: m.CompanyPortalPage })),
   analytics: 'landing',
   chrome: { sidebar: 'rail', tabs: false, marketing: true },
@@ -13,10 +13,10 @@ export default defineRoute({
   seo: {
     index: {
       key: 'company-prep',
-      title: pageTitle('Company-specific DSA pattern prep'),
+      title: pageTitle('Coding interview practice by company'),
       description:
-        'Targeted algorithmic invariant distributions for Meta, Google, Amazon, Bloomberg, and Uber on-site technical interviews.',
-      summary: 'Company-specific DSA pattern focus and the memory rooms to walk for each pattern.',
+        'Explore suggested study plans for Meta, Google, Amazon, Bloomberg and Uber. Pick a topic and practice with a coding example.',
+      summary: 'Suggested topics and examples for coding interview practice by company.',
       changefreq: 'monthly',
       priority: 0.8,
       section: 'product',
@@ -25,14 +25,14 @@ export default defineRoute({
   commands: [
     {
       id: 'nav:company-prep',
-      title: 'Company Interview Portals',
+      title: 'Company Prep',
       hint: 'action',
       keywords: [
         'company',
         'meta',
         'google',
         'amazon',
-        'citadel',
+        'bloomberg',
         'uber',
         'interview prep',
         'on-site',

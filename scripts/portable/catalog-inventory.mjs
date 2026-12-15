@@ -52,5 +52,11 @@ export async function verifyInventory(assets, { concurrency, onProgress }, verif
     onProgress?.(++completed, entries.length);
   });
   const failures = results.filter((result) => !result.ok);
-  return { ok: failures.length === 0, count: results.length, verified: results.length - failures.length, results, failures };
+  return {
+    ok: failures.length === 0,
+    count: results.length,
+    verified: results.length - failures.length,
+    results,
+    failures,
+  };
 }

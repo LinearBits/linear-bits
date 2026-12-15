@@ -141,11 +141,7 @@ export function PlanDetailView({
             <SaveToAccountHint source="plan-detail" what="this plan" />
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <PlanCompanyTags
-              flush
-              itemIds={itemIds}
-              preferredCompanyId={planCompany?.id}
-            />
+            <PlanCompanyTags flush itemIds={itemIds} preferredCompanyId={planCompany?.id} />
             <PlanPrintActions medium />
           </div>
 

@@ -82,7 +82,9 @@ export function SourceMapUpload() {
               className="min-w-0 max-w-full text-xs text-ink3"
             />
           </FormItemLayout>
-          {notice ? <Admonition type="note" layout="vertical" role="status" description={notice} /> : null}
+          {notice ? (
+            <Admonition type="note" layout="vertical" role="status" description={notice} />
+          ) : null}
         </FormCardContent>
         <FormCardFooter dirty={files.length > 0}>
           <button

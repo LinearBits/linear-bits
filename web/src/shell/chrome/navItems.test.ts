@@ -379,7 +379,7 @@ describe('useNavItems', () => {
     expect(practice).not.toHaveProperty('featured');
   });
 
-  it('offers no Memory Language or Memory Rooms entry in a detached build', () => {
+  it('offers no BigO City or Memory Rooms entry in a detached build', () => {
     signIn();
     flags.memory_rooms = true;
     vi.stubEnv('VITE_MEMORY_LANGUAGE_ATTACHED', 'false');
@@ -737,12 +737,12 @@ describe('useNavItems', () => {
     expect(tools?.menu?.find((item) => item.id === 'scratch')).toBeUndefined();
   });
 
-  it('shows the Memory Language pill as a labeled core Learn destination', () => {
+  it('shows the BigO City pill as a labeled core Learn destination', () => {
     flags.learn = true;
 
     const { result } = renderHook(() => useNavItems());
     const pill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(pill).toMatchObject({ label: 'Memory Language', skin: 'memory', tier: 'core' });
+    expect(pill).toMatchObject({ label: 'BigO City', skin: 'memory', tier: 'core' });
     expect(pill).not.toHaveProperty('iconOnly', true);
 
     pill?.onSelect();
@@ -804,22 +804,22 @@ describe('useNavItems', () => {
     expect(nav.enterMindMaps).toHaveBeenCalledOnce();
   });
 
-  it('hangs Memory Rooms inside Memory Language and promotes it when Memory Language is off', () => {
+  it('hangs Memory Rooms inside BigO City and promotes it when BigO City is off', () => {
     flags.learn = true;
     flags.memory_rooms = true;
 
     const { result } = renderHook(() => useNavItems());
     const pill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(pill).toMatchObject({ label: 'Memory Language', skin: 'memory' });
+    expect(pill).toMatchObject({ label: 'BigO City', skin: 'memory' });
     const roomsEntry = pill?.menu?.find((item) => item.id === 'memory-rooms');
     expect(roomsEntry).toMatchObject({
       label: 'Memory Rooms',
-      description: 'Walkable visual rooms for every problem',
+      description: 'Use visual clues to recall a solution',
     });
     const studioEntry = pill?.menu?.find((item) => item.id === 'rooms-studio');
     expect(studioEntry).toMatchObject({
-      label: '3D Rooms',
-      description: 'Walk a spatial room and reconstruct the pattern',
+      label: '3D Rooms Studio',
+      description: 'Explore interactive scenes and their clues',
     });
     studioEntry?.onSelect();
     expect(nav.enterRoomsStudio).toHaveBeenCalledOnce();
@@ -881,7 +881,7 @@ describe('useNavItems', () => {
     flags.memory_rooms = false;
   });
 
-  it('hangs Memory alphabet off Memory Language only when its flag is on', () => {
+  it('hangs Memory alphabet off BigO City only when its flag is on', () => {
     flags.learn = true;
     flags.memory_rooms = true;
     flags.memory_alphabet = false;
@@ -895,7 +895,7 @@ describe('useNavItems', () => {
     const withMenu = shown.current.primary.find((item) => item.id === 'memory-language');
     expect(withMenu?.menu).toEqual([
       expect.objectContaining({ id: 'memory-rooms', label: 'Memory Rooms' }),
-      expect.objectContaining({ id: 'rooms-studio', label: '3D Rooms' }),
+      expect.objectContaining({ id: 'rooms-studio', label: '3D Rooms Studio' }),
       expect.objectContaining({
         id: 'memory-alphabet',
         label: 'Memory Alphabet',
@@ -909,7 +909,7 @@ describe('useNavItems', () => {
     flags.memory_rooms = false;
   });
 
-  it('keeps Memory Alphabet reachable when Memory Language and Memory Rooms are off', () => {
+  it('keeps Memory Alphabet reachable when BigO City and Memory Rooms are off', () => {
     flags.learn = true;
     flags.memory_language = false;
     flags.memory_rooms = false;

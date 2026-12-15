@@ -14,9 +14,8 @@ export default defineRoute({
       key: 'spaced-repetition',
       title: pageTitle('Spaced repetition for interviews'),
       description:
-        'Interview prep that plans for forgetting: retrieve a pattern later today, then in days, then in weeks — not another list you restart every Monday.',
-      summary:
-        'How LinearBits uses a spaced ladder on memory rooms so a two-to-eight-week interview window reviews what you already solved.',
+        'Plan when to revisit coding problems, adjust the time between attempts and fit practice around an interview date.',
+      summary: 'A flexible review schedule for coding problems you have already solved.',
       changefreq: 'monthly',
       priority: 0.7,
       section: 'product',

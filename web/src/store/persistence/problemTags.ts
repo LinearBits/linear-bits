@@ -2,15 +2,11 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createSyncStore } from '@/store/createSyncStore';
 import { createServerSync } from '@/store/persistence/sync/syncEngine';
 import { isAccountMarksSyncActive } from '@/store/persistence/sync/syncSession';
-import {
-  createPendingSetDelta,
-  pushSetDeltaBatches,
-  type SetDelta,
-} from '@/store/persistence/sync/pendingSetDelta';
+import { accountSetPolicy, pendingAccountSet } from './sync/accountSet';
+import { type SetDelta } from '@/store/persistence/sync/pendingSetDelta';
 import { pullProblemTags, pushProblemTagDelta, type ProblemTagRow } from '@/platform';
 import { isRecord } from '@/lib/utils/isRecord';
 import { readStorageJson } from './storage';
-import { learningEventQueueScope } from './learningEventQueue';
 import { normalizeCatalogItemId } from './normalize';
 
 /**
@@ -137,11 +133,7 @@ export function problemTagsToRows(data: ProblemTagsData): ProblemTagRow[] {
  * so a tab that last pulled long ago cannot wipe tags made on other devices —
  * and two devices tagging the same problem both keep their tag.
  */
-const pending = createPendingSetDelta({
-  // Persisted per profile scope (like pendingDeletes) so an offline edit
-  // survives a reload instead of being merged away by the next load.
-  storageKey: () => `${KEY}:pending:${learningEventQueueScope()}`,
-});
+const pending = pendingAccountSet(KEY);
 /** Neither an item id nor a tag can contain NUL (both normalizers reject it). */
 const KEY_SEPARATOR = '\0';
 /** Rows per request; the server accepts up to its 2000-item cap. */
@@ -199,57 +191,37 @@ function tagDeltaBatches(delta: SetDelta): SetDelta[] {
   return batches.map((batch) => batch.delta);
 }
 
-/**
- * The engine's merge, run when local holds work the server has not seen: a
- * guest's leftover tags at sign-in, or edits whose push never landed. Tags the
- * server lacks are queued as adds, and a removal still waiting to be sent is
- * not undone by the pulled copy.
- */
-function mergeUnsyncedProblemTags(
-  local: ProblemTagsData,
-  remote: ProblemTagsData,
-): ProblemTagsData {
-  if (pending.isEmpty()) {
-    const adds: string[] = [];
-    for (const [itemId, tags] of Object.entries(local.items)) {
-      const onServer = remote.items[itemId] ?? [];
-      for (const tag of tags) if (!onServer.includes(tag)) adds.push(tagKey(itemId, tag));
-    }
-    if (adds.length) pending.addAll(adds);
-  }
-  const removed = pending.removedKeys();
-  const items: Record<string, string[]> = {};
-  for (const [itemId, tags] of Object.entries(mergeProblemTags(local, remote).items)) {
-    const kept = tags.filter((tag) => !removed.has(tagKey(itemId, tag)));
-    if (kept.length) items[itemId] = kept;
-  }
-  return { version: 1, items };
-}
-
 const tagsSync = createServerSync<ProblemTagsData>({
   key: KEY,
   empty: createEmptyProblemTags(),
-  lane: 'marks',
-  syncActive: isAccountMarksSyncActive,
   pull: async () => {
     const pulled = await pullProblemTags();
     if (!pulled.ok) return null;
     return rowsToData(pulled.data ?? []);
   },
-  // `opts` threads the keepalive flag so the last tag edit before closing the
-  // tab still reaches the server (see bookmarks.ts for the history).
-  push: (data, opts) => {
-    const delta = pending.take((key) => {
+  ...accountSetPolicy<ProblemTagsData>({
+    pending,
+    *keys(data) {
+      for (const [id, tags] of Object.entries(data.items)) {
+        for (const tag of tags) yield tagKey(id, tag);
+      }
+    },
+    membership: (data) => (key) => {
       const { itemId, tag } = splitTagKey(key);
       return data.items[itemId]?.includes(tag) ?? false;
-    });
-    return pushSetDeltaBatches(tagDeltaBatches(delta), pending, (batch) =>
+    },
+    combine(local, remote, removed) {
+      const items: Record<string, string[]> = {};
+      for (const [itemId, tags] of Object.entries(mergeProblemTags(local, remote).items)) {
+        const kept = tags.filter((tag) => !removed.has(tagKey(itemId, tag)));
+        if (kept.length) items[itemId] = kept;
+      }
+      return { version: 1, items };
+    },
+    batches: tagDeltaBatches,
+    send: (batch, opts) =>
       pushProblemTagDelta({ add: tagRows(batch.add), remove: tagRows(batch.remove) }, opts),
-    );
-  },
-  merge: mergeUnsyncedProblemTags,
-  // Sign-out / account switch: these edits belonged to the previous account.
-  onReset: () => pending.clear(),
+  }),
   // The response is the account's whole tag set after the delta — adopting it
   // is how this tab picks up what other devices tagged in the meantime.
   fromPushValue: (raw) => (Array.isArray(raw) ? rowsToData(raw as ProblemTagRow[]) : null),

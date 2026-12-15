@@ -235,7 +235,12 @@ University of California, Berkeley - Bachelor of Science in Computer Science (20
 }
 
 func TestParseHandler_DOCXMultipartFallback(t *testing.T) {
-	h := NewHandler(adminAuth(), nil, nil)
+	unavailable := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer unavailable.Close()
+	client := newPythonParserClient(unavailable.URL, unavailable.Client(), defaultPythonParserTimeout)
+	h := NewHandler(adminAuth(), client, nil)
 	mux := http.NewServeMux()
 	h.Register(mux)
 

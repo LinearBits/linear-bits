@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, CornerDownLeft, Hash, Search, Sparkles } from 'lucide-react';
+import { useProductApps } from '@/platform/config/useProductApps';
 import { AppGlyph } from '@/lib/products/AppGlyph';
 import { Icon } from '@/surfaces/marketing/company-site/components/Icon';
 import { cn } from '@/lib/utils/cn';
-import { APPS, type IconKey } from '@/surfaces/marketing/company-site/data/company';
+import type { IconKey } from '@/surfaces/marketing/company-site/data/company';
 import { OPEN_PALETTE_EVENT } from '@/surfaces/marketing/company-site/lib/commandPalette';
 import { newTabProps, useSurfaceHref } from '@/surfaces/marketing/company-site/lib/serviceHref';
 import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
@@ -39,13 +40,14 @@ const SECTIONS: { id: string; label: string; hint: string }[] = [
   { id: 'products', label: 'Products', hint: 'Interview prep and job search' },
   { id: 'erp-product', label: 'Business software', hint: 'Explore Linear ERP modules' },
   { id: 'how', label: 'How it works', hint: 'Choose a role and practice for interviews' },
-  { id: 'pricing', label: 'Pricing', hint: 'Compare Free and Pro' },
+  { id: 'pricing', label: 'Pricing', hint: 'View available plans' },
   { id: 'faq', label: 'FAQ', hint: 'Common questions' },
   { id: 'contact', label: 'Contact', hint: 'Ask a question' },
 ];
 
 export function CommandPalette() {
   const { services } = useCompanyOverview();
+  const availableApps = useProductApps();
   const { signedIn, appUrl } = useSession();
   const hrefFor = useSurfaceHref();
 
@@ -96,7 +98,7 @@ export function CommandPalette() {
         disabled: comingSoon,
       };
     });
-    const apps: Command[] = APPS.map((a) => {
+    const apps: Command[] = availableApps.map((a) => {
       const comingSoon = soonLayers.has(a.layer);
       const owner = services.find((s) => s.layer === a.layer);
       const href = comingSoon ? '' : hrefFor(a);
@@ -119,7 +121,7 @@ export function CommandPalette() {
       href: `#${sec.id}`,
     }));
     return [...actions, ...products, ...apps, ...sections];
-  }, [services, signedIn, appUrl, hrefFor]);
+  }, [services, signedIn, appUrl, hrefFor, availableApps]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -102,15 +102,17 @@ export function LandingPricing({
     >
       <div className="lp-wrap lp-sechead lp-pricing__head">
         <p className="lp-kick">Simple pricing</p>
-        <h2 id="pricing-title">Start free. Go Pro when you need more.</h2>
+        <h2 id="pricing-title">
+          {paid ? 'Start free. Go Pro when you need more.' : 'Practice for free'}
+        </h2>
 
         {isRegionalAccessPricing(model) && !regionalAccessPending(model) ? (
           <p className="lp-body lp-body--tight">
-            Regional Access pricing: the same Pro plan at a lower USD base price for your region.
-            Stripe shows the final local amount at checkout.
+            Regional Access pricing gives you the same Pro plan at a lower US dollar price. Stripe
+            shows the final local amount at checkout.
           </p>
         ) : null}
-        <p className="lp-body">{copy.heroLede}</p>
+        <p className="lp-body">{paid ? copy.heroLede : copy.faqAnswer}</p>
 
         {paid?.priceConfirmed ? (
           <CycleToggle
@@ -190,8 +192,8 @@ export function LandingPricing({
         ) : null}
         {checkout.pendingPlanName ? (
           <p role="status" className="lp-pricing__alert">
-            Sign in to continue — your {checkout.pendingPlanName} selection and location-based price
-            will be rechecked before checkout opens.
+            Sign in to continue. We’ll confirm your {checkout.pendingPlanName} plan and regional
+            price before checkout.
           </p>
         ) : null}
 
@@ -200,7 +202,7 @@ export function LandingPricing({
             `Secure Stripe checkout · Cancel anytime · ${checkoutCurrencyNotice(model)}`}
           {' · '}
           <DocLink href={compareHref} onClick={onComparePlans}>
-            {COMPARE_CTA} <span aria-hidden>→</span>
+            {paid ? COMPARE_CTA : 'View plan details'} <span aria-hidden>→</span>
           </DocLink>
         </p>
       </div>

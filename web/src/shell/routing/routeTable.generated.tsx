@@ -222,15 +222,12 @@ export const GENERATED_ROUTES = {
   'animation-hub': { Component: AnimationHubRoute, label: 'Animation Hub', adminOnly: true },
   'anki-vs-memory-room': {
     Component: AnkiVsMemoryRoomPage,
-    label: 'Anki vs a memory room for DSA',
+    label: 'Anki vs. Memory Rooms for coding interviews',
   },
   articles: { Component: ArticleStudio, label: 'Articles', adminTierOnly: true },
   'big-o-atlas': { Component: BigOTransitAtlasPage, label: 'BigO City Transit Atlas' },
-  'big-o-city': {
-    Component: CityApp,
-    label: 'Big O City 3D — interactive algorithm districts & room library',
-  },
-  'blindspot-test': { Component: BlindspotQuiz, label: 'Algorithm Recall Blindspot Diagnostic' },
+  'big-o-city': { Component: CityApp, label: 'BigO City' },
+  'blindspot-test': { Component: BlindspotQuiz, label: 'Algorithm Recall Quiz' },
   book: { Component: PublicBookingPage, label: 'Book a meeting', chrome: 'none' },
   calendly: {
     Component: CalendlyRoute,
@@ -239,16 +236,13 @@ export const GENERATED_ROUTES = {
     planFeature: 'scheduling',
   },
   certifications: { Component: CertificationsPage, label: 'Certifications', sync: true },
-  'code-to-pattern': {
-    Component: CodeToPatternTool,
-    label: 'Code-to-Pattern Reverse Anchor Finder',
-  },
+  'code-to-pattern': { Component: CodeToPatternTool, label: 'Code to Pattern' },
   company: { Component: CompanySitePage, label: 'LinearBits company site', chrome: 'none' },
-  'company-prep': { Component: CompanyPortalPage, label: 'Company DSA Interview Patterns' },
+  'company-prep': { Component: CompanyPortalPage, label: 'Company Prep' },
   course: { Component: LearnMapPage, label: 'Course map', sync: true },
-  'discord-bot': { Component: DiscordIntegrationPage, label: 'Daily BigO Paradox post' },
+  'discord-bot': { Component: DiscordIntegrationPage, label: 'Discord coding riddles' },
   dojo: { Component: DojoRouteRoot, label: 'Game Dojos — algorithm arcade', sync: true },
-  'dojo-duel': { Component: DojoDuelArena, label: 'Memory Dojo Duel vs a bot' },
+  'dojo-duel': { Component: DojoDuelArena, label: 'Dojo Duel' },
   'embed-room': { Component: EmbedRoomPage, label: 'Embed Memory Room', chrome: 'none' },
   erp: { Component: ErpApp, label: 'Linear ERP' },
   experiments: {
@@ -269,10 +263,7 @@ export const GENERATED_ROUTES = {
   },
   jobs: { Component: JobsRoute, label: 'Jobs' },
   learn: { Component: LearnStudioRoute, label: 'My Learning', sync: true },
-  'learn-memory': {
-    Component: MemorySystemPage,
-    label: 'Memory System — Big O City, Memory Palaces & Mind Maps',
-  },
+  'learn-memory': { Component: MemorySystemPage, label: 'Memory System' },
   manage: { Component: PublicBookingPage, label: 'Manage your booking', chrome: 'none' },
   'memory-alphabet': {
     Component: MemoryAlphabetPage,
@@ -319,13 +310,13 @@ export const GENERATED_ROUTES = {
     label: 'My Scratch — bookmarks, tags, and notes',
     sync: true,
   },
-  showcase: { Component: MemoryHouseShowcasePage, label: 'BigO City Memory House Showcases' },
+  showcase: { Component: MemoryHouseShowcasePage, label: 'Sample Memory House profiles' },
   'spaced-repetition': {
     Component: SpacedRepetitionPage,
     label: 'Spaced repetition for coding interviews',
   },
   store: { Component: PricingPage, label: 'Pricing', sync: true },
-  'streak-badge': { Component: StreakBadgePage, label: 'Self-reported streak badge' },
+  'streak-badge': { Component: StreakBadgePage, label: 'Streak Badge' },
   subscribed: { Component: SubscribedPage, label: 'Subscription status', sync: true },
   tech: {
     Component: TechEncyclopediaPage,
@@ -339,6 +330,9 @@ export const GENERATED_ROUTES = {
     label: 'Problem Drills vs. Memory Rooms',
   },
   'why-you-blank': { Component: WhyYouBlankPage, label: 'Why You Blank on Coding Problems' },
-  'why-you-forget': { Component: WhyYouForgetPage, label: 'Why you forget solved problems' },
+  'why-you-forget': {
+    Component: WhyYouForgetPage,
+    label: 'Why you forget problems you already solved',
+  },
   workspace: { Component: StudioRoute, label: 'Studio', sync: true },
 } satisfies Record<AppPage, GeneratedRouteEntry>;

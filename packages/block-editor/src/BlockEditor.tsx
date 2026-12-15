@@ -37,7 +37,7 @@ import './plugins/register';
 import { useSlashMenu } from './hooks/useSlashMenu';
 import { useBlockDragDrop } from './hooks/useBlockDragDrop';
 import { revokeEmbedBlob } from './plugins/embedFrame';
-import { useOnPageHidden } from './internal/onPageHidden';
+import { usePendingEditorChange } from './internal/editorLifecycle';
 
 const DEFAULT_VALUE: BlockType[] = [];
 
@@ -391,20 +391,10 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
   ref,
 ) {
   const lastValueRef = useRef<BlockType[]>(value);
-  const onChangeRef = useRef(onChange);
-  // Kept from the last editable render: the edit flushed as readOnly turns on was
-  // made then, and a host that ignores changes while read-only would drop it.
-  if (!readOnly) onChangeRef.current = onChange;
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingBlocksRef = useRef<BlockType[] | null>(null);
   const pendingBaseRef = useRef<BlockType[] | null>(null);
   // `before` is the blocks state when the sync was scheduled; the first render
   // past it applied the sync, even if an edit landed in the same commit.
   const externalSyncRef = useRef<{ synced: BlockType[]; before: BlockType[] } | null>(null);
-  // A value from the host that arrived while an edit was pending: looked at
-  // again once that edit is flushed or dropped, or it would never show.
-  const skippedValueRef = useRef(false);
-  const [resyncTick, setResyncTick] = useState(0);
 
   const getInitialBlocks = useCallback(() => {
     if (value && value.length > 0) {
@@ -430,42 +420,33 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
     historyRef.current = { undo: [], redo: [] };
     historyResetRef.current = true;
   }, []);
-  const mountedRef = useRef(true);
-  const resyncSkippedValue = useCallback(() => {
-    if (!skippedValueRef.current) return;
-    skippedValueRef.current = false;
-    if (mountedRef.current) setResyncTick((tick) => tick + 1);
-  }, []);
-  const flushPendingChange = useCallback(() => {
-    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = null;
-    const pending = pendingBlocksRef.current;
-    if (!pending) return;
+  const {
+    mountedRef,
+    onChangeRef,
+    flush: flushPendingChange,
+    schedule,
+    cancel,
+    stopTimer,
+    deferIncoming,
+    resyncTick,
+  } = usePendingEditorChange(150, readOnly, onChange, (pending: BlockType[], save, mounted) => {
     const base = pendingBaseRef.current ?? lastValueRef.current;
     lastValueRef.current = pending;
-    pendingBlocksRef.current = null;
     pendingBaseRef.current = null;
-    if (onChangeRef.current?.(pending, base) === false) {
+    if (save?.(pending, base) === false) {
       lastValueRef.current = base;
-      if (mountedRef.current) {
+      if (mounted) {
         clearHistory();
         setBlocks(base);
       }
     }
-    resyncSkippedValue();
-  }, [resyncSkippedValue, clearHistory]);
+  });
   useImperativeHandle(ref, () => ({ flush: flushPendingChange }), [flushPendingChange]);
   // The blocks on screen, for the upload path that must save before it renders.
   const blocksRef = useRef(blocks);
   blocksRef.current = blocks;
   const readOnlyRef = useRef(readOnly);
   readOnlyRef.current = readOnly;
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
   const slashListId = useId();
@@ -537,9 +518,8 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
       const next = current.map((b) => (b.id === id ? { ...b, ...keepComments(b, updates) } : b));
       // Refused (too big for the note): never inserted, and edits keep saving.
       if (save(next, pendingBaseRef.current ?? lastValueRef.current) === false) return;
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      cancel();
       lastValueRef.current = next;
-      pendingBlocksRef.current = null;
       pendingBaseRef.current = null;
       blocksRef.current = next;
       setBlocks(next);
@@ -648,14 +628,9 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
 
     if (value !== lastValueRef.current && !blocksEqual(value, lastValueRef.current)) {
       if (value.length === 0) {
-        if (debounceTimerRef.current) {
-          clearTimeout(debounceTimerRef.current);
-          debounceTimerRef.current = null;
-        }
-        pendingBlocksRef.current = null;
+        cancel();
         pendingBaseRef.current = null;
-      } else if (pendingBlocksRef.current) {
-        skippedValueRef.current = true;
+      } else if (deferIncoming()) {
         return;
       }
       lastValueRef.current = value;
@@ -670,7 +645,7 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
       clearHistory();
       setBlocks(newBlocks);
     }
-  }, [value, resyncTick, clearHistory]);
+  }, [value, resyncTick, clearHistory, cancel, deferIncoming]);
 
   useLayoutEffect(() => {
     const prev = recordedRef.current;
@@ -744,39 +719,13 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
       !blocksEqual(blocks, lastValueRef.current)
     ) {
       pendingBaseRef.current ??= lastValueRef.current;
-      pendingBlocksRef.current = blocks;
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-
-      debounceTimerRef.current = setTimeout(flushPendingChange, 150);
+      schedule(blocks);
     } else {
-      // Reverted to the saved value inside the debounce window: the cleanup
-      // already cancelled the timer, so a pending copy left here would block
-      // parent syncs and be written back over the reverted text on unmount.
-      pendingBlocksRef.current = null;
       pendingBaseRef.current = null;
-      resyncSkippedValue();
+      cancel();
     }
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, [blocks, readOnly, flushPendingChange, resyncSkippedValue]);
-
-  useEffect(
-    () => () => {
-      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-      if (!readOnlyRef.current) flushPendingChange();
-    },
-    [flushPendingChange],
-  );
-  // A reload or tab close never unmounts: save the last keystrokes as the page hides.
-  useOnPageHidden(() => {
-    if (!readOnlyRef.current) flushPendingChange();
-  });
+    return stopTimer;
+  }, [blocks, readOnly, flushPendingChange, cancel, schedule, stopTimer, onChangeRef]);
 
   // Track comment popover position
   const commentFrameRef = useRef<ReturnType<typeof createAnimationFrameScheduler> | null>(null);

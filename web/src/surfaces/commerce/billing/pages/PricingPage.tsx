@@ -288,7 +288,7 @@ export function PricingPage() {
             ) : (
               <>
                 <h1 id="pricing-page-title">Simple pricing. Start free.</h1>
-                <p className="pxp-lede">{copy.heroLede}</p>
+                <p className="pxp-lede">{paidPlan ? copy.heroLede : copy.faqAnswer}</p>
                 {regionalAccess && !regionalAccessPending(model) ? (
                   <p className="pxp-lede pxp-lede--small">
                     Same Pro benefits at a lower USD base price for your region. Stripe shows the
@@ -439,24 +439,24 @@ export function PricingPage() {
                 </p>
                 <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] pt-1">
                   <div className="rounded-lg border border-edge/70 bg-bg/60 p-2.5">
-                    <strong className="block text-ink">1. Local Code Runner</strong>
+                    <strong className="block text-ink">Run code locally</strong>
                     <span className="text-ink3">
-                      Run JS in your browser or attach a local Piston judge via{' '}
+                      Run JavaScript in your browser or start a local Piston server with{' '}
                       <code>make community-dev</code>.
                     </span>
                   </div>
                   <div className="rounded-lg border border-edge/70 bg-bg/60 p-2.5">
-                    <strong className="block text-ink">2. Free BYOK AI Keys</strong>
+                    <strong className="block text-ink">Use your own AI key</strong>
                     <span className="text-ink3">
                       Connect your own OpenAI, Gemini, Anthropic, or Grok key in Profile →
                       Integrations.
                     </span>
                   </div>
                   <div className="rounded-lg border border-edge/70 bg-bg/60 p-2.5">
-                    <strong className="block text-ink">3. Managed Cloud Pro</strong>
+                    <strong className="block text-ink">LinearBits Pro</strong>
                     <span className="text-ink3">
-                      Prefer zero server setup? Hosted 6-language judging, time-travel debug, and AI
-                      Apply run on LinearBits Cloud.
+                      Run and debug code, review solutions with AI, and use AI Apply on the hosted
+                      version of LinearBits.
                     </span>
                   </div>
                 </div>
@@ -466,14 +466,14 @@ export function PricingPage() {
                     onClick={enterProfile}
                     className="rounded-lg border border-edge bg-panel2 px-3 py-1.5 font-semibold text-ink hover:border-accent/50"
                   >
-                    Configure BYOK AI Keys
+                    Manage AI keys
                   </button>
                   <button
                     type="button"
                     onClick={showComparison}
                     className="rounded-lg border border-accent/40 bg-accent/15 px-3 py-1.5 font-semibold text-accent hover:bg-accent/25"
                   >
-                    Compare Free vs. Managed Cloud Pro
+                    Compare Free and Pro
                   </button>
                 </div>
               </section>
@@ -520,7 +520,7 @@ export function PricingPage() {
               open={compareOpen}
               onToggle={(event) => setCompareOpen(event.currentTarget.open)}
             >
-              <summary>Every feature, Free and Pro side by side</summary>
+              <summary>Compare plan features</summary>
               <PricingComparison model={model} cycle={activeCycle} />
             </details>
           </section>

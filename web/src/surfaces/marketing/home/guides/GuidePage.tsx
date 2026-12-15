@@ -97,11 +97,11 @@ export function GuidePage({ guideKey }: { guideKey: GuideKey }) {
             </CtaLink>
           </p>
           <p className="mt-3 text-sm text-ink3">
-            Public first room. No account. Then a free wallet if you stay.
+            Try Two Sum without an account. Your progress stays in this browser.
           </p>
           <p className="mt-8 flex items-center justify-between text-sm text-ink3">
             <a className="underline underline-offset-2" href={pagePath('home')}>
-              Back to LinearBits
+              Back to LinearBits Learn
             </a>
             <button
               type="button"

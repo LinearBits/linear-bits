@@ -90,6 +90,8 @@ describe('PricingGrid', () => {
 
     const grid = await screen.findByTestId('pricing-grid');
     expect(await within(grid).findByText('Pro')).toBeTruthy();
+    const free = within(grid).getByRole('article', { name: 'Free' });
+    expect(within(free).getAllByText('Free')).toHaveLength(1);
     const pro = within(grid).getByRole('article', { name: 'Pro' });
     expect(within(pro).getByText('$6/mo').getAttribute('translate')).toBe('no');
     // One card per plan: the weekly row is a checkout variant, not a third card.

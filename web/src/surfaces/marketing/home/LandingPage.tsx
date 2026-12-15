@@ -13,7 +13,7 @@ import { openInterviewCanvasTab } from '@/lib/navigation/openInterviewCanvas';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
-import { HOME_FAQ } from '@/lib/seo/faq';
+import { FREE_TIER_FAQ_QUESTION, HOME_FAQ } from '@/lib/seo/faq';
 import { learnLandingNodes } from '@/lib/seo/learnLanding';
 import { startFreeRoom } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingExperience } from './LandingExperience';
@@ -38,7 +38,6 @@ const LANDING_ANCHORS: ReadonlySet<string> = new Set([
 ]);
 
 const FEATURED_CODE_ID = 'two-sum-sorted';
-const FREE_TIER_FAQ_QUESTION = 'What can I use LinearBits for free?';
 const JOBS_FAQ = {
   question: 'Can I search for tech jobs on LinearBits?',
   answer:

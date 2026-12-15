@@ -31,7 +31,7 @@ export const FILE_SIZE_RATCHET = {
   'shell/search/GlobalSearch.tsx': 917,
   'store/persistence/dailyChallenge.ts': 689,
   'store/persistence/learningEventQueue.ts': 842,
-  'store/persistence/notes.ts': 1087,
+  'store/persistence/notes.ts': 1063,
   'store/persistence/problemMemoryCards.ts': 625,
   'store/persistence/progress.ts': 619,
   'store/persistence/sync/syncEngine.ts': 679,

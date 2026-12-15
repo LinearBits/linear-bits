@@ -395,7 +395,7 @@ describe('PricingPage', () => {
     expect(planCards[0]!.textContent).not.toMatch(/included with Pro/);
     expect(
       within(planCards[0]!).getByText(
-        'Sign in free for 3 hosted runs a day. Your learning saves in this browser. A free account keeps your bookmarks and tags.',
+        'Sign in free for 3 hosted runs a day. Your progress stays in this browser. A free account keeps your bookmarks and tags.',
       ),
     ).toBeTruthy();
 
@@ -932,7 +932,7 @@ describe('PricingPage', () => {
     catalog = testCatalog({ enabled: false });
     view();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Compare Free vs. Managed Cloud Pro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Compare Free and Pro' }));
 
     const heading = screen.getByRole('heading', { name: 'Compare plans' });
     expect(document.activeElement).toBe(heading);
@@ -959,19 +959,19 @@ describe('PricingPage', () => {
     view();
     const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
     expect(within(footer).queryByRole('link', { name: 'BigO City' })).toBeNull();
-    expect(within(footer).getByRole('link', { name: 'City cast' })).toBeTruthy();
+    expect(within(footer).getByRole('link', { name: 'City Cast' })).toBeTruthy();
   });
 
   it('advertises the public Learn hubs to guests instead of landing-only jumps', () => {
     view();
     const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
     for (const name of [
-      'Course map',
+      'Courses',
       'Memory House',
-      'Memory alphabet',
+      'Memory Alphabet',
       'Certifications',
       'Memory gallery',
-      'City cast',
+      'City Cast',
       'BigO City',
     ]) {
       expect(within(footer).getByRole('link', { name })).toBeTruthy();
@@ -981,13 +981,13 @@ describe('PricingPage', () => {
     expect(within(footer).queryByRole('link', { name: 'How it works' })).toBeNull();
     expect(within(footer).queryByRole('link', { name: 'Research' })).toBeNull();
 
-    fireEvent.click(within(footer).getByRole('link', { name: 'Course map' }));
+    fireEvent.click(within(footer).getByRole('link', { name: 'Courses' }));
     expect(nav.enterCourseMap).toHaveBeenCalledOnce();
     fireEvent.click(within(footer).getByRole('link', { name: 'Memory House' }));
     expect(nav.enterMemoryRooms).toHaveBeenCalledOnce();
     fireEvent.click(within(footer).getByRole('link', { name: 'Memory gallery' }));
     expect(nav.enterProblems).toHaveBeenCalledOnce();
-    fireEvent.click(within(footer).getByRole('link', { name: 'City cast' }));
+    fireEvent.click(within(footer).getByRole('link', { name: 'City Cast' }));
     expect(nav.enterPatternVerse).toHaveBeenCalledOnce();
   });
 
@@ -1024,7 +1024,7 @@ describe('PricingPage', () => {
     expect(within(faq).getByText('What does a free account get?')).toBeTruthy();
     expect(
       within(faq).getByText(
-        /Browse .*free Easy problems.*Your learning saves in this browser\. A free account keeps your bookmarks and tags/,
+        /Browse .*free Easy problems.*Your progress stays in this browser\. A free account keeps your bookmarks and tags/,
       ),
     ).toBeTruthy();
     expect(within(faq).getByText('What does Pro add?')).toBeTruthy();

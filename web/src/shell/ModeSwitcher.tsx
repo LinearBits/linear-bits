@@ -13,7 +13,12 @@ const MODES = [
     description: 'Manage sales, inventory, and finances',
     icon: Layers,
   },
-  { id: 'learn', name: 'LinearBits Learn', description: 'Practice coding and system design', icon: BookOpen },
+  {
+    id: 'learn',
+    name: 'LinearBits Learn',
+    description: 'Practice coding and system design',
+    icon: BookOpen,
+  },
   {
     id: 'jobs',
     name: 'Linear Jobs',

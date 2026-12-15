@@ -569,3 +569,70 @@ func TestLearningAIQuotaFailsClosedWithoutStoreInProduction(t *testing.T) {
 		t.Fatalf("reserve remaining=%d ok=%v err=%v", got, ok, err)
 	}
 }
+
+func TestLearningAIAdmissionRulesMatchInMemory(t *testing.T) {
+	for _, mode := range []string{"guard", "meter", "local"} {
+		t.Run(mode, func(t *testing.T) {
+			g := NewSafeLearningAIGateway(nil, 20)
+			g.now = func() time.Time { return time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC) }
+			accept := func(req LearningAIRequest) error {
+				switch mode {
+				case "guard":
+					return g.guardInMemory(req)
+				case "meter":
+					_, _, err := g.reserveMeteredInMemory(t.Context(), req, func(context.Context) (int, bool, error) { return 1, true, nil })
+					return err
+				default:
+					_, _, err := g.reserveInMemory(req, 20)
+					return err
+				}
+			}
+			req := quotaTestRequest("test", "first")
+			req.Mode = "socratic_hint"
+			req.HintLevel = 2
+			if err := accept(req); !errors.Is(err, ErrLearningAIHintProgression) {
+				t.Fatalf("hint skip=%v", err)
+			}
+			req.HintLevel = 1
+			if err := accept(req); err != nil {
+				t.Fatalf("first hint=%v", err)
+			}
+			if err := accept(req); !errors.Is(err, ErrLearningAIRequestDuplicate) {
+				t.Fatalf("duplicate=%v", err)
+			}
+			req.RequestID = "another"
+			for i := 1; i < maxInMemoryAIStateEntries; i++ {
+				g.requests[fmt.Sprint(i)] = true
+			}
+			if err := accept(req); !errors.Is(err, ErrLearningAIStateCapacity) {
+				t.Fatalf("capacity=%v", err)
+			}
+		})
+	}
+}
+
+func TestLearningAIFailedDebitCannotRollBackNewDay(t *testing.T) {
+	now := time.Date(2026, 12, 31, 23, 59, 59, 0, time.UTC)
+	g := NewSafeLearningAIGateway(nil, 20)
+	g.now = func() time.Time { return now }
+	req := quotaTestRequest("test", "same-id")
+	req.Mode = "socratic_hint"
+	req.HintLevel = 1
+	denied := errors.New("debit failed")
+	_, _, err := g.reserveMeteredInMemory(t.Context(), req, func(context.Context) (int, bool, error) {
+		now = now.Add(time.Second)
+		if err := g.guardInMemory(req); err != nil {
+			t.Fatal(err)
+		}
+		return 0, false, denied
+	})
+	if !errors.Is(err, denied) {
+		t.Fatalf("debit=%v", err)
+	}
+	if err := g.guardInMemory(req); !errors.Is(err, ErrLearningAIRequestDuplicate) {
+		t.Fatalf("new day duplicate=%v", err)
+	}
+	if len(g.hints) != 1 {
+		t.Fatalf("new day hint slots=%d", len(g.hints))
+	}
+}
