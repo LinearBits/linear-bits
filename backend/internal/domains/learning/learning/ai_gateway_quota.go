@@ -27,63 +27,70 @@ func (g *SafeLearningAIGateway) rollInMemoryDayLocked(day string) {
 	g.requests = map[string]bool{}
 }
 
-func (g *SafeLearningAIGateway) ensureInMemoryCapacityLocked(
-	req LearningAIRequest,
-	includeUsage bool,
-) error {
+type inMemoryAIReservation struct {
+	day, requestKey, hintKey string
+}
+
+func (g *SafeLearningAIGateway) validateRequestLocked(req LearningAIRequest) (inMemoryAIReservation, error) {
+	r := inMemoryAIReservation{
+		day:        g.now().UTC().Format("2006-01-02"),
+		requestKey: req.OwnerID + "\x00" + req.RequestID,
+	}
+	g.rollInMemoryDayLocked(r.day)
+	if g.requests[r.requestKey] {
+		return r, ErrLearningAIRequestDuplicate
+	}
+	if req.Mode == "socratic_hint" {
+		r.hintKey = req.OwnerID + "\x00" + req.ItemID
+		if req.HintLevel < 1 || req.HintLevel > min(3, g.hints[r.hintKey]+1) {
+			return r, ErrLearningAIHintProgression
+		}
+	}
+	return r, nil
+}
+
+func (r inMemoryAIReservation) commitLocked(g *SafeLearningAIGateway) error {
 	if len(g.requests) >= maxInMemoryAIStateEntries {
 		return ErrLearningAIStateCapacity
 	}
-	if includeUsage {
-		if _, exists := g.usage[req.OwnerID]; !exists &&
-			len(g.usage) >= maxInMemoryAIStateEntries {
-			return ErrLearningAIStateCapacity
+	if r.hintKey != "" {
+		if _, exists := g.hints[r.hintKey]; !exists {
+			if len(g.hints) >= maxInMemoryAIStateEntries {
+				return ErrLearningAIStateCapacity
+			}
+			// Reserve the slot now. Only a successful response advances the hint.
+			g.hints[r.hintKey] = 0
 		}
 	}
-	if req.Mode == "socratic_hint" {
-		hintKey := req.OwnerID + "\x00" + req.ItemID
-		if _, exists := g.hints[hintKey]; !exists &&
-			len(g.hints) >= maxInMemoryAIStateEntries {
-			return ErrLearningAIStateCapacity
-		}
-	}
+	g.requests[r.requestKey] = true
 	return nil
 }
 
-func (g *SafeLearningAIGateway) rememberInMemoryHintKeyLocked(req LearningAIRequest) {
-	if req.Mode != "socratic_hint" {
+func (r inMemoryAIReservation) rollback(g *SafeLearningAIGateway) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.requestDay != r.day {
 		return
 	}
-	hintKey := req.OwnerID + "\x00" + req.ItemID
-	if _, exists := g.hints[hintKey]; !exists {
-		g.hints[hintKey] = 0
+	delete(g.requests, r.requestKey)
+	if r.hintKey != "" && g.hints[r.hintKey] == 0 {
+		delete(g.hints, r.hintKey)
 	}
+}
+
+func (g *SafeLearningAIGateway) latchInMemory(req LearningAIRequest) (inMemoryAIReservation, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	r, err := g.validateRequestLocked(req)
+	if err != nil {
+		return r, err
+	}
+	return r, r.commitLocked(g)
 }
 
 func (g *SafeLearningAIGateway) guardInMemory(req LearningAIRequest) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	now := g.now().UTC()
-	day := now.Format("2006-01-02")
-	g.rollInMemoryDayLocked(day)
-	requestKey := req.OwnerID + "\x00" + req.RequestID
-	if g.requests[requestKey] {
-		return ErrLearningAIRequestDuplicate
-	}
-	hintKey := req.OwnerID + "\x00" + req.ItemID
-	if req.Mode == "socratic_hint" {
-		highest := g.hints[hintKey]
-		if req.HintLevel < 1 || req.HintLevel > min(3, highest+1) {
-			return ErrLearningAIHintProgression
-		}
-	}
-	if err := g.ensureInMemoryCapacityLocked(req, false); err != nil {
-		return err
-	}
-	// Latch the request id only — hint advancement waits for provider success.
-	g.requests[requestKey] = true
-	g.rememberInMemoryHintKeyLocked(req)
-	return nil
+	_, err := g.latchInMemory(req)
+	return err
 }
 
 func (g *SafeLearningAIGateway) reserveMeteredInMemory(
@@ -91,80 +98,39 @@ func (g *SafeLearningAIGateway) reserveMeteredInMemory(
 	req LearningAIRequest,
 	spend learningAIMeterSpend,
 ) (int, bool, error) {
-	g.mu.Lock()
-	day := g.now().UTC().Format("2006-01-02")
-	g.rollInMemoryDayLocked(day)
-	requestKey := req.OwnerID + "\x00" + req.RequestID
-	if g.requests[requestKey] {
-		g.mu.Unlock()
-		return 0, false, ErrLearningAIRequestDuplicate
-	}
-	hintKey := req.OwnerID + "\x00" + req.ItemID
-	if req.Mode == "socratic_hint" {
-		highest := g.hints[hintKey]
-		if req.HintLevel < 1 || req.HintLevel > min(3, highest+1) {
-			g.mu.Unlock()
-			return 0, false, ErrLearningAIHintProgression
-		}
-	}
-	if err := g.ensureInMemoryCapacityLocked(req, false); err != nil {
-		g.mu.Unlock()
+	r, err := g.latchInMemory(req)
+	if err != nil {
 		return 0, false, err
 	}
-	g.requests[requestKey] = true
-	g.rememberInMemoryHintKeyLocked(req)
-	g.mu.Unlock()
-
 	remaining, ok, err := spend(ctx)
 	if err != nil || !ok {
-		g.mu.Lock()
-		if g.requestDay == day {
-			delete(g.requests, requestKey)
-			if req.Mode == "socratic_hint" {
-				if level, exists := g.hints[hintKey]; exists && level == 0 {
-					delete(g.hints, hintKey)
-				}
-			}
-		}
-		g.mu.Unlock()
-		return remaining, ok, err
+		r.rollback(g)
 	}
-	return remaining, true, nil
+	return remaining, ok, err
 }
 
 func (g *SafeLearningAIGateway) reserveInMemory(req LearningAIRequest, limit int) (int, bool, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	now := g.now().UTC()
-	day := now.Format("2006-01-02")
-	g.rollInMemoryDayLocked(day)
-	requestKey := req.OwnerID + "\x00" + req.RequestID
-	if g.requests[requestKey] {
-		return 0, false, ErrLearningAIRequestDuplicate
+	r, err := g.validateRequestLocked(req)
+	if err != nil {
+		return 0, false, err
 	}
-	hintKey := req.OwnerID + "\x00" + req.ItemID
-	if req.Mode == "socratic_hint" {
-		highest := g.hints[hintKey]
-		if req.HintLevel < 1 || req.HintLevel > min(3, highest+1) {
-			return 0, false, ErrLearningAIHintProgression
-		}
-	}
-	usage := g.usage[req.OwnerID]
-	if usage.day != day {
-		usage = dailyUsage{day: day}
+	usage, exists := g.usage[req.OwnerID]
+	if usage.day != r.day {
+		usage = dailyUsage{day: r.day}
 	}
 	if usage.count >= limit {
 		return 0, false, nil
 	}
-	if err := g.ensureInMemoryCapacityLocked(req, true); err != nil {
+	if !exists && len(g.usage) >= maxInMemoryAIStateEntries {
+		return 0, false, ErrLearningAIStateCapacity
+	}
+	if err := r.commitLocked(g); err != nil {
 		return 0, false, err
 	}
 	usage.count++
 	g.usage[req.OwnerID] = usage
-	// Mark the request only after the quota increment succeeds so a denied
-	// reserve does not burn the request id for a later retry.
-	g.requests[requestKey] = true
-	g.rememberInMemoryHintKeyLocked(req)
 	return limit - usage.count, true, nil
 }
 

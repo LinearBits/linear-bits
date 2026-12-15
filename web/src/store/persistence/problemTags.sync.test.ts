@@ -80,6 +80,29 @@ describe('problem tag delta sync', () => {
     vi.resetModules();
   });
 
+  it('sends the last grouped tag changes with keepalive on a final flush', async () => {
+    const server = fakeServer({ 'two-sum': ['revisit'] });
+    const { tags, session, engine } = await load();
+    session.setSyncActive(true);
+    expect(await engine.hydrateReplace()).toBe(true);
+
+    tags.addItemTag('two-sum', 'Warmup');
+    tags.removeItemTag('two-sum', 'revisit');
+    expect(pushDeltaMock).not.toHaveBeenCalled();
+    engine.flush(true);
+
+    expect(pushDeltaMock).toHaveBeenCalledWith(
+      {
+        add: [{ itemId: 'two-sum', tags: ['warmup'] }],
+        remove: [{ itemId: 'two-sum', tags: ['revisit'] }],
+      },
+      { keepalive: true },
+    );
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(pushDeltaMock).toHaveBeenCalledTimes(1);
+    expect(server.snapshot()).toEqual({ 'two-sum': ['warmup'] });
+  });
+
   it("sends only the tag this tab changed, so another device's tags survive a stale tab", async () => {
     const server = fakeServer({ 'two-sum': ['revisit'] });
     const { tags, session, engine } = await load();

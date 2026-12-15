@@ -1,5 +1,5 @@
 import './globalShim';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ContentState,
@@ -30,7 +30,7 @@ import { InlineFormatBar } from './InlineFormatBar';
 import { continueChecklistOnReturn } from './checklistCommands';
 import { LINK_COMMAND, applyFormatCommand, formatKeyCommand } from './formatCommands';
 import type { CoreDraftPlugin, DraftPluginInstance, DraftUIComponent } from './types';
-import { useOnPageHidden } from './internal/onPageHidden';
+import { usePendingEditorChange } from './internal/editorLifecycle';
 
 export interface DraftNotesEditorProps {
   value: string;
@@ -153,49 +153,29 @@ export function DraftNotesEditor({
   const emittedHistory = useRef<string[]>([]);
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
-  // Kept from the last editable render: the edit flushed as readOnly turns on was
-  // made then, and a host that ignores changes while read-only would drop it.
-  const onChangeRef = useRef(onChange);
-  if (!readOnly) onChangeRef.current = onChange;
   // The content last saved, pending or taken in: a state that still holds it is
   // a caret or focus change, with nothing to serialize.
   const contentRef = useRef(editorState.getCurrentContent());
-  const pendingRef = useRef<EditorState | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // A value from the host that arrived while an edit was pending: looked at
-  // again once that edit is flushed, or it would never show.
-  const skippedValueRef = useRef(false);
-  const [resyncTick, setResyncTick] = useState(0);
-  const mountedRef = useRef(true);
-
-  /** Saves an edit still inside the typing debounce now. */
-  const flush = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = null;
-    const pending = pendingRef.current;
-    if (!pending) return;
-    pendingRef.current = null;
-    const raw = rawFromState(pending);
-    if (raw !== emitted.current) {
-      emitted.current = raw;
-      emittedHistory.current.push(raw);
-      if (emittedHistory.current.length > EMITTED_HISTORY) emittedHistory.current.shift();
-      onChangeRef.current(raw);
-    }
-    if (skippedValueRef.current) {
-      skippedValueRef.current = false;
-      if (mountedRef.current) setResyncTick((tick) => tick + 1);
-    }
-  }, []);
+  const { schedule, flush, resyncTick, deferIncoming } = usePendingEditorChange(
+    CHANGE_DEBOUNCE_MS,
+    readOnly,
+    onChange,
+    (pending: EditorState, save) => {
+      const raw = rawFromState(pending);
+      if (raw !== emitted.current) {
+        emitted.current = raw;
+        emittedHistory.current.push(raw);
+        if (emittedHistory.current.length > EMITTED_HISTORY) emittedHistory.current.shift();
+        save(raw);
+      }
+    },
+  );
 
   useEffect(() => {
     if (value === emitted.current) return;
     // A late echo of an earlier save of ours: the words typed since would go.
     if (emittedHistory.current.includes(value)) return;
-    if (pendingRef.current) {
-      skippedValueRef.current = true;
-      return;
-    }
+    if (deferIncoming()) return;
     // Past a teammate's edit, the note may come back to one of ours for real.
     emittedHistory.current = [];
     emitted.current = value;
@@ -206,7 +186,7 @@ export function DraftNotesEditor({
     setEditorState((previous) =>
       keepSelection(previous, EditorState.push(previous, content, 'insert-fragment')),
     );
-  }, [value, resyncTick]);
+  }, [value, resyncTick, deferIncoming]);
 
   // Turning read-only (a host save in flight) saves the last keystrokes, as do
   // unmounting and the page hiding (a reload or tab close never unmounts).
@@ -215,17 +195,13 @@ export function DraftNotesEditor({
   }, [readOnly, flush]);
   const refocusRafRef = useRef<number | null>(null);
   useEffect(() => {
-    mountedRef.current = true;
     return () => {
-      mountedRef.current = false;
       if (refocusRafRef.current !== null) {
         cancelAnimationFrame(refocusRafRef.current);
         refocusRafRef.current = null;
       }
-      flush();
     };
-  }, [flush]);
-  useOnPageHidden(flush);
+  }, []);
 
   useEffect(() => {
     if (!autoFocus || readOnly) return;
@@ -248,9 +224,7 @@ export function DraftNotesEditor({
     const content = next.getCurrentContent();
     if (content === contentRef.current) return;
     contentRef.current = content;
-    pendingRef.current = next;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(flush, CHANGE_DEBOUNCE_MS);
+    schedule(next);
   };
 
   const handleKeyCommand = (command: string, state: EditorState): DraftHandleValue => {

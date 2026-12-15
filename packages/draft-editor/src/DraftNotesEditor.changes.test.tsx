@@ -79,6 +79,25 @@ describe('DraftNotesEditor change reporting', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('reconsiders a teammate edit on pagehide after saving the pending local change once', async () => {
+    const onChange = vi.fn();
+    const { rerender, unmount } = await renderWithUndo(onChange);
+    fireEvent.click(undoButton());
+    const incoming = draftRawFromPlain('new teammate edit');
+    rerender(<DraftNotesEditor value={incoming} onChange={onChange} />);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText('first draft')).toBeTruthy();
+    expect(screen.queryByText('new teammate edit')).toBeNull();
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(plainTextFromDraftRaw(onChange.mock.lastCall![0] as string)).toBe('first draft');
+    await screen.findByText('new teammate edit');
+    unmount();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
   it('saves a pending edit through the editable host when the editor turns read-only', async () => {
     const saves: string[] = [];
     // Each render's handler drops writes while that render was locked, as the notes panel does.

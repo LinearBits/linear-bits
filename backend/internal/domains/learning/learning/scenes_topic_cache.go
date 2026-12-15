@@ -3,13 +3,11 @@ package learning
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
 	"sync"
 	"time"
 
-	"golang.org/x/sync/singleflight"
+	"github.com/LinearBits/linear-bits/internal/platform/cache"
 )
 
 // sceneTopicCacheTTL bounds how long a replica that did not take a scene admin
@@ -30,7 +28,8 @@ type sceneTopicCache struct {
 	mu             sync.RWMutex
 	gen            uint64
 	byTopic        map[string]sceneTopicCacheEntry
-	loads          singleflight.Group
+	loads          cache.CancellableLoads[[]json.RawMessage]
+	indexLoads     cache.CancellableLoads[[]sceneTopicSummary]
 	pruneScheduled bool
 	// index is the topic rail (visible problem counts per topic). Without it
 	// every unauthenticated GET /api/learn/scenes loaded the whole scene state
@@ -38,8 +37,6 @@ type sceneTopicCache struct {
 	index   []sceneTopicSummary
 	indexAt time.Time
 }
-
-var errSceneTopicRetry = errors.New("scene topic cache invalidated or leader canceled")
 
 func (c *sceneTopicCache) invalidate() {
 	c.mu.Lock()
@@ -58,71 +55,37 @@ func (h *Handler) sceneTopicIndex(
 	store memorySceneStore,
 ) ([]sceneTopicSummary, error) {
 	c := &h.sceneTopics
-	for {
-		if err := ctx.Err(); err != nil {
+	lookup := func() ([]sceneTopicSummary, bool, uint64) {
+		c.mu.RLock()
+		defer c.mu.RUnlock()
+		return c.index, c.index != nil && time.Since(c.indexAt) < sceneTopicCacheTTL, c.gen
+	}
+	fetch := func(ctx context.Context) ([]sceneTopicSummary, error) {
+		state, err := store.ListMemorySceneState(ctx)
+		if err != nil {
 			return nil, err
 		}
-		c.mu.RLock()
-		if c.index != nil && time.Since(c.indexAt) < sceneTopicCacheTTL {
-			index := c.index
-			c.mu.RUnlock()
-			return index, nil
-		}
-		gen := c.gen
-		c.mu.RUnlock()
-
-		key := fmt.Sprintf("%d|", gen)
-		flight := c.loads.DoChan(key, func() (any, error) {
-			c.mu.RLock()
-			if c.gen != gen {
-				c.mu.RUnlock()
-				return nil, errSceneTopicRetry
-			}
-			if c.index != nil && time.Since(c.indexAt) < sceneTopicCacheTTL {
-				index := c.index
-				c.mu.RUnlock()
-				return index, nil
-			}
-			c.mu.RUnlock()
-
-			state, err := store.ListMemorySceneState(ctx)
+		index := make([]sceneTopicSummary, len(sceneTopicIndex))
+		for i, summary := range sceneTopicIndex {
+			entries, err := activeSceneEntries(sceneTopicByID[summary.ID].Entries, state)
 			if err != nil {
-				if ctx.Err() != nil {
-					return nil, errSceneTopicRetry
-				}
-				return nil, err
+				return nil, sceneEntriesError{err}
 			}
-			index := make([]sceneTopicSummary, len(sceneTopicIndex))
-			for i, summary := range sceneTopicIndex {
-				entries, err := activeSceneEntries(sceneTopicByID[summary.ID].Entries, state)
-				if err != nil {
-					return nil, sceneEntriesError{err}
-				}
-				summary.Scenes = len(entries)
-				index[i] = summary
-			}
-			c.mu.Lock()
-			defer c.mu.Unlock()
-			if c.gen != gen {
-				return nil, errSceneTopicRetry
-			}
-			c.index = index
-			c.indexAt = time.Now()
-			return index, nil
-		})
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case result := <-flight:
-			if errors.Is(result.Err, errSceneTopicRetry) {
-				continue
-			}
-			if result.Err != nil {
-				return nil, result.Err
-			}
-			return result.Val.([]sceneTopicSummary), nil
+			summary.Scenes = len(entries)
+			index[i] = summary
 		}
+		return index, nil
 	}
+	return c.indexLoads.GetOrLoad(ctx, "index", lookup, fetch, func(gen uint64, index []sceneTopicSummary) bool {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.gen != gen {
+			return false
+		}
+		c.index = index
+		c.indexAt = time.Now()
+		return true
+	})
 }
 
 func (c *sceneTopicCache) schedulePruneLocked() {
@@ -163,68 +126,36 @@ func (h *Handler) activeSceneTopicEntries(
 	embedded []json.RawMessage,
 ) ([]json.RawMessage, error) {
 	c := &h.sceneTopics
-	for {
-		if err := ctx.Err(); err != nil {
+	lookup := func() ([]json.RawMessage, bool, uint64) {
+		c.mu.RLock()
+		defer c.mu.RUnlock()
+		entry, ok := c.byTopic[topicID]
+		return entry.entries, ok && time.Since(entry.at) < sceneTopicCacheTTL, c.gen
+	}
+	fetch := func(ctx context.Context) ([]json.RawMessage, error) {
+		state, err := store.ListMemorySceneStateForTopic(ctx, topicID)
+		if err != nil {
 			return nil, err
 		}
-		c.mu.RLock()
-		if hit, ok := c.byTopic[topicID]; ok && time.Since(hit.at) < sceneTopicCacheTTL {
-			c.mu.RUnlock()
-			return hit.entries, nil
+		entries, err := activeSceneEntries(embedded, state)
+		if err != nil {
+			return nil, sceneEntriesError{err}
 		}
-		gen := c.gen
-		c.mu.RUnlock()
-
-		key := fmt.Sprintf("%d|%s", gen, topicID)
-		// A canceled leader stops its DB read; live readers then start a fresh flight.
-		flight := c.loads.DoChan(key, func() (any, error) {
-			c.mu.RLock()
-			if c.gen != gen {
-				c.mu.RUnlock()
-				return nil, errSceneTopicRetry
-			}
-			if hit, ok := c.byTopic[topicID]; ok && time.Since(hit.at) < sceneTopicCacheTTL {
-				c.mu.RUnlock()
-				return hit.entries, nil
-			}
-			c.mu.RUnlock()
-
-			state, err := store.ListMemorySceneStateForTopic(ctx, topicID)
-			if err != nil {
-				if ctx.Err() != nil {
-					return nil, errSceneTopicRetry
-				}
-				return nil, err
-			}
-			entries, err := activeSceneEntries(embedded, state)
-			if err != nil {
-				return nil, sceneEntriesError{err}
-			}
-			c.mu.Lock()
-			defer c.mu.Unlock()
-			if c.gen != gen {
-				return nil, errSceneTopicRetry
-			}
-			if c.byTopic == nil {
-				c.byTopic = make(map[string]sceneTopicCacheEntry, len(sceneTopicByID))
-			}
-			c.byTopic[topicID] = sceneTopicCacheEntry{entries: entries, at: time.Now()}
-			c.schedulePruneLocked()
-			return entries, nil
-		})
-		select {
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		case result := <-flight:
-			if errors.Is(result.Err, errSceneTopicRetry) {
-				continue
-			}
-			if result.Err != nil {
-				return nil, result.Err
-			}
-			return result.Val.([]json.RawMessage), nil
-		}
+		return entries, nil
 	}
+	return c.loads.GetOrLoad(ctx, topicID, lookup, fetch, func(gen uint64, entries []json.RawMessage) bool {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.gen != gen {
+			return false
+		}
+		if c.byTopic == nil {
+			c.byTopic = make(map[string]sceneTopicCacheEntry, len(sceneTopicByID))
+		}
+		c.byTopic[topicID] = sceneTopicCacheEntry{entries: entries, at: time.Now()}
+		c.schedulePruneLocked()
+		return true
+	})
 }
 
 // sceneEntriesError marks a failure to merge the embedded book with the stored

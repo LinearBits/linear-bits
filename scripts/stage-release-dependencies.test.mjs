@@ -334,22 +334,14 @@ test('Learn includes private frontend sources and checks without sibling access'
       assert.ok(existsSync(join(f.dest, '.release-deps', repo, file)), `${repo}/${file}`);
     }
   }
-  for (const repo of [
-    'linear-courses',
-    'linear-encyclopedia',
-    'linear-memory-language',
-  ]) {
+  for (const repo of ['linear-courses', 'linear-encyclopedia', 'linear-memory-language']) {
     for (const file of ['LICENSE', 'NOTICE', 'LICENSE-MAP.md', 'LICENSE-CONTENT.md', 'CLA.md']) {
       assert.ok(existsSync(join(f.dest, '.release-deps', repo, file)), `${repo}/${file}`);
     }
   }
+  assert.ok(existsSync(join(f.dest, '.release-deps/linear-erp/packages/erp-shared/contract.ts')));
   assert.ok(
-    existsSync(join(f.dest, '.release-deps/linear-erp/packages/erp-shared/contract.ts')),
-  );
-  assert.ok(
-    existsSync(
-      join(f.dest, '.release-deps/linear-job/web/jobsPlatform/JobsPlatformConsole.tsx'),
-    ),
+    existsSync(join(f.dest, '.release-deps/linear-job/web/jobsPlatform/JobsPlatformConsole.tsx')),
   );
   assert.ok(
     existsSync(
@@ -390,10 +382,7 @@ test('worker target stages Job Companion runner files from linear-browser-extens
   );
   assert.ok(
     existsSync(
-      join(
-        f.dest,
-        '.release-deps/linear-browser-extension/extensions/job-companion/ai-apply.js',
-      ),
+      join(f.dest, '.release-deps/linear-browser-extension/extensions/job-companion/ai-apply.js'),
     ),
   );
   assert.equal(
@@ -425,6 +414,11 @@ test('CLI staging executes through an aliased checkout path', (t) => {
   copyFileSync(
     new URL('./stage-release-dependencies.mjs', import.meta.url),
     join(f.root, 'scripts/stage-release-dependencies.mjs'),
+  );
+  mkdirSync(join(f.root, 'scripts/portable'));
+  copyFileSync(
+    new URL('./portable/release-pins.mjs', import.meta.url),
+    join(f.root, 'scripts/portable/release-pins.mjs'),
   );
   const alias = join(f.workspace, 'checkout-alias');
   symlinkSync(f.root, alias, 'dir');
@@ -567,4 +561,50 @@ test('backend staging rejects a missing root license', (t) => {
     () => stageReleaseDependencies({ ...f, target: 'backend' }),
     /missing required release source LICENSE/,
   );
+});
+
+test('the pin command and stager read the archive, including the old extension name', (t) => {
+  const f = fixture(t);
+  const { pins, pinsPath, workspaceRef } = archiveWorkspace(f);
+  const name = 'linear-browser-extension';
+  const sha = pins[name];
+  const read = (ref) =>
+    execFileSync(
+      process.execPath,
+      [join(import.meta.dirname, 'portable/release-pins.mjs'), f.root, ref, name],
+      { encoding: 'utf8', stdio: 'pipe' },
+    ).trim();
+  const commit = (data) => {
+    writeFileSync(pinsPath, JSON.stringify(data));
+    f.git(f.root, 'commit', '-am', 'change pins');
+    return f.git(f.root, 'rev-parse', 'HEAD').trim();
+  };
+  const legacy = commit({ [name + '-oss']: sha });
+  writeFileSync(pinsPath, '{}');
+  for (const ref of [workspaceRef, legacy]) {
+    assert.equal(read(ref), sha);
+    assert.equal(
+      stageReleaseDependencies({
+        ...f,
+        dest: join(f.dest, ref),
+        workspaceRef: ref,
+        target: 'worker',
+      }).repositories[0].revision,
+      sha,
+    );
+  }
+  for (const data of [{}, { [name]: [sha] }, { [name]: 'invalid', [name + '-oss']: sha }]) {
+    const ref = commit(data);
+    assert.throws(() => read(ref), /no pinned/);
+    assert.throws(
+      () =>
+        stageReleaseDependencies({
+          ...f,
+          dest: join(f.dest, ref),
+          workspaceRef: ref,
+          target: 'worker',
+        }),
+      /no pinned/,
+    );
+  }
 });

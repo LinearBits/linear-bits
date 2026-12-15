@@ -16,6 +16,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  alternateName,
+  archivedPin,
+  dependencyPin,
+  readArchivedRevisions,
+} from './portable/release-pins.mjs';
 import { parseArgs } from 'node:util';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -209,14 +215,6 @@ function layout(target) {
   }));
 }
 
-function alternateName(name) {
-  return name.endsWith('-oss') ? name.slice(0, -4) : `${name}-oss`;
-}
-
-function dependencyPin(pins, name) {
-  return pins?.[name] ?? pins?.[alternateName(name)];
-}
-
 function inside(base, path) {
   const name = relative(base, path);
   if (isAbsolute(name) || name === '..' || name.startsWith('../'))
@@ -229,20 +227,6 @@ function publishedHeads(source) {
     .split('\n')
     .map((line) => line.split(/\s/)[0])
     .filter((sha) => commitSha.test(sha));
-}
-
-function readArchivedRevisions(sourceRoot, workspaceRef) {
-  if (!commitSha.test(workspaceRef))
-    throw new Error('--workspace-ref requires a full Pad commit SHA');
-  try {
-    return JSON.parse(
-      git(sourceRoot, ['show', `${workspaceRef}:.github/workspace-revisions.json`]),
-    );
-  } catch (error) {
-    throw new Error(`Pad ${workspaceRef} does not provide readable workspace revision pins`, {
-      cause: error,
-    });
-  }
 }
 
 function archivedLayout(sourceRoot, workspaceRef, target) {
@@ -321,7 +305,6 @@ function archivedLayout(sourceRoot, workspaceRef, target) {
 }
 
 function stageArchivedDependency({ source, entry, base, revision, requirePushed }) {
-  if (!commitSha.test(revision)) throw new Error(`Pad archive has no pinned ${entry.name} commit`);
   try {
     git(source, ['cat-file', '-e', `${revision}^{commit}`]);
   } catch (error) {
@@ -436,7 +419,7 @@ export function stageReleaseDependencies({
           source,
           entry,
           base,
-          revision: dependencyPin(archivedRevisions, entry.name),
+          revision: archivedPin(archivedRevisions, entry.name),
           requirePushed,
         }),
       );
@@ -537,7 +520,7 @@ function checkStagedDependencies({
     const repo = manifest.repositories.find((candidate) => candidate.name === entry.name);
     if (!repo || !commitSha.test(repo.revision))
       throw new Error(`${entry.name} has no pinned release revision`);
-    if (archivedRevisions && repo.revision !== dependencyPin(archivedRevisions, entry.name))
+    if (archivedRevisions && repo.revision !== archivedPin(archivedRevisions, entry.name))
       throw new Error(`${entry.name} staged revision does not match the Pad archive pin`);
     if (requirePushed && (repo.dirty || !repo.pushed))
       throw new Error(`${entry.name} was not staged from clean pushed source`);

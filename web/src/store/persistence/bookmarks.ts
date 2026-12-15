@@ -2,14 +2,10 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
 import { createSyncStore } from '@/store/createSyncStore';
 import { createServerSync } from '@/store/persistence/sync/syncEngine';
 import { isAccountMarksSyncActive } from '@/store/persistence/sync/syncSession';
-import {
-  createPendingSetDelta,
-  pushSetDeltaBatches,
-  splitSetDelta,
-} from '@/store/persistence/sync/pendingSetDelta';
+import { accountSetPolicy, pendingAccountSet } from './sync/accountSet';
+import { splitSetDelta } from '@/store/persistence/sync/pendingSetDelta';
 import { pullBookmarks, pushBookmarkDelta } from '@/platform';
 import { readStorageJson } from '@/store/persistence/storage';
-import { learningEventQueueScope } from '@/store/persistence/learningEventQueue';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
 export interface BookmarksData {
@@ -59,11 +55,7 @@ function mergeBookmarks(local: BookmarksData, remote: BookmarksData): BookmarksD
  * sends these rather than the whole list (see pendingSetDelta), so a tab that
  * last pulled long ago cannot delete bookmarks saved on other devices since.
  */
-const pending = createPendingSetDelta({
-  // Persisted per profile scope (like pendingDeletes) so an offline edit
-  // survives a reload instead of being merged away by the next load.
-  storageKey: () => `${KEY}:pending:${learningEventQueueScope()}`,
-});
+const pending = pendingAccountSet(KEY);
 /** Per request; the server accepts up to its 5000-bookmark cap. */
 const MAX_DELTA_IDS = 2000;
 
@@ -79,35 +71,9 @@ function applyPulledAliasRewrites(): boolean {
   return true;
 }
 
-/**
- * The engine's merge, run when local holds work the server has not seen: a
- * guest's leftover saves at sign-in, or edits whose push never landed. Whatever
- * the server lacks is queued as an add — that is how a guest's set travels —
- * and an un-save still waiting to be sent is not undone by the pulled copy.
- */
-function mergeUnsyncedBookmarks(local: BookmarksData, remote: BookmarksData): BookmarksData {
-  const onServer = new Set(remote.itemIds);
-  const hadPendingBeforePull = !pending.isEmpty();
-  applyPulledAliasRewrites();
-  // Guest leftovers are not in the pending set (saves while signed out). Once
-  // this device already has its own unacked adds or removes, only those
-  // operations may travel. Re-queueing every local id the server no longer
-  // has puts back a bookmark removed on another device.
-  if (!hadPendingBeforePull) {
-    const adds = local.itemIds.filter((id) => !onServer.has(id));
-    if (adds.length) pending.addAll(adds);
-  }
-  const removed = pending.removedKeys();
-  return {
-    itemIds: mergeBookmarks(local, remote).itemIds.filter((id) => !removed.has(id)),
-  };
-}
-
 const bookmarksSync = createServerSync<BookmarksData>({
   key: KEY,
   empty: EMPTY,
-  lane: 'marks',
-  syncActive: isAccountMarksSyncActive,
   pull: async () => {
     const pulled = await pullBookmarks();
     if (!pulled.ok) return null;
@@ -116,7 +82,7 @@ const bookmarksSync = createServerSync<BookmarksData>({
     // A save stored under a legacy duplicate id moves to its curated twin;
     // left alone, un-saving the twin could never clear the server row.
     // Buffered until merge/replace runs so `pull` does not prematurely dirty
-    // `pending` before `mergeUnsyncedBookmarks` checks for guest leftovers.
+    // `pending` before the merge checks for guest leftovers.
     for (const raw of ids) {
       const id = raw.trim();
       const curated = canonicalItemId(id);
@@ -125,25 +91,21 @@ const bookmarksSync = createServerSync<BookmarksData>({
     }
     return { itemIds: normalize(ids) };
   },
-  // `opts` carries the keepalive flag from flush(final). Dropping it meant the
-  // unload push was an ordinary fetch the browser cancels, so the last bookmark
-  // toggle before closing the tab was lost. Every other synced store threads it.
-  push: (data, opts) => {
-    const saved = new Set(data.itemIds);
-    const delta = pending.take((id) => saved.has(id));
-    return pushSetDeltaBatches(splitSetDelta(delta, MAX_DELTA_IDS), pending, (batch) =>
-      pushBookmarkDelta(batch, opts),
-    );
-  },
-  merge: mergeUnsyncedBookmarks,
-  onReplacedFromRemote: () => {
-    applyPulledAliasRewrites();
-  },
-  // Sign-out / account switch: these edits belonged to the previous account.
-  onReset: () => {
-    pulledAliasRewrites.clear();
-    pending.clear();
-  },
+  ...accountSetPolicy<BookmarksData>({
+    pending,
+    keys: (data) => data.itemIds,
+    membership(data) {
+      const ids = new Set(data.itemIds);
+      return (id) => ids.has(id);
+    },
+    combine(local, remote, removed) {
+      return { itemIds: mergeBookmarks(local, remote).itemIds.filter((id) => !removed.has(id)) };
+    },
+    batches: (delta) => splitSetDelta(delta, MAX_DELTA_IDS),
+    send: (batch, opts) => pushBookmarkDelta(batch, opts),
+    applyRewrites: applyPulledAliasRewrites,
+    clearRewrites: () => pulledAliasRewrites.clear(),
+  }),
   // The response is the account's whole set after the delta — adopting it is
   // how this tab picks up what other devices saved in the meantime.
   fromPushValue: (raw) => (Array.isArray(raw) ? { itemIds: normalize(raw as string[]) } : null),

@@ -1,4 +1,5 @@
 import type { ProblemPlugin, PluginMeta } from '@linear-anim/runtime';
+import { createAnimationLoader } from './animationLoader';
 import { PUBLIC_ANIMATION_META, PUBLIC_PROBLEM_META, type PublicAnimationMeta } from './publicMeta';
 
 export type AnimationMeta = PublicAnimationMeta;
@@ -50,10 +51,7 @@ for (const problem of problemRows) {
 const cachedAnimationMeta: AnimationMeta[] = [...PUBLIC_ANIMATION_META];
 const cachedProblemRows: ProblemMeta[] = [...problemRows];
 
-const loaded = new Map<string, ProblemPlugin<any, any>>();
-const MAX_LOADED_ANIMATIONS = 8;
-const pendingLoads = new Map<string, Promise<ProblemPlugin<any, any> | undefined>>();
-let cacheGeneration = 0;
+const animationLoader = createAnimationLoader(loadUncached);
 type RuntimePrepModule = typeof import('./publicRuntimePrep');
 type RuntimeImportedModule = typeof import('./publicRuntimeImported');
 let runtimePrepModule: Promise<RuntimePrepModule> | undefined;
@@ -152,43 +150,12 @@ async function loadUncached(pluginId: string): Promise<ProblemPlugin<any, any> |
 }
 
 export function loadAnimation(id: string): Promise<ProblemPlugin<any, any> | undefined> {
-  const pluginId = normalizeId(id);
-  const cached = loaded.get(pluginId);
-  if (cached) {
-    loaded.delete(pluginId);
-    loaded.set(pluginId, cached);
-    return Promise.resolve(cached);
-  }
-
-  const existing = pendingLoads.get(pluginId);
-  if (existing) return existing;
-
-  const generation = cacheGeneration;
-  const pending = loadUncached(pluginId)
-    .then((plugin) => {
-      if (plugin && generation === cacheGeneration && pendingLoads.get(pluginId) === pending) {
-        loaded.set(pluginId, plugin);
-        if (loaded.size > MAX_LOADED_ANIMATIONS) loaded.delete(loaded.keys().next().value!);
-      }
-      return plugin;
-    })
-    .finally(() => {
-      if (pendingLoads.get(pluginId) === pending) pendingLoads.delete(pluginId);
-    });
-  pendingLoads.set(pluginId, pending);
-  return pending;
+  return animationLoader.load(normalizeId(id));
 }
 
 export function invalidateAnimation(id?: string): void {
   const pluginId = id ? normalizeId(id) : undefined;
-  cacheGeneration += 1;
-  if (pluginId) {
-    loaded.delete(pluginId);
-    pendingLoads.delete(pluginId);
-  } else {
-    loaded.clear();
-    pendingLoads.clear();
-  }
+  animationLoader.invalidate(pluginId);
   queueRuntimePrepInvalidation(pluginId);
   queueRuntimeImportedInvalidation(pluginId);
 }

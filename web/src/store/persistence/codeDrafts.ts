@@ -46,6 +46,7 @@ import {
   removeStorageValue,
   writeStorageText,
 } from '@/store/persistence/storage';
+import { createUploadPlan, acknowledgeRows } from './sync/uploadPlan';
 import { createDeviceOnlyRetention } from './sync/deviceOnlyRetention';
 import { eachStorageKey } from '@/lib/persistence/safeStorage';
 
@@ -299,10 +300,12 @@ function markChunkHeld(
       rejected.add(`${String(r?.itemId)}\0${String(r?.variant)}`);
     }
   }
-  for (const row of chunk) {
-    const entry = entries.get(row);
-    if (entry && !rejected.has(`${row.itemId}\0${row.language}`)) serverHeld.add(entry);
-  }
+  acknowledgeRows(
+    chunk,
+    entries,
+    serverHeld,
+    (row) => !rejected.has(`${row.itemId}\0${row.language}`),
+  );
 }
 
 /**
@@ -321,9 +324,7 @@ function codeDraftsToRowsForPush(
   omittedBeforeChunking: boolean;
   deviceOnly: boolean;
 } {
-  const rows: CodeDraftRow[] = [];
-  const entries = new Map<CodeDraftRow, CodeDraftEntry>();
-  let omittedBeforeChunking = false;
+  const plan = createUploadPlan<CodeDraftRow, CodeDraftEntry>(MAX_DRAFT_ROWS, held);
   let deviceOnly = false;
   for (const [itemId, langs] of Object.entries(data.drafts)) {
     for (const [language, entry] of Object.entries(langs)) {
@@ -340,29 +341,16 @@ function codeDraftsToRowsForPush(
         deviceOnly = true;
         continue;
       }
-      if (held?.has(entry)) continue;
-      const row: CodeDraftRow = {
+      plan.add(entry, () => ({
         itemId,
         language,
         code: entry.code,
         // A fast clock's future stamp 400s the whole PUT (see clampedIsoDate).
         updatedAt: clampedIsoDate(entry.updatedAt),
-      };
-      rows.push(row);
-      entries.set(row, entry);
+      }));
     }
   }
-  // Newest first, always — not just when the row cap bites. Both this cap and
-  // the chunk cap below drop from the tail, so the ordering decides which drafts
-  // survive a device that owns more than one sync can carry. Equal timestamps
-  // compare 0 so the sort stays stable (a `-1` there reshuffles same-instant
-  // rows on every push and makes the payload non-deterministic).
-  rows.sort((a, b) => (a.updatedAt === b.updatedAt ? 0 : a.updatedAt < b.updatedAt ? 1 : -1));
-  if (rows.length > MAX_DRAFT_ROWS) {
-    rows.length = MAX_DRAFT_ROWS;
-    omittedBeforeChunking = true;
-  }
-  return { rows, entries, omittedBeforeChunking, deviceOnly };
+  return { ...plan.finish(), deviceOnly };
 }
 
 const retention = createDeviceOnlyRetention(KEY, MAX_DRAFT_CODE_BYTES);
