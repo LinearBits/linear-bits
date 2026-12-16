@@ -6,12 +6,13 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// A fresh source export runs this check before npm links the workspaces.
 import {
   checkOssProof as baseCheckOssProof,
   EXCLUDED_EXPORT_PATHS,
   REQUIRED_OSS_FILES as baseRequiredFiles,
   runOssProofCli,
-} from '@linearbits/arch-tools/oss-proof';
+} from '../packages/arch-tools/src/oss/check-oss-proof.mjs';
 import { assertPublicReportMigrations, REQUIRED_SOURCE_TERMS } from './prepare-source-export.mjs';
 
 const defaultRoot = resolve(fileURLToPath(import.meta.url), '../..');

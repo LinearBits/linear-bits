@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { checkOssProof, REQUIRED_OSS_FILES } from './check-oss-proof.mjs';
@@ -25,6 +26,20 @@ function makeValidExport(root) {
     'export const ok = adminEmailAllowedForProfile(profile);\n',
   );
 }
+
+test('the export proof runs before npm installs the workspace packages', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'oss-proof-uninstalled-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  makeValidExport(root);
+  for (const path of [
+    'scripts/check-oss-proof.mjs',
+    'scripts/prepare-source-export.mjs',
+    'packages/arch-tools/src',
+  ]) {
+    cpSync(new URL(`../${path}`, import.meta.url), join(root, path), { recursive: true });
+  }
+  execFileSync(process.execPath, ['scripts/check-oss-proof.mjs', '--source-export'], { cwd: root });
+});
 
 test('a mixed-license source export must retain component terms and attribution', () => {
   const sandbox = mkdtempSync(join(tmpdir(), 'oss-proof-licenses-'));
