@@ -23,7 +23,6 @@ from pypdf.generic import (
     ArrayObject,
     DecodedStreamObject,
     DictionaryObject,
-    EncodedStreamObject,
     NameObject,
     NumberObject,
 )
@@ -512,37 +511,6 @@ def test_pdf_normal_extraction_reaps_child_process(ascii85_flate: bool) -> None:
     assert {
         child.pid for child in multiprocessing.active_children() if child.is_alive()
     } <= existing_children
-
-
-def test_pdf_ascii85_preflight_bounds_both_decoding_steps() -> None:
-    stream = EncodedStreamObject()
-    stream[NameObject("/Filter")] = ArrayObject([NameObject("/A85"), NameObject("/Fl")])
-    stream._data = base64.a85encode(zlib.compress(b"x" * 1024)) + b"~>"
-    assert pdf_module._bounded_stream_size(stream, 1024, "too large") == 1024
-    _assert_error(
-        FILE_TOO_LARGE, lambda: pdf_module._bounded_stream_size(stream, 1023, "too large")
-    )
-
-    stream[NameObject("/Filter")] = NameObject("/ASCII85Decode")
-    stream._data = b"zz~>"
-    assert pdf_module._bounded_stream_size(stream, 8, "too large") == 8
-    _assert_error(FILE_TOO_LARGE, lambda: pdf_module._bounded_stream_size(stream, 7, "too large"))
-
-
-@pytest.mark.parametrize("data", [b"zz", b"!~>", b"!!z~>", b"uuuuu~>"])
-def test_pdf_ascii85_bad_stream_is_corrupt(data: bytes) -> None:
-    _assert_error(CORRUPT_FILE, lambda: pdf_module._bounded_ascii85_decode(data, 1024, "too large"))
-
-
-def test_pdf_unhandled_filter_chain_is_not_a_size_error() -> None:
-    stream = EncodedStreamObject()
-    stream[NameObject("/Filter")] = ArrayObject(
-        [NameObject("/FlateDecode"), NameObject("/ASCII85Decode")]
-    )
-    stream._data = b"example"
-    _assert_error(
-        UNSUPPORTED_FORMAT, lambda: pdf_module._bounded_stream_size(stream, 1024, "too large")
-    )
 
 
 def test_darwin_pdf_worker_limit_allows_normal_spawn_rss(

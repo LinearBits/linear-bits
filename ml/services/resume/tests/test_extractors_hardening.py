@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import base64
 import io
+import zlib
 
 import pytest
 from docx import Document
@@ -13,6 +15,7 @@ from pypdf.generic import (
     ArrayObject,
     DecodedStreamObject,
     DictionaryObject,
+    EncodedStreamObject,
     NameObject,
     NumberObject,
 )
@@ -23,9 +26,11 @@ from linearml_resume.extractors import (
     FILE_TOO_LARGE,
     MAX_EXTRACTED_CHARACTERS,
     MAX_UPLOAD_BYTES,
+    UNSUPPORTED_FORMAT,
     ExtractionError,
     default_extractors,
 )
+from linearml_resume.extractors import pdf as pdf_module
 from linearml_resume.extractors.office import DOCX_MEDIA_TYPE, ODT_MEDIA_TYPE
 from linearml_resume.extractors.pdf import MAX_PDF_FONT_MAP_BYTES, MAX_PDF_FORM_STREAM_BYTES
 
@@ -35,6 +40,37 @@ def _assert_error(code: str, operation: object) -> None:
         operation()  # type: ignore[operator]
     assert raised.value.code == code
     assert raised.value.message
+
+
+def test_pdf_ascii85_preflight_bounds_both_decoding_steps() -> None:
+    stream = EncodedStreamObject()
+    stream[NameObject("/Filter")] = ArrayObject([NameObject("/A85"), NameObject("/Fl")])
+    stream._data = base64.a85encode(zlib.compress(b"x" * 1024)) + b"~>"
+    assert pdf_module._bounded_stream_size(stream, 1024, "too large") == 1024
+    _assert_error(
+        FILE_TOO_LARGE, lambda: pdf_module._bounded_stream_size(stream, 1023, "too large")
+    )
+
+    stream[NameObject("/Filter")] = NameObject("/ASCII85Decode")
+    stream._data = b"zz~>"
+    assert pdf_module._bounded_stream_size(stream, 8, "too large") == 8
+    _assert_error(FILE_TOO_LARGE, lambda: pdf_module._bounded_stream_size(stream, 7, "too large"))
+
+
+@pytest.mark.parametrize("data", [b"zz", b"!~>", b"!!z~>", b"uuuuu~>"])
+def test_pdf_ascii85_bad_stream_is_corrupt(data: bytes) -> None:
+    _assert_error(CORRUPT_FILE, lambda: pdf_module._bounded_ascii85_decode(data, 1024, "too large"))
+
+
+def test_pdf_unhandled_filter_chain_is_not_a_size_error() -> None:
+    stream = EncodedStreamObject()
+    stream[NameObject("/Filter")] = ArrayObject(
+        [NameObject("/FlateDecode"), NameObject("/ASCII85Decode")]
+    )
+    stream._data = b"example"
+    _assert_error(
+        UNSUPPORTED_FORMAT, lambda: pdf_module._bounded_stream_size(stream, 1024, "too large")
+    )
 
 
 @pytest.mark.parametrize("kind", ["form", "font"])
