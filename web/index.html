@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="mint-saas">
+<html lang="en" class="dark" data-theme="mint-saas">
 
 <head>
   <meta charset="UTF-8" />
@@ -228,9 +228,9 @@
       } catch (e) { }
     })();
   </script>
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fcfcfc" />
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" media="not all" content="#fcfcfc" />
+  <meta name="theme-color" media="all" content="#171717" />
+  <meta name="color-scheme" content="dark light" />
   <script>
     (function () {
       try {
@@ -246,7 +246,6 @@
         if (urlTheme === 'dark' || urlTheme === 'light') theme = urlTheme;
         if (urlPalette === 'cb' || urlPalette === 'default') palette = urlPalette;
         if (urlPreset) preset = urlPreset;
-        var fromUrl = theme !== null;
         if (!theme && isCreativeStudio) {
           var creativeStoredTheme = null;
           try {
@@ -262,11 +261,8 @@
             if (!palette && d && (d.palette === 'cb' || d.palette === 'default')) palette = d.palette;
             if (!preset && d && typeof d.themePreset === 'string') preset = d.themePreset;
           }
-          if (!fromUrl && !isCreativeStudio && theme === 'dark' &&
-              localStorage.getItem('learn-theme-migrated-light-v1') !== '1') {
-            theme = 'light';
-          }
         } catch (e) { }
+        if (!theme) theme = 'dark';
         var colors = document.querySelectorAll('meta[name="theme-color"]');
         if (colors.length === 2) {
           colors[theme === 'dark' ? 0 : 1].setAttribute('media', 'not all');

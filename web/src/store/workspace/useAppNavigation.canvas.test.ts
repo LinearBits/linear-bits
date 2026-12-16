@@ -307,7 +307,7 @@ describe('useAppNavigation canvas variant', () => {
     window.history.replaceState(
       null,
       '',
-      '/learn/studio?item=two-sum-sorted&room=ROOM1234&sessionKind=collab&theme=light',
+      '/learn/studio?item=two-sum-sorted&room=ROOM1234&sessionKind=collab&theme=dark',
     );
     const { result } = renderHook(() => useAppNavigation(null));
     act(() => result.current.enterBrowse());
@@ -440,7 +440,7 @@ describe('useAppNavigation canvas variant', () => {
     expect(params.get('item')).toBe('two-sum-sorted');
     expect(params.has('focus')).toBe(false);
     expect(params.has('mode')).toBe(false);
-    expect(params.get('theme')).toBeNull();
+    expect(params.get('theme')).toBe('light');
     expect(params.get('embed')).toBe('1');
     expect(params.has('input')).toBe(false);
     expect(params.has('tab')).toBe(false);

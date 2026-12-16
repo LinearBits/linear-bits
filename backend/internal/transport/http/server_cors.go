@@ -217,7 +217,7 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 		// Secret-authenticated posts (Stripe webhook, collab authz) never need a
 		// browser Origin. Same-origin GETs from the SPA proxy also omit Origin
 		// — see apiOriginAllowed.
-		if !skipOrigin && !isReminderUnsubscribe {
+		if !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
 			if !apiOriginAllowed(r.Method, origin, allowed) {
 				httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 				return

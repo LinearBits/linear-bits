@@ -37,8 +37,6 @@ export interface CanvasToolsProps {
 
 export type { Theme } from '@/styles/themes/themePresets';
 export { DEFAULT_THEME } from '@/styles/themes/themePresets';
-/** One-time local rewrite of the previous dark default. */
-export const THEME_MIGRATED_LIGHT_KEY = 'learn-theme-migrated-light-v1';
 export type Density = 'compact' | 'ultra' | 'spacious';
 export type Palette = 'default' | 'cb';
 /** Which top-level surface is showing: home launchpad, canvas workspace, the mobile swipe deck, the Vim dojo, the two-player games arcade, the interview prep plans hub, the user profile, or the back-office admin console. */
@@ -117,25 +115,9 @@ export function patchDefaults(patch: Partial<WorkspaceDefaults>): void {
   );
 }
 
-/** One-time: rewrite stored dark theme to light so returning users match the new default. */
-export function migrateStoredDarkThemeToLightDefault(): void {
-  try {
-    if (localStorage.getItem(THEME_MIGRATED_LIGHT_KEY) === '1') return;
-    const stored = readStorageDefaults();
-    if (stored.theme === 'dark') {
-      patchDefaults({ theme: DEFAULT_THEME });
-      if (readStorageDefaults().theme !== DEFAULT_THEME) return;
-    }
-    localStorage.setItem(THEME_MIGRATED_LIGHT_KEY, '1');
-  } catch {
-    /* storage unavailable — migration will retry next visit */
-  }
-}
-
 /** Apply persisted (or URL) appearance to <html> before React paints. */
 export function applyStoredAppearanceBeforePaint(): void {
   if (typeof document === 'undefined') return;
-  migrateStoredDarkThemeToLightDefault();
   let theme: Theme | null = null;
   let palette: Palette | null = null;
   let themePreset: string | null = null;

@@ -1,6 +1,6 @@
 /*
  * The design token layer: every `--*` custom property the app's surfaces read,
- * in its light default and its dark override.
+ * for both light and dark appearances.
  *
  * Split out of theme.css, where these were the first 263 lines of 18,244. The
  * other 98.6% is component CSS, and the mixture cost more than tidiness:

@@ -400,6 +400,8 @@ func TestExtensionBearerCallsSkipTheBrowserOrigin(t *testing.T) {
 		for _, call := range []struct{ method, path string }{
 			{http.MethodPost, "/api/extension/v1/applications/status"},
 			{http.MethodPut, "/api/extension/v1/applications/by-url"},
+			{http.MethodPost, "/api/extension/v1/tokens/rotate"},
+			{http.MethodDelete, "/api/extension/v1/tokens/current"},
 		} {
 			if code := send(call.method, call.path, origin, "Bearer ljx_token"); code != http.StatusNoContent {
 				t.Fatalf("%s %s from %s with a bearer = %d, want it to reach the handler", call.method, call.path, origin, code)
@@ -411,6 +413,10 @@ func TestExtensionBearerCallsSkipTheBrowserOrigin(t *testing.T) {
 		{http.MethodPost, "/api/extension/v1/applications/status", "Bearer not-an-extension-token"},
 		{http.MethodPost, "/api/extension/v1/tokens", "Bearer ljx_token"},
 		{http.MethodDelete, "/api/extension/v1/tokens/abc", "Bearer ljx_token"},
+		{http.MethodPost, "/api/extension/v1/tokens/revoke-others", "Bearer ljx_token"},
+		{http.MethodPost, "/api/extension/v1/pairing-codes", "Bearer ljx_token"},
+		{http.MethodPost, "/api/extension/v1/tokens/rotate", ""},
+		{http.MethodDelete, "/api/extension/v1/tokens/current", ""},
 		{http.MethodPost, "/api/jobs/applications", "Bearer ljx_token"},
 	}
 	for _, call := range refused {
@@ -418,7 +424,38 @@ func TestExtensionBearerCallsSkipTheBrowserOrigin(t *testing.T) {
 			t.Fatalf("%s %s (%q) = %d, want 403 origin not allowed", call.method, call.path, call.authorization, code)
 		}
 	}
-	if len(reached) != 4 {
+	if len(reached) != 8 {
 		t.Fatalf("reached = %v", reached)
+	}
+}
+
+func TestCompanionPairingCodeExchange(t *testing.T) {
+	handler := corsAPI([]string{"https://linearbits.com"}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}), 1000, 30)
+	const redeem = "/api/extension/v1/tokens/redeem"
+	const chrome = "chrome-extension://abcdefghijklmnopabcdefghijklmnop"
+	for _, tt := range []struct {
+		origin, path, cookie string
+		want                 int
+	}{
+		{chrome, redeem, "", 204},
+		{"moz-extension://1234-5678", redeem, "", 204},
+		{chrome, redeem, "session=test", 403},
+		{chrome, "/api/extension/v1/pairing-codes", "", 403},
+		{chrome, "/api/extension/v1/tokens/rotate", "", 403},
+		{"https://example.org", redeem, "", 403},
+		{"", redeem, "", 403},
+	} {
+		req := httptest.NewRequest(http.MethodPost, tt.path, strings.NewReader(`{}`))
+		req.Header.Set("Origin", tt.origin)
+		if tt.cookie != "" {
+			req.Header.Set("Cookie", tt.cookie)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != tt.want {
+			t.Errorf("POST %s from %q (cookie %t) got %d, want %d", tt.path, tt.origin, tt.cookie != "", w.Code, tt.want)
+		}
 	}
 }

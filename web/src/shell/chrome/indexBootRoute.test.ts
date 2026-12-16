@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/store/storageKeys';
+import { DEFAULTS_KEY } from '@/store/workspace/workspaceConstants';
 
 const indexHtml = readFileSync(
   resolve(dirname(fileURLToPath(import.meta.url)), '../../../index.html'),
@@ -29,11 +30,27 @@ describe('index.html boot route', () => {
   afterEach(() => {
     localStorage.clear();
     window.history.replaceState(null, '', '/');
+    document.documentElement.classList.remove('dark', 'cb');
   });
 
   it('reads the same key the app writes for the signed-in hint', () => {
     expect(bootScript).toContain(`'${STORAGE_KEYS.AUTH_SIGNED_IN_HINT}'`);
   });
+
+  it.each([
+    { stored: null, search: '', expected: 'dark' },
+    { stored: '{"theme":"dark"}', search: '', expected: 'dark' },
+    { stored: '{"theme":"light"}', search: '', expected: 'light' },
+    { stored: '{"theme":"dark"}', search: '?theme=light', expected: 'light' },
+    { stored: 'invalid JSON', search: '', expected: 'dark' },
+  ])(
+    'paints $expected on Jobs with stored theme $stored and query "$search"',
+    ({ stored, search, expected }) => {
+      if (stored !== null) localStorage.setItem(DEFAULTS_KEY, stored);
+      expect(bootAt(`/jobs${search}`).route).toBe('app');
+      expect(document.documentElement.classList.contains('dark')).toBe(expected === 'dark');
+    },
+  );
 
   it('paints the platform hero on / for a visitor with no session hint, with no room preload', () => {
     expect(bootAt('/')).toEqual({ route: 'platform', heroPreloaded: false });
@@ -64,7 +81,6 @@ describe('index.html boot route', () => {
       expect(document.documentElement.classList.contains('dark')).toBe(true);
       expect(document.documentElement.classList.contains('cb')).toBe(true);
     } finally {
-      document.documentElement.classList.remove('dark', 'cb');
       getItem.mockRestore();
     }
   });
