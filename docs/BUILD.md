@@ -513,10 +513,13 @@ builds with its tags:
 | `full` | `erp_embedded ext_study_journal jobs_embedded` | `../linear-erp` and `../linear-job` at their pins (`node scripts/workspace/sync-workspace.mjs`) |
 | `oss` | `no_erp ext_study_journal no_jobs` | this repository alone |
 
-Unset, the profile is `full` when both siblings are checked out and `oss` when
-neither is. A checkout with only one of them stops `make` with an error rather
-than building half the product, and so does `LINEARBITS_PROFILE=full` with a
-sibling missing. CI's `backend-unit` job runs `full`. Its `backend-oss` job
+Source exports omit both sibling dependencies from `backend/go.mod`. They use
+`oss` even when both checkouts are present for the web build. Requesting
+`full` in a source export fails before compilation.
+
+In the host repository, the default is `full` with both siblings and `oss` with
+neither. With only one, `make` requires an explicit `oss` profile or the missing
+checkout. CI's `backend-unit` job runs `full`. Its `backend-oss` job
 checks out this repository alone and builds, vets and tests `oss`:
 
 ```bash

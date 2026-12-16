@@ -111,7 +111,9 @@ function resolvesTo(linkPath, targetDir) {
 function ensureSymlink(linkPath, targetDir) {
   if (!existsSync(targetDir)) return;
   mkdirSync(dirname(linkPath), { recursive: true });
-  const desired = relative(dirname(linkPath), targetDir);
+  // Export builds symlink sibling checkouts. Relative links resolve from the
+  // directory on disk, which can be outside the export's parent directory.
+  const desired = relative(realpathSync(dirname(linkPath)), realpathSync(targetDir));
   let stat = null;
   try {
     stat = lstatSync(linkPath);
@@ -133,6 +135,9 @@ function siblingBuildEnv(repoRoot) {
   const sep = process.platform === 'win32' ? ';' : ':';
   return {
     ...process.env,
+    // The encyclopedia prebuild otherwise looks for a checkout named linear-bits
+    // beside its own real path and can fetch a second copy of the SDK.
+    LINEAR_BITS_ROOT: realpathSync(repoRoot),
     PATH: process.env.PATH ? `${binDir}${sep}${process.env.PATH}` : binDir,
   };
 }
