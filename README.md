@@ -1,10 +1,84 @@
-<img align="right" src=".github/icon.svg" width="84" height="84" alt="Three isometric building blocks">
+# ![LinearBits](docs/showcase/cover.svg)
 
-# LinearBits Enterprise Platform (`linear-bits`)
+**Learn an algorithm, then explain it to someone else.** Open Two Sum in the memory gallery, find the pair that adds up to the target and try the same idea in code.
 
-[Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)
+[**Explore the gallery**](https://linearbits.com/learn/problems) · [Features](#features) · [First contribution](#first-contribution) · [Run locally](#start-here)
 
-LinearBits is a unified enterprise platform integrating **Linear Learn** (memory houses, visual rooms, recall, practice, and code as proof), **Embedded Linear ERP** (multi-tenant commerce, supply, finance, HR/people, CRM/ops, analytics, and automation), **Jobs** (résumés, AI Apply, and employer ATS sync), **Collab** (real-time boards and interview whiteboards), and the **Admin Control Plane** over one integrated PostgreSQL database and unified Go + React stack.
+<a href="https://linearbits.com/learn/problems">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/showcase/narrow.png">
+    <img src="docs/showcase/problems.png" alt="The LinearBits memory gallery showing the Two Sum room, its array pattern and the entrance to the scene" width="100%">
+  </picture>
+</a>
+
+## Features
+
+- <img src="docs/showcase/book.svg" width="22" height="22" alt=""> **Study visually.** Explore courses, illustrated problems and spaced review in [Learn](https://linearbits.com/learn/map).
+- <img src="docs/showcase/play.svg" width="22" height="22" alt=""> **Trace a solution.** Step through an animation, try a scratch puzzle or practice a pattern in the Dojo.
+- <img src="docs/showcase/board.svg" width="22" height="22" alt=""> **Work together.** Draw a solution on a shared board or run a mock interview on the canvas.
+- <img src="docs/showcase/code.svg" width="22" height="22" alt=""> **Build on the platform.** Add a lesson, panel or module through the [extension SDK](docs/EXTENDING.md).
+
+<a href="docs/showcase/workflow.svg">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/showcase/steps.svg">
+    <img src="docs/showcase/workflow.svg" alt="Learn a pattern → Trace the code → Practice together" width="100%">
+  </picture>
+</a>
+
+<details>
+<summary><strong>Learning, recall and practice</strong></summary>
+
+- Start with a diagnostic, pick a course on the map and move between notebooks, practice problems, quizzes and checkpoints.
+- Use Memory House, memory rooms, the visual alphabet, mind maps and the Memory Language reader to recall a pattern.
+- Compare technologies in the encyclopedia. Save notes and marks, revisit submissions and track learning progress and certifications.
+- Practice in Coding Studio, the problem arcade and Dojo games. Use the local scratch area for experiments. Code execution depends on the [runner configuration](docs/code-run.md).
+
+</details>
+
+<details>
+<summary><strong>Collaboration, authoring and administration</strong></summary>
+
+- Share real-time boards, interview canvases and collaborative documents. The Go API includes a collaboration relay.
+- Write articles, build scenes in 3D Rooms Studio and develop trace animations. Authoring tools have role and environment requirements.
+- Use the [admin console](docs/ADMIN-CONSOLE.md) to manage access and the [feature flags](docs/FEATURE-FLAGS.md) to control availability.
+- Extend the Go API, build React modules and share types through the SDK. The [module guide](docs/MODULES.md) maps each area to its source.
+
+</details>
+
+<details>
+<summary><strong>Optional suites and companion projects</strong></summary>
+
+- [Jobs](https://github.com/LinearBits/linear-job) adds search, résumés, applications, interview tracking and employer tools.
+- [ERP](https://github.com/LinearBits/linear-erp) adds sales, operations, accounting, workforce and automation modules.
+- [Chrome extensions](https://github.com/LinearBits/linear-browser-extension) bring annotations, job tracking and practice cues into the browser. Each suite has its own setup and terms.
+
+</details>
+
+<details>
+<summary><strong>See the course map</strong></summary>
+
+The [Algorithms course map](https://linearbits.com/learn/map/algorithms) groups lessons, labs and practice by topic.
+
+![The Algorithms course map groups lessons, labs and practice by topic.](docs/showcase/atlas.png)
+
+</details>
+
+## First contribution
+
+Try the **Two Sum** puzzle in [My Learning](https://linearbits.com/learn). If a clue gives away the solution, improve the wording in [the puzzle list](web/src/surfaces/learning/learn/dashboard/arcade/arcadeContent.ts) and check the [arcade tests](web/src/surfaces/learning/learn/dashboard/arcade/LearnArcade.test.tsx). For a documentation change, run the check below from the repository root.
+
+```sh
+npm run check:docs
+```
+
+[Contributing](CONTRIBUTING.md) · [Open an issue](https://github.com/LinearBits/linear-bits/issues/new/choose) · [Support](SUPPORT.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [License map](LICENSE-MAP.md)
+
+<details>
+<summary><strong>Setup help</strong></summary>
+
+If the app opens without a suite, check which sibling repositories are installed. For the standalone stack, use the address printed by the launcher and the [local access instructions](docs/DEVELOPMENT.md#standalone-contributor-setup).
+
+</details>
 
 Created by **Ahmed Abdelmaaboud**. The application is [source available under BSL 1.1](#contributing-and-license). Check the [license map](LICENSE-MAP.md) before running a combined build.
 
@@ -34,7 +108,7 @@ audit also pins PostgreSQL 18. The full workspace uses Go, Docker, and `uv`; see
 
 ## Public ecosystem
 
-Explore the public [course catalog](https://courses.linearbits.com/), [encyclopedia](https://encyclopedia.linearbits.com/), [Big O City](https://city.linearbits.com/) and [runtime demo](https://runtime.linearbits.com/). GitHub hosts the [browser downloads](https://github.com/LinearBits/linear-browser-extension/releases/latest) and [mobile preview sources](https://github.com/LinearBits/linear-mobile/releases/latest).
+Explore the public [course catalog](https://courses.linearbits.com/), [encyclopedia](https://encyclopedia.linearbits.com/), [Big O City](https://city.linearbits.com/) and [runtime demo](https://runtime.linearbits.com/). GitHub hosts the [browser downloads](https://github.com/LinearBits/linear-browser-extension/releases/latest).
 
 ## Canonical documentation
 

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="196" viewBox="0 0 1120 196" role="img" aria-label="LinearBits">
+  <title>LinearBits</title>
+  <defs>
+    <linearGradient id="paper"><stop stop-color="#0b1625"/><stop offset="1" stop-color="#122238"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#50e4c6" stop-opacity=".16"/><stop offset="1" stop-color="#50e4c6" stop-opacity="0"/></radialGradient>
+    <pattern id="points" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.3" fill="#50e4c6" opacity=".32"/></pattern>
+  </defs>
+  <rect width="1120" height="196" rx="24" fill="url(#paper)"/>
+  <rect x="578" width="542" height="196" rx="24" fill="url(#light)"/>
+  <rect x="730" width="390" height="196" rx="24" fill="url(#points)"/>
+  <g transform="translate(40 38) scale(.9375)">
+  <defs>
+    <linearGradient id="sky" x2=".74" y2="1">
+      <stop stop-color="#173f82"/><stop offset="1" stop-color="#0c1639"/>
+    </linearGradient>
+    <linearGradient id="a" x1=".2" y1="0" x2=".65" y2="1">
+      <stop stop-color="#7fe5ff"/><stop offset="1" stop-color="#4892ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="31" fill="url(#sky)" stroke="#7fe5ff" stroke-width="2" stroke-opacity=".5"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M13 42V33Q13 13 34 13H55M73 115H94Q115 115 115 94V85" fill="none" stroke="#7fe5ff" stroke-width="2" opacity=".25"/>
+    <g transform="translate(41 80)"><path d="M0-20L20-10V11L0 21L-20 11V-10Z" fill="url(#a)" stroke="#0c1639" stroke-width="3"/><path d="M0-20L20-10L0 0L-20-10Z" fill="#f7fcff" stroke="#0c1639" stroke-width="2"/><path d="M0 0V19M0 0L20-10" fill="none" stroke="#0c1639" stroke-width="2.5"/></g><g transform="translate(87 80)"><path d="M0-20L20-10V11L0 21L-20 11V-10Z" fill="url(#a)" stroke="#0c1639" stroke-width="3"/><path d="M0-20L20-10L0 0L-20-10Z" fill="#f7fcff" stroke="#0c1639" stroke-width="2"/><path d="M0 0V19M0 0L20-10" fill="none" stroke="#0c1639" stroke-width="2.5"/></g><g transform="translate(64 43)"><path d="M0-20L20-10V11L0 21L-20 11V-10Z" fill="#ffbc53" stroke="#0c1639" stroke-width="3"/><path d="M0-20L20-10L0 0L-20-10Z" fill="#f7fcff" stroke="#0c1639" stroke-width="2"/><path d="M0 0V19M0 0L20-10" fill="none" stroke="#0c1639" stroke-width="2.5"/></g><g transform="translate(98 37) scale(0.9)"><path d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" fill="#7fe5ff"/></g><g transform="translate(29 46) scale(0.5)"><path d="M0-10Q1-1 10 0Q1 1 0 10Q-1 1-10 0Q-1-1 0-10Z" fill="#f7fcff"/></g>
+  </g>
+  </g>
+  <text x="193" y="65" fill="#50e4c6" font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-weight="700" font-size="19" letter-spacing="3">LEARN   /   JOBS   /   ERP</text>
+  <text x="190" y="138" fill="#f8fafc" font-family="Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif" font-weight="700" font-size="64" letter-spacing="-2.1">LinearBits</text>
+  <g transform="translate(843 15) scale(.855)" stroke-linecap="round" stroke-linejoin="round"><path d="M120 112l96 43-96 43-96-43Z" fill="#102032" stroke="#50e4c6" stroke-width="3" opacity="1"/><path d="M58 155l62 27 62-27-62-27Z" fill="#50e4c6" stroke="#50e4c6" stroke-width="1" opacity="0.25"/><path d="M120 68l96 43-96 43-96-43Z" fill="#102032" stroke="#50e4c6" stroke-width="3" opacity="1"/><path d="M58 111l62 27 62-27-62-27Z" fill="#50e4c6" stroke="#50e4c6" stroke-width="1" opacity="0.25"/><path d="M120 24l96 43-96 43-96-43Z" fill="#102032" stroke="#50e4c6" stroke-width="3" opacity="1"/><path d="M58 67l62 27 62-27-62-27Z" fill="#50e4c6" stroke="#50e4c6" stroke-width="1" opacity="0.25"/><path d="M91 66l18-8-5 9 14 6 27-13 15 7-42 19-33-15Z" fill="#f6fbff" stroke="#f6fbff" stroke-width="1" opacity="1"/><circle cx="24" cy="67" r="6" fill="#ffce76"/><circle cx="216" cy="67" r="6" fill="#ffce76"/><circle cx="120" cy="24" r="6" fill="#ffce76"/></g>
+</svg>
