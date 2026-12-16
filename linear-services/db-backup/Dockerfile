@@ -3,7 +3,7 @@
 # than the server refuses to dump it.
 FROM postgres:18-alpine
 
-RUN apk add --no-cache bash curl age aws-cli
+RUN apk add --no-cache bash curl age aws-cli python3
 
 WORKDIR /app
 COPY backup.sh /app/backup.sh

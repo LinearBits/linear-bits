@@ -73,6 +73,35 @@ on_error() {
 }
 trap 'on_error $LINENO' ERR
 
+dump_database() {
+  # libpq treats PGDATABASE as a database name, not a connection URI.
+  DUMP_URL="$1" python3 - <<'PYTHON'
+import os
+from urllib.parse import parse_qsl, unquote, urlsplit
+
+try:
+    url = urlsplit(os.environ.pop("DUMP_URL"))
+    if url.scheme not in ("postgres", "postgresql") or not url.hostname or not url.path[1:]:
+        raise ValueError()
+    options = {"sslmode": "PGSSLMODE", "connect_timeout": "PGCONNECT_TIMEOUT",
+               "sslrootcert": "PGSSLROOTCERT", "channel_binding": "PGCHANNELBINDING",
+               "application_name": "PGAPPNAME", "options": "PGOPTIONS"}
+    for key, value in parse_qsl(url.query, keep_blank_values=True, strict_parsing=True):
+        os.environ[options[key]] = value
+    os.environ.update(PGHOST=unquote(url.hostname), PGPORT=str(url.port or 5432),
+                      PGDATABASE=unquote(url.path[1:]))
+    if url.username is not None:
+        os.environ["PGUSER"] = unquote(url.username)
+    if url.password is not None:
+        os.environ["PGPASSWORD"] = unquote(url.password)
+except (KeyError, ValueError):
+    raise SystemExit("Invalid PostgreSQL backup URL or unsupported connection option")
+for name in ("DATABASE_URL", "BACKUP_LEGACY_JOBS_DATABASE_URL"):
+    os.environ.pop(name, None)
+os.execvp("pg_dump", ["pg_dump", "--format=custom", "--no-owner", "--no-acl"])
+PYTHON
+}
+
 backup_database() {
   local database_url="$1" prefix="$2"
   local key s3_uri size listing name pruned=0 kept=0
@@ -81,10 +110,8 @@ backup_database() {
   STAGING_URI="${s3_uri}.pending"
 
   log "dumping to ${s3_uri}"
-  # Pass the database URI via PGDATABASE in the child environment rather than
-  # argv so credentials never appear in /proc/<pid>/cmdline or ps output.
   STAGING_UPLOAD=true
-  PGDATABASE="$database_url" pg_dump --format=custom --no-owner --no-acl \
+  dump_database "$database_url" \
     | age "${AGE_ARGS[@]}" \
     | aws_s3 cp - "$STAGING_URI" --only-show-errors
 

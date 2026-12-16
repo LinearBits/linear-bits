@@ -23,7 +23,7 @@ function fakeBin(root, { headSize = '4096', lsOutput = '', failDump = false, fai
   const guard = `if printf '%s' "$*" | grep -q 'dummy-secret'; then echo 'database URL leaked into an argument list' >&2; exit 90; fi\n`;
   executable(
     join(bin, 'pg_dump'),
-    `#!/usr/bin/env bash\n${guard}db_uri="\${PGDATABASE:-}"\ndb_redacted="\${db_uri//dummy-secret/<redacted>}"\nprintf 'pg_dump %s [PGDATABASE=%s]\\n' "$*" "$db_redacted" >> ${JSON.stringify(log)}\n${
+    `#!/usr/bin/env bash\n${guard}[[ "$PGPASSWORD" == dummy-secret ]] || exit 91\ndb_uri="$PGUSER@$PGHOST:$PGPORT/$PGDATABASE"\nprintf 'pg_dump %s [target=%s] [sslmode=%s]\\n' "$*" "$db_uri" "\${PGSSLMODE:-}" >> ${JSON.stringify(log)}\n${
       failDump ? 'echo "dump failed" >&2; exit 3\n' :
         'if [[ "' + failLegacyDump + '" == true && "$db_uri" == */legacy_jobs ]]; then exit 3; fi\nhead -c 4096 /dev/zero\n'
     }`,
@@ -93,7 +93,7 @@ test('dumps, encrypts, uploads, prunes past retention, and pings the heartbeat',
   const calls = readFileSync(log, 'utf8');
   assert.match(
     calls,
-    /pg_dump --format=custom --no-owner --no-acl \[PGDATABASE=postgresql:\/\/backup:<redacted>@/,
+    /pg_dump --format=custom --no-owner --no-acl \[target=backup@postgres\.railway\.internal:5432\/railway\]/,
   );
   assert.match(calls, /^age --recipient age1examplerecipient$/m);
   assert.match(
@@ -136,7 +136,7 @@ test('backs up and rotates the legacy Jobs database under its own prefix', () =>
     calls.split('\n').filter((line) => line.startsWith('age ')),
     Array(2).fill('age --recipient age1examplerecipient --recipient age1exampleoperator'),
   );
-  assert.match(calls, /pg_dump [^\n]+\/legacy_jobs\]\n/);
+  assert.match(calls, /pg_dump [^\n]+\/legacy_jobs\] \[sslmode=[^\]]*\]\n/);
   assert.match(calls, /aws s3 cp s3:\/\/linear-pad-backups\/postgres-legacy-jobs\//);
   assert.ok(rmCalls(calls).some((line) => line.includes(`/postgres/${oldName}`)));
   assert.ok(rmCalls(calls).some((line) => line.includes(`/postgres-legacy-jobs/${oldName}`)));
@@ -286,4 +286,15 @@ test('normalizes leading and trailing slashes in BACKUP_PREFIX', () => {
   assert.match(calls, /s3:\/\/linear-pad-backups\/prod\/db\/linear-pad-/);
   assert.doesNotMatch(calls, /s3:\/\/linear-pad-backups\/\/prod/);
   assert.doesNotMatch(calls, /prod\/db\/\/linear-pad-/);
+});
+
+test('uses the remote database and TLS mode without passing credentials in argv', () => {
+  const root = mkdtempSync(join(tmpdir(), 'db-backup-test-'));
+  const { bin, log } = fakeBin(root);
+  const result = run(root, bin, {
+    DATABASE_URL: 'postgres://service%2Buser:dummy%2Dsecret@private.example:5434/db%2Dname?sslmode=require',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(log, 'utf8'), /target=service[+]user@private[.]example:5434[/]db-name\] \[sslmode=require\]/);
+  assert.doesNotMatch(result.stdout + result.stderr, /dummy-secret|dummy%2Dsecret/);
 });
