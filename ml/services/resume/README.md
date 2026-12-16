@@ -63,6 +63,8 @@ Parse responses preserve requested engine order and include provenance, structur
 
 The extraction registry supports selectable-text PDF, DOCX, ODT, RTF, HTML/HTM, Markdown, and UTF-8 TXT. It does not advertise legacy `.doc` or OCR. Uploads are capped at 25 MiB, multipart data stays in memory, JSON parse bodies are capped at 2 MiB, extracted text is capped at 400,000 characters, and ZIP/XML formats apply expansion and traversal guards. PDF reader setup and text decoding run in a terminable child process with a memory ceiling plus page, content-stream, Form-resource, and font-map expansion limits. `/api/extract` claims its only admission slot before time-bounded multipart parsing, returns `extraction_busy` immediately while occupied, and keeps the slot until a timed-out worker exits.
 
+The PDF reader checks page content, forms and font maps before extracting text. It accepts plain streams, Flate compression and ASCII85 with or without a following Flate decoder. Both decoding steps enforce size limits. Other filter chains return `unsupported_format`.
+
 Errors use `{ "error": { "code": "...", "message": "..." } }`. Resume content and uploaded documents are never logged or persisted.
 
 LLM credentials are stored only in `.runtime/llm-configs.json` with owner-only permissions. They are never returned by the API or logged; responses expose only `hasCredential`, `ready`, and a sanitized readiness reason. Keep `.runtime` on private local storage and configure it with `RESUME_PARSER_LLM_CONFIG_PATH` when the backend working directory is read-only.

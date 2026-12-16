@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import base64
 import io
 import multiprocessing
 import zipfile
+import zlib
 from collections.abc import Iterable
 from types import SimpleNamespace
 
@@ -21,6 +23,7 @@ from pypdf.generic import (
     ArrayObject,
     DecodedStreamObject,
     DictionaryObject,
+    EncodedStreamObject,
     NameObject,
     NumberObject,
 )
@@ -60,7 +63,7 @@ def _zip_bytes(entries: Iterable[tuple[str, bytes]], *, stored: set[str] | None 
     return output.getvalue()
 
 
-def _pdf_bytes(*lines: str) -> bytes:
+def _pdf_bytes(*lines: str, ascii85_flate: bool = False) -> bytes:
     if not lines:
         lines = (
             "Zo\\353 Rivera",
@@ -75,6 +78,11 @@ def _pdf_bytes(*lines: str) -> bytes:
         content.append(f"({line}) Tj")
     content.append("ET")
     stream = " ".join(content).encode()
+    filters = b""
+    if ascii85_flate:
+        # ReportLab wraps its compressed page text in PDF ASCII85 (no leading <~).
+        stream = base64.a85encode(zlib.compress(stream), wrapcol=32) + b"~>"
+        filters = b"/Filter [ /ASCII85Decode /FlateDecode ] "
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -82,7 +90,7 @@ def _pdf_bytes(*lines: str) -> bytes:
             b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
             b"/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"
         ),
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        b"<< " + filters + f"/Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream",
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     ]
     output = io.BytesIO()
@@ -488,18 +496,53 @@ def test_pdf_compressed_content_bomb_is_rejected_before_text_decoding() -> None:
     )
 
 
-def test_pdf_normal_extraction_reaps_child_process() -> None:
+@pytest.mark.parametrize("ascii85_flate", [False, True])
+def test_pdf_normal_extraction_reaps_child_process(ascii85_flate: bool) -> None:
     existing_children = {child.pid for child in multiprocessing.active_children()}
     descriptor, result = default_extractors().extract(
         "resume.pdf",
         "application/pdf",
-        _pdf_bytes("Jane Doe", "Python engineer"),
+        _pdf_bytes("Jane Doe", "Python engineer", ascii85_flate=ascii85_flate),
     )
     assert descriptor.id == "pdf"
     assert result.text == "Jane Doe\nPython engineer"
+    assert result.metrics["decodedContentBytes"] == len(
+        b"BT /F1 12 Tf 72 720 Td (Jane Doe) Tj 0 -18 Td (Python engineer) Tj ET"
+    )
     assert {
         child.pid for child in multiprocessing.active_children() if child.is_alive()
     } <= existing_children
+
+
+def test_pdf_ascii85_preflight_bounds_both_decoding_steps() -> None:
+    stream = EncodedStreamObject()
+    stream[NameObject("/Filter")] = ArrayObject([NameObject("/A85"), NameObject("/Fl")])
+    stream._data = base64.a85encode(zlib.compress(b"x" * 1024)) + b"~>"
+    assert pdf_module._bounded_stream_size(stream, 1024, "too large") == 1024
+    _assert_error(
+        FILE_TOO_LARGE, lambda: pdf_module._bounded_stream_size(stream, 1023, "too large")
+    )
+
+    stream[NameObject("/Filter")] = NameObject("/ASCII85Decode")
+    stream._data = b"zz~>"
+    assert pdf_module._bounded_stream_size(stream, 8, "too large") == 8
+    _assert_error(FILE_TOO_LARGE, lambda: pdf_module._bounded_stream_size(stream, 7, "too large"))
+
+
+@pytest.mark.parametrize("data", [b"zz", b"!~>", b"!!z~>", b"uuuuu~>"])
+def test_pdf_ascii85_bad_stream_is_corrupt(data: bytes) -> None:
+    _assert_error(CORRUPT_FILE, lambda: pdf_module._bounded_ascii85_decode(data, 1024, "too large"))
+
+
+def test_pdf_unhandled_filter_chain_is_not_a_size_error() -> None:
+    stream = EncodedStreamObject()
+    stream[NameObject("/Filter")] = ArrayObject(
+        [NameObject("/FlateDecode"), NameObject("/ASCII85Decode")]
+    )
+    stream._data = b"example"
+    _assert_error(
+        UNSUPPORTED_FORMAT, lambda: pdf_module._bounded_stream_size(stream, 1024, "too large")
+    )
 
 
 def test_darwin_pdf_worker_limit_allows_normal_spawn_rss(
