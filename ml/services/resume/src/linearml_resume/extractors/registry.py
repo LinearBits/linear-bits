@@ -3,9 +3,6 @@ from __future__ import annotations
 import re
 
 from .common import ExtractionContext, unique_warnings
-from .office import DOCXExtractor, ODTExtractor
-from .pdf import PDFExtractor
-from .textual import HTMLExtractor, MarkdownExtractor, RTFExtractor, TextExtractor
 from .types import (
     DEFAULT_EXTRACTION_TIMEOUT_SECONDS,
     EXTRACTION_TIMEOUT,
@@ -159,6 +156,10 @@ class ExtractorRegistry:
 
 
 def default_extractors() -> ExtractorRegistry:
+    from .office import DOCXExtractor, ODTExtractor
+    from .pdf import PDFExtractor
+    from .textual import HTMLExtractor, MarkdownExtractor, RTFExtractor, TextExtractor
+
     return ExtractorRegistry(
         [
             PDFExtractor(),

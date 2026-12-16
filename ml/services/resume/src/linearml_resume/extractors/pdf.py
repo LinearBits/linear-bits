@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import io
 import multiprocessing
 import re
@@ -22,6 +23,7 @@ from .types import (
     FILE_TOO_LARGE,
     NO_TEXT,
     SPOOFED_FORMAT,
+    UNSUPPORTED_FORMAT,
     ExtractInput,
     ExtractionContextProtocol,
     ExtractionError,
@@ -392,17 +394,41 @@ def _resolve_pdf_object(value: object) -> object:
 def _bounded_stream_size(stream: StreamObject, limit: int, message: str) -> int:
     encoded = getattr(stream, "_data", None)
     if not isinstance(encoded, bytes):
-        raise ExtractionError(CORRUPT_FILE, "PDF resource stream data is invalid")
+        raise ExtractionError(CORRUPT_FILE, "PDF stream data is invalid")
     filters = _stream_filters(stream)
-    if not filters:
-        decoded_size = len(encoded)
-    elif filters in (("/FlateDecode",), ("/Fl",)):
-        decoded_size = _bounded_flate_size(encoded, limit, message)
-    else:
-        raise ExtractionError(FILE_TOO_LARGE, "PDF resource encoding cannot be safely bounded")
-    if decoded_size > limit:
+    # ReportLab commonly wraps Flate-compressed streams in ASCII85. Only
+    # accept this order, and bound both steps before pypdf extracts text.
+    ascii85 = filters[:1] in (("/ASCII85Decode",), ("/A85",))
+    if ascii85:
+        filters = filters[1:]
+    if filters and filters not in (("/FlateDecode",), ("/Fl",)):
+        raise ExtractionError(UNSUPPORTED_FORMAT, "PDF stream encoding is not supported")
+    if ascii85:
+        encoded = _bounded_ascii85_decode(encoded, limit, message)
+    if filters:
+        return _bounded_flate_size(encoded, limit, message)
+    if len(encoded) > limit:
         raise ExtractionError(FILE_TOO_LARGE, message)
-    return decoded_size
+    return len(encoded)
+
+
+def _bounded_ascii85_decode(encoded: bytes, limit: int, message: str) -> bytes:
+    data = encoded.translate(None, b"\x00\t\n\f\r ")
+    if not data.endswith(b"~>"):
+        raise ExtractionError(CORRUPT_FILE, "PDF ASCII85 stream is truncated")
+    data = data[:-2].removeprefix(b"<~")
+    # Count before allocating. Each 'z' expands to four zero bytes. Five
+    # ordinary digits yield four bytes, and a partial group yields n - 1.
+    zeros = data.count(b"z")
+    digits = len(data) - zeros
+    if zeros * 4 + digits * 4 // 5 > limit:
+        raise ExtractionError(FILE_TOO_LARGE, message)
+    if digits % 5 == 1:
+        raise ExtractionError(CORRUPT_FILE, "PDF ASCII85 stream is incomplete")
+    try:
+        return base64.a85decode(data)
+    except ValueError as exc:
+        raise ExtractionError(CORRUPT_FILE, "PDF ASCII85 stream is invalid") from exc
 
 
 def _page_links(page: object) -> list[str]:
@@ -459,30 +485,11 @@ def _bounded_content_size(
     if not isinstance(value, StreamObject):
         raise ExtractionError(CORRUPT_FILE, "PDF page content is not a valid stream")
 
-    encoded = getattr(value, "_data", None)
-    if not isinstance(encoded, bytes):
-        raise ExtractionError(CORRUPT_FILE, "PDF content stream data is invalid")
-    limit = min(MAX_PDF_CONTENT_STREAM_BYTES, remaining_document_bytes)
-    filters = _stream_filters(value)
-    if not filters:
-        decoded_size = len(encoded)
-    elif filters in (("/FlateDecode",), ("/Fl",)):
-        decoded_size = _bounded_flate_size(
-            encoded,
-            limit,
-            "PDF content stream expands beyond the safe limit",
-        )
-    else:
-        raise ExtractionError(
-            FILE_TOO_LARGE,
-            "PDF uses a content encoding that cannot be safely bounded",
-        )
-    if decoded_size > limit:
-        raise ExtractionError(
-            FILE_TOO_LARGE,
-            "PDF content stream expands beyond the safe limit",
-        )
-    return decoded_size
+    return _bounded_stream_size(
+        value,
+        min(MAX_PDF_CONTENT_STREAM_BYTES, remaining_document_bytes),
+        "PDF content stream expands beyond the safe limit",
+    )
 
 
 def _stream_filters(stream: StreamObject) -> tuple[str, ...]:

@@ -283,6 +283,47 @@ production, refuses to start while a migration is pending. Migrations and seeds 
 [Database](DATABASE.md#migrations-are-a-release-step) and
 [Deployment](DEPLOYMENT.md#production-database-gate).
 
+## LinearBits MCP
+
+One [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+endpoint at `POST /api/mcp` serves the platform. Open **Profile → Integrations → AI assistants**
+or go directly to `/jobs/settings#connected-apps`. Copy the server address into an MCP client that supports
+remote OAuth. Review the callback host and select permissions on `/jobs/connect`. To check a
+connection with Learn and Jobs read access, ask the assistant to find a job and build a
+seven-day study plan from its skills and your course progress. The same settings page lists
+the permissions for each connected app and lets you disconnect it.
+
+| Permission | Tools |
+| --- | --- |
+| `learn:read` | `search_learning` finds courses, lessons, problems, articles and study plans. `get_learning_progress`, `get_course_evidence` and `list_credentials` return the member's progress, outstanding requirements and current credentials. |
+| `workspace:read` | `search_workspace` finds titles of the member's canvases, rooms, interviews, bookings and support tickets. Results omit notes, invitee emails and room codes. |
+| `erp:read` | `list_erp_workspaces` lists memberships for a verified account. `search_erp` requires one returned tenant ID and uses the ERP bridge's company and entity permissions. |
+| `jobs:read` | `search_jobs`, `get_job`, `list_matches`, `list_applications`, `get_application`, `get_pipeline_summary`, `get_preferences`, `get_credits`, `get_setup_status`, `list_unread_mail` |
+| `jobs:write` | Includes `jobs:read`. Adds `save_job`, `decide_match` and `set_autopilot`. Approving a match queues AI Apply and spends one credit. |
+
+The server supports `server/discover` with per-request metadata for 2026-07-28, and the
+`initialize` handshake through 2025-11-25 for older clients. Read the available tools
+with `tools/list`. `prompts/list` offers `continue_learning`, `plan_job_search` and
+`prepare_for_role` only when all tools for that workflow are available. Clients should
+treat returned text and URLs as data and request confirmation before each write.
+
+The [shared transport](../backend/shared/mcp/) checks the same input schema and grant at
+discovery and execution. [Host adapters](../backend/internal/app/mcp.go) contribute tools
+through [the connector contract](../backend/shared/jobcontract/mcp.go). Product flags and
+account checks are evaluated on each request. Adding a scope requires new consent.
+An omitted scope keeps the original `jobs:read` default. The connector and existing OAuth
+grant store ship with the embedded Jobs runtime, so the shared endpoint requires
+`jobs_embedded`, `jobs` and `jobs_connectors` and follows the Jobs preview audience.
+Unlinked hosts omit the endpoint. ERP tools also require a mounted and enabled ERP runtime.
+See the [Jobs connector contract](https://github.com/LinearBits/linear-job/blob/main/docs/ARCHITECTURE.md)
+for OAuth and revocation details.
+
+Run `go -C backend/shared test ./mcp` for transport tests and
+`go -C backend test -tags jobs_embedded ./internal/app -run '^TestPlatformMCP'` for
+the host adapters. With a disposable `TEST_DATABASE_URL` the second command also exercises
+registration, PKCE, consent, scoped calls and live flag changes on PostgreSQL. That test
+uses a fixture at the ERP bridge boundary.
+
 ## Jobs
 
 Jobs (`/jobs`) is LinearBits' tech job search, owned by the sibling `../linear-job` repository.
@@ -304,6 +345,12 @@ This repository keeps only the integration contract:
   elsewhere.
 - **Data:** Jobs owns the `linear_job` schema, migrated from this repository's
   `backend/db/migrations/` (see [DATABASE.md](DATABASE.md)).
+- The optional Jobs private workspace receives its own download-only object store, verified
+  admin email and encryption key through `shared/jobcontract.PrivateWorkspace`. Its
+  `JOBS_PRIVATE_*` settings are independent of the media bucket. Incomplete settings or
+  a shared bucket disable this feature. Impersonation guards cover the full private route
+  prefix. The Jobs module can seal and reopen browser-held tracker changes for that
+  administrator. The dedicated object store remains read-only.
 - **Host seams Jobs may import:** `@/lib`, `@/platform`, `@/design` and `@/shell/<slice>`
   (enforced by `../linear-job/scripts/check-arch.mjs`). Jobs pages remount on a session or
   account change so in-memory data never crosses accounts.

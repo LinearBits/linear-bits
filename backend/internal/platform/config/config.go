@@ -80,7 +80,8 @@ type Config struct {
 	// JobsEnabledMode is "true" (must boot), "false" (disabled / lean mode), or
 	// "auto" (default: boots Jobs whenever compiled with -tags jobs_embedded
 	// unless JOBS_ENABLED=false).
-	JobsEnabledMode string
+	JobsEnabledMode      string
+	JobsPrivateWorkspace JobsPrivateWorkspace
 	// JobsIngestEnabled runs the Jobs loops that poll third parties or spend
 	// AI (ATS/aggregator ingest, embeddings, autopilot), on one replica at a
 	// time. Off by default. The transactional Jobs loops (mail outboxes,
@@ -207,6 +208,7 @@ func LoadFrom(get Lookup) Config {
 	cfg.RunnerSessionSecret = strings.TrimSpace(get("RUNNER_SESSION_SECRET"))
 	cfg.CodeRunnerDisabled = envEnabled(get, "CODE_RUNNER_DISABLED")
 	cfg.JobsEnabledMode = parseERPEnabledMode(get("JOBS_ENABLED"))
+	cfg.JobsPrivateWorkspace = loadJobsPrivateWorkspace(get)
 	cfg.JobsIngestEnabled = envEnabled(get, "JOBS_INGEST_ENABLED")
 	cfg.JobsHostedEmbeddingsMode = parseERPEnabledMode(get("JOBS_HOSTED_EMBEDDINGS"))
 	cfg.JobsITOnly = !envDisabled(get, "JOBS_IT_ONLY")

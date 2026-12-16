@@ -158,7 +158,7 @@ export const PROFILE_SECTIONS: readonly {
     label: 'Integrations',
     eyebrow: 'Connections',
     title: 'Integrations',
-    description: 'Your own AI provider keys and where Jobs exports are saved.',
+    description: 'Manage the tools and services connected to your account.',
     icon: Zap,
   },
 ];

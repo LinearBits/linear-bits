@@ -40,6 +40,11 @@ func TestJobsRoutesMountBesideLearnWithoutConflict(t *testing.T) {
 	mux := jobsMux(t)
 	for _, tc := range []struct{ method, path string }{
 		{http.MethodGet, "/api/jobs/jobs"},
+		{http.MethodGet, "/api/jobs/private-workspace/access"},
+		{http.MethodGet, "/api/jobs/private-workspace"},
+		{http.MethodGet, "/api/jobs/private-workspace/files/123456789abcdef0123456789abcdef0"},
+		{http.MethodPost, "/api/jobs/private-workspace/tracker/123456789abcdef0123456789abcdef0/seal"},
+		{http.MethodPost, "/api/jobs/private-workspace/tracker/123456789abcdef0123456789abcdef0/open"},
 		{http.MethodGet, "/api/jobs/jobs/11111111-1111-4111-8111-111111111111"},
 		{http.MethodPost, "/api/jobs/11111111-1111-4111-8111-111111111111/apply"},
 		{http.MethodGet, "/api/jobs/credits"},

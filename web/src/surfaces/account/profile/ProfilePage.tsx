@@ -10,13 +10,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowRight, BellRing, BriefcaseBusiness, GraduationCap } from 'lucide-react';
+import { ArrowRight, BellRing, Bot, BriefcaseBusiness, GraduationCap } from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { jobsLink } from '@/lib/navigation/jobsRoute';
 import { useAuth } from '@/platform/session/authContext';
 import { resolveAuthReturnUrl } from '@/lib/navigation/authReturnTo';
 import { InterviewToolkitGrid } from '@/surfaces/career/interview/InterviewToolkitGrid';
@@ -375,7 +376,26 @@ export function ProfilePage() {
           </div>
         );
       case 'integrations':
-        return <ProfileIntegrationsSection storageReturn={storageReturn} />;
+        return (
+          <div className="grid gap-4">
+            {jobsAccess && gate(['jobs', 'jobs_connectors']) && !impersonating ? (
+              <a
+                href={`${jobsLink('settings')}#connected-apps`}
+                className={cn('pf-card pf-card--interactive flex items-center gap-3', focusRing)}
+              >
+                <IconChip icon={Bot} />
+                <span className="min-w-0 flex-1">
+                  <span className="pf-card__title block">AI assistants · LinearBits MCP</span>
+                  <span className="pf-card__desc block">
+                    Connect an assistant, review its permissions or disconnect it across LinearBits.
+                  </span>
+                </span>
+                <ArrowRight className="size-4 shrink-0 text-[var(--ph-ink)]" aria-hidden />
+              </a>
+            ) : null}
+            <ProfileIntegrationsSection storageReturn={storageReturn} />
+          </div>
+        );
       case 'assignments':
         return <LearnerAssignmentsSection />;
       case 'sharing':

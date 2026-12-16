@@ -113,6 +113,15 @@ func (h *Handler) JobsApplicationCompanyForEvent(ctx context.Context, tenantID, 
 	return runtime.JobsApplicationCompanyForEvent(ctx, tenantID, entityID)
 }
 
+// MemberWorkspaces mirrors the verified member directory without looking up
+// invitations or administration privileges.
+func (h *Handler) MemberWorkspaces(ctx context.Context, profileID, verifiedEmail string) ([]erp.WorkspaceSummary, error) {
+	if !h.Available(ctx) || strings.TrimSpace(verifiedEmail) == "" || profileID == "" || h.sessions != nil && h.sessions.IsImpersonating(ctx) {
+		return nil, ErrUnavailable
+	}
+	return h.runtime.ListWorkspacesForProfile(ctx, profileID, verifiedEmail)
+}
+
 // SearchWorkspaceEntities searches operational ERP records across the member's
 // accessible companies using their ERP entity permissions.
 func (h *Handler) SearchWorkspaceEntities(ctx context.Context, profileID, verifiedEmail, tenantID, query string, limit int) ([]erp.ERPSearchHit, error) {

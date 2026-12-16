@@ -193,6 +193,12 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
+		mcp := r.URL.Path == "/api/mcp"
+		if mcp && !mcpOriginAllowed(r, allowed) {
+			w.Header().Add("Vary", "Origin")
+			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+			return
+		}
 		// Auth responses include profiles, session state, and one-time flow data;
 		// never let a browser or intermediary reuse them across identities.
 		if strings.HasPrefix(r.URL.Path, "/api/auth/") {
@@ -217,14 +223,20 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 		// Secret-authenticated posts (Stripe webhook, collab authz) never need a
 		// browser Origin. Same-origin GETs from the SPA proxy also omit Origin
 		// — see apiOriginAllowed.
-		if !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
+		if !mcp && !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
 			if !apiOriginAllowed(r.Method, origin, allowed) {
 				httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 				return
 			}
 		}
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, If-Match, X-Analytics-Consent, X-LinearBits-Studio-Account")
+		if mcp {
+			w.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name")
+			w.Header().Set("Access-Control-Expose-Headers", "WWW-Authenticate, Retry-After, X-Request-ID")
+		} else {
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, If-Match, X-Analytics-Consent, X-LinearBits-Studio-Account")
+		}
 		// A preflight reaches no handler and costs nothing, so it spends no
 		// budget; Max-Age lets the browser skip it on the writes that follow.
 		// Each cross-origin JSON write used to cost two tokens of the bucket.
@@ -251,7 +263,7 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 				writeRateLimitExceeded(w, collabAuthzLimit)
 				return
 			}
-		} else if skipOrigin && r.URL.Path == "/api/mcp" {
+		} else if mcp {
 			if !mcpAddressLimit.allow(ip) {
 				writeRateLimitExceeded(w, mcpAddressLimit)
 				return

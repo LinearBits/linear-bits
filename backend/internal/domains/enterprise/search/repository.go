@@ -20,7 +20,8 @@ const searchSQL = `
 with q as (
   select websearch_to_tsquery('english', $2) as tsq,
          $2::text as raw,
-         $3::text as pat
+         $3::text as pat,
+         $5::text[] is not null as titles_only
 ),
 hits as (
   (select 'plan'::text as kind,
@@ -29,10 +30,11 @@ hits as (
           title,
           left(coalesce(notes, ''), 120) as subtitle,
           ('/prep-plans/' || id::text) as url,
-          greatest(ts_rank(search_vector, q.tsq), similarity(title, q.raw) * 0.5)::float8 as score
+          greatest(case when q.titles_only then 0 else ts_rank(search_vector, q.tsq) end, similarity(title, q.raw) * 0.5)::float8 as score
    from public.prep_plans, q
    where owner_profile_id = $1
-     and (search_vector @@ q.tsq or title % q.raw)
+     and case when q.titles_only then title ilike q.pat escape '\'
+              else search_vector @@ q.tsq or title % q.raw end
    order by 7 desc, 4 asc limit $4)
 
   union all
@@ -43,10 +45,11 @@ hits as (
           title,
           left(coalesce(notes, ''), 120),
           ('/interview/' || id::text),
-          greatest(ts_rank(search_vector, q.tsq), similarity(title, q.raw) * 0.5)::float8
+          greatest(case when q.titles_only then 0 else ts_rank(search_vector, q.tsq) end, similarity(title, q.raw) * 0.5)::float8
    from public.interview_sessions, q
    where owner_profile_id = $1
-     and (search_vector @@ q.tsq or title % q.raw)
+     and case when q.titles_only then title ilike q.pat escape '\'
+              else search_vector @@ q.tsq or title % q.raw end
    order by 7 desc, 4 asc limit $4)
 
   union all
@@ -57,11 +60,12 @@ hits as (
           title,
           case when board_kind = 'room' and room_code is not null then 'Room ' || room_code else 'Canvas' end,
           case when board_kind = 'room' and room_code is not null then '/room/' || room_code else '/canvas/' || id::text end,
-          greatest(ts_rank(search_vector, q.tsq), similarity(title, q.raw) * 0.5)::float8
+          greatest(case when q.titles_only then 0 else ts_rank(search_vector, q.tsq) end, similarity(title, q.raw) * 0.5)::float8
    from crm_ops.collab_boards, q
    where owner_profile_id = $1
      and archived_at is null
-     and (search_vector @@ q.tsq or title % q.raw)
+     and case when q.titles_only then title ilike q.pat escape '\'
+              else search_vector @@ q.tsq or title % q.raw end
    order by 7 desc, 4 asc limit $4)
 
   union all
@@ -153,6 +157,7 @@ hits as (
      and not coalesce(voided, false)
      and ticket_origin = 'product_feedback'
      and reporter_profile_id = $1
+     and (not q.titles_only or coalesce(nullif(subject, ''), reference) ilike q.pat escape '\')
      and (
        coalesce(subject, '') ilike q.pat escape '\'
        or coalesce(description, '') ilike q.pat escape '\'
@@ -173,6 +178,7 @@ hits as (
    where not coalesce(archived, false)
      and not coalesce(voided, false)
      and (owner_profile_id = $1 or booker_profile_id = $1)
+     and (not q.titles_only or coalesce(nullif(name, ''), invitee_name) ilike q.pat escape '\')
      and (
        coalesce(name, '') ilike q.pat escape '\'
        or coalesce(invitee_name, '') ilike q.pat escape '\'
@@ -181,13 +187,24 @@ hits as (
      )
    order by 7 desc, 4 asc limit $4)
 )
-select kind, category, id, title, subtitle, url, score
+select kind, category, id, title,
+       case when $5::text[] is null then subtitle else '' end,
+       case when $5::text[] is not null and kind = 'room' then '' else url end,
+       score
 from hits
+where ($5::text[] is null or kind = any($5::text[]))
 order by score desc, title asc
 limit $4
 `
 
 func (r *Repository) Search(ctx context.Context, ownerID, query string, limit int) ([]Hit, error) {
+	return r.SearchKinds(ctx, ownerID, query, limit, nil)
+}
+
+// SearchKinds applies a delegated allowlist before ranking the final page.
+// A non-nil list limits private records to title matches and withholds
+// subtitles and room codes. Nil retains the full first-party search.
+func (r *Repository) SearchKinds(ctx context.Context, ownerID, query string, limit int, kinds []string) ([]Hit, error) {
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return nil, err
@@ -197,7 +214,7 @@ func (r *Repository) Search(ctx context.Context, ownerID, query string, limit in
 	}
 	pat := "%" + likeEscaper.Replace(query) + "%"
 
-	rows, err := r.db.Pool().Query(ctx, searchSQL, uid, query, pat, limit)
+	rows, err := r.db.Pool().Query(ctx, searchSQL, uid, query, pat, limit, kinds)
 	if err != nil {
 		return nil, err
 	}

@@ -302,6 +302,25 @@ describe('ProfilePage section navigation', () => {
     expect(within(jobs).getByText('Jobs notification preferences')).toBeTruthy();
   });
 
+  it('links to MCP settings only when assistant connections are available to this member', () => {
+    window.history.replaceState(null, '', '/profile#integrations');
+    siteConfig.config = {
+      featureFlags: { jobs: true, jobs_customers: true, jobs_connectors: true },
+    };
+    const view = render(<ProfilePage />);
+    const link = () => screen.queryByRole('link', { name: /LinearBits MCP/ });
+    expect(link()?.getAttribute('href')).toBe('/jobs/settings#connected-apps');
+    auth.state.impersonating = true;
+    view.rerender(<ProfilePage />);
+    expect(link()).toBeNull();
+    auth.state.impersonating = false;
+    siteConfig.config = {
+      featureFlags: { jobs: true, jobs_customers: true, jobs_connectors: false },
+    };
+    view.rerender(<ProfilePage />);
+    expect(link()).toBeNull();
+  });
+
   it('opens Integrations on a storage OAuth return, hands it the outcome, and cleans the URL', () => {
     auth.state.profile = { ...auth.state.profile!, admin_role: 'admin' };
     window.history.replaceState(
