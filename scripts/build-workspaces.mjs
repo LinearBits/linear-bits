@@ -111,7 +111,9 @@ function resolvesTo(linkPath, targetDir) {
 function ensureSymlink(linkPath, targetDir) {
   if (!existsSync(targetDir)) return;
   mkdirSync(dirname(linkPath), { recursive: true });
-  const desired = relative(dirname(linkPath), targetDir);
+  // Export builds symlink sibling checkouts. Relative links resolve from the
+  // directory on disk, which can be outside the export's parent directory.
+  const desired = relative(realpathSync(dirname(linkPath)), realpathSync(targetDir));
   let stat = null;
   try {
     stat = lstatSync(linkPath);

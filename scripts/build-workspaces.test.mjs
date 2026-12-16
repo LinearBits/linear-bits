@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ensureSiblingCourseBuilds } from './build-workspaces.mjs';
@@ -46,4 +54,30 @@ test('force rebuilds a current sibling dist', (t) => {
   ensureSiblingCourseBuilds({ repoRoot });
   assert.equal(ensureSiblingCourseBuilds({ repoRoot, force: true }), true);
   assert.equal(builds(), 2);
+});
+
+test('an exported host links its SDK into symlinked course and encyclopedia checkouts', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'export-links-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repoRoot = join(root, 'runner-temp', 'linear-bits-source');
+  const sdk = join(repoRoot, 'packages/sdk');
+  mkdirSync(sdk, { recursive: true });
+  mkdirSync(join(repoRoot, 'node_modules/.bin'), { recursive: true });
+  writeFileSync(join(repoRoot, 'node_modules/.bin/tsc'), '');
+  const siblings = ['linear-courses', 'linear-encyclopedia'];
+  for (const name of siblings) {
+    const checkout = join(root, 'workspace', name);
+    mkdirSync(checkout, { recursive: true });
+    if (name === 'linear-courses') mkdirSync(join(checkout, 'courses'));
+    writeFileSync(
+      join(checkout, 'package.json'),
+      JSON.stringify({ name, scripts: { build: 'node --version' } }),
+    );
+    symlinkSync(checkout, join(root, 'runner-temp', name), 'junction');
+  }
+  ensureSiblingCourseBuilds({ repoRoot });
+  for (const name of siblings) {
+    const link = join(root, 'workspace', name, 'node_modules/@linearbits/sdk');
+    assert.equal(realpathSync(link), realpathSync(sdk));
+  }
 });
