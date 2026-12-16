@@ -451,6 +451,7 @@ register(
     'TestListApplicationsByJobIDsReadsOnlyTheCallersRows',
     'TestEnableApplyInboxProvisionsOnceAndReusesAddress',
     'TestConnectedAppsOAuthAndMCP',
+    'TestMCPDiscoveryToTrackerIntegration',
     'TestTelegramLinkSummaryAndButtons',
     'TestMailExportEscapesFormulas',
     'TestCoverLettersPageSearchAndProfileIsolation',
