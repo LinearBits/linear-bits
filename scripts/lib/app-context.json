@@ -29,6 +29,7 @@
     "scripts/sync-installed-packs.mjs",
     "scripts/add-import-extensions.mjs",
     "scripts/lib/siblingCourses.mjs",
+    "scripts/lib/siblingCourses.d.mts",
     "scripts/portable/release-pins.mjs",
     "scripts/stage-release-dependencies.mjs"
   ],

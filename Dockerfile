@@ -127,6 +127,7 @@ RUN npm run build -w @linearbits/extension-creators
 # --- Stage 4: Production SPA, extensions & judge bundle build ---
 FROM learn-deps AS learn-build
 ENV LINEAR_BITS_ROOT=/app
+COPY scripts/lib/siblingCourses.d.mts scripts/lib/
 ENV LINEARBITS_REQUIRE_ERP_SOURCE=1
 ENV LINEARBITS_REQUIRE_JOBS_SOURCE=1
 ENV LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=1
