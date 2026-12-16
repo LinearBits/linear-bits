@@ -135,6 +135,9 @@ function siblingBuildEnv(repoRoot) {
   const sep = process.platform === 'win32' ? ';' : ':';
   return {
     ...process.env,
+    // The encyclopedia prebuild otherwise looks for a checkout named linear-bits
+    // beside its own real path and can fetch a second copy of the SDK.
+    LINEAR_BITS_ROOT: realpathSync(repoRoot),
     PATH: process.env.PATH ? `${binDir}${sep}${process.env.PATH}` : binDir,
   };
 }

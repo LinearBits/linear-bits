@@ -71,7 +71,12 @@ test('an exported host links its SDK into symlinked course and encyclopedia chec
     if (name === 'linear-courses') mkdirSync(join(checkout, 'courses'));
     writeFileSync(
       join(checkout, 'package.json'),
-      JSON.stringify({ name, scripts: { build: 'node --version' } }),
+      JSON.stringify({
+        name,
+        scripts: {
+          build: "node -e \"require('fs').writeFileSync('host-root', process.env.LINEAR_BITS_ROOT)\"",
+        },
+      }),
     );
     symlinkSync(checkout, join(root, 'runner-temp', name), 'junction');
   }
@@ -80,4 +85,6 @@ test('an exported host links its SDK into symlinked course and encyclopedia chec
     const link = join(root, 'workspace', name, 'node_modules/@linearbits/sdk');
     assert.equal(realpathSync(link), realpathSync(sdk));
   }
+  const hostRoot = join(root, 'workspace', 'linear-encyclopedia', 'host-root');
+  assert.equal(readFileSync(hostRoot, 'utf8'), realpathSync(repoRoot));
 });

@@ -15,12 +15,16 @@ JOBS_BACKEND_DIR := ../linear-job/backend
 # LINEARBITS_PROFILE says what the API links (docs/BUILD.md#build-profiles):
 #   full: Linear ERP and Linear Jobs embedded. Both sibling checkouts are required.
 #   oss:  the open-source API (no_erp no_jobs). Builds from a clean clone of this repository.
-# Unset, the profile is full when both siblings are checked out and oss when neither is.
+# A source export strips the sibling Go modules, even when the web build needs
+# their checkouts. Only select the embedded profile for a host that imports them.
+SIBLING_MODULES := $(shell grep -Ec 'github[.]com/LinearBits/linear-(erp|job)"?[[:space:]]' $(BACKEND_DIR)/go.mod)
 # A checkout with only one of them is an error, so it never silently builds a half product.
 ERP_CHECKOUT := $(if $(wildcard $(ERP_BACKEND_DIR)/go.mod),erp,)
 JOBS_CHECKOUT := $(if $(wildcard $(JOBS_BACKEND_DIR)/go.mod),jobs,)
 ifeq ($(strip $(LINEARBITS_PROFILE)),)
-ifeq ($(ERP_CHECKOUT)$(JOBS_CHECKOUT),erpjobs)
+ifeq ($(SIBLING_MODULES),0)
+LINEARBITS_PROFILE := oss
+else ifeq ($(ERP_CHECKOUT)$(JOBS_CHECKOUT),erpjobs)
 LINEARBITS_PROFILE := full
 else ifeq ($(ERP_CHECKOUT)$(JOBS_CHECKOUT),)
 LINEARBITS_PROFILE := oss
@@ -29,6 +33,9 @@ $(error Only one of ../linear-erp and ../linear-job is checked out. Check out bo
 endif
 endif
 ifeq ($(LINEARBITS_PROFILE),full)
+ifeq ($(SIBLING_MODULES),0)
+$(error LINEARBITS_PROFILE=full needs the ERP and Jobs dependencies in backend/go.mod. A standalone source export uses LINEARBITS_PROFILE=oss)
+endif
 ifneq ($(ERP_CHECKOUT)$(JOBS_CHECKOUT),erpjobs)
 $(error LINEARBITS_PROFILE=full needs ../linear-erp and ../linear-job checked out beside this repository (node scripts/workspace/sync-workspace.mjs))
 endif
