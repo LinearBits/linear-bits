@@ -12,6 +12,9 @@ import (
 func TestImpersonationSecretsPath(t *testing.T) {
 	t.Parallel()
 	blocked := []string{
+		"/api/jobs/private-workspace",
+		"/api/jobs/private-workspace/access",
+		"/api/jobs/private-workspace/files/document",
 		"/api/billing/me",
 		"/api/billing/usage",
 		"/api/billing/purchases",
@@ -57,6 +60,8 @@ func TestImpersonatedSessionCannotReadSecretRoutes(t *testing.T) {
 	}))
 
 	for _, path := range []string{
+		"/api/jobs/private-workspace",
+		"/api/jobs/private-workspace/files/document",
 		"/api/billing/me",
 		"/api/billing/usage",
 		"/api/billing/purchases",

@@ -215,6 +215,7 @@ func openJobsSubsystem(
 	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
 	deps := jobcontract.Deps{
+		PrivateWorkspace:      openJobsPrivateWorkspace(cfg.JobsPrivateWorkspace),
 		Pool:                  pool,
 		Auth:                  newJobsAuthAdapter(authSvc),
 		Profiles:              newJobsProfileStoreAdapter(profileRepo),
@@ -326,7 +327,12 @@ func newJobsProfileStoreAdapter(repo *profile.Repository) jobcontract.ProfileSto
 }
 
 func (a jobsProfileStoreAdapter) ProfileByID(ctx context.Context, id string) (*jobcontract.Profile, error) {
-	p, err := a.repo.ProfileByID(ctx, id)
+	// A bearer grant has no browser session. Resolve current email verification
+	// on each lookup so a changed address cannot retain ERP access.
+	p, fields, err := a.repo.ProfileWithAuthFields(ctx, id)
+	if p != nil {
+		p.EmailVerifiedAt = fields.EmailVerifiedAt
+	}
 	return profileToContract(p), err
 }
 

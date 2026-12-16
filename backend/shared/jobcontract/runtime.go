@@ -32,10 +32,22 @@ type Config struct {
 	PriorityAlertSources []string
 }
 
+// FileReader grants only object reads to a subsystem.
+type FileReader interface {
+	Download(ctx context.Context, key string) (io.ReadCloser, error)
+}
+
+// PrivateWorkspace is an optional, separate store for a single verified admin.
+type PrivateWorkspace struct {
+	Store FileReader
+	Email string
+	Key   string
+}
+
 // FileStore is the slice of media object storage résumés use for originals.
 type FileStore interface {
+	FileReader
 	Upload(ctx context.Context, key string, reader io.Reader, contentType string) (string, error)
-	Download(ctx context.Context, key string) (io.ReadCloser, error)
 	Delete(ctx context.Context, key string) error
 }
 
@@ -51,6 +63,7 @@ type AdminAuditor func(ctx context.Context, actor *Profile, r *http.Request, act
 
 // Deps are the Pad host services injected into the embedded Jobs runtime.
 type Deps struct {
+	PrivateWorkspace      PrivateWorkspace
 	Pool                  *pgxpool.Pool
 	Auth                  Authenticator
 	Profiles              ProfileStore

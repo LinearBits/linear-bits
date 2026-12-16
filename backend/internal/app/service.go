@@ -298,6 +298,10 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	identity.feedbackHandler.SetEventBus(events)
 	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
+	wireMCP(careerBundle.jobsHub, platformMCP{
+		flags: flagService, search: search.NewRepository(db), learning: learnBundle.learningRepo,
+		credentials: credential.NewRepository(db), erp: erpHandler,
+	})
 	defer func() {
 		if !opened {
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

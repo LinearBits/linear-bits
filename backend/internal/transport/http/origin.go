@@ -69,6 +69,23 @@ func wsOriginAllowed(origin string, allowed []string) bool {
 	return originAllowed(origin, allowed)
 }
 
+// MCP clients on a server omit Origin. When a browser sends one, require
+// a single HTTP origin and the API allowlist, including on preflights.
+func mcpOriginAllowed(r *http.Request, allowed []string) bool {
+	origins := r.Header.Values("Origin")
+	if len(origins) == 0 {
+		return true
+	}
+	if len(origins) != 1 || len(allowed) == 0 {
+		return false
+	}
+	origin := origins[0]
+	u, err := url.Parse(origin)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") &&
+		u.Hostname() != "" && !strings.HasSuffix(u.Host, ":") &&
+		strings.EqualFold(origin, u.Scheme+"://"+u.Host) && originAllowed(origin, allowed)
+}
+
 // skipsBrowserOrigin is the server-to-server POSTs that authenticate with a
 // shared secret rather than a cookie session: the Stripe webhook, the collab
 // relay's live authorization check, and the Resend inbound-mail webhook that
@@ -77,10 +94,9 @@ func skipsBrowserOrigin(path string) bool {
 	switch path {
 	case "/api/billing/webhook", "/api/collab/authz", "/api/mail/inbound/webhook":
 		return true
-	// The Jobs MCP server and its OAuth endpoints authenticate with a bearer
-	// token or a PKCE code, never the cookie, and their callers (AI assistants'
-	// servers) send no Origin. The Telegram webhook carries its secret header.
-	case "/api/mcp", "/api/oauth/token", "/api/oauth/register", "/api/oauth/revoke", "/api/telegram/webhook":
+	// The Jobs OAuth endpoints do not rely on a browser session. The Telegram
+	// webhook carries its secret header. MCP has its own Origin check above.
+	case "/api/oauth/token", "/api/oauth/register", "/api/oauth/revoke", "/api/telegram/webhook":
 		return true
 	default:
 		return false
