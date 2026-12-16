@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { createJudgeHandler } from '../web/scripts/judgeServer.mjs';
 import { createPublicRequestHandler } from '../web/scripts/productionServer.mjs';
+import { judgeArtifacts } from '../web/test-fixtures/judgeArtifacts.mjs';
 
 const script = fileURLToPath(new URL('./generate-runner-keys.mjs', import.meta.url));
 
@@ -79,7 +80,11 @@ test('creates separate private files that configure the API and production Learn
     CODE_RUNNER_AUTH_TOKEN: 'synthetic-gateway-token',
   };
   const publicServer = createServer(
-    createPublicRequestHandler({ env, staticPort, trustedJudge: createJudgeHandler({ env }) }),
+    createPublicRequestHandler({
+      env,
+      staticPort,
+      trustedJudge: createJudgeHandler({ env, artifacts: judgeArtifacts }),
+    }),
   );
   publicServer.listen(0, '127.0.0.1');
   await once(publicServer, 'listening');

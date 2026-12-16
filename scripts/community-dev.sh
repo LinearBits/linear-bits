@@ -16,6 +16,8 @@ catalog_origin="http://127.0.0.1:$catalog_port"
 admin_email="${PAD_DEV_ADMIN_EMAIL:-community-admin@localhost.example}"
 admin_domain="${admin_email##*@}"
 pids=()
+native_ci=false
+native_state=''
 
 fail() {
   printf 'community-dev: %s\n' "$*" >&2
@@ -28,8 +30,16 @@ done
 [[ "$(node -p process.versions.node)" == "$(tr -d '\n' < .nvmrc | sed 's/^v//')" ]] ||
   fail "Activate Node $(cat .nvmrc) with your version manager."
 if [[ -z "$database_url" ]]; then
-  command -v docker >/dev/null || fail "Install Docker or set PAD_DEV_DATABASE_URL."
-  docker compose version >/dev/null
+  # The CI smoke test needs a disposable database, just like backend-integration.
+  if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    source "$root/scripts/test-postgres.sh"
+    test_postgres_select
+    if [[ -n "$test_postgres_bin" ]]; then native_ci=true; fi
+  fi
+  if [[ "$native_ci" == false ]]; then
+    command -v docker >/dev/null || fail "Install Docker or set PAD_DEV_DATABASE_URL."
+    docker compose version >/dev/null
+  fi
 else
   PAD_DEV_DATABASE_URL="$database_url" node --input-type=module -e '
     const url = URL.parse(process.env.PAD_DEV_DATABASE_URL);
@@ -75,13 +85,16 @@ cleanup() {
   if [[ -n "${compose_database:-}" && -f "$state/database.env" ]]; then
     env -u PAD_DEV_DB_PASSWORD "${compose[@]}" stop --timeout 10 >/dev/null || true
   fi
+  if [[ -n "$native_state" ]]; then
+    test_postgres_stop_native && rm -rf -- "$native_state"
+  fi
   rmdir "$state/running"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if [[ -z "$database_url" && ! -f "$state/database.env" ]]; then
+if [[ "$native_ci" == false && -z "$database_url" && ! -f "$state/database.env" ]]; then
   printf 'PAD_DEV_DB_PASSWORD=%s\n' "$(openssl rand -hex 24)" >"$state/database.env"
 fi
 if [[ ! -f "$state/admin-password" ]]; then
@@ -129,7 +142,12 @@ else
   build_tags="$build_tags no_jobs"
 fi
 "${clean[@]}" GOWORK=off go -C backend build -tags "$build_tags" -o "$state/server" ./cmd/server
-if [[ -z "$database_url" ]]; then
+if [[ "$native_ci" == true ]]; then
+  native_state="$(mktemp -d "${TMPDIR:-/tmp}/linear-community.XXXXXXXX")"
+  db_password="$(openssl rand -hex 24)"
+  test_postgres_start_native "$native_state" postgres "$db_password" linear_pad
+  database_url="postgres://postgres:$db_password@127.0.0.1:$test_postgres_port/linear_pad?sslmode=disable"
+elif [[ -z "$database_url" ]]; then
   compose_database=1
   env -u PAD_DEV_DB_PASSWORD "${compose[@]}" up --detach --wait postgres
   db_address="$(env -u PAD_DEV_DB_PASSWORD "${compose[@]}" port postgres 5432)"
@@ -188,7 +206,11 @@ wait_http "$app_origin/" "${pids[2]}" "$state/learn.log"
 
 printf 'Learn: %s\nPad API: %s\nLocal admin: %s\nPassword file: %s/admin-password\n' \
   "$app_origin" "$api_origin" "$admin_email" "$state"
-printf 'Press Ctrl+C to stop. PostgreSQL data is retained.\n'
+if [[ "$native_ci" == true ]]; then
+  printf 'Disposable CI database will be removed on exit.\n'
+else
+  printf 'Press Ctrl+C to stop. PostgreSQL data is retained.\n'
+fi
 while :; do
   for pid in "${pids[@]}"; do
     kill -0 "$pid" 2>/dev/null || fail "A service exited. See $state/*.log."
