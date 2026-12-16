@@ -104,7 +104,8 @@ assert.equal(
   classifyCompatibilityChange('web/src/content/_generated/memoryRoomSpecIndex.ts'),
   'skip',
 );
-assert.equal(classifyCompatibilityChange('web/scripts/judgeServer.mjs'), 'skip');
+// The production gate imports the judge executor through pistonJudgeCertification.
+assert.equal(classifyCompatibilityChange('web/scripts/judgeServer.mjs'), 'must');
 assert.equal(
   classifyCompatibilityChange('web/src/shell/panels/problem/run-studio/runStudioDerived.ts'),
   'skip',
@@ -229,7 +230,7 @@ assert.ok(!hashed.some((file) => /memoryRoom/i.test(file)));
 assert.ok(
   hashed.some((file) => file.includes('/simulators/') || file.includes('/prepSimulators/')),
 );
-assert.ok(!hashed.includes('web/scripts/judgeServer.mjs'));
+assert.ok(hashed.includes('web/scripts/judgeServer.mjs'));
 assert.ok(!hashed.includes('web/src/content/_generated/memoryRoomSpecIndex.ts'));
 assert.ok(!hashed.includes('Makefile'));
 
@@ -338,7 +339,7 @@ for (const lesson of runnerCompatibilityLessons) {
 }
 assert.equal(
   expectedRunnableSnippets.size,
-  209,
+  260,
   'the exact-runtime runnable lesson inventory drifted; rerun snippet discovery and review every addition/removal',
 );
 assert.deepEqual(
