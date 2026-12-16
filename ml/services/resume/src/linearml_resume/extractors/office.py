@@ -192,14 +192,47 @@ def _docx_story_items(document: object, kind: str) -> Iterator[Paragraph | Table
             yield from _docx_blocks(story, story._element)
 
 
+_MC_NS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+_MC_ALT = f"{{{_MC_NS}}}AlternateContent"
+_MC_CHOICE = f"{{{_MC_NS}}}Choice"
+_MC_FALLBACK = f"{{{_MC_NS}}}Fallback"
+_TXBX_CONTENT = qn("w:txbxContent")
 _DOCX_CONTENT_WRAPPERS = {qn(f"w:{tag}") for tag in ("sdt", "sdtContent", "customXml", "ins")}
+_DOCX_DRAWING_WRAPPERS = {qn(f"w:{tag}") for tag in ("drawing", "pict")} | {
+    _TXBX_CONTENT,
+    "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}inline",
+    "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}anchor",
+    "{http://schemas.openxmlformats.org/drawingml/2006/main}graphic",
+    "{http://schemas.openxmlformats.org/drawingml/2006/main}graphicData",
+    "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}wsp",
+    "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}txbx",
+    "{urn:schemas-microsoft-com:vml}group",
+    "{urn:schemas-microsoft-com:vml}shape",
+    "{urn:schemas-microsoft-com:vml}rect",
+    "{urn:schemas-microsoft-com:vml}roundrect",
+    "{urn:schemas-microsoft-com:vml}textbox",
+}
+
+
+def _pick_mc_branch(alt_content: object) -> object | None:
+    fallback = None
+    for child in alt_content.iterchildren():  # type: ignore[attr-defined]
+        if child.tag == _MC_CHOICE:
+            return child
+        if child.tag == _MC_FALLBACK and fallback is None:
+            fallback = child
+    return fallback
 
 
 def _docx_content_children(element: object, *, depth: int = 0) -> Iterator:
     if depth > MAX_XML_DEPTH:
         raise ExtractionError(CORRUPT_FILE, "DOCX structure is too deeply nested")
     for child in element.iterchildren():  # type: ignore[attr-defined]
-        if child.tag in _DOCX_CONTENT_WRAPPERS:
+        if child.tag == _MC_ALT:
+            branch = _pick_mc_branch(child)
+            if branch is not None:
+                yield from _docx_content_children(branch, depth=depth + 1)
+        elif child.tag in _DOCX_CONTENT_WRAPPERS or child.tag in _DOCX_DRAWING_WRAPPERS:
             yield from _docx_content_children(child, depth=depth + 1)
         else:
             yield child
@@ -219,9 +252,21 @@ def _docx_paragraph_text(paragraph: Paragraph, *, depth: int = 0) -> str:
     fragments: list[str] = []
     for child in _docx_content_children(paragraph._p, depth=depth):
         if child.tag == qn("w:r"):
-            fragments.append(_docx_run_text(child))
+            text = _docx_run_text(child, paragraph.part, depth=depth + 1)
+            if text:
+                if (
+                    fragments
+                    and text.startswith("\n")
+                    and not fragments[-1].endswith(("\n", " ", "\t"))
+                ):
+                    fragments.append(" ")
+                fragments.append(text)
         elif child.tag == qn("w:hyperlink"):
-            label = "".join(_docx_run_text(run) for run in child if run.tag == qn("w:r")).strip()
+            label = "".join(
+                _docx_run_text(run, paragraph.part, depth=depth + 1)
+                for run in child
+                if run.tag == qn("w:r")
+            ).strip()
             relationship_id = child.get(qn("r:id"))
             url = ""
             if relationship_id and relationship_id in paragraph.part.rels:
@@ -241,26 +286,70 @@ def _docx_paragraph_text(paragraph: Paragraph, *, depth: int = 0) -> str:
     return value
 
 
-def _docx_run_text(run: object) -> str:
+def _docx_txbx_lines(txbx: object, container: Any, *, depth: int = 0) -> list[str]:
+    if depth > MAX_XML_DEPTH:
+        raise ExtractionError(CORRUPT_FILE, "DOCX textbox structure is too deeply nested")
+    lines: list[str] = []
+    for item in _docx_blocks(container, txbx, depth=depth):
+        if isinstance(item, Paragraph):
+            text = _docx_paragraph_text(item, depth=depth + 1)
+            if text:
+                lines.append(text)
+        else:
+            lines.extend(_docx_table_rows(item, None, depth=depth + 1))
+    return lines
+
+
+def _docx_run_text(run: object, container: Any = None, *, depth: int = 0) -> str:
+    if depth > MAX_XML_DEPTH:
+        raise ExtractionError(CORRUPT_FILE, "DOCX structure is too deeply nested")
     parts: list[str] = []
-    for node in run.iter():  # type: ignore[attr-defined]
-        if node.tag == qn("w:t") and node.text:
+    for node in run.iterchildren():  # type: ignore[attr-defined]
+        tag = node.tag
+        if tag == qn("w:rPr"):
+            continue
+        if tag == _MC_ALT:
+            branch = _pick_mc_branch(node)
+            if branch is not None:
+                text = _docx_run_text(branch, container, depth=depth + 1)
+                if text:
+                    parts.append(text)
+        elif tag == _TXBX_CONTENT:
+            lines = _docx_txbx_lines(node, container, depth=depth + 1)
+            if lines:
+                block = "\n".join(lines)
+                if parts and not parts[-1].endswith(("\n", " ", "\t")):
+                    parts.append("\n")
+                parts.append(block)
+        elif tag == qn("w:t") and node.text:
             parts.append(node.text)
-        elif node.tag == qn("w:tab"):
+        elif tag == qn("w:tab"):
             parts.append("\t")
-        elif node.tag in (qn("w:br"), qn("w:cr")):
+        elif tag in (qn("w:br"), qn("w:cr")):
             parts.append("\n")
+        else:
+            nested = _docx_run_text(node, container, depth=depth + 1)
+            if nested:
+                if (
+                    parts
+                    and tag in _DOCX_DRAWING_WRAPPERS
+                    and not parts[-1].endswith(("\n", " ", "\t"))
+                    and not nested.startswith(("\n", " ", "\t"))
+                ):
+                    parts.append("\n")
+                parts.append(nested)
     return "".join(parts)
 
 
 def _docx_table_rows(
-    table: Table, context: ExtractionContextProtocol, *, depth: int = 0
+    table: Table, context: ExtractionContextProtocol | None, *, depth: int = 0
 ) -> Iterator[str]:
     if depth > MAX_XML_DEPTH:
         raise ExtractionError(CORRUPT_FILE, "DOCX tables are too deeply nested")
     seen_cells: set[object] = set()
     for row in table.rows:
-        context.check()
+        if context is not None:
+            context.check()
         values = []
         for cell in row.cells:
             if cell._tc in seen_cells:
@@ -273,13 +362,15 @@ def _docx_table_rows(
             yield "\t".join(values)
 
 
-def _docx_cell_text(cell: object, context: ExtractionContextProtocol, *, depth: int = 0) -> str:
+def _docx_cell_text(
+    cell: object, context: ExtractionContextProtocol | None, *, depth: int = 0
+) -> str:
     if depth > MAX_XML_DEPTH:
         raise ExtractionError(CORRUPT_FILE, "DOCX tables are too deeply nested")
     values = []
     for item in _docx_blocks(cell, cell._tc, depth=depth):  # type: ignore[attr-defined]
         if isinstance(item, Paragraph):
-            values.append(_docx_paragraph_text(item, depth=depth))
+            values.append(_docx_paragraph_text(item, depth=depth + 1))
         else:
             values.extend(_docx_table_rows(item, context, depth=depth + 1))
     return " / ".join(value for value in values if value)
