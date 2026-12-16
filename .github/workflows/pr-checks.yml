@@ -124,7 +124,10 @@ jobs:
           npm --prefix web run check-orphans
           # Compiles a scaffolded pack with the installed TypeScript, so it runs
           # here, after npm ci, rather than in the install-free docs job.
-          node --test web/scripts/scaffold/new-course-pack.test.mjs
+          npm ci --prefix ../linear-courses --ignore-scripts --no-audit --no-fund
+          mkdir -p ../linear-courses/node_modules/@linearbits
+          ln -s "$PWD/packages/sdk" ../linear-courses/node_modules/@linearbits/sdk
+          node --test ../linear-courses/test/new-course-pack.test.mjs
           # Holds tsconfig, Docker, release, and CI wiring to the sibling-suite registry.
           node --test web/scripts/lib/siblingSuites.test.mjs
           node ../linear-job/scripts/check-arch.mjs
@@ -238,6 +241,13 @@ jobs:
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
           browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+      - name: Cache the Memory Room preview objects
+        uses: actions/cache@v4
+        with:
+          path: linear-memory-language/.git/lfs/objects
+          key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
+      - name: Materialize preview images for the asset tests
+        run: git -C ../linear-memory-language lfs pull --include="assets/memory-scene-previews/**"
       - name: Learn unit suite and web script tests
         run: |
           npm ci --no-audit --no-fund
@@ -351,6 +361,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: linear-bits/.nvmrc
+      - name: Install frontend dependencies for ERP workflow contracts
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:workspaces
       - name: Test the Zen native library preparation
         run: python3 backend/scripts/test_prepare_zen_native.py
       # Every backend module (Pad, shared, realtime, ERP, study journal, Jobs),
