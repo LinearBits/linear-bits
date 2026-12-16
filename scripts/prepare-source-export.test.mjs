@@ -125,6 +125,33 @@ test('strips local sibling module replace/require entries from exported backend/
   assert.match(exportedGoMod, /=> \.\/shared/);
 });
 
+test('web sibling checkouts do not enable embedded Go modules in a standalone export', (t) => {
+  const { sandbox, repository } = fixture(t);
+  const goMod = [
+    'module github.com/LinearBits/linear-bits',
+    'require github.com/LinearBits/linear-erp v0.0.0',
+    'require github.com/LinearBits/linear-job v0.0.0',
+  ].join('\n');
+  writeFileSync(join(repository, 'Makefile'), readFileSync(new URL('../Makefile', import.meta.url)));
+  for (const name of ['linear-job', 'linear-erp']) {
+    const backend = join(sandbox, name, 'backend');
+    mkdirSync(backend, { recursive: true });
+    writeFileSync(join(backend, 'go.mod'), `module github.com/LinearBits/${name}\n`);
+  }
+  const plan = (profile = '') => execFileSync('make', ['-n', 'backend-vet'], {
+    cwd: repository,
+    env: { ...process.env, LINEARBITS_PROFILE: profile },
+    encoding: 'utf8',
+    stdio: 'pipe',
+  });
+  writeFileSync(join(repository, 'backend/go.mod'), goMod);
+  assert.match(plan(), /erp_embedded ext_study_journal jobs_embedded/);
+  assert.match(plan('oss'), /no_erp ext_study_journal no_jobs/);
+  writeFileSync(join(repository, 'backend/go.mod'), sanitizeBackendGoMod(goMod));
+  assert.match(plan(), /no_erp ext_study_journal no_jobs/);
+  assert.throws(() => plan('full'), /LINEARBITS_PROFILE=full/);
+});
+
 test('sanitizes single-line directives, tabs, quoted paths and go.work without touching lookalikes', async (t) => {
   const { sandbox, repository } = fixture(t);
   const input = 'require github.com/LinearBits/linear-job v0.0.0\nreplace other =>\t"../../linear-erp/backend"\nrequire github.com/LinearBits/linear-job-extra v1.0.0\n';

@@ -38,6 +38,8 @@ make community-dev
 Open http://127.0.0.1:4431. The launcher installs from both npm lockfiles, builds the Pad API, and runs the embedded collaboration relay against a dedicated PostgreSQL 18 Compose volume. It migrates and seeds the database using the API's canonical embedded lifecycle. Sign in as `community-admin@localhost.example` using the generated password in `.local/community/admin-password`. Set `PAD_DEV_ADMIN_EMAIL` before the first start to use a different owner and email domain for that checkout.
 
 Set `PAD_DEV_SKIP_INSTALL=1` to reuse installed workspace and collaboration dependencies when iterating locally.
+
+In GitHub Actions, the community smoke test uses a disposable native PostgreSQL 18 cluster when available and removes it on exit. It falls back to Docker Compose. An explicit `PAD_DEV_DATABASE_URL` still takes precedence.
 Set `VITE_JOBS_DEMO_DATA=1` to browse sample Jobs listings with an empty local catalog.
 Set `PAD_DEV_REDIS_URL` to a dedicated loopback Redis server to test ERP device pairing and cashier sessions.
 Set `PAD_DEV_API_RATE_LIMIT` for high-volume local browser route sweeps.
