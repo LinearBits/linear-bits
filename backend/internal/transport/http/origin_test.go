@@ -278,6 +278,26 @@ func TestAPIAuthResponsesAreNeverCached(t *testing.T) {
 	}
 }
 
+func TestAPIPreflightAllowsPrivateTrackerProfileHeader(t *testing.T) {
+	handler := corsAPI([]string{"https://a.example"}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("preflight reached API handler")
+	}), 120, 30)
+	for path, want := range map[string]bool{
+		"/api/jobs/private-workspace/follow-ups": true,
+		"/api/jobs/private-workspace/reminders":  true,
+		"/api/jobs/follow-ups":                   false,
+	} {
+		req := httptest.NewRequest(http.MethodOptions, path, nil)
+		req.Header.Set("Origin", "https://a.example")
+		req.Header.Set("Access-Control-Request-Headers", "content-type,x-jobs-profile")
+		res := httptest.NewRecorder()
+		handler.ServeHTTP(res, req)
+		if res.Code != http.StatusNoContent || strings.Contains(res.Header().Get("Access-Control-Allow-Headers"), "X-Jobs-Profile") != want {
+			t.Errorf("unexpected preflight for %s: %d, %q", path, res.Code, res.Header().Get("Access-Control-Allow-Headers"))
+		}
+	}
+}
+
 func TestAPIPreflightAllowsIdempotencyKey(t *testing.T) {
 	request := httptest.NewRequest(http.MethodOptions, "/api/jobs/jobs/job-1/apply", nil)
 	request.Header.Set("Origin", "https://a.example")

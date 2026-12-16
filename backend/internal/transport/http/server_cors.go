@@ -235,7 +235,11 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 			w.Header().Set("Access-Control-Expose-Headers", "WWW-Authenticate, Retry-After, X-Request-ID")
 		} else {
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, If-Match, X-Analytics-Consent, X-LinearBits-Studio-Account")
+			headers := "Authorization, Content-Type, Idempotency-Key, If-Match, X-Analytics-Consent, X-LinearBits-Studio-Account"
+			if r.URL.Path == "/api/jobs/private-workspace/follow-ups" || r.URL.Path == "/api/jobs/private-workspace/reminders" {
+				headers += ", X-Jobs-Profile"
+			}
+			w.Header().Set("Access-Control-Allow-Headers", headers)
 		}
 		// A preflight reaches no handler and costs nothing, so it spends no
 		// budget; Max-Age lets the browser skip it on the writes that follow.

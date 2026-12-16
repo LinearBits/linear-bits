@@ -349,8 +349,10 @@ This repository keeps only the integration contract:
   admin email and encryption key through `shared/jobcontract.PrivateWorkspace`. Its
   `JOBS_PRIVATE_*` settings are independent of the media bucket. Incomplete settings or
   a shared bucket disable this feature. Impersonation guards cover the full private route
-  prefix. The Jobs module can seal and reopen browser-held tracker changes for that
-  administrator. The dedicated object store remains read-only.
+  prefix. Jobs stores the designated administrator's tracker and reminder history in
+  `linear_job.private_follow_ups` as a revisioned ciphertext, separate from the shared
+  pipeline and notification outbox. The two private follow-up and reminder routes accept
+  `X-Jobs-Profile` to detect session changes. The dedicated object store remains read-only.
 - **Host seams Jobs may import:** `@/lib`, `@/platform`, `@/design` and `@/shell/<slice>`
   (enforced by `../linear-job/scripts/check-arch.mjs`). Jobs pages remount on a session or
   account change so in-memory data never crosses accounts.
