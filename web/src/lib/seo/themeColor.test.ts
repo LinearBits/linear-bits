@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { getThemeSource, DEFAULT_THEME_PRESET } from '@/styles/themes/registry';
+import { getThemeSource } from '@/styles/themes/registry';
+import { DEFAULT_THEME, DEFAULT_THEME_PRESET } from '@/styles/themes/themePresets';
 
 const read = (url: URL) => readFileSync(url, 'utf8');
 const tokens = read(new URL('../../styles/tokens.css', import.meta.url));
 const boot = read(new URL('../../styles/themes/mint-saas.css', import.meta.url));
 const html = read(new URL('../../../index.html', import.meta.url));
+const manifest = JSON.parse(read(new URL('../../../public/manifest.webmanifest', import.meta.url)));
 
 describe('theme-color', () => {
   it.each(['light', 'dark'] as const)(
@@ -14,9 +16,8 @@ describe('theme-color', () => {
       const background = getThemeSource(DEFAULT_THEME_PRESET)?.[mode].bg;
       expect(background).toMatch(/^#[0-9a-f]{6}$/i);
       const selector = mode === 'dark' ? ':root.dark' : ':root';
-      expect(html).toContain(
-        `name="theme-color" media="(prefers-color-scheme: ${mode})" content="${background}"`,
-      );
+      const media = mode === DEFAULT_THEME ? 'all' : 'not all';
+      expect(html).toContain(`name="theme-color" media="${media}" content="${background}"`);
       const fallback = boot.split(`${selector},`)[1]?.split('}')[0];
       const tokenBlock = tokens.split(`${selector} {`)[1]?.split('}')[0];
       for (const block of [fallback, tokenBlock]) {
@@ -24,4 +25,9 @@ describe('theme-color', () => {
       }
     },
   );
+
+  it('matches the installed app launch colors to the default background', () => {
+    const background = getThemeSource(DEFAULT_THEME_PRESET)?.[DEFAULT_THEME].bg;
+    expect(manifest).toMatchObject({ background_color: background, theme_color: background });
+  });
 });

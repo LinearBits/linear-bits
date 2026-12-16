@@ -14,7 +14,7 @@ const toast = vi.hoisted(() => ({ push: vi.fn() }));
 const api = vi.hoisted(() => ({ getUserSettings: vi.fn(), mergeUserSettings: vi.fn() }));
 const language = vi.hoisted(() => ({ value: 'go', set: vi.fn() }));
 
-/** Mirrors DEFAULT_USER_SETTINGS so an untouched hydrate produces no echo PUT. */
+/** A browser with a saved light preference and default values for other settings. */
 const appearance = vi.hoisted(() => ({
   theme: 'light',
   palette: 'default',
@@ -116,13 +116,20 @@ describe('useUserSettingsSync', () => {
     expect(api.mergeUserSettings).toHaveBeenCalledWith(expect.objectContaining({ theme: 'dark' }));
   });
 
-  it('honours a stored dark theme on a browser that has never seen the account', async () => {
-    api.getUserSettings.mockResolvedValue({ ok: true, data: { theme: 'dark' } });
+  it.each([
+    { browserTheme: 'light', accountTheme: 'dark' },
+    { browserTheme: 'dark', accountTheme: 'light' },
+  ])(
+    'honours a saved $accountTheme account theme over $browserTheme on this browser',
+    async ({ browserTheme, accountTheme }) => {
+      appearance.theme = browserTheme;
+      api.getUserSettings.mockResolvedValue({ ok: true, data: { theme: accountTheme } });
 
-    renderHook(() => useUserSettingsSync());
-    await waitFor(() => expect(appearance.setTheme).toHaveBeenCalledWith('dark'));
-    expect(api.mergeUserSettings).not.toHaveBeenCalledWith({ theme: 'light' });
-  });
+      renderHook(() => useUserSettingsSync());
+      await waitFor(() => expect(appearance.setTheme).toHaveBeenCalledWith(accountTheme));
+      expect(api.mergeUserSettings).not.toHaveBeenCalled();
+    },
+  );
 
   it('pushes a locally-touched appearance up instead of being clobbered by the server', async () => {
     let settle: (value: unknown) => void = () => {};

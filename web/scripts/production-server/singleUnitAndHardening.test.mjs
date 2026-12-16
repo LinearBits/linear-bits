@@ -18,6 +18,7 @@ import {
 import { isApiPath } from './spaShell.mjs';
 import { productionReadinessState } from '../productionServer.mjs';
 import { createJudgeHandler } from '../judgeServer.mjs';
+import { judgeArtifacts } from '../../test-fixtures/judgeArtifacts.mjs';
 
 describe('Step 3 runtime and proxy hardening', () => {
   it('forwards migration approval and persistent ERP signing keys from Compose', () => {
@@ -119,6 +120,7 @@ describe('Step 3 runtime and proxy hardening', () => {
     assert.ok(env.APP_ENCRYPTION_KEY?.length === 64);
 
     const armedJudge = createJudgeHandler({
+      artifacts: judgeArtifacts,
       env: {
         ...env,
         CODE_RUNNER_URL: 'https://runner.example/api/v2',
@@ -127,7 +129,7 @@ describe('Step 3 runtime and proxy hardening', () => {
     });
     assert.equal(armedJudge.configurationStatus().configured, true);
 
-    const optionalJudge = createJudgeHandler({ env });
+    const optionalJudge = createJudgeHandler({ env, artifacts: judgeArtifacts });
     const unhealthy = productionReadinessState(
       true,
       optionalJudge.configurationStatus(),

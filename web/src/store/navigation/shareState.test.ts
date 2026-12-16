@@ -52,7 +52,7 @@ describe('shareState', () => {
         drill: 'type',
         mode: 'learn',
         focus: 'problem',
-        theme: 'dark',
+        theme: 'light',
         themePreset: 'mint-saas',
         dir: 'LR',
       };
@@ -61,7 +61,7 @@ describe('shareState', () => {
       expect(qs).toContain('input=ph1');
       expect(qs).toContain('tab=run');
       expect(qs).toContain('drill=type');
-      expect(qs).toContain('theme=dark');
+      expect(qs).toContain('theme=light');
       expect(qs).not.toContain('id=');
       expect(qs).not.toContain('mode=');
       expect(qs).not.toContain('focus=');
@@ -75,7 +75,7 @@ describe('shareState', () => {
           input: 'ph1',
           tab: 'run',
           drill: 'type',
-          theme: 'dark',
+          theme: 'light',
         }),
       );
     });
@@ -126,7 +126,7 @@ describe('shareState', () => {
         input: 'dm1',
         mode: 'learn',
         focus: 'problem',
-        theme: 'light',
+        theme: 'dark',
         palette: 'default',
         themePreset: 'mint-saas',
         dir: 'LR',

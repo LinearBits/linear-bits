@@ -17,6 +17,7 @@ import {
   verifyCompactJws,
 } from './judgeServer.mjs';
 import * as generatedHarness from '../server/judge/generated/judge-harness.mjs';
+import { judgeArtifacts as artifacts } from '../test-fixtures/judgeArtifacts.mjs';
 
 const servers = [];
 const apiKey = generateKeyPairSync('ed25519');
@@ -24,50 +25,6 @@ const rotatedApiKey = generateKeyPairSync('ed25519');
 const resultKey = generateKeyPairSync('ed25519');
 const fixedNow = 1_800_000_000_000;
 const fixedSeconds = Math.floor(fixedNow / 1000);
-
-const bundle = {
-  schema_version: 1,
-  policy: 'canonical-v2',
-  problems: {
-    'two-sum': {
-      problem_id: 'two-sum',
-      plugin_id: 'prep-arrays-two-sum',
-      content_version: '1.2.0',
-      policy: 'canonical-v2',
-      languages: ['go', 'python'],
-      cases: [
-        {
-          id: 'sample',
-          input: { nums: [2, 7], target: 9 },
-          comparator: { kind: 'exact', expected: [0, 1] },
-          visibility: 'public',
-        },
-        {
-          id: 'held-out-scale',
-          input: { nums: [3, 4, 8], target: 12 },
-          comparator: { kind: 'unordered', expected: [1, 2] },
-          visibility: 'hidden',
-        },
-      ],
-    },
-  },
-};
-const bundleDigest = createHash('sha256').update(JSON.stringify(bundle)).digest('hex');
-const artifacts = {
-  bundle,
-  bundleDigest,
-  judgeBundleDigest: 'c'.repeat(64),
-  support: {
-    schema_version: 1,
-    plan_digest: 'a'.repeat(64),
-    judge_bundle_sha256: bundleDigest,
-    problems: {
-      'two-sum': { content_version: '1.2.0', languages: ['go'] },
-      'catalog-only': { content_version: '1', languages: [] },
-    },
-  },
-  harness: {},
-};
 
 function refreshBundleDigest(value) {
   value.bundleDigest = createHash('sha256').update(JSON.stringify(value.bundle)).digest('hex');
@@ -1279,8 +1236,8 @@ describe('hidden suite, sandbox faults, queue and source binding', () => {
         },
         problems: {
           'two-sum': {
-            ...structuredClone(bundle.problems['two-sum']),
-            cases: [bundle.problems['two-sum'].cases[0]],
+            ...structuredClone(artifacts.bundle.problems['two-sum']),
+            cases: [artifacts.bundle.problems['two-sum'].cases[0]],
           },
         },
       };

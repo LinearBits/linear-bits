@@ -87,16 +87,35 @@ func skipsBrowserOrigin(path string) bool {
 	}
 }
 
+// Before the browser has a token, it exchanges a one-time code without a
+// session. Only that exchange can come from an unlisted extension origin.
+func extensionCodeExchange(r *http.Request) bool {
+	if r.Method != http.MethodPost || r.URL.Path != "/api/extension/v1/tokens/redeem" ||
+		len(r.Header.Values("Cookie")) != 0 || len(r.Header.Values("Origin")) != 1 {
+		return false
+	}
+	origin := r.Header.Get("Origin")
+	u, err := url.Parse(origin)
+	return err == nil && (u.Scheme == "chrome-extension" || u.Scheme == "moz-extension") &&
+		u.Hostname() != "" && origin == u.Scheme+"://"+u.Hostname()
+}
+
 // extensionBearerRequest is a Job Companion call authenticated by its own
 // bearer token (ljx_…). Its handlers read only that token, never the cookie,
 // so the request carries no session authority to forge; and its Origin is
 // chrome-extension://<id> or a per-install moz-extension://<uuid> that no
 // allowlist can name. It therefore skips the Origin check. The
-// token-management routes under /tokens are cookie-authenticated and keep it.
+// browser may rotate or disconnect its own token. Creating a code and
+// managing other devices require the allowlisted site's session.
 func extensionBearerRequest(r *http.Request) bool {
 	path := r.URL.Path
-	if !strings.HasPrefix(path, "/api/extension/v1/") ||
-		path == "/api/extension/v1/tokens" || strings.HasPrefix(path, "/api/extension/v1/tokens/") {
+	const base = "/api/extension/v1/"
+	if !strings.HasPrefix(path, base) || path == base+"pairing-codes" {
+		return false
+	}
+	if strings.HasPrefix(path, base+"tokens") &&
+		!(r.Method == http.MethodPost && path == base+"tokens/rotate") &&
+		!(r.Method == http.MethodDelete && path == base+"tokens/current") {
 		return false
 	}
 	parts := strings.Fields(r.Header.Get("Authorization"))

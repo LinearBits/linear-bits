@@ -4,19 +4,16 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   applyStoredAppearanceBeforePaint,
-  migrateStoredDarkThemeToLightDefault,
   normalizeWorkspaceDefaults,
   patchDefaults,
   readStorageDefaults,
   saveDefaults,
-  THEME_MIGRATED_LIGHT_KEY,
 } from './workspace';
 import { DEFAULTS_KEY } from './workspaceConstants';
 
 describe('workspace appearance defaults', () => {
   afterEach(() => {
     localStorage.removeItem(DEFAULTS_KEY);
-    localStorage.removeItem(THEME_MIGRATED_LIGHT_KEY);
     document.documentElement.classList.remove('dark', 'cb');
     document.documentElement.setAttribute('data-theme', 'mint-saas');
   });
@@ -37,7 +34,7 @@ describe('workspace appearance defaults', () => {
       palette: 'cb',
       density: 'ultra',
     });
-    expect(normalizeWorkspaceDefaults({}).theme).toBe('light');
+    expect(normalizeWorkspaceDefaults({}).theme).toBe('dark');
     expect(normalizeWorkspaceDefaults({}).palette).toBe('default');
   });
 
@@ -66,28 +63,17 @@ describe('workspace appearance defaults', () => {
     expect(stored.palette).toBeUndefined();
   });
 
-  it('applies light before paint when nothing is stored', () => {
-    applyStoredAppearanceBeforePaint();
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
-  it('rewrites a stored dark default to light once', () => {
-    patchDefaults({ theme: 'dark' });
-    migrateStoredDarkThemeToLightDefault();
-    expect(readStorageDefaults().theme).toBe('light');
-    expect(localStorage.getItem(THEME_MIGRATED_LIGHT_KEY)).toBe('1');
-
-    patchDefaults({ theme: 'dark' });
-    migrateStoredDarkThemeToLightDefault();
-    expect(readStorageDefaults().theme).toBe('dark');
-  });
-
-  it('applies stored dark theme before paint after the light migration has run', () => {
-    localStorage.setItem(THEME_MIGRATED_LIGHT_KEY, '1');
-    patchDefaults({ theme: 'dark' });
-    document.documentElement.classList.remove('dark');
+  it('applies dark before paint when nothing is stored', () => {
     applyStoredAppearanceBeforePaint();
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it('honors a saved light theme before paint', () => {
+    patchDefaults({ theme: 'light' });
+    document.documentElement.classList.add('dark');
+    applyStoredAppearanceBeforePaint();
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(readStorageDefaults().theme).toBe('light');
   });
 
   it('never assigns an unknown preset during boot', () => {
@@ -97,7 +83,6 @@ describe('workspace appearance defaults', () => {
   });
 
   it('applies stored dark theme before paint', () => {
-    localStorage.setItem(THEME_MIGRATED_LIGHT_KEY, '1');
     patchDefaults({ theme: 'dark', palette: 'cb', themePreset: 'mint-saas' });
     applyStoredAppearanceBeforePaint();
     expect(document.documentElement.classList.contains('dark')).toBe(true);

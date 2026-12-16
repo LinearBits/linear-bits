@@ -6,6 +6,7 @@ import { act, renderHook } from '@testing-library/react';
 import { shareStateFromSearchParams, type ShareState } from '@/store/navigation/shareState';
 import { getLiveCatalog, setLiveCatalog } from '@/content/catalogStore';
 import type { Catalog } from '@/content/catalog';
+import { DEFAULT_THEME, DEFAULT_THEME_PRESET } from '@/styles/themes/themePresets';
 import { useWorkspaceUrlState } from './useWorkspaceUrlState';
 
 const loadProjectFromUrlMock = vi.fn<
@@ -292,9 +293,9 @@ describe('useWorkspaceUrlState share rewriting', () => {
     mockWorkspace({
       mode: 'learn',
       problemFocused: true,
-      theme: 'light',
+      theme: DEFAULT_THEME,
       palette: 'default',
-      themePreset: 'mint-saas',
+      themePreset: DEFAULT_THEME_PRESET,
       dir: 'LR',
     });
     const plugin = {
@@ -304,6 +305,13 @@ describe('useWorkspaceUrlState share rewriting', () => {
     renderHook(() => useWorkspaceUrlState(plugin, 'prep-arrays-find-duplicate-and-missing'));
 
     expect(location.search).toBe('?item=prep-arrays-find-duplicate-and-missing');
+  });
+
+  it('keeps an explicit light theme in shared links', () => {
+    mockWorkspace({ mode: 'learn', problemFocused: true, theme: 'light' });
+    renderHook(() => useWorkspaceUrlState(undefined, 'prep-arrays-two-sum'));
+
+    expect(readWrittenShare()?.theme).toBe('light');
   });
 });
 
