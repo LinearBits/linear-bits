@@ -11,7 +11,7 @@ import (
 // build without Jobs checks every other route and leaves these to the Jobs lane.
 var jobsOwnedPrefixes = []string{
 	"/api/resumes", "/api/extension/v1/", "/api/mail/inbound/", "/api/mcp",
-	"/api/oauth/", "/api/telegram/",
+	"/api/oauth/", "/api/telegram/", "/api/jobs/private-workspace/",
 }
 
 func jobsRouteUnlinked(path string) bool {
