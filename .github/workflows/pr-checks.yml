@@ -362,7 +362,9 @@ jobs:
         with:
           node-version-file: linear-bits/.nvmrc
       - name: Install frontend dependencies for ERP workflow contracts
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build -w @linearbits/shared
       - name: Test the Zen native library preparation
         run: python3 backend/scripts/test_prepare_zen_native.py
       # Every backend module (Pad, shared, realtime, ERP, study journal, Jobs),
