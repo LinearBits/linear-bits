@@ -56,8 +56,8 @@ describe('DashboardJobsCard', () => {
       applied: 2,
     });
     const first = render(<DashboardJobsCard accountId="u3" />);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(first.container.innerHTML).toBe('');
+    expect(await screen.findByText('Could not load your job search summary.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
     first.unmount();
 
     render(<DashboardJobsCard accountId="u3" />);
