@@ -166,11 +166,15 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function When({ iso }: { iso: string | null | undefined }) {
-  if (!iso) return <span className="text-ink3">—</span>;
+  if (!iso) return <span className="text-foreground-lighter">—</span>;
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return <span className="text-ink3">—</span>;
+  if (Number.isNaN(date.getTime())) return <span className="text-foreground-lighter">—</span>;
   return (
-    <time dateTime={iso} title={formatDateTime(iso, READABLE_DATE_TIME)} className="tabular-nums">
+    <time
+      dateTime={iso}
+      title={formatDateTime(iso, READABLE_DATE_TIME)}
+      className="border-b border-dashed border-border-muted font-mono text-xs tabular-nums text-foreground-light"
+    >
       {relativeTime(iso)}
     </time>
   );
@@ -273,7 +277,7 @@ export function FilterRow({ label, children }: { label: string; children: ReactN
     <div
       role="search"
       aria-label={label}
-      className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color:color-mix(in_srgb,var(--surface)_40%,transparent)] px-3 py-2"
+      className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-default bg-surface-75 px-3 py-2"
     >
       {children}
     </div>
@@ -295,7 +299,7 @@ export function DetailList({ items }: { items: readonly [string, ReactNode][] })
 
 export function ListFooter({ total, children }: { total: number; children: ReactNode }) {
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color:color-mix(in_srgb,var(--surface)_40%,transparent)] px-3 py-1.5 text-[11px] text-ink3">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border-default bg-surface-75 px-3 py-1.5 text-[11px] text-foreground-lighter">
       <span className="tabular-nums">
         {total.toLocaleString()} {total === 1 ? 'row' : 'rows'}
       </span>

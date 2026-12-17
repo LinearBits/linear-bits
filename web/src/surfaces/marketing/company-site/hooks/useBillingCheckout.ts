@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { startCheckout } from '@linearbits/shared';
-import {
-  createCheckoutAttemptKey,
-  safeExternalBillingUrl,
-  type BillingInterval,
-  type BillingPriceBook,
-  type PlanId,
-} from '@linearbits/shared/billing';
-import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
+import { startCheckout } from '@linearbits/shared/api/billingApi';
+import { safeExternalBillingUrl } from '@linearbits/shared/billing/helpers';
+import type { BillingInterval, BillingPriceBook, PlanId } from '@linearbits/shared/billing/types';
+import { createCheckoutAttemptKey } from '@/platform/api/billingApi';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
+import { useLandingViewerState } from '@/shell/landing/useLandingViewerState';
 
 export interface BillingCheckoutApi {
-  /** Stripe checkout for Pro; unsigned visitors go to sign-in first. */
   startProCheckout: () => Promise<void>;
-  /** Parameterized plan checkout for live catalog options. */
   startPlanCheckout: (
     planId: PlanId,
     interval?: BillingInterval,
@@ -23,7 +18,7 @@ export interface BillingCheckoutApi {
 }
 
 export function useBillingCheckout(): BillingCheckoutApi {
-  const { signedIn, appUrl, jobUrl } = useSession();
+  const { signedIn } = useLandingViewerState();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busyRef = useRef(false);
@@ -44,7 +39,7 @@ export function useBillingCheckout(): BillingCheckoutApi {
       expectedPriceBook?: BillingPriceBook,
     ) => {
       if (!signedIn) {
-        window.location.assign(appUrl('/learn'));
+        openAuthDialog({ tab: 'signup', source: 'landing-pricing' });
         return;
       }
       if (busyRef.current) return;
@@ -57,14 +52,15 @@ export function useBillingCheckout(): BillingCheckoutApi {
         attemptRef.current = { intent, key: createCheckoutAttemptKey() };
       }
       const attemptKey = attemptRef.current.key;
+      const origin = typeof location === 'undefined' ? '' : location.origin;
 
       try {
         const res = await startCheckout(
           planId,
           interval,
           {
-            success_url: jobUrl('/hub?billing=success'),
-            cancel_url: jobUrl('/hub?billing=cancel'),
+            success_url: `${origin}/learn?billing=success`,
+            cancel_url: `${origin}/pricing?billing=cancel`,
           },
           'hosted',
           attemptKey,
@@ -89,7 +85,7 @@ export function useBillingCheckout(): BillingCheckoutApi {
         if (aliveRef.current) setBusy(false);
       }
     },
-    [signedIn, appUrl, jobUrl],
+    [signedIn],
   );
 
   const startProCheckout = useCallback(

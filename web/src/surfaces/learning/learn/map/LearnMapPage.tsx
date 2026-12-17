@@ -6,7 +6,13 @@ import { seoRoute } from '@/lib/seo';
 import { useTokenPriceSheet } from '@/hooks/tokenPriceSheet';
 import { courseMapAccessLine } from './courseMapAccessLine';
 import { buildLearnMapSeo } from './learnMapSeo';
-import { pagePath, pushAppUrl, replaceAppUrl, subscribeAppUrl } from '@/lib/navigation/appRoute';
+import {
+  navigateToAppUrl,
+  pagePath,
+  pushAppUrl,
+  replaceAppUrl,
+  subscribeAppUrl,
+} from '@/lib/navigation/appRoute';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useLockHold } from '@/surfaces/commerce/billing/cards/ContentLockChip';
@@ -44,6 +50,7 @@ import {
   topicsByTrack,
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { ArrowLeft } from 'lucide-react';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 
 void ensureLearnStudioCssLoaded();
 
@@ -392,6 +399,18 @@ export function LearnMapPage() {
         <a
           href={publicProblemPath(publicCourseProblem.id)}
           className="font-semibold text-accent hover:underline"
+          onClick={(event) => {
+            if (
+              event.metaKey ||
+              event.ctrlKey ||
+              event.shiftKey ||
+              event.altKey ||
+              event.button !== 0
+            )
+              return;
+            event.preventDefault();
+            navigateToAppUrl(publicProblemPath(publicCourseProblem.id));
+          }}
         >
           Free room
         </a>
@@ -433,71 +452,98 @@ export function LearnMapPage() {
 
   if (track && trackSummary) {
     return (
-      <div className="flex h-full w-full min-h-0 flex-col bg-bg">
-        <CourseTopicsPage
-          key={track.id}
-          course={trackSummary}
-          {...(trackSection ? { sectionLabel: trackSection } : {})}
-          backLabel="All courses"
-          onBack={() => navigate(null)}
-          onOpenTopic={(topicId) => navigate(topicId, track.id)}
-          onOpenItem={onOpenItem}
-        />
+      <div className="flex h-full w-full min-h-0 flex-col bg-studio">
+        <LearnClusterBar cluster="courses" activeTab="map" extraCrumbs={[{ label: track.title }]} />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <CourseTopicsPage
+            key={track.id}
+            course={trackSummary}
+            {...(trackSection ? { sectionLabel: trackSection } : {})}
+            backLabel="All courses"
+            onBack={() => navigate(null)}
+            onOpenTopic={(topicId) => navigate(topicId, track.id)}
+            onOpenItem={onOpenItem}
+          />
+        </div>
       </div>
     );
   }
 
   if (!course) {
     return (
-      <div className="flex h-full w-full min-h-0 flex-col bg-bg">
-        <CoursesDashboard
-          courses={catalog.courses}
-          inputs={inputs}
-          accessLine={atlasSubtitle}
-          labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
-          onOpenCourse={(id) => navigate(id)}
-          onOpenItem={onOpenItem}
-          onOpenLab={enterExperiments}
-          leading={
-            <button
-              type="button"
-              className="courses-link"
-              onClick={() => (guest ? enterBrowse() : enterLearn())}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              {guest ? 'Library' : 'My Learning'}
-            </button>
-          }
-        />
+      <div className="flex h-full w-full min-h-0 flex-col bg-studio">
+        <LearnClusterBar cluster="courses" activeTab="map" />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <CoursesDashboard
+            courses={catalog.courses}
+            inputs={inputs}
+            accessLine={atlasSubtitle}
+            labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
+            onOpenCourse={(id) => navigate(id)}
+            onOpenItem={onOpenItem}
+            onOpenLab={enterExperiments}
+            leading={
+              <button
+                type="button"
+                className="courses-link"
+                onClick={() => (guest ? enterBrowse() : enterLearn())}
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                {guest ? 'Library' : 'My Learning'}
+              </button>
+            }
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-col bg-bg">
-      {courseSummary ? (
-        <CourseSyllabus
-          // No key per course: switching topics keeps the page (and keyboard focus on
-          // the topic chip); the page resets its own filters when the topic changes.
-          course={course}
-          summary={courseSummary}
-          cards={cards}
-          {...(courseTrack ? { trackId: courseTrack.id, trackTitle: courseTrack.title } : {})}
-          backLabel={parentCourse ? parentCourse.title : 'All courses'}
-          onBack={() => (parentCourse ? openParent(parentCourse.id) : navigate(null))}
-          onOpenCard={onOpenCard}
-          chapterId={chapterId}
-          onSelectChapter={selectChapter}
-          actions={courseActions}
-          lockLabels={lockLabels}
-          {...(siblingTopics.length > 1
-            ? {
-                courseTopics: siblingTopics.map((topic) => ({ id: topic.id, title: topic.title })),
-                onOpenTopic: switchTopic,
-              }
-            : {})}
-        />
-      ) : null}
+    <div className="flex h-full w-full min-h-0 flex-col bg-studio">
+      <LearnClusterBar
+        cluster="courses"
+        activeTab="map"
+        extraCrumbs={[
+          ...(parentCourse
+            ? [
+                {
+                  label: parentCourse.title,
+                  href: `${pagePath('course')}/${encodeURIComponent(parentCourse.id)}`,
+                  onClick: () => openParent(parentCourse.id),
+                },
+              ]
+            : []),
+          { label: course.title },
+        ]}
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {courseSummary ? (
+          <CourseSyllabus
+            // No key per course: switching topics keeps the page (and keyboard focus on
+            // the topic chip); the page resets its own filters when the topic changes.
+            course={course}
+            summary={courseSummary}
+            cards={cards}
+            {...(courseTrack ? { trackId: courseTrack.id, trackTitle: courseTrack.title } : {})}
+            backLabel={parentCourse ? parentCourse.title : 'All courses'}
+            onBack={() => (parentCourse ? openParent(parentCourse.id) : navigate(null))}
+            onOpenCard={onOpenCard}
+            chapterId={chapterId}
+            onSelectChapter={selectChapter}
+            actions={courseActions}
+            lockLabels={lockLabels}
+            {...(siblingTopics.length > 1
+              ? {
+                  courseTopics: siblingTopics.map((topic) => ({
+                    id: topic.id,
+                    title: topic.title,
+                  })),
+                  onOpenTopic: switchTopic,
+                }
+              : {})}
+          />
+        ) : null}
+      </div>
       <DataStructureTopicIntroDialog key={course.id} courseId={course.id} label={course.title} />
     </div>
   );

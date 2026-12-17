@@ -153,12 +153,12 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--edge);
-  border-radius: 0.75rem;
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--panel));
   color: var(--ink);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 500;
   text-align: start;
   overflow-wrap: anywhere;
   transition:
@@ -167,8 +167,8 @@
 }
 
 .learn-career-tools__item:hover {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--edge));
-  background: var(--panel2);
+  border-color: var(--border-control-hover, color-mix(in srgb, var(--accent) 50%, var(--edge)));
+  background: var(--surface-200, var(--panel2));
 }
 
 .learn-career-tools__item:focus-visible {

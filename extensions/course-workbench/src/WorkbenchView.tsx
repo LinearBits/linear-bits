@@ -12,7 +12,6 @@ import {
   Card,
   cn,
   EmptyState,
-  ProgressRingSvg,
   Select,
   tabPanelProps,
   Tabs,
@@ -100,13 +99,6 @@ export default function WorkbenchView() {
         headingLevel={onModulePage ? 1 : 3}
         summary={
           <span className="hidden items-center gap-1.5 sm:inline-flex">
-            <ProgressRingSvg
-              value={TABS.findIndex((item) => item.id === tab) + 1}
-              max={TABS.length}
-              size={18}
-              strokeWidth={2.2}
-              tone="accent"
-            />
             <Badge tone="neutral">
               {kits.length} {kits.length === 1 ? 'kit' : 'kits'}
             </Badge>

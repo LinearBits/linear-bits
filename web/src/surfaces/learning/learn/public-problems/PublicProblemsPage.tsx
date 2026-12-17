@@ -46,6 +46,7 @@ import { seoRoute } from '@/lib/seo';
 import { pullPublicProblemPreviews } from '@/platform/api/contentApi';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { RouteFallback } from '@/shell/RouteFallback';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
@@ -402,6 +403,7 @@ function ProblemsHub({ previews }: { previews: readonly PublicProblemPreview[] }
 
   return (
     <div className="public-problems-page public-problems-hub" data-testid="public-problems-page">
+      <LearnClusterBar cluster="courses" activeTab="problems" />
       <div className="public-problems-inner">
         <header className="public-problems-hero">
           <div className="public-problems-hero__copy">
@@ -601,18 +603,7 @@ function OpenMemoryRoom({ itemId }: { itemId: string }) {
   );
 }
 
-/**
- * A curated problem's walkable room, rendered AT `/learn/problems/{id}`.
- *
- * This used to redirect to `/learn/memory-rooms#p/{id}`: a second route boot
- * (auth, site config and billing fetched again) and, for search engines, every
- * problem URL collapsing into the one Memory House URL, since the fragment is
- * ignored. The room now renders here, under this URL's own canonical and title.
- * Walking to another curated room stays on its problem path; a comparison, a
- * scoped or due walk, or a room without a public page hands off to the Memory
- * House, whose hash grammar can carry it. Old `#p/{id}` links keep working
- * there unchanged.
- */
+/** Walkable room rendered directly at `/learn/problems/{id}` under its own canonical URL. */
 function PublicProblemRoom({ previews }: { previews: readonly PublicProblemPreview[] }) {
   const nav = useOptionalWorkspaceNavigation();
   const latest = useRef({ nav, previews });

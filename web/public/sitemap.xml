@@ -107,27 +107,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/showcase" />
   </url>
   <url>
-    <loc>https://linearbits.com/vs-coding-drills</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/vs-coding-drills" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/vs-coding-drills" />
-  </url>
-  <url>
-    <loc>https://linearbits.com/why-you-blank</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/why-you-blank" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/why-you-blank" />
-  </url>
-  <url>
-    <loc>https://linearbits.com/anki-vs-memory-room</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/anki-vs-memory-room" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/anki-vs-memory-room" />
-  </url>
-  <url>
     <loc>https://linearbits.com/integrations/discord</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -177,25 +156,11 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/scenes" />
   </url>
   <url>
-    <loc>https://linearbits.com/spaced-repetition</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/spaced-repetition" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/spaced-repetition" />
-  </url>
-  <url>
     <loc>https://linearbits.com/streak-badge</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/streak-badge" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/streak-badge" />
-  </url>
-  <url>
-    <loc>https://linearbits.com/why-you-forget</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/why-you-forget" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/why-you-forget" />
   </url>
   <url>
     <loc>https://linearbits.com/learn/certifications</loc>

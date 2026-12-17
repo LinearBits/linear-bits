@@ -13,6 +13,7 @@ import {
 import { docScenes } from './articleDocFormat';
 import { ArticleBoundary } from './ArticleBoundary';
 import { ArticleDocView } from './ArticleDocView';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { replaceAppUrl, subscribeAppUrl } from '@/hooks/appRoute';
 import { recordReading } from './readingHistory';
 import { usePassed, useReaderPrefs, useReadingProgress } from './readerHooks';
@@ -34,6 +35,7 @@ import { FeedbackPrompt } from '@linearbits/shared/feedback/FeedbackPrompt';
 import { Emblem, categoryStyle, libraryHref, safeArticleAssetSrc, shelfHref } from './shared';
 import { studioArticlesHref, useCanAuthorStudioContent } from '@/hooks/useStudioAuthoring';
 import { AddToBoardButton, OrbitDiscussion } from '@/components/shared/surfaceSlots';
+import { CollabSurfaceCapsule, useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 
 export function Reader({
   summary,
@@ -122,6 +124,16 @@ export function Reader({
   }, [article, recallMode, progressStep, summary.slug]);
   const minutesLeft = Math.max(0, Math.ceil(summary.readingMinutes * (1 - reading.progress)));
   const activeSection = outline.find((item) => item.id === reading.active)?.text ?? null;
+  useCollabSurfaceRegistration({
+    surface: 'article',
+    title: summary.title,
+    url:
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : `/articles/${summary.slug}`,
+    itemId: summary.slug,
+    ...(activeSection ? { section: activeSection } : {}),
+  });
   const coverSrc = safeArticleAssetSrc(summary.cover.src);
   const showRail = !recallMode && prefs.outline;
   const partOf = series
@@ -174,12 +186,60 @@ export function Reader({
       <article className="article-reader__article">
         <header className="article-reader__hero" ref={heroRef}>
           <nav className="article-reader__crumbs" aria-label="Breadcrumb">
-            <a href={shelfHref()}>Articles</a>
+            <a
+              href={shelfHref()}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.button !== 0
+                )
+                  return;
+                event.preventDefault();
+                navigateToAppUrl(shelfHref());
+              }}
+            >
+              Articles
+            </a>
             <ChevronRight size={13} aria-hidden="true" />
             {series ? (
-              <a href={libraryHref({ series: series.id })}>{series.title}</a>
+              <a
+                href={libraryHref({ series: series.id })}
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  navigateToAppUrl(libraryHref({ series: series.id }));
+                }}
+              >
+                {series.title}
+              </a>
             ) : (
-              <a href={shelfHref()}>Library</a>
+              <a
+                href={shelfHref()}
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  navigateToAppUrl(shelfHref());
+                }}
+              >
+                Library
+              </a>
             )}
           </nav>
           <div className="article-reader__kicker">
@@ -208,10 +268,23 @@ export function Reader({
             <AddToBoardButton
               entity={{ kind: 'app', type: 'article', id: summary.slug, title: summary.title }}
             />
+            <CollabSurfaceCapsule variant="toolbar" />
             {canAuthor && showStudioLink ? (
               <a
                 href={studioArticlesHref(summary.slug)}
                 className="article-reader__tool article-reader__edit"
+                onClick={(event) => {
+                  if (
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey ||
+                    event.button !== 0
+                  )
+                    return;
+                  event.preventDefault();
+                  navigateToAppUrl(studioArticlesHref(summary.slug));
+                }}
               >
                 <PenSquare size={14} aria-hidden="true" />
                 <span>Edit in Studio</span>

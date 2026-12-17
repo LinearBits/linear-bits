@@ -15,6 +15,7 @@ import { useAuthOptional } from '@/platform/session/authContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { readRoomFromUrl } from '@/store/navigation/shareState';
 import { useAppHeader } from '@/shell/chrome';
+import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { BoardProvider } from '@/surfaces/collaboration/board/boardContext';
 import { CanvasCollabProvider } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/canvasCollabContext';
@@ -136,6 +137,15 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     peekPendingStudyBoardRequest() !== null || peekResumeRequest()?.purpose === 'study',
   ).current;
   const studyBoard = collab.session.boardPurpose === 'study' || openingStudyBoard;
+  useCollabSurfaceRegistration({
+    surface: studyBoard ? 'study-board' : 'interview',
+    title: collab.session.boardTitle || (studyBoard ? 'Study Board' : 'Interview Board'),
+    url:
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : '/interview',
+    ...(collab.session.activeProblemId ? { itemId: collab.session.activeProblemId } : {}),
+  });
   // A problem's study canvas (`?canvas=<problem id>`): this learner's own board
   // for it, under the problem's canonical id (an old alias opens the same canvas).
   const canvasEntry = useCatalogItem(canvasParam ?? '');

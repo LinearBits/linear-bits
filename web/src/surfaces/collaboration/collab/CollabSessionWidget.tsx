@@ -85,7 +85,7 @@ const CollabInviteQr = memo(function CollabInviteQr({ url }: { url: string }) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-2 border border-edge bg-panel2 p-3',
+        'flex flex-col items-center gap-2 border border-border-default bg-surface-75 p-3',
         'collab-session__qr',
         RADIUS_SHELL,
       )}
@@ -643,7 +643,7 @@ export const COLLAB_SESSION_WIDGET: CanvasWidget = {
   id: 'collab-session',
   title: 'Session',
   icon: <Users className="h-3 w-3" />,
-  tab: 'collab',
+  tab: 'more',
   order: 10,
   defaultOpen: true,
   Body: SessionBody,

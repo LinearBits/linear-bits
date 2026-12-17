@@ -1,5 +1,15 @@
 import { useCallback, useMemo } from 'react';
-import { BookA, Brain, Cuboid, GraduationCap, LibraryBig, UserRound } from 'lucide-react';
+import {
+  BookA,
+  BookOpenText,
+  Brain,
+  Cuboid,
+  GraduationCap,
+  LibraryBig,
+  Network,
+  ScrollText,
+  UserRound,
+} from 'lucide-react';
 import { canOpenAdminConsole, canOpenYouTubeStudio } from '@/lib/adminAccess';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
@@ -14,6 +24,7 @@ import { canAccessExtension } from '@/lib/extensions/access';
 import { useLoadedExtensionNavItems } from '@/lib/extensions/navStore';
 import { memoryLanguageAttached } from '@/lib/memory/memoryLanguageAttached';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
+import { MEMORY_GALLERY_LABEL } from '@/lib/seo/site';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanLock';
 import { NAV_FLAG_GATES, type NavGatedItemId } from '@/shell/chrome/navFlags';
 import { tourSurfaceOf } from '@/surfaces/learning/learn/tour';
@@ -23,11 +34,11 @@ import {
   prefetchMemoryAlphabetContent,
   prefetchMemoryAlphabetPage,
   prefetchMemoryRooms,
-  prefetchPlansSurface,
+  prefetchPublicProblemsPage,
   prefetchWorkspaceRoute,
 } from '@/shell/prefetchRouteChunks';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { LibraryIcon, MemoryHouseIcon, PracticeIcon } from './HeaderWayfindingIcons';
+import { LibraryIcon, MemoryHouseIcon } from './HeaderWayfindingIcons';
 import { useOptimisticNavKey } from './useOptimisticNavKey';
 import { settledNavIdForRoute, type NavBuildContext } from './navSettledId';
 import { buildToolsAndSecondaryNav } from './navToolsItems';
@@ -46,11 +57,13 @@ export function useNavItems(): NavRegistry {
     enterLearn,
     enterBrowse,
     enterCourseMap,
-    enterPlans,
+    enterTech,
+    enterProblems,
     enterMemoryLanguage,
     enterRoomsStudio,
     enterMemoryRooms,
     enterMemoryAlphabet,
+    enterMindMaps,
     navigateToAppUrl,
   } = nav;
 
@@ -120,8 +133,7 @@ export function useNavItems(): NavRegistry {
 
     const primary: NavItem[] = [];
     if (learnEnabled) {
-      // Personal studio. A guest has no learning record to open, so the pill
-      // stays off the header until they sign in.
+      // 1. Today / Personal Command Deck
       if (signedIn && navGate('my-learning')) {
         const settled = route === 'learn' || (route === 'workspace' && inHub('dashboard'));
         primary.push({
@@ -134,60 +146,68 @@ export function useNavItems(): NavRegistry {
           onWarm: () => void prefetchLearnDashboard(),
         });
       }
-      // Courses and Problems share one pill: the pill opens the Courses
-      // dashboard, its caret lists both catalog doors.
+
+      // 2. Courses Cluster (Courses, Full-Stack Tech Prep, Problems, Memory Gallery)
       const coursesActive = navActive('course-map', onMap);
       const libraryActive = navActive('library', route === 'workspace' && inHub('gallery'));
       const openCourses = navSelect('course-map', () => enterCourseMap());
       const warmCourses = () => void prefetchLearnMapPage();
+      const coursesMenu: NavItem[] = [
+        {
+          id: 'course-map',
+          label: 'Courses',
+          description: 'Every course, its topics and your progress',
+          icon: GraduationCap,
+          active: coursesActive,
+          sameAsParent: true,
+          onSelect: openCourses,
+          onWarm: warmCourses,
+        },
+        {
+          id: 'library',
+          label: 'Problems',
+          description: 'Search and filter the whole problem library',
+          icon: LibraryIcon,
+          active: libraryActive,
+          onSelect: librarySelect,
+          onWarm: () => prefetchWorkspaceRoute(),
+        },
+      ];
+      if (navGate('tech')) {
+        coursesMenu.push({
+          id: 'tech',
+          label: 'Full-Stack Hub',
+          description: 'System patterns, production incidents & drills',
+          icon: BookOpenText,
+          active: navActive('tech', route === 'tech'),
+          onSelect: navSelect('tech', () => enterTech()),
+        });
+      }
+      if (navGate('problems')) {
+        coursesMenu.push({
+          id: 'problems',
+          label: MEMORY_GALLERY_LABEL,
+          description: 'Browse public problem briefs & memory scenes',
+          icon: ScrollText,
+          active: navActive('problems', route === 'problems'),
+          onSelect: navSelect('problems', enterProblems),
+          onWarm: () => void prefetchPublicProblemsPage(),
+        });
+      }
       primary.push({
         id: 'courses',
         label: 'Courses',
         icon: LibraryBig,
         tier: 'core',
         active: coursesActive,
-        activeArea: libraryActive,
+        activeArea: coursesMenu.some((entry) => !entry.sameAsParent && entry.active),
         onSelect: openCourses,
         onWarm: warmCourses,
         menuLabel: 'Courses and problems',
-        menu: [
-          {
-            id: 'course-map',
-            label: 'Courses',
-            description: 'Every course, its topics and your progress',
-            icon: GraduationCap,
-            active: coursesActive,
-            sameAsParent: true,
-            onSelect: openCourses,
-            onWarm: warmCourses,
-          },
-          {
-            id: 'library',
-            label: 'Problems',
-            description: 'Search and filter the whole problem library',
-            icon: LibraryIcon,
-            active: libraryActive,
-            onSelect: librarySelect,
-            onWarm: () => prefetchWorkspaceRoute(),
-          },
-        ],
+        menu: coursesMenu,
       });
-      if (navGate('plans')) {
-        const settled = route === 'plans' || (route === 'workspace' && inHub('plans'));
-        primary.push({
-          id: 'plans',
-          label: 'Practice',
-          icon: PracticeIcon,
-          tier: 'core',
-          active: navActive('plans', settled),
-          onSelect: navSelect('plans', enterPlans),
-          onWarm: () => void prefetchPlansSurface(),
-        });
-      }
 
-      // Unified BigO City pillar: opens BigO City (or Memory Rooms if the
-      // city flag is off) with companion spatial tools hung off the caret menu.
-      // A detached build serves stubs on both routes, so it offers neither.
+      // 3. Visualize Cluster (BigO City, Memory Rooms, Rooms Studio, Mind Maps, Memory Alphabet)
       const attached = memoryLanguageAttached();
       const hasMemoryLanguage = attached && navGate('memory-language');
       const hasMemoryRooms = attached && navGate('memory-rooms');
@@ -196,7 +216,6 @@ export function useNavItems(): NavRegistry {
         memoryMenu.push({
           id: 'memory-rooms',
           label: 'Memory Rooms',
-          badge: '01 Anchor',
           description: 'Use visual clues to recall a solution',
           icon: MemoryHouseIcon,
           active: navActive('memory-rooms', route === 'memory-rooms'),
@@ -208,18 +227,26 @@ export function useNavItems(): NavRegistry {
         memoryMenu.push({
           id: 'rooms-studio',
           label: '3D Rooms Studio',
-          badge: '01 Anchor',
           description: 'Explore interactive scenes and their clues',
           icon: Cuboid,
           active: navActive('rooms-studio', route === 'rooms-studio'),
           onSelect: navSelect('rooms-studio', enterRoomsStudio),
         });
       }
+      if (navGate('mind-maps')) {
+        memoryMenu.push({
+          id: 'mind-maps',
+          label: 'Mind Maps',
+          description: 'Visual topic maps and pattern breakdowns',
+          icon: Network,
+          active: navActive('mind-maps', route === 'mind-maps'),
+          onSelect: navSelect('mind-maps', () => enterMindMaps()),
+        });
+      }
       if (navGate('memory-alphabet')) {
         memoryMenu.push({
           id: 'memory-alphabet',
           label: 'Memory Alphabet',
-          badge: '01 Anchor',
           description: 'Choose one picture for every digit and letter',
           icon: BookA,
           active: navActive('memory-alphabet', route === 'memory-alphabet'),
@@ -363,8 +390,10 @@ export function useNavItems(): NavRegistry {
     enterMemoryAlphabet,
     enterMemoryLanguage,
     enterMemoryRooms,
+    enterMindMaps,
+    enterProblems,
     enterRoomsStudio,
-    enterPlans,
+    enterTech,
     extensionNavEntries,
     feedbackOperator,
     gate,

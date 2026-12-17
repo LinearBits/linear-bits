@@ -158,21 +158,35 @@ export function useHiddenSidebarSurface(
   return false;
 }
 
-const readJobsPublicPage = () =>
-  typeof location !== 'undefined' && jobsPublicSubpath(location.pathname) != null;
+const readJobsPublicPathname = () =>
+  typeof location !== 'undefined' ? location.pathname.replace(/\/+$/, '') || '/' : '';
 const notPublic = () => false;
+const noPathname = () => '';
 
 /**
  * Whether this is a public Jobs page (a shared résumé, the extension's privacy
- * and support pages). Their visitors are not using the app, so no rail. Only a
- * flip of the answer re-renders the caller, not every Jobs page change.
+ * and support pages, the `/jobs/overview` showcase, or the signed-out `/jobs`
+ * landing). Visitors on these screens see the shared LandingShell with no rail.
  */
 export function useJobsPublicPage(route: AppRoute | undefined): boolean {
-  return useSyncExternalStore(
+  const pathname = useSyncExternalStore(
     subscribeSharedAppLocation,
-    route === 'jobs' ? readJobsPublicPage : notPublic,
-    notPublic,
+    route === 'jobs' ? readJobsPublicPathname : noPathname,
+    noPathname,
   );
+  const auth = useAuthOptional();
+  if (route !== 'jobs' || !pathname) return false;
+  if (jobsPublicSubpath(pathname) != null) return true;
+  if (pathname === '/jobs/overview') return true;
+  if (pathname === '/jobs') {
+    if (auth == null) return true;
+    const verified =
+      auth.configured && !auth.isAnonymous && (auth.profile != null || Boolean(auth.userId));
+    if (verified) return false;
+    const undecided = auth.loading || auth.authUnavailable || !auth.configured;
+    return !(undecided && readSignedInHint());
+  }
+  return false;
 }
 
 /**

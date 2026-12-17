@@ -85,5 +85,6 @@ describe('UnifiedRightSidebar', () => {
     rerender(<Harness frame={frameAt(2)}>{sidebar}</Harness>);
     expect(screen.getByText('3 / 4')).toBeTruthy();
     expect(renders.sidebar).toBe(sidebarRenders);
+    expect(screen.queryByRole('tab', { name: /Collab/i })).toBeNull();
   });
 });

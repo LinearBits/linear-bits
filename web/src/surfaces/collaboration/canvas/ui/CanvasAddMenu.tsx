@@ -67,7 +67,7 @@ export function CanvasAddMenu({
   return (
     <div onKeyDown={navigate}>
       {panels.length > 0 || effects.length > 0 ? (
-        <div className="sticky top-0 flex min-h-11 items-center gap-2 border-b border-edge bg-panel px-2.5 text-ink3 focus-within:border-accent">
+        <div className="sticky top-0 flex min-h-11 items-center gap-2 border-b border-border-default bg-overlay px-2.5 text-foreground-lighter focus-within:border-border-brand">
           <Search aria-hidden className="size-4 shrink-0" />
           <input
             type="search"
@@ -94,7 +94,7 @@ export function CanvasAddMenu({
           ) : null}
         </div>
       ) : null}
-      <div ref={listRef} className="divide-y divide-edge">
+      <div ref={listRef} className="divide-y divide-border-muted">
         {groups.map(({ label, commands }) =>
           commands.length > 0 ? (
             <div key={label} role="group" aria-label={label} className="p-1">
@@ -110,7 +110,7 @@ export function CanvasAddMenu({
                   key={id}
                   type="button"
                   onClick={() => run(action)}
-                  className="canvas-toolbar__popover-item flex min-h-9 w-full scroll-mt-12 items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-ink2 hover:bg-panel2 hover:text-ink focus-visible:bg-accentbg focus-visible:outline-accent pointer-coarse:min-h-11"
+                  className="canvas-toolbar__popover-item flex min-h-9 w-full scroll-mt-12 items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm text-foreground-light hover:bg-surface-200 hover:text-ink focus-visible:bg-brand-200/35 focus-visible:outline-accent pointer-coarse:min-h-11"
                 >
                   <span aria-hidden className="grid size-4 shrink-0 place-items-center">
                     {icon}
@@ -130,7 +130,7 @@ export function CanvasAddMenu({
       {browse ? (
         <button
           type="button"
-          className="canvas-toolbar__popover-item flex min-h-11 w-full items-center gap-2 border-t border-edge px-3 text-start text-sm font-medium text-ink hover:bg-panel2 focus-visible:outline-accent"
+          className="canvas-toolbar__popover-item flex min-h-11 w-full items-center gap-2 border-t border-border-default bg-surface-75 px-3 text-start text-sm font-medium text-ink hover:bg-surface-200 focus-visible:outline-accent"
           onClick={() => run(browse)}
         >
           <Sparkles aria-hidden className="size-4 shrink-0 text-accent" />

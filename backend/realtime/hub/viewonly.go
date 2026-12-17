@@ -35,6 +35,7 @@ var canvasPresenceKinds = map[string]struct{}{
 	"summon":           {}, // presence, but only the host's is relayed
 	"laser":            {},
 	"connect":          {}, // the wire a peer is dragging out between panels
+	"location":         {}, // active surface/route presence for cross-surface follow
 }
 
 // subdocPresenceKind is the only `__subdoc` kind that is not an edit

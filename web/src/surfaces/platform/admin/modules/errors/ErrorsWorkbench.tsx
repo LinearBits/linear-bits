@@ -13,7 +13,7 @@ import { ClientErrorsPanel } from '@admin/modules/dashboard/ClientErrorsPanel';
 
 export function ErrorsWorkbench() {
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col bg-studio">
       <ModuleHeader
         icon={Bug}
         title="Error reporting"
@@ -42,21 +42,21 @@ export function ErrorsWorkbench() {
             ].map(({ icon: Icon, title, text }) => (
               <div
                 key={title}
-                className="rounded-[var(--radius)] border border-edge bg-surface p-3.5"
+                className="rounded-[var(--radius)] border border-border-default bg-surface-100 p-3.5"
               >
-                <Icon className="mb-2.5 h-4 w-4 text-ink3" aria-hidden="true" />
-                <h2 className="text-sm font-semibold text-ink">{title}</h2>
-                <p className="mt-1 text-xs leading-5 text-ink3">{text}</p>
+                <Icon className="mb-2.5 h-4 w-4 text-foreground-lighter" aria-hidden="true" />
+                <h2 className="heading-default text-ink">{title}</h2>
+                <p className="mt-1 text-xs leading-5 text-foreground-light">{text}</p>
               </div>
             ))}
           </section>
           <SourceMapUpload />
           <PageSplitSection
             compact
-            className="flex min-h-[28rem] flex-1 flex-col rounded-[var(--radius)] border border-edge bg-surface p-4"
+            className="flex min-h-[28rem] flex-1 flex-col rounded-[var(--radius)] border border-border-default bg-surface-100 p-4"
             aria-label="Error inbox"
           >
-            <PageSectionMeta className="border-b border-edge pb-3">
+            <PageSectionMeta className="border-b border-border-default pb-3">
               <PageSectionSummary>
                 <PageSectionTitle className="text-base">Issue inbox</PageSectionTitle>
                 <PageSectionDescription>

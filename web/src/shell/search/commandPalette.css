@@ -5,9 +5,10 @@
 }
 
 .command-palette {
-  border-radius: 0.75rem;
-  background: var(--surface);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+  border-radius: var(--radius-lg, 0.5rem);
+  border: 1px solid var(--border-overlay, var(--border));
+  background: var(--overlay, var(--surface));
+  box-shadow: var(--shadow-xl, 0 12px 40px rgb(0 0 0 / 0.28));
 }
 
 .command-palette--enter {
@@ -36,12 +37,15 @@
 
 .command-palette__section + .command-palette__section {
   margin-block-start: 0.375rem;
-  border-block-start: 1px solid var(--studio-line);
+  border-block-start: 1px solid var(--border-muted, var(--studio-line));
 }
 
 .command-palette .command-palette__section-label {
-  font-size: 0.75rem;
-  letter-spacing: 0.015em;
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--foreground-lighter, var(--text-3));
 }
 
 .command-palette__option {
@@ -61,12 +65,12 @@
   inset-block: 0.625rem;
   width: 2px;
   border-radius: 2px;
-  background: var(--studio-active);
+  background: var(--brand-default, var(--accent));
 }
 
 .command-palette__opt-icon {
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--border-default, var(--border));
+  background: var(--surface-100, var(--surface));
 }
 
 .command-palette .command-palette__opt-token {
@@ -83,7 +87,8 @@
 }
 
 .command-palette__footer {
-  background: var(--studio-rail);
+  border-top: 1px solid var(--border-muted, var(--border));
+  background: var(--surface-75, var(--studio-rail));
 }
 
 @media (max-height: 32rem) {

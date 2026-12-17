@@ -2,7 +2,7 @@ import {
   BookOpenText,
   Building2,
   ClipboardList,
-  Cuboid,
+  Film,
   FlaskConical,
   Footprints,
   Gift,
@@ -103,7 +103,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     knowledgeItems.push({
       id: 'animation-hub',
       label: 'Animation Hub',
-      icon: Cuboid,
+      icon: Film,
       active: navActive('animation-hub', route === 'animation-hub'),
       onSelect: navSelect('animation-hub', enterAnimationHub),
     });

@@ -18,6 +18,7 @@ import {
 } from '@/store/persistence/scratchViews';
 import { useScratchAccountSyncReady, useScratchScopeReady } from './useScratchAccountSync';
 import { useScratchMarksState } from './workspace/scratchWorkspaceContext';
+import { CollabSurfaceCapsule, useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { ScratchWorkspace } from './workspace/ScratchWorkspace';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 
@@ -66,9 +67,12 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
   return (
     <header className="scratch-page__bar" {...tourAnchor(TOUR_ANCHORS.scratchTotals)}>
       <div className="scratch-page__mast">
-        <p className="scratch-page__eyebrow">
-          <NotebookPen aria-hidden="true" /> My Scratch
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="scratch-page__eyebrow">
+            <NotebookPen aria-hidden="true" /> My Scratch
+          </p>
+          <CollabSurfaceCapsule variant="toolbar" />
+        </div>
         <h1>Your scratch pad</h1>
         <p className="scratch-page__lede">
           Pads for code, notes, and whiteboards, beside the problems you bookmarked and tagged, your
@@ -99,6 +103,11 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
 
 function ScratchPadContentInner() {
   const { openProblem, enterBrowse, enterMemoryRooms } = useWorkspaceNavigation();
+  useCollabSurfaceRegistration({
+    surface: 'scratch',
+    title: 'My Scratch',
+    url: '/learn/scratch',
+  });
   const accountSyncReady = useScratchAccountSyncReady();
   const studioFocus = useStudioFocus();
 

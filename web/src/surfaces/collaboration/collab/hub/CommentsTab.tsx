@@ -1,0 +1,244 @@
+import { useMemo, useState } from 'react';
+import { Check, MessageSquarePlus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { useCanvasCollab } from '../canvasCollabContext';
+import { canWriteComments, commentsLockedIn, isCommentAuthor } from '../state/useCommentState';
+import { renderMentionText, useMentionPicker } from './mentionUtils';
+
+type CommentFilter = 'all' | 'open' | 'resolved';
+
+export function CommentsTab() {
+  const collab = useCanvasCollab();
+  const [filter, setFilter] = useState<CommentFilter>('open');
+  const [query, setQuery] = useState('');
+  const [newText, setNewText] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+
+  const locked = commentsLockedIn(collab.session);
+  const canWrite = canWriteComments(collab.role ?? collab.self?.role, locked);
+  const allPeers = useMemo(
+    () => [...collab.players, ...collab.spectators],
+    [collab.players, collab.spectators],
+  );
+  const newMention = useMentionPicker(
+    newText,
+    setNewText,
+    allPeers.map((p) => ({ id: p.id, name: p.name })),
+  );
+
+  const openCount = collab.comments.filter((c) => !c.resolved).length;
+  const resolvedCount = collab.comments.length - openCount;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return collab.comments.filter((c) => {
+      if (filter === 'open' && c.resolved) return false;
+      if (filter === 'resolved' && !c.resolved) return false;
+      if (!q) return true;
+      return (
+        c.text.toLowerCase().includes(q) ||
+        c.authorName.toLowerCase().includes(q) ||
+        (c.replies ?? []).some((r) => r.text.toLowerCase().includes(q))
+      );
+    });
+  }, [collab.comments, filter, query]);
+
+  const submitNew = () => {
+    const clean = newText.trim();
+    if (!clean || !canWrite) return;
+    collab.addComment(120, 120, clean);
+    setNewText('');
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="collab-hub__card">
+        <div className="collab-hub__section-head">
+          <div className="collab-hub__row">
+            {(
+              [
+                ['open', `Open (${openCount})`],
+                ['resolved', `Resolved (${resolvedCount})`],
+                ['all', `All (${collab.comments.length})`],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                className="collab-hub__btn-ghost"
+                data-active={filter === key}
+                onClick={() => setFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="relative flex items-center">
+            <Search
+              size={12}
+              className="pointer-events-none absolute left-2.5 text-ink3"
+              aria-hidden
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter comments…"
+              className="collab-hub__input w-40 pl-7"
+            />
+          </label>
+        </div>
+
+        {canWrite ? (
+          <div className="collab-hub__mentions">
+            {newMention.matches.length > 0 ? (
+              <div className="collab-hub__mention-menu">
+                {newMention.matches.map((p, i) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    data-selected={i === newMention.selectedIndex}
+                    className="collab-hub__mention-item"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      newMention.pick(p.name);
+                    }}
+                  >
+                    @{p.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={newText}
+                onChange={(e) => setNewText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (newMention.handleKeyDown(e)) return;
+                  if (e.key === 'Enter' && newText.trim()) {
+                    e.preventDefault();
+                    submitNew();
+                  }
+                }}
+                placeholder="Add comment thread (use @ to mention)…"
+                aria-label="New comment"
+                className="collab-hub__input flex-1"
+              />
+              <button
+                type="button"
+                className="collab-hub__btn-primary"
+                disabled={!newText.trim()}
+                onClick={submitNew}
+              >
+                <MessageSquarePlus size={13} aria-hidden />
+                Post
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className="m-0 text-xs text-ink3">
+            {locked ? 'Board is locked — comments are read-only.' : 'Viewers cannot post comments.'}
+          </p>
+        )}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="collab-hub__card">
+          <p className="m-0 py-4 text-center text-xs text-ink3">
+            No {filter === 'all' ? '' : `${filter} `}comments yet.
+          </p>
+        </div>
+      ) : (
+        filtered.map((c) => {
+          const isAuthor = isCommentAuthor(collab.self, c.authorId);
+          const reply = replyDrafts[c.id] ?? '';
+          return (
+            <div key={c.id} className="collab-hub__card">
+              <div className="collab-hub__section-head">
+                <div className="flex items-center gap-2 text-xs">
+                  <strong className="text-ink">{c.authorName}</strong>
+                  <span className="collab-hub__tag">{c.resolved ? 'Resolved' : 'Open'}</span>
+                </div>
+                {canWrite ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      className="collab-hub__btn-ghost"
+                      onClick={() => collab.resolveComment(c.id, !c.resolved)}
+                      title={c.resolved ? 'Reopen thread' : 'Resolve thread'}
+                    >
+                      {c.resolved ? (
+                        <RotateCcw size={12} aria-hidden />
+                      ) : (
+                        <Check size={12} aria-hidden />
+                      )}
+                      {c.resolved ? 'Reopen' : 'Resolve'}
+                    </button>
+                    {isAuthor ? (
+                      <button
+                        type="button"
+                        className="collab-hub__btn-danger"
+                        onClick={() => collab.removeComment(c.id)}
+                        aria-label="Delete comment"
+                      >
+                        <Trash2 size={12} aria-hidden />
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="text-xs leading-relaxed text-ink [overflow-wrap:anywhere]">
+                {renderMentionText(c.text, allPeers)}
+              </div>
+
+              {(c.replies ?? []).length > 0 ? (
+                <div className="flex flex-col gap-1.5 border-l-2 border-edge pl-2.5">
+                  {(c.replies ?? []).map((r) => (
+                    <div key={r.id} className="text-xs text-ink2 [overflow-wrap:anywhere]">
+                      <strong className="text-ink">{r.authorName}: </strong>
+                      {renderMentionText(r.text, allPeers)}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {canWrite ? (
+                <div className="flex items-center gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={reply}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && reply.trim()) {
+                        e.preventDefault();
+                        collab.replyComment(c.id, reply.trim());
+                        setReplyDrafts((prev) => ({ ...prev, [c.id]: '' }));
+                      }
+                    }}
+                    placeholder="Reply…"
+                    className="collab-hub__input flex-1"
+                  />
+                  <button
+                    type="button"
+                    className="collab-hub__btn-ghost"
+                    disabled={!reply.trim()}
+                    onClick={() => {
+                      if (!reply.trim()) return;
+                      collab.replyComment(c.id, reply.trim());
+                      setReplyDrafts((prev) => ({ ...prev, [c.id]: '' }));
+                    }}
+                  >
+                    Reply
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}

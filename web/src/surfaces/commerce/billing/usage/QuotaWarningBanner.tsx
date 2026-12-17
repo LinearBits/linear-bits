@@ -48,12 +48,12 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
       data-testid="quota-warning-banner"
       data-meter={visible.key}
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-[length:var(--fs-xs)] text-ink',
+        'flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-warning bg-warnbg px-3.5 py-2.5 text-[length:var(--fs-xs)] text-ink',
         className,
       )}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+        <AlertTriangle className="h-4 w-4 shrink-0 text-warn" aria-hidden />
         <p className="min-w-0">
           <strong>
             {visible.remaining} {visible.unit}
@@ -68,7 +68,7 @@ export function QuotaWarningBanner({ className }: { className?: string }) {
           <button
             type="button"
             onClick={() => upgrade.open({ source: 'quota-warning', planId: 'pro' })}
-            className="inline-flex items-center gap-1 rounded-md bg-accent pointer-coarse:min-h-11 px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded-md border border-border-brand bg-primary-solid pointer-coarse:min-h-11 px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-primary-solid-foreground hover:bg-primary-solid-hover"
           >
             <Sparkles className="h-3 w-3" aria-hidden />
             Upgrade to Pro

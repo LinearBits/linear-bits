@@ -124,6 +124,19 @@ interface ConnectOp {
   wire: PeerWire | null;
 }
 
+/** Active route/surface location for cross-surface peer follow and presence. */
+export interface PeerLocationPayload {
+  url: string;
+  title: string;
+  surface: string;
+  section?: string;
+  itemId?: string;
+}
+
+interface LocationOp extends PeerLocationPayload {
+  [CANVAS_TAG]: 'location';
+}
+
 /** Longest cursor-chat line. */
 export const CURSOR_CHAT_MAX = 120;
 
@@ -139,7 +152,8 @@ type PresenceOp =
   | EditingOp
   | SummonOp
   | LaserOp
-  | ConnectOp;
+  | ConnectOp
+  | LocationOp;
 
 // ---- Document edits (optimistic intents non-hosts send the host) ------------
 
@@ -226,6 +240,7 @@ export function isEditOp(op: CanvasOp): op is EditOp {
     case 'summon':
     case 'laser':
     case 'connect':
+    case 'location':
       return false;
     default:
       return true;

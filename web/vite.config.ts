@@ -1424,10 +1424,11 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 includeDependenciesRecursively: false,
               },
               {
-                // The landing hero and the company site render these together;
-                // split, they cost the PWA core precache four files.
-                name: 'product-layers',
-                test: /src[\\/](?:components[\\/]shared[\\/]product-layers[\\/]Product(?:Hero|Layers)\.tsx|lib[\\/]products[\\/](?:AppGlyph\.tsx|productCatalog\.ts))$/,
+                // Every Level 1, Level 2, and Level 3 landing page renders
+                // LandingShell + productCatalog together; co-locating them keeps
+                // landing chrome in one chunk instead of micro-chunks.
+                name: 'landing-shell',
+                test: /src[\\/](?:shell[\\/]landing[\\/][^\\/]+\.[jt]sx?$|lib[\\/]products[\\/]productCatalog\.ts$)/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,

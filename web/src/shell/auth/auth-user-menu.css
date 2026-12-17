@@ -6,12 +6,12 @@
    still undefined, which would void the whole declaration rather than degrade. */
 
 .account-menu {
-  --acc-panel: var(--panel, var(--surface));
-  --acc-panel2: var(--panel2, var(--surface-2));
+  --acc-panel: var(--overlay, var(--panel, var(--surface)));
+  --acc-panel2: var(--surface-75, var(--panel2, var(--surface-2)));
   --acc-ink: var(--ink, var(--text));
-  --acc-ink2: var(--ink2, var(--text-2));
-  --acc-ink3: var(--ink3, var(--text-2));
-  --acc-edge: var(--edge);
+  --acc-ink2: var(--foreground-light, var(--ink2, var(--text-2)));
+  --acc-ink3: var(--foreground-lighter, var(--ink3, var(--text-2)));
+  --acc-edge: var(--border-overlay, var(--edge));
   /* One density scale for the whole panel. It carries ~20 destinations, so the
      rhythm is set by how many fit in a glance, not by touch-target minimums —
      the sheet variant below relaxes it back for thumbs. */
@@ -29,28 +29,11 @@
   max-height: calc(100dvh - 2rem);
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--acc-edge) 74%, var(--accent) 26%);
-  border-radius: 1.125rem;
-  /* Opaque under the accent wash: a translucent menu over dense course art was
-     unreadable at the row level. The wash is the same corner tint the auth
-     popover wears, so the two chrome panels read as one family. */
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--accent) 13%, transparent) 0,
-      transparent 38%
-    ),
-    linear-gradient(
-      color-mix(in srgb, var(--surface-glass, var(--acc-panel)) 94%, transparent),
-      color-mix(in srgb, var(--surface-glass, var(--acc-panel)) 94%, transparent)
-    ),
-    var(--bg, Canvas);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-overlay, var(--acc-edge));
+  border-radius: 0.75rem;
+  background: var(--overlay, var(--acc-panel));
   color: var(--acc-ink);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.08) inset,
-    0 24px 60px color-mix(in srgb, var(--acc-ink) 26%, transparent);
+  box-shadow: var(--shadow-xl);
   animation: account-menu-in 140ms var(--viz-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 

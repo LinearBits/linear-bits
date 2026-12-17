@@ -56,12 +56,12 @@ export class ErrorBoundary extends Component<Props, State> {
     if (reloading) {
       return (
         <div
-          className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center"
+          className="flex h-full flex-col items-center justify-center gap-3 bg-studio p-8 text-center"
           role="status"
           aria-live="polite"
         >
-          <h2 className="text-base font-bold text-ink">Updating the console…</h2>
-          <p className="max-w-md text-xs text-ink3">
+          <h2 className="heading-section text-ink">Updating the console…</h2>
+          <p className="max-w-md text-xs text-foreground-light">
             A newer build is available. Reloading to restore this module.
           </p>
         </div>
@@ -69,12 +69,12 @@ export class ErrorBoundary extends Component<Props, State> {
     }
     if (!error) return this.props.children;
     return (
-      <div className="flex h-full items-center justify-center p-6">
+      <div className="flex h-full items-center justify-center bg-studio p-6">
         <ErrorDisplay
           tone="destructive"
           title="This module hit an error"
           errorMessage={error.message || 'Unexpected error'}
-          className="w-full max-w-lg"
+          className="w-full max-w-lg border-border-destructive bg-surface-100"
         >
           {reloadSpent ? (
             <p className="mb-2.5 text-xs text-warn" role="status">

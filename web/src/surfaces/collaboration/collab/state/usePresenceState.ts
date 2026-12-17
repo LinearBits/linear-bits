@@ -2,16 +2,26 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Peer } from '@/surfaces/collaboration/realtime';
 import {
   CANVAS_TAG,
-  CURSOR_CHAT_MAX,
   PRESENCE_MS,
   peerColor,
   type CanvasOp,
+  type PeerLocationPayload,
   type PeerWire,
   type PingOp,
   type ReactOp,
 } from '../protocol/collabProtocol';
+import {
+  cleanCursorChat,
+  cleanPeerLocation,
+  cleanPeerWire,
+  cleanReactionEmoji,
+  finite,
+  thinTrail,
+} from './presenceSanitizers';
 import { resolveSubDocSenderRole } from '../protocol/subdocPermissions';
 import type { CanvasPing, CanvasReaction, PeerPresence, PeerSelection } from './collabTypes';
+
+export { cleanPeerWire };
 
 /** How long a reaction floats before it is dropped. */
 const REACTION_MS = 2400;
@@ -34,50 +44,6 @@ const REACTION_GAP_MS = 120;
  */
 const PRESENCE_RATE_PER_S = 15;
 const PRESENCE_BURST = 8;
-/** Points of a laser trail sent or drawn; a fast pointer reports far more. */
-const LASER_MAX_POINTS = 48;
-
-const finite = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
-
-/** One grapheme-ish emoji token, never markup or a sentence. */
-function cleanReactionEmoji(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > 16 || /[<>&"'\s]/.test(trimmed)) return null;
-  return trimmed;
-}
-
-function cleanCursorChat(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  // eslint-disable-next-line no-control-regex
-  return value.replace(/[\x00-\x1F\x7F]/g, ' ').slice(0, CURSOR_CHAT_MAX);
-}
-
-/** Flow coordinates a peer may draw a wire to: finite and on any sane board. */
-const WIRE_COORD_MAX = 1e7;
-const wireCoord = (v: unknown): v is number => finite(v) && Math.abs(v) <= WIRE_COORD_MAX;
-
-/** A peer's in-progress wire, or undefined (ended, or malformed). */
-export function cleanPeerWire(value: unknown): (PeerWire & { at: number }) | undefined {
-  const w = value as Partial<PeerWire> | null;
-  if (!w || typeof w !== 'object') return undefined;
-  if (!wireCoord(w.fx) || !wireCoord(w.fy) || !wireCoord(w.tx) || !wireCoord(w.ty)) {
-    return undefined;
-  }
-  const valid = typeof w.valid === 'boolean' ? w.valid : null;
-  return { fx: w.fx, fy: w.fy, tx: w.tx, ty: w.ty, valid, at: Date.now() };
-}
-
-/** At most `max` points of a trail, spread along it, the newest always kept. */
-function thinTrail<T>(points: readonly T[], max = LASER_MAX_POINTS): T[] {
-  if (points.length <= max) return [...points];
-  const step = (points.length - 1) / (max - 1);
-  const out: T[] = [];
-  for (let i = 0; i < max - 1; i++) out.push(points[Math.round(i * step)]!);
-  out.push(points[points.length - 1]!);
-  return out;
-}
 
 /** A presence update; `undefined` on an optional field clears it. */
 type PresencePatch = { [K in keyof PeerPresence]?: PeerPresence[K] | undefined };
@@ -104,6 +70,7 @@ function patchPeer(
   if (prev?.summoning) base.summoning = prev.summoning;
   if (prev?.laser) base.laser = prev.laser;
   if (prev?.connecting) base.connecting = prev.connecting;
+  if (prev?.location) base.location = prev.location;
   // Patches only ever carry the optional fields, so the required ones stay set.
   const next = { ...base, ...patch, lastSeen: Date.now() } as PeerPresence;
   for (const key of [
@@ -114,6 +81,7 @@ function patchPeer(
     'summoning',
     'laser',
     'connecting',
+    'location',
   ] as const) {
     if (key in patch && patch[key] === undefined) delete next[key];
   }
@@ -338,6 +306,12 @@ export function usePresenceState({
         }
         case 'connect': {
           queuePeerPatch(fromId, name, { connecting: cleanPeerWire(op.wire) });
+          break;
+        }
+        case 'location': {
+          const loc = cleanPeerLocation(op);
+          if (!loc) break;
+          queuePeerPatch(fromId, name, { location: { ...loc, at: Date.now() } });
           break;
         }
         case 'laser': {
@@ -674,6 +648,15 @@ export function usePresenceState({
     [paced],
   );
 
+  const broadcastLocation = useCallback(
+    (loc: PeerLocationPayload) => {
+      const clean = cleanPeerLocation(loc);
+      if (!clean) return;
+      paced('location', { [CANVAS_TAG]: 'location', ...clean });
+    },
+    [paced],
+  );
+
   const peers = useMemo(() => Object.values(peerMap), [peerMap]);
 
   // Same array until a selection, name or color changes: cursor, viewport and
@@ -717,6 +700,7 @@ export function usePresenceState({
       broadcastSummon,
       broadcastLaser,
       broadcastConnecting,
+      broadcastLocation,
     }),
     [
       peers,
@@ -739,6 +723,7 @@ export function usePresenceState({
       broadcastSummon,
       broadcastLaser,
       broadcastConnecting,
+      broadcastLocation,
     ],
   );
 }

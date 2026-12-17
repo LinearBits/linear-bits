@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import './roomsStudio.css';
 import { readStudioView } from './studioView';
 
@@ -25,8 +26,13 @@ function StudioSkeleton() {
 
 export function RoomsStudio() {
   return (
-    <Suspense fallback={<StudioSkeleton />}>
-      <RoomsStudioContent />
-    </Suspense>
+    <div className="flex h-full min-h-0 w-full flex-col overflow-clip bg-studio">
+      <LearnClusterBar cluster="visualize" activeTab="rooms-studio" />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <Suspense fallback={<StudioSkeleton />}>
+          <RoomsStudioContent />
+        </Suspense>
+      </div>
+    </div>
   );
 }

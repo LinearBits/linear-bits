@@ -99,7 +99,7 @@ export function AboutMaker({
       <div aria-hidden className="about-company__grid pointer-events-none absolute inset-0" />
 
       <div className="about-company__inner relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
-        <header className="about-company__hero overflow-hidden rounded-[2rem] border border-edge bg-panel/80 shadow-theme-md">
+        <header className="about-company__hero overflow-hidden rounded-xl border border-border-default bg-surface-100 shadow-sm">
           <div className="about-company__hero-glow" aria-hidden />
           <div className="relative p-6 sm:p-9 lg:p-12">
             <div className="flex items-center gap-3">
@@ -107,29 +107,27 @@ export function AboutMaker({
                 <BrainCircuit className="h-5 w-5" />
               </span>
               <div>
-                <p className="text-[length:var(--fs-2xs)] font-semibold uppercase tracking-[0.2em] text-accent">
-                  About {productName}
-                </p>
-                <p className="mt-0.5 text-xs font-medium text-ink3">{SITE_TAGLINE}</p>
+                <p className="heading-meta text-brand">About {productName}</p>
+                <p className="mt-0.5 text-xs font-medium text-foreground-lighter">{SITE_TAGLINE}</p>
               </div>
             </div>
 
             <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end lg:gap-14">
               <div>
-                <h2 className="about-company__headline max-w-4xl font-semibold tracking-[-0.045em] text-ink">
+                <h2 className="about-company__headline heading-title max-w-4xl font-medium text-foreground">
                   Built so the pattern is still there on interview day.
                 </h2>
-                <p className="mt-6 max-w-3xl text-base leading-7 text-ink2 sm:text-lg sm:leading-8">
+                <p className="mt-6 max-w-3xl text-base leading-7 text-foreground-light sm:text-lg sm:leading-8">
                   {SITE_ABSTRACT.replaceAll(SITE_NAME, () => productName)}
                 </p>
-                <p className="mt-4 max-w-3xl text-base leading-7 text-ink3 sm:text-lg sm:leading-8">
+                <p className="mt-4 max-w-3xl text-base leading-7 text-foreground-lighter sm:text-lg sm:leading-8">
                   {LEARNING_ACCESS_CLAIM}
                 </p>
                 <div className="mt-8 flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={onOpenLearn}
-                    className="about-company__primary-action inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:-translate-y-0.5 hover:shadow-theme-md motion-reduce:hover:translate-y-0"
+                    className="about-company__primary-action inline-flex items-center gap-2 rounded-md border border-border-brand bg-primary-solid px-4 py-2.5 text-sm font-medium text-primary-solid-foreground shadow-sm transition hover:border-brand hover:bg-primary-solid-hover"
                   >
                     Explore {productName}
                     <ArrowRight className="h-4 w-4" aria-hidden />
@@ -140,7 +138,7 @@ export function AboutMaker({
                       requestPricingCompare();
                       onOpenPricing();
                     }}
-                    className="inline-flex items-center rounded-full border border-edge bg-bg/55 px-5 py-3 text-sm font-semibold text-ink2 transition hover:-translate-y-0.5 hover:border-accent/50 hover:text-ink motion-reduce:hover:translate-y-0"
+                    className="inline-flex items-center rounded-md border border-border-default bg-surface-75 px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-border-control-hover hover:bg-surface-200"
                   >
                     {COMPARE_CTA}
                   </button>
@@ -150,10 +148,10 @@ export function AboutMaker({
               <aside
                 id="contact"
                 aria-label="Company details"
-                className="about-company__details rounded-2xl border border-edge bg-bg/45 p-5"
+                className="about-company__details rounded-lg border border-border-default bg-surface-75 p-5"
               >
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Building2 className="h-4 w-4 text-accent" aria-hidden />
+                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Building2 className="h-4 w-4 text-brand" aria-hidden />
                   Contact {productName}
                 </div>
                 <dl className="mt-5 space-y-4">
@@ -210,14 +208,14 @@ export function AboutMaker({
 
         <section aria-labelledby="about-product-title" className="mt-16 sm:mt-20">
           <div className="max-w-2xl">
-            <p className="about-company__eyebrow">What we build</p>
+            <p className="about-company__eyebrow heading-meta">What we build</p>
             <h3
               id="about-product-title"
-              className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+              className="heading-section mt-3 text-foreground sm:text-3xl"
             >
               From a worked example to a solution of your own
             </h3>
-            <p className="mt-4 text-base leading-7 text-ink3">
+            <p className="mt-4 text-base leading-7 text-foreground-light">
               Practice each step of a coding interview, from spotting a pattern to explaining why
               your code works.
             </p>
@@ -227,19 +225,19 @@ export function AboutMaker({
             {PRODUCT_PILLARS.map(({ icon: Icon, label, title, body }, index) => (
               <article
                 key={title}
-                className="about-company__pillar rounded-3xl border border-edge bg-panel/70 p-6 shadow-theme-sm"
+                className="about-company__pillar rounded-xl border border-border-default bg-surface-100 p-6"
               >
                 <div className="flex items-center justify-between">
                   <span className="about-company__icon" aria-hidden>
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span className="text-xs font-medium tabular-nums text-ink3">0{index + 1}</span>
+                  <span className="font-mono text-xs font-medium tabular-nums text-foreground-lighter">
+                    0{index + 1}
+                  </span>
                 </div>
-                <p className="mt-8 text-[length:var(--fs-2xs)] font-semibold uppercase tracking-[0.18em] text-accent">
-                  {label}
-                </p>
-                <h4 className="mt-2 text-xl font-semibold tracking-tight text-ink">{title}</h4>
-                <p className="mt-3 text-sm leading-6 text-ink3">{body}</p>
+                <p className="heading-meta mt-8 text-brand">{label}</p>
+                <h4 className="heading-subSection mt-2 text-foreground">{title}</h4>
+                <p className="mt-2.5 text-sm leading-6 text-foreground-light">{body}</p>
               </article>
             ))}
           </div>
@@ -248,17 +246,17 @@ export function AboutMaker({
         <section
           id="mission"
           aria-labelledby="about-mission-title"
-          className="mt-16 overflow-hidden rounded-[2rem] border border-edge bg-panel/70 p-7 shadow-theme-sm sm:mt-20 sm:p-9 lg:p-10"
+          className="mt-16 overflow-hidden rounded-xl border border-border-default bg-surface-100 p-7 sm:mt-20 sm:p-9 lg:p-10"
         >
           <div className="max-w-3xl">
-            <p className="about-company__eyebrow">Our mission</p>
+            <p className="about-company__eyebrow heading-meta">Our mission</p>
             <h3
               id="about-mission-title"
-              className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl"
+              className="heading-section mt-3 text-foreground sm:text-3xl"
             >
               Why we built {productName}
             </h3>
-            <p className="mt-3 text-sm leading-6 text-ink3">
+            <p className="mt-3 text-sm leading-6 text-foreground-light">
               A solution can look familiar on the page and still be hard to write from scratch. Our
               tools give you a way to practice that step.
             </p>
@@ -268,15 +266,15 @@ export function AboutMaker({
             {MISSION_TEN_LINES.map((point) => (
               <li
                 key={point.numeral}
-                className="rounded-2xl border border-edge bg-bg/50 p-4 sm:p-5"
+                className="rounded-lg border border-border-default bg-surface-75 p-4 transition-colors hover:border-border-control-hover sm:p-5"
               >
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-accent/15 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-accent">
+                  <span className="rounded border border-border-brand bg-surface-100 px-2 py-0.5 font-mono text-xs font-semibold tabular-nums text-brand">
                     {point.numeral}
                   </span>
-                  <h4 className="text-sm font-semibold text-ink">{point.title}</h4>
+                  <h4 className="text-sm font-medium text-foreground">{point.title}</h4>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-ink3 sm:text-sm sm:leading-6">
+                <p className="mt-2 text-xs leading-5 text-foreground-light sm:text-sm sm:leading-6">
                   {point.body}
                 </p>
               </li>
@@ -286,34 +284,34 @@ export function AboutMaker({
 
         <section
           aria-labelledby="about-principles-title"
-          className="about-company__principles mt-16 overflow-hidden rounded-[2rem] border border-edge sm:mt-20"
+          className="about-company__principles mt-16 overflow-hidden rounded-xl border border-border-default bg-surface-100 sm:mt-20"
         >
           <div className="grid lg:grid-cols-[0.8fr_1.2fr]">
             <div className="about-company__principles-intro p-7 sm:p-9 lg:p-10">
-              <p className="about-company__eyebrow">How we work</p>
+              <p className="about-company__eyebrow heading-meta">How we work</p>
               <h3
                 id="about-principles-title"
-                className="mt-3 text-3xl font-semibold tracking-tight text-ink"
+                className="heading-section mt-3 text-foreground sm:text-3xl"
               >
                 Can you use the idea again?
               </h3>
-              <p className="mt-4 text-sm leading-6 text-ink3">
+              <p className="mt-4 text-sm leading-6 text-foreground-light">
                 A useful test of progress is whether you can apply a familiar pattern to a new
                 problem weeks later.
               </p>
             </div>
-            <ol className="divide-y divide-edge border-t border-edge bg-panel/55 lg:border-l lg:border-t-0">
+            <ol className="divide-y divide-border-default border-t border-border-default bg-surface-100 lg:border-l lg:border-t-0">
               {PRINCIPLES.map(([title, body], index) => (
                 <li
                   key={title}
                   className="grid gap-3 p-6 sm:grid-cols-[2.5rem_1fr] sm:items-start sm:p-7"
                 >
-                  <span className="text-xs font-semibold tabular-nums text-accent">
+                  <span className="font-mono text-xs font-semibold tabular-nums text-brand">
                     0{index + 1}
                   </span>
                   <div>
-                    <h4 className="font-semibold text-ink">{title}</h4>
-                    <p className="mt-1.5 text-sm leading-6 text-ink3">{body}</p>
+                    <h4 className="heading-subSection text-foreground">{title}</h4>
+                    <p className="mt-1.5 text-sm leading-6 text-foreground-light">{body}</p>
                   </div>
                 </li>
               ))}
@@ -321,7 +319,7 @@ export function AboutMaker({
           </div>
         </section>
 
-        <footer className="mt-16 border-t border-edge pt-8 sm:mt-20">
+        <footer className="mt-16 border-t border-border-default pt-8 sm:mt-20">
           <div className="flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-3">
               <span className="about-company__icon mt-0.5" aria-hidden>
@@ -329,9 +327,11 @@ export function AboutMaker({
               </span>
               <div>
                 {operator.name && (
-                  <p className="font-semibold text-ink">Operated by {operator.name}</p>
+                  <p className="font-medium text-foreground">Operated by {operator.name}</p>
                 )}
-                <p className="mt-1 max-w-xl text-sm leading-6 text-ink3">{DEFAULT_DESCRIPTION}</p>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-foreground-light">
+                  {DEFAULT_DESCRIPTION}
+                </p>
               </div>
             </div>
 
@@ -339,7 +339,7 @@ export function AboutMaker({
               <div className="flex flex-wrap items-center gap-2.5">
                 <a
                   href={`mailto:${operator.contactEmail}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-edge bg-panel/70 px-4 py-2.5 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:text-ink"
+                  className="inline-flex items-center gap-2 rounded-md border border-border-default bg-surface-100 px-4 py-2 text-sm font-medium text-foreground transition hover:border-border-control-hover hover:bg-surface-200"
                 >
                   <Mail className="h-4 w-4" aria-hidden />
                   Email
@@ -350,13 +350,13 @@ export function AboutMaker({
 
           <nav
             aria-label="Company links"
-            className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-edge py-6 text-xs font-medium text-ink3"
+            className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-border-default py-6 text-xs font-medium text-foreground-lighter"
           >
             {LEGAL_PAGE_LIST.map((page) => (
               <a
                 key={page.slug}
                 href={legalPagePath(page)}
-                className="transition hover:text-accent"
+                className="transition hover:text-foreground"
               >
                 {page.label}
               </a>

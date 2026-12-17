@@ -1,68 +1,69 @@
-import type { CSSProperties } from 'react';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
-import { CtaLink } from './landingLinks';
+import { ArrowUpRight } from 'lucide-react';
+import { LandingLink, LandingSectionHeader } from '@/shell/landing/LandingPrimitives';
 import { FEATURE_GROUPS, visibleByFlag, type HomeFlags } from './homeContent';
 
-export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
-  const groups = FEATURE_GROUPS.map((group) => ({
-    ...group,
-    tiles: visibleByFlag(group.tiles, flags).map((tile) => ({
-      ...tile,
-      label: tile.badge ? `${tile.title} · ${tile.badge}` : tile.title,
-    })),
-  })).filter((group) => group.tiles.length > 0);
+export function FeatureAtlas({ flags }: { readonly flags: HomeFlags }) {
+  const groups = FEATURE_GROUPS.filter((group) => group.tier !== 'secondary')
+    .map((group) => ({
+      ...group,
+      tiles: visibleByFlag(group.tiles, flags).map((tile) => ({
+        ...tile,
+        label: tile.badge ? `${tile.title} · ${tile.badge}` : tile.title,
+      })),
+    }))
+    .filter((group) => group.tiles.length > 0);
 
   if (groups.length === 0) return null;
 
-  const coreGroups = groups
-    .filter((group) => group.tier !== 'secondary')
-    .sort((a, b) => (a.memory === b.memory ? 0 : a.memory ? -1 : 1));
-  const supportingGroups = groups.filter((group) => group.tier === 'secondary');
-
   return (
-    <section className="lp-band lp-atlas" id="features" aria-labelledby="lp-atlas-title">
-      <div className="lp-wrap">
-        <header className="lp-sechead">
-          <p className="lp-kick">LinearBits Learn</p>
-          <h2 id="lp-atlas-title">Tools for coding interviews</h2>
-          <p className="lp-sechead__lede">
-            Choose a topic to study, review a problem you solved earlier or practice with a partner.
-          </p>
-        </header>
+    <section className="lb-band" id="features" aria-labelledby="lp-atlas-title">
+      <div className="lb-landing__container">
+        <LandingSectionHeader
+          titleId="lp-atlas-title"
+          eyebrow="Complete toolkit"
+          title="Every tool in LinearBits Learn"
+          subtitle="Move cleanly between courses, visual memory rooms, animations, labs, code practice, and spaced review."
+        />
 
-        <div className="lp-atlas__grid">
-          {coreGroups.map((group, groupIndex) => (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {groups.map((group) => (
             <section
               key={group.id}
-              className="lp-atlas__col"
-              data-group={group.id}
-              data-memory={group.memory ? '' : undefined}
               aria-labelledby={`lp-atlas-${group.id}`}
-              style={{ '--lp-delay': `${groupIndex * 80}ms` } as CSSProperties}
+              className="lb-card flex flex-col gap-3 p-4"
             >
-              <header className="lp-atlas__colhead">
-                <span className="lp-atlas__step">{String(groupIndex + 1).padStart(2, '0')}</span>
-                <h3 id={`lp-atlas-${group.id}`}>
-                  {group.memory ? <Sparkles className="h-3.5 w-3.5" aria-hidden /> : null}
+              <header className="border-b border-border-muted pb-2.5">
+                <h3 id={`lp-atlas-${group.id}`} className="text-sm font-bold text-foreground">
                   {group.title}
                 </h3>
-                <p>{group.blurb}</p>
+                <p className="mt-0.5 text-xs text-foreground-light">{group.blurb}</p>
               </header>
-              <ul className="lp-atlas__tiles">
+              <ul className="space-y-1.5">
                 {group.tiles.map((tile) => {
                   const Icon = tile.icon;
                   return (
                     <li key={tile.id}>
-                      <CtaLink href={tile.href} className="lp-tile" ariaLabel={tile.label}>
-                        <span className="lp-tile__icon" aria-hidden>
-                          <Icon className="h-4 w-4" />
+                      <LandingLink
+                        href={tile.href}
+                        aria-label={tile.label}
+                        className="group flex items-center gap-2.5 rounded-lg border border-transparent p-2 transition-colors hover:border-border-default hover:bg-surface-75"
+                      >
+                        <span className="grid size-8 shrink-0 place-items-center rounded-md border border-border-default bg-surface-75 text-accent">
+                          <Icon className="size-4" aria-hidden="true" />
                         </span>
-                        <span className="lp-tile__copy">
-                          <b>{tile.label}</b>
-                          <small>{tile.line}</small>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs font-semibold text-foreground group-hover:text-accent">
+                            {tile.label}
+                          </span>
+                          <span className="block text-[11px] text-foreground-light">
+                            {tile.line}
+                          </span>
                         </span>
-                        <ArrowUpRight className="lp-tile__go h-3.5 w-3.5" aria-hidden />
-                      </CtaLink>
+                        <ArrowUpRight
+                          className="size-3.5 shrink-0 text-foreground-lighter group-hover:text-accent"
+                          aria-hidden="true"
+                        />
+                      </LandingLink>
                     </li>
                   );
                 })}
@@ -70,49 +71,6 @@ export function FeatureAtlas({ flags }: { flags: HomeFlags }) {
             </section>
           ))}
         </div>
-
-        {supportingGroups.length > 0 && (
-          <div className="lp-atlas-supporting" data-tier="secondary">
-            <div className="lp-atlas-supporting__head">
-              <span className="lp-atlas-supporting__badge">Linear Jobs</span>
-              <p className="lp-atlas-supporting__note">
-                Use the same account to find roles and manage your applications.
-              </p>
-            </div>
-            {supportingGroups.map((group) => (
-              <section
-                key={group.id}
-                className="lp-atlas__col lp-atlas__col--supporting"
-                data-group={group.id}
-                aria-labelledby={`lp-atlas-${group.id}`}
-              >
-                <header className="lp-atlas__colhead">
-                  <h3 id={`lp-atlas-${group.id}`}>{group.title}</h3>
-                  <p>{group.blurb}</p>
-                </header>
-                <ul className="lp-atlas__tiles lp-atlas__tiles--row">
-                  {group.tiles.map((tile) => {
-                    const Icon = tile.icon;
-                    return (
-                      <li key={tile.id}>
-                        <CtaLink href={tile.href} className="lp-tile" ariaLabel={tile.label}>
-                          <span className="lp-tile__icon" aria-hidden>
-                            <Icon className="h-4 w-4" />
-                          </span>
-                          <span className="lp-tile__copy">
-                            <b>{tile.label}</b>
-                            <small>{tile.line}</small>
-                          </span>
-                          <ArrowUpRight className="lp-tile__go h-3.5 w-3.5" aria-hidden />
-                        </CtaLink>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );

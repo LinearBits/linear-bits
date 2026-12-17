@@ -33,9 +33,6 @@ import { getLiveCatalog } from '@/content/catalogStore';
 const NON_TABBABLE_PAGES: ReadonlySet<AppPage> = new Set<AppPage>([
   'home',
   'about',
-  'why-you-forget',
-  'spaced-repetition',
-  'anki-vs-memory-room',
   'terms',
   'privacy',
   'help',

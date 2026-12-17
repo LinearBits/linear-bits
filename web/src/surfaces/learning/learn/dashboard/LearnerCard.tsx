@@ -99,7 +99,7 @@ export function LearnerCard({
 
   return (
     <section
-      className="learn-card"
+      className="learn-card bg-surface-100 border-border-default"
       aria-label="Your learning"
       data-first-run={firstRun ? 'true' : undefined}
       {...tourAnchor(TOUR_ANCHORS.learnIdentity)}
@@ -137,8 +137,8 @@ export function LearnerCard({
       </div>
 
       <div className="learn-card__identity">
-        <p className="learn-card__eyebrow">My Learning Studio</p>
-        <h2 className="learn-card__name">
+        <p className="learn-card__eyebrow heading-meta">My Learning Studio</p>
+        <h2 className="learn-card__name heading-section">
           {companionSalute(learnerLabel ?? '', new Date(now()).getHours())}
         </h2>
         <p className="learn-card__meta">Level {level}</p>

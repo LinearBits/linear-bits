@@ -19,6 +19,7 @@ import { AddToBoardButton } from '@/shell/chrome/AddToBoardButton';
 import { useAnimationVariant } from '@/shell/animationVariantContext';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { ExtensionStudioActions } from '@/shell/extensions';
+import { CollabSurfaceCapsule } from '@/hooks/useCollabSurface';
 
 const VariantSwitcher = lazy(() =>
   import('@/shell/VariantSwitcher').then((m) => ({ default: m.VariantSwitcher })),
@@ -30,7 +31,7 @@ const PAGER_CONTROL =
 /* ------------------------------------------------------------ primitives */
 
 function BarDivider() {
-  return <div className="mx-0.5 hidden h-4 w-px shrink-0 bg-edge sm:block" aria-hidden />;
+  return <div className="mx-0.5 hidden h-4 w-px shrink-0 bg-border-default sm:block" aria-hidden />;
 }
 
 /** Identity tile shown before the title — either a bordered accent chip or a track gradient tile. */
@@ -152,7 +153,7 @@ export function ProblemSurfaceBar({
   };
 
   return (
-    <header className="problem-surface-bar nodrag sticky top-0 z-20 flex min-h-11 shrink-0 items-center gap-1.5 border-b border-edge bg-panel px-2 py-1 shadow-[var(--shadow-sm)] sm:gap-2 sm:px-2.5">
+    <header className="problem-surface-bar nodrag sticky top-0 z-20 flex min-h-11 shrink-0 items-center gap-1.5 border-b border-border-default bg-surface-100 px-2 py-1 sm:gap-2 sm:px-2.5">
       {onBack ? (
         <Tooltip label={backTitle} side="right" className="shrink-0">
           <button
@@ -323,6 +324,7 @@ export function ProblemSurfaceBar({
                   problemTitle={item.title}
                   variant="chip"
                 />
+                <CollabSurfaceCapsule variant="toolbar" />
                 <AddToBoardButton
                   compact
                   className="shrink-0"
@@ -367,6 +369,8 @@ export function ProblemSurfaceBar({
             className="shrink-0"
             entity={{ kind: 'problem', id: item.id, title: item.title }}
           />
+
+          <CollabSurfaceCapsule variant="toolbar" />
 
           <IssueCredentialButton key={item.id} item={item} />
 

@@ -96,7 +96,6 @@ import { replayCmsPages, type CmsBlock, type CmsPage } from '@/lib/seo/cmsPagesF
 import { MISSION_TEN_LINES } from '@/shell/chrome/missionStage';
 import { PRINCIPLES, PRODUCT_PILLARS } from '@/surfaces/marketing/home/AboutMaker';
 import { DOJO_GAMES } from '@/content/dojo/dojoRegistry';
-import { GUIDES, GUIDE_FIRST_ROOM_HREF } from '@/surfaces/marketing/home/guides/guideCopy';
 import {
   buildLearnMapSeo,
   courseBoardDescription,
@@ -1315,39 +1314,6 @@ async function buildSeoRouteShells(): Promise<
         { width: imageWidth, height: imageHeight },
       ),
       ...(imageSrcSet ? { imageSrcSet, imageSizes: QUIZ_IMAGE_SIZES } : {}),
-    };
-  }
-
-  for (const guide of GUIDES) {
-    const route = seoRoute(guide.seoKey);
-    const sections = guide.sections
-      .map(
-        (section) =>
-          `<section><h2>${escapeHtml(section.heading)}</h2>${section.paragraphs
-            .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-            .join('')}</section>`,
-      )
-      .join('');
-    const related = guide.related
-      .map((item) => `<li><a href="${seoRoute(item.key).path}">${escapeHtml(item.label)}</a></li>`)
-      .join('');
-    shells[route.path] = {
-      title: route.title,
-      description: route.description,
-      canonical: absoluteUrl(origin, route.path),
-      type: 'article',
-      jsonLd: JSON.stringify(
-        seoGraph(origin, [
-          webPageNode(origin, {
-            path: route.path,
-            name: route.title,
-            description: route.description,
-            breadcrumb: [{ name: guide.h1, path: route.path }],
-          }),
-          breadcrumbNode(origin, route.path, [{ name: guide.h1, path: route.path }]),
-        ]),
-      ),
-      html: `<article class="seo-prerender"><p class="seo-prerender__eyebrow">${escapeHtml(guide.eyebrow)}</p><h1>${escapeHtml(guide.h1)}</h1><p>${escapeHtml(guide.lede)}</p>${sections}${related ? `<nav aria-label="Related guides"><ul>${related}</ul></nav>` : ''}<p><a href="${GUIDE_FIRST_ROOM_HREF}">${escapeHtml(guide.ctaLabel)}</a></p></article>`,
     };
   }
 

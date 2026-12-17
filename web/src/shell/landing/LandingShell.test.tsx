@@ -1,0 +1,114 @@
+/**
+ * @vitest-environment happy-dom
+ */
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const authMock = vi.hoisted(() => ({
+  configured: true,
+  loading: false,
+  isAnonymous: true,
+  userId: null as string | null,
+  profile: null as Record<string, unknown> | null,
+}));
+
+const entitlementsMock = vi.hoisted(() => ({
+  planId: 'free',
+  effectivePlanId: 'free',
+  isAdmin: false,
+  me: null as Record<string, unknown> | null,
+}));
+
+vi.mock('@/platform/session/authContext', () => ({
+  useAuthOptional: () => authMock,
+  useAuth: () => authMock,
+}));
+
+vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
+  useOptionalEntitlements: () => entitlementsMock,
+}));
+
+vi.mock('@/hooks/useJobsAccess', () => ({
+  useJobsAccess: () => true,
+}));
+
+vi.mock('@/shell/auth/AuthButton', () => ({
+  AuthButton: () => (
+    <button type="button" data-testid="auth-user-menu">
+      Account
+    </button>
+  ),
+}));
+
+import { LandingShell } from './LandingShell';
+
+describe('LandingShell session & 3-level behavior', () => {
+  beforeEach(() => {
+    authMock.loading = false;
+    authMock.isAnonymous = true;
+    authMock.userId = null;
+    authMock.profile = null;
+    entitlementsMock.planId = 'free';
+    entitlementsMock.effectivePlanId = 'free';
+    entitlementsMock.isAdmin = false;
+  });
+
+  afterEach(cleanup);
+
+  it('shows Sign in and guest CTA when signed out', () => {
+    render(
+      <LandingShell level={1} pillar="platform">
+        {(viewer) => <p data-testid="state">{viewer.signedIn ? 'in' : 'out'}</p>}
+      </LandingShell>,
+    );
+    expect(screen.getByTestId('state').textContent).toBe('out');
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Start learning free/i })).toBeTruthy();
+    const github = screen.getByRole('link', { name: /LinearBits on GitHub/i });
+    expect(github.getAttribute('href')).toBe('https://github.com/LinearBits/linear-bits');
+    expect(github.getAttribute('target')).toBe('_blank');
+    expect(screen.queryByRole('link', { name: /Linear Jobs/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Open ERP|Open Linear ERP/i })).toBeNull();
+    expect(screen.queryByTestId('auth-user-menu')).toBeNull();
+  });
+
+  it('swaps Sign in for account menu and workspace button when signed in', async () => {
+    authMock.isAnonymous = false;
+    authMock.userId = 'u-1';
+    authMock.profile = { id: 'u-1', email: 'member@linearbits.com' };
+    entitlementsMock.effectivePlanId = 'pro';
+
+    render(
+      <LandingShell
+        level={2}
+        pillar="erp"
+        crumbs={[{ label: 'LinearBits', href: '/' }, { label: 'Linear ERP' }]}
+      >
+        {(viewer) => (
+          <p data-testid="state">
+            {viewer.signedIn ? 'in' : 'out'}:{viewer.isPaidOrStaff ? 'paid' : 'free'}
+          </p>
+        )}
+      </LandingShell>,
+    );
+    expect(screen.getByTestId('state').textContent).toBe('in:paid');
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    expect(await screen.findByTestId('auth-user-menu')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Open ERP Workspace/i })).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Pricing' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Manage billing' })).toBeTruthy();
+  });
+
+  it('suppresses guest CTA while session is loading so signed-in controls never flicker', () => {
+    authMock.loading = true;
+
+    render(
+      <LandingShell level={1} pillar="platform">
+        <p>Body</p>
+      </LandingShell>,
+    );
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByTestId('auth-user-menu')).toBeNull();
+  });
+});

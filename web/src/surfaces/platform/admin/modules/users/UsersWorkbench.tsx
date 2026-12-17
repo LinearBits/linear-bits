@@ -546,7 +546,7 @@ export function UsersWorkbench() {
 
   return (
     <div
-      className="admin-users-page admin-workbench-shell bg-bg"
+      className="admin-users-page admin-workbench-shell bg-studio"
       data-admin-workbench="users"
       data-admin-workbench-state={loading ? 'loading' : listError ? 'error' : 'ready'}
     >
@@ -598,7 +598,7 @@ export function UsersWorkbench() {
             <section
               data-testid="panel-list"
               aria-labelledby="accounts-directory-title"
-              className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-xl border border-edge bg-panel"
+              className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-[var(--radius)] border border-border-default bg-surface-100"
             >
               <AccountFilters
                 rangeStart={rangeStart}
@@ -619,7 +619,7 @@ export function UsersWorkbench() {
                 <div
                   role="toolbar"
                   aria-label="Selected accounts"
-                  className="flex flex-wrap items-center gap-1.5 border-b border-edge bg-[color:color-mix(in_srgb,var(--accent)_5%,transparent)] px-3 py-1.5 text-[11px]"
+                  className="flex flex-wrap items-center gap-1.5 border-b border-border-brand bg-brand-200/20 px-3 py-1.5 text-[11px]"
                 >
                   <span className="font-semibold text-ink2">
                     {checked.size.toLocaleString()} selected
@@ -668,7 +668,7 @@ export function UsersWorkbench() {
                 onOpenCredentials={openCredentialsForUser}
               />
 
-              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_25%,transparent)] px-3 py-2 text-[11px] text-ink3">
+              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default bg-surface-75 px-3 py-2 text-[11px] text-foreground-lighter">
                 <span>
                   Page {page + 1} of {pageCount} · {PAGE_SIZE} per page
                 </span>
@@ -697,13 +697,10 @@ export function UsersWorkbench() {
               ref={workspaceRef}
               data-testid="panel-profile"
               aria-labelledby="account-workspace-title"
-              className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-xl border border-edge bg-panel"
+              className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-[var(--radius)] border border-border-default bg-surface-100"
             >
-              <div className="border-b border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_25%,transparent)] px-3 py-2">
-                <h2
-                  id="account-workspace-title"
-                  className="truncate text-sm font-semibold text-ink"
-                >
+              <div className="border-b border-border-default bg-surface-75 px-3 py-2">
+                <h2 id="account-workspace-title" className="truncate heading-default text-ink">
                   Account workspace
                 </h2>
               </div>
@@ -768,9 +765,9 @@ export function UsersWorkbench() {
             role="tabpanel"
             aria-labelledby="users-page-tab-credentials"
             data-testid="panel-credentials"
-            className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border border-edge bg-panel p-3"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[var(--radius)] border border-border-default bg-surface-100 p-3"
           >
-            <div className="mb-3 flex shrink-0 items-center gap-2.5 border-b border-edge pb-2.5">
+            <div className="mb-3 flex shrink-0 items-center gap-2.5 border-b border-border-default pb-2.5">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] text-bad">
                 <Award className="h-4 w-4" />
               </span>
@@ -855,13 +852,13 @@ function AccountFilters({
   };
   return (
     <>
-      <div className="border-b border-edge p-3">
+      <div className="border-b border-border-default bg-surface-75 p-3">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 id="accounts-directory-title" className="text-sm font-semibold text-ink">
+            <h2 id="accounts-directory-title" className="heading-default text-ink">
               Account directory
             </h2>
-            <p className="text-[11px] text-ink3">
+            <p className="font-mono text-[11px] tabular-nums text-foreground-lighter">
               {rangeStart}–{rangeEnd} of {total.toLocaleString()} accounts
             </p>
           </div>
@@ -926,12 +923,12 @@ function AccountFilters({
         </div>
         {appliedSummary ? (
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-[4px] border border-border-brand bg-brand-200/25 px-2 py-0.5 font-mono text-[11px] font-medium text-accent">
               <Filter className="h-3 w-3" /> {appliedSummary}
             </span>
             <button
               type="button"
-              className="text-[11px] font-semibold text-ink3 hover:text-accent"
+              className="text-[11px] font-medium text-foreground-lighter transition-colors hover:text-accent"
               onClick={onClear}
             >
               Clear all

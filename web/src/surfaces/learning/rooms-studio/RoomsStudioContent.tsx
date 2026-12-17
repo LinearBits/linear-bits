@@ -6,6 +6,7 @@ import { AUTHORED_ROOMS } from './rooms/index';
 import { anchorForRoom } from './rooms/anchors';
 import { pushAppUrl, replaceAppUrl, subscribeAppUrl } from '@/hooks/appRoute';
 import { useRoom3DEngagement } from '@/surfaces/learning/rooms-studio/useRoom3DEngagement';
+import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { useRoomsStudioAccountState } from '@/surfaces/learning/rooms-studio/useRoomsStudioAccountState';
 import { BIG_O_CITY_ORIGIN } from './CityFrame';
 import { QuestCard, type QuestPhase } from './QuestCard';
@@ -68,6 +69,13 @@ export function RoomsStudioContent() {
   const walkedOnRef = useRef(false);
   const sceneActive = useSceneActive(webgl, viewportRef);
   const { palace, room } = selection;
+  useCollabSurfaceRegistration({
+    surface: 'room-3d',
+    title: `${palace.name} · ${room.title}`,
+    url: urlWithRoom(palace.id, room.id),
+    itemId: room.id,
+    section: palace.id,
+  });
   const isQuest = palace.id === QUEST_ID;
   const questCompleted = isQuest && room.order <= completedCount;
   const sceneFallback =

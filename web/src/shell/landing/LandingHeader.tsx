@@ -1,0 +1,408 @@
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  BookOpen,
+  Brain,
+  Code2,
+  Cpu,
+  Layers,
+  Menu,
+  Moon,
+  Search,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
+import { shortcutHint } from '@/lib/utils/keyboard';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
+import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { useOptionalWorkspaceAppearance } from '@/store/workspace/useWorkspace';
+import { GitHubStarsButton } from '@/hooks/GitHubStarsButton';
+import { BrandWordmark } from '@/shell/BrandLogo';
+import { EagleMark } from '@/shell/EagleMark';
+import { openGlobalSearch } from '@/shell/search/searchEvents';
+import type { ProductLayerId } from '@/lib/products/productCatalog';
+import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
+import type { LandingViewerState } from './useLandingViewerState';
+
+const LazyAuthButton = lazy(() =>
+  import('@/shell/auth/AuthButton').then((m) => ({ default: m.AuthButton })),
+);
+
+export type LandingPillar = 'platform' | ProductLayerId;
+
+export interface LandingHeaderProps {
+  readonly pillar: LandingPillar;
+  readonly viewer: LandingViewerState;
+  readonly onNavigate?: LandingNavigate | undefined;
+  readonly scrolled?: boolean | undefined;
+}
+
+interface HeaderNavEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+  readonly icon: typeof BookOpen;
+  readonly visible: boolean;
+}
+
+function primaryWorkspaceAction(pillar: LandingPillar): { label: string; href: string } {
+  if (pillar === 'jobs') return { label: 'Jobs Cockpit', href: '/jobs' };
+  if (pillar === 'erp') return { label: 'Open ERP Workspace', href: '/erp/workspace' };
+  return { label: 'Open My Learning', href: '/learn' };
+}
+
+function primaryGuestAction(pillar: LandingPillar): { label: string; href: string } {
+  if (pillar === 'jobs') return { label: 'Browse roles', href: '/jobs/search' };
+  if (pillar === 'erp') return { label: 'Explore modules', href: '/erp/product' };
+  return { label: 'Start learning free', href: '/learn/studio?item=two-sum-sorted' };
+}
+
+function navEntriesFor(
+  pillar: LandingPillar,
+  viewer: LandingViewerState,
+): readonly HeaderNavEntry[] {
+  if (pillar === 'jobs') {
+    return [
+      {
+        id: 'jobs-overview',
+        label: 'Overview',
+        href: '/jobs/overview',
+        icon: Layers,
+        visible: true,
+      },
+      { id: 'jobs-search', label: 'Find Roles', href: '/jobs/search', icon: Search, visible: true },
+      {
+        id: 'jobs-resumes',
+        label: 'Résumés',
+        href: '/jobs/resumes',
+        icon: BookOpen,
+        visible: true,
+      },
+      {
+        id: 'jobs-learn',
+        label: 'Learn',
+        href: '/home',
+        icon: Brain,
+        visible: viewer.canOpenLearn,
+      },
+    ].filter((entry) => entry.visible);
+  }
+  if (pillar === 'erp') {
+    return [
+      { id: 'erp-overview', label: 'Overview', href: '/erp/site', icon: Layers, visible: true },
+      { id: 'erp-modules', label: 'Modules', href: '/erp/product', icon: Cpu, visible: true },
+      {
+        id: 'erp-pricing',
+        label: 'Pricing',
+        href: '/erp/pricing',
+        icon: Sparkles,
+        visible: !viewer.isPaidOrStaff,
+      },
+      { id: 'erp-learn', label: 'Learn', href: '/home', icon: Brain, visible: viewer.canOpenLearn },
+    ].filter((entry) => entry.visible);
+  }
+  return [
+    { id: 'technique', label: 'Technique', href: '/#technique', icon: Brain, visible: true },
+    {
+      id: 'curriculum',
+      label: 'Courses',
+      href: '/#curriculum',
+      icon: BookOpen,
+      visible: viewer.canOpenLearn,
+    },
+    {
+      id: 'memory-language',
+      label: 'BigO City',
+      href: '/learn/memory-language',
+      icon: Layers,
+      visible: viewer.canOpenMemoryLanguage,
+    },
+    {
+      id: 'studio',
+      label: 'Code Studio',
+      href: '/learn/studio',
+      icon: Code2,
+      visible: viewer.canOpenLearn,
+    },
+    { id: 'tech', label: 'Tech Prep', href: '/learn/tech', icon: Cpu, visible: viewer.canOpenTech },
+    {
+      id: 'pricing',
+      label: 'Pricing',
+      href: '/#pricing',
+      icon: Sparkles,
+      visible: viewer.billingEnabled && !viewer.isPaidOrStaff,
+    },
+  ].filter((entry) => entry.visible);
+}
+
+export function LandingHeader({
+  pillar,
+  viewer,
+  onNavigate,
+  scrolled = false,
+}: LandingHeaderProps) {
+  const auth = useAuthOptional();
+  const appearance = useOptionalWorkspaceAppearance();
+  const searchEnabled = useFeatureFlag('global_search');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const drawerId = useId();
+  const headerRef = useRef<HTMLElement>(null);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setMenuOpen(false);
+      menuBtnRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const navEntries = navEntriesFor(pillar, viewer);
+  const rootHref = landingHref('/');
+  const workspaceAction = primaryWorkspaceAction(pillar);
+  const guestAction = primaryGuestAction(pillar);
+  const workspaceHref = landingHref(workspaceAction.href);
+  const guestHref = landingHref(guestAction.href);
+  const isDark = appearance?.theme === 'dark';
+  const isLearnRoot = pillar === 'platform' || pillar === 'learn';
+
+  const onToggleTheme = () => {
+    if (appearance) {
+      appearance.setTheme(isDark ? 'light' : 'dark');
+    } else if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark');
+    }
+  };
+
+  return (
+    <header
+      ref={headerRef}
+      className={cn('lb-header', scrolled && 'is-scrolled')}
+      data-pillar={pillar}
+    >
+      <div className="lb-landing__container lb-header__inner">
+        <a
+          href={rootHref}
+          aria-label="LinearBits home"
+          aria-current={isLearnRoot ? 'page' : undefined}
+          onClick={(event) => handleLandingLinkClick(rootHref, event, onNavigate)}
+          className="lb-header__brand"
+        >
+          <span className="lb-header__mark">
+            <EagleMark className="size-[1.0625rem]" />
+          </span>
+          <BrandWordmark suffix="Bits" className="shrink-0" />
+        </a>
+
+        <nav aria-label="Primary navigation" className="lb-header__nav">
+          {navEntries.map((item) => {
+            const Icon = item.icon;
+            const href = landingHref(item.href);
+            return (
+              <a
+                key={item.id}
+                href={href}
+                onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
+                className="lb-header__pill"
+                data-nav-link={item.id}
+              >
+                <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </a>
+            );
+          })}
+        </nav>
+
+        <div className="lb-header__actions">
+          {searchEnabled && (
+            <button
+              type="button"
+              onClick={(event) => openGlobalSearch(event.currentTarget)}
+              aria-label="Search LinearBits"
+              aria-keyshortcuts="Meta+K Control+K"
+              title={`Search LinearBits (${shortcutHint('K')})`}
+              className="lb-header__icon-btn lb-header__search"
+            >
+              <Search className="size-4" aria-hidden="true" />
+              <kbd aria-hidden="true" className="lb-header__kbd">
+                {shortcutHint('K')}
+              </kbd>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="lb-header__icon-btn"
+          >
+            {isDark ? (
+              <Sun className="size-4" aria-hidden="true" />
+            ) : (
+              <Moon className="size-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <GitHubStarsButton responsiveLabel />
+
+          {viewer.loading ? (
+            <span className="lb-header__skeleton" aria-hidden="true" />
+          ) : viewer.signedIn ? (
+            <>
+              <a
+                href={workspaceHref}
+                onClick={(event) => handleLandingLinkClick(workspaceHref, event, onNavigate)}
+                className="lb-btn lb-btn--primary lb-btn--sm lb-header__desktop-cta"
+              >
+                <span>{workspaceAction.label}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </a>
+              {auth ? (
+                <Suspense
+                  fallback={
+                    <span className="lb-header__skeleton size-8 rounded-full" aria-hidden="true" />
+                  }
+                >
+                  <LazyAuthButton variant="header" compact />
+                </Suspense>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => openAuthDialog({ tab: 'login', source: `landing-header:${pillar}` })}
+                className="lb-btn lb-btn--ghost lb-btn--sm lb-header__desktop-cta"
+              >
+                Sign in
+              </button>
+              <a
+                href={guestHref}
+                onClick={(event) => handleLandingLinkClick(guestHref, event, onNavigate)}
+                className="lb-btn lb-btn--primary lb-btn--sm lb-header__desktop-cta"
+              >
+                <span>{guestAction.label}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </a>
+            </>
+          )}
+
+          <button
+            ref={menuBtnRef}
+            type="button"
+            className="lb-header__icon-btn lb-header__menu-btn"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            aria-controls={drawerId}
+            onClick={() => setMenuOpen((was) => !was)}
+          >
+            {menuOpen ? (
+              <X className="size-4" aria-hidden="true" />
+            ) : (
+              <Menu className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <div id={drawerId} className="lb-header__drawer">
+          <nav
+            aria-label="Mobile navigation"
+            className="lb-landing__container lb-header__drawer-inner"
+          >
+            <div className="lb-header__drawer-links">
+              <a
+                href={rootHref}
+                aria-current={isLearnRoot ? 'page' : undefined}
+                onClick={(event) => {
+                  setMenuOpen(false);
+                  handleLandingLinkClick(rootHref, event, onNavigate);
+                }}
+                className={cn('lb-header__drawer-link', isLearnRoot && 'is-active')}
+              >
+                LinearBits Home
+              </a>
+              {navEntries.map((item) => {
+                const Icon = item.icon;
+                const href = landingHref(item.href);
+                return (
+                  <a
+                    key={item.id}
+                    href={href}
+                    onClick={(event) => {
+                      setMenuOpen(false);
+                      handleLandingLinkClick(href, event, onNavigate);
+                    }}
+                    className="lb-header__drawer-link"
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </a>
+                );
+              })}
+            </div>
+            {!viewer.loading && (
+              <div className="lb-header__drawer-actions">
+                {viewer.signedIn ? (
+                  <a
+                    href={workspaceHref}
+                    onClick={(event) => {
+                      setMenuOpen(false);
+                      handleLandingLinkClick(workspaceHref, event, onNavigate);
+                    }}
+                    className="lb-btn lb-btn--primary w-full justify-center"
+                  >
+                    <span>{workspaceAction.label}</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <>
+                    <a
+                      href={guestHref}
+                      onClick={(event) => {
+                        setMenuOpen(false);
+                        handleLandingLinkClick(guestHref, event, onNavigate);
+                      }}
+                      className="lb-btn lb-btn--primary w-full justify-center"
+                    >
+                      <span>{guestAction.label}</span>
+                      <ArrowRight className="size-3.5" aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        openAuthDialog({ tab: 'login', source: `landing-drawer:${pillar}` });
+                      }}
+                      className="lb-btn lb-btn--ghost w-full justify-center"
+                    >
+                      Sign in
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+}

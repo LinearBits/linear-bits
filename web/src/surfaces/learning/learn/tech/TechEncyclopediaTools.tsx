@@ -48,11 +48,14 @@ export function TechSkillScaleStrip({ skill }: { skill: TechSkillDef }) {
         ['Curve', profile.learningCurve],
         ['Maturity', profile.maturity],
       ].map(([label, value]) => (
-        <span key={label} className="rounded border border-line bg-panel2 px-2 py-0.5 font-medium">
+        <span
+          key={label}
+          className="rounded border border-border-default bg-surface-75 px-2 py-0.5 font-mono font-medium text-foreground-light"
+        >
           {label}: {value}
         </span>
       ))}
-      <span className="rounded border border-line bg-panel px-2 py-0.5 text-ink3">
+      <span className="rounded border border-border-default bg-surface-100 px-2 py-0.5 text-foreground-lighter">
         Best for: {profile.bestForWorkload}
       </span>
     </div>
@@ -66,8 +69,7 @@ export function TechSkillCourseBridges({
   skill: TechSkillDef;
   onNavigate?: ((href: string) => void) | undefined;
 }) {
-  const enriched = enrichTechSkillWithAuthoredExtras(skill);
-  const links = enriched.courseLinks;
+  const links = enrichTechSkillWithAuthoredExtras(skill).courseLinks;
   if (!links?.length) return null;
 
   return (
@@ -88,10 +90,10 @@ export function TechSkillCourseBridges({
                 if (onNavigate) onNavigate(bridge.path);
                 else pushAppUrl(bridge.path);
               }}
-              className="inline-flex flex-col rounded-lg border border-line bg-panel2 px-3 py-2 text-left transition-colors hover:border-accent"
+              className="inline-flex flex-col rounded-[var(--radius)] border border-border-default bg-surface-75 px-3 py-2 text-left transition-colors hover:border-border-stronger hover:bg-surface-100"
             >
-              <span className="text-xs font-semibold text-ink">{bridge.title} →</span>
-              <span className="text-2xs text-ink3">{bridge.focus}</span>
+              <span className="text-xs font-semibold text-text">{bridge.title} →</span>
+              <span className="text-2xs text-foreground-lighter">{bridge.focus}</span>
             </a>
           ))}
         </div>
@@ -195,7 +197,7 @@ export function TechSkillIncidentsSection({ skill }: { skill: TechSkillDef }) {
           {playbooks.map((pb) => (
             <div
               key={pb.symptom}
-              className="rounded-md border border-line/70 bg-bg/60 p-2.5 text-xs"
+              className="rounded-[var(--radius)] border border-border-default bg-surface-75 p-2.5 text-xs"
             >
               <p className="font-semibold text-ink">
                 <Flame className="mr-1 inline h-3.5 w-3.5 text-warn" />
@@ -233,7 +235,7 @@ export function TechHubModeBar({
 
   return (
     <div
-      className="mb-5 flex flex-wrap items-center gap-1.5 border-b border-line pb-3"
+      className="mb-5 flex flex-wrap items-center gap-1.5 border-b border-border-default pb-3"
       role="tablist"
       aria-label="Encyclopedia tools"
     >
@@ -247,10 +249,10 @@ export function TechHubModeBar({
             role="tab"
             aria-selected={active}
             onClick={() => onModeChange(tab.id)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-[var(--radius)] border px-2.5 py-1 text-xs font-medium transition-colors ${
               active
-                ? 'border-accent bg-accent/15 text-ink'
-                : 'border-line bg-panel text-ink2 hover:border-ink3 hover:text-ink'
+                ? 'border-border-brand bg-accentbg text-text'
+                : 'border-border-default bg-surface-100 text-foreground-light hover:border-border-stronger hover:text-text'
             }`}
           >
             <Icon className="h-3.5 w-3.5" />

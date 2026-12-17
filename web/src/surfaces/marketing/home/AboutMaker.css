@@ -1,40 +1,28 @@
 .about-company {
   min-height: 100%;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--surface) 88%, transparent),
-      color-mix(in srgb, var(--bg) 97%, transparent)
-    ),
-    var(--bg);
+  background: var(--studio);
   scroll-margin-top: 0.5rem;
 }
 
 .about-company__wash {
-  background:
-    radial-gradient(
-      circle at 12% 2%,
-      color-mix(in srgb, var(--accent-bg) 82%, transparent),
-      transparent 30rem
-    ),
-    radial-gradient(
-      circle at 90% 28%,
-      color-mix(in srgb, var(--surface-2) 74%, transparent),
-      transparent 28rem
-    );
+  background: radial-gradient(
+    42rem 24rem at 14% 0%,
+    color-mix(in oklab, var(--brand-default) 8%, transparent),
+    transparent 68%
+  );
 }
 
 .about-company__grid {
-  opacity: 0.42;
+  opacity: 0.36;
   background-image:
     linear-gradient(
       90deg,
-      color-mix(in srgb, var(--edge) 28%, transparent) 0 1px,
+      color-mix(in srgb, var(--border-default) 55%, transparent) 0 1px,
       transparent 1px 64px
     ),
     linear-gradient(
       0deg,
-      color-mix(in srgb, var(--edge) 22%, transparent) 0 1px,
+      color-mix(in srgb, var(--border-default) 45%, transparent) 0 1px,
       transparent 1px 64px
     );
   -webkit-mask-image: linear-gradient(to bottom, #000, transparent 70%);
@@ -42,27 +30,23 @@
 }
 
 .about-company__inner {
-  animation: aboutCompanyIn 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: aboutCompanyIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .about-company__hero {
   position: relative;
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--panel) 96%, transparent),
-    color-mix(in srgb, var(--surface-2) 82%, transparent)
-  );
+  background: var(--surface-100);
 }
 
 .about-company__hero-glow {
   position: absolute;
   top: -8rem;
   right: -7rem;
-  width: 30rem;
-  height: 30rem;
+  width: 28rem;
+  height: 28rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  filter: blur(14px);
+  background: color-mix(in oklab, var(--brand-default) 9%, transparent);
+  filter: blur(24px);
 }
 
 .about-company__mark,
@@ -71,27 +55,27 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent-bg) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--edge));
+  color: var(--brand-default);
+  background: var(--surface-75);
+  border: 1px solid var(--border-default);
 }
 
 .about-company__mark {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.9rem;
-  box-shadow: var(--shadow-sm);
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-lg);
 }
 
 .about-company__icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.85rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius);
 }
 
 .about-company__headline {
-  font-size: clamp(2.55rem, 6vw, 5.25rem);
-  line-height: 0.98;
+  font-size: clamp(2.1rem, 4.5vw, 3.65rem);
+  line-height: 1.06;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
@@ -100,83 +84,51 @@
   overflow: hidden;
 }
 
-.about-company__primary-action::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background: linear-gradient(110deg, transparent 25%, rgb(255 255 255 / 18%), transparent 75%);
-  transform: translateX(-120%);
-  transition: transform 600ms ease;
-}
-
-.about-company__primary-action:hover::after {
-  transform: translateX(120%);
-}
-
 .about-company__details dt {
-  color: var(--ink-3);
+  color: var(--foreground-lighter);
+  font-family: var(--mono);
   font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .about-company__details dd {
   margin-top: 0.25rem;
-  color: var(--ink);
+  color: var(--text);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .about-company__eyebrow {
-  color: var(--accent);
-  font-size: var(--fs-2xs);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  color: var(--brand-default);
 }
 
 .about-company__pillar {
   position: relative;
   overflow: hidden;
   transition:
-    transform 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
-}
-
-.about-company__pillar::after {
-  position: absolute;
-  right: -3.5rem;
-  bottom: -4.5rem;
-  width: 10rem;
-  height: 10rem;
-  border-radius: 999px;
-  content: '';
-  background: color-mix(in srgb, var(--accent-bg) 52%, transparent);
-  filter: blur(6px);
-  pointer-events: none;
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .about-company__pillar:hover {
-  border-color: color-mix(in srgb, var(--accent) 36%, var(--edge));
+  border-color: var(--border-control-hover);
   box-shadow: var(--shadow-md);
-  transform: translateY(-3px);
 }
 
 .about-company__principles {
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-100);
 }
 
 .about-company__principles-intro {
   background:
     radial-gradient(
       circle at 0% 100%,
-      color-mix(in srgb, var(--accent-bg) 75%, transparent),
+      color-mix(in oklab, var(--brand-default) 8%, transparent),
       transparent 70%
     ),
-    color-mix(in srgb, var(--bg) 50%, transparent);
+    var(--surface-75);
 }
 
 @keyframes aboutCompanyIn {

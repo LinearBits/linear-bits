@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Bug, ChevronDown, ChevronRight, Download, Loader2, RefreshCw } from 'lucide-react';
+import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { stampedTime } from '@admin/lib/format';
@@ -39,10 +40,10 @@ const STATUS_FILTERS: readonly { id: ClientErrorStatusFilter; label: string }[] 
   { id: 'muted', label: 'Muted' },
   { id: 'all', label: 'All' },
 ];
-const STATUS_TONE: Record<ClientErrorStatus, string> = {
-  open: 'border-[color:color-mix(in_srgb,var(--bad)_40%,transparent)] text-bad',
-  resolved: 'border-[color:color-mix(in_srgb,var(--good)_40%,transparent)] text-good',
-  muted: 'border-edge text-ink3',
+const STATUS_TONE: Record<ClientErrorStatus, 'bad' | 'good' | 'muted'> = {
+  open: 'bad',
+  resolved: 'good',
+  muted: 'muted',
 };
 const TRIAGE_ACTIONS: readonly { status: ClientErrorStatus; label: string }[] = [
   { status: 'resolved', label: 'Resolve' },
@@ -81,7 +82,7 @@ const CLIENT_ERROR_CSV_COLUMNS: readonly CsvColumn<ClientErrorGroup>[] = [
 type PendingTriage = { group: ClientErrorGroup; status: ClientErrorStatus };
 
 function StatusChip({ status }: { status: ClientErrorStatus }) {
-  return <span className={cn(consoleChrome.badge, STATUS_TONE[status])}>{status}</span>;
+  return <StatusCode code={status} tone={STATUS_TONE[status]} />;
 }
 
 /** The rows on screen, and the window and status they were actually read from. */
@@ -396,10 +397,10 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
             type="button"
             aria-pressed={w === window}
             className={cn(
-              'min-h-8 rounded-md border px-2 text-[11px] font-semibold',
+              'min-h-8 rounded-[var(--radius)] border px-2 font-mono text-[11px] font-medium transition-colors',
               w === window
-                ? 'border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent'
-                : 'border-edge text-ink3 hover:border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]',
+                ? 'border-border-brand bg-brand-200/30 text-accent'
+                : 'border-border-control bg-control text-foreground-light hover:border-border-control-hover hover:text-ink',
             )}
             onClick={() => setWindow(w)}
           >
@@ -435,7 +436,7 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
         </button>
         <button
           type="button"
-          className="inline-flex size-8 items-center justify-center rounded-md border border-edge text-ink3 hover:border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
+          className="inline-flex size-8 items-center justify-center rounded-[var(--radius)] border border-border-control bg-control text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           onClick={() => load()}
           aria-label="Refresh client errors"
         >
@@ -486,7 +487,8 @@ export function ClientErrorsPanel({ workbench = false }: { workbench?: boolean }
         <ul
           className={cn(
             'min-h-0 flex-1 space-y-1 overflow-y-auto',
-            workbench && 'space-y-2 [&>li]:rounded-lg [&>li]:border [&>li]:border-edge [&>li]:p-3',
+            workbench &&
+              'space-y-2 [&>li]:rounded-[var(--radius)] [&>li]:border [&>li]:border-border-default [&>li]:bg-surface-100 [&>li]:p-3',
           )}
         >
           {groups.map((g, index) => (
@@ -627,10 +629,8 @@ function ErrorGroupRow({
   return (
     <li
       className={cn(
-        'rounded-lg border transition-colors',
-        active
-          ? 'border-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)]'
-          : 'border-[color:color-mix(in_srgb,var(--border)_50%,transparent)]',
+        'rounded-[var(--radius)] border transition-colors',
+        active ? 'border-border-brand bg-selection' : 'border-border-muted bg-surface-100',
       )}
     >
       <button
@@ -638,28 +638,28 @@ function ErrorGroupRow({
         {...(onOpenDetail
           ? { 'aria-current': active ? ('true' as const) : undefined }
           : { 'aria-expanded': open })}
-        className="flex w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
+        className="flex w-full items-start gap-1.5 rounded-[var(--radius)] px-2 py-1.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
         onClick={() => (onOpenDetail ? onOpenDetail() : setOpen((v) => !v))}
       >
-        <Chevron className="mt-0.5 h-3 w-3 shrink-0 text-ink3" aria-hidden="true" />
+        <Chevron className="mt-0.5 h-3 w-3 shrink-0 text-foreground-lighter" aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-xs font-semibold text-bad">{group.name || 'Error'}</span>
-            <span className="rounded border border-edge px-1 text-[10px] text-ink3">
+            <span className="rounded-[4px] border border-border-default bg-surface-75 px-1.5 font-mono text-[10px] text-foreground-lighter">
               {group.app === 'backend' ? 'Backend' : 'Browser'}
             </span>
-            <span className="rounded bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-1 text-[10px] font-bold tabular-nums text-bad">
+            <span className="rounded-[4px] border border-border-destructive bg-badbg/45 px-1.5 font-mono text-[10px] font-medium tabular-nums text-bad">
               ×{group.count}
             </span>
             {status !== 'open' ? <StatusChip status={status} /> : null}
-            <span className="ml-auto shrink-0 text-[10px] text-ink3">
+            <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-foreground-lighter">
               {stampedTime(group.lastSeen)}
             </span>
           </span>
-          <span className="block truncate text-[11px] text-ink2" title={group.message}>
+          <span className="block truncate text-[11px] text-foreground-light" title={group.message}>
             {group.message || '—'}
           </span>
-          <span className="block text-[10px] text-ink3">
+          <span className="block font-mono text-[10px] text-foreground-lighter">
             {group.where}
             {group.release ? ` · ${group.release}` : ''}
             {group.affectedUsers > 0 ? ` · ${group.affectedUsers} signed-in` : ''}
@@ -667,7 +667,7 @@ function ErrorGroupRow({
         </span>
       </button>
       {open && !onOpenDetail ? (
-        <div className="space-y-1.5 border-t border-[color:color-mix(in_srgb,var(--border)_50%,transparent)] px-2 py-1.5">
+        <div className="space-y-1.5 border-t border-border-muted px-2 py-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusChip status={status} />
             {group.note ? (

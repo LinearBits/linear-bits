@@ -7,8 +7,8 @@
   inset-block-start: 0;
   z-index: var(--z-chrome, 40);
   flex-shrink: 0;
-  background: var(--studio-rail, var(--surface));
-  border-block-end: 1px solid var(--border);
+  background: var(--studio, var(--bg));
+  border-block-end: 1px solid var(--border-default, var(--border));
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
@@ -37,10 +37,9 @@
   }
 }
 
-.app-header[data-scrolled],
-body:has(.landing-experience-shell[data-header-stuck]) .app-header[data-surface='landing'] {
-  border-bottom-color: color-mix(in oklab, var(--accent) 9%, var(--edge, var(--border)));
-  box-shadow: 0 3px 12px -6px color-mix(in oklab, var(--text) 33%, transparent);
+.app-header[data-scrolled] {
+  border-bottom-color: var(--border-stronger, var(--border));
+  box-shadow: 0 1px 0 0 var(--border-default, var(--border));
 }
 
 .app-header__inner {

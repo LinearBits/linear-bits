@@ -15,15 +15,28 @@ permissions:
 
 jobs:
   docs-and-oss-proof:
+    outputs:
+      docs-only: ${{ steps.scope.outputs.docs-only }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Check for a documentation-only diff
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Missing history, first pushes and merge queues keep the full suite.
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$BASE" HEAD -- . ':!docs/' ':!README.md'; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+          cache: npm
       - name: Test the release gate runner
         run: node --test scripts/gates/run.test.mjs
       - name: Check docs, OSS proof, scaffolds, and migrations
@@ -37,6 +50,8 @@ jobs:
           bash scripts/check-migrations.sh
 
   shared-and-animations:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -84,6 +99,8 @@ jobs:
           npm run test:animations
 
   learn-extensibility-gates:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -151,6 +168,8 @@ jobs:
   # without regenerating catalog.json, content_seed.sql, the tech skills or the
   # offline snapshot fails here. Missing sibling sources fail instead of skipping.
   content-pipeline-gates:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -210,6 +229,8 @@ jobs:
   # The whole Learn unit suite and the web script tests (the release tier's
   # learn-test-ci gate, without coverage) against the pinned siblings.
   learn-web-unit:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -259,6 +280,8 @@ jobs:
   # it: the unavailableMemoryLanguage stubs must typecheck and build, and the
   # strip gate must drop the Memory Language rows from the sitemap.
   learn-detached-memory-language:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -306,6 +329,8 @@ jobs:
   # The open-source API from this repository alone: no sibling checkout, built,
   # vetted and tested with no_erp no_jobs (docs/BUILD.md#build-profiles).
   backend-oss:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -325,6 +350,8 @@ jobs:
         run: make backend-build backend-vet backend-test
 
   backend-unit:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -361,6 +388,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
       - name: Install frontend dependencies for ERP workflow contracts
         run: |
           npm ci --no-audit --no-fund
@@ -390,6 +419,8 @@ jobs:
   # Database, tagged Yjs, route, and race checks on a disposable Postgres 18
   # (Docker on the runner), after the canonical migrations and seeds.
   backend-integration:
+    needs: docs-and-oss-proof
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:

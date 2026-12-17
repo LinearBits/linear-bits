@@ -42,7 +42,7 @@ export function SubscriptionHealthCard({
   return (
     <div
       data-testid="subscription-health-card"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel2/50 px-4 py-3 text-xs"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-75 px-4 py-3 text-xs"
     >
       <div className="flex min-w-0 items-center gap-2.5">
         {pastDue ? (
@@ -86,7 +86,7 @@ export function SubscriptionHealthCard({
         <button
           type="button"
           onClick={onOpenUsage}
-          className="rounded-md border border-edge bg-panel px-2.5 py-1.5 pointer-coarse:min-h-11 font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
+          className="rounded-md border border-border-control bg-control px-2.5 py-1.5 pointer-coarse:min-h-11 font-medium text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
         >
           View receipts &amp; ledger
         </button>

@@ -9,7 +9,7 @@
   min-width: 0;
   padding: clamp(12px, 3vw, 36px);
   color: var(--text);
-  background: var(--bg);
+  background: var(--studio, var(--bg));
   overscroll-behavior: contain;
 }
 
@@ -18,9 +18,9 @@
   width: min(100%, 31rem);
   min-width: 0;
   margin: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: 8px;
+  background: var(--surface-100, var(--panel));
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -120,10 +120,10 @@
   min-height: 40px;
   margin-top: 22px;
   padding: 8px 14px;
-  border: 1px solid color-mix(in srgb, var(--text) 12%, var(--accent));
-  border-radius: 7px;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  border: 1px solid var(--border-brand, color-mix(in srgb, var(--text) 12%, var(--accent)));
+  border-radius: 6px;
+  background: var(--primary-solid, var(--accent));
+  color: var(--primary-solid-foreground, var(--accent-contrast));
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.45;
@@ -131,7 +131,7 @@
 }
 
 .product-auth-gate__cta:hover {
-  background: color-mix(in srgb, var(--accent) 93%, var(--text));
+  background: var(--primary-solid-hover, color-mix(in srgb, var(--accent) 93%, var(--text)));
 }
 
 .product-auth-gate__cta:focus-visible {
@@ -146,9 +146,9 @@
   gap: var(--space-3);
   min-width: 0;
   padding: clamp(14px, 4cqi, 26px);
-  border-block-start: 1px solid var(--border);
-  border-radius: 0 0 11px 11px;
-  background: var(--panel2);
+  border-block-start: 1px solid var(--border-default, var(--border));
+  border-radius: 0 0 7px 7px;
+  background: var(--surface-75, var(--panel2));
 }
 
 @container product-access (min-width: 45rem) {

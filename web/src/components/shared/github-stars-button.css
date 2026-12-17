@@ -1,0 +1,82 @@
+/* Compact Supabase-style GitHub stars button — adapts to Light & Dark studio tokens. */
+
+.lb-gh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  flex-shrink: 0;
+  height: 1.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2, var(--ink2));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lb-gh-btn:hover {
+  color: var(--text, var(--ink));
+  background: var(--surface-200, var(--panel2, var(--surface-2)));
+  border-color: color-mix(in oklab, var(--border-default, var(--border)) 65%, transparent);
+}
+
+.lb-gh-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lb-gh-btn:active {
+    transform: scale(0.97);
+  }
+}
+
+.lb-gh-btn--compact {
+  height: 1.625rem;
+  padding-inline: 0.375rem;
+  gap: 0.25rem;
+}
+
+.lb-gh-btn--icon-only {
+  width: 1.75rem;
+  padding-inline: 0;
+}
+
+.lb-gh-btn--compact.lb-gh-btn--icon-only {
+  width: 1.625rem;
+}
+
+.lb-gh-btn__icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+.lb-gh-btn__label {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* On very narrow viewports, collapse label to keep the header clean and prevent overflow. */
+@media (max-width: 479px) {
+  .lb-gh-btn--responsive-label .lb-gh-btn__label {
+    display: none;
+  }
+
+  .lb-gh-btn--responsive-label {
+    width: 1.75rem;
+    padding-inline: 0;
+  }
+}

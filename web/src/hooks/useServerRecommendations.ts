@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { pullRecommendations } from '@/platform';
+import { pullRecommendations } from '@/platform/api/learningApi';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
   canSpeculateSignedInSession,

@@ -20,31 +20,15 @@ export function ImpersonationBanner() {
 
   return (
     <div
-      className="ph-no-capture"
+      className="ph-no-capture relative z-[var(--z-modal,100)] flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border-warning bg-warnbg px-4 py-1.5 text-xs font-medium text-warn"
       data-analytics-sensitive="true"
       role="alert"
-      style={{
-        position: 'relative',
-        zIndex: 2147483647,
-        flex: '0 0 auto',
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        padding: '8px 16px',
-        background: '#f59e0b',
-        color: '#1c1917',
-        fontSize: 13,
-        fontWeight: 600,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
-      }}
     >
       <span>
-        👁 Viewing as <strong>{who}</strong>
+        👁 Viewing as <strong className="font-semibold text-ink">{who}</strong>
         {impersonatorEmail ? ` (admin: ${impersonatorEmail})` : ''} — read-only
       </span>
-      {exitError ? <span>{exitError}</span> : null}
+      {exitError ? <span className="text-bad">{exitError}</span> : null}
       <button
         type="button"
         disabled={exiting}
@@ -58,17 +42,7 @@ export function ImpersonationBanner() {
             setExitError('Could not exit view-as — try again.');
           });
         }}
-        style={{
-          padding: '3px 12px',
-          borderRadius: 6,
-          border: '1px solid rgba(28,25,23,0.4)',
-          background: '#1c1917',
-          color: '#fafaf9',
-          fontSize: 12,
-          fontWeight: 700,
-          cursor: exiting ? 'default' : 'pointer',
-          opacity: exiting ? 0.6 : 1,
-        }}
+        className="rounded-md border border-border-warning bg-surface-100 px-2.5 py-0.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-200 disabled:cursor-default disabled:opacity-60"
       >
         {exiting ? 'Exiting…' : 'Exit view-as'}
       </button>

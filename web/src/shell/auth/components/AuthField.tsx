@@ -38,7 +38,7 @@ export function AuthField({
 }) {
   return (
     <div className="auth-field flex flex-col gap-1.5 text-start">
-      <label className="auth-field__label text-xs font-medium text-ink2" htmlFor={id}>
+      <label className="auth-field__label text-xs font-medium text-foreground-light" htmlFor={id}>
         {label}
       </label>
       <div className="auth-field__control relative">
@@ -61,11 +61,13 @@ export function AuthField({
           aria-invalid={invalid || undefined}
           aria-describedby={error && id ? `${id}-error` : undefined}
           className={cn(
-            'auth-field__input min-h-[2.25rem] w-full rounded-md border bg-panel py-0 text-[0.8125rem] leading-none text-ink outline-none transition-[color,background-color,border-color,box-shadow]',
-            'placeholder:text-ink3/70 focus:border-accent focus:ring-2 focus:ring-accent/20',
+            'auth-field__input min-h-[2.25rem] w-full rounded-md border bg-field py-0 text-[0.8125rem] leading-none text-ink outline-none transition-[color,background-color,border-color,box-shadow]',
+            'placeholder:text-foreground-lighter focus:border-border-brand focus:ring-2 focus:ring-brand-500/20',
             leading ? 'ps-9' : 'px-3',
             trailing ? 'pe-10' : leading ? 'pe-3' : undefined,
-            invalid ? 'border-bad/50 focus:border-bad focus:ring-bad/15' : 'border-edge',
+            invalid
+              ? 'border-border-destructive focus:border-bad focus:ring-bad/15'
+              : 'border-border-control',
           )}
         />
         {trailing ? (

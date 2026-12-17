@@ -14,6 +14,7 @@ import { openShortcutsHelp } from '@/shell/workspace/shortcutsHelpStore';
 import { getPluginMeta } from '@/core/pluginMetaSummary';
 import { DOJO_HUB_LABEL } from '@/lib/seo/site';
 import { buildShareUrl, readShareFromUrl } from '@/store/navigation';
+import { useCollabBridgeStore } from '@/store/collab';
 import type {
   useWorkspaceAppearance,
   useWorkspaceCanvasAdd,
@@ -350,6 +351,27 @@ export function buildBuiltInPaletteCommands(
         run: () => navigateToAppUrl(`${pagePath(page)}${to ?? ''}`),
       };
     }),
+    {
+      id: 'collab:hub',
+      label: 'Open Collaboration Hub',
+      hint: '⌘⇧L',
+      keywords: ['collaborate', 'share', 'room', 'invite', 'chat', 'comments', 'toolkit', 'follow'],
+      run: () => useCollabBridgeStore.getState().openHub(),
+    },
+    {
+      id: 'collab:chat',
+      label: 'Collaboration: Room Chat',
+      hint: 'collab',
+      keywords: ['chat', 'messages', 'mention', 'reactions'],
+      run: () => useCollabBridgeStore.getState().openHub('chat'),
+    },
+    {
+      id: 'collab:comments',
+      label: 'Collaboration: Comments',
+      hint: 'collab',
+      keywords: ['comments', 'threads', 'annotations'],
+      run: () => useCollabBridgeStore.getState().openHub('comments'),
+    },
     {
       id: 'nav:shortcuts',
       label: 'Keyboard shortcuts',

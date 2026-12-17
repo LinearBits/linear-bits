@@ -45,7 +45,7 @@ import {
 import { textSpanChange } from '@/surfaces/collaboration/collab/protocol/textDiff';
 import { useSubDocSyncContext } from '@/surfaces/collaboration/collab/sync/SubDocSyncProvider';
 import { ConsolePopover } from '@/surfaces/career/interview/console/overlays';
-import { useViewportBelow } from '@/surfaces/career/interview/console/panels/prep/PrepLinearFallback';
+import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import './collab-code-studio.css';
 
 interface CodeDisplay {
@@ -226,7 +226,7 @@ export function CollabCodeStudioBody() {
   const [caret, setCaret] = useState({ line: 1, column: 1 });
   const [actionStatus, setActionStatus] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
-  const compact = useViewportBelow(600);
+  const compact = useMediaQuery('(max-width: 599px)');
   const viewRef = useRef<EditorView | null>(null);
   const lastCursorEmit = useRef(0);
 

@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { defaultSession, type SessionMeta } from '@/lib/session';
 import { useAuth } from '@/platform/session/authContext';
 import { isAnonymousHost, openGoLiveSignIn } from '@/hooks/anonymousHost';
@@ -24,7 +32,7 @@ import {
 } from './protocol/candidateActivityProtocol';
 import { YjsCollabProvider, useYjsCollab } from './yjs/YjsCollabContext';
 import { useYjsCanvasCollab } from './yjs/useYjsCanvasCollab';
-import { SoloFallbackBanner } from './SoloFallbackBanner';
+import { CollabSyncBanners } from './CollabSyncBanners';
 import {
   canWriteComments,
   commentsLockedIn,
@@ -49,7 +57,6 @@ import type {
   CanvasSubDocsApi,
 } from './state/collabTypes';
 import { realtimeIdentityEpoch } from './realtimeIdentityEpoch';
-import { endedBannerMessage } from './endedBannerCopy';
 
 export type { PeerPresence } from './state/collabTypes';
 
@@ -278,6 +285,7 @@ function CollabState({ children }: { children: ReactNode }) {
     broadcastSummon,
     broadcastLaser,
     broadcastConnecting,
+    broadcastLocation,
     reactions,
     summonedBy,
   } = presence;
@@ -452,6 +460,7 @@ function CollabState({ children }: { children: ReactNode }) {
       broadcastSummon,
       broadcastLaser,
       broadcastConnecting,
+      broadcastLocation,
       comments: comments.comments,
       addComment: comments.addComment,
       replyComment: comments.replyComment,
@@ -521,6 +530,7 @@ function CollabState({ children }: { children: ReactNode }) {
       broadcastSummon,
       broadcastLaser,
       broadcastConnecting,
+      broadcastLocation,
       comments,
       broadcastCandidateActivity,
       liveSubDocs,
@@ -582,50 +592,25 @@ function CollabState({ children }: { children: ReactNode }) {
           </CanvasSubDocsContext.Provider>
         </CanvasPeerSelectionContext.Provider>
       </CanvasPresenceContext.Provider>
-      {session.backendDegraded &&
-      !session.bannerDismissed &&
-      session.sessionMeta.kind === 'interview' ? (
-        <SoloFallbackBanner
-          // Not "solo mode": the body says the relay still works, so the room is
-          // live and shared — only cloud persistence is missing.
-          title="Running without cloud persistence"
-          message="Durable guest invite links and session history are unavailable. The live relay still works, so the room stays shared."
-          onDismiss={session.dismissBackendBanner}
-        />
-      ) : persistenceError && !persistenceBannerDismissed ? (
-        <SoloFallbackBanner
-          title="Cloud persistence interrupted"
-          message={persistenceError}
-          onDismiss={() => setPersistenceBannerDismissed(true)}
-        />
-      ) : syncOffline && !syncBannerDismissed ? (
-        <SoloFallbackBanner
-          title={
-            ended
-              ? `${roomNoun[0]!.toUpperCase()}${roomNoun.slice(1)} ended`
-              : kicked
-                ? `Removed from the ${roomNoun}`
-                : admissionPending
-                  ? 'Waiting for the host'
-                  : lockPending
-                    ? 'Board locked'
-                    : undefined
-          }
-          message={
-            ended
-              ? endedBannerMessage(roomNoun, isHost)
-              : kicked
-                ? `The host removed you from this ${roomNoun}. Your edits are no longer shared; ask the host for a new invite to rejoin.`
-                : admissionPending
-                  ? 'The host has not admitted you yet. Anything you type or draw is kept on this device and sent to the room once they let you in; you join automatically.'
-                  : lockPending
-                    ? 'The host has locked the board, so live updates are paused. They resume automatically when the host unlocks it.'
-                    : 'Live document sync is offline. Edits you make now are kept in this tab and merged into the room when the connection returns.'
-          }
-          onDismiss={() => setSyncBannerDismissed(true)}
-          onRetry={admissionPending || kicked || ended ? undefined : retryYjs}
-        />
-      ) : null}
+      <CollabSyncBanners
+        backendDegraded={session.backendDegraded}
+        bannerDismissed={session.bannerDismissed}
+        sessionKind={session.sessionMeta.kind}
+        dismissBackendBanner={session.dismissBackendBanner}
+        persistenceError={persistenceError}
+        persistenceBannerDismissed={persistenceBannerDismissed}
+        dismissPersistenceBanner={() => setPersistenceBannerDismissed(true)}
+        syncOffline={syncOffline}
+        syncBannerDismissed={syncBannerDismissed}
+        dismissSyncBanner={() => setSyncBannerDismissed(true)}
+        ended={ended}
+        kicked={kicked}
+        admissionPending={Boolean(admissionPending)}
+        lockPending={Boolean(lockPending)}
+        roomNoun={roomNoun}
+        isHost={isHost}
+        retryYjs={retryYjs}
+      />
     </CanvasCollabContext.Provider>
   );
 }
@@ -709,13 +694,7 @@ function YjsCollabBridge({ children }: { children: ReactNode }) {
   return <YjsCollabProvider value={yjs}>{children}</YjsCollabProvider>;
 }
 
-/**
- * Wraps the canvas subtree with the collaboration relay stack (auth → room →
- * comms) and the collaboration state. When no session is active every consumer
- * reports `isCollaborating === false` and nothing touches the network, so
- * single-user behavior is unchanged.
- */
-export function CanvasCollabProvider({ children }: { children: ReactNode }) {
+function IsolatedCanvasCollabProvider({ children }: { children: ReactNode }) {
   const { userId, isAnonymous, impersonating } = useAuth();
   const identityEpoch = realtimeIdentityEpoch({ userId, isAnonymous, impersonating });
   return (
@@ -729,4 +708,23 @@ export function CanvasCollabProvider({ children }: { children: ReactNode }) {
       </RealtimeProfileBridge>
     </GameRoomProvider>
   );
+}
+
+/**
+ * Wraps the canvas subtree with the collaboration relay stack (auth → room →
+ * comms) and the collaboration state. When no session is active every consumer
+ * reports `isCollaborating === false` and nothing touches the network, so
+ * single-user behavior is unchanged.
+ */
+export function CanvasCollabProvider({
+  children,
+  isolated = false,
+}: {
+  children: ReactNode;
+  /** Skip attaching to the global root runtime (tests or dedicated isolated boards). */
+  isolated?: boolean;
+}) {
+  const existing = useContext(CanvasCollabContext);
+  if (!isolated && existing?.isGlobalBridge) return <>{children}</>;
+  return <IsolatedCanvasCollabProvider>{children}</IsolatedCanvasCollabProvider>;
 }

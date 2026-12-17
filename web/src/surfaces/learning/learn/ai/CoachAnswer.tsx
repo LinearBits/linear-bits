@@ -41,7 +41,7 @@ export function CoachAnswer({
   const [dismissedConfirmation, setDismissedConfirmation] = useState(false);
   const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.writeText);
   return (
-    <article className="ai-coach__answer">
+    <article className="ai-coach__answer border-border-default bg-surface-100">
       <div className="ai-coach__answer-label">
         <span>
           {result.fallback ? <RotateCcw aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
@@ -138,7 +138,7 @@ export function CoachAnswer({
       {result.toolTrace?.length ? (
         <div
           data-testid="ai-coach-tool-trace"
-          className="mt-2 space-y-1 rounded border border-edge/60 bg-panel2/40 px-2.5 py-2 text-2xs"
+          className="mt-2 space-y-1 rounded border border-border-default bg-surface-75 px-2.5 py-2 text-2xs"
         >
           <div className="flex items-center gap-1.5 font-medium text-ink2">
             <Bot className="size-3.5" aria-hidden="true" />

@@ -455,7 +455,7 @@ export function StorageProvidersPanel({
           browser.
         </p>
         <IntegrationMessage error={error} success={success} />
-        <div className="flex flex-wrap gap-2 border-t border-edge pt-3.5">
+        <div className="-mx-3.5 -mb-3.5 flex flex-wrap gap-2 border-t border-border-default bg-surface-75 px-3.5 py-2.5 rounded-b-[var(--pf-radius)]">
           <ProActionButton
             type="submit"
             variant="primary"

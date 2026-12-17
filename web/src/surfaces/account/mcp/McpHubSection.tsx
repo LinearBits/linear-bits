@@ -22,11 +22,7 @@ import {
   type McpAuditEntry,
   type McpOverviewResponse,
 } from '@/platform/api/mcpApi';
-import {
-  ASSISTANT_CONNECTORS,
-  buildClientSnippets,
-  permissionSummary,
-} from './mcpPermissions';
+import { ASSISTANT_CONNECTORS, buildClientSnippets, permissionSummary } from './mcpPermissions';
 import { McpPlaygroundPanel } from './McpPlaygroundPanel';
 import { McpAuditLogPanel, McpExternalServersPanel } from './McpServersAndAudit';
 
@@ -35,8 +31,16 @@ type HubTab = 'connect' | 'servers' | 'playground' | 'audit';
 function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
   const { copied, copy } = useCopyFeedback(2000);
   return (
-    <Button variant="ghost" onClick={() => void copy(value)}>
-      {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+    <Button
+      variant="ghost"
+      className="border border-border-control bg-control hover:border-border-control-hover"
+      onClick={() => void copy(value)}
+    >
+      {copied ? (
+        <Check className="size-3.5 text-good" aria-hidden />
+      ) : (
+        <Copy className="size-3.5" aria-hidden />
+      )}
       {copied ? 'Copied' : label}
     </Button>
   );
@@ -177,12 +181,12 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel2 text-ink">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-75 text-ink">
             <Bot className="size-5" aria-hidden />
           </span>
           <div>
-            <h3 className="pf-card__title">LinearBits MCP Hub</h3>
-            <p className="pf-card__desc">
+            <h3 className="pf-card__title heading-subSection">LinearBits MCP Hub</h3>
+            <p className="pf-card__desc text-foreground-light">
               Connect external AI assistants (Claude, ChatGPT, Cursor, Codex) to LinearBits via
               OAuth 2.1 or Personal Access Tokens, attach external MCP servers to AI Coach, and test
               live calls in the Playground.
@@ -190,11 +194,18 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1 rounded-xl border border-edge bg-panel2 p-1" role="tablist">
+        <div
+          className="flex flex-wrap gap-1 rounded-lg border border-border-default bg-surface-75 p-1"
+          role="tablist"
+        >
           {(
             [
               { id: 'connect', label: 'Connect & Tokens', icon: KeyRound },
-              { id: 'servers', label: `External Servers (${overview.externalServers.length})`, icon: Server },
+              {
+                id: 'servers',
+                label: `External Servers (${overview.externalServers.length})`,
+                icon: Server,
+              },
               { id: 'playground', label: 'Playground', icon: Terminal },
               { id: 'audit', label: 'Audit Log', icon: Activity },
             ] as const
@@ -208,8 +219,10 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
-                  active ? 'bg-panel text-ink shadow-sm' : 'text-ink2 hover:text-ink'
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border border-border-default bg-surface-100 text-ink shadow-xs'
+                    : 'border border-transparent text-foreground-light hover:text-ink'
                 }`}
               >
                 <Icon className="size-3.5" aria-hidden />
@@ -223,18 +236,18 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
       {tab === 'connect' ? (
         <div className="flex flex-col gap-5">
           {connectError ? (
-            <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+            <p role="alert" className="text-xs text-bad">
               {connectError}
             </p>
           ) : null}
           {/* Endpoint + One-click client configs */}
-          <div className="rounded-xl border border-edge bg-panel2/50 p-4">
+          <div className="rounded-lg border border-border-default bg-surface-75 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">
+              <div className="min-w-0 flex-1">
+                <h4 className="heading-meta text-foreground-lighter">
                   Platform MCP Endpoint (Streamable HTTP)
                 </h4>
-                <code className="mt-1 block break-all font-mono text-xs text-ink">
+                <code className="mt-1.5 block break-all rounded-md border border-border-control bg-field px-2.5 py-1.5 font-mono text-xs text-ink">
                   {overview.mcpUrl}
                 </code>
               </div>
@@ -246,7 +259,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     href={c.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-panel2"
+                    className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
                   >
                     Open {c.label}
                   </a>
@@ -261,26 +274,26 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     key={s.id}
                     type="button"
                     onClick={() => setSnippetId(s.id)}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                    className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                       snippetId === s.id
-                        ? 'bg-panel text-ink shadow-sm'
-                        : 'text-ink2 hover:text-ink'
+                        ? 'border-border-default bg-surface-100 text-ink shadow-xs'
+                        : 'border-transparent text-foreground-light hover:text-ink'
                     }`}
                   >
                     {s.label}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-ink2">
+              <p className="text-xs text-foreground-light">
                 {activeSnippet.description}
                 {activeSnippet.filename ? (
-                  <code className="ml-1.5 rounded bg-panel px-1 py-0.5 text-[11px] text-ink">
+                  <code className="ml-1.5 rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink">
                     {activeSnippet.filename}
                   </code>
                 ) : null}
               </p>
               <div className="flex items-start gap-2">
-                <pre className="min-w-0 flex-1 overflow-auto rounded-lg border border-edge bg-panel p-2.5 font-mono text-[11px] text-ink">
+                <pre className="min-w-0 flex-1 overflow-auto rounded-md border border-border-default bg-field p-3 font-mono text-[11px] leading-relaxed text-ink">
                   {activeSnippet.snippet}
                 </pre>
                 <CopyButton value={activeSnippet.snippet} label="Copy" />
@@ -290,13 +303,13 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
 
           {/* Connected OAuth apps */}
           <div className="flex flex-col gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">
+            <h4 className="heading-meta text-foreground-lighter">
               Connected OAuth Assistants ({overview.connectedApps.length})
             </h4>
             {overview.connectedApps.length === 0 ? (
-              <p className="text-xs text-ink3">No OAuth assistants connected yet.</p>
+              <p className="text-xs text-foreground-lighter">No OAuth assistants connected yet.</p>
             ) : (
-              <ul className="divide-y divide-edge rounded-xl border border-edge">
+              <ul className="divide-y divide-border-muted rounded-lg border border-border-default bg-surface-100">
                 {overview.connectedApps.map((app) => (
                   <li
                     key={app.clientId}
@@ -306,13 +319,13 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                       <div className="flex items-center gap-2 font-medium text-ink">
                         <span>{app.clientName}</span>
                         {app.clientKind === 'cimd' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-border-brand bg-brand-200/40 px-2 py-0.5 text-[10px] text-good">
                             <ShieldCheck className="size-3" aria-hidden />
                             CIMD
                           </span>
                         ) : null}
                       </div>
-                      <p className="text-ink2">{permissionSummary(app.scopes)}</p>
+                      <p className="text-foreground-light">{permissionSummary(app.scopes)}</p>
                     </div>
                     <Button
                       variant="ghost"
@@ -329,19 +342,21 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
 
           {/* Scoped Personal Access Tokens */}
           <div className="flex flex-col gap-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">
+            <h4 className="heading-meta text-foreground-lighter">
               Personal Access Tokens ({overview.personalTokens.length})
             </h4>
             {newPlaintextPat ? (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-brand bg-brand-200/30 p-3 text-xs"
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-ink">
                     Token created — copy it now. It will not be shown again.
                   </p>
-                  <code className="mt-1 block break-all font-mono text-ink">{newPlaintextPat}</code>
+                  <code className="mt-1.5 block break-all rounded border border-border-control bg-field px-2.5 py-1.5 font-mono text-ink">
+                    {newPlaintextPat}
+                  </code>
                 </div>
                 <CopyButton value={newPlaintextPat} label="Copy token" />
               </div>
@@ -350,7 +365,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
             {!readOnly ? (
               <form
                 onSubmit={(e) => void handleCreatePat(e)}
-                className="flex flex-col gap-3 rounded-xl border border-edge bg-panel2/40 p-3"
+                className="flex flex-col gap-3 rounded-lg border border-border-default bg-surface-75 p-3.5"
               >
                 <div className="flex flex-wrap gap-2">
                   <input
@@ -360,13 +375,13 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     value={patName}
                     onChange={(e) => setPatName(e.target.value)}
                     placeholder="Token name (e.g. Cursor laptop)"
-                    className="min-w-[12rem] flex-1 rounded-lg border border-edge bg-panel px-3 py-1.5 text-xs text-ink"
+                    className="min-w-[12rem] flex-1 rounded-md border border-border-control bg-field px-3 py-1.5 text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                   />
                   <select
                     aria-label="Personal access token expiration"
                     value={patDays}
                     onChange={(e) => setPatDays(Number(e.target.value))}
-                    className="rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-xs text-ink"
+                    className="rounded-md border border-border-control bg-field px-2.5 py-1.5 text-xs text-ink focus:border-border-brand focus:outline-none"
                   >
                     <option value={30}>30 days</option>
                     <option value={90}>90 days</option>
@@ -384,7 +399,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     return (
                       <label
                         key={sc.scope}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-edge bg-panel px-2 py-1 text-[11px] text-ink"
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border-control bg-surface-100 px-2 py-1 text-[11px] text-ink transition-colors hover:border-border-control-hover"
                       >
                         <input
                           type="checkbox"
@@ -397,13 +412,13 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                             );
                           }}
                         />
-                        <code>{sc.scope}</code>
+                        <code className="font-mono">{sc.scope}</code>
                       </label>
                     );
                   })}
                 </div>
                 {patError ? (
-                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+                  <p role="alert" className="text-xs text-bad">
                     {patError}
                   </p>
                 ) : null}
@@ -411,7 +426,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
             ) : null}
 
             {overview.personalTokens.length > 0 ? (
-              <ul className="divide-y divide-edge rounded-xl border border-edge">
+              <ul className="divide-y divide-border-muted rounded-lg border border-border-default bg-surface-100">
                 {overview.personalTokens.map((tok) => (
                   <li
                     key={tok.id}
@@ -419,8 +434,12 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                   >
                     <div>
                       <span className="font-medium text-ink">{tok.name}</span>{' '}
-                      <code className="text-ink2">{tok.tokenPrefix}</code>
-                      <span className="block text-ink3">{permissionSummary(tok.scopes)}</span>
+                      <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-foreground-light">
+                        {tok.tokenPrefix}
+                      </code>
+                      <span className="mt-0.5 block text-foreground-lighter">
+                        {permissionSummary(tok.scopes)}
+                      </span>
                     </div>
                     <Button
                       variant="ghost"

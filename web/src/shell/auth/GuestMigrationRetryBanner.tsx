@@ -22,7 +22,7 @@ export function GuestMigrationRetryBanner() {
   return (
     <div
       role="status"
-      className="flex shrink-0 items-center justify-center border-b border-warn/30 bg-warn/10 px-4 py-1.5 text-xs text-warn"
+      className="flex shrink-0 items-center justify-center border-b border-border-warning bg-warnbg px-4 py-1.5 text-xs text-warn"
     >
       Some guest data could not be saved to your account yet. We will keep retrying.
     </div>

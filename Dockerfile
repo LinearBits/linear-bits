@@ -49,9 +49,10 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/go/pkg/mod,tar
 # --- Stage 2: Embedded Hocuspocus collaboration relay dependencies ---
 FROM node:24.19.0-bookworm-slim AS relay-deps
 WORKDIR /out/hocuspocus
-COPY linear-services/hocuspocus/ ./
+COPY linear-services/hocuspocus/package.json linear-services/hocuspocus/package-lock.json ./
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
     npm ci --omit=dev --no-audit --no-fund
+COPY linear-services/hocuspocus/ ./
 
 # --- Stage 3: Frontend workspace dependencies ---
 FROM node:24.19.0-bookworm-slim AS learn-deps

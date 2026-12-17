@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { STUDY_BOARD_SIGN_IN_LABEL } from '@/hooks/anonymousHost';
+import { CollabSurfaceCapsule } from '@/hooks/useCollabSurface';
 import './study-board-hub.css';
 
 const QUICK_SUGGESTIONS = [
@@ -141,6 +142,7 @@ export function StudyBoardHubHero({
         )}
 
         <div className="study-hub-hero__actions" {...tourAnchor(TOUR_ANCHORS.collaborationLaunch)}>
+          <CollabSurfaceCapsule variant="toolbar" />
           <button
             type="button"
             className="study-hub-hero__action-btn study-hub-hero__action-btn--ideas"

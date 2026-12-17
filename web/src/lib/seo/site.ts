@@ -37,15 +37,12 @@ export const LEARN_LANDING_PATH = '/home';
  * Organization/WebSite JSON-LD. Copy follows the platform hero in
  * src/surfaces/marketing/company-site/sections/Hero.tsx.
  */
-export const PLATFORM_TITLE = `${SITE_NAME} — Technical interview prep and job search`;
+export const PLATFORM_TITLE = `${SITE_NAME} — Technical interview mastery with Memory Rooms`;
 
 export const PLATFORM_DESCRIPTION =
-  'Practice coding and system design, find engineering roles, tailor your résumé, and track applications from your first interview to an offer.';
+  'Crack coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step animations, and active code recall.';
 
-export const PLATFORM_SUMMARY =
-  `${LEARN_NAME} helps you practice coding and system design for technical interviews. ` +
-  'Linear Jobs helps you find roles, tailor your résumé, and track applications. ' +
-  'Linear ERP is a separate workspace for sales, inventory, purchasing, finance, and HR.';
+export const PLATFORM_SUMMARY = `${LEARN_NAME} prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.`;
 
 /**
  * One paragraph an answer engine can quote verbatim when asked "what is
@@ -68,7 +65,7 @@ export const SITE_ABSTRACT =
  */
 export const LEARNING_ACCESS_CLAIM =
   'Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. ' +
-  'Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.';
+  'Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, and more live Canvas capacity.';
 
 /**
  * Courses dashboard pitch. The live page and SEO both quote this so a

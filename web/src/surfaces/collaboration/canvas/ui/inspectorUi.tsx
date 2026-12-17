@@ -82,11 +82,11 @@ export function InsField({
     <Tooltip label={title} className="w-full">
       <label
         className={cn(
-          'ins-field flex min-h-8 w-full min-w-0 items-center gap-1 border bg-panel px-1.5 transition-colors pointer-coarse:min-h-11',
+          'ins-field flex min-h-8 w-full min-w-0 items-center gap-1 border px-1.5 transition-colors pointer-coarse:min-h-11',
           RADIUS_CTRL,
           readOnly
-            ? 'ins-field--readonly border-edge bg-panel2'
-            : 'border-edge hover:border-edge2 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20',
+            ? 'ins-field--readonly border-border-muted bg-surface-75'
+            : 'border-border-control bg-field hover:border-border-control-hover focus-within:border-border-brand focus-within:ring-2 focus-within:ring-brand-500/20',
         )}
       >
         {icon != null && (
@@ -155,9 +155,9 @@ export function InsSelect<T extends string>({
   return (
     <div
       className={cn(
-        'ins-select flex min-h-8 min-w-0 items-center border border-edge bg-panel transition-colors pointer-coarse:min-h-11',
+        'ins-select flex min-h-8 min-w-0 items-center border border-border-control bg-field transition-colors pointer-coarse:min-h-11',
         RADIUS_CTRL,
-        !disabled && 'hover:border-edge2 focus-within:border-accent',
+        !disabled && 'hover:border-border-control-hover focus-within:border-border-brand',
         disabled && 'opacity-70',
       )}
     >

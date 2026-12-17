@@ -33,6 +33,7 @@ import {
   trackIdForTopic,
   type LibraryActiveChip,
 } from './StudioGalleryChrome';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { StudioLibraryFilterRail } from './StudioLibraryFilterRail';
 import { StudioLibraryTable } from './StudioLibraryTable';
 import {
@@ -509,11 +510,9 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
   }, [isPracticeBlocked, marks.solvedIds, openRow, sorted]);
   const [rowNoun, rowsNoun] = ROW_NOUN[filtered.effectiveKind] ?? ['item', 'items'];
 
-  // Clip, not hidden: hidden still scrolls. Sticky table headers inflate this
-  // frame, and the browser then anchors the list by sliding the search under
-  // the tab strip.
   return (
-    <div className="studio-gallery-body relative flex h-full w-full min-h-0 flex-col overflow-clip bg-bg">
+    <div className="studio-gallery-body relative flex h-full w-full min-h-0 flex-col overflow-clip bg-studio">
+      <LearnClusterBar cluster="courses" activeTab="library" />
       <h1 className="sr-only">Studio library</h1>
       <div className={cn('studio-gallery-shell', railCollapsed && 'is-rail-collapsed')}>
         <StudioLibraryFilterRail

@@ -10,7 +10,7 @@ import { resolveAdminRole } from '@linearbits/shared';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 
 const btn = cn(
-  'inline-flex min-h-10 max-w-full items-center gap-2 whitespace-normal text-start pointer-coarse:min-h-11 rounded-[var(--pf-radius-ctl)] border border-edge bg-panel px-3 py-2 text-sm font-semibold text-ink2 shadow-theme-xs transition hover:border-[var(--ph-line)] hover:bg-panel2/80 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation',
+  'inline-flex min-h-10 max-w-full items-center gap-2 whitespace-normal text-start pointer-coarse:min-h-11 rounded-[var(--pf-radius-ctl)] border border-border-control bg-control px-3 py-2 text-sm font-semibold text-foreground-light shadow-theme-xs transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 touch-manipulation',
   focusRing,
 );
 

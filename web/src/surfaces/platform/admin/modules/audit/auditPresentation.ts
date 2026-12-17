@@ -15,8 +15,8 @@ export function auditActionTone(action: string): AuditTone {
 }
 
 export const AUDIT_TONE_CLASS: Record<AuditTone, string> = {
-  good: 'border-[color:color-mix(in_srgb,var(--good)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--good)_10%,transparent)] text-good',
-  bad: 'border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] text-bad',
+  good: 'border-border-brand bg-goodbg/45 text-good',
+  bad: 'border-border-destructive bg-badbg/45 text-bad',
   neutral: '',
 };
 

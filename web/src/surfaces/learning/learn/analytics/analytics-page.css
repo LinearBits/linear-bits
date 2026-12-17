@@ -1,19 +1,19 @@
 .analytics-page {
-  --ana-ink: var(--text, #e8eaec);
-  --ana-ink2: var(--text-2, #b6bcc2);
-  --ana-ink3: var(--text-3, #8b9298);
-  --ana-surface: var(--surface, #14181c);
-  --ana-surface2: var(--surface-2, #1b2025);
-  --ana-edge: color-mix(in srgb, var(--border, #2b3339) 82%, transparent);
-  --ana-accent: var(--accent, #5ee09a);
-  --ana-accent-soft: color-mix(in srgb, var(--accent, #5ee09a) 12%, transparent);
+  --ana-ink: var(--text);
+  --ana-ink2: var(--text-2);
+  --ana-ink3: var(--text-3);
+  --ana-surface: var(--surface-100, var(--surface));
+  --ana-surface2: var(--surface-200, var(--surface-2));
+  --ana-edge: var(--border-default, var(--border));
+  --ana-accent: var(--accent);
+  --ana-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
 
   height: 100%;
   min-height: 0;
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: var(--studio, var(--bg));
   padding: clamp(0.75rem, 2vw, 1.75rem) clamp(0.75rem, 3vw, 2.5rem) 4rem;
 }
 
@@ -39,9 +39,9 @@
 }
 
 .analytics-overview {
-  border: 1px solid var(--edge);
-  border-radius: 0.625rem;
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--panel));
   overflow: clip;
 }
 
@@ -49,7 +49,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
-  background: var(--edge);
+  background: var(--border-default, var(--edge));
 }
 
 .analytics-page__stat-card {
@@ -57,7 +57,7 @@
   flex-direction: column;
   align-items: flex-start;
   text-align: start;
-  background: var(--panel);
+  background: var(--surface-100, var(--panel));
   color: var(--ink2);
   padding: clamp(0.75rem, 2cqi, 1.25rem);
   gap: 0.5rem;
@@ -115,7 +115,8 @@ button.analytics-page__stat-card:is(:hover, [aria-expanded='true']) {
 
 .analytics-overview__detail {
   padding: 1rem;
-  border-top: 1px solid var(--edge);
+  border-top: 1px solid var(--border-default, var(--edge));
+  background: var(--surface-75, var(--surface-100, var(--panel)));
 }
 
 .analytics-overview__detail header {
@@ -177,7 +178,7 @@ button.analytics-page__stat-card:is(:hover, [aria-expanded='true']) {
   gap: 1rem;
   max-width: 100%;
   overflow-x: auto;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 1px solid var(--border-default, var(--edge));
 }
 
 .analytics-page__tabs button {

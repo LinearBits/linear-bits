@@ -7,7 +7,7 @@ export function StudioStatusBar({ trailing }: { trailing?: ReactNode }) {
     <footer
       aria-label="Studio status"
       className={cn(
-        'flex h-6 shrink-0 items-center gap-2 border-t border-edge bg-panel px-2.5 text-ink3',
+        'flex h-6 shrink-0 items-center gap-2 border-t border-border-default bg-surface-100 px-2.5 text-ink3',
         chromeText['2xs'],
       )}
     >

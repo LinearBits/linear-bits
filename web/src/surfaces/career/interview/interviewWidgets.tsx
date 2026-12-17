@@ -4,10 +4,8 @@
  * (Session / Evaluation) and the sidebar widget registry.
  */
 import { useState, type ComponentType } from 'react';
-import { FileText, Send, SlidersHorizontal, Star } from 'lucide-react';
 import type { CanvasWidget } from '@/lib/canvas/widgetTypes';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
-import { useWorkspaceNavigation } from '@/store/workspace';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { canOpenResumeStudio } from '@/lib/adminAccess';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -21,11 +19,11 @@ import {
   useInterviewTabMetaContext,
   type InterviewConsoleTab,
 } from './console/interviewNodeTabs';
-import { RoomControlsBody, InterviewRoomPanelBody } from './console/panels/RoomControlsPanel';
+import { InterviewRoomPanelBody } from './console/panels/RoomControlsPanel';
 import { BriefBody, InterviewBriefPanelBody } from './console/panels/BriefPanel';
-import { QuestionsBody, InterviewQuestionsPanelBody } from './console/panels/QuestionsPanel';
-import { NotesBody, InterviewNotesPanelBody } from './console/panels/NotesPanel';
-import { RubricBody, InterviewScorecardPanelBody } from './console/panels/RubricPanel';
+import { InterviewQuestionsPanelBody } from './console/panels/QuestionsPanel';
+import { InterviewNotesPanelBody } from './console/panels/NotesPanel';
+import { InterviewScorecardPanelBody } from './console/panels/RubricPanel';
 import { InterviewExportPanelBody } from './console/panels/ExportPanel';
 import { InterviewRecapPanelBody } from './console/panels/RecapPanel';
 import { InterviewResumePanelBody } from './console/panels/ResumeAnalysisPanel';
@@ -118,50 +116,5 @@ export function InterviewEvaluationPanelBody() {
   return <InterviewTabbedNode tabs={EVALUATION_TABS} />;
 }
 
-function useInterviewGate() {
-  const c = useCanvasCollab();
-  const { canvasVariant } = useWorkspaceNavigation();
-  // Host tools live as canvas panels on the Interview Studio — keep sidebar
-  // widgets only for non-console (problem-canvas) interview sessions.
-  if (canvasVariant === 'interview') return false;
-  return c.isCollaborating && c.isHost && c.session.kind === 'interview';
-}
-
-export const INTERVIEW_WIDGETS: CanvasWidget[] = [
-  {
-    id: 'interview-room-controls',
-    title: 'Room controls',
-    icon: <SlidersHorizontal className="h-3 w-3" />,
-    tab: 'collab',
-    order: 21,
-    useVisible: useInterviewGate,
-    Body: RoomControlsBody,
-  },
-  {
-    id: 'interview-questions',
-    title: 'Questions',
-    icon: <Send className="h-3 w-3" />,
-    tab: 'collab',
-    order: 26,
-    useVisible: useInterviewGate,
-    Body: QuestionsBody,
-  },
-  {
-    id: 'interview-notes',
-    title: 'Notes',
-    icon: <FileText className="h-3 w-3" />,
-    tab: 'collab',
-    order: 27,
-    useVisible: useInterviewGate,
-    Body: NotesBody,
-  },
-  {
-    id: 'interview-rubric',
-    title: 'Rubric',
-    icon: <Star className="h-3 w-3" />,
-    tab: 'collab',
-    order: 28,
-    useVisible: useInterviewGate,
-    Body: RubricBody,
-  },
-];
+/** Sidebar widgets moved to the centered 5-section Collaboration Hub modal. */
+export const INTERVIEW_WIDGETS: CanvasWidget[] = [];

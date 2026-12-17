@@ -9,11 +9,9 @@ import { CompanyPortalPage } from '@/surfaces/marketing/company/CompanyPortalPag
 import { BigOTransitAtlasPage } from '@/surfaces/marketing/atlas/BigOTransitAtlasPage';
 import { DojoDuelArena } from '@/surfaces/learning/dojo/duel/DojoDuelArena';
 import { StreakBadgePage } from '@/surfaces/learning/tools/StreakBadgePage';
-import { WhyYouBlankPage } from '@/surfaces/marketing/editorial/WhyYouBlankPage';
 import { CodeToPatternTool } from '@/surfaces/learning/tools/CodeToPatternTool';
 import { DiscordIntegrationPage } from '@/surfaces/platform/integrations/DiscordIntegrationPage';
 import { MemoryHouseShowcasePage } from '@/surfaces/marketing/showcase/MemoryHouseShowcasePage';
-import { CompareCodingDrillsPage } from '@/surfaces/marketing/marketing/CompareCodingDrillsPage';
 
 /**
  * These pages are sitemap rows prerendered as indexable. Their head has to say
@@ -27,11 +25,9 @@ const PAGES: readonly [SeoRouteKey, ComponentType][] = [
   ['big-o-atlas', BigOTransitAtlasPage],
   ['dojo-duel', DojoDuelArena],
   ['streak-badge', StreakBadgePage],
-  ['why-you-blank', WhyYouBlankPage],
   ['code-to-pattern', CodeToPatternTool],
   ['discord-bot', DiscordIntegrationPage],
   ['showcase', MemoryHouseShowcasePage],
-  ['vs-coding-drills', CompareCodingDrillsPage],
 ];
 
 afterEach(cleanup);

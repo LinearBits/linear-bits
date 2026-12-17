@@ -70,3 +70,4 @@ docs/
 linear-video/
 
 **/.private-error-maps
+linear-services/hocuspocus/*.test.mjs

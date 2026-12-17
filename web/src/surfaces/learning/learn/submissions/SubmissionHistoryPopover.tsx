@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
 import { Check, ClipboardList, Copy, Loader2, Minus, TriangleAlert, X } from 'lucide-react';
+import { EmptyStatePresentational } from '@linearbits/design';
 import { cn } from '@/lib/utils/cn';
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -254,9 +255,13 @@ function SubmissionHistoryPanel({
         </div>
       ) : null}
       {rows.length === 0 ? (
-        <p className="tal-run__hist-empty">
-          Run the full suite and the attempt is recorded here with its code.
-        </p>
+        <EmptyStatePresentational
+          compact
+          icon={ClipboardList}
+          title="No submissions yet"
+          description="Run the full suite and the attempt is recorded here with its code."
+          className="tal-run__hist-empty my-2"
+        />
       ) : filteredRows.length === 0 ? (
         <p className="tal-run__hist-empty">No {filter} submissions found.</p>
       ) : (
@@ -294,14 +299,24 @@ function SubmissionHistoryPanel({
                       />
                     ) : null}
                   </span>
-                  <span className="tal-run__hist-meta">
+                  <span className="tal-run__hist-meta font-mono tabular-nums">
                     {tier === 'mixed' && row.tier === 'local' ? 'This page · ' : ''}
                     {row.total > 0
                       ? `${row.passed}/${row.total}${verdict === 'unverified' ? ' returned' : ''} · `
                       : ''}
                     {row.runtimeMs > 0 ? `${row.runtimeMs}ms · ` : ''}
                     {row.language ? `${row.language} · ` : ''}
-                    {row.at > 0 ? shortAge(row.at) : 'date unknown'}
+                    {row.at > 0 ? (
+                      <time
+                        dateTime={new Date(row.at).toISOString()}
+                        title={new Date(row.at).toLocaleString()}
+                        className="border-b border-dashed border-border-muted tabular-nums"
+                      >
+                        {shortAge(row.at)}
+                      </time>
+                    ) : (
+                      'date unknown'
+                    )}
                   </span>
                 </button>
                 {expanded ? (

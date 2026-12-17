@@ -44,22 +44,46 @@ function interviewWhen(iso: string): string {
  */
 export default function DashboardJobsCard({ accountId }: { accountId: string }) {
   const nav = useOptionalWorkspaceNavigation();
-  const [loaded, setLoaded] = useState<{ accountId: string; value: JobsSummary | null } | null>(
-    null,
-  );
+  const [loaded, setLoaded] = useState<{
+    accountId: string;
+    value: JobsSummary | null;
+    failed: boolean;
+  } | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   useEffect(() => {
     let alive = true;
     void loadSummary(accountId).then((value) => {
-      if (alive) setLoaded({ accountId, value });
+      if (alive) setLoaded({ accountId, value, failed: value === null });
     });
     return () => {
       alive = false;
     };
-  }, [accountId]);
+  }, [accountId, retryTick]);
 
   // The previous account's job search must not paint while this one's loads.
-  const summary = loaded?.accountId === accountId ? loaded.value : null;
+  const settled = loaded?.accountId === accountId ? loaded : null;
+  if (settled?.failed) {
+    return (
+      <div
+        className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-surface/60 px-3 py-2 text-xs text-ink-soft"
+        role="status"
+      >
+        <span>Could not load your job search summary.</span>
+        <button
+          type="button"
+          className="font-semibold text-accent hover:underline"
+          onClick={() => {
+            summaryByAccount.delete(accountId);
+            setRetryTick((n) => n + 1);
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+  const summary = settled?.value ?? null;
   if (!summary) return null;
   const active = summary.applied + summary.interviewing + summary.offer + summary.saved;
   if (active === 0 && summary.unread === 0 && !summary.nextInterview) return null;

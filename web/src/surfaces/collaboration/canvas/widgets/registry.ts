@@ -1,7 +1,7 @@
 import type { CanvasWidget, WidgetTab } from '@/lib/canvas/widgetTypes';
 import { BUILTIN_WIDGETS } from './builtins';
-import { COLLAB_WIDGETS, SAVED_CANVASES_WIDGET } from '@/surfaces/collaboration/collab';
-import { INTERVIEW_WIDGETS, SESSIONS_LIST_WIDGET } from '@/surfaces/career/interview';
+import { SAVED_CANVASES_WIDGET } from '@/surfaces/collaboration/collab';
+import { SESSIONS_LIST_WIDGET } from '@/surfaces/career/interview';
 
 /**
  * The full set of registered canvas widgets — the single source the sidebar
@@ -11,8 +11,6 @@ import { INTERVIEW_WIDGETS, SESSIONS_LIST_WIDGET } from '@/surfaces/career/inter
  */
 const CANVAS_WIDGETS: CanvasWidget[] = [
   ...BUILTIN_WIDGETS,
-  ...COLLAB_WIDGETS,
-  ...INTERVIEW_WIDGETS,
   SESSIONS_LIST_WIDGET,
   SAVED_CANVASES_WIDGET,
 ];

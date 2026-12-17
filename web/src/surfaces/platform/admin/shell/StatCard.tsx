@@ -300,9 +300,9 @@ export function StatCard({
   const deltaTone =
     delta && delta.value !== 0
       ? delta.value > 0 === ((delta.goodWhen ?? 'up') === 'up')
-        ? 'text-good bg-[color:color-mix(in_srgb,var(--good)_12%,transparent)]'
-        : 'text-bad bg-[color:color-mix(in_srgb,var(--bad)_12%,transparent)]'
-      : 'text-ink3 bg-panel2';
+        ? 'border-border-brand bg-goodbg/45 text-good'
+        : 'border-border-destructive bg-badbg/45 text-bad'
+      : 'border-border-muted bg-surface-200 text-foreground-lighter';
   const DeltaIcon =
     !delta || delta.value === 0 ? Minus : delta.value > 0 ? ArrowUpRight : ArrowDownRight;
   const formattedDelta = delta
@@ -323,7 +323,7 @@ export function StatCard({
         <p
           title={label}
           className={cn(
-            'min-w-0 text-xs font-medium leading-4 text-ink2 [overflow-wrap:anywhere]',
+            'min-w-0 heading-meta text-[11px] leading-4 text-foreground-lighter [overflow-wrap:anywhere]',
             info && 'pr-6',
           )}
         >
@@ -337,13 +337,13 @@ export function StatCard({
           {label}
         </p>
       </div>
-      <div className="relative mt-1.5 flex min-w-0 flex-wrap items-center gap-2">
+      <div className="relative mt-2 flex min-w-0 flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-[1_1_5rem] flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <p
             className={cn(
               'min-w-0 [overflow-wrap:anywhere] text-xl font-semibold leading-tight tracking-tight tabular-nums',
               alarm ? 'text-bad' : 'text-ink',
-              loading && 'animate-pulse text-ink3',
+              loading && 'animate-pulse text-foreground-lighter',
             )}
           >
             {loading ? '…' : value}
@@ -351,7 +351,7 @@ export function StatCard({
           {delta ? (
             <span
               className={cn(
-                'inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
+                'inline-flex max-w-full flex-wrap items-center gap-0.5 rounded-[4px] border px-1.5 py-0.5 font-mono text-[11px] font-medium leading-none tabular-nums',
                 deltaTone,
               )}
             >
@@ -372,7 +372,7 @@ export function StatCard({
         ) : null}
       </div>
       {sub ? (
-        <p className="relative mt-1 min-w-0 [overflow-wrap:anywhere] text-[11px] leading-4 text-ink3">
+        <p className="relative mt-1 min-w-0 [overflow-wrap:anywhere] text-[11px] leading-4 text-foreground-lighter">
           {sub}
         </p>
       ) : null}
@@ -396,8 +396,8 @@ export function StatCard({
   );
 
   const cardClass = cn(
-    'admin-stat-card group relative h-full min-w-0 overflow-hidden rounded-lg border bg-surface p-3',
-    alarm ? 'border-[color:color-mix(in_srgb,var(--bad)_40%,transparent)]' : 'border-edge',
+    'admin-stat-card group relative h-full min-w-0 overflow-hidden rounded-[var(--radius)] border bg-surface-100 p-3.5 transition-colors',
+    alarm ? 'border-border-destructive' : 'border-border-default',
     className,
   );
 
@@ -412,7 +412,7 @@ export function StatCard({
           to={to}
           className={cn(
             cardClass,
-            'block transition-colors hover:border-accent/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'block hover:border-border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
           )}
         >
           {body}

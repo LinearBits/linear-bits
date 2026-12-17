@@ -28,7 +28,9 @@ vi.mock('@/surfaces/collaboration/collab/state/useCommentState', () => ({}));
 vi.mock('@/shell/chrome/GlobalCodeLanguageSelect', () => ({
   GlobalCodeLanguageSelect: () => <select aria-label="Language" />,
 }));
-vi.mock('./InterviewInvitePopover', () => ({ InterviewInvitePopover: () => null }));
+vi.mock('@/surfaces/collaboration/collab/CollabInlineCapsule', () => ({
+  CollabInlineCapsule: () => null,
+}));
 
 afterEach(() => {
   cleanup();

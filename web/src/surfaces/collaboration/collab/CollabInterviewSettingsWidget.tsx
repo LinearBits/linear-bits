@@ -85,7 +85,7 @@ export const COLLAB_INTERVIEW_SETTINGS_WIDGET: CanvasWidget = {
   id: 'collab-interview-settings',
   title: 'Interview settings',
   icon: <Settings2 className="h-3 w-3" />,
-  tab: 'collab',
+  tab: 'more',
   order: 22,
   useVisible: () => {
     const c = useCanvasCollab();

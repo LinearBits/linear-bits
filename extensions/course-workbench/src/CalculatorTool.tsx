@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CourseStudyCalculator, CourseStudyCalculatorInput } from '@linearbits/sdk';
-import { Callout, cn, Meter, Select, StatCard, TextInput } from '@linearbits/sdk/ui';
+import { Button, Callout, cn, Meter, Select, StatCard, TextInput } from '@linearbits/sdk/ui';
 import { evaluateCalculator } from './calculators';
 import { formatNumber } from './format';
 import { CardGrid, ITEM_GAP } from './layout';
@@ -53,6 +53,8 @@ function CalculatorField({
             {typeof value === 'number' ? formatNumber(value) : value}
             {unit}
           </span>
+        ) : input.unit ? (
+          <span className="ms-1 text-ink3">({input.unit})</span>
         ) : null}
       </span>
       {input.kind === 'range' ? (
@@ -63,6 +65,7 @@ function CalculatorField({
           max={input.max}
           step={input.step}
           value={value}
+          aria-valuetext={`${typeof value === 'number' ? formatNumber(value) : value}${unit}`}
           onChange={(event) => onChange(clampInputValue(input, Number(event.target.value)))}
         />
       ) : (
@@ -94,7 +97,18 @@ export function CalculatorTool({ spec }: { readonly spec: CourseStudyCalculator 
 
   return (
     <div className={cn('flex flex-col', ITEM_GAP)}>
-      <p className="text-xs text-ink3">{spec.summary}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-ink3">{spec.summary}</p>
+        <Button
+          size="xs"
+          variant="quiet"
+          onClick={() =>
+            setValues(Object.fromEntries(spec.inputs.map((input) => [input.id, input.defaultValue])))
+          }
+        >
+          Reset defaults
+        </Button>
+      </div>
       <CardGrid min="12rem" fit>
         {spec.inputs.map((input) => (
           <CalculatorField

@@ -130,7 +130,7 @@ function TicketRating({
 
   if (!editing && rated) {
     return (
-      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-edge bg-panel2/50 px-3.5 py-2.5 text-sm text-ink2 shadow-xs">
+      <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-border-muted bg-surface-75 px-3.5 py-2.5 text-sm text-foreground-light shadow-xs">
         <span className="font-semibold text-ink">You rated this</span>
         <span
           className="inline-flex items-center gap-0.5 text-accent"
@@ -167,7 +167,7 @@ function TicketRating({
   }
 
   return (
-    <div className="mt-2 space-y-2.5 rounded-md border border-edge bg-panel2/50 px-3.5 py-3 shadow-xs">
+    <div className="mt-2 space-y-2.5 rounded-md border border-border-muted bg-surface-75 px-3.5 py-3 shadow-xs">
       <p id={labelId} className="text-sm font-semibold text-ink">
         How did we handle this?
       </p>
@@ -222,7 +222,7 @@ function TicketRating({
         <>
           <textarea
             aria-label="Anything we could have done better? (optional)"
-            className="min-h-12 w-full resize-y rounded-md border border-edge bg-panel2 px-3 py-2 text-sm text-ink outline-none transition-all duration-150 focus:border-accent/60 focus:ring-2 focus:ring-accent/15 disabled:opacity-60"
+            className="min-h-12 w-full resize-y rounded-md border border-border-control bg-field px-3 py-2 text-sm text-ink outline-none transition-all duration-150 focus:border-border-brand focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60"
             value={comment}
             disabled={sending}
             maxLength={1000}
@@ -238,7 +238,7 @@ function TicketRating({
             {rated ? (
               <button
                 type="button"
-                className="rounded-xl px-3 py-1.5 text-xs font-semibold text-ink3 transition-all hover:text-ink active:scale-[0.97]"
+                className="rounded-md px-3 py-1.5 text-xs font-semibold text-foreground-lighter transition-all hover:text-ink active:scale-[0.97]"
                 disabled={sending}
                 onClick={() => {
                   setError('');
@@ -250,7 +250,7 @@ function TicketRating({
             ) : null}
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-accent/50 hover:text-accent active:scale-[0.97] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-control bg-control px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97] disabled:opacity-50"
               disabled={sending}
               onClick={() => void submit()}
             >
@@ -280,7 +280,7 @@ function ThreadMessage({ reply }: { reply: FeedbackReply }) {
     <li
       className={cn(
         'rounded-md border px-3.5 py-2.5 text-sm leading-relaxed',
-        fromUs ? 'border-accent/30 bg-accent/[0.07]' : 'border-edge bg-panel2/50',
+        fromUs ? 'border-border-brand bg-brand-200/30' : 'border-border-muted bg-surface-75',
       )}
     >
       <p className={cn('mb-1 font-semibold text-ink3', chromeText.tight)}>
@@ -367,27 +367,27 @@ function TicketCard({
   };
 
   return (
-    <li className="min-w-0 rounded-lg border border-edge bg-panel p-4">
+    <li className="min-w-0 rounded-lg border border-border-default bg-surface-100 p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm font-semibold text-ink">
           {record.subject?.trim() || 'Your report'}
         </h3>
         <span
           className={cn(
-            'rounded-md border border-edge/60 bg-panel2/60 px-1.5 py-0.5 font-mono text-[0.6875rem] text-ink3 tracking-tight',
+            'rounded-md border border-border-muted bg-surface-75 px-1.5 py-0.5 font-mono text-[0.6875rem] text-foreground-lighter tracking-tight',
             chromeText.tight,
           )}
         >
           {record.reference}
         </span>
       </header>
-      <p className={cn('mt-0.5 text-ink3', chromeText.tight)}>
+      <p className={cn('mt-0.5 text-foreground-lighter', chromeText.tight)}>
         <span className={status.tone}>{status.label}</span> · sent {whenLabel(record.createdAt)}
       </p>
       {record.targetType && record.targetId ? (
-        <p className={cn('mt-0.5 text-ink3', chromeText.tight)}>
+        <p className={cn('mt-0.5 text-foreground-lighter', chromeText.tight)}>
           About {targetTypeLabel(record.targetType).toLowerCase()}:{' '}
-          <span className="font-semibold text-ink2">
+          <span className="font-semibold text-foreground-light">
             {record.targetLabel?.trim() || record.targetId}
           </span>
         </p>
@@ -396,8 +396,11 @@ function TicketCard({
       <TicketProgress status={record.status} />
 
       {record.status === 'duplicate' && record.duplicateOfReference ? (
-        <p className="mt-2 flex gap-1.5 rounded-md border border-edge bg-panel2/50 px-3.5 py-2.5 text-sm text-ink2">
-          <GitMerge className="mt-0.5 h-4 w-4 shrink-0 text-ink3" aria-hidden="true" />
+        <p className="mt-2 flex gap-1.5 rounded-md border border-border-muted bg-surface-75 px-3.5 py-2.5 text-sm text-foreground-light">
+          <GitMerge
+            className="mt-0.5 h-4 w-4 shrink-0 text-foreground-lighter"
+            aria-hidden="true"
+          />
           <span>
             Merged into <span className="font-mono">{record.duplicateOfReference}</span> — someone
             reported the same thing, and updates continue there.
@@ -405,40 +408,40 @@ function TicketCard({
         </p>
       ) : null}
 
-      <p className="mt-2 whitespace-pre-wrap rounded-md border border-edge bg-panel2/50 px-3.5 py-2.5 text-sm text-ink2">
+      <p className="mt-2 whitespace-pre-wrap rounded-md border border-border-muted bg-surface-75 px-3.5 py-2.5 text-sm text-foreground-light">
         {record.message?.trim() || 'No details — page context only.'}
       </p>
 
       {record.hasScreenshot ? <TicketCapture record={record} /> : null}
 
       {record.resolution?.trim() ? (
-        <p className="mt-2 flex gap-1.5 rounded-md border border-good/30 bg-good/[0.07] px-3.5 py-2.5 text-sm text-ink2">
+        <p className="mt-2 flex gap-1.5 rounded-md border border-border-brand bg-brand-200/30 px-3.5 py-2.5 text-sm text-foreground-light">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-good" aria-hidden="true" />
           <span className="whitespace-pre-wrap">{record.resolution}</span>
         </p>
       ) : null}
 
       {replies.length > 0 ? (
-        <ul className="mt-3 space-y-2 border-t border-edge pt-3">
+        <ul className="mt-3 space-y-2 border-t border-border-muted pt-3">
           {replies.map((reply) => (
             <ThreadMessage key={reply.id} reply={reply} />
           ))}
         </ul>
       ) : closedSilently ? (
-        <p className="mt-2 text-xs text-ink3">
+        <p className="mt-2 text-xs text-foreground-lighter">
           Closed without a written reply. If that was wrong, say so below — it reopens the thread.
         </p>
       ) : null}
 
       {isClosed(record.status) ? <TicketRating record={record} onRated={onRated} /> : null}
 
-      <div className="mt-3 space-y-2 border-t border-edge pt-3">
+      <div className="mt-3 space-y-2 border-t border-border-muted pt-3">
         <label className="block">
           <span className="sr-only">Add to this request</span>
           {/* readOnly, not disabled: a disabled field drops the keyboard
               focus to the page body mid-send. */}
           <textarea
-            className="min-h-16 w-full resize-y rounded-md border border-edge bg-panel px-3 py-2 text-sm text-ink outline-none transition-all duration-150 focus:border-accent/60 focus:ring-2 focus:ring-accent/15 aria-busy:opacity-60"
+            className="min-h-16 w-full resize-y rounded-md border border-border-control bg-field px-3 py-2 text-sm text-ink outline-none transition-all duration-150 focus:border-border-brand focus:ring-2 focus:ring-brand-500/20 aria-busy:opacity-60"
             value={draft}
             readOnly={sending}
             aria-busy={sending || undefined}
@@ -455,7 +458,7 @@ function TicketCard({
         <div className="flex justify-end">
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel px-3.5 py-1.5 text-xs font-semibold text-ink transition-all hover:border-accent/50 hover:text-accent active:scale-[0.97] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-control bg-control px-3.5 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97] disabled:opacity-50"
             disabled={sending || draft.trim().length === 0}
             onClick={() => void send()}
           >
@@ -629,17 +632,17 @@ export function SupportSection() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-ink">Your support requests</h2>
+            <h2 className="heading-subSection text-ink">Your support requests</h2>
             {hasPrioritySupport ? (
               <span
                 data-testid="priority-support-badge"
-                className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent"
+                className="inline-flex items-center gap-1 rounded-md border border-border-brand bg-brand-200/35 px-2 py-0.5 text-xs font-semibold text-good"
               >
                 <Sparkles className="h-3 w-3" aria-hidden="true" /> Priority Support
               </span>
             ) : null}
           </div>
-          <p className="text-xs text-ink3">
+          <p className="text-xs text-foreground-light">
             {hasPrioritySupport
               ? 'Pro Priority Support is active on your account. Everything you have sent us and our replies arrive here and by email.'
               : 'Everything you have sent us, with our replies. Answers also arrive by email.'}
@@ -653,7 +656,7 @@ export function SupportSection() {
         <FeatureGate flags={['feedback']}>
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-accent/50 hover:text-accent active:scale-[0.97]"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-control bg-control px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97]"
             onClick={() => openFeedbackDialog({ kind: 'question' })}
           >
             <MessageSquarePlus className="h-3.5 w-3.5" aria-hidden="true" /> New request
@@ -662,12 +665,12 @@ export function SupportSection() {
       </header>
 
       {loading ? (
-        <p role="status" className="text-sm text-ink3">
+        <p role="status" className="text-sm text-foreground-lighter">
           Loading your requests…
         </p>
       ) : loadError ? (
         <div
-          className="min-w-0 rounded-lg border border-edge bg-panel p-4 text-sm text-ink2"
+          className="min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 text-sm text-foreground-light"
           role="alert"
         >
           <p>{loadError.message}</p>
@@ -675,14 +678,14 @@ export function SupportSection() {
             <>
               <button
                 type="button"
-                className="mt-3 inline-flex items-center rounded-md border border-edge bg-panel px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-accent/50 hover:text-accent active:scale-[0.97]"
+                className="mt-3 inline-flex items-center rounded-md border border-border-brand bg-primary-solid px-3 py-1.5 text-xs font-semibold text-primary-solid-foreground transition-all hover:bg-primary-solid-hover active:scale-[0.97]"
                 onClick={() => openAuthDialog({ tab: 'signup', source: 'support' })}
               >
                 Sign in free
               </button>
               <div
                 aria-hidden="true"
-                className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2 border-t border-edge pt-3"
+                className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2 border-t border-border-muted pt-3"
               >
                 {[
                   {
@@ -694,10 +697,10 @@ export function SupportSection() {
                 ].map((item) => (
                   <div
                     key={item.title}
-                    className="rounded-md border border-edge bg-panel2/50 px-3 py-2 transition-colors hover:border-edge"
+                    className="rounded-md border border-border-muted bg-surface-75 px-3 py-2"
                   >
                     <p className="text-xs font-semibold text-ink">{item.title}</p>
-                    <p className="mt-0.5 text-[0.6875rem] text-ink3">{item.detail}</p>
+                    <p className="mt-0.5 text-[0.6875rem] text-foreground-lighter">{item.detail}</p>
                   </div>
                 ))}
               </div>
@@ -705,7 +708,7 @@ export function SupportSection() {
           ) : (
             <button
               type="button"
-              className="mt-3 inline-flex items-center rounded-md border border-edge bg-panel px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-accent/50 hover:text-accent active:scale-[0.97]"
+              className="mt-3 inline-flex items-center rounded-md border border-border-control bg-control px-3 py-1.5 text-xs font-semibold text-ink transition-all hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.97]"
               onClick={() => void load()}
             >
               Try again
@@ -713,13 +716,13 @@ export function SupportSection() {
           )}
         </div>
       ) : rows.length === 0 ? (
-        <p className="min-w-0 rounded-lg border border-edge bg-panel p-4 text-sm text-ink2">
+        <p className="min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 text-sm text-foreground-light">
           You have not sent us anything yet. Questions about billing, a bug, or a problem that looks
           wrong — all of it lands here, and you will get an answer in the same place.
         </p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-edge py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border-default py-2">
             <div className="inline-flex flex-wrap gap-1" role="group" aria-label="Show requests">
               {SCOPES.map((option) => (
                 <button
@@ -729,13 +732,15 @@ export function SupportSection() {
                   className={cn(
                     'min-h-8 rounded-md border border-transparent px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11',
                     scope === option.value
-                      ? 'border-edge bg-panel2 text-ink'
-                      : 'text-ink3 hover:text-ink',
+                      ? 'border-border-default bg-surface-100 text-ink shadow-xs'
+                      : 'text-foreground-lighter hover:text-ink',
                   )}
                   onClick={() => setScope(option.value)}
                 >
                   {option.label}{' '}
-                  <span className="tabular-nums text-ink3">{counts[option.value]}</span>
+                  <span className="tabular-nums text-foreground-lighter">
+                    {counts[option.value]}
+                  </span>
                 </button>
               ))}
             </div>
@@ -746,12 +751,12 @@ export function SupportSection() {
               onChange={(event) => setSearch(event.target.value)}
               aria-label="Search support requests"
               placeholder="Search messages or reference"
-              className="min-h-9 w-full min-w-0 flex-[1_1_14rem] rounded-md border border-edge bg-panel px-3 py-2 text-xs text-ink placeholder:text-ink3 focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+              className="min-h-9 w-full min-w-0 flex-[1_1_14rem] rounded-md border border-border-control bg-field px-3 py-2 text-xs text-ink placeholder:text-foreground-lighter focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
             />
           </div>
           {query ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p role="status" className="text-xs text-ink3">
+              <p role="status" className="text-xs text-foreground-lighter">
                 {visible.size === 0
                   ? 'No matching requests.'
                   : `${visible.size} of ${counts[scope]} requests`}
@@ -759,14 +764,14 @@ export function SupportSection() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="rounded-md px-2 py-1 text-xs font-medium text-ink2 hover:bg-panel2 pointer-coarse:min-h-11"
+                className="rounded-md px-2 py-1 text-xs font-medium text-foreground-light hover:bg-surface-200 pointer-coarse:min-h-11"
               >
                 Clear filters
               </button>
             </div>
           ) : null}
           {!query && visible.size === 0 ? (
-            <p className="min-w-0 rounded-lg border border-edge bg-panel p-4 text-sm text-ink2">
+            <p className="min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 text-sm text-foreground-light">
               {scope === 'open'
                 ? 'Nothing open — every request you sent has been closed out.'
                 : 'Nothing closed yet — everything you sent is still with us.'}

@@ -13,22 +13,22 @@
 .admin-console-panel {
   container-name: admin-panel;
   container-type: inline-size;
-  border-color: color-mix(in srgb, var(--panel-accent) 12%, var(--border));
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  border-color: var(--border-default, var(--border));
+  box-shadow: var(--shadow-sm);
   transition: border-color 0.15s ease;
 }
 
 .admin-console-panel__header {
-  border-color: var(--border);
-  background: color-mix(in srgb, var(--panel-accent) 4%, var(--surface));
+  border-color: var(--border-muted, var(--border));
+  background: var(--surface-75, var(--surface));
 }
 
 .admin-console-panel:hover {
-  border-color: color-mix(in srgb, var(--panel-accent) 24%, var(--border));
+  border-color: var(--border-control-hover, var(--border-stronger, var(--border)));
 }
 
 .admin-console-bar {
-  background: var(--background);
+  background: var(--studio, var(--bg));
 }
 
 .admin-console-bar__navigation [role='tablist'] {

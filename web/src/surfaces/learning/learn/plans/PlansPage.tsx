@@ -33,6 +33,7 @@ import { CompanyLoopRouteHost, useCompanyLoopRoute } from './companyLoops/Compan
 import { useGuestMigrationRefresh } from '@/hooks';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 
 const PlanDetailView = lazy(() =>
   import('./PlanDetailView').then(({ PlanDetailView }) => ({ default: PlanDetailView })),
@@ -44,13 +45,7 @@ type PlanDetailState = {
   status: 'loading' | 'ready' | 'failed';
 };
 
-// ─── Plans page ────────────────────────────────────────────────────────────────
-
-/**
- * Practice plans are a plan feature (Billing Catalog → Pro features → Prep
- * Plans). While the Free plan includes it the surface is open to everyone; the
- * gate lives in this lazy chunk so it never rides the boot graph.
- */
+/** Practice plans surface gated by billing feature `plans`. */
 export function PlansSurface() {
   return (
     <FeaturePlanGate feature="plans">
@@ -660,66 +655,72 @@ function PlansSurfaceBody() {
 
   return (
     <div
-      className="relative isolate flex h-full flex-col overflow-clip bg-bg"
+      className="relative isolate flex h-full flex-col overflow-clip bg-studio"
       data-surface="plans"
       aria-label="Practice"
     >
-      {readyDetailId && (plan.activePlan?.id ?? readyDetailId) === readyDetailId ? (
-        <Suspense fallback={<p role="status">Opening practice set…</p>}>
-          <PlanDetailView
-            onBack={handleBackToHub}
-            onStart={() => void handleDetailStart()}
-            onDelete={handleDetailDelete}
-            onOpenCompanyLoop={companyLoop.openCompanyLoop}
+      <LearnClusterBar cluster="practice" activeTab="plans" />
+      <div className="flex min-h-0 flex-1 flex-col overflow-clip">
+        {readyDetailId && (plan.activePlan?.id ?? readyDetailId) === readyDetailId ? (
+          <Suspense fallback={<p role="status">Opening practice set…</p>}>
+            <PlanDetailView
+              onBack={handleBackToHub}
+              onStart={() => void handleDetailStart()}
+              onDelete={handleDetailDelete}
+              onOpenCompanyLoop={companyLoop.openCompanyLoop}
+            />
+          </Suspense>
+        ) : visibleDetail ? (
+          <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col items-start gap-4 overflow-y-auto p-6">
+            {visibleDetail.status === 'failed' && !loading ? (
+              <>
+                <p role="alert">This practice set could not be opened.</p>
+                <button
+                  type="button"
+                  className="rounded-lg border border-edge bg-panel px-4 py-2 text-sm font-semibold"
+                  onClick={() => void handleView(visibleDetail.id, { fromUrl: true, retry: true })}
+                >
+                  Retry opening plan
+                </button>
+              </>
+            ) : (
+              <p role="status">Opening practice set…</p>
+            )}
+            <button type="button" className="text-sm underline" onClick={handleBackToHub}>
+              Back to Practice
+            </button>
+          </div>
+        ) : companyLoop.route ? (
+          <CompanyLoopRouteHost
+            route={companyLoop.route}
+            creatingTemplate={creatingTemplate}
+            onBack={companyLoop.closeCompanyLoop}
+            onSelectCompany={companyLoop.selectCompany}
+            onSelectLevel={companyLoop.selectLevel}
+            onNavigateUrl={navigateToAppUrl}
+            onUseTemplate={(template) => {
+              companyLoop.clearRouteOnly();
+              void handleUseTemplate(template);
+            }}
           />
-        </Suspense>
-      ) : visibleDetail ? (
-        <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col items-start gap-4 overflow-y-auto p-6">
-          {visibleDetail.status === 'failed' && !loading ? (
-            <>
-              <p role="alert">This practice set could not be opened.</p>
-              <button
-                type="button"
-                className="rounded-lg border border-edge bg-panel px-4 py-2 text-sm font-semibold"
-                onClick={() => void handleView(visibleDetail.id, { fromUrl: true, retry: true })}
-              >
-                Retry opening plan
-              </button>
-            </>
-          ) : (
-            <p role="status">Opening practice set…</p>
-          )}
-          <button type="button" className="text-sm underline" onClick={handleBackToHub}>
-            Back to Practice
-          </button>
-        </div>
-      ) : companyLoop.route ? (
-        <CompanyLoopRouteHost
-          route={companyLoop.route}
-          creatingTemplate={creatingTemplate}
-          onBack={companyLoop.closeCompanyLoop}
-          onSelectCompany={companyLoop.selectCompany}
-          onSelectLevel={companyLoop.selectLevel}
-          onNavigateUrl={navigateToAppUrl}
-          onUseTemplate={(template) => {
-            companyLoop.clearRouteOnly();
-            void handleUseTemplate(template);
-          }}
-        />
-      ) : (
-        <PlansHub
-          loading={loading}
-          plans={visiblePlans}
-          loadFailed={!loading && plansFailureAudience === audience}
-          onRetryLoad={() => void fetchPlans()}
-          fetching={fetching}
-          creatingTemplate={creatingTemplate}
-          {...hubHandlers}
-          studyTools={
-            <PlanStudyTools plans={activePlans} loading={loading || settledAudience !== audience} />
-          }
-        />
-      )}
+        ) : (
+          <PlansHub
+            loading={loading}
+            plans={visiblePlans}
+            loadFailed={!loading && plansFailureAudience === audience}
+            onRetryLoad={() => void fetchPlans()}
+            fetching={fetching}
+            creatingTemplate={creatingTemplate}
+            {...hubHandlers}
+            studyTools={
+              <PlanStudyTools
+                plans={activePlans}
+                loading={loading || settledAudience !== audience}
+              />
+            }
+          />
+        )}
+      </div>
 
       {/* Delete confirmation overlay */}
       {deleteConfirmId && (

@@ -36,6 +36,8 @@ import { AccountStateBanners } from './shell/chrome/AccountStateBanners';
 import { AppLauncherSlot } from './shell/chrome/AppLauncherSlot';
 import { AppHeaderProvider, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { NavRegistryHost } from './shell/chrome/NavRegistryHost';
+import { RootCollabBridgeProvider } from './surfaces/collaboration/collab/RootCollabBridgeProvider';
+const loadToolkitHub = () => import('./surfaces/career/interview/toolkit/CollabToolkitHubPanel');
 import { UnifiedRailPlaceholder } from './shell/chrome/WorkspaceNavigation';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
 import {
@@ -64,6 +66,7 @@ import { prefetchLearnBoot } from './shell/routing/prefetchLearnChunks';
 import { prefetchCatalogProvider, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { RouteFocusManager } from './shell/routing/RouteFocusManager';
 import { GlobalSearchHost } from './shell/search/GlobalSearchHost';
+import { AppConfirmDialogHost } from './shell/chrome/AppConfirmDialogHost';
 import { openGlobalSearch } from './shell/search/searchEvents';
 import { useShortcutsHelpOpen } from './shell/workspace/shortcutsHelpStore';
 // Leaf modules only — the overlay itself is the lazy import below, so the
@@ -832,7 +835,10 @@ export default function App() {
                       {/* One nav registry for the header, sidebar and account menu
                         (see navRegistryContext), so a click in one lights the others. */}
                       <NavRegistryHost>
-                        <AppFrame />
+                        <RootCollabBridgeProvider toolkitPanelLoader={loadToolkitHub}>
+                          <AppFrame />
+                          <AppConfirmDialogHost />
+                        </RootCollabBridgeProvider>
                       </NavRegistryHost>
                     </AppHeaderProvider>
                   </ReplayStoreProvider>

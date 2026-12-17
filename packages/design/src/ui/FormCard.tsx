@@ -2,10 +2,12 @@
  * Supabase Studio form cards, `FormItemLayout`, dirty-aware `FormCardFooter`,
  * joined `RadioGroupStacked`, and visual `RadioGroupCard` selectors.
  */
+import { ChevronDown } from 'lucide-react';
 import {
   createContext,
   useContext,
   useId,
+  useState,
   type HTMLAttributes,
   type ReactNode,
 } from 'react';
@@ -483,5 +485,140 @@ export function RadioGroupCardItem({
         </span>
       </div>
     </label>
+  );
+}
+
+/* ── Supabase Hairline Card & CollapsibleCardSection ── */
+
+export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card"
+      className={cn(
+        'min-w-0 overflow-hidden rounded-[var(--radius)] border border-border-default bg-surface-100 text-ink',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-header"
+      className={cn(
+        'flex flex-col gap-1 border-b border-border-muted px-4 py-3',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
+  return (
+    <h3
+      data-slot="card-title"
+      className={cn('m-0 text-sm font-medium leading-snug text-ink', className)}
+      {...props}
+    />
+  );
+}
+
+export function CardDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
+  return (
+    <p
+      data-slot="card-description"
+      className={cn('m-0 text-xs leading-relaxed text-foreground-light', className)}
+      {...props}
+    />
+  );
+}
+
+export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div data-slot="card-content" className={cn('min-w-0 p-4', className)} {...props} />;
+}
+
+export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      data-slot="card-footer"
+      className={cn(
+        'flex flex-wrap items-center justify-between gap-2 border-t border-border-muted bg-surface-75 px-4 py-2.5',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export interface CollapsibleCardSectionProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  readonly title: ReactNode;
+  readonly description?: ReactNode;
+  readonly defaultOpen?: boolean | undefined;
+  readonly open?: boolean | undefined;
+  readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  readonly badge?: ReactNode;
+}
+
+/** Supabase `CollapsibleCardSection`: bordered card with collapsible disclosure header. */
+export function CollapsibleCardSection({
+  title,
+  description,
+  defaultOpen = true,
+  open: controlledOpen,
+  onOpenChange,
+  badge,
+  className,
+  children,
+  ...props
+}: CollapsibleCardSectionProps) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const isOpen = controlledOpen ?? uncontrolledOpen;
+  const contentId = useId();
+
+  function toggle() {
+    const next = !isOpen;
+    if (controlledOpen === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  }
+
+  return (
+    <Card data-slot="collapsible-card-section" data-open={isOpen ? 'true' : 'false'} className={className} {...props}>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={contentId}
+        onClick={toggle}
+        className={cn(
+          focusRing,
+          'flex w-full items-center justify-between gap-3 px-4 py-3 text-start transition-colors hover:bg-surface-200/60',
+          isOpen && 'border-b border-border-muted',
+        )}
+      >
+        <span className="min-w-0 flex-1 space-y-0.5">
+          <span className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-ink">{title}</span>
+            {badge}
+          </span>
+          {description ? (
+            <span className="block text-xs text-foreground-light">{description}</span>
+          ) : null}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            'size-4 shrink-0 text-foreground-lighter transition-transform duration-150',
+            isOpen && 'rotate-180',
+          )}
+        />
+      </button>
+      {isOpen ? (
+        <div id={contentId} className="min-w-0 p-4">
+          {children}
+        </div>
+      ) : null}
+    </Card>
   );
 }

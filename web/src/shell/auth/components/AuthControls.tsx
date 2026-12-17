@@ -33,7 +33,7 @@ export function AuthTabList({ tab, onSwitch }: { tab: AuthTab; onSwitch: (tab: A
       role="tablist"
       onKeyDown={navigateAuthTabs}
       aria-label="Account mode"
-      className="auth-tab-list mb-3 grid grid-cols-2 gap-1 rounded-lg border border-edge bg-panel2 p-0.5"
+      className="auth-tab-list mb-3 grid grid-cols-2 gap-1 rounded-md border border-border-default bg-surface-75 p-0.5"
     >
       {(['login', 'signup'] as const).map((id) => (
         <TabChip key={id} active={active === id} onClick={() => onSwitch(id)}>
@@ -60,7 +60,7 @@ export function LoginMethodList({
       role="tablist"
       onKeyDown={navigateAuthTabs}
       aria-label={s.signInMethod}
-      className="auth-tab-list mb-3 grid grid-cols-2 gap-1 rounded-lg border border-edge bg-panel2 p-0.5"
+      className="auth-tab-list mb-3 grid grid-cols-2 gap-1 rounded-md border border-border-default bg-surface-75 p-0.5"
     >
       {items.map(([id, Icon, label]) => (
         <button
@@ -71,10 +71,10 @@ export function LoginMethodList({
           tabIndex={method === id ? 0 : -1}
           onClick={() => onSwitch(id)}
           className={cn(
-            'inline-flex min-h-[2rem] items-center justify-center gap-1.5 rounded-md text-xs font-semibold transition',
+            'inline-flex min-h-[2rem] items-center justify-center gap-1.5 rounded text-xs font-semibold transition',
             method === id
-              ? 'bg-panel text-ink shadow-theme-sm ring-1 ring-edge/80'
-              : 'text-ink3 hover:text-ink',
+              ? 'bg-surface-100 text-ink shadow-theme-sm ring-1 ring-border-default'
+              : 'text-foreground-lighter hover:text-ink',
           )}
         >
           <Icon className="h-3.5 w-3.5" />
@@ -105,8 +105,8 @@ function TabChip({
         'auth-tab-chip inline-flex min-h-[2rem] items-center justify-center rounded-md px-2.5 text-[0.8125rem] font-semibold transition-colors duration-200',
         'outline-none focus-visible:ring-2 focus-visible:ring-accent/30 focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--panel2)]',
         active
-          ? 'auth-tab-chip--active bg-panel text-ink shadow-theme-sm ring-1 ring-edge/80'
-          : 'text-ink3 hover:text-ink2',
+          ? 'auth-tab-chip--active bg-surface-100 text-ink shadow-theme-sm ring-1 ring-border-default'
+          : 'text-foreground-lighter hover:text-ink',
       )}
     >
       {children}

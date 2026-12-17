@@ -415,7 +415,7 @@ export function AiKeyNudgePopover({
         // Phones get no floating card: it would cover the page; Settings keeps the key setup.
         'ai-key-nudge fixed bottom-[calc(4.25rem+var(--plan-tray-dock,0px)+env(safe-area-inset-bottom))] right-4 z-40 hidden w-[min(22rem,calc(100vw-2rem))] sm:block',
         'max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain',
-        'rounded-xl border border-edge bg-panel p-3 text-ink shadow-lg',
+        'rounded-lg border border-border-overlay bg-panel p-3 text-ink shadow-theme-lg',
       )}
     >
       {view === 'done' ? (
@@ -454,7 +454,7 @@ export function AiKeyNudgePopover({
               <button
                 type="button"
                 onClick={() => setView('connect')}
-                className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-ink px-2.5 text-xs font-semibold text-panel shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border-brand bg-primary-solid px-2.5 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1"
               >
                 <KeyRound className="size-3.5" aria-hidden />
                 Connect key
@@ -492,7 +492,7 @@ export function AiKeyNudgePopover({
                     setError(null);
                     handoff.reset();
                   }}
-                  className="mt-1 h-8 w-full rounded-lg border border-edge bg-bg px-2.5 text-xs text-ink focus:border-accent focus:outline-none"
+                  className="mt-1 h-8 w-full rounded-md border border-border-control bg-field px-2.5 text-xs text-ink focus:border-border-brand focus:outline-none"
                 >
                   {AI_PROVIDER_CATALOG.map((entry) => (
                     <option key={entry.id} value={entry.id}>
@@ -532,7 +532,7 @@ export function AiKeyNudgePopover({
                           e.preventDefault();
                         }
                       }}
-                      className="h-8 w-full rounded-lg border border-edge bg-bg pl-2.5 pr-8 text-xs text-ink placeholder:text-ink3 focus:border-accent focus:outline-none"
+                      className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                     />
                     <button
                       type="button"
@@ -569,7 +569,7 @@ export function AiKeyNudgePopover({
                 <button
                   type="submit"
                   disabled={saving || !apiKey.trim()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-3 text-xs font-semibold text-primary-solid-foreground shadow-sm transition-colors hover:bg-primary-solid-hover disabled:opacity-50"
                 >
                   {saving ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
                   {saving ? 'Verifying…' : 'Test & Connect'}
@@ -581,7 +581,7 @@ export function AiKeyNudgePopover({
                     setError(null);
                   }}
                   disabled={saving}
-                  className="inline-flex h-8 items-center rounded-lg border border-edge bg-panel2 px-2.5 text-xs font-medium text-ink2 hover:text-ink"
+                  className="inline-flex h-8 items-center rounded-md border border-border-control bg-control px-2.5 text-xs font-medium text-foreground-light hover:border-border-control-hover hover:text-ink"
                 >
                   Back
                 </button>

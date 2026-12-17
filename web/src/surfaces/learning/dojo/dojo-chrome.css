@@ -961,6 +961,7 @@
   min-height: 0;
   min-width: 0;
   position: relative;
+  background: var(--studio, var(--bg));
 }
 
 .dojo-frame__levels {
@@ -969,12 +970,8 @@
   min-width: var(--dojo-rail-w, 16rem);
   min-height: 0;
   flex-direction: column;
-  border-right: 1px solid color-mix(in srgb, var(--dojo-c1) 28%, var(--edge));
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--dojo-c1) 10%, var(--panel)),
-    color-mix(in srgb, var(--dojo-c2) 6%, var(--surface))
-  );
+  border-right: 1px solid var(--border-default, var(--edge));
+  background: var(--surface-100, var(--surface));
 }
 
 .dojo-frame__levels--collapsed {
@@ -1028,7 +1025,7 @@
   min-height: 3.5rem;
   align-items: center;
   gap: 0.55rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--dojo-c1) 22%, var(--edge));
+  border-bottom: 1px solid var(--border-default, var(--edge));
   padding: 0.65rem var(--dojo-rail-pad, 0.85rem);
 }
 
@@ -1059,7 +1056,8 @@
 
 .dojo-frame__levels-footer {
   flex-shrink: 0;
-  border-top: 1px solid color-mix(in srgb, var(--dojo-c1) 18%, var(--edge));
+  border-top: 1px solid var(--border-default, var(--edge));
+  background: var(--surface-75, var(--surface-100, var(--surface)));
   padding: 0.6rem var(--dojo-rail-pad, 0.85rem) 0.7rem;
 }
 
@@ -1083,14 +1081,14 @@
   width: 2.125rem;
   height: 2.125rem;
   flex-shrink: 0;
-  border-radius: 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
-  background: var(--surface);
+  border-radius: var(--radius, 0.375rem);
+  border: 1px solid var(--border-control, var(--border-default, var(--edge)));
+  background: var(--surface-100, var(--surface));
   color: var(--ink);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transition:
-    transform 0.14s ease,
-    box-shadow 0.14s ease,
+    border-color 0.14s ease,
+    background-color 0.14s ease,
     color 0.14s ease;
 }
 
@@ -1251,15 +1249,10 @@
   max-height: calc(100dvh - 1.25rem);
   flex-direction: column;
   overflow: hidden;
-  border-radius: 1rem;
-  border: 1px solid color-mix(in srgb, var(--dojo-c1) 28%, var(--edge));
-  background:
-    linear-gradient(155deg, color-mix(in srgb, var(--dojo-c1) 4%, var(--bg)), var(--bg) 42%),
-    var(--bg);
-  box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 58%, transparent) inset,
-    0 24px 64px color-mix(in srgb, var(--ink) 34%, transparent),
-    0 24px 60px -30px color-mix(in srgb, var(--dojo-c1) 35%, transparent);
+  border-radius: var(--radius, 0.375rem);
+  border: 1px solid var(--border-default, var(--edge));
+  background: var(--studio, var(--bg));
+  box-shadow: var(--shadow-xl);
   animation: dojoDialogIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

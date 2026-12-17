@@ -24,5 +24,5 @@ square bits. The bit centers `(16,48)`, `(32,32)`, `(48,16)` sit exactly on the 
 
 - Don't skew the line off 45°, reorder the bit colors, or add extra bits.
 - Keep the 8-unit margin (line endpoints `(8,56)`–`(56,8)`); artwork must clear the tile's `rx=14` corners.
-- In-app lockup lives in `web/src/surfaces/marketing/company-site/components/BrandMark.tsx`
-  (the company site at `/` and `/company`).
+- In-app lockup (`BrandMark` / `BrandWordmark`) lives in `web/src/shell/BrandLogo.tsx`
+  and is rendered across all public landings by `web/src/shell/landing/LandingHeader.tsx`.

@@ -733,8 +733,14 @@ describe('AiCoachPanel', () => {
         fallback: false,
         citations: [],
         quotaRemaining: 10,
-        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:00:00Z' },
-        toolTrace: [{ name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 }],
+        audit: {
+          provider: 'mcp',
+          policyVersion: 'learning-ai-v1',
+          requestedAt: '2026-12-16T00:00:00Z',
+        },
+        toolTrace: [
+          { name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 },
+        ],
         pendingConfirmation: {
           source: 'linearbits',
           serverName: 'LinearBits Platform',
@@ -750,7 +756,11 @@ describe('AiCoachPanel', () => {
         fallback: false,
         citations: [],
         quotaRemaining: 9,
-        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:01:00Z' },
+        audit: {
+          provider: 'mcp',
+          policyVersion: 'learning-ai-v1',
+          requestedAt: '2026-12-16T00:01:00Z',
+        },
         toolTrace: [
           { name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 },
           { name: 'create_study_plan', source: 'linearbits', ok: true, durationMs: 18 },
@@ -801,7 +811,11 @@ describe('AiCoachPanel', () => {
         fallback: false,
         citations: [],
         quotaRemaining: 10,
-        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:00:00Z' },
+        audit: {
+          provider: 'mcp',
+          policyVersion: 'learning-ai-v1',
+          requestedAt: '2026-12-16T00:00:00Z',
+        },
         pendingConfirmation: {
           source: 'linearbits',
           serverName: 'LinearBits Platform',
@@ -817,7 +831,11 @@ describe('AiCoachPanel', () => {
         fallback: false,
         citations: [],
         quotaRemaining: 9,
-        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:01:00Z' },
+        audit: {
+          provider: 'mcp',
+          policyVersion: 'learning-ai-v1',
+          requestedAt: '2026-12-16T00:01:00Z',
+        },
         toolTrace: [{ name: 'create_study_plan', source: 'linearbits', ok: true, durationMs: 14 }],
       });
 

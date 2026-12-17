@@ -27,8 +27,20 @@ toolbar all do. The page bar leaves the app's section tabs in place, renders in 
 there is no header (tests,
 embeds, previews), and is portalled out of the page, so pass the class that carries the page's
 CSS tokens (`.rooms-studio-chrome`, `.ma-chrome`, …). An extension that cannot import `shell/`
-takes a host callback instead (`toolbarHost` on `AnimationHub`). The signed-out company landing (`surfaces/marketing/company-site/shell/SiteHeader.tsx`)
-shows its full link row from 1024px and a menu button below that.
+takes a host callback instead (`toolbarHost` on `AnimationHub`).
+
+## Public landing chrome (`shell/landing/`)
+
+All Level 1 (`/`, `/company`), Level 2 (`/home`, `/jobs/overview`, signed-out `/jobs`, `/erp/site`,
+signed-out `/erp`), and Level 3 (`/erp/product/*`, `/erp/solutions/*`, `/erp/pricing`) public
+landing pages across `linear-bits`, `linear-job`, and `linear-erp` share one `LandingShell`
+(`src/shell/landing/LandingShell.tsx`). It renders a single sticky header (`LandingHeader.tsx`)
+with the 3-pillar switcher (`Learn`, `Linear Jobs`, `Open ERP`), `⌘K` search, theme toggle, and
+session-aware account controls (`AuthButton` for signed-in members; `Sign in` + workspace CTA for
+guests), a 3-level wayfinding bar (`LandingBreadcrumb.tsx`), and a compact 4-column footer
+(`LandingFooter.tsx`). `useLandingViewerState` exposes signed-in status, plan tier (`free`/`pro`),
+staff role, and feature-flag gates so signed-in members never see guest CTAs, demo forms, or
+redundant pricing pitches.
 
 Use the shared `--studio-*` properties in `web/src/index.css` for workspace navigation.
 The desktop header is 44px high (40px in ultra mode), with 32px controls, 30px navigation
@@ -92,3 +104,14 @@ platform modules `lib/extensions/inTreeModules.ts` discovers: the unified `Platf
 (`ExtensionStudioActions`, `?extdrawer=<id>`), unified `⌘K` palette commands & 1,500 ms
 timeout-isolated search providers (`useExtensionSearch`), per-module error boundaries, and the hook
 runner.
+
+## Cross-surface collaboration chrome
+
+- `AppHeader` mounts `CollabHeaderCapsule` in its LinearBits utility cluster (omitting `/erp`, `/jobs`,
+  and `/admin`), backed by `store/collab/collabBridgeStore.ts` (`useCollabSurface` in `hooks/`) so
+  cold boot loads 0 KB of Yjs or realtime transport until a session is started, opened (`⌘⇧L`), or
+  present in URL parameters (`?room=`, `?guestToken=`, `?canvas=`, `?poker=`).
+- `RootCollabBridgeProvider` wraps `<AppFrame />` in `App.tsx` with stable identity slots and lazily
+  mounts `GlobalCollabRuntime` as a sibling on demand so route switches preserve live collaboration
+  across Problem Studio, Articles, 3D Rooms, Scratch, Canvases, and Interview/Study boards without
+  remounting the workspace tree.

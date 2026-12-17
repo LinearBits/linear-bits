@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { PanelRightClose } from 'lucide-react';
-import { Button, cn, Field, TextInput } from '@linearbits/sdk/ui';
-import { INVARIANT_MAX, TAKEAWAY_MAX } from './journalClient';
+import { Button, cn, Field, TextArea, TextInput } from '@linearbits/sdk/ui';
+import { INVARIANT_MAX, isValidItemId, TAKEAWAY_MAX } from './journalClient';
 import { ITEM_GAP, SectionCard } from './ui';
 
 export interface EntryDraft {
@@ -16,39 +16,53 @@ export function EntryEditor({
   onChange,
   takeawayRef,
   saving,
+  editingExisting = false,
+  onCancelEdit,
   onSave,
   onHide,
 }: {
   readonly draft: EntryDraft;
   readonly onChange: (draft: EntryDraft) => void;
   /** Lets the page move focus to the takeaway when an entry opens for editing. */
-  readonly takeawayRef: RefObject<HTMLInputElement | null>;
+  readonly takeawayRef: RefObject<HTMLTextAreaElement | null>;
   readonly saving: boolean;
+  readonly editingExisting?: boolean;
+  readonly onCancelEdit?: () => void;
   readonly onSave: () => void;
   readonly onHide: () => void;
 }) {
   const itemRef = useRef<HTMLInputElement>(null);
   const [attempted, setAttempted] = useState(false);
-  const itemMissing = !draft.itemId.trim();
+  const trimmedId = draft.itemId.trim();
+  const itemMissing = !trimmedId;
+  const itemInvalid = Boolean(trimmedId) && !isValidItemId(trimmedId);
   const takeawayMissing = !draft.takeaway.trim();
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (saving) return;
-    const firstMissing = itemMissing ? itemRef : takeawayMissing ? takeawayRef : null;
-    if (firstMissing) {
+    const firstInvalid =
+      itemMissing || itemInvalid ? itemRef : takeawayMissing ? takeawayRef : null;
+    if (firstInvalid) {
       setAttempted(true);
-      firstMissing.current?.focus();
+      firstInvalid.current?.focus();
       return;
     }
     setAttempted(false);
     onSave();
   };
 
+  const showTakeawayCount = draft.takeaway.length >= Math.floor(TAKEAWAY_MAX * 0.8);
+  const showInvariantCount = draft.invariantNote.length >= Math.floor(INVARIANT_MAX * 0.8);
+
   return (
     <SectionCard
-      title="Record a takeaway"
-      subtitle="Capture the core invariant that unlocked a problem or lesson."
+      title={editingExisting ? `Editing ${trimmedId}` : 'Record a takeaway'}
+      subtitle={
+        editingExisting
+          ? 'Saving updates your existing note for this item.'
+          : 'Capture the core invariant that unlocked a problem or lesson.'
+      }
       actions={
         <Button
           variant="quiet"
@@ -67,7 +81,13 @@ export function EntryEditor({
           label="Problem or lesson ID"
           required
           hint="Letters, digits, “.”, “_”, “:” or “-”, as in two-sum."
-          error={attempted && itemMissing ? 'Enter the problem or lesson ID.' : undefined}
+          error={
+            attempted && itemMissing
+              ? 'Enter the problem or lesson ID.'
+              : itemInvalid
+                ? 'Use letters, digits, “.”, “_”, “:” or “-”, starting with a letter or digit.'
+                : undefined
+          }
         >
           <TextInput
             ref={itemRef}
@@ -83,10 +103,16 @@ export function EntryEditor({
         <Field
           label="Key takeaway"
           required
+          hint={
+            showTakeawayCount
+              ? `${draft.takeaway.length.toLocaleString()} / ${TAKEAWAY_MAX.toLocaleString()} characters`
+              : undefined
+          }
           error={attempted && takeawayMissing ? 'Write the takeaway in one sentence.' : undefined}
         >
-          <TextInput
+          <TextArea
             ref={takeawayRef}
+            rows={3}
             aria-label="Key takeaway"
             placeholder="One clear sentence"
             maxLength={TAKEAWAY_MAX}
@@ -94,8 +120,16 @@ export function EntryEditor({
             onChange={(event) => onChange({ ...draft, takeaway: event.target.value })}
           />
         </Field>
-        <Field label="Loop or structural invariant">
-          <TextInput
+        <Field
+          label="Loop or structural invariant"
+          hint={
+            showInvariantCount
+              ? `${draft.invariantNote.length.toLocaleString()} / ${INVARIANT_MAX.toLocaleString()} characters`
+              : undefined
+          }
+        >
+          <TextArea
+            rows={2}
             aria-label="Loop or structural invariant"
             placeholder="Optional, e.g. target stays in [lo, hi]"
             maxLength={INVARIANT_MAX}
@@ -103,10 +137,15 @@ export function EntryEditor({
             onChange={(event) => onChange({ ...draft, invariantNote: event.target.value })}
           />
         </Field>
-        <div className="pt-1">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button variant="primary" type="submit" loading={saving}>
-            Save entry
+            {editingExisting ? 'Update entry' : 'Save entry'}
           </Button>
+          {editingExisting && onCancelEdit ? (
+            <Button variant="quiet" type="button" onClick={onCancelEdit}>
+              New entry
+            </Button>
+          ) : null}
         </div>
       </form>
     </SectionCard>

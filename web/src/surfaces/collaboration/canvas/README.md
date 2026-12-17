@@ -15,3 +15,9 @@ a single selected wire and never while presenting. A wire
 dropped on empty canvas opens the add menu there and wires the picked panel
 (`useConnectDropToCreate.ts`); "Remove, keep connections" bridges a panel's feeders to what it fed
 (`useRemoveNodeKeepingFlow.ts`).
+
+The `UnifiedRightSidebar` renders four canvas-focused tabs (`analysis`, `canvas`, `selection`, `more`),
+while live room management, peer follow, room chat/@mentions, pinned comment threads, and the Session
+Toolkit live in the global 5-section `CollabHubModal` (`⌘⇧L`) triggered via `CollabInlineCapsule` /
+`CollabHeaderCapsule` and the spatial live-only `LiveStageMicroPill`. Cross-surface route presence
+rides the `location` presence kind (paired in `collabProtocol.ts` and `backend/realtime/hub/viewonly.go`).

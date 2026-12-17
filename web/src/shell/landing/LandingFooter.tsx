@@ -1,0 +1,161 @@
+import { BrandWordmark } from '@/shell/BrandLogo';
+import { EagleMark } from '@/shell/EagleMark';
+import { reopenConsent } from '@/lib/consent/consentStore';
+import { legalPageHref } from '@/lib/navigation/legalPages';
+import { scrollPageToTop } from '@/lib/navigation/pageScroll';
+import type { LandingPillar } from './LandingHeader';
+import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
+import type { LandingViewerState } from './useLandingViewerState';
+
+export interface LandingFooterProps {
+  readonly pillar?: LandingPillar | undefined;
+  readonly viewer: LandingViewerState;
+  readonly onNavigate?: LandingNavigate | undefined;
+}
+
+interface FooterItem {
+  readonly label: string;
+  readonly href: string;
+  readonly visible?: boolean;
+}
+
+export function LandingFooter({ viewer, onNavigate }: LandingFooterProps) {
+  const year = new Date().getFullYear();
+
+  const coursesLinks: readonly FooterItem[] = [
+    { label: 'All 7 Courses', href: '/learn/map', visible: viewer.canOpenLearn },
+    { label: 'Algorithms', href: '/learn/map/algorithms', visible: viewer.canOpenLearn },
+    { label: 'Data Structures', href: '/learn/map/data-structures', visible: viewer.canOpenLearn },
+    { label: 'System Design', href: '/learn/map/design', visible: viewer.canOpenLearn },
+    {
+      label: 'Python · Go · Java',
+      href: '/learn/map/python-micro-coding',
+      visible: viewer.canOpenLearn,
+    },
+    {
+      label: 'Calculus & Math',
+      href: '/learn/map/ext-math-calculus',
+      visible: viewer.canOpenLearn,
+    },
+  ].filter((item) => item.visible !== false);
+
+  const techniqueLinks: readonly FooterItem[] = [
+    {
+      label: 'BigO City & Memory Language',
+      href: '/learn/memory-language',
+      visible: viewer.canOpenMemoryLanguage,
+    },
+    { label: 'Memory House', href: '/learn/memory-rooms', visible: viewer.canOpenMemoryRooms },
+    { label: 'Animation Hub', href: '/learn/animation-hub', visible: viewer.canOpenLearn },
+    { label: 'Interactive Labs', href: '/experiments', visible: viewer.canOpenExperiments },
+    { label: 'Code Studio', href: '/learn/studio', visible: viewer.canOpenLearn },
+  ].filter((item) => item.visible !== false);
+
+  const interviewLinks: readonly FooterItem[] = [
+    { label: 'Full-Stack Tech Prep', href: '/learn/tech', visible: viewer.canOpenTech },
+    { label: 'Practice Plans & Loops', href: '/learn/plans', visible: viewer.canOpenPlans },
+    { label: 'Recall Dojos', href: '/learn/dojo', visible: viewer.canOpenDojo },
+    { label: 'Problem Library', href: '/learn/problems', visible: viewer.canOpenLearn },
+    { label: 'Verified Credentials', href: '/learn/certifications', visible: viewer.canOpenCerts },
+  ].filter((item) => item.visible !== false);
+
+  const accountAndLegalLinks: readonly FooterItem[] = [
+    viewer.isPaidOrStaff
+      ? { label: 'Manage billing', href: '/profile#billing', visible: viewer.billingEnabled }
+      : { label: 'Pricing', href: '/pricing', visible: viewer.billingEnabled },
+    { label: 'About', href: '/about' },
+    { label: 'Help', href: '/help' },
+    { label: 'Terms', href: legalPageHref('terms') },
+    { label: 'Privacy', href: legalPageHref('privacy') },
+  ].filter((item) => item.visible !== false);
+
+  const renderList = (items: readonly FooterItem[]) => (
+    <ul className="lb-footer__list">
+      {items.map((item) => {
+        const href = landingHref(item.href);
+        return (
+          <li key={`${item.label}:${item.href}`}>
+            <a
+              href={href}
+              onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
+              className="lb-footer__link"
+            >
+              {item.label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+
+  return (
+    <footer aria-label="Site footer" className="lb-footer">
+      <div className="lb-landing__container">
+        <div className="lb-footer__grid">
+          <div className="lb-footer__brand">
+            <a
+              href={landingHref('/')}
+              onClick={(event) => handleLandingLinkClick(landingHref('/'), event, onNavigate)}
+              className="lb-footer__logo"
+              aria-label="LinearBits home"
+            >
+              <span className="lb-header__mark">
+                <EagleMark className="size-4" />
+              </span>
+              <BrandWordmark suffix="Bits" />
+            </a>
+            <p className="lb-footer__blurb">
+              Memory-first technical interview mastery for SWE, Senior, and Staff engineers—lock in
+              invariants visually, step through animations, and recall working code under pressure.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="lb-footer__heading">Courses</h2>
+            {renderList(coursesLinks)}
+          </div>
+
+          <div>
+            <h2 className="lb-footer__heading">Memory-First Loop</h2>
+            {renderList(techniqueLinks)}
+          </div>
+
+          <div>
+            <h2 className="lb-footer__heading">Interview Prep</h2>
+            {renderList(interviewLinks)}
+          </div>
+
+          <div>
+            <h2 className="lb-footer__heading">Account &amp; Legal</h2>
+            {renderList(accountAndLegalLinks)}
+            <div className="mt-1.5 flex flex-col items-start gap-1">
+              <button type="button" onClick={() => reopenConsent()} className="lb-footer__link">
+                Cookie settings
+              </button>
+              <a href="/software-licenses.txt" className="lb-footer__link">
+                Software licenses
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="lb-footer__bottom">
+          <span>© {year} LinearBits. All rights reserved.</span>
+          <div className="flex items-center gap-4">
+            <a href="mailto:hello@linearbits.com" className="lb-footer__link">
+              hello@linearbits.com
+            </a>
+            <button
+              type="button"
+              onClick={(event) => scrollPageToTop(event.currentTarget)}
+              className="lb-footer__link"
+              aria-label="Back to top"
+            >
+              Back to top ↑
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

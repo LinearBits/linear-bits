@@ -16,6 +16,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { memoryLanguageAttached } from '@/lib/memory/memoryLanguageAttached';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
@@ -153,15 +154,6 @@ const COMPANION_TOOLS = [
   },
 ] as const;
 
-const STRIP_TABS = [
-  { label: 'Overview', href: '/learn/memory', active: true },
-  { label: 'BigO City', href: '/learn/memory/city', active: false },
-  { label: 'Room Library', href: '/learn/memory/city/rooms', active: false },
-  { label: 'Memory Palaces', href: '/learn/memory/palaces', active: false },
-  { label: 'Memory House', href: '/learn/memory-rooms', active: false },
-  { label: 'Mind Maps', href: '/learn/mind-maps', active: false },
-] as const;
-
 function handleLink(href: string) {
   return (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
@@ -207,141 +199,131 @@ export function MemorySystemPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <nav
-        aria-label="Memory System spaces"
-        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-edge bg-panel p-1.5"
-      >
-        {STRIP_TABS.map((tab) => (
-          <a
-            key={tab.href}
-            href={tab.href}
-            aria-current={tab.active ? 'page' : undefined}
-            onClick={handleLink(tab.href)}
-            className={`inline-flex items-center rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              tab.active ? 'bg-accent/15 text-ink' : 'text-ink3 hover:bg-panel2 hover:text-ink'
-            }`}
-          >
-            {tab.label}
-          </a>
-        ))}
-      </nav>
-
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-edge bg-panel p-6">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold tracking-wider text-accent uppercase">
-            LinearBits Learn
-          </p>
-          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Memory System</h1>
-          <p className="text-sm leading-relaxed text-ink2">
-            Choose a place to practice. Explore an algorithm in a scene, revisit a problem or see
-            how two patterns connect.
-          </p>
-        </div>
-
-        <dl className="grid grid-cols-3 gap-3 rounded-xl border border-edge bg-panel2/60 px-4 py-3 text-center">
-          <div>
-            <dt className="text-[11px] text-ink3">City Rooms</dt>
-            <dd className="text-base font-semibold tabular-nums text-ink">
-              {progress.cityVisited}
-            </dd>
+    <div className="flex h-full min-h-0 w-full flex-col overflow-y-auto bg-studio">
+      <LearnClusterBar cluster="visualize" activeTab="memory-system" />
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6">
+        <header className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-edge bg-panel p-5">
+          <div className="max-w-2xl space-y-1.5">
+            <p className="font-mono text-[11px] font-semibold tracking-wider text-accent uppercase">
+              Spatial Memory Hub
+            </p>
+            <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+              Memory System
+            </h1>
+            <p className="text-xs leading-relaxed text-ink2 sm:text-sm">
+              Choose a place to practice. Explore an algorithm in a scene, revisit a problem or see
+              how two patterns connect.
+            </p>
           </div>
-          <div>
-            <dt className="text-[11px] text-ink3">Bookmarks</dt>
-            <dd className="text-base font-semibold tabular-nums text-ink">
-              {progress.cityBookmarks}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[11px] text-ink3">Palace Recall</dt>
-            <dd className="text-base font-semibold tabular-nums text-ink">
-              {progress.palaceRemembered}
-            </dd>
-          </div>
-        </dl>
-      </header>
 
-      <section aria-label="Memory System pillars" className="grid gap-4 md:grid-cols-2">
-        {MEMORY_PILLARS.map((pillar) => {
-          const Icon = pillar.icon;
-          return (
-            <article
-              key={pillar.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-edge bg-panel p-5 transition-colors hover:border-edge-strong"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-3">
-                  <span className="grid size-10 place-items-center rounded-xl bg-accent/15 text-accent">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-[11px] font-semibold tracking-wider text-ink3 uppercase">
-                      {pillar.eyebrow}
-                    </p>
-                    <h2 className="text-lg font-semibold text-ink">{pillar.title}</h2>
+          <dl className="grid grid-cols-3 gap-3 rounded-md border border-edge bg-panel2/60 px-3.5 py-2.5 text-center">
+            <div>
+              <dt className="text-[11px] text-ink3">City Rooms</dt>
+              <dd className="font-mono text-sm font-semibold tabular-nums text-ink">
+                {progress.cityVisited}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-ink3">Bookmarks</dt>
+              <dd className="font-mono text-sm font-semibold tabular-nums text-ink">
+                {progress.cityBookmarks}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-ink3">Palace Recall</dt>
+              <dd className="font-mono text-sm font-semibold tabular-nums text-ink">
+                {progress.palaceRemembered}
+              </dd>
+            </div>
+          </dl>
+        </header>
+
+        <section aria-label="Memory System pillars" className="grid gap-3.5 md:grid-cols-2">
+          {MEMORY_PILLARS.map((pillar) => {
+            const Icon = pillar.icon;
+            return (
+              <article
+                key={pillar.id}
+                className="flex flex-col justify-between gap-4 rounded-lg border border-edge bg-panel p-4 transition-colors hover:border-edge-strong"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid size-8 place-items-center rounded-md border border-edge bg-panel2 text-accent">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-ink3 uppercase">
+                        {pillar.eyebrow}
+                      </p>
+                      <h2 className="text-base font-semibold text-ink">{pillar.title}</h2>
+                    </div>
                   </div>
+                  <p className="text-xs leading-relaxed text-ink2 sm:text-sm">
+                    {pillar.description}
+                  </p>
                 </div>
-                <p className="text-sm leading-relaxed text-ink2">{pillar.description}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <a
-                  href={pillar.href}
-                  onClick={handleLink(pillar.href)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-accent-contrast transition hover:brightness-105"
-                >
-                  <span>Open {pillar.title}</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </a>
-                {pillar.secondaryHref && pillar.secondaryLabel && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-edge pt-3">
                   <a
-                    href={pillar.secondaryHref}
-                    onClick={handleLink(pillar.secondaryHref)}
-                    className="inline-flex items-center rounded-xl border border-edge px-3 py-2 text-xs font-medium text-ink2 transition hover:bg-panel2 hover:text-ink"
+                    href={pillar.href}
+                    onClick={handleLink(pillar.href)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:brightness-105"
                   >
-                    {pillar.secondaryLabel}
+                    <span>Open {pillar.title}</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
                   </a>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </section>
+                  {pillar.secondaryHref && pillar.secondaryLabel && (
+                    <a
+                      href={pillar.secondaryHref}
+                      onClick={handleLink(pillar.secondaryHref)}
+                      className="inline-flex items-center rounded-md border border-edge px-2.5 py-1.5 text-xs font-medium text-ink2 transition hover:bg-panel2 hover:text-ink"
+                    >
+                      {pillar.secondaryLabel}
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </section>
 
-      <section className="rounded-2xl border border-edge bg-panel p-4">
-        <button
-          type="button"
-          aria-expanded={toolsOpen}
-          onClick={() => setToolsOpen((open) => !open)}
-          className="flex w-full items-center justify-between gap-2 text-start text-sm font-semibold text-ink"
-        >
-          <span>Tools and guides</span>
-          <ChevronDown
-            className={`size-4 text-ink3 transition-transform ${toolsOpen ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
-        </button>
-        {toolsOpen && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {COMPANION_TOOLS.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <a
-                  key={tool.id}
-                  href={tool.href}
-                  onClick={handleLink(tool.href)}
-                  className="flex items-start gap-3 rounded-xl border border-edge bg-panel2/40 p-3 transition hover:border-edge-strong hover:bg-panel2"
-                >
-                  <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-ink">{tool.label}</span>
-                    <span className="mt-0.5 block text-xs text-ink3">{tool.detail}</span>
-                  </span>
-                </a>
-              );
-            })}
-          </div>
-        )}
-      </section>
+        <section className="rounded-lg border border-edge bg-panel p-4">
+          <button
+            type="button"
+            aria-expanded={toolsOpen}
+            onClick={() => setToolsOpen((open) => !open)}
+            className="flex w-full items-center justify-between gap-2 text-start text-xs font-semibold text-ink sm:text-sm"
+          >
+            <span>Tools and guides</span>
+            <ChevronDown
+              className={`size-4 text-ink3 transition-transform ${toolsOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+          {toolsOpen && (
+            <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {COMPANION_TOOLS.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <a
+                    key={tool.id}
+                    href={tool.href}
+                    onClick={handleLink(tool.href)}
+                    className="flex items-start gap-2.5 rounded-md border border-edge bg-panel2/40 p-3 transition hover:border-edge-strong hover:bg-panel2"
+                  >
+                    <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-ink sm:text-sm">
+                        {tool.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink3">{tool.detail}</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

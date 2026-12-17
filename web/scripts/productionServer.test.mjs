@@ -1866,6 +1866,7 @@ describe('static security headers', () => {
     );
     assert.match(directives['script-src'] ?? '', /https:\/\/static\.cloudflareinsights\.com/);
     assert.match(directives['connect-src'] ?? '', /https:\/\/cloudflareinsights\.com/);
+    assert.match(directives['connect-src'] ?? '', /https:\/\/api\.github\.com/);
   });
 
   it('keeps geocoding providers out of connect-src (Jobs proxies place search)', () => {

@@ -517,7 +517,6 @@
     "surfaces/learning/learn/tech/TechEncyclopediaTools.tsx": 1,
     "surfaces/learning/sync/useLearningSync.ts": 1,
     "surfaces/learning/sync/useProblemBrief.ts": 1,
-    "surfaces/marketing/company-site/shell/CompanyOverviewProvider.tsx": 1,
     "surfaces/marketing/pages/usePublicPage.ts": 1,
     "surfaces/platform/admin/modules/access/useAccessModel.ts": 1,
     "surfaces/platform/admin/modules/analytics/AnalyticsWorkbench.tsx": 1,

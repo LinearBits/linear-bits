@@ -295,6 +295,17 @@ export function ReviewSession({
                 >
                   {due > 0 ? 'Review due cards' : 'Study new cards'}
                 </Button>
+              ) : ids.length > 0 ? (
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    keepFocus('show');
+                    setQueue([...ids]);
+                    setReviewed(0);
+                  }}
+                >
+                  Practice all cards anyway
+                </Button>
               ) : undefined
             }
           />

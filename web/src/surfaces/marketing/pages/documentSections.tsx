@@ -26,7 +26,7 @@ export function documentSections(slug: string, nodes: readonly BlockNode[]) {
     if (!heading || !heading[1]?.trim()) {
       if (sections.length) return null;
       introduction.push(
-        <p className="whitespace-pre-wrap" key={node.id}>
+        <p className="whitespace-pre-wrap leading-7 text-foreground-light" key={node.id}>
           {body}
         </p>,
       );
@@ -35,7 +35,7 @@ export function documentSections(slug: string, nodes: readonly BlockNode[]) {
     sections.push({
       id: `section-${node.id}`,
       title: heading[1],
-      content: <p className="whitespace-pre-wrap">{heading[2]}</p>,
+      content: <p className="whitespace-pre-wrap leading-7 text-foreground-light">{heading[2]}</p>,
     });
   }
   return sections.length ? { introduction, sections } : null;

@@ -90,7 +90,10 @@ export function CourseMapCard({ course, onOpen, onStart }: CardProps) {
   const percent = completionPercent(course.progress, 1);
   return (
     <article
-      className={cn('courses-card', `courses-card--${course.state}`)}
+      className={cn(
+        'courses-card bg-surface-100 border-border-default',
+        `courses-card--${course.state}`,
+      )}
       style={trackAccentStyle(course.id)}
     >
       <button
@@ -171,7 +174,10 @@ export function CourseCard({ course, accentId, index, onOpen, onStart }: CardPro
   const step = primaryStep(course);
   return (
     <article
-      className={cn('courses-card', `courses-card--${course.state}`)}
+      className={cn(
+        'courses-card bg-surface-100 border-border-default',
+        `courses-card--${course.state}`,
+      )}
       style={trackAccentStyle(accentId ?? course.id)}
     >
       <button
@@ -200,7 +206,7 @@ export function CourseCard({ course, accentId, index, onOpen, onStart }: CardPro
           ))}
         </span>
       </button>
-      <footer className="courses-card__foot">
+      <footer className="courses-card__foot border-border-muted bg-surface-75">
         <span className="courses-card__progress">
           <ProgressBar value={course.progress} />
           <span>

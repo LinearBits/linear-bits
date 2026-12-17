@@ -2,6 +2,7 @@ name: Community setup
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -29,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
       - uses: actions/setup-go@v5
         with:
           go-version-file: linear-bits/backend/go.mod

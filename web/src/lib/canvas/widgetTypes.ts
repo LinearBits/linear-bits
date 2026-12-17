@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 /** Which sidebar tab a widget lives under. */
-export type WidgetTab = 'analysis' | 'canvas' | 'selection' | 'collab' | 'more';
+export type WidgetTab = 'analysis' | 'canvas' | 'selection' | 'more';
 
 /**
  * A registered canvas sidebar widget. Feature modules contribute descriptors to

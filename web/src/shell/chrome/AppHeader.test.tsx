@@ -782,4 +782,17 @@ describe('AppHeader', () => {
     fireEvent.click(toggle);
     expect(setMenuOpen).toHaveBeenCalledWith(true);
   });
+
+  it('renders the compact GitHub button in desktop tools and collapses its label on narrow viewports', () => {
+    viewport.width = 1440;
+    const { rerender } = render(<Harness />);
+    const wideLink = screen.getByRole('link', { name: /LinearBits on GitHub/i });
+    expect(wideLink.getAttribute('href')).toBe('https://github.com/LinearBits/linear-bits');
+    expect(wideLink.className).not.toContain('lb-gh-btn--icon-only');
+
+    viewport.width = 1100;
+    rerender(<Harness />);
+    const narrowLink = screen.getByRole('link', { name: /LinearBits on GitHub/i });
+    expect(narrowLink.className).toContain('lb-gh-btn--icon-only');
+  });
 });

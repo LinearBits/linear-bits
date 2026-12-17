@@ -104,10 +104,10 @@ function hostOf(uri: string): string {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-8">
+    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center bg-studio px-4 py-8">
       <section
         aria-labelledby="connect-title"
-        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-edge bg-panel p-6 shadow-sm"
+        className="flex min-w-0 flex-col gap-4 rounded-lg border border-border-default bg-surface-100 p-6 shadow-theme-sm"
       >
         {children}
       </section>
@@ -127,7 +127,7 @@ function ConnectionError({ message }: { message: string }) {
       <div className="flex flex-wrap justify-end gap-2">
         <a
           href="/profile#integrations"
-          className="inline-flex items-center rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-sm font-medium text-ink hover:bg-panel"
+          className="inline-flex items-center rounded-md border border-border-control bg-control px-3 py-1.5 text-sm font-medium text-ink hover:border-border-control-hover hover:bg-surface-200"
         >
           MCP Hub & Integrations
         </a>
@@ -289,27 +289,27 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   return (
     <Shell>
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel2 text-ink">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border-default bg-surface-75 text-ink">
           <Bot className="size-5" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1
-              id="connect-title"
-              className="text-base font-semibold text-ink [overflow-wrap:anywhere]"
-            >
+            <h1 id="connect-title" className="heading-subSection text-ink [overflow-wrap:anywhere]">
               {client.client_name}
             </h1>
             {client.client_kind === 'cimd' ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full border border-border-brand bg-brand-200/40 px-2 py-0.5 text-xs font-medium text-good">
                 <ShieldCheck className="size-3" aria-hidden />
                 Verified metadata
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 text-xs text-ink2">
+          <p className="mt-0.5 text-xs text-foreground-light">
             wants to connect to your LinearBits account and redirect back to{' '}
-            <span className="font-mono text-ink">{hostOf(request.redirectUri)}</span>.
+            <span className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-ink">
+              {hostOf(request.redirectUri)}
+            </span>
+            .
           </p>
         </div>
       </div>
@@ -317,37 +317,35 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       {impersonating ? (
         <p
           role="alert"
-          className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"
+          className="rounded-md border border-border-warning bg-warnbg px-3 py-2 text-xs text-warn"
         >
           Stop impersonating before connecting an AI assistant to an account.
         </p>
       ) : null}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">
-          Permissions
-        </legend>
+        <legend className="mb-1 heading-meta text-foreground-lighter">Permissions</legend>
         {choices.map((perm) => {
           const checked = selected.has(perm.scope);
           return (
             <label
               key={perm.scope}
-              className="flex cursor-pointer items-start gap-3 rounded-xl border border-edge bg-panel2/60 p-3 hover:bg-panel2"
+              className="flex cursor-pointer items-start gap-3 rounded-md border border-border-default bg-surface-75 p-3 transition-colors hover:border-border-strong hover:bg-surface-200/50"
             >
               <input
                 type="checkbox"
-                className="mt-0.5 h-4 w-4 rounded border-edge"
+                className="mt-0.5 h-4 w-4 rounded border-border-control bg-field"
                 checked={checked}
                 onChange={(e) => toggle(perm.scope, e.target.checked, perm.impliesRead)}
               />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-sm font-medium text-ink">
                   {perm.label}
-                  <code className="rounded bg-panel px-1.5 py-0.5 text-[11px] text-ink2">
+                  <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-foreground-light">
                     {perm.scope}
                   </code>
                 </span>
-                <span className="mt-0.5 block text-xs text-ink2">{perm.detail}</span>
+                <span className="mt-0.5 block text-xs text-foreground-light">{perm.detail}</span>
               </span>
             </label>
           );
@@ -355,18 +353,18 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       </fieldset>
 
       {unavailable.length > 0 ? (
-        <p className="text-xs text-ink3">
+        <p className="text-xs text-foreground-lighter">
           Unavailable for this account: {unavailable.map((u) => u.label).join(', ')}.
         </p>
       ) : null}
 
       {approvalError ? (
-        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+        <p role="alert" className="text-xs text-bad">
           {approvalError}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap justify-end gap-2 pt-2">
+      <div className="-mx-6 -mb-6 flex flex-wrap justify-end gap-2 rounded-b-lg border-t border-border-default bg-surface-75 px-6 py-3">
         <Button variant="ghost" disabled={busy !== null} onClick={deny}>
           Cancel
         </Button>

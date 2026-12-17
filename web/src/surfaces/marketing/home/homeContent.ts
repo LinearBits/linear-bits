@@ -1,25 +1,18 @@
 /**
- * Landing content: the journey map's stations and the "everything in one
- * place" atlas. Pure data — the components only lay it out — so the copy can
- * be read (and audited for honest claims) in one file.
- *
- * Counts never appear here as literals: anything numeric the page quotes comes
- * from `useSiteStats` (see landingCopyCounts.test.ts).
+ * Learn Level 2 landing catalog: pure data mapping every Learn capability to its
+ * route and feature flag so tiles only appear when their destination route is open.
  */
 import type { LucideIcon } from 'lucide-react';
 import {
   BookOpenText,
   Bot,
   Building2,
-  FileText,
-  KanbanSquare,
-  Search,
-  WandSparkles,
   CalendarCheck,
   ChartNoAxesColumn,
   Clapperboard,
   Code2,
   DoorOpen,
+  FlaskConical,
   Gamepad2,
   LibraryBig,
   Medal,
@@ -31,11 +24,11 @@ import {
 } from 'lucide-react';
 import { DOJO_HUB_LABEL } from '@/lib/seo/site';
 import { pagePath } from '@/lib/navigation/appRoute';
+import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
 import type { FeatureFlagKey } from '@/lib/siteConfig';
 import { ROUTE_FLAG_GATES, type GatedRoute } from '@/lib/navigation/routeDefs';
 import { FREE_ROOM_HREF, FREE_ROOM_ITEM_ID } from '@/surfaces/account/onboarding/freeRoom';
 
-/** Flags the landing reads; a tile or station with a flag hides when it is off. */
 export type HomeFlag =
   | 'learn'
   | 'plans'
@@ -50,18 +43,12 @@ export type HomeFlag =
   | 'coach'
   | 'tech'
   | 'scratch'
-  | 'analytics';
+  | 'analytics'
+  | 'experiments';
 
 export type HomeFlags = Readonly<Record<HomeFlag, boolean>>;
 
-/**
- * The route each landing flag stands for. A tile, station or door opens that
- * route, so it shows exactly when the route itself would let the visitor in.
- * Flags picked by hand drifted: the atlas showed Tech, Scratch and Analytics
- * on `learn` alone, and BigO City without `learn`, and each one then opened
- * "… is unavailable".
- */
-const HOME_FLAG_ROUTES: Readonly<Record<HomeFlag, GatedRoute>> = {
+const HOME_FLAG_ROUTES: Readonly<Record<Exclude<HomeFlag, 'experiments'>, GatedRoute>> = {
   learn: 'workspace',
   plans: 'plans',
   rooms: 'memory-rooms',
@@ -78,7 +65,6 @@ const HOME_FLAG_ROUTES: Readonly<Record<HomeFlag, GatedRoute>> = {
   analytics: 'analytics',
 };
 
-/** Whether `route` is open under `flagOn`, by the route guard's own flag list. */
 export function routeOpenWith(
   flagOn: (key: FeatureFlagKey) => boolean,
   route: GatedRoute,
@@ -87,17 +73,17 @@ export function routeOpenWith(
   return keys.every((key) => flagOn(key));
 }
 
-/** Every landing flag, from the routes they open. Jobs also needs the viewer's access. */
 export function homeFlagsFor(
   flagOn: (key: FeatureFlagKey) => boolean,
   jobsAccess: boolean,
 ): HomeFlags {
   const flags = {} as Record<HomeFlag, boolean>;
-  for (const flag of Object.keys(HOME_FLAG_ROUTES) as HomeFlag[]) {
+  for (const flag of Object.keys(HOME_FLAG_ROUTES) as Array<Exclude<HomeFlag, 'experiments'>>) {
     flags[flag] = routeOpenWith(flagOn, HOME_FLAG_ROUTES[flag]);
   }
   flags.jobs = flags.jobs && jobsAccess;
   flags.coach = flags.coach && flagOn('ai_coach');
+  flags.experiments = isExperimentsEnabled();
   return flags;
 }
 
@@ -106,6 +92,10 @@ const FREE_ROOM_REPLAY_HREF = `${FREE_ROOM_HREF}&mode=visualize&focus=problem`;
 export const HOME_HREFS = {
   library: pagePath('workspace'),
   learn: pagePath('learn'),
+  courses: pagePath('course'),
+  animations: pagePath('animation-hub'),
+  experiments: pagePath('experiments'),
+  roomsStudio: pagePath('rooms-studio'),
   freeRoom: FREE_ROOM_HREF,
   replay: FREE_ROOM_REPLAY_HREF,
   rooms: pagePath('memory-rooms'),
@@ -121,106 +111,8 @@ export const HOME_HREFS = {
   scratch: pagePath('scratch'),
   tech: pagePath('tech'),
   jobs: pagePath('jobs'),
-  // Jobs sub-pages, spelled out: the landing may not import the sealed Jobs module.
-  jobSearch: `${pagePath('jobs')}/search`,
-  jobPipeline: `${pagePath('jobs')}/pipeline`,
-  jobResumes: `${pagePath('jobs')}/resumes`,
-  jobApplyAI: `${pagePath('jobs')}/apply/ai`,
   pricing: pagePath('pricing'),
-  whyYouForget: pagePath('why-you-forget'),
 } as const;
-
-export type StationArt = 'read' | 'watch' | 'scene' | 'code' | 'recall' | 'play' | 'talk';
-
-export interface JourneyStation {
-  id: string;
-  /** Short verb on the station's tab. */
-  verb: string;
-  title: string;
-  body: string;
-  /** Hand-written note beside the path. */
-  note: string;
-  /** Memorization stations get the highlight and the review loop. */
-  memory?: boolean;
-  art: StationArt;
-  link: { label: string; href: string };
-  flag?: HomeFlag;
-}
-
-export const JOURNEY: readonly JourneyStation[] = [
-  {
-    id: 'read',
-    verb: 'Read',
-    title: 'Read the problem',
-    body: 'In Two Sum, find two numbers that add up to a target and return their indices. Start with the examples.',
-    note: 'start here',
-    art: 'read',
-    link: { label: 'Browse problems', href: HOME_HREFS.library },
-    flag: 'learn',
-  },
-  {
-    id: 'watch',
-    verb: 'Watch',
-    title: 'Trace the solution',
-    body: 'Follow the code as the hash map fills. Watch what happens when the next number completes the pair.',
-    note: 'watch the map',
-    art: 'watch',
-    link: { label: 'Watch Two Sum', href: HOME_HREFS.replay },
-    flag: 'learn',
-  },
-  {
-    id: 'remember',
-    verb: 'Remember',
-    title: 'Picture the cabinet',
-    body: 'Imagine looking for the missing number in a drawer before filing the one in your hand.',
-    note: 'check before you store',
-    memory: true,
-    art: 'scene',
-    link: { label: 'Open the Two Sum room', href: HOME_HREFS.roomForFreeProblem },
-    flag: 'rooms',
-  },
-  {
-    id: 'rebuild',
-    verb: 'Rebuild',
-    title: 'Write it from memory',
-    body: 'Choose a language in Code Studio, write the solution without notes and run the tests.',
-    note: 'try it without hints',
-    art: 'code',
-    link: { label: 'Open Code Studio', href: HOME_HREFS.freeRoom },
-    flag: 'learn',
-  },
-  {
-    id: 'recall',
-    verb: 'Recall',
-    title: 'Review the pattern',
-    body: 'Come back for a scheduled review. Can you remember why you checked the map before adding the next number?',
-    note: 'picture the cabinet again',
-    memory: true,
-    art: 'recall',
-    link: { label: 'How reviews work', href: HOME_HREFS.whyYouForget },
-    flag: 'learn',
-  },
-  {
-    id: 'play',
-    verb: 'Play',
-    title: 'Try a quick game',
-    body: 'Practice spotting patterns in short arcade games. Each round gives you another example to solve.',
-    note: 'try another round',
-    art: 'play',
-    link: { label: `Open ${DOJO_HUB_LABEL}`, href: HOME_HREFS.dojo },
-    flag: 'dojo',
-  },
-  {
-    id: 'rehearse',
-    verb: 'Rehearse',
-    title: 'Explain your approach',
-    body: 'Use a shared board to walk a partner through Two Sum. Explain why the hash map lets you solve it in one pass.',
-    note: 'say it out loud',
-    art: 'talk',
-    link: { label: 'Try a mock interview', href: HOME_HREFS.interviews },
-    flag: 'interviews',
-  },
-];
 
 interface FeatureTile {
   id: string;
@@ -233,90 +125,56 @@ interface FeatureTile {
 }
 
 export interface FeatureGroup {
-  id: 'learn' | 'remember' | 'prove' | 'land';
+  id: 'remember' | 'learn' | 'prove';
   title: string;
   blurb: string;
-  memory?: boolean;
   tier?: 'core' | 'secondary';
   tiles: readonly FeatureTile[];
 }
 
 export const FEATURE_GROUPS: readonly FeatureGroup[] = [
   {
-    id: 'learn',
-    title: 'Study the code',
-    blurb: 'See how the code works.',
-    tier: 'core',
-    tiles: [
-      {
-        id: 'library',
-        title: 'Studio',
-        line: 'Interview problems by pattern and difficulty.',
-        href: HOME_HREFS.library,
-        icon: LibraryBig,
-        flag: 'learn',
-      },
-      {
-        id: 'replays',
-        title: 'Step-by-step replays',
-        line: 'Follow Two Sum alongside the code.',
-        href: HOME_HREFS.replay,
-        icon: Clapperboard,
-        flag: 'learn',
-      },
-      {
-        id: 'plans',
-        title: 'Practice',
-        line: 'Choose a company, problem set or session.',
-        href: HOME_HREFS.plans,
-        icon: CalendarCheck,
-        flag: 'plans',
-      },
-      {
-        id: 'maps',
-        title: 'Mind Maps',
-        line: 'See how the ideas in a topic connect.',
-        href: HOME_HREFS.maps,
-        icon: Network,
-        flag: 'maps',
-      },
-      {
-        id: 'tech',
-        title: 'Full-Stack Hub',
-        line: 'Look up tools in the Tech Encyclopedia.',
-        href: HOME_HREFS.tech,
-        icon: BookOpenText,
-        flag: 'tech',
-      },
-    ],
-  },
-  {
     id: 'remember',
-    title: 'Picture a pattern',
-    blurb: 'Use a visual cue to recall the steps.',
-    memory: true,
+    title: 'Memorize & visualize',
+    blurb: 'Visual rooms, animations, and spaced recall that prevent forgetting.',
     tier: 'core',
     tiles: [
-      {
-        id: 'rooms',
-        title: 'Memory Rooms',
-        line: 'Explore a scene that illustrates a solution.',
-        href: HOME_HREFS.rooms,
-        icon: DoorOpen,
-        flag: 'rooms',
-      },
       {
         id: 'city',
-        title: 'BigO City',
-        line: 'Meet the guide for each coding topic.',
+        title: 'BigO City & Memory Language',
+        line: 'Meet the guides and visual grammar for every coding topic.',
         href: HOME_HREFS.city,
         icon: Building2,
         flag: 'memoryLanguage',
       },
       {
+        id: 'rooms',
+        title: 'Memory House & Rooms',
+        line: 'Explore interactive scenes that encode each algorithm invariant.',
+        href: HOME_HREFS.rooms,
+        icon: DoorOpen,
+        flag: 'rooms',
+      },
+      {
+        id: 'animations',
+        title: 'Animation Hub',
+        line: 'Step through interactive algorithm and data-structure replays.',
+        href: HOME_HREFS.animations,
+        icon: Clapperboard,
+        flag: 'learn',
+      },
+      {
+        id: 'experiments',
+        title: 'Labs & Experiments',
+        line: 'Interactive DP mind maps, tokenizers, and memory labs.',
+        href: HOME_HREFS.experiments,
+        icon: FlaskConical,
+        flag: 'experiments',
+      },
+      {
         id: 'reviews',
         title: 'Spaced reviews',
-        line: 'See which problems are due for review.',
+        line: 'See which patterns are due before they fade.',
         href: HOME_HREFS.learn,
         icon: Repeat,
         flag: 'learn',
@@ -324,15 +182,55 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       {
         id: 'swipe',
         title: 'Review deck',
-        line: 'Review patterns on your phone.',
+        line: 'Quick mobile recall cards on the go.',
         href: HOME_HREFS.mobile,
         icon: Smartphone,
         flag: 'mobile',
       },
+    ],
+  },
+  {
+    id: 'learn',
+    title: 'Courses & architecture',
+    blurb: 'Structured paths from fundamentals to system design.',
+    tier: 'core',
+    tiles: [
+      {
+        id: 'courses',
+        title: 'Courses',
+        line: 'Algorithms, data structures, languages, and system design tracks.',
+        href: HOME_HREFS.courses,
+        icon: LibraryBig,
+        flag: 'learn',
+      },
+      {
+        id: 'plans',
+        title: 'Practice plans',
+        line: 'Target a company, topic set, or timed session.',
+        href: HOME_HREFS.plans,
+        icon: CalendarCheck,
+        flag: 'plans',
+      },
+      {
+        id: 'maps',
+        title: 'Mind Maps',
+        line: 'See how concepts and patterns connect across chapters.',
+        href: HOME_HREFS.maps,
+        icon: Network,
+        flag: 'maps',
+      },
+      {
+        id: 'tech',
+        title: 'Full-Stack Hub',
+        line: 'Compare real-world tools and architecture trade-offs.',
+        href: HOME_HREFS.tech,
+        icon: BookOpenText,
+        flag: 'tech',
+      },
       {
         id: 'scratch',
         title: 'My Scratch',
-        line: 'Notes and sketches tied to each problem.',
+        line: 'Notes and sketches tied directly to each problem.',
         href: HOME_HREFS.scratch,
         icon: NotebookPen,
         flag: 'scratch',
@@ -341,14 +239,14 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
   },
   {
     id: 'prove',
-    title: 'Test your skills',
-    blurb: 'Write code and explain your reasoning.',
+    title: 'Code, coach & prove',
+    blurb: 'Write solutions from memory and rehearse interviews.',
     tier: 'core',
     tiles: [
       {
         id: 'code',
         title: 'Code Studio',
-        line: 'Write and test your Two Sum solution.',
+        line: 'Rebuild solutions notes-away and run multi-language tests.',
         href: HOME_HREFS.freeRoom,
         icon: Code2,
         flag: 'learn',
@@ -356,7 +254,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       {
         id: 'coach',
         title: 'AI Coach',
-        line: 'Ask for a hint or help with an edge case.',
+        line: 'Ask for hints, edge cases, or complexity feedback.',
         href: HOME_HREFS.freeRoom,
         icon: Bot,
         flag: 'coach',
@@ -365,129 +263,36 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       {
         id: 'dojo',
         title: DOJO_HUB_LABEL,
-        line: 'Practice patterns in short arcade games.',
+        line: 'Practice pattern recognition in short arcade rounds.',
         href: HOME_HREFS.dojo,
         icon: Gamepad2,
         flag: 'dojo',
       },
       {
-        id: 'analytics',
-        title: 'Analytics',
-        line: 'Find patterns that need more practice.',
-        href: HOME_HREFS.analytics,
-        icon: ChartNoAxesColumn,
-        flag: 'analytics',
-      },
-      {
         id: 'interviews',
         title: 'Mock interviews',
-        line: 'Explain a solution on a shared board.',
+        line: 'Walk a partner through solutions on a shared board.',
         href: HOME_HREFS.interviews,
         icon: Users,
         flag: 'interviews',
       },
       {
+        id: 'analytics',
+        title: 'Analytics & Certifications',
+        line: 'Spot weak areas and earn verified DSA certificates.',
+        href: HOME_HREFS.analytics,
+        icon: ChartNoAxesColumn,
+        flag: 'analytics',
+      },
+      {
         id: 'certs',
         title: 'Certifications',
-        line: 'Pass an assessment to earn a certificate.',
+        line: 'Pass graded assessments to issue track credentials.',
         href: HOME_HREFS.certs,
         icon: Medal,
         flag: 'certs',
       },
     ],
-  },
-  {
-    id: 'land',
-    title: 'Job search and applications',
-    blurb: 'From the first saved role to the final interview.',
-    tier: 'secondary',
-    tiles: [
-      {
-        id: 'job-search',
-        title: 'Find Jobs',
-        line: 'Search engineering roles across job boards.',
-        href: HOME_HREFS.jobSearch,
-        icon: Search,
-        flag: 'jobs',
-      },
-      {
-        id: 'resumes',
-        title: 'Résumés',
-        line: 'Tailor a résumé to each posting.',
-        href: HOME_HREFS.jobResumes,
-        icon: FileText,
-        flag: 'jobs',
-      },
-      {
-        id: 'pipeline',
-        title: 'Pipeline',
-        line: 'Track each application and interview.',
-        href: HOME_HREFS.jobPipeline,
-        icon: KanbanSquare,
-        flag: 'jobs',
-      },
-      {
-        id: 'ai-apply',
-        title: 'AI Apply',
-        line: 'Review matches or apply automatically.',
-        badge: 'Pro',
-        href: HOME_HREFS.jobApplyAI,
-        icon: WandSparkles,
-        flag: 'jobs',
-      },
-    ],
-  },
-];
-
-export interface SceneShot {
-  id: string;
-  title: string;
-  pattern: string;
-  image: string;
-  /** Short muted loop; the image is its poster. */
-  video?: string;
-}
-
-/** Real memory scenes shipped under `public/assets`. */
-export const SCENE_SHOTS: readonly SceneShot[] = [
-  {
-    id: 'two-sum',
-    title: 'The Shared Cabinet',
-    pattern: 'Two Sum · hash map',
-    image: '/assets/landing/two-sum-cabinet-720.webp',
-  },
-  {
-    id: 'bfs',
-    title: 'Gigabyte’s Ripples',
-    pattern: 'Breadth-first search · level by level',
-    image: '/assets/landing/hero-bfs-gigabyte.jpg',
-    video: '/assets/landing/hero-bfs-gigabyte.mp4',
-  },
-  {
-    id: 'two-sum-sorted',
-    title: 'The Caliper Bench',
-    pattern: 'Two Sum II · two pointers',
-    image: '/assets/landing/two-sum-sorted-room-800.webp',
-  },
-  {
-    id: 'backtracking',
-    title: 'The Branching Quest',
-    pattern: 'Backtracking · choose, explore, undo',
-    image: '/assets/landing/hero-backtracking-quest.webp',
-    video: '/assets/landing/hero-backtracking-quest.mp4',
-  },
-  {
-    id: 'dfs',
-    title: 'The Professor’s Descent',
-    pattern: 'Depth-first search · explore one path',
-    image: '/assets/landing/hero-dfs-professor-quest.jpg',
-    video: '/assets/landing/hero-dfs-professor-quest.mp4',
-  },
-  {
-    id: 'two-pointers',
-    title: 'Two Pointers Hall',
-    pattern: 'Two pointers · close in',
-    image: '/assets/landing/hero-two-pointers-hall.webp',
   },
 ];
 

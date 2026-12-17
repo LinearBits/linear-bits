@@ -128,7 +128,7 @@ export function CancelPlanDialog({
     >
       <div
         className={cn(
-          'w-full min-w-0 max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain border border-edge bg-panel p-0 shadow-theme-xl [overflow-wrap:anywhere] animate-scale-in',
+          'w-full min-w-0 max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain border border-border-overlay bg-overlay p-0 shadow-theme-xl [overflow-wrap:anywhere] animate-scale-in',
           RADIUS_SHELL,
         )}
       >
@@ -191,7 +191,7 @@ export function CancelPlanDialog({
                   maxLength={500}
                   rows={2}
                   onChange={(event) => setNote(event.target.value)}
-                  className="mt-1.5 w-full rounded-[var(--studio-control,6px)] border border-edge bg-bg/60 px-2.5 py-1.5 text-xs text-ink transition-colors focus:border-accent/60 focus:outline-none focus:ring-1 focus:ring-accent/40"
+                  className="mt-1.5 w-full rounded-[var(--studio-control,6px)] border border-border-control bg-field px-2.5 py-1.5 text-xs text-ink transition-colors focus:border-border-brand focus:outline-none focus:ring-1 focus:ring-brand-500/30"
                 />
               </div>
               {error ? (

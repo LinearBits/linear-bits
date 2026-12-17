@@ -8,9 +8,15 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: var(--studio, var(--bg));
   color: var(--text, var(--ink));
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--border, var(--edge)) 82%, transparent) transparent;
+  scrollbar-color: color-mix(
+      in srgb,
+      var(--border-default, var(--border, var(--edge))) 82%,
+      transparent
+    )
+    transparent;
 }
 
 .public-problems-inner {
@@ -113,16 +119,16 @@
   grid-auto-flow: column;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--border, var(--edge));
-  border-radius: 0.7rem;
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--border, var(--edge)));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--panel));
 }
 
 .public-problems-stats > div {
   display: grid;
   gap: 0.1rem;
   padding: 0.5rem 0.85rem;
-  border-left: 1px solid var(--border, var(--edge));
+  border-left: 1px solid var(--border-muted, var(--border, var(--edge)));
   text-align: center;
 }
 
@@ -159,8 +165,8 @@
   gap: 0.5rem 0.65rem;
   margin: 0 -0.25rem;
   padding: 0.55rem 0.25rem;
-  border-block: 1px solid var(--border, var(--edge));
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-block: 1px solid var(--border-default, var(--border, var(--edge)));
+  background: color-mix(in srgb, var(--studio, var(--bg)) 92%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -184,10 +190,10 @@
 
 .public-problems-search input {
   width: 100%;
-  border: 1px solid var(--border, var(--edge));
-  border-radius: 999px;
+  border: 1px solid var(--border-control, var(--border-default, var(--border, var(--edge))));
+  border-radius: var(--radius, 0.375rem);
   padding: 0.42rem 2.3rem 0.42rem 2.1rem;
-  background: var(--panel);
+  background: var(--field, var(--surface-100, var(--panel)));
   color: var(--text, var(--ink));
   font: inherit;
   font-size: 0.8rem;
@@ -233,9 +239,9 @@
 .public-problems-segment {
   display: inline-flex;
   padding: 0.18rem;
-  border: 1px solid var(--border, var(--edge));
-  border-radius: 999px;
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--border, var(--edge)));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--panel));
 }
 
 .public-problems-segment button {
@@ -243,13 +249,13 @@
   align-items: center;
   gap: 0.3rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: calc(var(--radius, 0.375rem) - 2px);
   padding: 0.28rem 0.7rem;
   background: transparent;
   color: var(--muted-foreground, var(--ink2));
   font: inherit;
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background-color 140ms ease,
@@ -613,23 +619,35 @@
 .public-problems-table {
   width: 100%;
   margin-top: 0.75rem;
-  border-collapse: collapse;
+  border: 1px solid var(--border-default, var(--border, var(--edge)));
+  border-radius: var(--radius, 0.375rem);
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
+  overflow: hidden;
+  background: var(--surface-100, var(--panel));
 }
 
 .public-problems-table th,
 .public-problems-table td {
-  padding: 0.55rem 0.6rem;
-  border-bottom: 1px solid var(--border, var(--edge));
+  padding: 0.5rem 0.65rem;
+  border-bottom: 1px solid var(--border-muted, var(--border, var(--edge)));
   vertical-align: top;
   text-align: left;
 }
 
+.public-problems-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
 .public-problems-table thead th {
-  color: var(--muted-foreground, var(--ink3));
-  font-size: 0.65rem;
-  font-weight: 750;
-  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--border-default, var(--border, var(--edge)));
+  background: var(--surface-100, var(--surface));
+  color: var(--foreground-lighter, var(--muted-foreground, var(--ink3)));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
@@ -650,7 +668,7 @@
 }
 
 .public-problems-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--panel, var(--panel2)) 70%, transparent);
+  background: color-mix(in srgb, var(--surface-200, var(--panel2)) 50%, transparent);
 }
 
 .public-problem-difficulty {

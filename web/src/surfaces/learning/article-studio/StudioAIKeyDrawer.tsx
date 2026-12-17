@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { Check } from 'lucide-react';
 import {
   type ProviderKeyHandoff,
@@ -83,13 +84,13 @@ export function StudioAIKeyDrawer({
             type="button"
             className="yt-btn"
             onClick={() => {
-              if (
-                window.confirm(
-                  'Clear the saved OpenAI key? Paste it again to generate with OpenAI.',
-                )
-              ) {
-                onClear();
-              }
+              void requestConfirm({
+                title: 'Clear saved OpenAI key?',
+                body: 'Clear the saved OpenAI key? Paste it again to generate with OpenAI.',
+                confirmLabel: 'Clear key',
+              }).then((accepted) => {
+                if (accepted) onClear();
+              });
             }}
           >
             Clear key

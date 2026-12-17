@@ -31,6 +31,7 @@ import { copyTextToClipboard, endInterview } from '../interviewControls';
 import { useInterviewBoardLimitPrompt } from '@/hooks/useInterviewBoardLimitPrompt';
 import { useInterviewInviteUrl } from '@/surfaces/collaboration/collab/useInterviewInviteUrl';
 import { AdmissionRoster } from '../console/AdmissionRoster';
+import { CollabInlineCapsule } from '@/surfaces/collaboration/collab/CollabInlineCapsule';
 import { setToolkitGoLiveOverride } from '../toolkit/useToolkitSession';
 import type { BoardView } from './BoardViewSwitch';
 import { CanvasToolsMenu } from './CanvasToolsMenu';
@@ -319,6 +320,7 @@ function LiveControls({ title }: { title: string }) {
           canvas HUD, so a join request has nowhere else to show. The people
           count only includes seats the relay already accepted. */}
       {collab.isHost && collab.session.sessionId ? <AdmissionRoster compact /> : null}
+      <CollabInlineCapsule variant="toolbar" />
       {collab.isHost ? (
         <>
           <button

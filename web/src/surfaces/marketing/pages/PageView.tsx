@@ -96,16 +96,16 @@ export function PageView({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-clip">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-clip bg-studio text-foreground">
       <div
         key={slug}
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-6 sm:px-6 sm:pb-8 lg:px-8 print:overflow-visible [&>article]:mt-6 sm:[&>article]:mt-8"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-12 sm:px-6 sm:pb-16 lg:px-8 print:overflow-visible"
       >
         {loading ? (
           <div className="grid place-items-center py-20" role="status">
-            <div className="flex items-center gap-3 rounded-md border border-edge bg-panel px-4 py-3">
-              <Loader2 className="h-5 w-5 animate-spin text-accent" />
-              <span className="text-sm font-medium text-ink2">Loading document…</span>
+            <div className="flex items-center gap-3 rounded-lg border border-border-default bg-surface-100 px-4 py-3 shadow-sm">
+              <Loader2 className="h-5 w-5 animate-spin text-brand" />
+              <span className="text-sm font-medium text-foreground-light">Loading document…</span>
               <span className="sr-only">Loading page</span>
             </div>
           </div>
@@ -113,16 +113,14 @@ export function PageView({ slug }: { slug: string }) {
           <div className="grid place-items-center py-16 text-center">
             <div
               role="alert"
-              className="flex min-w-0 max-w-md flex-col items-center gap-4 rounded-lg border border-edge bg-panel p-4 sm:p-6"
+              className="flex min-w-0 max-w-md flex-col items-center gap-4 rounded-xl border border-border-default bg-surface-100 p-5 shadow-sm sm:p-6"
             >
-              <div className="grid size-9 place-items-center rounded-md border border-bad/20 bg-badbg text-bad">
+              <div className="grid size-9 place-items-center rounded-md border border-border-destructive bg-badbg text-bad">
                 <AlertCircle className="h-6 w-6" aria-hidden="true" />
               </div>
               <div className="space-y-1.5">
-                <h1 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
-                  Page unavailable
-                </h1>
-                <p className="text-sm leading-relaxed text-ink3">
+                <h1 className="heading-section text-foreground">Page unavailable</h1>
+                <p className="text-sm leading-relaxed text-foreground-light">
                   This page could not be loaded. Check your connection and try again.
                 </p>
               </div>
@@ -130,14 +128,14 @@ export function PageView({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={retry}
-                  className="min-h-10 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+                  className="min-h-10 rounded-md border border-border-brand bg-primary-solid px-4 py-2 text-sm font-medium text-primary-solid-foreground transition-colors hover:border-brand hover:bg-primary-solid-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
                 >
                   Try again
                 </button>
                 <button
                   type="button"
                   onClick={goHome}
-                  className="min-h-10 rounded-md border border-edge bg-panel px-4 py-2 text-sm font-medium text-ink2 hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+                  className="min-h-10 rounded-md border border-border-default bg-surface-75 px-4 py-2 text-sm font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
                 >
                   Back to home
                 </button>
@@ -145,25 +143,29 @@ export function PageView({ slug }: { slug: string }) {
             </div>
           </div>
         ) : data ? (
-          <DocumentReader
-            title={data.title}
-            metadata={
-              lastUpdated ? (
-                <p>
-                  Last updated <time dateTime={data.updated_at ?? undefined}>{lastUpdated}</time>
-                </p>
-              ) : null
-            }
-            sections={documentContent?.sections ?? []}
-            introduction={
-              documentContent?.introduction ??
-              (nodes.length ? (
-                <PageRenderer nodes={nodes} mode="view" />
-              ) : (
-                <p className="py-8 text-center text-sm text-ink3">This page has no content yet.</p>
-              ))
-            }
-          />
+          <div className="mx-auto mt-8 w-full max-w-4xl sm:mt-12 [&_article]:max-w-none [&_header]:border-border-default [&_header]:pb-6 [&_h1]:heading-title [&_h1]:text-foreground [&_h2]:heading-section [&_h2]:text-foreground [&_section]:border-t [&_section]:border-border-muted [&_section]:pt-6 [&_nav]:border-border-default">
+            <DocumentReader
+              title={data.title}
+              metadata={
+                lastUpdated ? (
+                  <p className="font-mono text-xs text-foreground-lighter">
+                    Last updated <time dateTime={data.updated_at ?? undefined}>{lastUpdated}</time>
+                  </p>
+                ) : null
+              }
+              sections={documentContent?.sections ?? []}
+              introduction={
+                documentContent?.introduction ??
+                (nodes.length ? (
+                  <PageRenderer nodes={nodes} mode="view" />
+                ) : (
+                  <p className="py-8 text-center text-sm text-foreground-lighter">
+                    This page has no content yet.
+                  </p>
+                ))
+              }
+            />
+          </div>
         ) : null}
       </div>
     </div>

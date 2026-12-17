@@ -29,7 +29,7 @@ export function StudioTopBar({ title }: StudioTopBarProps) {
   return (
     <header
       data-surface="problem"
-      className="studio-top-bar relative flex min-h-(--studio-toolbar-h) shrink-0 items-center justify-center gap-1.5 border-b border-edge bg-panel px-2 py-0.5 sm:gap-2 sm:px-2.5"
+      className="studio-top-bar relative flex min-h-(--studio-toolbar-h) shrink-0 items-center justify-center gap-1.5 border-b border-border-default bg-surface-100 px-2 py-0.5 sm:gap-2 sm:px-2.5"
     >
       <div className="studio-top-bar__center flex items-center justify-center">
         <ProblemPager {...(title ? { problemTitle: title } : {})} />

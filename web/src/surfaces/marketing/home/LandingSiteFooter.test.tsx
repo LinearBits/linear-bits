@@ -194,9 +194,6 @@ describe('LandingSiteFooter', () => {
       ['Game Dojos', '/learn/dojo'],
       ['Memory gallery', '/learn/problems'],
       ['City Cast', '/learn/pattern-verse'],
-      ['Why you forget', '/why-you-forget'],
-      ['Spaced repetition', '/spaced-repetition'],
-      ['Anki vs. Memory Rooms', '/anki-vs-memory-room'],
     ] as const);
     for (const [name, path] of hrefs) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(path);

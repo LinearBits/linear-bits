@@ -26,6 +26,8 @@ Allow: /learn/studio
 Disallow: /activate
 # back-office console — admin-only
 Disallow: /admin
+# Retired essay route redirecting to /home
+Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
 # legacy alias of the interview ideas board
@@ -84,6 +86,8 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
+# Retired essay route redirecting to /home
+Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
 # authenticated checkout
@@ -92,6 +96,12 @@ Disallow: /store
 Disallow: /subscribed
 # public credential proofs — personal share links
 Disallow: /verify
+# Retired essay route redirecting to /home
+Disallow: /vs-coding-drills
+# Retired essay route redirecting to /home
+Disallow: /why-you-blank
+# Retired essay route redirecting to /home
+Disallow: /why-you-forget
 # legacy alias of the disallowed code studio
 Disallow: /workspace
 
@@ -141,6 +151,8 @@ Allow: /learn/studio
 Disallow: /activate
 # back-office console — admin-only
 Disallow: /admin
+# Retired essay route redirecting to /home
+Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
 # legacy alias of the interview ideas board
@@ -199,6 +211,8 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
+# Retired essay route redirecting to /home
+Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
 # authenticated checkout
@@ -207,6 +221,12 @@ Disallow: /store
 Disallow: /subscribed
 # public credential proofs — personal share links
 Disallow: /verify
+# Retired essay route redirecting to /home
+Disallow: /vs-coding-drills
+# Retired essay route redirecting to /home
+Disallow: /why-you-blank
+# Retired essay route redirecting to /home
+Disallow: /why-you-forget
 # legacy alias of the disallowed code studio
 Disallow: /workspace
 
@@ -263,6 +283,8 @@ Allow: /learn/studio
 Disallow: /activate
 # back-office console — admin-only
 Disallow: /admin
+# Retired essay route redirecting to /home
+Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
 # legacy alias of the interview ideas board
@@ -321,6 +343,8 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
+# Retired essay route redirecting to /home
+Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
 # authenticated checkout
@@ -329,6 +353,12 @@ Disallow: /store
 Disallow: /subscribed
 # public credential proofs — personal share links
 Disallow: /verify
+# Retired essay route redirecting to /home
+Disallow: /vs-coding-drills
+# Retired essay route redirecting to /home
+Disallow: /why-you-blank
+# Retired essay route redirecting to /home
+Disallow: /why-you-forget
 # legacy alias of the disallowed code studio
 Disallow: /workspace
 

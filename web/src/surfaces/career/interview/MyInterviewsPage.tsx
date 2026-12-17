@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils/cn';
 import { reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useWorkspaceNavigation } from '@/store/workspace';
+import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
 import { useAppHeader } from '@/shell/AppHeaderContext';
@@ -59,6 +60,11 @@ const GuestInterviewsShowcase = lazy(() =>
 
 export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = {}) {
   const { goHome, enterCanvas, enterCalendly, navigateToAppUrl } = useWorkspaceNavigation();
+  useCollabSurfaceRegistration({
+    surface: 'interview',
+    title: 'Interviews & Collaboration',
+    url: '/interviews',
+  });
   const { userId, isAnonymous, loading: authLoading, profile } = useAuth();
   const resumeScope = !isAnonymous && userId ? userId : 'guest';
   const [resumeStudioState] = useResumeStudioState(resumeScope);
@@ -66,12 +72,7 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
   const resumeAnalysisOn = useFeatureFlag('resume_studio');
   const showResumeStudio = resumeAnalysisOn && canOpenResumeStudio(profile ?? null);
   useDocumentTitle('Collaboration · LinearBits', { enabled: !embedded });
-  useAppHeader({
-    title: 'Collaboration',
-    onBack: goHome,
-    backLabel: 'Home',
-    enabled: !embedded,
-  });
+  useAppHeader({ title: 'Collaboration', onBack: goHome, backLabel: 'Home', enabled: !embedded });
   const practiceEnabled = useFeatureEnabled('practiceMode');
 
   const {

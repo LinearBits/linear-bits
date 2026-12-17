@@ -185,11 +185,11 @@ export function CanvasCommandMenu({
             aria-label="Add to canvas"
             style={panelStyle}
             className={cn(
-              'canvas-command nodrag nowheel nopan fixed z-[80] flex max-h-[min(60vh,440px)] w-[320px] flex-col overflow-hidden rounded-xl border border-edge2 bg-panel shadow-theme-xl animate-auth-popover-in',
+              'canvas-command nodrag nowheel nopan fixed z-[80] flex max-h-[min(60vh,440px)] w-[320px] flex-col overflow-hidden rounded-lg border border-border-overlay bg-overlay shadow-theme-xl animate-auth-popover-in',
               !pos && 'invisible',
             )}
           >
-            <div className="flex items-center gap-2 border-b border-edge px-2.5 py-2">
+            <div className="flex items-center gap-2 border-b border-border-default px-2.5 py-2">
               <Search className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
               <input
                 ref={inputRef}

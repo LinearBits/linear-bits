@@ -16,8 +16,6 @@ import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabPro
 import { collabLiveStatus } from '@/surfaces/collaboration/collab/collabLiveStatus';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { isYjsTransportEnabled } from '@/surfaces/collaboration/collab/yjs/yjsConfig';
-import { AdmissionRoster } from '../console/AdmissionRoster';
-import { BoardParticipantList } from '../board/BoardParticipantList';
 import { downloadBlob } from '../board/ideaBoardExport';
 import { useStudyBoardDocument } from './useStudyBoardDocument';
 import { buildStudyBoardMarkdown } from './studyBoardSelectors';
@@ -168,10 +166,6 @@ export function StudyBoardWorkspace({
             </button>
           ) : null}
         </div>
-      </div>
-      <AdmissionRoster />
-      <div className="study-workspace__people">
-        <BoardParticipantList collab={collab} />
       </div>
       <div className="study-workspace__tabs" role="tablist" aria-label="Study board content">
         {TABS.map(({ id, label, icon: Icon }) => (

@@ -22,21 +22,18 @@ WORKDIR /app
 
 FROM base AS builder
 
-RUN pip install --no-cache-dir 'uv==0.11.16'
+RUN pip install --no-cache-dir 'uv==0.13.6'
 
 # Cacheable dependency layer (all member manifests for a coherent --frozen sync).
 COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
-COPY packages/core/README.md packages/core/LICENSE packages/core/
-COPY services/hub/pyproject.toml services/hub/pyproject.toml
-COPY services/hub/README.md services/hub/README.md
-COPY services/pad/pyproject.toml services/pad/pyproject.toml
 COPY services/gateway/pyproject.toml services/gateway/pyproject.toml
-COPY services/resume/pyproject.toml services/resume/pyproject.toml
+COPY services/hub/pyproject.toml services/hub/pyproject.toml
 COPY services/news/pyproject.toml services/news/pyproject.toml
+COPY services/pad/pyproject.toml services/pad/pyproject.toml
+COPY services/resume/pyproject.toml services/resume/pyproject.toml
 COPY services/voice/pyproject.toml services/voice/pyproject.toml
-RUN uv sync --frozen --no-dev --no-install-project --package linearml-resume
-
+RUN uv sync --frozen --no-dev --no-editable --package linearml-resume --no-install-workspace
 COPY packages/core packages/core
 COPY services/resume services/resume
 RUN uv sync --frozen --no-dev --no-editable --package linearml-resume

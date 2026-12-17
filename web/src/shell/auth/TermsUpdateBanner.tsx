@@ -59,7 +59,7 @@ export function TermsUpdateBanner() {
   return (
     <div
       role="status"
-      className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-edge bg-panel2 px-4 py-1.5 text-xs text-ink2"
+      className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border-default bg-surface-75 px-4 py-1.5 text-xs text-foreground-light"
     >
       <span>Our Terms of Service and Privacy Policy have changed.</span>
       <a

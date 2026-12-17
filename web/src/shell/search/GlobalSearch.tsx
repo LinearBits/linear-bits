@@ -739,7 +739,11 @@ export function GlobalSearchDialog({
                 onClose();
               }
             }}
-            placeholder="Search courses, problems, jobs, ERP records, docs…"
+            placeholder={
+              jobsAccess
+                ? 'Search courses, problems, jobs, docs, or commands…'
+                : 'Search courses, problems, plans, or commands…'
+            }
             className={cn(
               'command-palette__input w-full min-w-0 bg-transparent py-3.5 text-ink outline-none placeholder:text-ink3 selection:bg-accent/20',
               chromeText.base,

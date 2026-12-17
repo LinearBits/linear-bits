@@ -113,18 +113,18 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const signedIn = !!userId && !isAnonymous;
   const keepOnDevice = useLearningStorageMode(signedIn ? userId : null) === 'device';
   const savesPlans = can('personalization') && !keepOnDevice;
-  const deviceRepo = useMemo(() => {
-    if (!signedIn || !userId || savesPlans) return null;
-    // The guest who just signed in keeps what they built here: their plans
-    // become this account's (hidden from the next guest), and a run they had
-    // open carries over to the account's pointer.
+  useEffect(() => {
+    if (!signedIn || !userId || savesPlans) return;
     claimGuestPrepPlans(userId);
     const guestRun = planActivePointer.read();
     if (guestRun && listMigratableGuestPrepPlans(userId).some((p) => p.id === guestRun.planId)) {
       claimLegacyPlanActivePointer(userId, guestRun.planId);
     }
-    return devicePlanRepositoryFor(userId);
   }, [signedIn, userId, savesPlans]);
+  const deviceRepo = useMemo(
+    () => (signedIn && userId && !savesPlans ? devicePlanRepositoryFor(userId) : null),
+    [signedIn, userId, savesPlans],
+  );
   const repo = !signedIn
     ? guestPlanRepository
     : savesPlans

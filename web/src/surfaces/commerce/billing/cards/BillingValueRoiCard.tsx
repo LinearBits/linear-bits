@@ -65,7 +65,7 @@ export function BillingValueRoiCard({
       aria-label="Your Pro ROI & Value Summary"
       data-testid="billing-value-roi-card"
       className={cn(
-        'w-full min-w-0 rounded-lg border border-edge bg-panel p-4 text-xs [overflow-wrap:anywhere]',
+        'w-full min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 text-xs [overflow-wrap:anywhere]',
         className,
       )}
     >
@@ -87,7 +87,7 @@ export function BillingValueRoiCard({
               data-testid="verified-portfolio-preview-toggle"
               aria-expanded={portfolioPreviewOpen}
               onClick={() => setPortfolioPreviewOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-lg border border-edge bg-bg/80 px-2 py-0.5 text-[length:var(--fs-tight,11px)] font-medium text-ink2 hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-md border border-border-control bg-control px-2 py-0.5 text-[length:var(--fs-tight,11px)] font-medium text-foreground-light hover:border-border-control-hover hover:text-ink"
             >
               <Eye className="size-3 text-accent" aria-hidden />
               {portfolioPreviewOpen ? 'Hide portfolio badge' : 'Preview Verified Portfolio Badge'}
@@ -98,25 +98,35 @@ export function BillingValueRoiCard({
 
       {hasUsage ? (
         <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
-          <div className="min-w-0 rounded-md border border-edge bg-panel2/40 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-ink3">Problems solved</dt>
+          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
+            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
+              Problems solved
+            </dt>
             <dd className="font-semibold tabular-nums text-ink">{metrics.solvedProblems}</dd>
           </div>
-          <div className="min-w-0 rounded-md border border-edge bg-panel2/40 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-ink3">Applications tracked</dt>
+          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
+            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
+              Applications tracked
+            </dt>
             <dd className="font-semibold tabular-nums text-ink">{metrics.trackedApplications}</dd>
           </div>
-          <div className="min-w-0 rounded-md border border-edge bg-panel2/40 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-ink3">Due FSRS cards</dt>
+          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
+            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
+              Due FSRS cards
+            </dt>
             <dd className="font-semibold tabular-nums text-ink">{metrics.dueReviews}</dd>
           </div>
-          <div className="min-w-0 rounded-md border border-edge bg-panel2/40 p-2.5">
-            <dt className="text-[length:var(--fs-tight,11px)] text-ink3">Best streak</dt>
+          <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
+            <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
+              Best streak
+            </dt>
             <dd className="font-semibold tabular-nums text-ink">{metrics.bestStreakDays}d</dd>
           </div>
           {!compact ? (
-            <div className="min-w-0 rounded-md border border-edge bg-panel2/40 p-2.5">
-              <dt className="text-[length:var(--fs-tight,11px)] text-ink3">30d active days</dt>
+            <div className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-2.5">
+              <dt className="text-[length:var(--fs-tight,11px)] text-foreground-lighter">
+                30d active days
+              </dt>
               <dd className="font-semibold tabular-nums text-ink">{metrics.activeDays30}</dd>
             </div>
           ) : null}
@@ -144,7 +154,7 @@ export function BillingValueRoiCard({
       {!compact && portfolioPreviewOpen ? (
         <div
           data-testid="verified-portfolio-preview-card"
-          className="mt-3 rounded-lg border border-accent/30 bg-bg/80 p-3 space-y-2"
+          className="mt-3 rounded-lg border border-border-brand bg-surface-75 p-3 space-y-2"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-ink">

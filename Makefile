@@ -578,14 +578,12 @@ piston-linode-destroy: ## Delete the Linode linear-pad-piston VPS (needs LINODE_
 
 ##@ Cleanup
 
-clean: backend-clean ## Remove build artifacts and caches (web + backend)
-	rm -rf $(LEARNING_HUB_DIR)/dist \
-	       $(LEARNING_HUB_DIR)/node_modules/.vite \
-	       $(LEARNING_HUB_DIR)/tsconfig.tsbuildinfo $(LEARNING_HUB_DIR)/tsconfig.node.tsbuildinfo \
-	       $(LEARNING_HUB_DIR)/vite.config.js $(LEARNING_HUB_DIR)/vite.config.d.ts
+clean: backend-clean ## Remove local web and backend build outputs, preserving shared caches
+	cd "$(LEARNING_HUB_DIR)" && rm -rf dist node_modules/.vite \
+	       tsconfig.tsbuildinfo tsconfig.node.tsbuildinfo vite.config.js vite.config.d.ts
 
-backend-clean: _require-go ## Remove Go build artifacts and test caches
-	cd $(BACKEND_DIR) && $(GO) clean -testcache && rm -rf bin
+backend-clean: ## Remove locally built backend binaries
+	cd "$(BACKEND_DIR)" && rm -rf bin
 
 _require-node:
 	@command -v node >/dev/null 2>&1 || { \

@@ -55,7 +55,7 @@ export const HOME_FAQ: readonly FaqEntry[] = [
   {
     question: 'What is LinearBits?',
     answer:
-      'LinearBits offers tools for technical interviews and job search. With LinearBits Learn, you can explore coding patterns in Memory Rooms, write solutions in Code Studio, and review them later. Linear Jobs helps you find openings and track applications.',
+      'LinearBits is a memory-first technical interview studio for software engineers. With LinearBits Learn, you explore coding patterns in visual Memory Rooms, step through algorithm animations, study structured courses, and reconstruct working solutions from memory in Code Studio.',
   },
   {
     question: 'Why do I forget problems I already solved?',
@@ -95,7 +95,7 @@ export const HOME_FAQ: readonly FaqEntry[] = [
     question: 'What does Pro add?',
     answer:
       'Pro saves your progress, notes, drafts, plans, and review history across devices. ' +
-      'Pro also includes hosted code runs with verified submissions and debug traces, AI coaching, more live Canvas boards and guest seats, and managed AI Apply. ' +
+      'Pro also includes hosted code runs with verified submissions and debug traces, AI coaching, and more live Canvas boards and guest seats. ' +
       'On Free, learning is saved in this browser, and a free account keeps your bookmarks and tags.',
   },
   {

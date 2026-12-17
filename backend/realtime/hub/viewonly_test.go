@@ -76,6 +76,7 @@ func TestSpectatorBoardEditsAreDroppedPresenceIsKept(t *testing.T) {
 		`{"__canvas":"cursor","x":1,"y":2}`,
 		`{"__canvas":"chat","text":"hello"}`,
 		`{"__canvas":"react","emoji":"👍","x":0,"y":0}`,
+		`{"__canvas":"location","url":"/learn/problems/two-sum","title":"Two Sum","surface":"problem"}`,
 		`{"__subdoc":"cursor","nodeId":"n1","kind":"notes","x":1,"y":1}`,
 		`{"__arcade":"chat","text":"gg"}`,
 		`{"move":3}`,

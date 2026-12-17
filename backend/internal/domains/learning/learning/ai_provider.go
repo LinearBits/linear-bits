@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
@@ -42,9 +43,39 @@ type learningAIPlatformEligibilityStore interface {
 }
 
 type configuredLearningAIProvider struct {
-	profiles LearningAIProfileStore
-	fallback *resumeopenai.Client
-	mcp      LearningAIMCPBridge
+	profiles           LearningAIProfileStore
+	fallback           *resumeopenai.Client
+	mcp                LearningAIMCPBridge
+	platformSettingsMu sync.Mutex
+	platformSettingsAt time.Time
+	platformDisabled   []string
+}
+
+const platformAISettingsCacheTTL = 5 * time.Second
+
+func (p *configuredLearningAIProvider) disabledProviders(ctx context.Context) []string {
+	settingsStore, ok := p.profiles.(learningAIPlatformSettingsStore)
+	if !ok {
+		return nil
+	}
+	now := time.Now()
+	p.platformSettingsMu.Lock()
+	if !p.platformSettingsAt.IsZero() && now.Sub(p.platformSettingsAt) < platformAISettingsCacheTTL {
+		cached := p.platformDisabled
+		p.platformSettingsMu.Unlock()
+		return cached
+	}
+	p.platformSettingsMu.Unlock()
+
+	settings, err := settingsStore.GetPlatformAISettings(ctx)
+	if err != nil {
+		return nil
+	}
+	p.platformSettingsMu.Lock()
+	p.platformDisabled = settings.DisabledProviders
+	p.platformSettingsAt = now
+	p.platformSettingsMu.Unlock()
+	return settings.DisabledProviders
 }
 
 type boundLearningAIProvider struct {
@@ -80,12 +111,7 @@ func (p *configuredLearningAIProvider) resolve(
 	ownerID string,
 ) (*resumeopenai.Client, bool, error) {
 	if p.profiles != nil {
-		var disabledProviders []string
-		if settingsStore, ok := p.profiles.(learningAIPlatformSettingsStore); ok {
-			if settings, err := settingsStore.GetPlatformAISettings(ctx); err == nil {
-				disabledProviders = settings.DisabledProviders
-			}
-		}
+		disabledProviders := p.disabledProviders(ctx)
 		isDisabled := func(prov string) bool {
 			prov = strings.ToLower(strings.TrimSpace(prov))
 			for _, d := range disabledProviders {
@@ -135,13 +161,27 @@ func (p *configuredLearningAIProvider) resolve(
 
 		if !staffPlatformPreferred {
 			if lookup, ok := p.profiles.(learningAIProviderLookupStore); ok {
+				type cachedCred struct {
+					cred       aikit.AIProviderCredential
+					configured bool
+					err        error
+				}
+				credCache := map[string]cachedCred{}
+				getProvider := func(provider string) (aikit.AIProviderCredential, bool, error) {
+					if hit, exists := credCache[provider]; exists {
+						return hit.cred, hit.configured, hit.err
+					}
+					cred, configured, err := lookup.GetAIProviderForProfile(ctx, ownerID, provider)
+					credCache[provider] = cachedCred{cred: cred, configured: configured, err: err}
+					return cred, configured, err
+				}
 				if routes, err := lookup.GetAIFeatureRoutesForProfile(ctx, ownerID); err == nil {
 					for _, feature := range []string{aikit.FeatureWriting, aikit.FeatureResume, aikit.FeatureApply} {
 						route, exists := routes[feature]
 						if !exists || route.Provider == "" || route.Provider == "default" || isDisabled(route.Provider) {
 							continue
 						}
-						cred, configured, err := lookup.GetAIProviderForProfile(ctx, ownerID, route.Provider)
+						cred, configured, err := getProvider(route.Provider)
 						if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
 							model := strings.TrimSpace(route.Model)
 							if model == "" {
@@ -156,7 +196,7 @@ func (p *configuredLearningAIProvider) resolve(
 					if !entry.Configured || isDisabled(entry.Provider) {
 						continue
 					}
-					cred, configured, err := lookup.GetAIProviderForProfile(ctx, ownerID, entry.Provider)
+					cred, configured, err := getProvider(entry.Provider)
 					if err == nil && configured && strings.TrimSpace(cred.APIKey) != "" {
 						client, err := resumeopenai.NewClientForProvider(cred.Provider, cred.APIKey, cred.Model)
 						return client, true, err

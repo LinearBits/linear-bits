@@ -137,7 +137,7 @@ function AccountMenu({
     role === 'owner' ? 'Platform admin' : role.charAt(0).toUpperCase() + role.slice(1);
   const initial = (email.trim().charAt(0) || 'A').toUpperCase();
   const itemCls =
-    'flex min-h-(--studio-control-h) w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-xs font-medium text-ink2 outline-none transition hover:bg-panel2 hover:text-ink focus-visible:bg-panel2 focus-visible:text-ink';
+    'flex min-h-(--studio-control-h) w-full items-center gap-2.5 rounded-[var(--radius)] px-2.5 text-start text-xs font-medium text-foreground-light outline-none transition hover:bg-surface-200 hover:text-ink focus-visible:bg-surface-200 focus-visible:text-ink';
   // Each item closes the menu first, so the dialog or page it opens owns focus.
   const run = (action: () => void) => () => {
     closeToTrigger();
@@ -159,7 +159,7 @@ function AccountMenu({
             setMenuOpen((current) => !current);
           }}
           className={cn(
-            'flex items-center rounded-lg text-start transition hover:bg-panel2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
+            'flex items-center rounded-[var(--radius)] text-start transition hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
             rail
               ? 'mx-auto size-(--studio-control-h) justify-center'
               : compact
@@ -219,7 +219,7 @@ function AccountMenu({
           >
             <Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex-1">Keyboard shortcuts</span>
-            <kbd className="rounded-md border border-edge bg-panel px-1.5 py-0.5 font-mono text-[10px] text-ink3">
+            <kbd className="rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground-lighter">
               ?
             </kbd>
           </button>
@@ -229,7 +229,7 @@ function AccountMenu({
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             Back to LinearBits
           </a>
-          <div role="separator" className="my-1 border-t border-edge" />
+          <div role="separator" className="my-1 border-t border-border-muted" />
           {/* Guarded like a module switch, not like a link: signing out clears the
             session in place, so the dirty editor unmounts with no route change
             and no document unload for `beforeunload` to catch. */}
@@ -297,7 +297,9 @@ function AdminNavigation({
     cn(
       'admin-module-link group flex items-center rounded-md font-medium transition-colors',
       rowCls,
-      isActive ? 'font-semibold' : 'text-ink2 hover:bg-panel2 hover:text-ink',
+      isActive
+        ? 'font-medium text-ink'
+        : 'text-foreground-light hover:bg-surface-200 hover:text-ink',
     );
 
   const moduleLink = (module: (typeof adminModules)[number], keyPrefix: string) => {
@@ -328,7 +330,7 @@ function AdminNavigation({
         rail
           ? 'sr-only'
           : cn(
-              'font-mono text-[11px] font-medium uppercase tracking-[0.055em] text-ink2',
+              'heading-meta text-[11px] text-foreground-lighter',
               compact ? 'px-2 pb-1' : 'px-3 pb-1.5',
             ),
       )}
@@ -340,15 +342,15 @@ function AdminNavigation({
   return (
     <>
       {onClose ? (
-        <div className="grid gap-2 border-b border-edge px-3 py-2">
+        <div className="grid gap-2 border-b border-border-default px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="min-w-0 flex-1 text-base font-semibold">Admin navigation</h2>
+            <h2 className="min-w-0 flex-1 heading-subSection text-ink">Admin navigation</h2>
             <EnvironmentChip environment={environment} short />
             <button
               type="button"
               aria-label="Dismiss navigation"
               onClick={onClose}
-              className="grid size-11 shrink-0 place-items-center rounded-lg text-ink3 transition hover:bg-panel2 hover:text-ink"
+              className="grid size-11 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition hover:bg-surface-200 hover:text-ink"
             >
               <X className="size-5" aria-hidden="true" />
             </button>
@@ -400,11 +402,7 @@ function AdminNavigation({
           {pinnedModules.length ? (
             <section
               aria-labelledby={`${idPrefix}-group-pinned`}
-              className={
-                rail
-                  ? 'border-b border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] pb-2'
-                  : undefined
-              }
+              className={rail ? 'border-b border-border-muted pb-2' : undefined}
             >
               {groupHeading(`${idPrefix}-group-pinned`, 'Pinned')}
               <ul className="space-y-0.5">
@@ -420,11 +418,7 @@ function AdminNavigation({
               <section
                 key={group.label}
                 aria-labelledby={headingId}
-                className={
-                  rail
-                    ? 'border-b border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] pb-2 last:border-b-0'
-                    : undefined
-                }
+                className={rail ? 'border-b border-border-muted pb-2 last:border-b-0' : undefined}
               >
                 {groupHeading(headingId, group.label)}
                 <ul className="space-y-0.5">{modules.map((module) => moduleLink(module, ''))}</ul>
@@ -436,7 +430,7 @@ function AdminNavigation({
 
       <div
         className={cn(
-          'admin-sidebar__account flex shrink-0 items-center border-t border-edge',
+          'admin-sidebar__account flex shrink-0 items-center border-t border-border-default',
           rail ? 'flex-col gap-1 p-1.5' : compact ? 'gap-1 p-1.5' : 'p-2',
         )}
       >
@@ -571,7 +565,7 @@ export function AdminShell() {
   return (
     <AdminNavigationGuard>
       <AdminModuleShortcuts visibleModules={visibleModules} />
-      <div className="admin-app-shell flex h-full min-h-0 min-w-0 flex-col bg-bg text-ink">
+      <div className="admin-app-shell flex h-full min-h-0 min-w-0 flex-col bg-studio text-ink">
         <a
           href="#admin-main"
           inert={navigationOpen}
@@ -626,7 +620,7 @@ export function AdminShell() {
               aria-modal="true"
               aria-label="Admin navigation"
               tabIndex={-1}
-              className="admin-sidebar admin-sidebar--drawer"
+              className="admin-sidebar admin-sidebar--drawer bg-dash-sidebar border-r border-border-default"
               onKeyDown={(event) => {
                 if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
                   event.preventDefault();
@@ -656,7 +650,7 @@ export function AdminShell() {
           >
             <aside
               id="admin-desktop-navigation"
-              className="admin-sidebar admin-sidebar--persistent"
+              className="admin-sidebar admin-sidebar--persistent bg-dash-sidebar border-r border-border-default"
               data-rail={rail ? 'true' : 'false'}
               data-behavior={effectiveBehavior}
               data-overlay={isOverlayMode ? 'true' : 'false'}

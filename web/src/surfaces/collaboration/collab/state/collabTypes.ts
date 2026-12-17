@@ -4,7 +4,12 @@ import type { InterviewRuntime, InterviewSettings, SessionMeta } from '@/lib/ses
 import type { PlaybackState } from '@/lib/session/types';
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
 import type { InterviewSummary } from '@/platform/api/interviewApi';
-import type { CanvasComment, CanvasOp, PeerWire } from '../protocol/collabProtocol';
+import type {
+  CanvasComment,
+  CanvasOp,
+  PeerLocationPayload,
+  PeerWire,
+} from '../protocol/collabProtocol';
 import type {
   SubDocKind,
   SubDocOp,
@@ -37,6 +42,8 @@ export interface PeerPresence {
   laser?: { points: { x: number; y: number; t: number }[]; at: number };
   /** The wire they are dragging out between panels, while they drag it. */
   connecting?: PeerWire & { at: number };
+  /** Active LinearBits surface/route when collaborating across pages. */
+  location?: PeerLocationPayload & { at: number };
   lastSeen: number;
 }
 
@@ -74,7 +81,38 @@ export type SubDocCursorPeers = Record<
 >;
 export type SubDocCursorMap = Record<string, SubDocCursorPeers>;
 
+export interface CanvasCommsMessage {
+  id: string;
+  fromId: string;
+  authorKey: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
+export interface CanvasCommsReaction {
+  id: string;
+  fromId: string;
+  emoji: string;
+  at: number;
+}
+
+export interface CanvasCommsApi {
+  messages: readonly CanvasCommsMessage[];
+  reactions: readonly CanvasCommsReaction[];
+  readyIds: ReadonlySet<string>;
+  ready: boolean;
+  sendChat: (text: string) => void;
+  sendReaction: (emoji: string) => void;
+  setReady: (ready: boolean) => void;
+  selfAuthorKey?: string;
+}
+
 export interface CanvasCollabApi {
+  /** True when provided by the app-root global collab bridge. */
+  isGlobalBridge?: boolean;
+  /** Live room comms (chat/reactions) synced when global runtime is active. */
+  comms?: CanvasCommsApi;
   // ---- session ----
   identityEpoch?: string;
   status: RoomStatus;
@@ -208,6 +246,8 @@ export interface CanvasCollabApi {
   broadcastLaser?: (points: { x: number; y: number; t: number }[]) => void;
   /** The wire this screen is dragging out (null when it ends). */
   broadcastConnecting?: (wire: PeerWire | null) => void;
+  /** Active surface/route breadcrumb for cross-surface Jump to Host / Follow. */
+  broadcastLocation?: (loc: PeerLocationPayload) => void;
 
   // ---- comments ----
   comments: CanvasComment[];

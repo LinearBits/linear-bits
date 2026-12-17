@@ -27,7 +27,6 @@ import {
   ArrowUp,
   Check,
   Maximize2,
-  MessageCircle,
   PanelBottomOpen,
   PanelRightOpen,
   Plus,
@@ -35,25 +34,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type * as Y from 'yjs';
-import { ChatComposer, ChatMessageLog } from '@/components/chat';
 import { Tooltip } from '@linearbits/design/components';
+import { useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
-import {
-  chatAuthorKey,
-  useGameRoomOptional,
-  useRoomCommsOptional,
-} from '@/surfaces/collaboration/realtime';
-import { QuickReactionBar } from '../planning-poker/reactions';
 import { pokerShareUrl } from '../planning-poker/share';
 import { POKER_RAIL_ID, usePokerMount } from '../toolkit/pokerMountLock';
 import { copyText } from '../toolkit/shared';
-import { useUnreadChat } from '../toolkit/SessionRail';
 import {
   TOOLKIT_COPY,
   TOOLKIT_ICONS,
   TOOLKIT_SECTIONS,
   TOOLKIT_SHARING_COPY,
-  joinSessionLabel,
   toolkitTool,
   type ToolkitToolConfig,
   type ToolkitToolId,
@@ -93,13 +84,11 @@ import {
   railOrder,
   readSharedRail,
   setPanelWidth,
-  setSessionPanelOpen,
   sharable,
   sharedRailMap,
   toggleToolPanel,
   unpinTool,
   useOpenToolPanel,
-  useSessionPanelOpen,
   useToolRailPrefs,
   writeRailSession,
   writeSharedPins,
@@ -280,62 +269,6 @@ const RailButton = memo(function RailButton({
           </span>
         ) : null}
         {unread ? <span className="idea-tool-rail__unread" aria-hidden /> : null}
-      </button>
-    </Tooltip>
-  );
-});
-
-/**
- * The session button: people, live dot, unread chat. Its own component, so
- * chat messages and reactions re-render it and not the whole rail.
- */
-const SessionButton = memo(function SessionButton({
-  live,
-  roomCode,
-  peers,
-  advertised,
-  sessionOpen,
-  tooltips,
-  onKeyNav,
-}: {
-  live: boolean;
-  roomCode: string | null;
-  peers: number;
-  advertised: string | null;
-  sessionOpen: boolean;
-  /** Hover tooltips may show (not while a panel sits where they would pop up). */
-  tooltips: boolean;
-  onKeyNav: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
-}) {
-  const unreadChat = useUnreadChat(sessionOpen);
-  return (
-    <Tooltip
-      label={
-        live
-          ? `Live session ${roomCode} · ${peers} ${peers === 1 ? 'person' : 'people'}`
-          : advertised
-            ? `Live session ${advertised} — join it`
-            : 'Session · people & chat'
-      }
-      side="left"
-      disabled={!tooltips}
-    >
-      <button
-        type="button"
-        className="idea-tool-rail__session"
-        data-live={live || undefined}
-        data-invite={(!live && !!advertised) || undefined}
-        aria-pressed={sessionOpen}
-        aria-label={`Session, people and chat${unreadChat ? ` — ${unreadChat} unread` : ''}`}
-        onClick={() => {
-          openToolPanel(null);
-          setSessionPanelOpen(!sessionOpen);
-        }}
-        onKeyDown={onKeyNav}
-      >
-        <TOOLKIT_ICONS.people size={16} aria-hidden />
-        {live ? <span className="idea-tool-rail__count">{peers}</span> : null}
-        {unreadChat ? <span className="idea-tool-rail__unread" aria-hidden /> : null}
       </button>
     </Tooltip>
   );
@@ -589,163 +522,6 @@ function InviteButton({
           onFocus={(event) => event.currentTarget.select()}
         />
       ) : null}
-    </>
-  );
-}
-
-/** Who is in the toolkit session, the invite link, chat and reactions — or a way in. */
-function SessionPanel({
-  room,
-  session,
-  advertised,
-  onClose,
-}: {
-  room: ToolkitRoomFacts;
-  session: ToolkitSession;
-  advertised: string | null;
-  onClose: () => void;
-}) {
-  const roomComms = useRoomCommsOptional();
-  const relaySelf = useGameRoomOptional()?.self;
-  const chatSelfKey = relaySelf ? chatAuthorKey(relaySelf) : room.selfId;
-  const messages = useMemo(() => roomComms?.messages ?? [], [roomComms?.messages]);
-  const sendChat = roomComms?.sendChat ?? (() => undefined);
-  const [draft, setDraft] = useState('');
-  const logRef = useRef<HTMLDivElement>(null);
-  // Asked once, before the first time this person goes live with no name to use.
-  const [askName] = useState(() => !session.nameOk);
-  useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [messages]);
-  const { connecting } = session;
-  const GoLive = TOOLKIT_ICONS.goLive;
-  return (
-    <>
-      <header className="idea-tool-panel__head">
-        <span className="idea-tool-panel__art" data-session>
-          <TOOLKIT_ICONS.people size={16} aria-hidden />
-        </span>
-        <span className="idea-tool-panel__title">
-          <small>{TOOLKIT_COPY.name}</small>
-          <strong>People &amp; chat</strong>
-        </span>
-        <button
-          type="button"
-          className="idea-tool-panel__icon"
-          aria-label="Close session panel"
-          onClick={onClose}
-        >
-          <X size={15} />
-        </button>
-      </header>
-      <div className="idea-tool-panel__session-body">
-        {room.live && room.roomCode ? (
-          <div className="idea-tool-panel__code">
-            <span>
-              <small>
-                <span className="idea-tool-panel__dot" aria-hidden /> Live session
-              </small>
-              <strong>{room.roomCode}</strong>
-            </span>
-            <InviteButton
-              roomCode={room.roomCode}
-              tool="gallery"
-              className="idea-tool-panel__btn"
-            />
-            <button type="button" className="idea-tool-panel__btn" onClick={session.leave}>
-              <TOOLKIT_ICONS.leave size={13} aria-hidden /> {TOOLKIT_COPY.leave}
-            </button>
-          </div>
-        ) : (
-          <div className="idea-tool-panel__solo">
-            <p>
-              Solo — tools change only for you. Go live and everyone on the board works in the same
-              polls, timer, notes and retro.
-            </p>
-            {askName ? (
-              <label className="idea-tool-panel__name">
-                <span>Your name</span>
-                <input
-                  value={session.name}
-                  onChange={(event) => session.setName(event.target.value)}
-                  placeholder="How the room sees you"
-                  autoComplete="given-name"
-                />
-              </label>
-            ) : null}
-            {advertised ? (
-              <button
-                type="button"
-                className="idea-tool-panel__btn"
-                data-primary
-                disabled={connecting || !session.nameOk}
-                onClick={() => session.join(advertised)}
-              >
-                <GoLive size={13} aria-hidden />{' '}
-                {connecting ? TOOLKIT_COPY.joining : joinSessionLabel(advertised)}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="idea-tool-panel__btn"
-                data-primary
-                disabled={connecting || !session.nameOk}
-                onClick={() => void session.start()}
-              >
-                <GoLive size={13} aria-hidden />{' '}
-                {connecting ? TOOLKIT_COPY.goingLive : TOOLKIT_COPY.goLive}
-              </button>
-            )}
-            {session.error ? (
-              <p className="idea-tool-panel__error" role="alert">
-                {session.error}
-              </p>
-            ) : null}
-          </div>
-        )}
-        <span className="idea-tool-panel__label">People · {room.peers.length || 1}</span>
-        <ul className="idea-tool-panel__people">
-          {(room.peers.length
-            ? room.peers
-            : [{ id: room.selfId, name: room.selfName || 'You', role: room.role, isSelf: true }]
-          ).map((peer) => (
-            <li key={peer.id}>
-              <PeerAvatar peer={peer} size={22} />
-              <span>{peer.isSelf ? `${peer.name} (you)` : peer.name}</span>
-              {peer.role === 'host' && room.live ? <em>Facilitator</em> : null}
-              {peer.role === 'spectator' ? <em>Watching</em> : null}
-            </li>
-          ))}
-        </ul>
-        {room.live ? (
-          <>
-            <span className="idea-tool-panel__label">
-              <MessageCircle size={11} aria-hidden /> Chat
-            </span>
-            {messages.length ? (
-              <ChatMessageLog
-                messages={messages}
-                selfId={chatSelfKey}
-                variant="bubble"
-                logRef={logRef}
-                className="idea-tool-panel__chat"
-              />
-            ) : null}
-            <ChatComposer
-              value={draft}
-              onChange={setDraft}
-              onSubmit={() => {
-                if (!draft.trim()) return;
-                sendChat(draft.trim());
-                setDraft('');
-              }}
-              placeholder="Say something…"
-              sendLabel="Send"
-            />
-            <QuickReactionBar />
-          </>
-        ) : null}
-      </div>
     </>
   );
 }
@@ -1067,7 +843,6 @@ const ToolRailBody = memo(function ToolRailBody({
   const collab = useCanvasCollabOptional();
   const prefs = useToolRailPrefs();
   const open = useOpenToolPanel();
-  const sessionOpen = useSessionPanelOpen();
   const rawShared = useSharedRail(doc, shared);
   // A guest is never offered a tool the host hides from guests (share settings).
   const hiddenKey = facilitator ? '' : [...hiddenBoardTools(collab?.session)].sort().join(',');
@@ -1141,10 +916,6 @@ const ToolRailBody = memo(function ToolRailBody({
     [],
   );
 
-  // A tool opening closes the session panel, and the other way round.
-  useEffect(() => {
-    if (open) setSessionPanelOpen(false);
-  }, [open]);
   // A tool the mode dock took over while it was open here (the interview went
   // live) leaves the panel for the dock's copy, the one the debrief reads.
   const dockPanels = useDockPanels();
@@ -1250,15 +1021,10 @@ const ToolRailBody = memo(function ToolRailBody({
     notify(`${spotlight.name || 'The host'} opened ${title} for everyone`);
   }, [spotlight, selfId, hidden, notify]);
 
-  // Going live from a tool's strip: with no name to use yet, the session
-  // panel asks for one first.
   const { start: startSession, nameOk } = session;
   const start = useCallback(() => {
     if (nameOk) void startSession();
-    else {
-      openToolPanel(null);
-      setSessionPanelOpen(true);
-    }
+    else useCollabBridgeStore.getState().openHub('room');
   }, [nameOk, startSession]);
 
   const close = useCallback(() => {
@@ -1267,15 +1033,13 @@ const ToolRailBody = memo(function ToolRailBody({
     // Back to the button that opened it, so the keyboard keeps its place.
     requestAnimationFrame(() =>
       railRef.current
-        ?.querySelector<HTMLButtonElement>(
-          was ? `[data-tool="${was}"]` : '.idea-tool-rail__session',
-        )
+        ?.querySelector<HTMLButtonElement>(was ? `[data-tool="${was}"]` : '.idea-tool-rail__add')
         ?.focus(),
     );
   }, [open]);
 
   useEffect(() => {
-    if (!open && !sessionOpen) return;
+    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       const target = event.target as Node | null;
@@ -1283,7 +1047,7 @@ const ToolRailBody = memo(function ToolRailBody({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, sessionOpen, close]);
+  }, [open, close]);
 
   const toggleShared = (tool: ToolkitToolId) => {
     if (!doc || !facilitator || !canEdit) return;
@@ -1406,7 +1170,7 @@ const ToolRailBody = memo(function ToolRailBody({
 
   const width = dragWidth ?? prefs.width;
   const openTool = open && !openDockPanel ? toolkitTool(open) : undefined;
-  const panelOpen = !hidden && (!!openTool || sessionOpen) && !!store;
+  const panelOpen = !hidden && !!openTool && !!store;
 
   // The board's own right-hand overlays (the comments panel) make room for the rail.
   useLayoutEffect(() => {
@@ -1419,7 +1183,6 @@ const ToolRailBody = memo(function ToolRailBody({
   }, [hidden]);
 
   if (!store) return null;
-  const peers = room?.peers.length ?? 0;
   const menuTool = menu ? toolkitTool(menu.tool) : undefined;
   const menuItems: MenuItem[] = [];
   if (menu) {
@@ -1508,16 +1271,6 @@ const ToolRailBody = memo(function ToolRailBody({
       >
         {hidden ? null : (
           <>
-            <SessionButton
-              live={!!room?.live}
-              roomCode={room?.roomCode ?? null}
-              peers={peers}
-              advertised={advertised}
-              sessionOpen={sessionOpen}
-              tooltips={!panelOpen}
-              onKeyNav={onKeyNav}
-            />
-            {order.length ? <span className="idea-tool-rail__sep" aria-hidden /> : null}
             {order.map((id) => {
               const tool = toolkitTool(id);
               if (!tool) return null;
@@ -1590,7 +1343,7 @@ const ToolRailBody = memo(function ToolRailBody({
           className="idea-tool-panel nodrag"
           onContextMenu={stopCanvas}
           onDoubleClick={stopCanvas}
-          aria-label={openTool ? `${openTool.title} panel` : 'Session people and chat'}
+          aria-label={openTool ? `${openTool.title} panel` : 'Tool panel'}
           data-tool={openTool?.id}
           style={
             {
@@ -1633,14 +1386,7 @@ const ToolRailBody = memo(function ToolRailBody({
               onDragResults={(data) => dragResults(openTool, data)}
               onStart={start}
             />
-          ) : (
-            <SessionPanel
-              room={store.room}
-              session={session}
-              advertised={advertised}
-              onClose={close}
-            />
-          )}
+          ) : null}
         </section>
       ) : null}
     </>

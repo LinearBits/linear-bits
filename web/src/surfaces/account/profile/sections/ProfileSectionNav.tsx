@@ -58,7 +58,7 @@ export function ProfileSectionNav({
               {section.group !== sections[index - 1]?.group && (
                 <span
                   aria-hidden="true"
-                  className="hidden px-2.5 pb-0.5 pt-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink3 first:pt-1 @min-[768px]/profile-frame:block"
+                  className="hidden heading-meta px-2.5 pb-0.5 pt-2.5 text-foreground-lighter first:pt-1 @min-[768px]/profile-frame:block"
                 >
                   {section.group}
                 </span>
@@ -115,7 +115,7 @@ export function ProfileSectionNav({
         Swipe to explore all sections
       </p>
 
-      <div className="mt-1.5 border-t border-edge pt-1.5 @min-[768px]/profile-frame:mt-2 @min-[768px]/profile-frame:pt-2">
+      <div className="mt-1.5 border-t border-border-default pt-1.5 @min-[768px]/profile-frame:mt-2 @min-[768px]/profile-frame:pt-2">
         <button
           type="button"
           onClick={() => openOverlay('settings', 'workspace')}
