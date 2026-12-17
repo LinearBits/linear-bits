@@ -80,8 +80,15 @@ describe('getJobsUnreadCount', () => {
     expect(await getJobsUnreadCount()).toBe(2);
   });
 
-  it('is null when any read fails', async () => {
+  it('sums available channels when optional reads fail and returns null only if all fail', async () => {
     respond({ '/api/jobs/inbox': { unreadUpdates: 2 } });
+    expect(await getJobsUnreadCount()).toBe(2);
+    respond({
+      '/api/jobs/inbox': { unreadUpdates: 2 },
+      '/api/jobs/mail/threads': { unread: 3 },
+    });
+    expect(await getJobsUnreadCount()).toBe(5);
+    respond({});
     expect(await getJobsUnreadCount()).toBeNull();
   });
 });

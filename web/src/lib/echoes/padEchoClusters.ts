@@ -7,7 +7,7 @@ import { isRecord } from '@/lib/utils/isRecord';
 import type { EchoGroup, EchoMember } from './types';
 
 /** One similar code-block hit from pad ML echoes. */
-export interface PadEchoHit {
+interface PadEchoHit {
   problemId: string;
   blockId: string;
   cosine: number;

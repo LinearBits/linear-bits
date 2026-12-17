@@ -15,3 +15,19 @@ type MCPProvider func(context.Context, *Profile) []mcp.Tool
 type MCPConnector interface {
 	SetMCPProvider(MCPProvider)
 }
+
+// MCPContribution bundles Jobs' request-scoped tools, resources, templates, and prompts
+// when the host owns the /api/mcp endpoint and OAuth server.
+type MCPContribution struct {
+	Tools             []mcp.Tool
+	Resources         []mcp.Resource
+	ResourceTemplates []mcp.ResourceTemplate
+	Prompts           []mcp.Prompt
+}
+
+// MCPHostContributor is implemented by an embedded Jobs runtime to contribute
+// Jobs tools, resources, and prompts to the host-owned MCP server.
+type MCPHostContributor interface {
+	MCPContribution(ctx context.Context, p *Profile) MCPContribution
+	MCPConnectorAllowed(ctx context.Context, p *Profile) bool
+}

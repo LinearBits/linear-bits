@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"unicode/utf8"
 )
 
@@ -24,15 +26,30 @@ type request struct {
 	Params  json.RawMessage `json:"params"`
 }
 
+type completionRef struct {
+	Type string `json:"type"`
+	Name string `json:"name,omitempty"`
+	URI  string `json:"uri,omitempty"`
+}
+
+type completionArg struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
 type parameters struct {
 	Name      string          `json:"name"`
 	URI       string          `json:"uri"`
+	Level     string          `json:"level"`
 	Version   string          `json:"protocolVersion"`
 	Cursor    string          `json:"cursor"`
 	Arguments json.RawMessage `json:"arguments"`
+	Ref       *completionRef  `json:"ref"`
+	Argument  *completionArg  `json:"argument"`
 	Meta      struct {
-		Version string `json:"io.modelcontextprotocol/protocolVersion"`
-		Client  *struct {
+		Version       string `json:"io.modelcontextprotocol/protocolVersion"`
+		ProgressToken any    `json:"progressToken"`
+		Client        *struct {
 			Name    string `json:"name"`
 			Version string `json:"version"`
 		} `json:"io.modelcontextprotocol/clientInfo"`
@@ -50,6 +67,12 @@ type response struct {
 	ID      json.RawMessage `json:"id,omitempty"`
 	Result  any             `json:"result,omitempty"`
 	Error   *rpcError       `json:"error,omitempty"`
+}
+
+type notification struct {
+	JSONRPC string `json:"jsonrpc"`
+	Method  string `json:"method"`
+	Params  any    `json:"params,omitempty"`
 }
 
 func write(w http.ResponseWriter, status int, body response) {
@@ -102,6 +125,14 @@ func (p parameters) validateTransport(headers http.Header, method string) *rpcEr
 			name = p.Name
 		case "resources/read":
 			name = p.URI
+		case "completion/complete":
+			if p.Ref != nil {
+				if p.Ref.Name != "" {
+					name = p.Ref.Name
+				} else {
+					name = p.Ref.URI
+				}
+			}
 		}
 		if !nameMatches(headers.Get("Mcp-Name"), name) {
 			return mismatch
@@ -113,8 +144,104 @@ func (p parameters) validateTransport(headers http.Header, method string) *rpcEr
 	return nil
 }
 
+func wantsSSE(accept string) (acceptsSSE bool, prefersOnlySSE bool) {
+	if accept == "" {
+		return false, false
+	}
+	hasJSON := false
+	for _, part := range strings.Split(accept, ",") {
+		media, _, err := mime.ParseMediaType(part)
+		if err != nil {
+			continue
+		}
+		switch strings.ToLower(media) {
+		case "text/event-stream":
+			acceptsSSE = true
+		case "application/json":
+			hasJSON = true
+		}
+	}
+	return acceptsSSE, acceptsSSE && !hasJSON
+}
+
+type sseProgressSink struct {
+	mu            sync.Mutex
+	w             http.ResponseWriter
+	flusher       http.Flusher
+	progressToken any
+	started       bool
+	forceSSE      bool
+}
+
+func (s *sseProgressSink) ensureStarted() {
+	if s.started {
+		return
+	}
+	s.started = true
+	s.w.Header().Set("Content-Type", "text/event-stream")
+	s.w.Header().Set("X-Accel-Buffering", "no")
+	s.w.WriteHeader(http.StatusOK)
+	if s.flusher != nil {
+		s.flusher.Flush()
+	}
+}
+
+func (s *sseProgressSink) writeEvent(payload any) {
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return
+	}
+	_, _ = fmt.Fprintf(s.w, "event: message\ndata: %s\n\n", raw)
+	if s.flusher != nil {
+		s.flusher.Flush()
+	}
+}
+
+func (s *sseProgressSink) ReportProgress(progress, total float64, message string) {
+	if s.progressToken == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.ensureStarted()
+	params := map[string]any{
+		"progressToken": s.progressToken,
+		"progress":      progress,
+	}
+	if total > 0 {
+		params["total"] = total
+	}
+	if message != "" {
+		params["message"] = message
+	}
+	s.writeEvent(notification{
+		JSONRPC: "2.0",
+		Method:  "notifications/progress",
+		Params:  params,
+	})
+}
+
+func (s *sseProgressSink) Log(level, logger string, data any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.forceSSE && !s.started {
+		return
+	}
+	s.ensureStarted()
+	s.writeEvent(notification{
+		JSONRPC: "2.0",
+		Method:  "notifications/message",
+		Params: map[string]any{
+			"level":  level,
+			"logger": logger,
+			"data":   data,
+		},
+	})
+}
+
 // ServeHTTP handles one authenticated, origin-checked Streamable HTTP request.
-// No browser session, resumable stream, or per-connection state is retained.
+// Supports dual-mode responses: fast application/json by default, or
+// text/event-stream SSE progress streaming when Accept: text/event-stream is negotiated.
 func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	if r.Method != http.MethodPost {
@@ -163,8 +290,31 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusAccepted)
 		return
 	}
+
+	protoVersion := r.Header.Get("MCP-Protocol-Version")
+	if protoVersion == "" {
+		protoVersion = p.Meta.Version
+	}
+	if protoVersion == "" {
+		protoVersion = p.Version
+	}
+
+	acceptsSSE, onlySSE := wantsSSE(r.Header.Get("Accept"))
+	ctx := r.Context()
+	var sink *sseProgressSink
+	if acceptsSSE && req.Method == "tools/call" && (p.Meta.ProgressToken != nil || onlySSE) {
+		flusher, _ := w.(http.Flusher)
+		sink = &sseProgressSink{
+			w:             w,
+			flusher:       flusher,
+			progressToken: p.Meta.ProgressToken,
+			forceSSE:      onlySSE,
+		}
+		ctx = WithProgressNotifier(ctx, sink)
+	}
+
 	modern := p.Meta.Version == current
-	result, rpcErr := s.dispatch(r.Context(), req.Method, p)
+	result, rpcErr := s.dispatch(ctx, req.Method, p, protoVersion)
 	resp.Error = rpcErr
 	if rpcErr == nil {
 		resp.Result = result
@@ -175,7 +325,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			result["resultType"] = "complete"
 			result["_meta"] = map[string]any{"io.modelcontextprotocol/serverInfo": serverInfo}
 			switch req.Method {
-			case "server/discover", "tools/list", "prompts/list":
+			case "server/discover", "tools/list", "prompts/list", "resources/list", "resources/templates/list":
 				result["ttlMs"] = 0
 				result["cacheScope"] = "private"
 			}
@@ -185,5 +335,19 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusBadRequest
 		}
 	}
+
+	if sink != nil {
+		sink.mu.Lock()
+		streamed := sink.started || sink.forceSSE
+		if streamed {
+			sink.ensureStarted()
+			sink.writeEvent(resp)
+		}
+		sink.mu.Unlock()
+		if streamed {
+			return
+		}
+	}
+
 	write(w, status, resp)
 }

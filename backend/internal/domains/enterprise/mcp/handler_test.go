@@ -1,0 +1,966 @@
+package mcp
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/mcp"
+)
+
+type memStore struct {
+	mu       sync.Mutex
+	clients  map[string]OAuthClient
+	codes    map[string]memCode
+	tokens   map[string]memToken
+	pats     map[string]memPAT
+	servers  map[string]externalServerWithSecret
+	audits   []AuditEntry
+	nextUUID int
+}
+
+type memCode struct {
+	clientID, profileID, redirectURI, challenge, scope string
+	expires                                            time.Time
+}
+
+type memToken struct {
+	id, clientID, profileID, scope, accessHash, refreshHash string
+	accessExp, refreshExp                                   time.Time
+	revokedAt                                               *time.Time
+	createdAt                                               time.Time
+	lastUsed                                                *time.Time
+}
+
+type memPAT struct {
+	PersonalToken
+	profileID string
+	hash      string
+	revoked   bool
+}
+
+func newMemStore() *memStore {
+	return &memStore{
+		clients: map[string]OAuthClient{},
+		codes:   map[string]memCode{},
+		tokens:  map[string]memToken{},
+		pats:    map[string]memPAT{},
+		servers: map[string]externalServerWithSecret{},
+	}
+}
+
+func (m *memStore) nextID() string {
+	m.nextUUID++
+	return "00000000-0000-4000-8000-00000000000" + string(rune('0'+m.nextUUID%10))
+}
+
+func (m *memStore) CreateOAuthClient(_ context.Context, c OAuthClient) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clients[c.ClientID] = c
+	return nil
+}
+
+func (m *memStore) UpsertCIMDClient(_ context.Context, c OAuthClient) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.clients[c.ClientID] = c
+	return nil
+}
+
+func (m *memStore) GetOAuthClient(_ context.Context, clientID string) (*OAuthClient, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c, ok := m.clients[clientID]
+	if !ok {
+		return nil, nil
+	}
+	return &c, nil
+}
+
+func (m *memStore) CreateOAuthCode(_ context.Context, codeHash, clientID, profileID, redirectURI, challenge, scope string, expires time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.codes[codeHash] = memCode{clientID, profileID, redirectURI, challenge, scope, expires}
+	return nil
+}
+
+func (m *memStore) TakeOAuthCode(_ context.Context, codeHash string) (string, string, string, string, string, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c, ok := m.codes[codeHash]
+	delete(m.codes, codeHash)
+	if !ok || time.Now().After(c.expires) {
+		return "", "", "", "", "", false, nil
+	}
+	return c.clientID, c.profileID, c.redirectURI, c.challenge, c.scope, true, nil
+}
+
+func (m *memStore) IssueOAuthTokens(_ context.Context, clientID, profileID, scope, accessHash, refreshHash string, accessExp, refreshExp time.Time) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	id := m.nextID()
+	m.tokens[id] = memToken{
+		id: id, clientID: clientID, profileID: profileID, scope: scope,
+		accessHash: accessHash, refreshHash: refreshHash,
+		accessExp: accessExp, refreshExp: refreshExp, createdAt: time.Now(),
+	}
+	return nil
+}
+
+func (m *memStore) RotateRefreshToken(_ context.Context, refreshHash, clientID, accessHash, newRefreshHash string, accessExp, refreshExp time.Time) (string, string, bool, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now()
+	for id, t := range m.tokens {
+		if t.refreshHash == refreshHash && t.clientID == clientID {
+			if t.revokedAt != nil {
+				hasUnusedSibling := false
+				for _, sib := range m.tokens {
+					if sib.profileID == t.profileID && sib.clientID == clientID && sib.revokedAt == nil && sib.lastUsed == nil && now.Before(sib.refreshExp) {
+						hasUnusedSibling = true
+						break
+					}
+				}
+				exp := t.refreshExp
+				if shouldGraceConcurrentRefresh(t.revokedAt, &exp, hasUnusedSibling, now) {
+					return "", "", false, false, nil
+				}
+				for sid, sib := range m.tokens {
+					if sib.profileID == t.profileID && sib.clientID == clientID && sib.revokedAt == nil {
+						rev := now
+						sib.revokedAt = &rev
+						m.tokens[sid] = sib
+					}
+				}
+				return "", "", false, true, nil
+			}
+			if now.After(t.refreshExp) {
+				return "", "", false, false, nil
+			}
+			rev := now
+			t.revokedAt = &rev
+			m.tokens[id] = t
+			nid := m.nextID()
+			m.tokens[nid] = memToken{
+				id: nid, clientID: clientID, profileID: t.profileID, scope: t.scope,
+				accessHash: accessHash, refreshHash: newRefreshHash,
+				accessExp: accessExp, refreshExp: refreshExp, createdAt: now,
+			}
+			return t.profileID, t.scope, true, false, nil
+		}
+	}
+	return "", "", false, false, nil
+}
+
+func (m *memStore) LookupAccessToken(_ context.Context, accessHash string) (*TokenGrant, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := time.Now()
+	for id, t := range m.tokens {
+		if t.accessHash == accessHash && t.revokedAt == nil && now.Before(t.accessExp) {
+			t.lastUsed = &now
+			m.tokens[id] = t
+			name := t.clientID
+			if c, ok := m.clients[t.clientID]; ok {
+				name = c.ClientName
+			}
+			return &TokenGrant{
+				Kind: "oauth", TokenID: t.id, ProfileID: t.profileID, ClientID: t.clientID,
+				ActorName: name, Scopes: strings.Fields(t.scope),
+			}, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *memStore) ListConnectedApps(_ context.Context, profileID string) ([]ConnectedApp, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	apps := []ConnectedApp{}
+	for _, t := range m.tokens {
+		if t.profileID == profileID && t.revokedAt == nil {
+			name := t.clientID
+			if c, ok := m.clients[t.clientID]; ok {
+				name = c.ClientName
+			}
+			apps = append(apps, ConnectedApp{
+				ClientID: t.clientID, ClientName: name, Scopes: strings.Fields(t.scope), ConnectedAt: t.createdAt,
+			})
+		}
+	}
+	return apps, nil
+}
+
+func (m *memStore) RevokeConnectedApp(_ context.Context, profileID, clientID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	changed := false
+	for h, c := range m.codes {
+		if c.profileID == profileID && c.clientID == clientID {
+			delete(m.codes, h)
+			changed = true
+		}
+	}
+	now := time.Now()
+	for id, t := range m.tokens {
+		if t.profileID == profileID && t.clientID == clientID && t.revokedAt == nil {
+			t.revokedAt = &now
+			m.tokens[id] = t
+			changed = true
+		}
+	}
+	return changed, nil
+}
+
+func (m *memStore) RevokeByRefresh(_ context.Context, refreshHash string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var targetProfile, targetClient string
+	for _, t := range m.tokens {
+		if t.refreshHash == refreshHash {
+			targetProfile = t.profileID
+			targetClient = t.clientID
+			break
+		}
+	}
+	if targetProfile == "" {
+		return nil
+	}
+	now := time.Now()
+	for id, t := range m.tokens {
+		if t.profileID == targetProfile && t.clientID == targetClient && t.revokedAt == nil {
+			t.revokedAt = &now
+			m.tokens[id] = t
+		}
+	}
+	return nil
+}
+
+func (m *memStore) CreatePersonalToken(_ context.Context, profileID, name, prefix, tokenHash string, scopes []string, expiresAt *time.Time) (*PersonalToken, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	pt := PersonalToken{
+		ID: m.nextID(), Name: name, TokenPrefix: prefix, Scopes: scopes, ExpiresAt: expiresAt, CreatedAt: time.Now(),
+	}
+	m.pats[pt.ID] = memPAT{PersonalToken: pt, profileID: profileID, hash: tokenHash}
+	return &pt, nil
+}
+
+func (m *memStore) ListPersonalTokens(_ context.Context, profileID string) ([]PersonalToken, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []PersonalToken{}
+	for _, pt := range m.pats {
+		if pt.profileID == profileID && !pt.revoked {
+			out = append(out, pt.PersonalToken)
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) RevokePersonalToken(_ context.Context, profileID, tokenID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	pt, ok := m.pats[tokenID]
+	if !ok || pt.profileID != profileID || pt.revoked {
+		return false, nil
+	}
+	pt.revoked = true
+	m.pats[tokenID] = pt
+	return true, nil
+}
+
+func (m *memStore) LookupPersonalToken(_ context.Context, tokenHash string) (*TokenGrant, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, pt := range m.pats {
+		if pt.hash == tokenHash && !pt.revoked && (pt.ExpiresAt == nil || time.Now().Before(*pt.ExpiresAt)) {
+			return &TokenGrant{
+				Kind: "pat", TokenID: pt.ID, ProfileID: pt.profileID, ActorName: pt.Name, Scopes: pt.Scopes,
+			}, nil
+		}
+	}
+	return nil, nil
+}
+
+func (m *memStore) CreateExternalServer(_ context.Context, profileID, name, endpointURL, authType string, secretEnc []byte, secretHint string, allowInCoach bool) (*ExternalServer, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	id := m.nextID()
+	now := time.Now()
+	srv := externalServerWithSecret{
+		ExternalServer: ExternalServer{
+			ID: id, Name: name, EndpointURL: endpointURL, AuthType: authType, SecretHint: secretHint,
+			Enabled: true, AllowInCoach: allowInCoach, CachedTools: []mcp.RemoteTool{},
+			CachedResources: []mcp.Resource{}, CachedPrompts: []mcp.Prompt{},
+			CreatedAt: now, UpdatedAt: now,
+		},
+		SecretEnc: secretEnc,
+	}
+	m.servers[id] = srv
+	return &srv.ExternalServer, nil
+}
+
+func (m *memStore) ListExternalServers(_ context.Context, _ string) ([]ExternalServer, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []ExternalServer{}
+	for _, s := range m.servers {
+		out = append(out, s.ExternalServer)
+	}
+	return out, nil
+}
+
+func (m *memStore) GetExternalServer(_ context.Context, _, serverID string) (*externalServerWithSecret, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.servers[serverID]
+	if !ok {
+		return nil, nil
+	}
+	return &s, nil
+}
+
+func (m *memStore) ListEnabledCoachServers(_ context.Context, _ string) ([]externalServerWithSecret, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := []externalServerWithSecret{}
+	for _, s := range m.servers {
+		if s.Enabled && s.AllowInCoach {
+			out = append(out, s)
+		}
+	}
+	return out, nil
+}
+
+func (m *memStore) UpdateExternalServer(_ context.Context, _, serverID string, name, endpointURL, authType *string, secretEnc []byte, secretHint *string, clearSecret bool, enabled, allowInCoach *bool) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.servers[serverID]
+	if !ok {
+		return false, nil
+	}
+	if name != nil {
+		s.Name = *name
+	}
+	if endpointURL != nil {
+		s.EndpointURL = *endpointURL
+	}
+	if authType != nil {
+		s.AuthType = *authType
+	}
+	if clearSecret {
+		s.SecretEnc = nil
+		s.SecretHint = ""
+	} else if secretEnc != nil {
+		s.SecretEnc = secretEnc
+		if secretHint != nil {
+			s.SecretHint = *secretHint
+		}
+	}
+	if enabled != nil {
+		s.Enabled = *enabled
+	}
+	if allowInCoach != nil {
+		s.AllowInCoach = *allowInCoach
+	}
+	m.servers[serverID] = s
+	return true, nil
+}
+
+func (m *memStore) UpdateExternalServerCache(_ context.Context, _, serverID string, tools, resources, prompts, serverInfo json.RawMessage, status, errMsg string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	s, ok := m.servers[serverID]
+	if !ok {
+		return nil
+	}
+	if len(tools) > 0 {
+		_ = json.Unmarshal(tools, &s.CachedTools)
+	}
+	if len(resources) > 0 {
+		_ = json.Unmarshal(resources, &s.CachedResources)
+	}
+	if len(prompts) > 0 {
+		_ = json.Unmarshal(prompts, &s.CachedPrompts)
+	}
+	if len(serverInfo) > 0 {
+		_ = json.Unmarshal(serverInfo, &s.ServerInfo)
+	}
+	s.LastStatus = status
+	s.LastError = errMsg
+	now := time.Now()
+	s.LastSyncedAt = &now
+	m.servers[serverID] = s
+	return nil
+}
+
+func (m *memStore) DeleteExternalServer(_ context.Context, _, serverID string) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.servers[serverID]; !ok {
+		return false, nil
+	}
+	delete(m.servers, serverID)
+	return true, nil
+}
+
+func (m *memStore) InsertAuditLog(_ context.Context, _ string, entry AuditEntry) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	entry.ID = m.nextID()
+	entry.CreatedAt = time.Now()
+	m.audits = append([]AuditEntry{entry}, m.audits...)
+	return nil
+}
+
+func (m *memStore) ListAuditLogs(_ context.Context, _ string, limit int) ([]AuditEntry, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.audits) > limit {
+		return m.audits[:limit], nil
+	}
+	return m.audits, nil
+}
+
+type fakeAuth struct{ p *identitykit.Profile }
+
+func (f fakeAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return f.p, 0, ""
+}
+
+type fakeProfiles struct{ p *identitykit.Profile }
+
+func (f fakeProfiles) ProfileByID(context.Context, string) (*identitykit.Profile, error) {
+	return f.p, nil
+}
+
+func TestHostMCPOAuthPATPlaygroundCoachAndAudit(t *testing.T) {
+	profile := &identitykit.Profile{
+		ID:            "11111111-1111-4111-8111-111111111111",
+		Email:         "member@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+
+	// Remote external MCP server for Hub + Playground + AI Coach tests
+	remoteMCP := mcp.Server{
+		Scopes: []string{"ext:read", "ext:write"},
+		Tools: []mcp.Tool{
+			{
+				Name: "ext_lookup", Title: "External Lookup", Description: "Read external doc",
+				Scope: "ext:read", Annotations: mcp.ReadOnly(),
+				InputSchema: mcp.Input(mcp.Fields{"q": mcp.Text("q", 100)}, "q"),
+				Run: func(_ context.Context, args map[string]any) (any, error) {
+					return map[string]any{"found": args["q"]}, nil
+				},
+			},
+			{
+				Name: "ext_mutate", Title: "External Mutate", Description: "Write external doc",
+				Scope: "ext:write", Annotations: mcp.Hints{Destructive: true},
+				InputSchema: mcp.Input(mcp.Fields{"id": mcp.Text("id", 50)}, "id"),
+				Run: func(_ context.Context, args map[string]any) (any, error) {
+					return map[string]any{"mutated": args["id"]}, nil
+				},
+			},
+		},
+	}
+	remoteTS := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s := mcp.Server{Scopes: []string{"ext:read", "ext:write"}, Tools: remoteMCP.Tools}
+		s.ServeHTTP(w, r)
+	}))
+	defer remoteTS.Close()
+
+	h := New(Deps{
+		Store:         store,
+		Auth:          fakeAuth{profile},
+		Profiles:      fakeProfiles{profile},
+		AppURL:        "https://app.example.test",
+		APIPublicURL:  "https://api.example.test",
+		AllowLoopback: true,
+		Catalog: func(_ context.Context, _ *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Name: "get_learning_progress", Title: "Progress", Scope: ScopeLearnRead, Annotations: mcp.ReadOnly(),
+						InputSchema: mcp.Input(nil),
+						Run: func(context.Context, map[string]any) (any, error) {
+							return map[string]any{"courses": []string{"dsa"}}, nil
+						},
+					},
+					{
+						Name: "save_scratch_note", Title: "Save note", Scope: ScopeLearnWrite,
+						Annotations: mcp.Hints{Idempotent: true},
+						InputSchema: mcp.Input(mcp.Fields{"note": mcp.Text("note", 200)}, "note"),
+						Run: func(_ context.Context, args map[string]any) (any, error) {
+							return map[string]any{"saved": args["note"]}, nil
+						},
+					},
+				},
+				Resources: []mcp.Resource{
+					{
+						URI: "linearbits://learn/progress", Name: "progress", MIMEType: "application/json", Scope: ScopeLearnRead,
+						Read: func(context.Context, string) (*mcp.ResourceContents, error) {
+							return &mcp.ResourceContents{URI: "linearbits://learn/progress", MIMEType: "application/json", Text: `{"ok":true}`}, nil
+						},
+					},
+				},
+				Prompts: []mcp.Prompt{
+					{
+						Name: "study_next", Title: "Study next", Requires: []string{"get_learning_progress"},
+						Arguments: []mcp.PromptArgument{{Name: "focus", Required: true}},
+						Render: func(_ context.Context, args map[string]string) (string, error) {
+							return "Focus on " + args["focus"], nil
+						},
+					},
+				},
+			}
+		},
+	})
+
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	do := func(method, path, body, bearer string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Metadata & DCR + PKCE OAuth flow
+	metaRec := do("GET", "/.well-known/oauth-authorization-server", "", "")
+	if metaRec.Code != 200 || !strings.Contains(metaRec.Body.String(), `"client_id_metadata_document_supported":true`) || !strings.Contains(metaRec.Body.String(), "https://app.example.test/connect") {
+		t.Fatalf("auth metadata = %d %s", metaRec.Code, metaRec.Body.String())
+	}
+
+	regRec := do("POST", "/api/oauth/register", `{"client_name":"Claude Code","redirect_uris":["http://127.0.0.1:43210/cb"]}`, "")
+	var regOut struct {
+		ClientID string `json:"client_id"`
+	}
+	if regRec.Code != 201 || json.Unmarshal(regRec.Body.Bytes(), &regOut) != nil {
+		t.Fatalf("register = %d %s", regRec.Code, regRec.Body.String())
+	}
+
+	verifier := strings.Repeat("a", 50)
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+	authBody, _ := json.Marshal(map[string]string{
+		"clientId": regOut.ClientID, "redirectUri": "http://127.0.0.1:43210/cb",
+		"codeChallenge": challenge, "codeChallengeMethod": "S256",
+		"scope": "learn:write", "resource": "https://api.example.test/api/mcp",
+	})
+	authRec := do("POST", "/api/mcp/oauth/authorize", string(authBody), "")
+	var authOut struct{ Redirect string }
+	if authRec.Code != 200 || json.Unmarshal(authRec.Body.Bytes(), &authOut) != nil {
+		t.Fatalf("authorize = %d %s", authRec.Code, authRec.Body.String())
+	}
+	parsedRedir, _ := url.Parse(authOut.Redirect)
+	code := parsedRedir.Query().Get("code")
+
+	form := url.Values{
+		"grant_type": {"authorization_code"}, "code": {code}, "client_id": {regOut.ClientID},
+		"redirect_uri": {"http://127.0.0.1:43210/cb"}, "code_verifier": {verifier},
+	}
+	tokReq := httptest.NewRequest("POST", "/api/oauth/token", strings.NewReader(form.Encode()))
+	tokReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	tokRec := httptest.NewRecorder()
+	mux.ServeHTTP(tokRec, tokReq)
+	var tokOut issuedTokens
+	if tokRec.Code != 200 || json.Unmarshal(tokRec.Body.Bytes(), &tokOut) != nil || !slices.Contains(strings.Fields(tokOut.Scope), ScopeLearnRead) {
+		t.Fatalf("token = %d %s", tokRec.Code, tokRec.Body.String())
+	}
+
+	// Call /api/mcp with OAuth token
+	mcpRec := do("POST", "/api/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_learning_progress"}}`, tokOut.AccessToken)
+	if mcpRec.Code != 200 || !strings.Contains(mcpRec.Body.String(), `"dsa"`) {
+		t.Fatalf("oauth mcp call = %d %s", mcpRec.Code, mcpRec.Body.String())
+	}
+
+	// 2. Personal Access Token creation + MCP call + revocation
+	patRec := do("POST", "/api/mcp/tokens", `{"name":"Cursor CLI","scopes":["learn:read"],"expiresInDays":30}`, "")
+	var patOut createPersonalTokenResponse
+	if patRec.Code != 201 || json.Unmarshal(patRec.Body.Bytes(), &patOut) != nil || !strings.HasPrefix(patOut.Plaintext, mcpPATPrefix) {
+		t.Fatalf("create pat = %d %s", patRec.Code, patRec.Body.String())
+	}
+	patMCP := do("POST", "/api/mcp", `{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"linearbits://learn/progress"}}`, patOut.Plaintext)
+	if patMCP.Code != 200 || !strings.Contains(patMCP.Body.String(), `\"ok\":true`) {
+		t.Fatalf("pat resource read = %d %s", patMCP.Code, patMCP.Body.String())
+	}
+	// Write tool blocked on read-only PAT
+	patDenied := do("POST", "/api/mcp", `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"save_scratch_note","arguments":{"note":"hi"}}}`, patOut.Plaintext)
+	if patDenied.Code != 200 || !strings.Contains(patDenied.Body.String(), `"isError":true`) {
+		t.Fatalf("pat write not blocked = %d %s", patDenied.Code, patDenied.Body.String())
+	}
+
+	// 3. External MCP Server Hub + Playground + AI Coach confirmation guardrail
+	srvRec := do("POST", "/api/mcp/servers", `{"name":"Remote Docs","endpointUrl":"`+remoteTS.URL+`","authType":"none","allowInCoach":true}`, "")
+	var srvOut externalServerResponse
+	if srvRec.Code != 201 || json.Unmarshal(srvRec.Body.Bytes(), &srvOut) != nil || srvOut.Server.LastStatus != "connected" || len(srvOut.Server.CachedTools) != 2 {
+		t.Fatalf("create external server = %d %s", srvRec.Code, srvRec.Body.String())
+	}
+
+	pgRes := do("POST", "/api/mcp/playground/call", `{"source":"`+srvOut.Server.ID+`","tool":"ext_lookup","arguments":{"q":"trees"}}`, "")
+	if pgRes.Code != 200 || !strings.Contains(pgRes.Body.String(), "trees") {
+		t.Fatalf("playground external call = %d %s", pgRes.Code, pgRes.Body.String())
+	}
+
+	// AI Coach catalog & execution guardrail (read-only auto-runs, destructive requires confirmation)
+	coachTools, err := h.Service().CoachToolCatalog(context.Background(), profile)
+	if err != nil || len(coachTools) != 4 {
+		t.Fatalf("coach tools = %d %v", len(coachTools), err)
+	}
+	invRead, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_lookup", map[string]any{"q": "graphs"}, false)
+	if err != nil || invRead.RequiresConfirmation || !strings.Contains(invRead.Text, "graphs") {
+		t.Fatalf("coach read failed: %+v %v", invRead, err)
+	}
+	invWrite, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_mutate", map[string]any{"id": "123"}, false)
+	if err != nil || !invWrite.RequiresConfirmation {
+		t.Fatalf("coach write should require confirmation: %+v %v", invWrite, err)
+	}
+	invConfirmed, err := h.Service().ExecuteCoachTool(context.Background(), profile, srvOut.Server.ID, "ext_mutate", map[string]any{"id": "123"}, true)
+	if err != nil || invConfirmed.RequiresConfirmation || !strings.Contains(invConfirmed.Text, "123") {
+		t.Fatalf("coach confirmed write failed: %+v %v", invConfirmed, err)
+	}
+
+	// 4. Audit log captured inbound, playground, and outbound events
+	auditRec := do("GET", "/api/mcp/audit", "", "")
+	var auditOut auditListResponse
+	if auditRec.Code != 200 || json.Unmarshal(auditRec.Body.Bytes(), &auditOut) != nil || len(auditOut.Entries) < 5 {
+		t.Fatalf("audit list = %d %s", auditRec.Code, auditRec.Body.String())
+	}
+
+	// 5. Query-param client lookup & connected app revoke work cleanly for URL client_ids
+	qClientRec := do("GET", "/api/mcp/oauth/client?client_id="+url.QueryEscape(regOut.ClientID), "", "")
+	if qClientRec.Code != 200 || !strings.Contains(qClientRec.Body.String(), `"Claude Code"`) {
+		t.Fatalf("query client lookup = %d %s", qClientRec.Code, qClientRec.Body.String())
+	}
+	delRec := do("DELETE", "/api/mcp/connected-apps?client_id="+url.QueryEscape(regOut.ClientID), "", "")
+	if delRec.Code != 204 {
+		t.Fatalf("query app revoke = %d %s", delRec.Code, delRec.Body.String())
+	}
+}
+
+func TestOAuthRefreshConcurrentGraceReplayRevocationAndCodeRevoke(t *testing.T) {
+	profile := &identitykit.Profile{
+		ID:            "22222222-2222-4222-8222-222222222222",
+		Email:         "grace@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+	h := New(Deps{
+		Store:        store,
+		Auth:         fakeAuth{profile},
+		Profiles:     fakeProfiles{profile},
+		AppURL:       "https://app.example.test",
+		APIPublicURL: "https://api.example.test",
+		Catalog: func(_ context.Context, _ *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Name: "ping", Title: "Ping", Scope: ScopeLearnRead, Annotations: mcp.ReadOnly(),
+						InputSchema: mcp.Input(nil),
+						Run: func(context.Context, map[string]any) (any, error) {
+							return map[string]any{"pong": true}, nil
+						},
+					},
+				},
+			}
+		},
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	postJSON := func(method, path, body, bearer string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	postForm := func(path string, form url.Values) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	regRec := postJSON("POST", "/api/oauth/register", `{"client_name":"Desktop Client","redirect_uris":["http://127.0.0.1:43210/cb"]}`, "")
+	var regOut struct {
+		ClientID string `json:"client_id"`
+	}
+	if regRec.Code != 201 || json.Unmarshal(regRec.Body.Bytes(), &regOut) != nil {
+		t.Fatalf("register = %d %s", regRec.Code, regRec.Body.String())
+	}
+
+	verifier := strings.Repeat("b", 50)
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+
+	authorize := func() string {
+		authBody, _ := json.Marshal(map[string]string{
+			"clientId": regOut.ClientID, "redirectUri": "http://127.0.0.1:43210/cb",
+			"codeChallenge": challenge, "codeChallengeMethod": "S256",
+			"scope": "learn:read", "resource": "https://api.example.test/api/mcp",
+		})
+		authRec := postJSON("POST", "/api/mcp/oauth/authorize", string(authBody), "")
+		var authOut struct{ Redirect string }
+		if authRec.Code != 200 || json.Unmarshal(authRec.Body.Bytes(), &authOut) != nil {
+			t.Fatalf("authorize = %d %s", authRec.Code, authRec.Body.String())
+		}
+		u, _ := url.Parse(authOut.Redirect)
+		return u.Query().Get("code")
+	}
+
+	// 1. Disconnecting before code exchange deletes pending authorization codes.
+	pendingCode := authorize()
+	revPending := postJSON("DELETE", "/api/mcp/connected-apps?client_id="+url.QueryEscape(regOut.ClientID), "", "")
+	if revPending.Code != 204 {
+		t.Fatalf("expected 204 revoking pending code, got %d %s", revPending.Code, revPending.Body.String())
+	}
+	redeemRevoked := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"authorization_code"}, "code": {pendingCode}, "client_id": {regOut.ClientID},
+		"redirect_uri": {"http://127.0.0.1:43210/cb"}, "code_verifier": {verifier},
+	})
+	if redeemRevoked.Code != 400 {
+		t.Fatalf("expected 400 redeeming disconnected pending code, got %d %s", redeemRevoked.Code, redeemRevoked.Body.String())
+	}
+
+	// 2. Normal exchange -> refresh rotation -> concurrent grace -> post-use replay revocation.
+	code := authorize()
+	tokRec := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"authorization_code"}, "code": {code}, "client_id": {regOut.ClientID},
+		"redirect_uri": {"http://127.0.0.1:43210/cb"}, "code_verifier": {verifier},
+	})
+	var tok1 issuedTokens
+	if tokRec.Code != 200 || json.Unmarshal(tokRec.Body.Bytes(), &tok1) != nil {
+		t.Fatalf("token exchange = %d %s", tokRec.Code, tokRec.Body.String())
+	}
+
+	ref1Rec := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"refresh_token"}, "client_id": {regOut.ClientID}, "refresh_token": {tok1.RefreshToken},
+	})
+	var tok2 issuedTokens
+	if ref1Rec.Code != 200 || json.Unmarshal(ref1Rec.Body.Bytes(), &tok2) != nil {
+		t.Fatalf("first refresh = %d %s", ref1Rec.Code, ref1Rec.Body.String())
+	}
+
+	// Concurrent retry of old refresh1 while tok2.AccessToken is still unused must fail 400 WITHOUT revoking tok2.
+	graceRetry := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"refresh_token"}, "client_id": {regOut.ClientID}, "refresh_token": {tok1.RefreshToken},
+	})
+	if graceRetry.Code != 400 {
+		t.Fatalf("expected 400 invalid_grant on concurrent refresh retry, got %d %s", graceRetry.Code, graceRetry.Body.String())
+	}
+
+	// Sibling access token remains valid and stamps last_used_at.
+	mcpOK := postJSON("POST", "/api/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`, tok2.AccessToken)
+	if mcpOK.Code != 200 {
+		t.Fatalf("expected sibling access token to survive concurrent grace, got %d %s", mcpOK.Code, mcpOK.Body.String())
+	}
+
+	// Replaying old refresh1 AFTER sibling access token has been used revokes the entire client grant family.
+	postUseReplay := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"refresh_token"}, "client_id": {regOut.ClientID}, "refresh_token": {tok1.RefreshToken},
+	})
+	if postUseReplay.Code != 400 {
+		t.Fatalf("expected 400 invalid_grant on post-use refresh replay, got %d %s", postUseReplay.Code, postUseReplay.Body.String())
+	}
+	mcpRevoked := postJSON("POST", "/api/mcp", `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`, tok2.AccessToken)
+	if mcpRevoked.Code != 401 {
+		t.Fatalf("expected 401 after refresh token replay revocation, got %d %s", mcpRevoked.Code, mcpRevoked.Body.String())
+	}
+
+	// Direct boundary check for 20s grace helper.
+	now := time.Now()
+	within := now.Add(-15 * time.Second)
+	expiredGrace := now.Add(-25 * time.Second)
+	futureExp := now.Add(time.Hour)
+	if !shouldGraceConcurrentRefresh(&within, &futureExp, true, now) {
+		t.Fatal("expected grace within 20s with unused active sibling")
+	}
+	if shouldGraceConcurrentRefresh(&expiredGrace, &futureExp, true, now) {
+		t.Fatal("expected no grace past 20s window")
+	}
+
+	// 3. Account suspension blocks MCP bearer calls (OAuth & PAT) and revokes refresh token families via ProfileResolver.
+	code3 := authorize()
+	tok3Rec := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"authorization_code"}, "code": {code3}, "client_id": {regOut.ClientID},
+		"redirect_uri": {"http://127.0.0.1:43210/cb"}, "code_verifier": {verifier},
+	})
+	var tok3 issuedTokens
+	if tok3Rec.Code != 200 || json.Unmarshal(tok3Rec.Body.Bytes(), &tok3) != nil {
+		t.Fatalf("tok3 exchange = %d %s", tok3Rec.Code, tok3Rec.Body.String())
+	}
+	patRec := postJSON("POST", "/api/mcp/tokens", `{"name":"Suspend Test","scopes":["learn:read"],"expiresInDays":7}`, "")
+	var patOut createPersonalTokenResponse
+	if patRec.Code != 201 || json.Unmarshal(patRec.Body.Bytes(), &patOut) != nil {
+		t.Fatalf("pat create = %d %s", patRec.Code, patRec.Body.String())
+	}
+	profile.AccountStatus = "suspended"
+	if res := postJSON("POST", "/api/mcp", `{"jsonrpc":"2.0","id":3,"method":"tools/list"}`, tok3.AccessToken); res.Code != 401 {
+		t.Fatalf("expected 401 for suspended OAuth access token, got %d", res.Code)
+	}
+	if res := postJSON("POST", "/api/mcp", `{"jsonrpc":"2.0","id":4,"method":"tools/list"}`, patOut.Plaintext); res.Code != 401 {
+		t.Fatalf("expected 401 for suspended PAT, got %d", res.Code)
+	}
+	if res := postForm("/api/oauth/token", url.Values{
+		"grant_type": {"refresh_token"}, "client_id": {regOut.ClientID}, "refresh_token": {tok3.RefreshToken},
+	}); res.Code != 400 {
+		t.Fatalf("expected 400 invalid_grant refreshing suspended account, got %d", res.Code)
+	}
+}
+
+func TestExecuteCoachToolValidatesSchemaBeforeRun(t *testing.T) {
+	store := newMemStore()
+	called := false
+	svc := &Service{
+		store: store,
+		catalog: func(context.Context, *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Scope:       ScopeLearnRead,
+						Name:        "get_problem",
+						Description: "Inspect problem",
+						InputSchema: mcp.Input(mcp.Fields{
+							"problemId": mcp.Text("Problem ID", 100),
+						}, "problemId"),
+						Annotations: mcp.ReadOnly(),
+						Run: func(_ context.Context, args map[string]any) (any, error) {
+							called = true
+							return map[string]any{"id": args["problemId"].(string)}, nil
+						},
+					},
+				},
+			}
+		},
+	}
+	caller := &identitykit.Profile{ID: "u1", AccountStatus: "active"}
+	inv, err := svc.ExecuteCoachTool(context.Background(), caller, coachInternalSource, "get_problem", map[string]any{}, false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if called {
+		t.Fatal("tool Run executed despite missing required schema argument")
+	}
+	if !inv.IsError || !strings.Contains(inv.Text, "missing required argument") {
+		t.Fatalf("expected schema validation error, got %+v", inv)
+	}
+
+	okInv, err := svc.ExecuteCoachTool(context.Background(), caller, coachInternalSource, "get_problem", map[string]any{"problemId": "two-sum"}, false)
+	if err != nil || !called || okInv.IsError {
+		t.Fatalf("expected valid call to succeed, got err=%v inv=%+v", err, okInv)
+	}
+}
+
+func TestExternalServerUpdateValidationAndPlaygroundNonNilSlices(t *testing.T) {
+	t.Setenv("SECRETS_ENCRYPTION_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+
+	profile := &identitykit.Profile{
+		ID:            "33333333-3333-4333-8333-333333333333",
+		Email:         "hub@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+	h := New(Deps{
+		Store:         store,
+		Auth:          fakeAuth{profile},
+		Profiles:      fakeProfiles{profile},
+		AllowLoopback: true,
+		AppURL:        "https://app.example.test",
+		APIPublicURL:  "https://api.example.test",
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	reqJSON := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Reject reserved or CRLF headers on create
+	badHdr := reqJSON("POST", "/api/mcp/servers", `{"name":"Docs","endpointUrl":"http://127.0.0.1:9999/mcp","authType":"headers","secret":"{\"Content-Type\":\"text/plain\"}"}`)
+	if badHdr.Code != 400 {
+		t.Fatalf("expected 400 for reserved Content-Type header, got %d %s", badHdr.Code, badHdr.Body.String())
+	}
+
+	// Create none server and add nil slice server to store to verify non-nil playground JSON
+	okCreate := reqJSON("POST", "/api/mcp/servers", `{"name":"Docs","endpointUrl":"http://127.0.0.1:9999/mcp","authType":"none","allowInCoach":true}`)
+	var created externalServerResponse
+	if okCreate.Code != 201 || json.Unmarshal(okCreate.Body.Bytes(), &created) != nil {
+		t.Fatalf("create failed: %d %s", okCreate.Code, okCreate.Body.String())
+	}
+	store.mu.Lock()
+	if s, ok := store.servers[created.Server.ID]; ok {
+		s.CachedTools = nil
+		s.CachedResources = nil
+		s.CachedPrompts = nil
+		store.servers[created.Server.ID] = s
+	}
+	store.mu.Unlock()
+
+	pgCat := reqJSON("GET", "/api/mcp/playground/catalog", "")
+	if pgCat.Code != 200 || strings.Contains(pgCat.Body.String(), `"tools":null`) || strings.Contains(pgCat.Body.String(), `"resources":null`) || strings.Contains(pgCat.Body.String(), `"prompts":null`) {
+		t.Fatalf("expected non-nil arrays in playground catalog, got %d %s", pgCat.Code, pgCat.Body.String())
+	}
+
+	// Validation on PATCH /api/mcp/servers/{id}
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"unsupported authType", `{"authType":"oauth2"}`},
+		{"secret when none", `{"secret":"tok123"}`},
+		{"switch none to bearer without secret", `{"authType":"bearer"}`},
+	} {
+		rec := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, tc.body)
+		if rec.Code != 400 {
+			t.Fatalf("%s: expected 400, got %d %s", tc.name, rec.Code, rec.Body.String())
+		}
+	}
+
+	// Valid switch none -> bearer with secret, then bearer -> headers without secret must fail
+	toBearer := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"bearer","secret":"secret-token-1234"}`)
+	if toBearer.Code != 200 {
+		t.Fatalf("none -> bearer failed: %d %s", toBearer.Code, toBearer.Body.String())
+	}
+	toHeadersNoSecret := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"headers"}`)
+	if toHeadersNoSecret.Code != 400 {
+		t.Fatalf("bearer -> headers without secret should return 400, got %d %s", toHeadersNoSecret.Code, toHeadersNoSecret.Body.String())
+	}
+	toNone := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"none"}`)
+	if toNone.Code != 200 {
+		t.Fatalf("bearer -> none failed: %d %s", toNone.Code, toNone.Body.String())
+	}
+}

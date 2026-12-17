@@ -181,7 +181,7 @@ export function loadProjectFromUrl(): ProjectState | null {
   return param ? decodeProjectState(param) : null;
 }
 
-export function projectStateToJson(state: ProjectState): string {
+function projectStateToJson(state: ProjectState): string {
   return JSON.stringify(state, null, 2);
 }
 

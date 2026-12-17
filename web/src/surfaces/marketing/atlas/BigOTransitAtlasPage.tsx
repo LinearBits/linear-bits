@@ -36,7 +36,7 @@ const LINE_COLORS: Readonly<Record<BigOLineId, { color: string; stroke: string }
   O2N: { color: '#f87171', stroke: '#dc2626' },
 };
 
-export const TRANSIT_LINES = BIG_O_LINES.map((line) => ({
+const TRANSIT_LINES = BIG_O_LINES.map((line) => ({
   id: line.id,
   name: `${line.name} ${line.notation}`,
   ...LINE_COLORS[line.id],

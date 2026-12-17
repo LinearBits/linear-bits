@@ -11,7 +11,7 @@ import {
   isTechnicalBriefText,
   stripInlineMarkdownMarkers,
 } from './problemBriefStructure';
-import { normalizeConstraints, resolveBriefConstraints } from '@/lib/problem/briefConstraints';
+import { resolveBriefConstraints } from '@/lib/problem/briefConstraints';
 import { constraintsPoint } from './problemBriefPoints';
 import {
   casesFromInputs,
@@ -325,7 +325,7 @@ function pickPitfall(
 }
 
 /** Hand-tuned overrides for weak generated asks or insights. Cases fall through to generated data. */
-export const PROBLEM_BRIEFS: Readonly<Record<string, Partial<ProblemBrief>>> = {
+const PROBLEM_BRIEFS: Readonly<Record<string, Partial<ProblemBrief>>> = {
   'prep-arrays-two-sum': {
     statements: [
       UNSORTED_TWO_SUM_MEMORY.recognitionCue,
@@ -467,7 +467,7 @@ export function statementsFor(item: Item): [string, string] {
 }
 
 /** Resolve example cases: override → generated → live plugin inputs. */
-export function casesFor(item: Item, inputs: readonly SampleInput[] = []): ProblemBriefCase[] {
+function casesFor(item: Item, inputs: readonly SampleInput[] = []): ProblemBriefCase[] {
   const override = overrideForItem(item);
   const generated = generatedForItem(item);
   const cases =
@@ -566,5 +566,3 @@ export function dojoBriefForPluginId(pluginId: string, fallbackItem: Item) {
     briefFor(fallbackItem)
   );
 }
-
-export { normalizeConstraints };

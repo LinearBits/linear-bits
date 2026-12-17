@@ -5,7 +5,6 @@
 export * from './types';
 export { extractBlocks } from './extract';
 export { buildEchoIndex } from './cluster';
-export { type PadEchoCluster, type PadEchoHit } from './padEchoClusters';
 
 import { matchConcepts } from './concepts';
 import { shapeHash } from './fingerprint';

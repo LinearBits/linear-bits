@@ -14,7 +14,7 @@ import { ReactionsPanel } from './ReactionsPanel';
 
 export type CommunityTab = 'overview' | 'comments' | 'reactions';
 
-export function parseCommunityTab(value: string | null): CommunityTab {
+function parseCommunityTab(value: string | null): CommunityTab {
   return value === 'comments' || value === 'reactions' ? value : 'overview';
 }
 

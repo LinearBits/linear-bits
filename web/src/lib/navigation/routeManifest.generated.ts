@@ -46,6 +46,7 @@ export const ROUTE_DEFS = {
   'code-to-pattern': { segment: 'code-to-pattern', label: 'Code to Pattern' },
   company: { segment: 'company', label: 'Company' },
   'company-prep': { segment: 'company-prep', label: 'Company Prep' },
+  connect: { segment: 'connect', label: 'Connect assistant' },
   course: { segment: 'learn/map', label: 'Map', flags: { keys: ['learn'], feature: 'Learn' } },
   'discord-bot': { segment: 'integrations/discord', label: 'Discord coding riddles' },
   dojo: {
@@ -491,6 +492,7 @@ export const ROUTE_ANALYTICS_SURFACES = {
   'code-to-pattern': 'guide',
   company: 'landing',
   'company-prep': 'landing',
+  connect: 'profile',
   course: 'learning_map',
   'discord-bot': 'landing',
   dojo: 'dojo',

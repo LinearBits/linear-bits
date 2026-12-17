@@ -256,7 +256,37 @@ func (h *Handler) handleProblemDoodles(w http.ResponseWriter, r *http.Request) {
 		}})
 		return
 	}
+	redacted, err := redactDoodleSpecCode(spec.raw)
+	if err != nil {
+		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "doodles unavailable")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(spec.raw)
+	_, _ = w.Write(redacted)
+}
+
+// redactDoodleSpecCode removes verbatim reference solution code from any
+// "kind": "code" step in a doodle explainer so /doodles never serves unrecorded
+// solution source, while preserving step intuition and line-note metadata.
+func redactDoodleSpecCode(raw json.RawMessage) (json.RawMessage, error) {
+	var spec map[string]any
+	if err := json.Unmarshal(raw, &spec); err != nil {
+		return nil, err
+	}
+	steps, _ := spec["steps"].([]any)
+	for _, entry := range steps {
+		step, ok := entry.(map[string]any)
+		if !ok {
+			continue
+		}
+		scene, ok := step["scene"].(map[string]any)
+		if !ok {
+			continue
+		}
+		if kind, _ := scene["kind"].(string); kind == "code" {
+			scene["code"] = ""
+		}
+	}
+	return json.Marshal(spec)
 }

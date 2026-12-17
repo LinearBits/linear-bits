@@ -52,35 +52,12 @@ import { useRunStudioActions } from './run-studio/useRunStudioActions';
 import { useRunStudioAccess } from './run-studio/useRunStudioAccess';
 import { useRunStudioDerivedState } from './run-studio/useRunStudioDerivedState';
 import { RunStudioStageView } from './run-studio/RunStudioStageView';
-import { usePremiumActionIntentHandler } from '@/surfaces/commerce/billing/checkout/premiumActionResume';
-import type { PremiumActionIntent } from '@/store/billing/premiumActionIntent';
-
-type PreparedProgram = ReturnType<typeof buildRunnableProgram>;
-
-const PREPARE_DEBOUNCE_MS = 150;
-
-/**
- * A `prepared` view that builds on first read instead of on render. The run path
- * needs the live draft, but building it eagerly re-ran the whole program assembly
- * (several regex scans over the source) on every keystroke.
- */
-function lazyPrepared(build: () => PreparedProgram): PreparedProgram {
-  let resolved: PreparedProgram | null = null;
-  const resolve = () => (resolved ??= build());
-  return {
-    get ok() {
-      return resolve().ok;
-    },
-    get error() {
-      const current = resolve();
-      return current.ok ? '' : current.error;
-    },
-    get program() {
-      const current = resolve();
-      return current.ok ? current.program : undefined;
-    },
-  } as unknown as PreparedProgram;
-}
+import {
+  lazyPrepared,
+  PREPARE_DEBOUNCE_MS,
+  type PreparedProgram,
+  useRunStudioPremiumResume,
+} from './run-studio/runStudioPrepared';
 
 function RunStudioInner({
   headerProps,
@@ -93,8 +70,17 @@ function RunStudioInner({
   headerDensity: HeaderDensity;
   narrowBody: boolean;
 }) {
-  const { reference, code, active, theme, variants, proSolutionLanguages, setActive, timeLabel } =
-    useCodeStudioContent();
+  const {
+    reference,
+    code,
+    active,
+    theme,
+    variants,
+    proSolutionLanguages,
+    setActive,
+    timeLabel,
+    solutionView,
+  } = useCodeStudioContent();
   const { hasReassemble } = useCodeStudioPhase();
   const { item, plugin, inputId, setInputId } = useCanvasStatic();
   const analyticsPattern = item.tags.find((id) => getTag(id).kind === 'pattern');
@@ -176,7 +162,7 @@ function RunStudioInner({
 
   const fallbackStarter = useMemo(
     () =>
-      reference.trim()
+      reference.trim() || code?.starterCode?.trim()
         ? ''
         : inferFallbackStarterStub({
             lang,
@@ -186,7 +172,7 @@ function RunStudioInner({
             sampleInput: testCases[0]?.input,
             sampleExpected: testCases[0]?.expected ?? testCases[0]?.workedOutcome,
           }),
-    [item.id, item.title, lang, plugin?.code?.text, reference, testCases],
+    [code?.starterCode, item.id, item.title, lang, plugin?.code?.text, reference, testCases],
   );
 
   const {
@@ -209,6 +195,7 @@ function RunStudioInner({
     itemId: item.id,
     methodKey,
     reference,
+    starterCode: code?.starterCode,
     fallbackStarter,
     lang,
     inputId,
@@ -429,40 +416,18 @@ function RunStudioInner({
     onLockedPractice: isProblemRunLocked ? promptProProblemLock : openPracticeNotice,
   });
   const { enterDebugMode, setReferenceOpen } = actions;
-  const resumePremiumAction = useCallback(
-    (intent: PremiumActionIntent): boolean => {
-      if ('itemId' in intent && intent.itemId !== item.id) return false;
-      if (intent.kind === 'start-debug-trace') {
-        if (!practiceAllowed || !debugSupported || !runnable || running || suiteRunning) {
-          return false;
-        }
-        enterDebugMode();
-        return true;
-      }
-      if (intent.kind === 'open-alternative-solution') {
-        if (!practiceAllowed) return false;
-        const alternativeIndex = variants.findIndex((variant) => !isPrimaryChainVariant(variant));
-        if (alternativeIndex < 0) return false;
-        setActive(alternativeIndex);
-        setReferenceOpen(true);
-        return true;
-      }
-      return false;
-    },
-    [
-      debugSupported,
-      enterDebugMode,
-      item.id,
-      practiceAllowed,
-      runnable,
-      running,
-      setActive,
-      setReferenceOpen,
-      suiteRunning,
-      variants,
-    ],
-  );
-  usePremiumActionIntentHandler(resumePremiumAction);
+  useRunStudioPremiumResume({
+    itemId: item.id,
+    practiceAllowed,
+    debugSupported,
+    runnable,
+    running,
+    suiteRunning,
+    enterDebugMode,
+    variants,
+    setActive,
+    setReferenceOpen,
+  });
 
   methodKeyResetRef.current = actions.onMethodKeyChange;
   answerAssistsCloseRef.current = actions.closeAnswerAssists;
@@ -515,6 +480,7 @@ function RunStudioInner({
       theme={theme}
       themePreset={themePreset}
       reference={reference}
+      solutionView={solutionView}
       variants={variants}
       proSolutionLanguages={proSolutionLanguages}
       active={active}

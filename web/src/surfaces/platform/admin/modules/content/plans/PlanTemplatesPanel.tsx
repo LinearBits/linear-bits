@@ -69,7 +69,7 @@ type Draft = {
   itemIds: string[];
 };
 
-export const PLAN_TEMPLATE_CSV_COLUMNS: readonly CsvColumn<AdminPlanTemplate>[] = [
+const PLAN_TEMPLATE_CSV_COLUMNS: readonly CsvColumn<AdminPlanTemplate>[] = [
   { header: 'id', value: (t) => t.id },
   { header: 'title', value: (t) => t.title },
   { header: 'tagline', value: (t) => t.tagline },

@@ -33,6 +33,22 @@ type storeWithSolutionViews struct {
 	SolutionViewRecorder
 }
 
+func fetchProblemSolutions(t *testing.T, h *Handler, path string) ProblemSolutionsResponse {
+	t.Helper()
+	mux := http.NewServeMux()
+	h.Register(mux)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%s: status=%d body=%s", path, rec.Code, rec.Body.String())
+	}
+	var out ProblemSolutionsResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("%s: decode: %v", path, err)
+	}
+	return out
+}
+
 func solutionsHandler(t *testing.T, viewer *identitykit.Profile, views SolutionViewRecorder) *Handler {
 	t.Helper()
 	t.Cleanup(invalidateCatalogCache)

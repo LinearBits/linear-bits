@@ -447,7 +447,7 @@ export function TechEncyclopediaPage() {
 }
 
 /** Place a skill under every category it belongs to (not just the primary). */
-export function groupByCategory(
+function groupByCategory(
   skills: readonly TechSkillDef[],
   categories: readonly TechSkillCategoryDef[],
 ): { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] {

@@ -19,12 +19,12 @@ export type LoadProblemBriefOptions = {
 type UnlockHint = { access?: 'read' } | undefined;
 
 /** True when the server served the statement and withheld the paid body. */
-export function isReadTierUnlock(unlock: UnlockHint): boolean {
+function isReadTierUnlock(unlock: UnlockHint): boolean {
   return unlock?.access === 'read';
 }
 
 /** A purchase / authored wall — nothing to render as a brief. */
-export function isHardContentLock(locked: boolean | undefined, unlock: UnlockHint): boolean {
+function isHardContentLock(locked: boolean | undefined, unlock: UnlockHint): boolean {
   return locked === true && !isReadTierUnlock(unlock);
 }
 

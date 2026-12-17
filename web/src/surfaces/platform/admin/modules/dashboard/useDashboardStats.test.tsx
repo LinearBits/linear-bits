@@ -111,7 +111,12 @@ vi.mock('@/lib/jobsPlatform/kpisApi', () => ({
     ok: true,
     status: 200,
     data: {
-      catalog: { visibleJobs: 1589 },
+      candidates: {
+        applications: 1589,
+        applications7d: 24,
+        resumes: 410,
+        activeExtensionTokens: 12,
+      },
       outbox: { notificationDead: 1, forwardStuck: 0, emailApplyNeedsReview: 1 },
       employers: { manualPending: 1 },
     },
@@ -456,7 +461,9 @@ describe('useDashboardStats', () => {
     expect(screen.getByTestId('analytics').textContent).toBe('9 active users this week');
     expect(screen.getByTestId('growth').textContent).toBe('2 live promo codes · 3 converted');
     expect(screen.getByTestId('ml').textContent).toBe('Rule-based tools and anomalies');
-    expect(screen.getByTestId('jobs').textContent).toBe('1,589 live roles · 3 need attention');
+    expect(screen.getByTestId('jobs').textContent).toBe(
+      '1,589 tracked applications · 3 need attention',
+    );
     expect(screen.getByTestId('errors').textContent).toBe('4 open error groups · 24 h');
     expect(screen.getByTestId('extensions').textContent).toBe('1 API module · 1 of 2 flags on');
     expect(screen.getByTestId('ext-study-journal-admin').textContent).toBe('Installed extension');

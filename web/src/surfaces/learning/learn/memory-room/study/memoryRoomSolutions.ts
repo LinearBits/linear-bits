@@ -14,7 +14,7 @@ import {
   type CodeVariant,
 } from '@/domain/learn/codeVariants';
 import { AsyncLruCache } from '@/lib/cache/asyncLruCache';
-import { pullContentProblemResult } from '@/platform/api/contentApi';
+import { pullProblemSolutions } from '@/platform/api/contentApi';
 import { loadDepthRooms } from '../depthRoomScene';
 import {
   getContentBodyCacheEpoch,
@@ -98,7 +98,7 @@ export function loadMemoryRoomSolution(
         return { itemId, variants, unavailable: variants.length === 0, unreachable: false };
       });
     }
-    return pullContentProblemResult(contentId, itemId).then((result): MemoryRoomSolution => {
+    return pullProblemSolutions(contentId, itemId).then((result): MemoryRoomSolution => {
       // An account or entitlement switch can happen while the request is in
       // flight. Never deliver the previous audience's answer into the new tree.
       if (audienceKey && memoryRoomCacheAudience() !== audienceKey) {
@@ -106,7 +106,7 @@ export function loadMemoryRoomSolution(
       }
       const unreachable = !result.ok && (result.status === 0 || result.status >= 500);
       const live = result.ok ? result.data : null;
-      const variants = solutionCodeVariants(live?.solutions ?? []);
+      const variants = live && !live.locked ? solutionCodeVariants(live.solutions ?? []) : [];
       const locked =
         variants.length === 0 &&
         Boolean(live?.locked || (live?.unlock as { locked?: boolean } | undefined)?.locked);

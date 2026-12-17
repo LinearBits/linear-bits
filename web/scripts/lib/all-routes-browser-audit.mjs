@@ -238,6 +238,17 @@ export function createAllRoutesBrowserAudit(
     browser.on('Network.responseReceived', ({ requestId, response, type }) => {
       if (!isHttpRequest(response?.url) || isTelemetryRequest(response.url)) return;
       touch();
+      const status = Number(response.status);
+      if (
+        status >= 200 &&
+        status < 400 &&
+        String(response.mimeType ?? '')
+          .toLowerCase()
+          .startsWith('text/event-stream')
+      ) {
+        pending.delete(requestId);
+        return;
+      }
       const request = requestFor(requestId, { url: response.url, type });
       recordHttpFailure({ ...request, url: response.url ?? request.url }, response.status);
     }),

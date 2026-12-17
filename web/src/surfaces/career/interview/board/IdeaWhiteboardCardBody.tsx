@@ -104,13 +104,11 @@ import {
   type Gesture,
   type PenPrefs,
   type SizeIndex,
-  type SketchTool,
 } from './whiteboard/whiteboardPrefs';
 import { cardViewHeight, underlayOf, type Underlay } from './whiteboard/whiteboardExport';
 import {
   EMPTY_SET,
   PenBar,
-  SKETCH_TOOLS,
   SketchBadge,
   SketchSettings,
   StrokeLayer,
@@ -136,7 +134,7 @@ import {
   IdeaStrokeSelectionBox,
 } from './whiteboard/IdeaWhiteboardOverlays';
 
-export { SKETCH_FULL_NOTICE, SKETCH_TOOLS, type PenPrefs, type SketchTool };
+export { type PenPrefs };
 
 export function IdeaWhiteboardCardBody({
   note,

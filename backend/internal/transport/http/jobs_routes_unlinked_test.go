@@ -10,8 +10,8 @@ import (
 // name them whether or not this binary embeds Jobs (-tags jobs_embedded), so a
 // build without Jobs checks every other route and leaves these to the Jobs lane.
 var jobsOwnedPrefixes = []string{
-	"/api/resumes", "/api/extension/v1/", "/api/mail/inbound/", "/api/mcp",
-	"/api/oauth/", "/api/telegram/", "/api/jobs/private-workspace/",
+	"/api/resumes", "/api/extension/v1/", "/api/mail/inbound/",
+	"/api/telegram/", "/api/jobs/private-workspace/",
 }
 
 func jobsRouteUnlinked(path string) bool {

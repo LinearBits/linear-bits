@@ -35,7 +35,7 @@ import {
 const STORAGE_PREFIX = 'linearbits:ai-key-nudge:v1:';
 export const AI_KEY_NUDGE_SNOOZE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type AiKeyNudgeSurfaceId = 'resumes' | 'apply' | 'jobs' | 'interview' | 'learn';
+type AiKeyNudgeSurfaceId = 'resumes' | 'apply' | 'jobs' | 'interview' | 'learn';
 
 export interface AiKeyNudgeSurface {
   id: AiKeyNudgeSurfaceId;

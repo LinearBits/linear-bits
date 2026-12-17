@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"unicode"
 
 	content "github.com/LinearBits/linear-bits/internal/platform/contentmodel"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -114,7 +116,9 @@ type learningAIHTTPRequest struct {
 	Language     string `json:"language,omitempty"`
 	Persona      string `json:"persona,omitempty"`
 	// Code is the learner's accepted source, read only by solution reviews.
-	Code string `json:"code,omitempty"`
+	Code          string                   `json:"code,omitempty"`
+	UseTools      bool                     `json:"useTools,omitempty"`
+	ConfirmedTool *LearningAIConfirmedTool `json:"confirmedTool,omitempty"`
 }
 
 const (
@@ -276,12 +280,31 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "hintLevel is only valid for Socratic hints")
 		return
 	}
+	if body.ConfirmedTool != nil {
+		if owner.IsAnonymous {
+			httputil.WriteErr(w, http.StatusForbidden, "sign in to run MCP tools with AI Coach")
+			return
+		}
+		if !body.OptIn {
+			httputil.WriteErr(w, http.StatusBadRequest, "optIn is required to run confirmed tools")
+			return
+		}
+		if err := normalizeConfirmedTool(body.ConfirmedTool); err != nil {
+			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	useTools := body.UseTools || body.ConfirmedTool != nil
+	if owner.IsAnonymous {
+		useTools = false
+	}
 
 	request := LearningAIRequest{
-		RequestID: body.RequestID, OwnerID: owner.ID, OptIn: body.OptIn,
+		RequestID: body.RequestID, OwnerID: owner.ID, Owner: owner, OptIn: body.OptIn,
 		Mode: body.Mode, ItemID: body.ItemID, Prompt: body.Prompt, HintLevel: body.HintLevel,
-		ForceRefresh: body.ForceRefresh,
-		PlanID:       owner.PlanID, SubscriptionStatus: owner.SubscriptionStatus,
+		ForceRefresh: body.ForceRefresh, UseTools: useTools,
+		ConfirmedTool: body.ConfirmedTool,
+		PlanID:        owner.PlanID, SubscriptionStatus: owner.SubscriptionStatus,
 		CurrentPeriodEnd: owner.CurrentPeriodEnd, IsAdmin: owner.HasStaffEntitlements(),
 	}
 	if err := h.resolveAIDailyLimit(r.Context(), &request); err != nil {
@@ -303,7 +326,7 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		}
 		grounding, cacheable, _ := h.learningAIGroundingForItem(r.Context(), item)
 		request.Grounding = []LearningAICitation{grounding}
-		request.cacheDisabled = !cacheable
+		request.cacheDisabled = !cacheable || request.UseTools
 		// Ground the editor-only misconception summary in aggregate learner data.
 		// Learner-facing modes never read peer-authored attempt text.
 		if body.Mode == "misconception_summary" {
@@ -358,6 +381,35 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, response)
+}
+
+func containsControlChar(s string) bool {
+	for _, r := range s {
+		if unicode.IsControl(r) {
+			return true
+		}
+	}
+	return false
+}
+
+func normalizeConfirmedTool(tool *LearningAIConfirmedTool) error {
+	if tool == nil {
+		return nil
+	}
+	tool.Source = strings.TrimSpace(tool.Source)
+	tool.Name = strings.TrimSpace(tool.Name)
+	if tool.Source == "" || len(tool.Source) > 200 || containsControlChar(tool.Source) ||
+		tool.Name == "" || len(tool.Name) > 200 || containsControlChar(tool.Name) {
+		return errors.New("confirmedTool source and name are required")
+	}
+	trimmedArgs := bytes.TrimSpace(tool.Arguments)
+	if len(trimmedArgs) > 0 {
+		var obj map[string]any
+		if err := json.Unmarshal(trimmedArgs, &obj); err != nil || obj == nil {
+			return errors.New("confirmedTool arguments must be a JSON object")
+		}
+	}
+	return nil
 }
 
 // fenceLearnerCode wraps learner source in fence lines whose token is a hash

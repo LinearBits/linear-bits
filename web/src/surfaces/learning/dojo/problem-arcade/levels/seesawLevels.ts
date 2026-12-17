@@ -37,7 +37,7 @@ const POLICY_BY_PHRASE: readonly [string, SeesawPolicy][] = [
   ['balanced max-heap and min-heap', 'compare'],
 ];
 
-export function seesawPolicyFor(spec: ProblemArcadeSpec): SeesawPolicy {
+function seesawPolicyFor(spec: ProblemArcadeSpec): SeesawPolicy {
   const named = POLICY_BY_PLUGIN[spec.pluginId];
   if (named) return named;
   const haystack = `${spec.pattern} ${spec.nextMove}`.toLowerCase();

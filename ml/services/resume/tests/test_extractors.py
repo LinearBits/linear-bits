@@ -567,3 +567,45 @@ def _assert_error(code: str, operation: object) -> None:
         operation()  # type: ignore[operator]
     assert raised.value.code == code
     assert raised.value.message
+
+
+def test_docx_extracts_textboxes_once_with_clean_reading_order_whitespace() -> None:
+    from lxml import etree
+
+    mc_ns = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+    w_ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    wps_ns = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape"
+    v_ns = "urn:schemas-microsoft-com:vml"
+
+    document = Document()
+    document.add_heading("Jordan Lee", level=1)
+    p = document.add_paragraph("Summary intro")
+
+    alt = etree.SubElement(p.add_run()._r, f"{{{mc_ns}}}AlternateContent")
+    choice = etree.SubElement(alt, f"{{{mc_ns}}}Choice")
+    drawing = etree.SubElement(choice, f"{{{w_ns}}}drawing")
+    txbx = etree.SubElement(drawing, f"{{{wps_ns}}}txbx")
+    txbx_content = etree.SubElement(txbx, f"{{{w_ns}}}txbxContent")
+    tp1 = etree.SubElement(txbx_content, f"{{{w_ns}}}p")
+    tr1 = etree.SubElement(tp1, f"{{{w_ns}}}r")
+    tt1 = etree.SubElement(tr1, f"{{{w_ns}}}t")
+    tt1.text = "SkillsSidebar"
+    tp2 = etree.SubElement(txbx_content, f"{{{w_ns}}}p")
+    tr2 = etree.SubElement(tp2, f"{{{w_ns}}}r")
+    tt2 = etree.SubElement(tr2, f"{{{w_ns}}}t")
+    tt2.text = "Rust Go Kubernetes"
+
+    fallback = etree.SubElement(alt, f"{{{mc_ns}}}Fallback")
+    pict = etree.SubElement(fallback, f"{{{w_ns}}}pict")
+    vtb = etree.SubElement(pict, f"{{{v_ns}}}textbox")
+    fb_content = etree.SubElement(vtb, f"{{{w_ns}}}txbxContent")
+    fb_p = etree.SubElement(fb_content, f"{{{w_ns}}}p")
+    fb_r = etree.SubElement(fb_p, f"{{{w_ns}}}r")
+    fb_t = etree.SubElement(fb_r, f"{{{w_ns}}}t")
+    fb_t.text = "SkillsSidebar"
+
+    text = _extract_word(document)
+    assert "Summary intro" in text
+    assert text.count("SkillsSidebar") == 1
+    assert "SkillsSidebar\nRust Go Kubernetes" in text
+    assert "SkillsSidebarRust" not in text

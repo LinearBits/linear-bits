@@ -29,7 +29,6 @@ export {
   pairEdit,
   tidyCode,
   type CodeEdit,
-  type CodeEditState,
 } from './ideaCodeEditing';
 
 export const BIG_O_PRESETS = [

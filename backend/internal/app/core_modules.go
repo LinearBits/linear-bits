@@ -141,6 +141,7 @@ func (s *Service) coreModules() []coreModule {
 		{name: "erp", category: CategoryOperations, routes: s.erp, flag: featureflags.Erp, optional: true},
 		{name: "people", category: CategoryPlatform, routes: s.people},
 		{name: "notifications", category: CategoryEngagement, routes: s.notifications},
+		{name: "mcp", category: CategoryPlatform, routes: s.mcpHandler},
 		{name: "extension-storage", category: CategoryPlatform, routes: s.extStorage, optional: true},
 	}
 }

@@ -307,6 +307,27 @@ export type LearningAIMode =
   | 'assignment_draft'
   | 'misconception_summary';
 
+export interface LearningAIConfirmedTool {
+  source: string;
+  name: string;
+  arguments?: unknown;
+}
+
+export interface LearningAIToolStep {
+  name: string;
+  source?: string;
+  ok: boolean;
+  durationMs: number;
+}
+
+export interface LearningAIPendingToolConfirmation {
+  source: string;
+  serverName: string;
+  name: string;
+  qualifiedName: string;
+  arguments?: unknown;
+}
+
 export interface LearningAIRequest {
   requestId: string;
   optIn: boolean;
@@ -315,6 +336,8 @@ export interface LearningAIRequest {
   prompt?: string;
   hintLevel?: number;
   forceRefresh?: boolean;
+  useTools?: boolean;
+  confirmedTool?: LearningAIConfirmedTool;
 }
 
 export interface LearningAICitation {
@@ -339,6 +362,8 @@ export interface LearningAIResponse {
   quotaRemaining: number;
   historyId?: string;
   cacheSource?: 'account' | 'shared';
+  toolTrace?: LearningAIToolStep[];
+  pendingConfirmation?: LearningAIPendingToolConfirmation;
   audit: {
     policyVersion: typeof LEARNING_AI_POLICY_VERSION;
     provider: string;

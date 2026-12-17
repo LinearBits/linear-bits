@@ -24,7 +24,7 @@ import { RunStudyRail } from './RunStudyRail';
 import { RunStudioToolbar } from './RunStudioToolbar';
 import { RunStudioWorkspace } from './RunStudioWorkspace';
 import { SolutionViewConsent } from './ReferencePeek';
-import { gatedReveals, useSolutionViewGate } from './useSolutionViewGate';
+import { gatedReveals, useSolutionViewGate, type SolutionViewGate } from './useSolutionViewGate';
 import { HostedLabContext } from './hostedLab';
 import { RunEditorTools } from '../RunEditorTools';
 import { debugUnsupportedReason } from '@/lib/run/debugTrace';
@@ -42,6 +42,7 @@ export function RunStudioStageView({
   theme,
   themePreset,
   reference,
+  solutionView: sharedSolutionView,
   variants,
   proSolutionLanguages,
   active,
@@ -109,6 +110,7 @@ export function RunStudioStageView({
   theme: any;
   themePreset: any;
   reference: string;
+  solutionView?: SolutionViewGate | undefined;
   variants: CodeVariant[];
   proSolutionLanguages: any;
   active: number;
@@ -207,7 +209,8 @@ export function RunStudioStageView({
   const onLockedPractice = isProblemRunLocked ? promptProProblemLock : openPracticeNotice;
   // The inline ghost, type-along and diff highlights reveal the reference like
   // the peek does: a signed-in learner's view is recorded (assisted) first.
-  const solutionView = useSolutionViewGate(item);
+  const localSolutionView = useSolutionViewGate(sharedSolutionView ? null : item);
+  const solutionView = sharedSolutionView ?? localSolutionView;
   const reveals = gatedReveals(solutionView.needsConsent, {
     ghost: actions.ghostEnabled,
     typeAlong: actions.guidedTyping,
@@ -229,7 +232,11 @@ export function RunStudioStageView({
       </PracticeAccessContext.Provider>
     );
   }
-  if (!reference.trim() && !practiceReadable) {
+  const hasRunSource = Boolean(
+    reference.trim() ||
+    (solutionView.signedIn && variants.some((v) => v.starterCode !== undefined)),
+  );
+  if (!hasRunSource && !practiceReadable) {
     return (
       <>
         {header}
@@ -378,7 +385,12 @@ export function RunStudioStageView({
                     lang={lang}
                     narrowBody={narrowBody}
                     focusMode={actions.focusMode}
-                    puzzleSupported={hasReassemble}
+                    puzzleSupported={
+                      hasReassemble ||
+                      (!reference.trim() &&
+                        solutionView.needsConsent &&
+                        variants.some((v) => v.starterCode !== undefined))
+                    }
                     puzzleDrill={actions.puzzleDrill}
                     setPuzzleDrill={actions.setPuzzleDrill}
                     onEnterPuzzleMode={
@@ -454,6 +466,7 @@ export function RunStudioStageView({
                 languageAutocompleteEnabled={actions.languageAutocompleteEnabled}
                 ghostEnabled={reveals.ghost}
                 reference={reference}
+                solutionView={solutionView}
                 methodLabel={methodLabel}
                 alternativeMethodSelected={alternativeMethodSelected}
                 primaryMethodSource={primaryMethodSource}

@@ -112,10 +112,13 @@ function rowsForSave(draft: Draft): JobsNotificationPreference[] {
 export function JobsNotificationPreferencesSection({
   readOnly = false,
   compact = false,
+  onDirtyChange,
 }: {
   readOnly?: boolean;
   /** Jobs settings: a flat section header and small save button to match its neighbours. */
   compact?: boolean;
+  /** Reports unsaved edits to an enclosing settings workspace draft guard. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const ids = useId();
   const auth = useAuth();
@@ -157,6 +160,10 @@ export function JobsNotificationPreferencesSection({
     () => Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved)),
     [draft, saved],
   );
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
   const timezoneValid = draft ? validTimeZone(draft.timezone) : true;
   const quietValid =
     !draft?.quiet || (TIME_PATTERN.test(draft.quietStart) && TIME_PATTERN.test(draft.quietEnd));
@@ -403,6 +410,20 @@ export function JobsNotificationPreferencesSection({
             <span className="min-w-0">
               <DirtyMark show={dirty} />
             </span>
+            {compact && dirty && saved ? (
+              <Button
+                variant="quiet"
+                size="sm"
+                disabled={readOnly || saving}
+                onClick={() => {
+                  setDraft(saved);
+                  setError('');
+                  setMessage('');
+                }}
+              >
+                Discard
+              </Button>
+            ) : null}
             <Button
               variant="primary"
               size={compact ? 'sm' : 'md'}

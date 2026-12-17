@@ -9,7 +9,7 @@ function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-export function hourLabel(hour: number): string {
+function hourLabel(hour: number): string {
   const h = ((Math.round(hour) % 24) + 24) % 24;
   return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
 }

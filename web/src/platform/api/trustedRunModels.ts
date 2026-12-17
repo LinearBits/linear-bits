@@ -22,7 +22,7 @@ export interface TrustedJudgeResponse {
 }
 
 /** The judge's verdict codes for a submission that ran and did not pass. */
-export const TRUSTED_JUDGE_REJECTION_CODES = [
+const TRUSTED_JUDGE_REJECTION_CODES = [
   'wrong-answer',
   'runtime-error',
   'run-timeout',
@@ -30,7 +30,7 @@ export const TRUSTED_JUDGE_REJECTION_CODES = [
   'harness-error',
   'suite-output-invalid',
 ] as const;
-export type TrustedJudgeRejectionCode = (typeof TRUSTED_JUDGE_REJECTION_CODES)[number];
+type TrustedJudgeRejectionCode = (typeof TRUSTED_JUDGE_REJECTION_CODES)[number];
 
 /** What a 422 may tell the learner: a known code and the suite counts, nothing else. */
 export interface TrustedJudgeRejection {

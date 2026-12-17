@@ -85,9 +85,10 @@ function countsAsUpdate(alert: JobsAlert): boolean {
 }
 
 /**
- * The Jobs bell's count, read the way Jobs reads it: unread updates plus
- * unread apply-inbox mail and first-party messages. Null when any read fails,
- * so the badge keeps its last value instead of flashing to zero.
+ * The Jobs bell's count, read the way Jobs reads it: sums available unread
+ * updates, apply-inbox mail, and first-party messages when optional channels are
+ * unavailable or disabled. Returns null only when every channel read fails, so
+ * the badge keeps its last value instead of flashing to zero.
  */
 export async function getJobsUnreadCount(): Promise<number | null> {
   const [updates, mail, firstParty] = await Promise.all([
@@ -95,12 +96,17 @@ export async function getJobsUnreadCount(): Promise<number | null> {
     platformFetchResult<UnreadBody>('/api/jobs/mail/threads?limit=1'),
     platformFetchResult<UnreadBody>('/api/jobs/first-party/messages?limit=1'),
   ]);
-  if (!updates.ok || !mail.ok || !firstParty.ok) return null;
-  const updateUnread =
-    typeof updates.data?.unreadUpdates === 'number'
+  if (!updates.ok && !mail.ok && !firstParty.ok) return null;
+  const updateUnread = !updates.ok
+    ? 0
+    : typeof updates.data?.unreadUpdates === 'number'
       ? updates.data.unreadUpdates
       : (updates.data?.notifications ?? []).filter((n) => countsAsUpdate(n) && !n.readAt).length;
-  return num(updateUnread) + num(mail.data?.unread) + num(firstParty.data?.unread);
+  return (
+    num(updateUnread) +
+    (mail.ok ? num(mail.data?.unread) : 0) +
+    (firstParty.ok ? num(firstParty.data?.unread) : 0)
+  );
 }
 
 export interface JobsEnrichmentSummary {

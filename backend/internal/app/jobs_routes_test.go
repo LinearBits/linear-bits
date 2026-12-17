@@ -39,7 +39,7 @@ func jobsMux(t *testing.T) *http.ServeMux {
 func TestJobsRoutesMountBesideLearnWithoutConflict(t *testing.T) {
 	mux := jobsMux(t)
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodGet, "/api/jobs/jobs"},
+		{http.MethodPost, "/api/jobs/applications/manual"},
 		{http.MethodGet, "/api/jobs/private-workspace/access"},
 		{http.MethodGet, "/api/jobs/private-workspace"},
 		{http.MethodGet, "/api/jobs/private-workspace/follow-ups"},
@@ -48,7 +48,7 @@ func TestJobsRoutesMountBesideLearnWithoutConflict(t *testing.T) {
 		{http.MethodGet, "/api/jobs/private-workspace/files/123456789abcdef0123456789abcdef0"},
 		{http.MethodPost, "/api/jobs/private-workspace/tracker/123456789abcdef0123456789abcdef0/seal"},
 		{http.MethodPost, "/api/jobs/private-workspace/tracker/123456789abcdef0123456789abcdef0/open"},
-		{http.MethodGet, "/api/jobs/jobs/11111111-1111-4111-8111-111111111111"},
+		{http.MethodPut, "/api/jobs/apply-preferences"},
 		{http.MethodPost, "/api/jobs/11111111-1111-4111-8111-111111111111/apply"},
 		{http.MethodGet, "/api/jobs/credits"},
 		{http.MethodGet, "/api/jobs/notifications/preferences"},
@@ -76,7 +76,6 @@ func TestJobsDoesNotTakeOverPadNamespaces(t *testing.T) {
 		{http.MethodGet, "/api/profiles/me/export", "GET /api/profiles/me/export"},
 		{http.MethodPost, "/api/profiles/me/delete", "POST /api/profiles/me/delete"},
 		{http.MethodGet, "/api/billing/credits/packs", "GET /api/billing/credits/packs"},
-		{http.MethodPost, "/api/jobs/admin/poll", "POST /api/jobs/admin/poll"},
 		{http.MethodGet, "/api/jobs/admin/kpis", "GET /api/jobs/admin/kpis"},
 		{http.MethodGet, "/api/resume/formats", "GET /api/resume/formats"},
 	} {
@@ -85,6 +84,9 @@ func TestJobsDoesNotTakeOverPadNamespaces(t *testing.T) {
 		}
 	}
 	for _, tc := range []struct{ method, path string }{
+		{http.MethodPost, "/api/jobs/admin/poll"},
+		{http.MethodGet, "/api/jobs/jobs"},
+		{http.MethodGet, "/api/jobs/jobs/11111111-1111-4111-8111-111111111111"},
 		{http.MethodPost, "/api/service/admin/poll"},
 		{http.MethodPost, "/api/service/privacy/erase"},
 		{http.MethodGet, "/api/notifications/preferences"},

@@ -3,7 +3,7 @@ import { ACCENT_WASH, Caption, H, PAPER, W } from './sceneArtPrimitives';
 import { renderArchetype } from './sceneArtArchetypes';
 import type { SceneArtSpec } from './sceneArtTypes';
 
-export type { SceneArtSpec, SceneArchetypeId, SceneCursor, SceneCursorTone } from './sceneArtTypes';
+export type { SceneArtSpec } from './sceneArtTypes';
 export { SCENE_ARCHETYPES, SCENE_ARCHETYPE_FIELDS } from './sceneArtTypes';
 
 export function SceneArt({

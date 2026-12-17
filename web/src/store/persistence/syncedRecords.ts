@@ -65,7 +65,7 @@ const MAX_PUSH_REQUESTS = 16;
 /** Reset's value. Compared by identity: only a sign-out passes this object. */
 const EMPTY: SyncedRecordSet = Object.freeze({});
 
-export interface SyncedRecordSource {
+interface SyncedRecordSource {
   /** This browser's records for the signed-in account. */
   read(): Record<string, SyncedRecord>;
   /** Make the browser hold exactly `records` (a pull that replaced or merged). */
@@ -112,7 +112,7 @@ function rowsToSet(rows: readonly SyncedRecordRow[]): Record<string, SyncedRecor
 type PushOp =
   { kind: 'put'; row: SyncedRecordRow; t: number } | { kind: 'delete'; row: SyncedRecordDeleteRow };
 
-export interface RecordCollectionSync {
+interface RecordCollectionSync {
   engine: ServerSync<SyncedRecordSet>;
   store: SyncStore<SyncedRecordSet>;
   /** Pure merge used by hydrate (exported for tests). */

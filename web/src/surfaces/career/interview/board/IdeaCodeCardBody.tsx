@@ -53,9 +53,6 @@ import {
   tabSizeOf,
   textSizeOf,
   tidyCode,
-  type CodeEdit,
-  type CodeEditState,
-  type CodeLanguageId,
   type CodeToken,
 } from './ideaCodeCardHelpers';
 import {
@@ -88,10 +85,6 @@ export {
   newlineEdit,
   pairEdit,
   tidyCode,
-  type CodeEdit,
-  type CodeEditState,
-  type CodeLanguageId,
-  type CodeToken,
 };
 
 function CodeView({

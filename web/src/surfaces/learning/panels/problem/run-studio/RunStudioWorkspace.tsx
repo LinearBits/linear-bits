@@ -42,6 +42,7 @@ import type { SolutionReviewSectionProps } from '@/surfaces/learning/learn/revie
 import type { EditorPrefs } from '@/store/user-prefs';
 import type { Item } from '@/content/types';
 import { ReferencePeek, type ReferencePeekTab } from './ReferencePeek';
+import type { SolutionViewGate } from './useSolutionViewGate';
 import { RunDebugPanel } from './RunDebugPanel';
 import { RunDraftVisitNotice } from './RunDraftVisitNotice';
 import { RunIoSection, type RunConsoleTab, type RunConsoleTone } from './RunIoSection';
@@ -79,6 +80,7 @@ export function RunStudioWorkspace({
   languageAutocompleteEnabled,
   ghostEnabled,
   reference,
+  solutionView,
   methodLabel,
   alternativeMethodSelected,
   primaryMethodSource,
@@ -182,6 +184,7 @@ export function RunStudioWorkspace({
   languageAutocompleteEnabled: boolean;
   ghostEnabled: boolean;
   reference: string;
+  solutionView?: SolutionViewGate | undefined;
   methodLabel: string;
   alternativeMethodSelected: boolean;
   primaryMethodSource: string | null;
@@ -495,6 +498,7 @@ export function RunStudioWorkspace({
                     {referenceOpen ? (
                       <ReferencePeek
                         item={item}
+                        solutionView={solutionView}
                         reference={reference}
                         methodLabel={methodLabel}
                         alternativeMethodSelected={alternativeMethodSelected}
