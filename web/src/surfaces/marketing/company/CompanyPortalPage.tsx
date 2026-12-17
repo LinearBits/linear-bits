@@ -22,7 +22,7 @@ type CompanyDef = Readonly<{
   rooms: readonly Readonly<{ topicId: string; invariant: string }>[];
 }>;
 
-export type CompanyPattern = Readonly<{
+type CompanyPattern = Readonly<{
   name: string;
   note: string;
   guide: string;
@@ -30,7 +30,7 @@ export type CompanyPattern = Readonly<{
   cue: string;
 }>;
 
-export type CompanyRoom = Readonly<{
+type CompanyRoom = Readonly<{
   title: string;
   guide: string;
   district: string;

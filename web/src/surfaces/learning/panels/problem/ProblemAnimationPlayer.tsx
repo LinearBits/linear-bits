@@ -25,6 +25,8 @@ import { useDesignHybridHidesTransport } from '@/shell/design/designHybridState'
 import { usePracticeAllowed } from '@/surfaces/learning/learn/premium/practiceAccess';
 import { useProblemCodeVariants } from '@/surfaces/learning/panels/shared/codeVariants';
 import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
+import { SolutionViewConsent } from './run-studio/ReferencePeek';
+import { recordedSolutionVariants, useSolutionViewGate } from './run-studio/useSolutionViewGate';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
 import { AnimationInputSelect } from '@/surfaces/learning/panels/visualize/AnimationInputSelect';
 import { VizPanelBody } from '@/surfaces/learning/panels/visualize/VizPanelBody';
@@ -133,6 +135,7 @@ export function ProblemAnimationPlayer({
   const replayLanguage = pickedLanguage ?? preferredLanguage;
   const practiceAllowed = usePracticeAllowed();
   const problemSource = referenceReplay || Boolean(approachId);
+  const runnerProblemId = problemSource ? problemSourceLookupId(item) : animationId;
   const sourceProblemId = problemSource ? problemContentIdForItem(item) : animationId;
   const sourceCode = useMemo(
     () => ({
@@ -141,12 +144,26 @@ export function ProblemAnimationPlayer({
     }),
     [plugin?.code, plugin?.extraCode],
   );
-  const { variants, proSolutionLanguages } = useProblemCodeVariants(
+  const solutionView = useSolutionViewGate(item);
+  const gateCode = problemSource && practiceAllowed && solutionView.signedIn;
+  const {
+    variants: fallbackVariants,
+    proSolutionLanguages: fallbackProLanguages,
+    runnerSupportSettled = true,
+  } = useProblemCodeVariants(
     sourceProblemId,
     sourceCode,
-    problemSource ? problemSourceLookupId(item) : animationId,
+    runnerProblemId,
     problemSource ? item.id : animationId,
+    !gateCode,
   );
+  const variants = useMemo(() => {
+    if (!gateCode) return fallbackVariants;
+    return recordedSolutionVariants(solutionView.data, runnerProblemId, runnerSupportSettled);
+  }, [fallbackVariants, gateCode, runnerProblemId, runnerSupportSettled, solutionView.data]);
+  const proSolutionLanguages = gateCode
+    ? (solutionView.data?.proSolutionLanguages ?? [])
+    : fallbackProLanguages;
   const availableLanguages = useMemo(
     () =>
       PROGRAMMING_LANGUAGES.filter(
@@ -239,7 +256,10 @@ export function ProblemAnimationPlayer({
   const inputPicker = !plugin.meta.designHybrid && (plugin.inputs.length > 1 || runsCustomInput);
   // An alternate's Big-O is the method's own, which its code row carries.
   const cost = (approachId && codeVariant?.methodTimeComplexity) || plugin.meta.timeComplexity;
-  const showCodeColumn = Boolean(codeVariant) || proSolutionLanguages.length > 0;
+  const showCodeColumn =
+    Boolean(codeVariant) ||
+    proSolutionLanguages.length > 0 ||
+    (gateCode && solutionView.needsConsent);
   const codeCollapsed = collapsed === 'code';
   const animationCollapsed = collapsed === 'animation';
 
@@ -368,108 +388,125 @@ export function ProblemAnimationPlayer({
           )}
           {showCodeColumn && !codeCollapsed ? (
             <aside className="anim-replay__code">
-              <div
-                className="anim-replay__language-bar"
-                role="group"
-                aria-label="Animation code language"
-              >
-                {availableLanguages.map((language) => (
-                  <button
-                    key={language}
-                    type="button"
-                    aria-pressed={activeLanguage === language}
-                    onClick={() => setReplayLanguage(language)}
-                  >
-                    {PROGRAMMING_LANGUAGE_LABELS[language]}
-                  </button>
-                ))}
-                {proSolutionLanguages.length > 0 ? (
-                  <ProSolutionLanguageGate languages={proSolutionLanguages} />
-                ) : null}
-              </div>
-              {codeVariant ? (
+              {gateCode && solutionView.needsConsent ? (
+                <SolutionViewConsent
+                  gate={solutionView}
+                  title="Reference solution"
+                  onClose={() => setCollapsed('code')}
+                />
+              ) : (
                 <>
                   <div
-                    className="anim-replay__code-tabs"
-                    role="tablist"
-                    aria-label="Code view"
-                    onKeyDown={(event) => {
-                      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                      event.preventDefault();
-                      const current = codeMode === 'typealong' ? 0 : 1;
-                      const next =
-                        event.key === 'Home'
-                          ? 0
-                          : event.key === 'End'
-                            ? 1
-                            : (current + (event.key === 'ArrowLeft' ? -1 : 1) + 2) % 2;
-                      setCodeMode(next === 0 ? 'typealong' : 'walkthrough');
-                      const viewTabs =
-                        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-                      viewTabs[next]?.focus();
-                    }}
+                    className="anim-replay__language-bar"
+                    role="group"
+                    aria-label="Animation code language"
                   >
-                    <button
-                      id={typeAlongTabId}
-                      type="button"
-                      role="tab"
-                      aria-selected={codeMode === 'typealong'}
-                      aria-controls={codePanelId}
-                      tabIndex={codeMode === 'typealong' ? 0 : -1}
-                      onClick={() => setCodeMode('typealong')}
-                    >
-                      Type-along
-                    </button>
-                    <button
-                      id={walkthroughTabId}
-                      type="button"
-                      role="tab"
-                      aria-selected={codeMode === 'walkthrough'}
-                      aria-controls={codePanelId}
-                      tabIndex={codeMode === 'walkthrough' ? 0 : -1}
-                      onClick={() => setCodeMode('walkthrough')}
-                    >
-                      Walk Through
-                    </button>
+                    {availableLanguages.map((language) => (
+                      <button
+                        key={language}
+                        type="button"
+                        aria-pressed={activeLanguage === language}
+                        onClick={() => setReplayLanguage(language)}
+                      >
+                        {PROGRAMMING_LANGUAGE_LABELS[language]}
+                      </button>
+                    ))}
+                    {proSolutionLanguages.length > 0 ? (
+                      <ProSolutionLanguageGate languages={proSolutionLanguages} />
+                    ) : null}
                   </div>
-                  <div
-                    id={codePanelId}
-                    role="tabpanel"
-                    aria-labelledby={codeMode === 'typealong' ? typeAlongTabId : walkthroughTabId}
-                    className="anim-replay__code-view"
-                    ref={setCodeView}
-                  >
-                    {codeMode === 'typealong' ? (
-                      <TypeAlongSnippet
-                        code={codeVariant.text}
-                        lang={codeVariant.lang ?? activeLanguage}
-                        itemId={`replay-${animationId}`}
-                        curriculumItemId={item.id}
-                        fill
-                        showSummary={false}
-                        enlargeable={false}
-                        runLauncher={false}
-                        dock={
-                          <div className="anim-replay__typealong-dock">
-                            <span>
-                              {referenceReplay ? 'Reference method' : `${replayMethodLabel} method`}
-                            </span>
-                            <span>{replayFileLabel(codeVariant)}</span>
-                          </div>
+                  {codeVariant ? (
+                    <>
+                      <div
+                        className="anim-replay__code-tabs"
+                        role="tablist"
+                        aria-label="Code view"
+                        onKeyDown={(event) => {
+                          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key))
+                            return;
+                          event.preventDefault();
+                          const current = codeMode === 'typealong' ? 0 : 1;
+                          const next =
+                            event.key === 'Home'
+                              ? 0
+                              : event.key === 'End'
+                                ? 1
+                                : (current + (event.key === 'ArrowLeft' ? -1 : 1) + 2) % 2;
+                          setCodeMode(next === 0 ? 'typealong' : 'walkthrough');
+                          const viewTabs =
+                            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                          viewTabs[next]?.focus();
+                        }}
+                      >
+                        <button
+                          id={typeAlongTabId}
+                          type="button"
+                          role="tab"
+                          aria-selected={codeMode === 'typealong'}
+                          aria-controls={codePanelId}
+                          tabIndex={codeMode === 'typealong' ? 0 : -1}
+                          onClick={() => setCodeMode('typealong')}
+                        >
+                          Type-along
+                        </button>
+                        <button
+                          id={walkthroughTabId}
+                          type="button"
+                          role="tab"
+                          aria-selected={codeMode === 'walkthrough'}
+                          aria-controls={codePanelId}
+                          tabIndex={codeMode === 'walkthrough' ? 0 : -1}
+                          onClick={() => setCodeMode('walkthrough')}
+                        >
+                          Walk Through
+                        </button>
+                      </div>
+                      <div
+                        id={codePanelId}
+                        role="tabpanel"
+                        aria-labelledby={
+                          codeMode === 'typealong' ? typeAlongTabId : walkthroughTabId
                         }
-                      />
-                    ) : (
-                      <AnimationCodePanel
-                        animationId={animationId}
-                        variant={codeVariant}
-                        move={frame?.move}
-                        atStart={player.index === 0}
-                        {...(referenceReplay ? {} : { methodLabel: `${replayMethodLabel} method` })}
-                      />
-                    )}
-                  </div>
+                        className="anim-replay__code-view"
+                        ref={setCodeView}
+                      >
+                        {codeMode === 'typealong' ? (
+                          <TypeAlongSnippet
+                            code={codeVariant.text}
+                            lang={codeVariant.lang ?? activeLanguage}
+                            itemId={`replay-${animationId}`}
+                            curriculumItemId={item.id}
+                            fill
+                            showSummary={false}
+                            enlargeable={false}
+                            runLauncher={false}
+                            dock={
+                              <div className="anim-replay__typealong-dock">
+                                <span>
+                                  {referenceReplay
+                                    ? 'Reference method'
+                                    : `${replayMethodLabel} method`}
+                                </span>
+                                <span>{replayFileLabel(codeVariant)}</span>
+                              </div>
+                            }
+                          />
+                        ) : (
+                          <AnimationCodePanel
+                            animationId={animationId}
+                            variant={codeVariant}
+                            move={frame?.move}
+                            atStart={player.index === 0}
+                            {...(referenceReplay
+                              ? {}
+                              : { methodLabel: `${replayMethodLabel} method` })}
+                          />
+                        )}
+                      </div>
+                    </>
+                  ) : null}
                 </>
-              ) : null}
+              )}
             </aside>
           ) : null}
         </div>

@@ -5,12 +5,23 @@ import {
 } from '@/store/persistence/persistedDraftWriteQueue';
 import { recordRunStudioDraft } from '@/store/persistence/codeDrafts';
 import { formatRunnableInput } from '@/lib/run';
-import { accountScopedMap } from '@/lib/session/accountScopedMap';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { guestSignInsFromThisPage } from '@/hooks/guestMigrationGate';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { CUSTOM_CASE_ID, type RunTestCase } from './runStudioShared';
 import { starterStubFor } from './starterStub';
+import {
+  clearTemporaryRunStoresForTests,
+  decodeDraftValue,
+  isNullableString,
+  readStoredDraft,
+  readStoredInput,
+  rememberTemporary,
+  TEMPORARY_RUN_LIMIT,
+  temporaryKey,
+  temporaryRunDrafts,
+  temporaryRunInputs,
+} from './runStudioTemporaryDrafts';
 import {
   invalidateRunRecallAttempt,
   isRunRecallAttemptEventFor,
@@ -19,60 +30,7 @@ import {
   startFreshRunRecallAttempt,
 } from '@/store/study/runRecallAttempt';
 
-const isString = (value: unknown): value is string => typeof value === 'string';
-const isNullableString = (value: unknown): value is string | null =>
-  value === null || isString(value);
-
-/**
- * Drafts for viewers who cannot save yet (identity settling, a read-only staff view): they
- * outlive a problem switch, not a reload or the account leaving. Guests and Free save like Pro.
- */
-const temporaryRunDrafts = accountScopedMap<string, string>();
-const temporaryRunInputs = accountScopedMap<string, string>();
-/** Unsaved run buffers kept for this visit. Older problems drop out so a long session cannot retain every solution. */
-export const TEMPORARY_RUN_LIMIT = 24;
-const temporaryKey = (ownerKey: string, key: string): string => JSON.stringify([ownerKey, key]);
-
-function rememberTemporary(map: Map<string, string>, key: string, value: string): void {
-  map.delete(key);
-  map.set(key, value);
-  while (map.size > TEMPORARY_RUN_LIMIT) {
-    const oldest = map.keys().next().value;
-    if (oldest === undefined) break;
-    map.delete(oldest);
-  }
-}
-
-/** Test hook: the maps are module-level and would otherwise leak between cases. */
-export function clearTemporaryRunStoresForTests(): void {
-  temporaryRunDrafts.clear();
-  temporaryRunInputs.clear();
-}
-
-function readStoredDraft(draftKey: string, canSave: boolean, ownerKey: string): string | null {
-  if (!canSave) return temporaryRunDrafts.get(temporaryKey(ownerKey, draftKey)) ?? null;
-  return readDraftJson<string | null>(draftKey, null, isNullableString);
-}
-
-function readStoredInput(
-  key: string,
-  canSave: boolean,
-  ownerKey: string,
-  fallback: string,
-): string {
-  if (!canSave) return temporaryRunInputs.get(temporaryKey(ownerKey, key)) ?? fallback;
-  return readDraftJson<string>(key, fallback, isString);
-}
-
-/** Storage events carry the raw serialized value; the draft key holds a JSON string. */
-function decodeDraftValue(raw: string): string | null {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return isString(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
+export { clearTemporaryRunStoresForTests, TEMPORARY_RUN_LIMIT };
 
 export interface RunStudioDraftSideEffects {
   invalidateSuiteEvidence: () => void;
@@ -85,6 +43,8 @@ export interface UseRunStudioDraftOptions {
   itemId: string;
   methodKey: string;
   reference: string;
+  /** Pre-derived signature stub when reference code is redacted on public problem reads. */
+  starterCode?: string | undefined;
   /** Decides whether a signature stub can be derived for "Start fresh". */
   lang: string;
   inputId: string;
@@ -112,6 +72,7 @@ export function useRunStudioDraft({
   itemId,
   methodKey,
   reference,
+  starterCode,
   lang,
   inputId,
   setInputId,
@@ -150,8 +111,11 @@ export function useRunStudioDraft({
     : (testCases[0]?.id ?? CUSTOM_CASE_ID);
 
   const starter = useMemo(
-    () => (reference.trim() ? starterStubFor(reference, lang) : fallbackStarter),
-    [fallbackStarter, lang, reference],
+    () =>
+      starterCode?.trim() ||
+      (reference.trim() ? starterStubFor(reference, lang) : '') ||
+      fallbackStarter,
+    [fallbackStarter, lang, reference, starterCode],
   );
   // Eligibility is intentionally not restored. A server/local draft is useful
   // continuity, but only Start recall in this document can make it mastery-safe.
@@ -564,6 +528,7 @@ export function useRunStudioDraft({
     if (
       draftRef.current.trim() &&
       draftRef.current !== reference &&
+      draftRef.current !== starter &&
       !window.confirm('Start fresh and replace the current editor draft?')
     ) {
       return;

@@ -67,6 +67,11 @@ const BillingUsagePage = lazy(() =>
     default: BillingUsagePage,
   })),
 );
+const McpHubSection = lazy(() =>
+  import('@/surfaces/account/mcp/McpHubSection').then(({ McpHubSection }) => ({
+    default: McpHubSection,
+  })),
+);
 
 export function ProfilePage() {
   const { configured, isAnonymous, loading, profile, signOut, impersonating } = useAuth();
@@ -394,6 +399,11 @@ export function ProfilePage() {
               </a>
             ) : null}
             <ProfileIntegrationsSection storageReturn={storageReturn} />
+            {!showGuestPreview && profile?.id ? (
+              <Suspense fallback={null}>
+                <McpHubSection readOnly={Boolean(impersonating)} />
+              </Suspense>
+            ) : null}
           </div>
         );
       case 'assignments':

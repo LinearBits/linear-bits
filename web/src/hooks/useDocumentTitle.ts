@@ -7,4 +7,3 @@ export {
   usePageSeo,
   type UsePageSeoOptions,
 } from './usePageSeo';
-export { useSeoRoute } from './useSeoRoute';

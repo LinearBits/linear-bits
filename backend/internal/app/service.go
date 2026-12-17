@@ -26,6 +26,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/extstorage"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/notifications"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
@@ -102,6 +103,7 @@ type Service struct {
 	erpRequired     bool
 	people          *people.Handler
 	notifications   *notifications.Handler
+	mcpHandler      *hostmcp.Handler
 
 	notifyEmail     *notificationemail.Worker
 	reviewDigest    *reminders.ReviewDigestWorker
@@ -297,10 +299,32 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	identity.feedbackHandler.SetEventBus(events)
 	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
-	wireMCP(careerBundle.jobsHub, platformMCP{
-		flags: flagService, search: search.NewRepository(db), learning: learnBundle.learningRepo,
-		credentials: credential.NewRepository(db), erp: erpHandler,
+	hostMCP := platformMCP{
+		flags:         flagService,
+		search:        search.NewRepository(db),
+		learning:      learnBundle.learningRepo,
+		learningExtra: learnBundle.learningRepo,
+		content:       learnBundle.contentRepo,
+		contentGate:   learnBundle.contentHandler,
+		prep:          prep.NewRepository(db),
+		canvas:        canvas.NewRepository(db),
+		calendly:      calendly.NewRepository(db),
+		feedback:      feedback.NewRepository(db),
+		credentials:   credential.NewRepository(db),
+		erp:           erpHandler,
+		jobs:          careerBundle.jobsHub,
+	}
+	wireMCP(careerBundle.jobsHub, hostMCP)
+	mcpHandler := hostmcp.New(hostmcp.Deps{
+		Store:        hostmcp.NewRepository(db),
+		Auth:         identity.authSvc,
+		Profiles:     identity.profileRepo,
+		Flags:        flagService,
+		Catalog:      hostMCP.catalog,
+		AppURL:       cfg.AppURL,
+		APIPublicURL: cfg.Origins.APIPublicURL,
 	})
+	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
 	defer func() {
 		if !opened {
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -330,6 +354,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		erpRequired:     erpRequired,
 		people:          peopleHandler,
 		notifications:   notificationsHandler,
+		mcpHandler:      mcpHandler,
 		prep:            learnBundle.prepHandler,
 		learning:        learnBundle.learningHandler,
 		voiceclone:      careerBundle.voicecloneHandler,

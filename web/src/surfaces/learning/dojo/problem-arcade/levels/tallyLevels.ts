@@ -49,7 +49,7 @@ const MODE_BY_PATTERN: Record<string, TallyMode> = {
   'frequency map': 'unique',
 };
 
-export function tallyModeFor(spec: ProblemArcadeSpec): TallyMode {
+function tallyModeFor(spec: ProblemArcadeSpec): TallyMode {
   const known = MODE_BY_PROBLEM[spec.pluginId];
   if (known) return known;
   return MODE_BY_PATTERN[spec.pattern.trim().toLowerCase()] ?? 'unique';

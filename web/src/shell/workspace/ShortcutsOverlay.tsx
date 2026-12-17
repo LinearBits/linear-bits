@@ -40,7 +40,7 @@ export const LEARNING_STUDIO_SHORTCUTS: ShortcutEntry[] = [
   { keys: ['F'], label: 'Presentation mode' },
 ];
 
-export const RECALL_SHORTCUTS: ShortcutEntry[] = [
+const RECALL_SHORTCUTS: ShortcutEntry[] = [
   { keys: ['⌘', '\\'], label: 'Toggle blind recall' },
   { keys: ['⌘', '⇧', 'R'], label: 'Clear attempt' },
   { keys: ['⌘', '.'], label: 'Toggle line / diff pointer' },
@@ -57,12 +57,7 @@ export const INTERVIEW_SHORTCUTS: ShortcutEntry[] = [
 
 // Open state lives in its own module so cold-boot chrome can open the overlay
 // without pulling this UI chunk into the initial bundle.
-export {
-  closeShortcutsHelp,
-  openShortcutsHelp,
-  setShortcutsHelpOpen,
-  useShortcutsHelpOpen,
-} from './shortcutsHelpStore';
+export { closeShortcutsHelp, openShortcutsHelp, setShortcutsHelpOpen } from './shortcutsHelpStore';
 import { closeShortcutsHelp, useShortcutsHelpOpen } from './shortcutsHelpStore';
 
 /**

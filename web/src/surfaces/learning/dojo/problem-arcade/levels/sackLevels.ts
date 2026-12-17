@@ -31,7 +31,7 @@ const MODE_BY_PHRASE: readonly [string, SackMode][] = [
   ['for each coin, unbounded add', 'count'],
 ];
 
-export function sackModeFor(spec: ProblemArcadeSpec): SackMode {
+function sackModeFor(spec: ProblemArcadeSpec): SackMode {
   const byId = MODE_BY_ID[spec.pluginId];
   if (byId) return byId;
   const haystack = `${spec.pattern} ${spec.nextMove}`.toLowerCase();

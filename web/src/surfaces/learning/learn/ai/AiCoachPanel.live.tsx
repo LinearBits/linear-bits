@@ -3,12 +3,11 @@ import { createPortal } from 'react-dom';
 import {
   BookOpen,
   BookOpenCheck,
+  Bot,
   BrainCircuit,
   Bug,
   CalendarDays,
-  CheckCircle2,
   Cloud,
-  Copy,
   FlaskConical,
   GitCompareArrows,
   Lightbulb,
@@ -16,8 +15,6 @@ import {
   Loader2,
   MessageCircleQuestion,
   MessageSquareQuote,
-  NotebookPen,
-  Pin,
   RotateCcw,
   ScanSearch,
   ShieldCheck,
@@ -28,22 +25,15 @@ import {
   X,
 } from 'lucide-react';
 import type { Item } from '@/content/types';
-import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import {
   createLearningAiRequest,
   requestLearningAi,
   type LearnerAiMode,
+  type LearningAIConfirmedTool,
   type LearningAiResult,
 } from '@/platform/api/learningAi';
-import { createScratch } from '@/store/persistence/multiScratchStore';
-import { createMistakeJournalEntry } from '@/platform/api/learningMistakeApi';
-import { synthesizeMistakePostmortem } from '@/platform/api/mistakePostmortem';
-import {
-  actionLabel,
-  fallbackLabel,
-  readableAuditTime,
-  safeCitationHref,
-} from './aiCoachPresentation';
+import { actionLabel, readableAuditTime } from './aiCoachPresentation';
+import { CoachAnswer } from './CoachAnswer';
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { SavedGuidance } from './SavedGuidance';
 import { setAiCoachOptIn, useAiCoachOptIn } from '@/store/study/aiCoachPreferences';
@@ -230,7 +220,9 @@ export function AiCoachPanelLive({
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [wrongIndex, setWrongIndex] = useState(0);
   const [learnerNote, setLearnerNote] = useState('');
+  const [useMcpTools, setUseMcpTools] = useState(false);
   const lastSentNote = useRef('');
+  const lastSentUseMcpTools = useRef(false);
   const [answerOpen, setAnswerOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const requestSequence = useRef(0);
@@ -303,6 +295,7 @@ export function AiCoachPanelLive({
     // over sent it along with the next item's request.
     setLearnerNote('');
     lastSentNote.current = '';
+    lastSentUseMcpTools.current = false;
   }, [accountBlocked, accountScope, clearGuidance, context, item.contentVersion, item.id]);
 
   useLayoutEffect(() => {
@@ -349,15 +342,18 @@ export function AiCoachPanelLive({
     trigger: HTMLButtonElement,
     hintLevel?: number,
     forceRefresh = false,
+    confirmedTool?: LearningAIConfirmedTool,
   ) => {
     if (accountBlocked) return;
     const trimmedNote = learnerNote.trim().slice(0, 320);
     if (
+      !confirmedTool &&
       !forceRefresh &&
       mode !== 'socratic_hint' &&
       response?.mode === mode &&
       !response.fallback &&
-      lastSentNote.current === trimmedNote
+      lastSentNote.current === trimmedNote &&
+      lastSentUseMcpTools.current === useMcpTools
     ) {
       triggerRef.current = trigger;
       setLatest(response);
@@ -371,6 +367,7 @@ export function AiCoachPanelLive({
     pendingRequest.current = controller;
     lastAttempt.current = { mode, trigger, ...(hintLevel === undefined ? {} : { hintLevel }) };
     lastSentNote.current = trimmedNote;
+    lastSentUseMcpTools.current = useMcpTools;
     triggerRef.current = trigger;
     const sequence = ++requestSequence.current;
     setLoadingMode(mode);
@@ -384,6 +381,8 @@ export function AiCoachPanelLive({
           ...(prompt ? { prompt } : {}),
           ...(hintLevel != null ? { hintLevel } : {}),
           ...(forceRefresh ? { forceRefresh: true } : {}),
+          ...(useMcpTools || confirmedTool ? { useTools: true } : {}),
+          ...(confirmedTool ? { confirmedTool } : {}),
         }),
         {
           title: item.title,
@@ -561,7 +560,23 @@ export function AiCoachPanelLive({
           </p>
         ) : null}
         {hints.map((hint, index) => (
-          <CoachAnswer key={hint.requestId} result={hint} label={`Hint ${index + 1}`} item={item} />
+          <CoachAnswer
+            key={hint.requestId}
+            result={hint}
+            label={`Hint ${index + 1}`}
+            item={item}
+            confirmDisabled={loadingMode != null}
+            onConfirmTool={(tool) => {
+              const attempt = lastAttempt.current;
+              const trigger = attempt?.trigger ?? triggerRef.current;
+              const confirmed: LearningAIConfirmedTool = {
+                source: tool.source,
+                name: tool.name,
+                ...(tool.arguments !== undefined ? { arguments: tool.arguments } : {}),
+              };
+              if (trigger) void run(hint.mode, trigger, attempt?.hintLevel, false, confirmed);
+            }}
+          />
         ))}
         {response ? (
           <CoachAnswer
@@ -569,6 +584,17 @@ export function AiCoachPanelLive({
             result={response}
             label={actionLabel(response.mode)}
             item={item}
+            confirmDisabled={loadingMode != null}
+            onConfirmTool={(tool) => {
+              const attempt = lastAttempt.current;
+              const trigger = attempt?.trigger ?? triggerRef.current;
+              const confirmed: LearningAIConfirmedTool = {
+                source: tool.source,
+                name: tool.name,
+                ...(tool.arguments !== undefined ? { arguments: tool.arguments } : {}),
+              };
+              if (trigger) void run(response.mode, trigger, attempt?.hintLevel, false, confirmed);
+            }}
           />
         ) : null}
         {loadingMode && hasAnswer ? (
@@ -691,6 +717,28 @@ export function AiCoachPanelLive({
             placeholder="e.g. Here is how I understand the invariant or edge case…"
           />
         </label>
+        {!needsSignIn && savedAccountId ? (
+          <label
+            className="mt-2 flex items-start gap-2 rounded border border-edge/60 bg-panel2/40 px-2.5 py-2 text-2xs text-ink2"
+            data-testid="ai-coach-mcp-tools-toggle"
+          >
+            <input
+              type="checkbox"
+              checked={useMcpTools}
+              onChange={(event) => setUseMcpTools(event.target.checked)}
+              className="mt-0.5 accent-amber-600"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1 font-medium text-ink">
+                <Bot className="size-3.5" aria-hidden="true" />
+                Use LinearBits &amp; connected MCP tools
+              </strong>
+              <span className="block text-ink3">
+                Read-only lookups run automatically; write actions ask for confirmation first.
+              </span>
+            </span>
+          </label>
+        ) : null}
         <div className="ai-coach__actions">{availableDeepDives.map(renderAction)}</div>
       </details>
 
@@ -780,149 +828,5 @@ export function AiCoachPanelLive({
         </dl>
       </details>
     </section>
-  );
-}
-
-function CoachAnswer({
-  result,
-  label,
-  item,
-}: {
-  result: LearningAiResult;
-  label: string;
-  item: Item;
-}) {
-  const fallback = fallbackLabel(result);
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
-  const [pinned, setPinned] = useState(false);
-  const [savedToScratch, setSavedToScratch] = useState(false);
-  const [loggedToJournal, setLoggedToJournal] = useState(false);
-  const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard?.writeText);
-  return (
-    <article className="ai-coach__answer">
-      <div className="ai-coach__answer-label">
-        <span>
-          {result.fallback ? <RotateCcw aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
-          {label}
-        </span>
-        <div className="ai-coach__answer-tools">
-          {fallback ? (
-            <em>{fallback}</em>
-          ) : result.cacheSource ? (
-            <em>Reused guidance · no AI call</em>
-          ) : (
-            <em>Grounded response</em>
-          )}
-          <button
-            type="button"
-            aria-label={pinned ? `${label} pinned to board` : `Pin ${label} to board`}
-            onClick={() => {
-              addToIdeaBoard({ kind: 'problem', id: item.id, title: item.title }, { open: false });
-              setPinned(true);
-            }}
-          >
-            <Pin aria-hidden="true" />
-            {pinned ? 'Pinned' : 'Pin to board'}
-          </button>
-          <button
-            type="button"
-            aria-label={savedToScratch ? `${label} saved to scratch` : `Save ${label} to scratch`}
-            onClick={() => {
-              createScratch({
-                title: `AI Coach · ${label} · ${item.title}`,
-                type: 'markdown',
-                content: `# ${label} — ${item.title}\n\n${result.text}`,
-                problemId: item.id,
-                problemTitle: item.title,
-                tags: ['ai-coach', result.mode],
-              });
-              setSavedToScratch(true);
-            }}
-          >
-            <NotebookPen aria-hidden="true" />
-            {savedToScratch ? 'Saved' : 'Save to scratch'}
-          </button>
-          <button
-            type="button"
-            data-testid="ai-coach-log-mistake-btn"
-            aria-label={
-              loggedToJournal
-                ? `${label} logged to Mistake Journal`
-                : `Log ${label} to Mistake Journal`
-            }
-            onClick={() => {
-              if (loggedToJournal) return;
-              const synthesized = synthesizeMistakePostmortem({
-                title: `${item.title} · ${label}`,
-                topic: item.skillIds?.[0] ?? item.courseId ?? '',
-                symptom: result.text,
-              });
-              setLoggedToJournal(true);
-              void createMistakeJournalEntry({
-                sourceKind: 'problem',
-                itemId: item.id,
-                title: `${item.title} (${label})`,
-                topic: synthesized.topic,
-                rootCause: synthesized.rootCause,
-                promptExcerpt: result.text.slice(0, 400),
-                takeaway: synthesized.takeaway,
-                confidence: synthesized.confidence,
-              }).catch(() => {});
-            }}
-          >
-            <Bug aria-hidden="true" />
-            {loggedToJournal ? 'Logged to journal' : 'Log mistake'}
-          </button>
-          {canCopy ? (
-            <button
-              type="button"
-              aria-label={copyStatus === 'idle' ? `Copy ${label}` : `${label} ${copyStatus}`}
-              onClick={() => {
-                const clipboard = navigator.clipboard;
-                if (!clipboard) return;
-                void clipboard
-                  .writeText(result.text)
-                  .then(() => setCopyStatus('copied'))
-                  .catch(() => setCopyStatus('error'));
-              }}
-            >
-              <Copy aria-hidden="true" />
-              {copyStatus === 'copied' ? 'Copied' : copyStatus === 'error' ? 'Copy failed' : 'Copy'}
-            </button>
-          ) : null}
-        </div>
-      </div>
-      <p>{result.text}</p>
-      {result.fallback && result.fallbackReason === 'quota_exceeded' ? (
-        <p
-          data-testid="ai-coach-cloud-pro-note"
-          className="mt-1.5 rounded border border-edge/60 bg-panel2/60 px-2.5 py-1.5 text-2xs text-ink3"
-        >
-          Showing instant local deterministic guidance · LinearBits Pro includes 20 daily Cloud AI
-          Coach replies (or connect your own BYOK key in Profile → Integrations).
-        </p>
-      ) : null}
-      {result.citations.length ? (
-        <div className="ai-coach__citations" aria-label="Sources">
-          <strong>Sources</strong>
-          <ul>
-            {result.citations.map((citation) => {
-              const href = safeCitationHref(citation.url);
-              return (
-                <li key={citation.id}>
-                  {href ? (
-                    <a href={href} target="_blank" rel="noreferrer">
-                      {citation.title}
-                    </a>
-                  ) : (
-                    <span>{citation.title}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-    </article>
   );
 }

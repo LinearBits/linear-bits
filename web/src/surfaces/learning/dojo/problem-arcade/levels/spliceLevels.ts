@@ -34,7 +34,7 @@ const MODE_BY_PATTERN: readonly [string, SpliceMode][] = [
   ['circular-list boundary scan', 'sortedRing'],
 ];
 
-export function spliceModeFor(spec: ProblemArcadeSpec): SpliceMode {
+function spliceModeFor(spec: ProblemArcadeSpec): SpliceMode {
   const byId = MODE_BY_PROBLEM[spec.pluginId];
   if (byId) return byId;
   const pattern = spec.pattern.toLowerCase();

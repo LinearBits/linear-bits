@@ -33,7 +33,7 @@ const MODE_BY_PATTERN: readonly { phrase: string; mode: ChooseMode }[] = [
   { phrase: 'combination sum without reuse, skip duplicates', mode: 'budget' },
 ];
 
-export function chooseModeFor(spec: ProblemArcadeSpec): ChooseMode {
+function chooseModeFor(spec: ProblemArcadeSpec): ChooseMode {
   const byPlugin = MODE_BY_PLUGIN[spec.pluginId];
   if (byPlugin) return byPlugin;
   const pattern = spec.pattern.toLowerCase();

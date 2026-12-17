@@ -80,6 +80,9 @@ const CompanyPortalPage = lazy(() =>
     default: m.CompanyPortalPage,
   })),
 );
+const ConnectAppPage = lazy(() =>
+  import('@/surfaces/account/connect/ConnectAppPage').then((m) => ({ default: m.ConnectAppPage })),
+);
 const LearnMapPage = lazy(() => prefetchLearnMapPage().then((m) => ({ default: m.LearnMapPage })));
 const DiscordIntegrationPage = lazy(() =>
   import('@/surfaces/platform/integrations/DiscordIntegrationPage').then((m) => ({
@@ -239,6 +242,7 @@ export const GENERATED_ROUTES = {
   'code-to-pattern': { Component: CodeToPatternTool, label: 'Code to Pattern' },
   company: { Component: CompanySitePage, label: 'LinearBits company site', chrome: 'none' },
   'company-prep': { Component: CompanyPortalPage, label: 'Company Prep' },
+  connect: { Component: ConnectAppPage, label: 'Connect an AI assistant · LinearBits', sync: true },
   course: { Component: LearnMapPage, label: 'Course map', sync: true },
   'discord-bot': { Component: DiscordIntegrationPage, label: 'Discord coding riddles' },
   dojo: { Component: DojoRouteRoot, label: 'Game Dojos — algorithm arcade', sync: true },

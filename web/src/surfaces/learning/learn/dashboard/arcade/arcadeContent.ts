@@ -5,7 +5,7 @@
 
 export type PuzzleBlockKind = 'input' | 'pattern' | 'invariant' | 'complexity';
 
-export interface PuzzleBlock {
+interface PuzzleBlock {
   kind: PuzzleBlockKind;
   /** Short block face, e.g. "One-pass hash map". */
   label: string;

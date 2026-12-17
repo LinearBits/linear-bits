@@ -17,7 +17,7 @@ import { PanelNodeHeader } from '../PanelNodeHeader';
 import { useNodeDataChoice } from '../shared/useNodeDataChoice';
 import { useCanModifyCanvas } from '@/lib/canvas/canvasActions';
 
-export interface ArticleTopic {
+interface ArticleTopic {
   id: string;
   title: string;
   category: string;
@@ -31,7 +31,7 @@ export interface ArticleTopic {
   lociAnchor: string;
 }
 
-export const POPULAR_ARTICLES: ArticleTopic[] = [
+const POPULAR_ARTICLES: ArticleTopic[] = [
   {
     id: 'two-pointers',
     title: 'Two Pointers Pattern',

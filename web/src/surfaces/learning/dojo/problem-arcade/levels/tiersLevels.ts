@@ -189,7 +189,7 @@ function growTree(rng: ArcadeRng, arity: TiersArity, size: number, maxDepth: num
 }
 
 /** True when some level's rightmost node is not on the right spine. */
-export function hidesTheRightmost(nodes: readonly TiersNode[]): boolean {
+function hidesTheRightmost(nodes: readonly TiersNode[]): boolean {
   let spine: number | null = 0;
   for (const tier of levelsOf(nodes)) {
     const last = tier[tier.length - 1]!;
@@ -201,7 +201,7 @@ export function hidesTheRightmost(nodes: readonly TiersNode[]): boolean {
 }
 
 /** True when some level after the first holds two or more nodes. */
-export function hasWideLevel(nodes: readonly TiersNode[]): boolean {
+function hasWideLevel(nodes: readonly TiersNode[]): boolean {
   return levelsOf(nodes).some((tier, depth) => depth > 0 && tier.length >= 2);
 }
 

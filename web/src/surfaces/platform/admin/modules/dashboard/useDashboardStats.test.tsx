@@ -111,7 +111,12 @@ vi.mock('@/lib/jobsPlatform/kpisApi', () => ({
     ok: true,
     status: 200,
     data: {
-      candidates: { applications: 1589, applications7d: 24, resumes: 410, activeExtensionTokens: 12 },
+      candidates: {
+        applications: 1589,
+        applications7d: 24,
+        resumes: 410,
+        activeExtensionTokens: 12,
+      },
       outbox: { notificationDead: 1, forwardStuck: 0, emailApplyNeedsReview: 1 },
       employers: { manualPending: 1 },
     },

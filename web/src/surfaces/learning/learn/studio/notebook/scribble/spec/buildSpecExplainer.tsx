@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ProblemSolutionsView } from '@/platform/api/contentApi';
+import { solutionViewQuery } from '@/platform/api/queries/solutionViewQueries';
+import { useAccountQuery } from '@/platform/api/query/accountQuery';
+import { problemContentIdForItem } from '@/lib/content/itemAliases';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
+import { useSolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
 import {
   ScribbleStepLayout,
   type ScribbleExplainer,
@@ -13,7 +19,7 @@ import {
 } from './SpecScenes';
 import { CodeSceneView, GraphSceneView, richText } from './SpecGraphAndCodeScenes';
 import { PlotSceneView } from './PlotSceneView';
-import type { ScribbleSpec, SpecScene, SpecStep } from './scribbleSpec';
+import type { CodeScene, ScribbleSpec, SpecScene, SpecStep } from './scribbleSpec';
 
 function isFramed(
   scene: SpecScene,
@@ -36,7 +42,70 @@ function frameHint(scene: SpecScene, frame: number): string | undefined {
 
 const PLAY_MS = 1900;
 
-function SceneView({ step, frame, intro }: { step: SpecStep; frame: number; intro: boolean }) {
+function resolveScribbleCode(
+  view: ProblemSolutionsView | null,
+  approachId: string | undefined,
+): string {
+  if (!view || view.locked || !view.solutions.length) return '';
+  const isGo = (lang: string) => {
+    const clean = lang.trim().toLowerCase();
+    return clean === 'go' || clean === 'golang';
+  };
+  if (approachId) {
+    const matchingApproach = view.solutions.filter((s) => s.approachId === approachId);
+    const goMatch = matchingApproach.find((s) => isGo(s.language));
+    if (goMatch?.code) return goMatch.code;
+    if (matchingApproach[0]?.code) return matchingApproach[0].code;
+  }
+  const primaryGo = view.solutions.find((s) => s.isPrimary && isGo(s.language));
+  if (primaryGo?.code) return primaryGo.code;
+  const anyGo = view.solutions.find((s) => isGo(s.language));
+  if (anyGo?.code) return anyGo.code;
+  return view.solutions.find((s) => s.isPrimary)?.code ?? view.solutions[0]?.code ?? '';
+}
+
+function RedactedCodeSceneView({
+  scene,
+  itemId,
+  approachId,
+}: {
+  scene: CodeScene;
+  itemId: string;
+  approachId?: string | undefined;
+}) {
+  const gate = useSolutionViewGate({ id: itemId });
+  const guestQuery = useAccountQuery(
+    gate.signedIn ? null : solutionViewQuery(problemContentIdForItem({ id: itemId }), itemId),
+  );
+
+  if (gate.signedIn && gate.needsConsent) {
+    return <SolutionViewConsent gate={gate} title="Reference solution" />;
+  }
+  const view = gate.signedIn ? gate.data : (guestQuery.data ?? null);
+  const code = resolveScribbleCode(view, approachId);
+  if (!code) {
+    return (
+      <figure className="sx-code" aria-label="Reference code loading">
+        <p className="text-[length:var(--fs-sm)] text-ink3">Loading reference solution…</p>
+      </figure>
+    );
+  }
+  return <CodeSceneView scene={{ ...scene, code }} />;
+}
+
+function SceneView({
+  step,
+  frame,
+  intro,
+  itemId,
+  approachId,
+}: {
+  step: SpecStep;
+  frame: number;
+  intro: boolean;
+  itemId: string;
+  approachId?: string | undefined;
+}) {
   const { scene, tone } = step;
   const hint = frameHint(scene, frame);
   const label = hint ? `${step.title}. ${hint}` : step.title;
@@ -56,6 +125,9 @@ function SceneView({ step, frame, intro }: { step: SpecStep; frame: number; intr
     case 'plot':
       return <PlotSceneView scene={scene} frame={frame} tone={tone} intro={intro} label={label} />;
     case 'code':
+      if (!scene.code.trim()) {
+        return <RedactedCodeSceneView scene={scene} itemId={itemId} approachId={approachId} />;
+      }
       return <CodeSceneView scene={scene} />;
   }
 }
@@ -64,7 +136,17 @@ function SceneView({ step, frame, intro }: { step: SpecStep; frame: number; intr
  * One spec step: the scene, its caption, and — when the scene has several
  * frames — a little player that steps through the algorithm's moves.
  */
-function SpecStepView({ step, autoPlay = false }: { step: SpecStep; autoPlay?: boolean }) {
+function SpecStepView({
+  step,
+  autoPlay = false,
+  itemId,
+  approachId,
+}: {
+  step: SpecStep;
+  autoPlay?: boolean;
+  itemId: string;
+  approachId?: string | undefined;
+}) {
   const total = frameCount(step.scene);
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(autoPlay && total > 1);
@@ -143,7 +225,15 @@ function SpecStepView({ step, autoPlay = false }: { step: SpecStep; autoPlay?: b
   return (
     <ScribbleStepLayout
       title={step.title}
-      scene={<SceneView step={step} frame={frame} intro={intro.current} />}
+      scene={
+        <SceneView
+          step={step}
+          frame={frame}
+          intro={intro.current}
+          itemId={itemId}
+          approachId={approachId}
+        />
+      }
       note={step.note ? richText(step.note) : undefined}
       controls={controls}
     >
@@ -166,7 +256,14 @@ export function buildSpecExplainer(
     id: step.id,
     label: step.label,
     tone: step.tone,
-    View: () => <SpecStepView step={step} autoPlay={autoPlay} />,
+    View: () => (
+      <SpecStepView
+        step={step}
+        autoPlay={autoPlay}
+        itemId={spec.itemId}
+        approachId={spec.solution?.approachId}
+      />
+    ),
   }));
   return {
     itemId: spec.itemId,

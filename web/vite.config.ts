@@ -1054,6 +1054,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
         '@linearbits/course-math/toolkit',
         '@linearbits/course-python/toolkit',
         '@linearbits/encyclopedia',
+        '@linearbits/encyclopedia/comparisons',
+        '@linearbits/encyclopedia/stacks',
         '@linearbits/recording-tools',
         '@linearbits/block-editor',
         '@linearbits/code-puzzle/ReassemblePane',

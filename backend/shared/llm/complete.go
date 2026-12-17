@@ -15,6 +15,25 @@ type chatRequest struct {
 	Temperature         *float64        `json:"temperature,omitempty"`
 	MaxTokens           int             `json:"max_tokens,omitempty"`
 	MaxCompletionTokens int             `json:"max_completion_tokens,omitempty"`
+	PromptCacheKey      string          `json:"prompt_cache_key,omitempty"`
+}
+
+// PromptCacheOptions configures provider-native prompt prefix caching.
+// CachedPrefix holds stable text (e.g. a candidate's canonical résumé context)
+// that remains identical across repeated tailoring calls while only the
+// variable userPrompt suffix changes.
+type PromptCacheOptions struct {
+	CachedPrefix   string
+	PromptCacheKey string
+}
+
+// JSONResult pairs a validated structured JSON response with token telemetry
+// reported by the upstream provider (including prompt-cache reads when present).
+type JSONResult struct {
+	Raw                json.RawMessage
+	PromptTokens       int
+	CompletionTokens   int
+	CachedPromptTokens int
 }
 
 // newChatRequest sets the sampling temperature and output budget the model
@@ -107,8 +126,28 @@ func (c *Client) completeTextBounded(ctx context.Context, system, userPrompt str
 // JSON schema support when available, or prompt-guided JSON extraction +
 // local schema validation otherwise.
 func (c *Client) CompleteJSON(ctx context.Context, systemPrompt, userPrompt, schemaName string, schema map[string]any, maxTokens int) (json.RawMessage, error) {
+	res, err := c.CompleteJSONCached(ctx, systemPrompt, userPrompt, schemaName, schema, maxTokens, PromptCacheOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return res.Raw, nil
+}
+
+// CompleteJSONCached is CompleteJSON with provider-native prompt prefix
+// caching and token usage telemetry. When cache.CachedPrefix is set, the
+// static instructions and CachedPrefix form an invariant prefix ahead of the
+// variable userPrompt so Anthropic (cache_control ephemeral), OpenAI
+// (prompt_cache_key + prefix cache), and Gemini/OpenAI-compatible providers
+// can reuse the cached prefix across repeated calls on the same résumé.
+func (c *Client) CompleteJSONCached(
+	ctx context.Context,
+	systemPrompt, userPrompt, schemaName string,
+	schema map[string]any,
+	maxTokens int,
+	cache PromptCacheOptions,
+) (JSONResult, error) {
 	if !c.Enabled() {
-		return nil, errNotConfigured()
+		return JSONResult{}, errNotConfigured()
 	}
 	if maxTokens < 128 {
 		maxTokens = openAIMaxTokens
@@ -116,7 +155,7 @@ func (c *Client) CompleteJSON(ctx context.Context, systemPrompt, userPrompt, sch
 	if maxTokens > openAIMaxTokens {
 		maxTokens = openAIMaxTokens
 	}
-	return c.completeJSONWithSystem(ctx, systemPrompt, userPrompt, schemaName, schema, maxTokens)
+	return c.completeJSONWithCache(ctx, systemPrompt, userPrompt, schemaName, schema, maxTokens, cache)
 }
 
 func (c *Client) completeJSON(ctx context.Context, userPrompt, schemaName string, schema map[string]any) (json.RawMessage, error) {
@@ -127,26 +166,47 @@ func (c *Client) completeJSON(ctx context.Context, userPrompt, schemaName string
 // that restate a whole résumé (a translation of a long one runs past the
 // default).
 func (c *Client) completeJSONBudget(ctx context.Context, userPrompt, schemaName string, schema map[string]any, maxTokens int) (json.RawMessage, error) {
-	return c.completeJSONWithSystem(ctx, ResumeCoachSystemPrompt, userPrompt, schemaName, schema, maxTokens)
+	res, err := c.completeJSONWithCache(ctx, ResumeCoachSystemPrompt, userPrompt, schemaName, schema, maxTokens, PromptCacheOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return res.Raw, nil
 }
 
 // ResumeCoachSystemPrompt is the system prompt of this package's own JSON
 // résumé prompts; pass it to CompleteJSON to get the same behaviour.
 const ResumeCoachSystemPrompt = "You are a professional resume parser and career coach. Output valid JSON only."
 
-func (c *Client) completeJSONWithSystem(ctx context.Context, systemPrompt, userPrompt, schemaName string, schema map[string]any, maxTokens int) (json.RawMessage, error) {
+func (c *Client) completeJSONWithCache(
+	ctx context.Context,
+	systemPrompt, userPrompt, schemaName string,
+	schema map[string]any,
+	maxTokens int,
+	cache PromptCacheOptions,
+) (JSONResult, error) {
 	if strings.TrimSpace(systemPrompt) == "" {
 		systemPrompt = "Output valid JSON only."
 	}
+	if !c.structuredJSON {
+		systemPrompt += " Respond with a single JSON object only — no markdown fences or extra text."
+	}
+	prefix := strings.TrimSpace(cache.CachedPrefix)
+	cacheKey := truncate(strings.TrimSpace(cache.PromptCacheKey), 64)
+
+	systemContent := systemPrompt
+	if prefix != "" && c.provider != "anthropic" {
+		systemContent = systemPrompt + "\n\n" + prefix
+	}
 	req := c.newChatRequest([]chatMessage{
-		{Role: "system", Content: systemPrompt},
+		{Role: "system", Content: systemContent},
 		{Role: "user", Content: userPrompt},
 	}, 0.2, maxTokens)
+	if c.provider == "openai" && cacheKey != "" {
+		req.PromptCacheKey = cacheKey
+	}
 	// Compatibility APIs vary in structured-output support. Prompt-only JSON is
 	// used unless the selected endpoint guarantees OpenAI's strict schema shape.
-	if !c.structuredJSON {
-		req.Messages[0].Content += " Respond with a single JSON object only — no markdown fences or extra text."
-	} else {
+	if c.structuredJSON {
 		req.ResponseFormat = &responseFormat{
 			Type: "json_schema",
 			JSONSchema: map[string]any{
@@ -159,34 +219,45 @@ func (c *Client) completeJSONWithSystem(ctx context.Context, systemPrompt, userP
 
 	body, err := json.Marshal(req)
 	if err != nil {
-		return nil, err
+		return JSONResult{}, err
 	}
 
-	raw, err := c.doChat(ctx, body)
+	var raw []byte
+	if c.provider == "anthropic" && prefix != "" {
+		raw, err = c.doChatAnthropicCached(ctx, body, prefix)
+	} else {
+		raw, err = c.doChat(ctx, body)
+	}
 	if err != nil {
-		return nil, err
+		return JSONResult{}, err
 	}
 
 	var out chatResponse
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, err
+		return JSONResult{}, err
 	}
 	// A reply that is rejected below was still billed; reasoning models spend
 	// the whole token budget and come back with empty content.
 	c.meterUsage(ctx, "chat", c.model, out.Usage)
 	if out.Error != nil && out.Error.Message != "" {
-		return nil, fmt.Errorf("%s returned an error response", c.provider)
+		return JSONResult{}, fmt.Errorf("%s returned an error response", c.provider)
 	}
 	if len(out.Choices) == 0 || out.Choices[0].Message.Content == "" {
-		return nil, fmt.Errorf("openai: empty response")
+		return JSONResult{}, fmt.Errorf("openai: empty response")
 	}
 
 	content := strings.TrimSpace(out.Choices[0].Message.Content)
 	content = stripMarkdownJSONFence(content)
 	if err := validateJSONSchema([]byte(content), schema); err != nil {
-		return nil, fmt.Errorf("%s returned JSON that does not match %s: %w", c.provider, schemaName, err)
+		return JSONResult{}, fmt.Errorf("%s returned JSON that does not match %s: %w", c.provider, schemaName, err)
 	}
-	return json.RawMessage(content), nil
+	result := JSONResult{Raw: json.RawMessage(content)}
+	if out.Usage != nil {
+		result.PromptTokens = out.Usage.PromptTokens
+		result.CompletionTokens = out.Usage.CompletionTokens
+		result.CachedPromptTokens = out.Usage.cachedPromptTokens()
+	}
+	return result, nil
 }
 
 func stripMarkdownJSONFence(s string) string {

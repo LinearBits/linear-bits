@@ -29,9 +29,25 @@ async function load({ active = true }: { active?: boolean } = {}) {
   queue.setLearningEventQueueScope(ACCOUNT);
   const storage = await import('./storage');
   const scratch = await import('./multiScratchStore');
-  const synced = await import('./syncedRecords');
+  const {
+    runHistorySync,
+    typeAlongRecordsSync,
+    scratchPadsSync,
+    mergeTimedLists,
+    SYNCED_RING_LIMITS,
+  } = await import('./syncedRecords');
   session.setSyncActive(active);
-  return { storage, scratch, synced };
+  return {
+    storage,
+    scratch,
+    synced: {
+      runHistorySync,
+      typeAlongRecordsSync,
+      scratchPadsSync,
+      mergeTimedLists,
+      SYNCED_RING_LIMITS,
+    },
+  };
 }
 
 function pushedTo(collection: string) {

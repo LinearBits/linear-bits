@@ -114,7 +114,9 @@ type learningAIHTTPRequest struct {
 	Language     string `json:"language,omitempty"`
 	Persona      string `json:"persona,omitempty"`
 	// Code is the learner's accepted source, read only by solution reviews.
-	Code string `json:"code,omitempty"`
+	Code          string                   `json:"code,omitempty"`
+	UseTools      bool                     `json:"useTools,omitempty"`
+	ConfirmedTool *LearningAIConfirmedTool `json:"confirmedTool,omitempty"`
 }
 
 const (
@@ -278,10 +280,11 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 	}
 
 	request := LearningAIRequest{
-		RequestID: body.RequestID, OwnerID: owner.ID, OptIn: body.OptIn,
+		RequestID: body.RequestID, OwnerID: owner.ID, Owner: owner, OptIn: body.OptIn,
 		Mode: body.Mode, ItemID: body.ItemID, Prompt: body.Prompt, HintLevel: body.HintLevel,
-		ForceRefresh: body.ForceRefresh,
-		PlanID:       owner.PlanID, SubscriptionStatus: owner.SubscriptionStatus,
+		ForceRefresh: body.ForceRefresh, UseTools: body.UseTools || body.ConfirmedTool != nil,
+		ConfirmedTool: body.ConfirmedTool,
+		PlanID:        owner.PlanID, SubscriptionStatus: owner.SubscriptionStatus,
 		CurrentPeriodEnd: owner.CurrentPeriodEnd, IsAdmin: owner.HasStaffEntitlements(),
 	}
 	if err := h.resolveAIDailyLimit(r.Context(), &request); err != nil {
@@ -303,7 +306,7 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		}
 		grounding, cacheable, _ := h.learningAIGroundingForItem(r.Context(), item)
 		request.Grounding = []LearningAICitation{grounding}
-		request.cacheDisabled = !cacheable
+		request.cacheDisabled = !cacheable || request.UseTools
 		// Ground the editor-only misconception summary in aggregate learner data.
 		// Learner-facing modes never read peer-authored attempt text.
 		if body.Mode == "misconception_summary" {

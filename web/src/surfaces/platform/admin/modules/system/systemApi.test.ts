@@ -14,6 +14,7 @@ import {
   normalizePage,
   normalizeMailRow,
   shortProfileId,
+  SYSTEM_TONE_CLASS,
   systemStatusTone,
 } from './systemApi';
 
@@ -30,6 +31,10 @@ beforeEach(() => vi.mocked(platformAuthRequest).mockReset());
 
 describe('systemStatusTone', () => {
   it('tones failures bad, in-flight warn and completions good', () => {
+    expect(SYSTEM_TONE_CLASS[systemStatusTone('failed')]).toContain('text-bad');
+    expect(SYSTEM_TONE_CLASS[systemStatusTone('retrying')]).toContain('text-warn');
+    expect(SYSTEM_TONE_CLASS[systemStatusTone('Sent')]).toContain('text-good');
+    expect(SYSTEM_TONE_CLASS[systemStatusTone('suppressed')]).toBe('');
     expect(systemStatusTone('failed')).toBe('bad');
     expect(systemStatusTone('retrying')).toBe('warn');
     expect(systemStatusTone('pending')).toBe('warn');

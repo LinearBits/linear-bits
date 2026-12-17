@@ -9,7 +9,7 @@ export interface ReferralMilestone {
 }
 
 /** Operator-configured program copy and rewards, as `/api/referrals/me` reports them. */
-export interface ReferralProgram {
+interface ReferralProgram {
   enabled: boolean;
   /** What a friend gets, e.g. "a free week". */
   referee_reward_label: string;

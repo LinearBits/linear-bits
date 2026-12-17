@@ -8,7 +8,7 @@ import { PageView } from '@/surfaces/marketing/pages/PageView';
 import { pathnameRest, subscribeAppUrl } from '@/lib/navigation/appRoute';
 
 /** The CMS slug seeded by migration 289. */
-export const HELP_PAGE_SLUG = 'help';
+const HELP_PAGE_SLUG = 'help';
 
 /**
  * `/help/refund` is the Help page with the refund request form already open

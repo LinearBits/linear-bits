@@ -38,7 +38,7 @@ import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockB
 import { useTokens } from '@/hooks/useTokens';
 import './PlanProblemAccessDialog.css';
 
-export type PlanProblemAccessReason = 'sign-in' | 'token' | 'plan' | 'unread' | 'plan-hold';
+type PlanProblemAccessReason = 'sign-in' | 'token' | 'plan' | 'unread' | 'plan-hold';
 
 /**
  * The plan pitch on a locked problem. Learning tokens are retired (migration

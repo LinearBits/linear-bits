@@ -467,6 +467,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/book', reason: 'booking flow — per-invitee links' },
   { path: '/calendly', reason: 'authenticated scheduling' },
   { path: '/company', reason: "members' copy of the company landing; canonical at /" },
+  { path: '/connect', reason: 'OAuth consent screen' },
   { path: '/dojo', reason: 'legacy alias of /learn/dojo, which is the indexable one' },
   { path: '/embed', reason: 'iframe embed surface — rendered inside external sites' },
   { path: '/erp', reason: 'Linear ERP — signed-in tenant workspaces' },

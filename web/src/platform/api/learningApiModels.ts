@@ -121,13 +121,13 @@ export function isEnrollmentRow(value: unknown): value is EnrollmentRow {
   );
 }
 
-export interface PersonalMemoryCardRow {
+interface PersonalMemoryCardRow {
   title: string;
   body: string;
   updatedAt: string;
 }
 
-export interface SceneMemoryCardRow extends Record<string, unknown> {
+interface SceneMemoryCardRow extends Record<string, unknown> {
   updatedAt: string;
 }
 
@@ -414,8 +414,7 @@ export interface MemoryScenePreferenceRow {
   updatedAt: string;
 }
 
-export const CONTENT_REACTION_ENTITY_TYPES = ['scene', 'animation', 'game'] as const;
-export type ContentReactionEntityType = (typeof CONTENT_REACTION_ENTITY_TYPES)[number];
+export type ContentReactionEntityType = 'scene' | 'animation' | 'game';
 const CONTENT_REACTION_IDS = ['locks-in', 'over-the-top', 'hard-to-picture'] as const;
 export type ContentReactionId = (typeof CONTENT_REACTION_IDS)[number];
 

@@ -14,7 +14,7 @@ import {
   registerContentAudienceCacheClearer,
   subscribeContentBodyCacheEpoch,
 } from '@/platform/api/contentBodyCache';
-import { pullContentProblemResult } from '@/platform/api/contentApi';
+import { pullProblemSolutions } from '@/platform/api/contentApi';
 
 export type ReferenceCode = Readonly<{ text: string; lang: ProgrammingLanguage }>;
 type ReferenceInventory = Readonly<{
@@ -59,7 +59,7 @@ registerContentAudienceCacheClearer(() => clear(true));
 
 async function fetchReferenceCodes(problemId: string): Promise<ReferenceInventory | null> {
   const item = getLiveCatalog().getItem(problemId) ?? { id: problemId };
-  const result = await pullContentProblemResult(problemContentIdForItem(item), problemId);
+  const result = await pullProblemSolutions(problemContentIdForItem(item), problemId);
   if (!result.ok || !result.data) throw new Error('Could not load the reference solution');
   if (result.data.locked) return null;
   const codes: Partial<Record<ProgrammingLanguage, ReferenceCode>> = {};

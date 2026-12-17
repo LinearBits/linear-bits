@@ -182,7 +182,7 @@ export function CollabCodeStudioToolbar() {
 }
 
 /** Language selector row above the collab editor. */
-export function CollabLanguageRack({
+function CollabLanguageRack({
   language,
   onChange,
   disabled,

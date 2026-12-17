@@ -7,6 +7,8 @@ import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
 const state = vi.hoisted(() => ({
+  auth: null as { userId: string | null; isAnonymous: boolean } | null,
+  platformFetchResult: vi.fn(),
   practice: { state: 'open' } as { state: string; reason?: string },
   variants: vi.fn(() => ({
     variants: [] as { lang: string; text: string; approachId?: string }[],
@@ -18,6 +20,14 @@ const state = vi.hoisted(() => ({
     variant?: string;
     approachId?: string;
   }[],
+}));
+
+vi.mock('@/platform/session/authContext', () => ({
+  useAuthOptional: () => state.auth,
+}));
+vi.mock('@/platform/api/platformClient', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  platformFetchResult: state.platformFetchResult,
 }));
 
 vi.mock('@/surfaces/learning/panels/problem/AnimationCodePanel', () => ({
@@ -252,7 +262,62 @@ describe('animation code card access', () => {
       }),
     );
     expect(screen.getByTestId('typealong-node').textContent).toBe('class BruteForce {}');
-    expect(state.variants).toHaveBeenCalledWith('two-sum', expect.anything(), 'two-sum', 'two-sum');
+    expect(state.variants).toHaveBeenCalledWith(
+      'two-sum',
+      expect.anything(),
+      'two-sum',
+      'two-sum',
+      true,
+    );
+  });
+
+  it('requires consent and records solution views via /solutions for signed-in learners', async () => {
+    const { publishAccountSession, resetAccountSessionForTests } =
+      await import('@/lib/session/accountSession');
+    publishAccountSession({ id: 'learner-anim-board-1', anonymous: false });
+    state.auth = { userId: 'learner-anim-board-1', isAnonymous: false };
+    state.platformFetchResult.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        problemId: 'two-sum',
+        recorded: true,
+        solutions: [
+          {
+            language: 'java',
+            file: 'Solution.java',
+            code: 'class RecordedSolution {}',
+            isPrimary: true,
+          },
+        ],
+      },
+    });
+
+    try {
+      render(createElement(ANIM_CODE_NODE.Body, props()));
+      expect(
+        screen.getByText(/marks your next passing run on this problem as assisted/),
+      ).toBeTruthy();
+      expect(state.platformFetchResult).not.toHaveBeenCalled();
+      expect(state.variants).toHaveBeenLastCalledWith(
+        'two-sum',
+        expect.anything(),
+        'two-sum',
+        'two-sum',
+        false,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
+      await screen.findByText('class RecordedSolution {}');
+      expect(state.platformFetchResult).toHaveBeenCalledWith(
+        '/api/content/problems/two-sum/solutions?itemId=two-sum',
+        expect.objectContaining({ cache: 'no-store' }),
+      );
+    } finally {
+      state.auth = null;
+      state.platformFetchResult.mockReset();
+      resetAccountSessionForTests();
+    }
   });
 
   it('never loads a locked problem’s source on a board, where practice access defaults open', () => {

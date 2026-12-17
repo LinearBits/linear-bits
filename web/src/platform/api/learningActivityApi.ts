@@ -30,12 +30,12 @@ export function browserTimeZone(): string {
 }
 
 /** One local day the learner did something, and how many things. */
-export interface LearningActivityDay {
+interface LearningActivityDay {
   date: string;
   count: number;
 }
 
-export interface LearningStreakFreezes {
+interface LearningStreakFreezes {
   /** Days a freeze covers, ascending. A frozen day bridges a gap; it is not counted. */
   dates: string[];
   monthlyAllowance: number;

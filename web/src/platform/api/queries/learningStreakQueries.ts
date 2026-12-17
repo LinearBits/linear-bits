@@ -11,7 +11,7 @@ import {
 const STREAK_KEY = ['learning', 'streak'] as const;
 
 /** Short-lived: any learning write can add today, and the dashboard refocuses often. */
-export const learningStreakQuery: AccountQuery<LearningStreak | null> = accountQuery(
+const learningStreakQuery: AccountQuery<LearningStreak | null> = accountQuery(
   STREAK_KEY,
   (signal) => platformData(fetchLearningStreak(signal)),
   { staleTime: 30_000 },

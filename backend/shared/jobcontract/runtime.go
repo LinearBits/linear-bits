@@ -30,6 +30,7 @@ type Config struct {
 	IngestEnabled        bool
 	ITOnly               bool
 	PriorityAlertSources []string
+	HostManagedMCP       bool
 }
 
 // FileReader grants only object reads to a subsystem.

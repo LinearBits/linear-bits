@@ -32,7 +32,7 @@ const MODE_BY_PLUGIN: Record<string, TrailMode> = {
 
 const TRIE_PHRASES = ['trie-guided dfs from every cell', 'trie-guided grid backtracking'];
 
-export function trailModeFor(spec: ProblemArcadeSpec): TrailMode {
+function trailModeFor(spec: ProblemArcadeSpec): TrailMode {
   const tabled = MODE_BY_PLUGIN[spec.pluginId];
   if (tabled) return tabled;
   const haystack = `${spec.pattern} ${spec.nextMove}`.toLowerCase();

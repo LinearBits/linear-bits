@@ -107,7 +107,28 @@ func (s *stubStore) PublicItemKindsByIDs(_ context.Context, ids []string) (map[s
 	return out, nil
 }
 func (s *stubStore) ContentProblemByID(context.Context, string) (*ContentProblem, error) {
-	return s.problem, nil
+	if s.problem == nil {
+		return nil, nil
+	}
+	cloned := *s.problem
+	if s.problem.Solutions != nil {
+		cloned.Solutions = append([]ContentSolution(nil), s.problem.Solutions...)
+	}
+	if s.problem.Quiz != nil {
+		cloned.Quiz = append([]ContentQuestion(nil), s.problem.Quiz...)
+		for i := range cloned.Quiz {
+			if cloned.Quiz[i].Choices != nil {
+				cloned.Quiz[i].Choices = append([]ContentChoice(nil), cloned.Quiz[i].Choices...)
+			}
+		}
+	}
+	if s.problem.Tags != nil {
+		cloned.Tags = append([]string(nil), s.problem.Tags...)
+	}
+	if s.problem.Animations != nil {
+		cloned.Animations = append([]ProblemAnimation(nil), s.problem.Animations...)
+	}
+	return &cloned, nil
 }
 func (s *stubStore) ContentProblemBriefByCanonicalID(context.Context, string) (*ContentProblem, error) {
 	if s.problem == nil {

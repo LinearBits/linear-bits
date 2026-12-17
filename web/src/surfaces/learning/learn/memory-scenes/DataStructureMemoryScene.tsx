@@ -7,7 +7,7 @@ import { SceneArrowMarker } from './sceneSvgMarks';
 import { Arrow, BoxNode, Label } from './dataStructureSceneMarks';
 import './data-structure-memory-scene.css';
 
-export type DataStructureMemorySceneKind =
+type DataStructureMemorySceneKind =
   | 'strings'
   | 'hash-maps'
   | 'linked-lists'

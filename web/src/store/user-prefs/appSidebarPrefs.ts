@@ -15,8 +15,6 @@ import { usePersonalizedStore } from './personalizationScope';
  * sidebar frames every routed surface, so choosing Expanded, Collapsed, or
  * Expand on hover persists across Learn, Jobs, ERP, and Settings.
  */
-export type AppSidebarBehavior = SidebarBehavior;
-
 export interface AppSidebarPrefs {
   /** Desktop sidebar mode; compact/immersive surfaces downgrade `'open'` to `'expandable'`. */
   behavior: SidebarBehavior;

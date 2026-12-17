@@ -5,11 +5,21 @@ import { setCodePuzzleHighlighter } from '@linearbits/code-puzzle/codeRenderer';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
 
 setCodePuzzleHighlighter(HighlightedCode);
-import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
+import {
+  DEFAULT_PROGRAMMING_LANGUAGE,
+  normalizeProgrammingLanguage,
+} from '@/lib/programmingLanguage';
+import { MIN_REASSEMBLE_PIECES, resolveCodePieces } from '@/lib/code';
 import { cn } from '@/lib/utils/cn';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
+import { useSolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
 import { PatternChip } from './deckCardChrome';
-import type { ProblemBlock, ReassembleCard as ReassembleCardData } from './deckModel';
+import {
+  resolveDeckSolutionCode,
+  type ProblemBlock,
+  type ReassembleCard as ReassembleCardData,
+} from './deckModel';
 
 /** Classic tray rebuild — dealt as the deck's final assembly phase. */
 export function ReassembleCardView({
@@ -31,9 +41,23 @@ export function ReassembleCardView({
   onOpenStudio?: () => void;
 }) {
   const { item } = block;
-  const lang = block.code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE;
+  const needsDeferredPieces = card.pieces.length === 0;
+  const solutionView = useSolutionViewGate(needsDeferredPieces ? item : null);
+  const preferredLang =
+    normalizeProgrammingLanguage(block.code?.lang) ?? DEFAULT_PROGRAMMING_LANGUAGE;
+  const resolvedVariant = needsDeferredPieces
+    ? resolveDeckSolutionCode(solutionView.data, item.id, preferredLang, block.code?.file)
+    : undefined;
+  const resolvedPieces = resolvedVariant?.text ? resolveCodePieces(resolvedVariant.text) : null;
+  const pieces =
+    card.pieces.length > 0
+      ? card.pieces
+      : resolvedPieces && resolvedPieces.length >= MIN_REASSEMBLE_PIECES
+        ? resolvedPieces
+        : [];
+  const lang = resolvedVariant?.lang ?? block.code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE;
   const [showHint, setShowHint] = useState(false);
-  const hintPiece = card.pieces[0];
+  const hintPiece = pieces[0];
 
   return (
     <div className="mobile-card-shell mobile-reassemble-card flex min-h-0 flex-1 flex-col px-2 pt-3">
@@ -104,15 +128,25 @@ export function ReassembleCardView({
       )}
 
       <div className="practice mobile-reassemble mt-2 flex min-h-0 flex-1 flex-col" data-noswipe>
-        <ReassemblePane
-          key={card.key}
-          pieces={card.pieces}
-          lang={lang}
-          variant="mobile"
-          initialBlueprint
-          resetOnWrong
-          onComplete={onComplete}
-        />
+        {pieces.length > 0 ? (
+          <ReassemblePane
+            key={card.key}
+            pieces={pieces}
+            lang={lang}
+            variant="mobile"
+            initialBlueprint
+            resetOnWrong
+            onComplete={onComplete}
+          />
+        ) : solutionView.needsConsent ? (
+          <div className="grid min-h-0 flex-1 place-items-center p-4">
+            <SolutionViewConsent gate={solutionView} title="Reference solution" />
+          </div>
+        ) : (
+          <div className="grid min-h-0 flex-1 place-items-center p-4 text-center text-[length:var(--fs-sm)] text-ink3">
+            No reassemble puzzle is available for this card.
+          </div>
+        )}
       </div>
     </div>
   );

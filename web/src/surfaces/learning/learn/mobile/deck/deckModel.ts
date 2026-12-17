@@ -14,11 +14,19 @@ import { lessonFromBody } from '@/content/lessonBody';
 import type { LessonDef } from '@/content/lessons/types';
 import { isPublicOfflineLessonItem, loadOfflineLesson } from '@/content/offlineLessonSnapshot';
 import type { Item, Topic } from '@/content/types';
-import { pullContentProblem } from '@/platform/api/contentApi';
+import {
+  pullContentProblem,
+  pullProblemSolutions,
+  type ProblemSolutionsView,
+} from '@/platform/api/contentApi';
 import { loadContentItemResult } from '@/platform/api/contentBodyCache';
 import { isTextOnlyCourse } from '@/lib/canvas/conceptCourse';
 import { resolveSceneBookProblemId } from '@/surfaces/learning/learn/scenes/sceneBookIndex';
-import { preferredVariantIndex, solutionCodeVariants } from '@/domain/learn/codeVariants';
+import {
+  preferredVariantIndex,
+  problemMetadataVariants,
+  solutionCodeVariants,
+} from '@/domain/learn/codeVariants';
 import { DEFAULT_PROGRAMMING_LANGUAGE, type ProgrammingLanguage } from '@/lib/programmingLanguage';
 import {
   filterRunnerVerifiedVariants,
@@ -213,6 +221,7 @@ async function blockFor(
   item: Item,
   textOnly: boolean,
   programmingLanguage: ProgrammingLanguage,
+  signedIn = false,
 ): Promise<BuiltBlock | null> {
   const problemId = problemContentIdForItem(item);
   // A problem's plugin chunk and its solutions are independent: fetch them side
@@ -229,7 +238,23 @@ async function blockFor(
   // surface never has to bounce a lesson out to the studio.
   if (!plugin) return lessonBlockFor(item);
   const fromApi = await (contentPull ?? pullContentProblem(problemId, item.id));
-  const liveCode = solutionCodeVariants(fromApi?.solutions ?? []);
+  let sourceRows = problemMetadataVariants(fromApi);
+  // Guests record nothing on `/solutions`, so when `/problems/{id}` omits
+  // `solutions` and carries non-secret `solutionMeta`, guests resolve full code.
+  // Signed-in learners keep metadata only until explicit consent on Read/Rebuild.
+  if (
+    !signedIn &&
+    fromApi != null &&
+    fromApi.locked !== true &&
+    (fromApi.solutions?.length ?? 0) === 0 &&
+    (fromApi.solutionMeta?.length ?? 0) > 0
+  ) {
+    const live = await pullProblemSolutions(problemId, item.id);
+    if (live.ok && live.data && !live.data.locked) {
+      sourceRows = live.data.solutions;
+    }
+  }
+  const liveCode = solutionCodeVariants(sourceRows);
   await runnerSupport;
   const availableCode = filterRunnerVerifiedVariants(item.id, liveCode);
   const code = availableCode[preferredVariantIndex(availableCode, programmingLanguage)];
@@ -254,7 +279,9 @@ async function blockFor(
   const reassemble: ReassembleCard | null =
     pieces && pieces.length >= MIN_REASSEMBLE_PIECES
       ? { kind: 'reassemble', key: `${item.id}:asm`, pieces }
-      : null;
+      : signedIn && code !== undefined && !code.text
+        ? { kind: 'reassemble', key: `${item.id}:asm`, pieces: [] }
+        : null;
 
   const pattern = patternFor(tags);
 
@@ -328,6 +355,24 @@ export async function mapPool<T, R>(
   return results;
 }
 
+/** Resolve the matching solution variant after a signed-in `/solutions` reveal. */
+export function resolveDeckSolutionCode(
+  view: ProblemSolutionsView | null,
+  itemId: string,
+  preferredLang: ProgrammingLanguage,
+  targetFile?: string,
+): PluginCode | undefined {
+  if (!view || view.locked) return undefined;
+  const live = solutionCodeVariants(view.solutions);
+  const verified = filterRunnerVerifiedVariants(itemId, live);
+  const pool = verified.length > 0 ? verified : live;
+  if (targetFile) {
+    const byFile = pool.find((variant) => variant.file === targetFile);
+    if (byFile) return byFile;
+  }
+  return pool[preferredVariantIndex(pool, preferredLang)];
+}
+
 export async function buildDeck(
   topic: Topic,
   programmingLanguage: ProgrammingLanguage = DEFAULT_PROGRAMMING_LANGUAGE,
@@ -335,9 +380,11 @@ export async function buildDeck(
     signal?: AbortSignal;
     /** Items the caller will never deal (practice-locked): not loaded at all. */
     skipItem?: (item: Item) => boolean;
+    /** Signed-in learners withhold solution code until explicit card reveal. */
+    signedIn?: boolean;
   } = {},
 ): Promise<MobileDeck> {
-  const { signal, skipItem } = options;
+  const { signal, skipItem, signedIn = false } = options;
   const textOnly = isTextOnlyCourse(topic.courseId);
   // One unloadable problem (offline chunk 404, hard content-API error) drops
   // that block only — never the whole topic.
@@ -346,7 +393,7 @@ export async function buildDeck(
     items,
     DECK_LOAD_CONCURRENCY,
     (item) =>
-      blockFor(item, textOnly, programmingLanguage).catch((err) => {
+      blockFor(item, textOnly, programmingLanguage, signedIn).catch((err) => {
         console.warn('[mobile-deck] skipping problem that failed to load', item.id, err);
         return null;
       }),

@@ -5,6 +5,7 @@ import type { CodePiece } from '@/lib/code';
 import type { CodeStudioPhase, EditorPrefs, loadReassembleProgress } from '@/store/user-prefs';
 import type { StruggleSignal } from '@/domain/learn/struggleSignals';
 import type { CodeVariant } from '@/domain/learn/codeVariants';
+import type { SolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
 
 /**
  * Where the practice source stands for an open problem. `ready` also covers a
@@ -20,6 +21,8 @@ export interface CodeStudioContentContextValue {
   setActive: Dispatch<SetStateAction<number>>;
   code: CodeVariant | undefined;
   reference: string;
+  /** Signed-in solution reveal consent + recorded `/solutions` payload state. */
+  solutionView?: SolutionViewGate | undefined;
   /**
    * The provider withholds its children while this is `loading` or `failed`,
    * unless `keepPage` keeps the page up. Then every pane with nothing to show

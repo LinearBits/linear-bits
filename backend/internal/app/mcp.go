@@ -2,16 +2,24 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"net/url"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
+	"github.com/LinearBits/linear-bits/internal/domains/collab/canvas"
+	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
@@ -19,10 +27,17 @@ import (
 )
 
 const (
-	learnRead     = "learn:read"
-	workspaceRead = "workspace:read"
-	erpRead       = "erp:read"
+	learnRead      = hostmcp.ScopeLearnRead
+	learnWrite     = hostmcp.ScopeLearnWrite
+	workspaceRead  = hostmcp.ScopeWorkspaceRead
+	workspaceWrite = hostmcp.ScopeWorkspaceWrite
+	erpRead        = hostmcp.ScopeERPRead
 )
+
+type mcpContentGate interface {
+	ItemLockedForProfile(ctx context.Context, p *identitykit.Profile, item *content.ContentItem) bool
+	ProblemLockedForProfile(ctx context.Context, p *identitykit.Profile, problemID string) bool
+}
 
 // Keep host tools on the same authenticated transport without giving a
 // product access to another product's database or a caller's HTTP session.
@@ -35,6 +50,33 @@ type platformMCP struct {
 		ListEnrollments(context.Context, string, int) ([]learning.EnrollmentDTO, error)
 		CourseEvidence(context.Context, string, string) (learning.CourseEvidence, error)
 	}
+	learningExtra interface {
+		SkillMastery(context.Context, string, int) ([]learning.SkillMasteryStat, error)
+		ApplyBookmarkDelta(context.Context, string, []string, []string) ([]string, error)
+	}
+	content interface {
+		ContentCatalog(context.Context) ([]content.ContentCourse, error)
+		PublicContentItemByID(context.Context, string) (*content.ContentItem, error)
+		ContentProblemByIDWithSecrets(context.Context, string, bool) (*content.ContentProblem, error)
+	}
+	contentGate mcpContentGate
+	prep        interface {
+		ListPrepPlans(context.Context, string) ([]prep.PrepPlanSummary, error)
+		GetPrepPlan(context.Context, string, string) (*prep.PrepPlan, error)
+		CreatePrepPlan(context.Context, string, string, string, *string, json.RawMessage, []string) (*prep.PrepPlan, error)
+	}
+	canvas interface {
+		ListCanvases(context.Context, string, *canvas.CanvasCursor) ([]map[string]any, error)
+		GetCanvas(context.Context, string) (*canvas.Canvas, error)
+		CreateCanvas(context.Context, string, string, json.RawMessage, *string) (string, time.Time, error)
+		UpdateCanvas(context.Context, string, string, json.RawMessage, *string, *string, *time.Time) (time.Time, bool, error)
+	}
+	calendly interface {
+		ListBookings(context.Context, string) ([]calendly.Booking, error)
+	}
+	feedback interface {
+		ListForProfile(context.Context, string, int) ([]feedback.Item, error)
+	}
 	credentials interface {
 		List(context.Context, string) ([]credential.Credential, error)
 	}
@@ -43,6 +85,7 @@ type platformMCP struct {
 		MemberWorkspaces(context.Context, string, string) ([]erp.WorkspaceSummary, error)
 		SearchWorkspaceEntities(context.Context, string, string, string, string, int) ([]erp.ERPSearchHit, error)
 	}
+	jobs *jobsBridge
 }
 
 func wireMCP(hub *jobsBridge, host platformMCP) {
@@ -51,6 +94,45 @@ func wireMCP(hub *jobsBridge, host platformMCP) {
 			connector.SetMCPProvider(host.tools)
 		}
 	}
+}
+
+func profileForJobsContract(p *identitykit.Profile) *jobcontract.Profile {
+	if p == nil {
+		return nil
+	}
+	return &jobcontract.Profile{
+		ID:              p.ID,
+		Email:           p.Email,
+		EmailVerifiedAt: p.EmailVerifiedAt,
+		AdminRole:       p.AdminRole,
+		AccountStatus:   p.AccountStatus,
+		IsAnonymous:     p.IsAnonymous,
+		PlanID:          p.PlanID,
+		IsAdmin:         p.IsAdmin,
+		CreatedAt:       p.CreatedAt,
+	}
+}
+
+func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmcp.Catalog {
+	jp := profileForJobsContract(p)
+	cat := hostmcp.Catalog{
+		Tools:             h.tools(ctx, jp),
+		Resources:         h.resources(ctx, p),
+		ResourceTemplates: h.resourceTemplates(ctx, p),
+		Prompts:           h.prompts(ctx, p),
+	}
+	if h.jobs != nil && h.jobs.Mounted() {
+		if contributor, ok := h.jobs.rt.(jobcontract.MCPHostContributor); ok {
+			if jp == nil || contributor.MCPConnectorAllowed(ctx, jp) {
+				jobsCat := contributor.MCPContribution(ctx, jp)
+				cat.Tools = append(cat.Tools, jobsCat.Tools...)
+				cat.Resources = append(cat.Resources, jobsCat.Resources...)
+				cat.ResourceTemplates = append(cat.ResourceTemplates, jobsCat.ResourceTemplates...)
+				cat.Prompts = append(cat.Prompts, jobsCat.Prompts...)
+			}
+		}
+	}
+	return cat
 }
 
 // A nil member is used only to advertise supported scopes during discovery.
@@ -225,6 +307,8 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 				})
 		}
 	}
+
+	tools = append(tools, h.extendedLearnAndWorkspaceTools(ctx, p)...)
 	return tools
 }
 

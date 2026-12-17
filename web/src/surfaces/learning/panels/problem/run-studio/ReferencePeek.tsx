@@ -3,9 +3,12 @@ import { Diff, Eye, X } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { HighlightedCode } from '@/components/code/HighlightedCode';
 import type { Item } from '@/content/types';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
 import { useSolutionViewGate, type SolutionViewGate } from './useSolutionViewGate';
 import { diffLines, MAX_DIFF_LINES } from './lineDiff';
 import type { LineDiffResult } from './lineDiff';
+
+export { SolutionViewConsent };
 
 export type ReferencePeekTab = 'reference' | 'diff' | 'compare';
 
@@ -36,63 +39,33 @@ function LineDiffList({ diff, label }: { diff: LineDiffResult; label: string }) 
  */
 export function ReferencePeek({
   item,
+  solutionView,
   ...peek
 }: Parameters<typeof ReferencePeekBody>[0] & {
   /** Set for a catalog problem: a signed-in learner's view is recorded first. */
   item?: Pick<Item, 'id' | 'pluginId'> | undefined;
+  /** Shared gate from enclosing studio state when already mounted. */
+  solutionView?: SolutionViewGate | undefined;
 }) {
-  return item ? <GatedReferencePeek item={item} {...peek} /> : <ReferencePeekBody {...peek} />;
+  return item ? (
+    <GatedReferencePeek item={item} solutionView={solutionView} {...peek} />
+  ) : (
+    <ReferencePeekBody {...peek} />
+  );
 }
 
 function GatedReferencePeek({
   item,
+  solutionView,
   ...peek
-}: Parameters<typeof ReferencePeekBody>[0] & { item: Pick<Item, 'id' | 'pluginId'> }) {
-  const gate = useSolutionViewGate(item);
+}: Parameters<typeof ReferencePeekBody>[0] & {
+  item: Pick<Item, 'id' | 'pluginId'>;
+  solutionView?: SolutionViewGate | undefined;
+}) {
+  const localGate = useSolutionViewGate(solutionView ? null : item);
+  const gate = solutionView ?? localGate;
   if (!gate.needsConsent) return <ReferencePeekBody {...peek} />;
   return <SolutionViewConsent gate={gate} title="Reference solution" onClose={peek.onClose} />;
-}
-
-/**
- * Stands in for any reveal of the reference (peek, inline ghost, type-along)
- * until a signed-in learner agrees to the view being recorded.
- */
-export function SolutionViewConsent({
-  gate,
-  title,
-  onClose,
-}: {
-  gate: SolutionViewGate;
-  title: string;
-  onClose: () => void;
-}) {
-  return (
-    <aside className="tal-run__reference-peek" aria-label={title}>
-      <div className="tal-run__reference-head">
-        <span>{title}</span>
-        <button type="button" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}>
-          <X className="h-3 w-3" aria-hidden />
-        </button>
-      </div>
-      <p className="tal-run__reference-same">
-        Seeing the reference marks your next passing run on this problem as assisted: it still
-        completes the problem, but it does not count toward certifications.
-      </p>
-      {gate.failed ? (
-        <p className="tal-run__reference-same" role="alert">
-          The reference could not be opened. Try again.
-        </p>
-      ) : null}
-      <button
-        type="button"
-        className="tal-run__reference-toggle"
-        disabled={gate.recording}
-        onClick={gate.accept}
-      >
-        {gate.recording ? 'Opening…' : 'Show reference'}
-      </button>
-    </aside>
-  );
 }
 
 function ReferencePeekBody({

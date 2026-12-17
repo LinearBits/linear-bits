@@ -39,7 +39,7 @@ const MODE_BY_PATTERN: Record<string, FuseMode> = {
   'three-segment interval insert': 'insert',
 };
 
-export function fuseModeFor(spec: ProblemArcadeSpec): FuseMode {
+function fuseModeFor(spec: ProblemArcadeSpec): FuseMode {
   const byId = MODE_BY_PLUGIN[spec.pluginId];
   if (byId) return byId;
   const byPattern = MODE_BY_PATTERN[spec.pattern.trim().toLowerCase()];

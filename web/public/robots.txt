@@ -36,6 +36,8 @@ Disallow: /book
 Disallow: /calendly
 # members' copy of the company landing; canonical at /
 Disallow: /company
+# OAuth consent screen
+Disallow: /connect
 # legacy alias of /learn/dojo, which is the indexable one
 Disallow: /dojo
 # iframe embed surface — rendered inside external sites
@@ -149,6 +151,8 @@ Disallow: /book
 Disallow: /calendly
 # members' copy of the company landing; canonical at /
 Disallow: /company
+# OAuth consent screen
+Disallow: /connect
 # legacy alias of /learn/dojo, which is the indexable one
 Disallow: /dojo
 # iframe embed surface — rendered inside external sites
@@ -269,6 +273,8 @@ Disallow: /book
 Disallow: /calendly
 # members' copy of the company landing; canonical at /
 Disallow: /company
+# OAuth consent screen
+Disallow: /connect
 # legacy alias of /learn/dojo, which is the indexable one
 Disallow: /dojo
 # iframe embed surface — rendered inside external sites

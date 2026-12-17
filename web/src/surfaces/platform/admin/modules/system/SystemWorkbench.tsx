@@ -14,7 +14,7 @@ export type SystemTab = 'overview' | 'mail' | 'webhooks' | 'alerts' | 'spend';
 const OWNER_NOTE =
   'Owner only. Every System route is read-only except Acknowledge on an alert, and a table this database does not have answers "not recorded" instead of an error.';
 
-export const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
+const SYSTEM_TABS: readonly AdminTabOption<SystemTab>[] = [
   {
     id: 'overview',
     label: 'Overview',

@@ -65,12 +65,14 @@ const references = vi.hoisted(() => ({
 }));
 vi.mock('@/platform/api/contentApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/api/contentApi')>()),
-  pullContentProblemResult: async (id: string) => {
+  pullProblemSolutions: async (id: string) => {
     references.loads.push(id);
     const name = references.code[id];
     return {
       ok: true,
       data: {
+        problemId: id,
+        recorded: true,
         solutions: name
           ? [
               { language: 'java', file: 'Solution.java', code: `class ${name} {}` },

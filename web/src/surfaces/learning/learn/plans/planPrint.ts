@@ -12,7 +12,7 @@ import {
   solutionCodeVariants,
   type CodeVariant,
 } from '@/domain/learn/codeVariants';
-import { pullContentProblem } from '@/platform/api/contentApi';
+import { pullContentProblem, pullProblemSolutions } from '@/platform/api/contentApi';
 import {
   filterRunnerVerifiedVariants,
   runnerVariantSupportReady,
@@ -32,7 +32,7 @@ export interface PlanPrintSource {
   withheldIds?: ReadonlySet<string>;
 }
 
-export interface PrintablePlanProblem {
+interface PrintablePlanProblem {
   item: Item;
   brief: ProblemBrief;
   code?: CodeVariant;
@@ -84,8 +84,9 @@ export { escapePlanPrintHtml };
 
 async function prepareProblem(item: Item): Promise<PrintablePlanProblem> {
   const problemId = problemContentIdForItem(item);
-  const [pluginResult, contentResult] = await Promise.allSettled([
+  const [pluginResult, solutionsResult, contentResult] = await Promise.allSettled([
     loadPlugin(problemId),
+    pullProblemSolutions(problemId, item.id),
     pullContentProblem(problemId, item.id),
     // Sharded runner support: the filter below default-denies until it loads.
     runnerVariantSupportReady(item.id),
@@ -93,11 +94,15 @@ async function prepareProblem(item: Item): Promise<PrintablePlanProblem> {
     preloadPublicProblemBrief(item),
   ]);
   const plugin = pluginResult.status === 'fulfilled' ? pluginResult.value : undefined;
+  const solutionsView =
+    solutionsResult.status === 'fulfilled' && solutionsResult.value.ok
+      ? solutionsResult.value.data
+      : null;
   const content = contentResult.status === 'fulfilled' ? contentResult.value : null;
-  const variants = filterRunnerVerifiedVariants(
-    item.id,
-    solutionCodeVariants(content?.solutions ?? []),
-  );
+  const variants =
+    solutionsView && !solutionsView.locked
+      ? filterRunnerVerifiedVariants(item.id, solutionCodeVariants(solutionsView.solutions ?? []))
+      : [];
   const code = variants.find(isPrimaryChainVariant) ?? variants[0];
   const timeComplexity = content?.timeComplexity ?? plugin?.meta.timeComplexity;
   const spaceComplexity = content?.spaceComplexity ?? plugin?.meta.spaceComplexity;

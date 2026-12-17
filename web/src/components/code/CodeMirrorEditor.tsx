@@ -114,7 +114,7 @@ const vimChromeStyles = {
 };
 
 /** Shared editor chrome (font, gutters, diff/vim styling). */
-export const baseTheme = EditorView.theme({
+const baseTheme = EditorView.theme({
   '&': {
     fontSize: 'var(--fs-xs, 12px)',
     borderRadius: 'var(--radius)',

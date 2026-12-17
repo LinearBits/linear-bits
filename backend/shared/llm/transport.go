@@ -30,12 +30,29 @@ func (c *Client) doChat(ctx context.Context, body []byte) ([]byte, error) {
 		return nil, err
 	}
 	if c.provider == "anthropic" {
-		return c.doAnthropicChat(ctx, body)
+		return c.doAnthropicChat(ctx, body, "")
 	}
 	return c.doPost(ctx, c.chatURL(), body)
 }
 
-func (c *Client) doAnthropicChat(ctx context.Context, body []byte) ([]byte, error) {
+func (c *Client) doChatAnthropicCached(ctx context.Context, body []byte, cachedPrefix string) ([]byte, error) {
+	if err := c.allow(ctx); err != nil {
+		return nil, err
+	}
+	return c.doAnthropicChat(ctx, body, cachedPrefix)
+}
+
+type anthropicCacheControl struct {
+	Type string `json:"type"`
+}
+
+type anthropicSystemBlock struct {
+	Type         string                 `json:"type"`
+	Text         string                 `json:"text"`
+	CacheControl *anthropicCacheControl `json:"cache_control,omitempty"`
+}
+
+func (c *Client) doAnthropicChat(ctx context.Context, body []byte, cachedPrefix string) ([]byte, error) {
 	var source chatRequest
 	if err := json.Unmarshal(body, &source); err != nil {
 		return nil, err
@@ -49,15 +66,34 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte) ([]byte, erro
 		}
 		messages = append(messages, message)
 	}
+	var systemField any
+	joinedSystem := strings.Join(systemParts, "\n\n")
+	if strings.TrimSpace(cachedPrefix) != "" {
+		blocks := make([]anthropicSystemBlock, 0, 2)
+		if joinedSystem != "" {
+			blocks = append(blocks, anthropicSystemBlock{
+				Type: "text",
+				Text: joinedSystem,
+			})
+		}
+		blocks = append(blocks, anthropicSystemBlock{
+			Type:         "text",
+			Text:         cachedPrefix,
+			CacheControl: &anthropicCacheControl{Type: "ephemeral"},
+		})
+		systemField = blocks
+	} else if joinedSystem != "" {
+		systemField = joinedSystem
+	}
 	requestBody, err := json.Marshal(struct {
 		Model       string        `json:"model"`
-		System      string        `json:"system,omitempty"`
+		System      any           `json:"system,omitempty"`
 		Messages    []chatMessage `json:"messages"`
 		Temperature *float64      `json:"temperature,omitempty"`
 		MaxTokens   int           `json:"max_tokens"`
 	}{
 		Model:       source.Model,
-		System:      strings.Join(systemParts, "\n\n"),
+		System:      systemField,
 		Messages:    messages,
 		Temperature: source.Temperature,
 		MaxTokens:   max(1, source.MaxTokens),
@@ -75,8 +111,10 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte) ([]byte, erro
 			Text string `json:"text"`
 		} `json:"content"`
 		Usage struct {
-			InputTokens  int `json:"input_tokens"`
-			OutputTokens int `json:"output_tokens"`
+			InputTokens              int `json:"input_tokens"`
+			OutputTokens             int `json:"output_tokens"`
+			CacheReadInputTokens     int `json:"cache_read_input_tokens"`
+			CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
 		} `json:"usage"`
 	}
 	if err := json.Unmarshal(raw, &response); err != nil {
@@ -88,14 +126,22 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte) ([]byte, erro
 			textParts = append(textParts, block.Text)
 		}
 	}
+	totalInput := response.Usage.InputTokens + response.Usage.CacheReadInputTokens + response.Usage.CacheCreationInputTokens
+	usageMap := map[string]any{
+		"prompt_tokens":     totalInput,
+		"completion_tokens": response.Usage.OutputTokens,
+	}
+	if response.Usage.CacheReadInputTokens > 0 {
+		usageMap["cached_prompt_tokens"] = response.Usage.CacheReadInputTokens
+		usageMap["prompt_tokens_details"] = map[string]int{
+			"cached_tokens": response.Usage.CacheReadInputTokens,
+		}
+	}
 	return json.Marshal(map[string]any{
 		"choices": []map[string]any{{
 			"message": map[string]string{"content": strings.Join(textParts, "")},
 		}},
-		"usage": map[string]int{
-			"prompt_tokens":     response.Usage.InputTokens,
-			"completion_tokens": response.Usage.OutputTokens,
-		},
+		"usage": usageMap,
 	})
 }
 

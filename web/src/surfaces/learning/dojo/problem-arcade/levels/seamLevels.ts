@@ -34,7 +34,7 @@ const MODE_BY_PHRASE: readonly [string, SeamMode][] = [
   ['try each shelf start', 'min-max'],
 ];
 
-export function seamModeFor(spec: ProblemArcadeSpec): SeamMode {
+function seamModeFor(spec: ProblemArcadeSpec): SeamMode {
   const byId = MODE_BY_PLUGIN[spec.pluginId];
   if (byId) return byId;
   const haystack = `${spec.pattern} ${spec.nextMove} ${spec.title}`.toLowerCase();

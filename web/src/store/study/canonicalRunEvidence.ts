@@ -172,8 +172,11 @@ export function isMeaningfullyIndependentSource(
 ): boolean {
   if (!startedFresh) return false;
   const draftTokens = structuralSourceTokens(draft);
+  if (draftTokens.length < 8) return false;
   const referenceTokens = structuralSourceTokens(reference);
-  if (draftTokens.length < 8 || referenceTokens.length === 0) return false;
+  // When the backend withheld reference source (unassisted mode), the learner
+  // could not copy it from client state; any non-trivial fresh draft qualifies.
+  if (referenceTokens.length === 0) return true;
   const shorterLength = Math.min(draftTokens.length, referenceTokens.length);
   const minMeaningfulChanges = Math.max(3, Math.ceil(shorterLength * 0.12));
   // No edit turns one side into the other for free, so the length gap is a lower

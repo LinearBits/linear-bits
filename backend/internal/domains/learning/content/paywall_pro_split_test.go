@@ -174,7 +174,8 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 
 	t.Run("Pro learner opens everything", func(t *testing.T) {
 		store.problem = fullyPopulatedProblem()
-		h := NewHandler(store, stubAuth{profile: proViewer})
+		views := &fakeSolutionViews{}
+		h := NewHandler(&storeWithSolutionViews{stubStore: store, SolutionViewRecorder: views}, stubAuth{profile: proViewer})
 		h.SetEntitlementEngine(engine)
 
 		catalog := fetchCatalog(t, h)
@@ -187,8 +188,12 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 		if got.Locked {
 			t.Errorf("pro learner should have pro problem unlocked")
 		}
-		if len(got.Solutions) == 0 {
-			t.Errorf("pro learner should receive full solutions")
+		if len(got.Solutions) != 0 || len(got.SolutionMeta) == 0 {
+			t.Errorf("pro learner should receive solutionMeta with solutions redacted on /problems/{id}: %+v", got)
+		}
+		sols := fetchProblemSolutions(t, h, "/api/content/problems/"+proProbID+"/solutions")
+		if sols.Locked || len(sols.Solutions) == 0 || !sols.Recorded {
+			t.Errorf("pro learner should receive recorded full solutions from /solutions: %+v", sols)
 		}
 		if h.ProblemLockedForProfile(ctx, proViewer, proProbID) {
 			t.Errorf("pro learner should have ProblemLockedForProfile=false")

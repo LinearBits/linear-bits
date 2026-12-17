@@ -22,7 +22,7 @@ export type HubViewMode = 'map' | 'deck' | 'grid';
 
 const VIEW_MODES: readonly HubViewMode[] = ['map', 'deck', 'grid'];
 
-export function readFavorites(
+function readFavorites(
   storage: Pick<Storage, 'getItem'> | null = safeStorage(),
   accountId?: string | null,
 ): string[] {
@@ -36,7 +36,7 @@ export function readFavorites(
   }
 }
 
-export function toggleFavoriteIn(list: string[], gameId: string): string[] {
+function toggleFavoriteIn(list: string[], gameId: string): string[] {
   return list.includes(gameId) ? list.filter((id) => id !== gameId) : [...list, gameId];
 }
 

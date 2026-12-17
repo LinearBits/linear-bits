@@ -134,10 +134,13 @@ func TestExtraSolutionsStripForUnentitledViewers(t *testing.T) {
 			invalidateCatalogCache()
 			// Placement p1 is free-rank, so every signed-in plan can open it;
 			// alternate-method stripping is independent of item lock state.
-			h := NewHandler(&stubStore{
-				courses:       positionalTestCourses(),
-				problem:       problem(),
-				itemIDsByProb: map[string][]string{"two-sum": {"p1"}},
+			h := NewHandler(&storeWithSolutionViews{
+				stubStore: &stubStore{
+					courses:       positionalTestCourses(),
+					problem:       problem(),
+					itemIDsByProb: map[string][]string{"two-sum": {"p1"}},
+				},
+				SolutionViewRecorder: &fakeSolutionViews{},
 			}, tc.auth)
 			h.SetEntitlementEngine(extraSolutionsEngine(false))
 			h.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"java"} })
@@ -147,17 +150,21 @@ func TestExtraSolutionsStripForUnentitledViewers(t *testing.T) {
 			if got.Locked {
 				t.Fatalf("problem must be open (unlock=%+v)", got.Unlock)
 			}
-			if len(got.Solutions) != tc.wantSolutions {
-				t.Fatalf("solutions=%d want %d (%+v)", len(got.Solutions), tc.wantSolutions, got.Solutions)
+			if len(got.Solutions) != 0 || len(got.SolutionMeta) != tc.wantSolutions {
+				t.Fatalf("solutions=%d meta=%d want meta=%d (%+v)", len(got.Solutions), len(got.SolutionMeta), tc.wantSolutions, got.SolutionMeta)
+			}
+			sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
+			if len(sols.Solutions) != tc.wantSolutions {
+				t.Fatalf("/solutions=%d want %d (%+v)", len(sols.Solutions), tc.wantSolutions, sols.Solutions)
 			}
 			if tc.wantSolutions != 1 {
-				if len(got.ProSolutionLanguages) != 0 {
-					t.Fatalf("entitled viewer should not receive upgrade hints: %+v", got.ProSolutionLanguages)
+				if len(got.ProSolutionLanguages) != 0 || len(sols.ProSolutionLanguages) != 0 {
+					t.Fatalf("entitled viewer should not receive upgrade hints: %+v / %+v", got.ProSolutionLanguages, sols.ProSolutionLanguages)
 				}
 				return
 			}
-			if got.Solutions[0].Code != "port-java" {
-				t.Fatalf("non-Java source leaked to unentitled viewer: %+v", got.Solutions)
+			if sols.Solutions[0].Code != "port-java" {
+				t.Fatalf("non-Java source leaked to unentitled viewer: %+v", sols.Solutions)
 			}
 			if len(got.ProSolutionLanguages) != 2 || got.ProSolutionLanguages[0] != "go" || got.ProSolutionLanguages[1] != "python" {
 				t.Fatalf("expected language availability without source: %+v", got.ProSolutionLanguages)
@@ -183,22 +190,29 @@ func TestFreeLearningOpensAuthoredLanguagesAndAlternatesByDefault(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			t.Cleanup(invalidateCatalogCache)
 			invalidateCatalogCache()
-			h := NewHandler(&stubStore{
-				courses: positionalTestCourses(),
-				problem: &ContentProblem{ID: "two-sum", Solutions: []ContentSolution{
-					{Language: "go", File: "solution.go", Code: "go"},
-					{Language: "java", File: "Solution.java", Code: "java"},
-					{Language: "python", File: "solution.py", Code: "python"},
-					{Language: "go", File: "variants/other.go", Code: "alternate-go"},
-					{Language: "java", File: "variants/other.java", Code: "alternate-java"},
-				}},
-				itemIDsByProb: map[string][]string{"two-sum": {"p1"}},
+			h := NewHandler(&storeWithSolutionViews{
+				stubStore: &stubStore{
+					courses: positionalTestCourses(),
+					problem: &ContentProblem{ID: "two-sum", Solutions: []ContentSolution{
+						{Language: "go", File: "solution.go", Code: "go"},
+						{Language: "java", File: "Solution.java", Code: "java"},
+						{Language: "python", File: "solution.py", Code: "python"},
+						{Language: "go", File: "variants/other.go", Code: "alternate-go"},
+						{Language: "java", File: "variants/other.java", Code: "alternate-java"},
+					}},
+					itemIDsByProb: map[string][]string{"two-sum": {"p1"}},
+				},
+				SolutionViewRecorder: &fakeSolutionViews{},
 			}, tc.auth)
 			h.SetEntitlementEngine(extraSolutionsEngine(true))
 			h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
-			if len(got.Solutions) != tc.want {
-				t.Fatalf("solutions=%d want %d: %+v", len(got.Solutions), tc.want, got.Solutions)
+			if len(got.Solutions) != 0 || len(got.SolutionMeta) != tc.want {
+				t.Fatalf("solutions=%d meta=%d want meta=%d", len(got.Solutions), len(got.SolutionMeta), tc.want)
+			}
+			sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
+			if len(sols.Solutions) != tc.want {
+				t.Fatalf("/solutions=%d want %d: %+v", len(sols.Solutions), tc.want, sols.Solutions)
 			}
 			if len(got.ProSolutionLanguages) != 0 {
 				t.Fatalf("public languages have an upgrade hint: %+v", got.ProSolutionLanguages)
@@ -226,8 +240,12 @@ func TestFreeSolutionLanguagesFollowSiteConfig(t *testing.T) {
 	h.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"go", "python"} })
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
-	if len(got.Solutions) != 2 {
-		t.Fatalf("expected 2 free solutions (go, python), got %d: %+v", len(got.Solutions), got.Solutions)
+	if len(got.Solutions) != 0 || len(got.SolutionMeta) != 2 {
+		t.Fatalf("expected 2 free solutionMeta (go, python) and empty solutions, got sols=%d meta=%d", len(got.Solutions), len(got.SolutionMeta))
+	}
+	sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
+	if len(sols.Solutions) != 2 {
+		t.Fatalf("expected 2 free solutions (go, python), got %d: %+v", len(sols.Solutions), sols.Solutions)
 	}
 	if len(got.ProSolutionLanguages) != 1 || got.ProSolutionLanguages[0] != "java" {
 		t.Fatalf("expected java to remain locked pro language, got: %+v", got.ProSolutionLanguages)

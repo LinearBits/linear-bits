@@ -148,6 +148,13 @@ vi.mock('@/surfaces/account/settings/ProfileIntegrationsSection', () => ({
     </div>
   ),
 }));
+vi.mock('@/surfaces/account/mcp/McpHubSection', () => ({
+  McpHubSection: ({ readOnly }: { readOnly?: boolean }) => (
+    <div data-testid="mcp-hub-section" data-read-only={readOnly ? 'true' : 'false'}>
+      MCP Hub content
+    </div>
+  ),
+}));
 vi.mock('@/surfaces/account/profile/JobsNotificationPreferencesSection', () => ({
   JobsNotificationPreferencesSection: () => <div>Jobs notification preferences</div>,
 }));

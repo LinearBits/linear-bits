@@ -28,7 +28,7 @@ export type MemorizeArrayCanvasId = (typeof MEMORIZE_ARRAY_CANVAS_IDS)[number];
 
 export const MEMORIZE_ARRAY_STATE_VERSION = 2 as const;
 
-export interface MemorizeArrayProblemState {
+interface MemorizeArrayProblemState {
   personalMnemonic: string;
   storyAnchor: string;
   selfTestResponse: string;

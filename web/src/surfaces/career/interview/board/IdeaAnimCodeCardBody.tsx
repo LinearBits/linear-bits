@@ -33,6 +33,11 @@ import {
 import { listProblemAnimations } from '@/content/problemAnimations';
 import { useProblemCodeVariants } from '@/surfaces/learning/panels/shared/codeVariants';
 import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
+import { SolutionViewConsent } from '@/surfaces/learning/panels/problem/run-studio/ReferencePeek';
+import {
+  recordedSolutionVariants,
+  useSolutionViewGate,
+} from '@/surfaces/learning/panels/problem/run-studio/useSolutionViewGate';
 import { lockedLine, useAppEntityAccess } from './appEntities/appEntityAccess';
 import { animationPreset, resolveAnimationId } from './ideaAnimationNode';
 import type { IdeaLink, IdeaNote } from './ideaBoardDocument';
@@ -123,12 +128,29 @@ function CodeSource({
   followId,
 }: CodeStageProps) {
   const problemSource = referenceReplay || Boolean(approachId);
-  const { variants, proSolutionLanguages, resolved } = useProblemCodeVariants(
+  const runnerProblemId = problemSource ? problemSourceLookupId(item) : animationId;
+  const solutionView = useSolutionViewGate(item);
+  const gateCode = problemSource && solutionView.signedIn;
+  const {
+    variants: fallbackVariants,
+    proSolutionLanguages: fallbackProLanguages,
+    resolved: fallbackResolved,
+    runnerSupportSettled = true,
+  } = useProblemCodeVariants(
     problemSource ? problemContentIdForItem(item) : animationId,
     {},
-    problemSource ? problemSourceLookupId(item) : animationId,
+    runnerProblemId,
     problemSource ? item.id : animationId,
+    !gateCode,
   );
+  const variants = useMemo(() => {
+    if (!gateCode) return fallbackVariants;
+    return recordedSolutionVariants(solutionView.data, runnerProblemId, runnerSupportSettled);
+  }, [fallbackVariants, gateCode, runnerProblemId, runnerSupportSettled, solutionView.data]);
+  const proSolutionLanguages = gateCode
+    ? (solutionView.data?.proSolutionLanguages ?? [])
+    : fallbackProLanguages;
+  const resolved = gateCode ? solutionView.data != null : fallbackResolved;
   const languages = useMemo(
     () =>
       PROGRAMMING_LANGUAGES.filter(
@@ -173,6 +195,9 @@ function CodeSource({
     (value): value is boolean => typeof value === 'boolean',
   );
 
+  if (gateCode && solutionView.needsConsent) {
+    return <SolutionViewConsent gate={solutionView} title="Reference solution" />;
+  }
   if (!variant) {
     return (
       <p className="idea-study__status" role="status">
