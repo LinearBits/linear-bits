@@ -69,7 +69,7 @@ const DIALECT_BY_PHRASE: readonly [RegExp, VaultDialect][] = [
   [/topological sort dfs post-order/, 'topo'],
 ];
 
-export function vaultDialectFor(spec: ProblemArcadeSpec): VaultDialect {
+function vaultDialectFor(spec: ProblemArcadeSpec): VaultDialect {
   const pinned = DIALECT_BY_PROBLEM[spec.pluginId];
   if (pinned) return pinned;
   const haystack = `${spec.pattern} ${spec.nextMove} ${spec.title}`.toLowerCase();

@@ -33,7 +33,7 @@ const MODE_BY_PATTERN: readonly (readonly [string, RippleMode])[] = [
   ['selection sort', 'selection'],
 ];
 
-export function rippleModeFor(spec: ProblemArcadeSpec): RippleMode {
+function rippleModeFor(spec: ProblemArcadeSpec): RippleMode {
   const byProblem = MODE_BY_PROBLEM[spec.pluginId];
   if (byProblem) return byProblem;
   const pattern = spec.pattern.toLowerCase();

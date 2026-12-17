@@ -32,6 +32,8 @@ const TARGETS = ['src', 'scripts'];
 const OWN_SHARDS = [
   'src/surfaces/platform/admin',
   'src/surfaces/learning/learn',
+  'src/surfaces/learning',
+  'src/surfaces/career',
   'src/surfaces',
   'src/shell',
 ];

@@ -10,7 +10,7 @@ import type { MemoryRoomSceneSpec } from './decoder/types';
 import { plateStem, type DepthSceneOverlay } from './depthRoomTypes';
 import { DEPTH_ROOM_SPEC_INDEX } from './localDepthRoomSpecs.generated';
 
-export type DepthRoomPublicationState = NonNullable<MemoryRoomSceneSpec['publicationState']>;
+type DepthRoomPublicationState = NonNullable<MemoryRoomSceneSpec['publicationState']>;
 
 export type DepthRoomSpecRecord = Readonly<{
   publication: DepthRoomPublicationState;

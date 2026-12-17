@@ -67,7 +67,7 @@ const KEY = MEMORY_ROOM_STUDY_SYNC_KEY;
 type SyncedRecallAttempt = StoredRecallAttempt & Readonly<{ u: number }>;
 
 /** Everything the engine carries, in one canonical (sorted, capped) shape. */
-export interface StudySyncState {
+interface StudySyncState {
   notes: Record<string, MemoryRoomNoteRow>;
   recall: Record<string, SyncedRecallAttempt[]>;
   drills: Record<string, MemoryRoomDrillScore[]>;

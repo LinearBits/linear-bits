@@ -11,6 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/extstorage"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/notifications"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
@@ -54,6 +55,7 @@ func inventoryService() *Service {
 		erp:             &erpbridge.Handler{},
 		people:          people.NewHandler(nil, nil),
 		notifications:   notifications.NewHandler(nil, nil),
+		mcpHandler:      hostmcp.New(hostmcp.Deps{}),
 		extStorage:      &extstorage.Handler{},
 	}
 }

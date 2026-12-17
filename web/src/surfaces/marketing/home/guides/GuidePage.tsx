@@ -9,7 +9,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { useEffect } from 'react';
 import { GUIDE_FIRST_ROOM_HREF, guideByKey, type GuideKey } from './guideCopy';
 
-export function GuidePage({ guideKey }: { guideKey: GuideKey }) {
+function GuidePage({ guideKey }: { guideKey: GuideKey }) {
   const guide = guideByKey(guideKey);
   const { goHome, navigateToAppUrl } = useWorkspaceNavigation();
   useEffect(() => {

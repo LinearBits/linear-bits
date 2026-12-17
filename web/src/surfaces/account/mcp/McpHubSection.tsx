@@ -1,0 +1,438 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Activity,
+  Bot,
+  Check,
+  Copy,
+  KeyRound,
+  Loader2,
+  Plus,
+  Server,
+  ShieldCheck,
+  Terminal,
+} from 'lucide-react';
+import { Button } from '@/components/shared/formControls';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
+import {
+  createMcpPersonalToken,
+  getMcpOverview,
+  listMcpAuditLogs,
+  revokeMcpConnectedApp,
+  revokeMcpPersonalToken,
+  type McpAuditEntry,
+  type McpOverviewResponse,
+} from '@/platform/api/mcpApi';
+import { ASSISTANT_CONNECTORS, buildClientSnippets, permissionSummary } from './mcpPermissions';
+import { McpPlaygroundPanel } from './McpPlaygroundPanel';
+import { McpAuditLogPanel, McpExternalServersPanel } from './McpServersAndAudit';
+
+type HubTab = 'connect' | 'servers' | 'playground' | 'audit';
+
+function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
+  const { copied, copy } = useCopyFeedback(2000);
+  return (
+    <Button variant="ghost" onClick={() => void copy(value)}>
+      {copied ? (
+        <Check className="size-3.5" aria-hidden />
+      ) : (
+        <Copy className="size-3.5" aria-hidden />
+      )}
+      {copied ? 'Copied' : label}
+    </Button>
+  );
+}
+
+export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
+  const [tab, setTab] = useState<HubTab>('connect');
+  const [overview, setOverview] = useState<McpOverviewResponse | null>(null);
+  const [auditEntries, setAuditEntries] = useState<McpAuditEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [playgroundRefresh, setPlaygroundRefresh] = useState(0);
+
+  // Client setup snippet selector
+  const [snippetId, setSnippetId] = useState('claude-code');
+
+  // New PAT form
+  const [patName, setPatName] = useState('');
+  const [patDays, setPatDays] = useState(90);
+  const [patScopes, setPatScopes] = useState<string[]>(['learn:read', 'workspace:read']);
+  const [patSaving, setPatSaving] = useState(false);
+  const [newPlaintextPat, setNewPlaintextPat] = useState<string | null>(null);
+  const [patError, setPatError] = useState<string | null>(null);
+
+  const loadOverview = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    getMcpOverview()
+      .then((res) => {
+        setOverview(res);
+        if (res.supportedScopes.length) {
+          setPatScopes((prev) => {
+            const valid = prev.filter((s) => res.supportedScopes.includes(s));
+            return valid.length ? valid : [res.supportedScopes[0]!];
+          });
+        }
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load MCP Hub.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const loadAudit = useCallback(() => {
+    listMcpAuditLogs(50)
+      .then((res) => setAuditEntries(res.entries))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (tab === 'audit') loadAudit();
+  }, [tab, loadAudit]);
+
+  const handleCreatePat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (readOnly || patSaving) return;
+    setPatError(null);
+    setNewPlaintextPat(null);
+    setPatSaving(true);
+    try {
+      const res = await createMcpPersonalToken({
+        name: patName.trim(),
+        scopes: patScopes,
+        expiresInDays: patDays,
+      });
+      setNewPlaintextPat(res.plaintext);
+      setPatName('');
+      loadOverview();
+    } catch (err) {
+      setPatError(err instanceof Error ? err.message : 'Could not create token.');
+    } finally {
+      setPatSaving(false);
+    }
+  };
+
+  const handleRevokePat = async (id: string) => {
+    if (readOnly) return;
+    await revokeMcpPersonalToken(id).catch(() => {});
+    loadOverview();
+  };
+
+  const handleDisconnectApp = async (clientId: string) => {
+    if (readOnly) return;
+    await revokeMcpConnectedApp(clientId).catch(() => {});
+    loadOverview();
+  };
+
+  if (loading && !overview) {
+    return (
+      <section className="pf-card flex items-center gap-2 text-sm text-ink2" aria-label="MCP Hub">
+        <Loader2 className="size-4 animate-spin" aria-hidden />
+        Loading MCP Hub…
+      </section>
+    );
+  }
+
+  if (error || !overview) {
+    return (
+      <section className="pf-card" aria-label="MCP Hub">
+        <p className="text-sm text-ink2">{error ?? 'MCP Hub unavailable.'}</p>
+        <Button className="mt-2" variant="ghost" onClick={loadOverview}>
+          Retry
+        </Button>
+      </section>
+    );
+  }
+
+  const snippets = buildClientSnippets(overview.mcpUrl, newPlaintextPat ?? 'YOUR_LINEARBITS_PAT');
+  const activeSnippet = snippets.find((s) => s.id === snippetId) ?? snippets[0]!;
+
+  return (
+    <section
+      className="pf-card flex flex-col gap-4"
+      aria-label="LinearBits MCP Hub"
+      data-testid="mcp-hub-section"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel2 text-ink">
+            <Bot className="size-5" aria-hidden />
+          </span>
+          <div>
+            <h3 className="pf-card__title">LinearBits MCP Hub</h3>
+            <p className="pf-card__desc">
+              Connect external AI assistants (Claude, ChatGPT, Cursor, Codex) to LinearBits via
+              OAuth 2.1 or Personal Access Tokens, attach external MCP servers to AI Coach, and test
+              live calls in the Playground.
+            </p>
+          </div>
+        </div>
+
+        <div
+          className="flex flex-wrap gap-1 rounded-xl border border-edge bg-panel2 p-1"
+          role="tablist"
+        >
+          {(
+            [
+              { id: 'connect', label: 'Connect & Tokens', icon: KeyRound },
+              {
+                id: 'servers',
+                label: `External Servers (${overview.externalServers.length})`,
+                icon: Server,
+              },
+              { id: 'playground', label: 'Playground', icon: Terminal },
+              { id: 'audit', label: 'Audit Log', icon: Activity },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setTab(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                  active ? 'bg-panel text-ink shadow-sm' : 'text-ink2 hover:text-ink'
+                }`}
+              >
+                <Icon className="size-3.5" aria-hidden />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {tab === 'connect' ? (
+        <div className="flex flex-col gap-5">
+          {/* Endpoint + One-click client configs */}
+          <div className="rounded-xl border border-edge bg-panel2/50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">
+                  Platform MCP Endpoint (Streamable HTTP)
+                </h4>
+                <code className="mt-1 block break-all font-mono text-xs text-ink">
+                  {overview.mcpUrl}
+                </code>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <CopyButton value={overview.mcpUrl} label="Copy URL" />
+                {ASSISTANT_CONNECTORS.map((c) => (
+                  <a
+                    key={c.id}
+                    href={c.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-panel2"
+                  >
+                    Open {c.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2">
+              <div className="flex flex-wrap gap-1">
+                {snippets.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setSnippetId(s.id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                      snippetId === s.id
+                        ? 'bg-panel text-ink shadow-sm'
+                        : 'text-ink2 hover:text-ink'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-ink2">
+                {activeSnippet.description}
+                {activeSnippet.filename ? (
+                  <code className="ml-1.5 rounded bg-panel px-1 py-0.5 text-[11px] text-ink">
+                    {activeSnippet.filename}
+                  </code>
+                ) : null}
+              </p>
+              <div className="flex items-start gap-2">
+                <pre className="min-w-0 flex-1 overflow-auto rounded-lg border border-edge bg-panel p-2.5 font-mono text-[11px] text-ink">
+                  {activeSnippet.snippet}
+                </pre>
+                <CopyButton value={activeSnippet.snippet} label="Copy" />
+              </div>
+            </div>
+          </div>
+
+          {/* Connected OAuth apps */}
+          <div className="flex flex-col gap-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">
+              Connected OAuth Assistants ({overview.connectedApps.length})
+            </h4>
+            {overview.connectedApps.length === 0 ? (
+              <p className="text-xs text-ink3">No OAuth assistants connected yet.</p>
+            ) : (
+              <ul className="divide-y divide-edge rounded-xl border border-edge">
+                {overview.connectedApps.map((app) => (
+                  <li
+                    key={app.clientId}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 font-medium text-ink">
+                        <span>{app.clientName}</span>
+                        {app.clientKind === 'cimd' ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
+                            <ShieldCheck className="size-3" aria-hidden />
+                            CIMD
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-ink2">{permissionSummary(app.scopes)}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      disabled={readOnly}
+                      onClick={() => void handleDisconnectApp(app.clientId)}
+                    >
+                      Disconnect
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Scoped Personal Access Tokens */}
+          <div className="flex flex-col gap-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-ink2">
+              Personal Access Tokens ({overview.personalTokens.length})
+            </h4>
+            {newPlaintextPat ? (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink">
+                    Token created — copy it now. It will not be shown again.
+                  </p>
+                  <code className="mt-1 block break-all font-mono text-ink">{newPlaintextPat}</code>
+                </div>
+                <CopyButton value={newPlaintextPat} label="Copy token" />
+              </div>
+            ) : null}
+
+            {!readOnly ? (
+              <form
+                onSubmit={(e) => void handleCreatePat(e)}
+                className="flex flex-col gap-3 rounded-xl border border-edge bg-panel2/40 p-3"
+              >
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    type="text"
+                    required
+                    aria-label="Personal access token name"
+                    value={patName}
+                    onChange={(e) => setPatName(e.target.value)}
+                    placeholder="Token name (e.g. Cursor laptop)"
+                    className="min-w-[12rem] flex-1 rounded-lg border border-edge bg-panel px-3 py-1.5 text-xs text-ink"
+                  />
+                  <select
+                    aria-label="Personal access token expiration"
+                    value={patDays}
+                    onChange={(e) => setPatDays(Number(e.target.value))}
+                    className="rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-xs text-ink"
+                  >
+                    <option value={30}>30 days</option>
+                    <option value={90}>90 days</option>
+                    <option value={365}>1 year</option>
+                    <option value={0}>No expiry</option>
+                  </select>
+                  <Button type="submit" variant="primary" loading={patSaving}>
+                    <Plus className="size-3.5" aria-hidden />
+                    Create token
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {overview.scopeCatalog.map((sc) => {
+                    const checked = patScopes.includes(sc.scope);
+                    return (
+                      <label
+                        key={sc.scope}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-edge bg-panel px-2 py-1 text-[11px] text-ink"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setPatScopes((prev) =>
+                              e.target.checked
+                                ? [...new Set([...prev, sc.scope])]
+                                : prev.filter((x) => x !== sc.scope),
+                            );
+                          }}
+                        />
+                        <code>{sc.scope}</code>
+                      </label>
+                    );
+                  })}
+                </div>
+                {patError ? (
+                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+                    {patError}
+                  </p>
+                ) : null}
+              </form>
+            ) : null}
+
+            {overview.personalTokens.length > 0 ? (
+              <ul className="divide-y divide-edge rounded-xl border border-edge">
+                {overview.personalTokens.map((tok) => (
+                  <li
+                    key={tok.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-medium text-ink">{tok.name}</span>{' '}
+                      <code className="text-ink2">{tok.tokenPrefix}</code>
+                      <span className="block text-ink3">{permissionSummary(tok.scopes)}</span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      disabled={readOnly}
+                      onClick={() => void handleRevokePat(tok.id)}
+                    >
+                      Revoke
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'servers' ? (
+        <McpExternalServersPanel
+          servers={overview.externalServers}
+          readOnly={readOnly}
+          onChanged={() => {
+            setPlaygroundRefresh((n) => n + 1);
+            loadOverview();
+          }}
+        />
+      ) : null}
+
+      {tab === 'playground' ? <McpPlaygroundPanel refreshKey={playgroundRefresh} /> : null}
+
+      {tab === 'audit' ? <McpAuditLogPanel entries={auditEntries} onRefresh={loadAudit} /> : null}
+    </section>
+  );
+}

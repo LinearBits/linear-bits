@@ -17,11 +17,12 @@ signed-in, non-impersonating owner or admin passes (403 `Jobs is in admin
 preview` otherwise); an extension request is judged by its token's profile, and
 the Resend inbound webhook checks `jobs` alone. So do the routes whose callers
 carry no Jobs session (`jobs.IsConnectorRoute`, `resume.IsPublicRoute`): OAuth
-discovery, client registration, token exchange and revocation, `/api/mcp`, the
-signed Telegram webhook, and `GET /api/public/resumes/{slug}`. An MCP call or a
-Telegram action is judged instead by the profile behind its token or chat, on
-every call (`Handler.SetConnectorAudience`): never a suspended or guest account,
-and while `jobs_customers` is off only the owner and admins.
+discovery, client registration, token exchange and revocation, `/api/mcp`
+(delegated to the host platform MCP module when `HostManagedMCP` is enabled),
+the signed Telegram webhook, and `GET /api/public/resumes/{slug}`. An MCP call
+or a Telegram action is judged instead by the profile behind its token or chat,
+on every call (`Handler.SetConnectorAudience`): never a suspended or guest
+account, and while `jobs_customers` is off only the owner and admins.
 `../linear-job/backend/hub_test.go` drives every registered route through both flags;
 `../linear-job/backend/connector_routes_test.go` covers the session-less routes.
 
@@ -47,7 +48,7 @@ interviews all write into the tracker, and the work-search record is built from 
 | `jobs_writing_kit` | `/jobs/apply/{profile,cover-letters,templates,kits}` | `/api/jobs/{answers,cover-letters,kits}` | — |
 | `jobs_hiring` | `/jobs/employer` | `/api/employer` | — |
 | `jobs_extension` | Companion panel in the header's ⚙ workspace menu | `/api/extension` | — |
-| `jobs_connectors` | `/jobs/connect` | `/api/mcp`, `/api/oauth`, `/.well-known/oauth-*`, `/api/jobs/{oauth,connected-apps,telegram}`, `/api/telegram` | Telegram summaries |
+| `jobs_connectors` | `/jobs/connect` (host `/connect` handles platform OAuth) | Host manages `/api/mcp`, `/api/oauth`, `/.well-known/oauth-*`; `jobs_connectors` gates `/api/jobs/{oauth,connected-apps,telegram}`, `/api/telegram`, and Jobs MCP tool/resource/prompt registration | Telegram summaries |
 
 The client maps pages to modules once (`jobsModuleForPath` in
 `../linear-job/web/apps/jobs/lib/jobsModules.ts`) and the server maps routes once

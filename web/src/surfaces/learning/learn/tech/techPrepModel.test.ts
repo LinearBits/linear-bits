@@ -8,6 +8,7 @@ import {
   buildTechStudyPackPrintHtml,
   distillConciseBullets,
   filterSkillsByDomain,
+  masteryLabel,
   masteryPercent,
   reorderCategoryIds,
   stripInlineTicks,
@@ -15,6 +16,12 @@ import {
 } from './techPrepModel';
 
 describe('techPrepModel', () => {
+  it('labels a skill before, during and after study', () => {
+    expect(masteryLabel(undefined)).toBe('Not started');
+    expect(masteryLabel('studying')).toBe('Studying');
+    expect(masteryLabel('mastered')).toBe('Mastered');
+  });
+
   it('synthesizes deterministic 4-option MCQs with explanations across real encyclopedia skills', () => {
     const sample = TECH_SKILLS.slice(0, 12).map((s) => enrichTechSkillWithAuthoredExtras(s));
     for (const skill of sample) {

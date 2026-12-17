@@ -3,9 +3,11 @@ import { platformFetchResult } from './platformClient';
 import {
   LEARNING_AI_POLICY_VERSION as SHARED_LEARNING_AI_POLICY_VERSION,
   type LearningAICitation,
+  type LearningAIConfirmedTool,
   type LearningAIHistoryEntry,
   type LearningAIHistoryResponse,
   type LearningAIMode,
+  type LearningAIPendingToolConfirmation,
   type LearningAIRequest as SharedLearningAIRequest,
   type LearningAIResponse as SharedLearningAIResponse,
 } from '@linearbits/shared/api/learningContracts';
@@ -76,6 +78,8 @@ export interface LearningAiResult extends Omit<LearningAiResponse, 'quotaRemaini
   quotaRemaining: number | null;
 }
 
+export type { LearningAIConfirmedTool, LearningAIPendingToolConfirmation };
+
 function localRequestId(): string {
   return randomId();
 }
@@ -84,7 +88,13 @@ export function createLearningAiRequest(
   mode: LearnerAiMode,
   itemId: string,
   optIn: boolean,
-  options?: { prompt?: string; hintLevel?: number; forceRefresh?: boolean },
+  options?: {
+    prompt?: string;
+    hintLevel?: number;
+    forceRefresh?: boolean;
+    useTools?: boolean;
+    confirmedTool?: LearningAIConfirmedTool;
+  },
 ): LearningAiRequest {
   return {
     requestId: localRequestId(),
@@ -94,6 +104,8 @@ export function createLearningAiRequest(
     ...(options?.prompt?.trim() ? { prompt: options.prompt } : {}),
     ...(options?.hintLevel != null ? { hintLevel: options.hintLevel } : {}),
     ...(options?.forceRefresh === true ? { forceRefresh: true } : {}),
+    ...(options?.useTools === true ? { useTools: true } : {}),
+    ...(options?.confirmedTool ? { confirmedTool: options.confirmedTool } : {}),
   };
 }
 
@@ -120,6 +132,8 @@ export function learningAiWirePayload(request: LearningAiRequest): LearningAiReq
     ...(prompt ? { prompt } : {}),
     ...(hintLevel != null ? { hintLevel } : {}),
     ...(request.forceRefresh === true ? { forceRefresh: true } : {}),
+    ...(request.useTools === true ? { useTools: true } : {}),
+    ...(request.confirmedTool ? { confirmedTool: request.confirmedTool } : {}),
     ...(request.language ? { language: request.language.trim().slice(0, 40) } : {}),
     ...(request.persona ? { persona: request.persona.trim().slice(0, 120) } : {}),
     ...(request.mode === 'solution_review' &&
@@ -362,7 +376,9 @@ export async function requestLearningAi(
   if (externalSignal?.aborted) onAbort();
   const timeout = globalThis.setTimeout(
     () => controller.abort(),
-    payload.mode === 'solution_review' ? SOLUTION_REVIEW_TIMEOUT_MS : LEARNING_AI_TIMEOUT_MS,
+    payload.mode === 'solution_review' || payload.useTools || payload.confirmedTool
+      ? SOLUTION_REVIEW_TIMEOUT_MS
+      : LEARNING_AI_TIMEOUT_MS,
   );
   const result = await platformFetchResult<LearningAiResponse>('/api/learning/ai', {
     method: 'POST',

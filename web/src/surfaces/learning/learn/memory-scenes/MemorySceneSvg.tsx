@@ -1471,5 +1471,4 @@ export function MemorySceneSvg({
   );
 }
 
-export { MEMORY_SCENE_VISUALS };
 export type { MemorySceneVisualSpec };

@@ -1,8 +1,8 @@
 import { platformFetchResult, type PlatformResult } from './platformClient';
 
 export type TechPrepMastery = 'not_started' | 'studying' | 'mastered';
-export type TechPrepDrillMode = 'quiz' | 'flashcard' | 'timed_drill' | 'incident';
-export type TechStudyPackKind = 'skill' | 'interview' | 'incident';
+type TechPrepDrillMode = 'quiz' | 'flashcard' | 'timed_drill' | 'incident';
+type TechStudyPackKind = 'skill' | 'interview' | 'incident';
 
 export interface TechStudyPackItem {
   id: string;
@@ -27,7 +27,7 @@ export interface TechPrepSkillState {
   updatedAt: string;
 }
 
-export interface TechPrepAttempt {
+interface TechPrepAttempt {
   id: string;
   skillId: string;
   mode: TechPrepDrillMode;

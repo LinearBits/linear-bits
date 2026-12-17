@@ -293,4 +293,15 @@ ${Array.from({ length: 400 }, (_, index) => `  total += values[${index}] * ${ind
 
     expect(isMeaningfullyIndependentSource(short, reference, true)).toBe(true);
   });
+
+  it('accepts a non-trivial fresh draft when reference source is withheld from the client', () => {
+    const draft = `func solve(values []int) int {
+  total := 0
+  for _, value := range values { total += value }
+  return total
+}`;
+    expect(isMeaningfullyIndependentSource(draft, '', false)).toBe(false);
+    expect(isMeaningfullyIndependentSource(draft, '', true)).toBe(true);
+    expect(isMeaningfullyIndependentSource('func f() {}', '', true)).toBe(false);
+  });
 });

@@ -9,10 +9,7 @@ import {
   type MistakeRootCause,
   type MistakeSourceKind,
 } from '@/platform/api/learningMistakeApi';
-import {
-  synthesizeMistakePostmortem,
-  type SynthesizedMistakePostmortem,
-} from '@/platform/api/mistakePostmortem';
+import { synthesizeMistakePostmortem } from '@/platform/api/mistakePostmortem';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
@@ -21,7 +18,7 @@ import {
 } from '@/surfaces/commerce/billing/catalog/planAllowances';
 import { LearnWidget } from '../widgets/LearnWidget';
 
-export { synthesizeMistakePostmortem, type SynthesizedMistakePostmortem };
+export { synthesizeMistakePostmortem };
 
 const SOURCE_LABELS: Record<MistakeSourceKind, string> = {
   problem: 'Problem',

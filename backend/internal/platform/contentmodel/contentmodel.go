@@ -56,6 +56,23 @@ type ContentSolution struct {
 	ApproachLabel         string `json:"approachLabel,omitempty"`
 }
 
+// ContentSolutionMeta carries the non-secret descriptor and starter stub for a
+// solution without exposing reference implementation code on public problem
+// reads.
+type ContentSolutionMeta struct {
+	ID                    string `json:"id,omitempty"`
+	Language              string `json:"language"`
+	File                  string `json:"file"`
+	StarterCode           string `json:"starterCode,omitempty"`
+	IsPrimary             bool   `json:"isPrimary"`
+	SortOrder             int    `json:"sortOrder,omitempty"`
+	MethodSummary         string `json:"methodSummary,omitempty"`
+	MethodTimeComplexity  string `json:"methodTimeComplexity,omitempty"`
+	MethodSpaceComplexity string `json:"methodSpaceComplexity,omitempty"`
+	ApproachID            string `json:"approachId,omitempty"`
+	ApproachLabel         string `json:"approachLabel,omitempty"`
+}
+
 // ContentChoice is one MCQ option.
 type ContentChoice struct {
 	ID        string `json:"id,omitempty"`
@@ -107,9 +124,10 @@ type ContentProblem struct {
 	PluginID             string                    `json:"pluginId,omitempty"`
 	Extra                json.RawMessage           `json:"extra,omitempty"`
 	Archived             bool                      `json:"archived,omitempty"`
-	Tags                 []string                  `json:"tags"`
-	Solutions            []ContentSolution         `json:"solutions"`
-	ProSolutionLanguages []string                  `json:"proSolutionLanguages,omitempty"`
+	Tags                 []string              `json:"tags"`
+	Solutions            []ContentSolution     `json:"solutions"`
+	SolutionMeta         []ContentSolutionMeta `json:"solutionMeta,omitempty"`
+	ProSolutionLanguages []string              `json:"proSolutionLanguages,omitempty"`
 	Quiz                 []ContentQuestion         `json:"quiz"`
 	Animations           []ProblemAnimation        `json:"animations"`
 	UpdatedAt            *time.Time                `json:"updatedAt,omitempty"`

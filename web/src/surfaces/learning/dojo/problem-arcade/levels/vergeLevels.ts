@@ -47,7 +47,7 @@ const LAW_BY_PATTERN: Record<string, VergeLaw> = {
   'per-index version history with binary search': 'atMost',
 };
 
-export function vergeLawFor(spec: ProblemArcadeSpec): VergeLaw {
+function vergeLawFor(spec: ProblemArcadeSpec): VergeLaw {
   const byId = LAW_BY_PLUGIN[spec.pluginId];
   if (byId) return byId;
   const byPattern = LAW_BY_PATTERN[spec.pattern.trim().toLowerCase()];

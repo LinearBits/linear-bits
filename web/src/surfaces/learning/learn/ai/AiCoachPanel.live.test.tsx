@@ -722,4 +722,83 @@ describe('AiCoachPanel', () => {
       }),
     );
   });
+
+  it('supports MCP tools toggle, renders toolTrace, and confirms pending write tools', async () => {
+    setAiCoachOptIn('learner-a', true);
+    requestLearningAi
+      .mockResolvedValueOnce({
+        requestId: 'req-mcp-1',
+        mode: 'study_plan',
+        text: 'Please approve creating your study plan.',
+        fallback: false,
+        citations: [],
+        quotaRemaining: 10,
+        audit: {
+          provider: 'mcp',
+          policyVersion: 'learning-ai-v1',
+          requestedAt: '2026-12-16T00:00:00Z',
+        },
+        toolTrace: [
+          { name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 },
+        ],
+        pendingConfirmation: {
+          source: 'linearbits',
+          serverName: 'LinearBits Platform',
+          name: 'create_study_plan',
+          qualifiedName: 'linearbits.create_study_plan',
+          arguments: { title: 'Two Sum follow-ups' },
+        },
+      })
+      .mockResolvedValueOnce({
+        requestId: 'req-mcp-2',
+        mode: 'study_plan',
+        text: 'Study plan created for Two Sum.',
+        fallback: false,
+        citations: [],
+        quotaRemaining: 9,
+        audit: {
+          provider: 'mcp',
+          policyVersion: 'learning-ai-v1',
+          requestedAt: '2026-12-16T00:01:00Z',
+        },
+        toolTrace: [
+          { name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 },
+          { name: 'create_study_plan', source: 'linearbits', ok: true, durationMs: 18 },
+        ],
+      });
+
+    render(<AiCoachPanel item={item} context="problem" />);
+
+    fireEvent.click(screen.getByText('More ways to learn'));
+    const toggle = screen
+      .getByTestId('ai-coach-mcp-tools-toggle')
+      .querySelector('input[type="checkbox"]') as HTMLInputElement;
+    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next study steps' }));
+    await waitFor(() => expect(requestLearningAi).toHaveBeenCalledTimes(1));
+    expect(requestLearningAi.mock.calls[0]?.[0]).toMatchObject({
+      mode: 'study_plan',
+      useTools: true,
+    });
+
+    await screen.findByTestId('ai-coach-tool-trace');
+    expect(screen.getByText(/get_learning_progress/)).toBeTruthy();
+    await screen.findByTestId('ai-coach-tool-confirmation');
+
+    fireEvent.click(screen.getByTestId('ai-coach-confirm-tool-btn'));
+    await waitFor(() => expect(requestLearningAi).toHaveBeenCalledTimes(2));
+    expect(requestLearningAi.mock.calls[1]?.[0]).toMatchObject({
+      mode: 'study_plan',
+      useTools: true,
+      confirmedTool: {
+        source: 'linearbits',
+        name: 'create_study_plan',
+        arguments: { title: 'Two Sum follow-ups' },
+      },
+    });
+
+    await screen.findByText('Study plan created for Two Sum.');
+  });
 });

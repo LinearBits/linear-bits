@@ -36,7 +36,7 @@ const FAMILY_BY_PHRASE: readonly [RegExp, ValleyFamily][] = [
   [/on drop pop top/, 'histogram'],
 ];
 
-export function valleyFamilyOf(spec: ProblemArcadeSpec): ValleyFamily {
+function valleyFamilyOf(spec: ProblemArcadeSpec): ValleyFamily {
   const listed = FAMILY_BY_PLUGIN[spec.pluginId];
   if (listed) return listed;
   const haystack = `${spec.pattern} ${spec.nextMove} ${spec.title}`.toLowerCase();

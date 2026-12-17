@@ -36,7 +36,7 @@ const MODE_PHRASES: readonly [phrase: string, mode: WallsMode][] = [
   ['track `maxl` and `maxr`', 'rain'],
 ];
 
-export function wallsModeFor(spec: ProblemArcadeSpec): WallsMode {
+function wallsModeFor(spec: ProblemArcadeSpec): WallsMode {
   const tabled = MODE_BY_PLUGIN[spec.pluginId];
   if (tabled) return tabled;
   const haystack = `${spec.pattern} ${spec.nextMove}`.toLowerCase();
@@ -142,7 +142,7 @@ function twoBasins(rng: ArcadeRng, n: number, low: number, high: number): number
 }
 
 /** How many separate pools of water a shoreline holds. */
-export function waterPools(heights: readonly number[]): number {
+function waterPools(heights: readonly number[]): number {
   const n = heights.length;
   const suffix = new Array<number>(n).fill(0);
   for (let i = n - 1; i >= 0; i -= 1) suffix[i] = Math.max(heights[i]!, suffix[i + 1] ?? 0);

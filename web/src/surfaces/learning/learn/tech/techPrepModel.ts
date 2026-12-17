@@ -193,7 +193,7 @@ export function distillConciseBullets(notes: string | undefined): string[] {
   return picked.map((line) => (line.length > 190 ? `${line.slice(0, 187).trimEnd()}…` : line));
 }
 
-export type TechQuizCategory = 'decision' | 'avoid' | 'term' | 'pitfall' | 'incident';
+type TechQuizCategory = 'decision' | 'avoid' | 'term' | 'pitfall' | 'incident';
 
 export interface TechQuizQuestion {
   readonly id: string;

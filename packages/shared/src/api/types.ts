@@ -142,6 +142,7 @@ export interface ApiContentProblem extends OptionalOnRead<
 export type {
   ContentPatternQuest as ApiContentPatternQuest,
   ContentSolution as ApiContentSolution,
+  ContentSolutionMeta as ApiContentSolutionMeta,
   ProblemAnimation as ApiProblemAnimation,
 } from './_generated/content';
 

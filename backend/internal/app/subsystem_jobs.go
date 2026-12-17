@@ -46,7 +46,7 @@ func newJobsBridge(rt jobcontract.Runtime) *jobsBridge {
 }
 
 func newInventoryJobsBridge() *jobsBridge {
-	rt, err := jobcontract.Open(jobcontract.Deps{}, jobcontract.Config{})
+	rt, err := jobcontract.Open(jobcontract.Deps{}, jobcontract.Config{HostManagedMCP: true})
 	if err != nil {
 		return &jobsBridge{}
 	}
@@ -235,6 +235,7 @@ func openJobsSubsystem(
 		IngestEnabled:        cfg.JobsIngestEnabled,
 		ITOnly:               cfg.JobsITOnly,
 		PriorityAlertSources: cfg.JobsPriorityAlertSources,
+		HostManagedMCP:       true,
 	})
 	if err != nil {
 		if requested {

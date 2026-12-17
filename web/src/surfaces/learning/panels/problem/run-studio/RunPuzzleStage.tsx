@@ -14,6 +14,7 @@ import {
   useCodeStudioContent,
   useCodeStudioPhase,
 } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
+import { SolutionViewConsent } from './ReferencePeek';
 import {
   BlanksMode,
   BlocksMode,
@@ -109,7 +110,7 @@ export function RunPuzzleStage({
   drill: RunPuzzleDrill;
   setDrill: (drill: RunPuzzleDrill) => void;
 }) {
-  const { reference } = useCodeStudioContent();
+  const { reference, solutionView } = useCodeStudioContent();
   const { pieces } = useCodeStudioPhase();
   const { item } = useCanvasStatic();
   const barRef = useRef<HTMLDivElement>(null);
@@ -135,6 +136,14 @@ export function RunPuzzleStage({
         className="tal-run__puzzle tal-run__puzzle--locked flex"
         noticeClassName="max-w-md"
       />
+    );
+  }
+
+  if (!reference.trim() && solutionView?.needsConsent) {
+    return (
+      <div className="tal-run__puzzle tal-run__puzzle--empty grid min-h-0 flex-1 place-items-center p-6">
+        <SolutionViewConsent gate={solutionView} title="Reference solution" />
+      </div>
     );
   }
 

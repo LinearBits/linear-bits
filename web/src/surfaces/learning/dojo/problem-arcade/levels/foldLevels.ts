@@ -48,7 +48,7 @@ const SHAPE_BY_PATTERN: readonly [RegExp, FoldShape][] = [
   [/height-based dfs/, { mode: 'leaves', arity: 'binary' }],
 ];
 
-export function foldShapeFor(spec: ProblemArcadeSpec): FoldShape {
+function foldShapeFor(spec: ProblemArcadeSpec): FoldShape {
   const known = SHAPE_BY_PLUGIN[spec.pluginId];
   if (known) return known;
   const haystack = `${spec.pattern} ${spec.nextMove}`.toLowerCase();

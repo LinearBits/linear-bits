@@ -1,5 +1,4 @@
 import type { LearningRecommendation, SkillMastery } from '@linearbits/shared';
-import type { PadEchoCluster, PadEchoHit } from '@/lib/echoes';
 import type { AssessmentsPull } from '@linearbits/shared/api/learningRows';
 import { syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import {
@@ -55,9 +54,7 @@ import {
 } from './learningApiModels';
 
 export {
-  CONTENT_REACTION_ENTITY_TYPES,
   GUEST_IMPORT_TIMEOUT_MS,
-  parseContentReactionSnapshot,
   premiumOperationRefusalMessage,
   problemMemoryCardTombstoneRows,
   type ActivityDayRow,
@@ -78,29 +75,23 @@ export {
   type MemoryScenePreferenceRow,
   type NoteArchiveAck,
   type NoteRow,
-  type PersonalMemoryCardRow,
   type PremiumLearningOperation,
   type ProblemMemoryCardRow,
   type ProblemProgressRow,
   type ProblemTagRow,
-  type PushAttemptsAck,
   type RecallCheck,
   type ReviewCardRow,
   type RunChallengeResponse,
-  type SceneMemoryCardRow,
-  type SceneTopicResponse,
   type SyncedRecordCollection,
   type SyncedRecordDeleteRow,
   type SyncedRecordRow,
   trustedJudgeRejectionMessage,
   type TrustedJudgeRejection,
-  type TrustedJudgeResponse,
-  type TrustedJudgeResult,
   type TypeAlongProgressRow,
   type VerifyTrustedRunResponse,
 } from './learningApiModels';
 
-export type { LearningRecommendation, PadEchoCluster, PadEchoHit, SkillMastery };
+export type { LearningRecommendation, SkillMastery };
 
 export function authorizePremiumLearningOperation(
   operation: PremiumLearningOperation,

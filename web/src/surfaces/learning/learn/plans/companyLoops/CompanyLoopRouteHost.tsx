@@ -15,7 +15,7 @@ export interface CompanyLoopRouteState {
   level: CompanyLoopLevel;
 }
 
-export function readCompanyLoopRoute(): CompanyLoopRouteState | null {
+function readCompanyLoopRoute(): CompanyLoopRouteState | null {
   if (typeof location === 'undefined') return null;
   const params = new URLSearchParams(location.search);
   const rawCompany = (params.get('company') ?? '').trim().toLowerCase();

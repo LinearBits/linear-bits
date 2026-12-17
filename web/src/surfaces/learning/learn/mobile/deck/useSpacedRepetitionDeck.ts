@@ -13,6 +13,7 @@ import { buildDeck, type MobileDeck, type ProblemBlock } from './deckModel';
 import { isDataStructureImageQuizItemId } from './dsImageQuiz';
 import { srsSortKey, useSrsData, type SrsCard } from '@/store/persistence/srs';
 import { useMemorizationEntitlement } from '@/surfaces/learning/learn/premium/useMemorizationEntitlement';
+import { useAuthOptional } from '@/platform/session/authContext';
 import { useProgrammingLanguage } from '@/store/user-prefs';
 
 function orderBlocks(
@@ -47,6 +48,8 @@ export function useSpacedRepetitionDeck(topic: Topic): {
 } {
   const srs = useSrsData();
   const [programmingLanguage] = useProgrammingLanguage();
+  const auth = useAuthOptional();
+  const signedIn = !!auth?.userId && !auth.isAnonymous;
   // Snapshot the SRS cards via a ref so answering (which mutates srs.cards) does
   // NOT re-run this effect — the deck is ordered ONCE at topic entry. Depending on
   // srs.cards would rebuild + reorder mid-session, unmounting the active card
@@ -87,7 +90,7 @@ export function useSpacedRepetitionDeck(topic: Topic): {
   const builtWithoutPlanRef = useRef(false);
 
   useEffect(() => {
-    const key = `${topic.id}\0${programmingLanguage}`;
+    const key = `${topic.id}\0${programmingLanguage}\0${signedIn ? '1' : '0'}`;
     const planArrived = builtKeyRef.current === key && builtWithoutPlanRef.current && resolved;
     if (builtKeyRef.current === key && !planArrived) return;
     // A plan-known rebuild keeps the dealt deck on screen until it lands.
@@ -107,6 +110,7 @@ export function useSpacedRepetitionDeck(topic: Topic): {
     buildDeck(topic, programmingLanguage, {
       signal: controller.signal,
       skipItem: (item) => skippedIds.has(item.id),
+      signedIn,
     })
       .then((built) => {
         if (cancelled) return;
@@ -178,7 +182,7 @@ export function useSpacedRepetitionDeck(topic: Topic): {
       cancelled = true;
       controller.abort();
     };
-  }, [programmingLanguage, topic, memorizationResolved, resolved]);
+  }, [programmingLanguage, topic, memorizationResolved, resolved, signedIn]);
 
   return { deck, loading, withheldCount: withheld.count, withheldReason: withheld.reason };
 }

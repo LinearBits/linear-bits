@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Check, Code2, Copy } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import { Btn, Hint } from '@/components/shared/formControls';
@@ -16,25 +16,47 @@ import {
   useCodeVariantSelection,
   useProblemCodeVariants,
 } from '../shared/codeVariants';
+import { SolutionViewConsent } from '../problem/run-studio/ReferencePeek';
+import {
+  recordedSolutionVariants,
+  useSolutionViewGate,
+} from '../problem/run-studio/useSolutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';
 import { useTransientValue } from '@/hooks/useTransientValue';
 export function CopyPanelBody() {
   const { item, plugin } = useCanvasStatic();
+  const runnerProblemId = problemSourceLookupId(item);
+  const solutionView = useSolutionViewGate(item);
   const {
-    variants,
-    proSolutionLanguages,
+    variants: fallbackVariants,
+    proSolutionLanguages: fallbackProLanguages,
     selectionKey,
     unreachable: sourceUnreachable,
     retry: retrySource,
+    runnerSupportSettled = true,
   } = useProblemCodeVariants(
     problemContentIdForItem(item),
     {
       ...(plugin.code !== undefined ? { code: plugin.code } : {}),
       ...(plugin.extraCode !== undefined ? { extraCode: plugin.extraCode } : {}),
     },
-    problemSourceLookupId(item),
+    runnerProblemId,
     item.id,
+    !solutionView.signedIn,
   );
+  const variants = useMemo(() => {
+    if (!solutionView.signedIn) return fallbackVariants;
+    return recordedSolutionVariants(solutionView.data, runnerProblemId, runnerSupportSettled);
+  }, [
+    fallbackVariants,
+    runnerProblemId,
+    runnerSupportSettled,
+    solutionView.data,
+    solutionView.signedIn,
+  ]);
+  const proSolutionLanguages = solutionView.signedIn
+    ? (solutionView.data?.proSolutionLanguages ?? [])
+    : fallbackProLanguages;
   const { active, setActive } = useCodeVariantSelection(variants, item.id, selectionKey);
   const variant = variants[Math.min(active, Math.max(variants.length - 1, 0))];
   // `null` when there is nothing to copy, so the Copy button can refuse rather
@@ -48,8 +70,18 @@ export function CopyPanelBody() {
   // This panel renders the published answer in full; mounting or switching its
   // variant is already a reveal even if the clipboard button is never pressed.
   useEffect(() => {
-    if (code) invalidateRunRecallAttempt(item.id, methodKey, 'copy-panel');
-  }, [code, item.id, methodKey]);
+    if (code && !solutionView.needsConsent) {
+      invalidateRunRecallAttempt(item.id, methodKey, 'copy-panel');
+    }
+  }, [code, item.id, methodKey, solutionView.needsConsent]);
+
+  if (solutionView.needsConsent) {
+    return (
+      <div className="code-panel code-panel--copy source-panel-shell flex min-h-0 flex-col gap-2">
+        <SolutionViewConsent gate={solutionView} title="Reference solution" />
+      </div>
+    );
+  }
 
   const copy = async () => {
     if (!code) return;

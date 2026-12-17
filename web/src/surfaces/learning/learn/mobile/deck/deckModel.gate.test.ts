@@ -7,11 +7,28 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Item, Topic } from '@/content/types';
 
 const contentState = vi.hoisted(() => ({
+  solutionPulls: 0,
+  solutionsView: null as null | {
+    problemId: string;
+    solutions: Array<{
+      language: string;
+      file: string;
+      code: string;
+      isPrimary: boolean;
+    }>;
+    recorded: boolean;
+  },
   problem: null as null | {
     solutions: Array<{
       language: string;
       file: string;
       code: string;
+      isPrimary: boolean;
+    }>;
+    solutionMeta?: Array<{
+      language: string;
+      file: string;
+      starterCode?: string;
       isPrimary: boolean;
     }>;
   },
@@ -60,6 +77,12 @@ const pluginFixture = {
 vi.mock('@/core/registry', () => ({ loadPlugin: async () => pluginFixture }));
 vi.mock('@/platform/api/contentApi', () => ({
   pullContentProblem: async () => contentState.problem,
+  pullProblemSolutions: async () => {
+    contentState.solutionPulls += 1;
+    return contentState.solutionsView
+      ? { ok: true, status: 200, data: contentState.solutionsView }
+      : { ok: false, status: 404, error: 'not found' };
+  },
 }));
 // Runner support default-denies until its shard "arrives" a macrotask later, so
 // a filter that runs before awaiting runnerVariantSupportReady sees no variants.
@@ -84,6 +107,8 @@ const topic = { id: 't1', title: 'Topic', courseId: 'alg', items: [item] } as un
 describe('buildDeck solution selection', () => {
   beforeEach(() => {
     runnerSupport.loaded.clear();
+    contentState.solutionPulls = 0;
+    contentState.solutionsView = null;
     contentState.problem = {
       solutions: [
         {
@@ -156,5 +181,55 @@ describe('buildDeck solution selection', () => {
       false,
     );
     expect(deck.blocks[0]?.quizCount).toBe(0);
+  });
+
+  it('keeps solutionMeta without fetching /solutions eagerly for signed-in learners', async () => {
+    contentState.problem = {
+      solutions: [],
+      solutionMeta: [
+        {
+          language: 'go',
+          file: 'solution.go',
+          starterCode: 'func solve() {}',
+          isPrimary: true,
+        },
+      ],
+    };
+
+    const deck = await buildDeck(topic, 'go', { signedIn: true });
+    expect(contentState.solutionPulls).toBe(0);
+    expect(deck.blocks[0]?.code?.text).toBe('');
+    expect(deck.blocks[0]?.code?.lang).toBe('go');
+    expect(deck.assembly[0]?.cards[0]).toMatchObject({ kind: 'reassemble', pieces: [] });
+  });
+
+  it('loads /solutions for guests when /problems returns solutionMeta only', async () => {
+    contentState.problem = {
+      solutions: [],
+      solutionMeta: [
+        {
+          language: 'go',
+          file: 'solution.go',
+          starterCode: 'func solve() {}',
+          isPrimary: true,
+        },
+      ],
+    };
+    contentState.solutionsView = {
+      problemId: 'p1',
+      solutions: [
+        {
+          language: 'go',
+          file: 'solution.go',
+          code: 'func solve() int {\n  a := 1\n  b := 2\n  return a + b\n}',
+          isPrimary: true,
+        },
+      ],
+      recorded: false,
+    };
+
+    const deck = await buildDeck(topic, 'go', { signedIn: false });
+    expect(contentState.solutionPulls).toBe(1);
+    expect(deck.blocks[0]?.code?.text).toContain('return a + b');
   });
 });

@@ -113,7 +113,7 @@ function physicalKey(code: string | undefined): string | null {
   return PHYSICAL_KEYS[code] ?? null;
 }
 
-export function startExtensionShortcuts(
+function startExtensionShortcuts(
   shortcuts: readonly OwnedShortcut[],
   services: () => ExtensionHostServices,
 ): () => void {

@@ -404,7 +404,7 @@ register(
     'TestRunAsLeaderRunsWorkOnOneReplicaAtATime',
     'TestLinkOwnershipReadsTheJobsPipeline',
     'TestCareerValueCountsOnlyTheMembersLivePipeline',
-    'TestDashboardMetricsCountBoardsAndVisibleJobs',
+    'TestDashboardMetricsCountDirectEmployersAndPublishedRoles',
   ],
 );
 register(
@@ -429,6 +429,8 @@ register(
     'TestSourceAdminRoutes',
     'TestAdminCreditCorrectionsMoveTheJobsLedgerOnce',
     'TestEmailApplyRepositoryAtomicPrepareAndRecovery',
+    'TestApplicationFollowUpCompletionSurvivesReload',
+    'TestFollowUpContactUpdatesAreAtomic',
     'TestApplicationUpdateRejectsStaleVersion',
     'TestCreditsSnapshotAccountsForOpenRuns',
     'TestPriorityAlertSettingsRespectAccountAndDelivery',

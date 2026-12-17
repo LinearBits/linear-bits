@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
 func TestServiceRoutesKeepRegistrationSites(t *testing.T) {
@@ -27,13 +25,13 @@ func TestServiceRoutesKeepRegistrationSites(t *testing.T) {
 		}
 		if entry.Method == http.MethodGet && entry.Pattern == "/.well-known/oauth-authorization-server" {
 			found = true
-			if entry.Domain != "jobhub" || !strings.HasSuffix(entry.Source, "/jobs/api.go") {
-				t.Errorf("Job Hub route has incorrect fixture domain or registration source: %+v", entry)
+			if entry.Domain != "mcp" || entry.Source != "internal/domains/enterprise/mcp/handler.go" {
+				t.Errorf("MCP route has incorrect fixture domain or registration source: %+v", entry)
 			}
 		}
 	}
-	if jobcontract.HasProvider() && !found {
-		t.Error("the Job Hub OAuth metadata route is missing")
+	if !found {
+		t.Error("the host OAuth metadata route is missing")
 	}
 }
 

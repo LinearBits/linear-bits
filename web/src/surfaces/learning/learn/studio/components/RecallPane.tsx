@@ -10,6 +10,7 @@ import {
 } from '../hooks/useCodeStudio';
 import { useRecallDraftHandler } from '../hooks/useRecallDraftHandler';
 import { SourceEmptyState } from './CodeStudioSourceNotice';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
 
 const RecallEditorShell = lazy(() =>
   import('./RecallEditorShell').then((module) => ({ default: module.RecallEditorShell })),
@@ -17,7 +18,7 @@ const RecallEditorShell = lazy(() =>
 
 /** Split reference/draft diff editor — used by Learn Recall tab and Overview. */
 export function RecallPane({ className, showTitle }: { className?: string; showTitle?: boolean }) {
-  const { reference, code } = useCodeStudioContent();
+  const { reference, code, solutionView } = useCodeStudioContent();
   const {
     draft,
     score,
@@ -38,6 +39,13 @@ export function RecallPane({ className, showTitle }: { className?: string; showT
   const onDraftChange = useRecallDraftHandler();
 
   if (!reference) {
+    if (solutionView?.needsConsent) {
+      return (
+        <div className={cn('grid min-h-0 flex-1 place-items-center p-6', className)}>
+          <SolutionViewConsent gate={solutionView} title="Reference solution" />
+        </div>
+      );
+    }
     return (
       <div className={cn('grid min-h-0 flex-1 place-items-center p-6', className)}>
         <SourceEmptyState

@@ -125,8 +125,6 @@ function hitKey(hit: SearchHit): string {
   return `${hit.kind}:${hit.id}`;
 }
 
-export type SelectionKey = 'ArrowDown' | 'ArrowUp' | 'Home' | 'End';
-
 export function GlobalSearchDialog({
   open,
   onClose,

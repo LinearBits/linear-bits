@@ -77,11 +77,12 @@ type ContentCatalogSummary struct {
 
 // Type aliases into platform/contentmodel keep existing call sites unchanged.
 type (
-	ContentSolution  = contentmodel.ContentSolution
-	ContentChoice    = contentmodel.ContentChoice
-	ContentQuestion  = contentmodel.ContentQuestion
-	ContentProblem   = contentmodel.ContentProblem
-	ProblemAnimation = contentmodel.ProblemAnimation
+	ContentSolution     = contentmodel.ContentSolution
+	ContentSolutionMeta = contentmodel.ContentSolutionMeta
+	ContentChoice       = contentmodel.ContentChoice
+	ContentQuestion     = contentmodel.ContentQuestion
+	ContentProblem      = contentmodel.ContentProblem
+	ProblemAnimation    = contentmodel.ProblemAnimation
 )
 
 // ContentPatternQuest is a published pattern-recognition quiz summary.

@@ -35,7 +35,7 @@ const MODE_BY_PATTERN: Readonly<Record<string, DelveMode>> = {
   'dfs path': 'leaves',
 };
 
-export function delveModeFor(spec: ProblemArcadeSpec): DelveMode {
+function delveModeFor(spec: ProblemArcadeSpec): DelveMode {
   return (
     MODE_BY_PLUGIN[spec.pluginId] ?? MODE_BY_PATTERN[spec.pattern.trim().toLowerCase()] ?? 'paths'
   );

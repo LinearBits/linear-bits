@@ -28,6 +28,7 @@ import { ProblemStatementColumn } from './overviewColumns';
 import { StudioContentPanel, StudioSplitLayout } from './studioSplitLayout';
 import { ProblemPager } from '@/surfaces/learning/learn/studio/chrome/ProblemPager';
 import { useCodeStudioContent } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
+import { SolutionViewConsent } from './run-studio/ReferencePeek';
 import { isNotebookProblemSkinItem } from '@/lib/content/notebookProblemSkin';
 // Static: the skin is on for every problem, and a lazy masthead painted the
 // standard one first, then restyled the opened book a beat later.
@@ -50,7 +51,7 @@ export function ProblemOverviewBody({ coach }: { coach?: ReactNode } = {}) {
 /** Text-only Overview: concept walkthrough as prose beside the syntax-colored sample code. */
 function ConceptReadOverview() {
   const { item, plugin } = useCanvasStatic();
-  const { code: selectedCode } = useCodeStudioContent();
+  const { code: selectedCode, solutionView } = useCodeStudioContent();
   const practiceAllowed = usePracticeAllowed();
   const isMobile = useIsMobile();
   const concept = conceptFromPlugin(plugin);
@@ -112,6 +113,10 @@ function ConceptReadOverview() {
                 className="min-h-0 flex-1"
                 onOpenRunPage={() => requestStudioStage('run')}
               />
+            </div>
+          ) : practiceAllowed && solutionView?.needsConsent ? (
+            <div className="grid min-h-0 flex-1 place-items-center p-6">
+              <SolutionViewConsent gate={solutionView} title="Reference solution" />
             </div>
           ) : practiceAllowed ? (
             <div className="grid min-h-0 flex-1 place-items-center p-6 text-[length:var(--fs-sm)] text-ink3">

@@ -35,7 +35,7 @@ const MODE_BY_PHRASE: readonly [RegExp, PlantMode][] = [
   [/preorder dfs with a shared index counter/, 'stream'],
 ];
 
-export function plantModeFor(spec: ProblemArcadeSpec): PlantMode {
+function plantModeFor(spec: ProblemArcadeSpec): PlantMode {
   const byId = MODE_BY_PLUGIN[spec.pluginId];
   if (byId) return byId;
   const haystack =

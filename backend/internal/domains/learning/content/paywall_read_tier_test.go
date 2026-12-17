@@ -238,7 +238,7 @@ var readTierFields = struct {
 		"sourceUrl", "summary", "svg", "tags", "title", "unlock", "visual",
 	},
 	withheld: []string{
-		"extra", "proSolutionLanguages", "quiz", "solutions", "spaceComplexity", "timeComplexity",
+		"extra", "proSolutionLanguages", "quiz", "solutionMeta", "solutions", "spaceComplexity", "timeComplexity",
 		// Admin revision token: only admin reads set it.
 		"updatedAt",
 	},

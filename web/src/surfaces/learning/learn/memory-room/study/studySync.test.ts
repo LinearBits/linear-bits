@@ -40,13 +40,21 @@ function pushed(): MemoryRoomStudyRows {
 }
 
 async function load() {
-  const sync = await import('./studySync');
+  const { mergeStudyState, studyStateFromRows, studyStateToRows, studySyncForTests } =
+    await import('./studySync');
   const notes = await import('./roomNotes');
   const recall = await import('./recallGrades');
   const drills = await import('./drillScores');
   const ledger = await import('./studySyncLedger');
   const session = await import('@/store/persistence/sync/syncSession');
-  return { sync, notes, recall, drills, ledger, session };
+  return {
+    sync: { mergeStudyState, studyStateFromRows, studyStateToRows, studySyncForTests },
+    notes,
+    recall,
+    drills,
+    ledger,
+    session,
+  };
 }
 
 beforeEach(() => {

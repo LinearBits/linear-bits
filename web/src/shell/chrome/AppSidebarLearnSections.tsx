@@ -65,7 +65,7 @@ const SIDEBAR_HIDDEN_GROUP_IDS: ReadonlySet<string> = new Set([
  * sidebar render (route change, prefs write, the SRS minute tick) re-rendered
  * the whole dock.
  */
-export function useSidebarTree() {
+function useSidebarTree() {
   const { primary, sidebar, groups } = useNavRegistry();
   const contentTracks = useContentTracks();
   const registry = useMemo(
@@ -108,7 +108,7 @@ type SidebarGroups = ReturnType<typeof useSidebarTree>['treeGroups'];
  * disclosure, and Study tools / Explore. Help & support lives in the compact
  * footer `?` popover instead of consuming scrolling rows.
  */
-export function LearnSidebarSections({
+function LearnSidebarSections({
   rail,
   showExpanded,
   filter = '',
@@ -342,7 +342,7 @@ export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => voi
  * show there — a collapsed section would otherwise leave the rail with holes
  * the learner cannot open (the heading that opens it is not on screen).
  */
-export function SidebarSection({
+function SidebarSection({
   id,
   label,
   count,

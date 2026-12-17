@@ -186,10 +186,40 @@ func PublicLessonBody(item *ContentItem) json.RawMessage {
 	return cp.LessonBody
 }
 
-// redactProblemForPublic removes quiz answer keys from a public problem payload.
+// redactProblemForPublic removes quiz answer keys and replaces full solution
+// implementations with non-secret metadata and starter stubs on public problem
+// payloads. Callers needing solution code must use GET /problems/{id}/solutions,
+// which records the solution view for certification integrity.
 func redactProblemForPublic(p *ContentProblem) {
 	if p == nil {
 		return
 	}
 	stripQuizAnswerKeys(p.Quiz)
+	if p.Locked {
+		p.Solutions = nil
+		p.SolutionMeta = nil
+		return
+	}
+	if len(p.Solutions) > 0 {
+		meta := make([]ContentSolutionMeta, 0, len(p.Solutions))
+		for _, sol := range p.Solutions {
+			meta = append(meta, ContentSolutionMeta{
+				ID:                    sol.ID,
+				Language:              sol.Language,
+				File:                  sol.File,
+				StarterCode:           starterStubFor(sol.Code, sol.Language),
+				IsPrimary:             sol.IsPrimary,
+				SortOrder:             sol.SortOrder,
+				MethodSummary:         sol.MethodSummary,
+				MethodTimeComplexity:  sol.MethodTimeComplexity,
+				MethodSpaceComplexity: sol.MethodSpaceComplexity,
+				ApproachID:            sol.ApproachID,
+				ApproachLabel:         sol.ApproachLabel,
+			})
+		}
+		p.SolutionMeta = meta
+	} else {
+		p.SolutionMeta = nil
+	}
+	p.Solutions = []ContentSolution{}
 }

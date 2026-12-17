@@ -25,7 +25,7 @@ export type GrowthTab = 'overview' | 'promo' | 'referrals' | 'referrers' | 'sett
 
 const TAB_IDS: readonly GrowthTab[] = ['overview', 'promo', 'referrals', 'referrers', 'settings'];
 
-export function parseGrowthTab(value: string | null): GrowthTab {
+function parseGrowthTab(value: string | null): GrowthTab {
   return TAB_IDS.includes(value as GrowthTab) ? (value as GrowthTab) : 'overview';
 }
 

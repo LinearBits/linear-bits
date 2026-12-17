@@ -1,7 +1,6 @@
 import {
   OPERATORS,
   applyOperator,
-  canonicalPar,
   simulateCanonical,
   type PostfixLevel,
   type PostfixMode,
@@ -36,7 +35,7 @@ const MODE_BY_PATTERN: readonly [string, PostfixMode][] = [
   ['postfix evaluation stack', 'evaluate'],
 ];
 
-export function postfixModeForSpec(spec: ProblemArcadeSpec): PostfixMode {
+function postfixModeForSpec(spec: ProblemArcadeSpec): PostfixMode {
   const byId = MODE_BY_PROBLEM[spec.pluginId];
   if (byId) return byId;
   const pattern = spec.pattern.toLowerCase();
@@ -256,5 +255,3 @@ export function buildPostfixArcadeLevels(spec: ProblemArcadeSpec): PostfixLevel[
     }, PAR_WINDOWS[index]!);
   });
 }
-
-export { canonicalPar as postfixCanonicalPar };

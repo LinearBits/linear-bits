@@ -135,16 +135,39 @@ func TestProblemDoodlesFollowTheSolutionGate(t *testing.T) {
 		})
 	}
 
-	t.Run("pro member gets the explainer", func(t *testing.T) {
+	t.Run("pro member gets the explainer with code scene redacted", func(t *testing.T) {
 		rec := fetchDoodles(t, handler(pro), "/api/content/problems/two-sum-sorted/doodles")
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 		}
 		var got struct {
 			ItemID string `json:"itemId"`
+			Steps  []struct {
+				Scene struct {
+					Kind  string            `json:"kind"`
+					Code  string            `json:"code"`
+					Notes []json.RawMessage `json:"notes"`
+				} `json:"scene"`
+			} `json:"steps"`
 		}
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.ItemID != "two-sum-sorted" {
 			t.Fatalf("itemId=%q (%v)", got.ItemID, err)
+		}
+		var sawCodeStep bool
+		for _, step := range got.Steps {
+			if step.Scene.Kind != "code" {
+				continue
+			}
+			sawCodeStep = true
+			if step.Scene.Code != "" {
+				t.Fatalf("/doodles leaked reference code in code step: %q", step.Scene.Code)
+			}
+			if len(step.Scene.Notes) == 0 {
+				t.Fatalf("/doodles dropped line notes from code step")
+			}
+		}
+		if !sawCodeStep {
+			t.Fatalf("expected a code step in %s", got.ItemID)
 		}
 	})
 

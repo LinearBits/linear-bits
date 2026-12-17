@@ -17,7 +17,7 @@ import { onPageHidden } from '@/lib/utils/onPageHidden';
  * Best type-along progress per curriculum item. Used for course-completion gates
  * (≥10% when the item exposes a snippet) and synced for track credential issuance.
  */
-export interface TypeAlongProgressRecord {
+interface TypeAlongProgressRecord {
   itemId: string;
   /** Best progress fraction in [0,1]. */
   bestProgress: number;
