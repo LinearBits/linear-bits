@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const pullContentProblem = vi.fn();
+const pullProblemSolutions = vi.fn();
 
 vi.mock('@/platform/api/contentApi', () => ({
-  pullContentProblem: (...args: unknown[]) => pullContentProblem(...args),
+  pullProblemSolutions: (...args: unknown[]) => pullProblemSolutions(...args),
   clearContentProblemCache: () => {},
   pullContentCheckpointResult: async () => ({ ok: true, status: 200, data: null }),
   pullContentItemResult: async () => ({ ok: true, status: 200, data: null }),
+  pullContentProblem: async () => null,
   pullContentProblemBrief: async () => null,
   pullContentProblemResult: async () => ({ ok: true, status: 200, data: null }),
 }));
@@ -31,19 +32,25 @@ import { loadMemorizeArraySolution, prefetchMemorizeArraySolution } from './memo
 describe('memorizeArraySolution', () => {
   beforeEach(() => {
     runnerSupport.loaded.clear();
-    pullContentProblem.mockReset();
+    pullProblemSolutions.mockReset();
   });
 
   it('uses only the gated API source and caches the load', async () => {
-    pullContentProblem.mockResolvedValue({
-      solutions: [
-        {
-          language: 'java',
-          file: 'Solution.java',
-          code: 'class Solution { int[] solve(int[] nums) { throw new RuntimeException(); } }',
-          isPrimary: true,
-        },
-      ],
+    pullProblemSolutions.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        problemId: 'solution-live-test',
+        recorded: true,
+        solutions: [
+          {
+            language: 'java',
+            file: 'Solution.java',
+            code: 'class Solution { int[] solve(int[] nums) { throw new RuntimeException(); } }',
+            isPrimary: true,
+          },
+        ],
+      },
     });
 
     const first = await loadMemorizeArraySolution(
@@ -61,11 +68,11 @@ describe('memorizeArraySolution', () => {
     expect(first.code?.text).toContain('RuntimeException');
     expect(first.source).toBe('api');
     expect(second).toBe(first);
-    expect(pullContentProblem).toHaveBeenCalledTimes(1);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
   });
 
   it('fails closed when gated content is offline', async () => {
-    pullContentProblem.mockRejectedValue(new Error('offline'));
+    pullProblemSolutions.mockResolvedValue({ ok: false, status: 503, error: 'offline' });
 
     const result = await loadMemorizeArraySolution(
       'solution-offline-test',
@@ -79,16 +86,24 @@ describe('memorizeArraySolution', () => {
   });
 
   it('does not pin a failed read, so the next load tries again', async () => {
-    pullContentProblem.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({
-      solutions: [
-        {
-          language: 'java',
-          file: 'Solution.java',
-          code: 'class Solution { int solve() { return 1; } }',
-          isPrimary: true,
+    pullProblemSolutions
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: {
+          problemId: 'solution-retry-test',
+          recorded: true,
+          solutions: [
+            {
+              language: 'java',
+              file: 'Solution.java',
+              code: 'class Solution { int solve() { return 1; } }',
+              isPrimary: true,
+            },
+          ],
         },
-      ],
-    });
+      });
 
     const failed = await loadMemorizeArraySolution(
       'solution-retry-test',
@@ -104,86 +119,98 @@ describe('memorizeArraySolution', () => {
     );
     expect(recovered.source).toBe('api');
     expect(recovered.code?.text).toContain('return 1');
-    expect(pullContentProblem).toHaveBeenCalledTimes(2);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
   it('retries an answered read without a usable solution', async () => {
-    pullContentProblem.mockResolvedValue(null);
+    pullProblemSolutions.mockResolvedValue({ ok: true, status: 200, data: null });
 
     await loadMemorizeArraySolution('solution-empty-test', 'solution-empty-test', 'java');
     await loadMemorizeArraySolution('solution-empty-test', 'solution-empty-test', 'java');
 
-    expect(pullContentProblem).toHaveBeenCalledTimes(2);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
   it('releases older reference solutions after the recent-item limit', async () => {
-    pullContentProblem.mockResolvedValue({
-      solutions: [
-        {
-          language: 'java',
-          file: 'Solution.java',
-          code: 'class Solution { int solve() { return 1; } }',
-          isPrimary: true,
-        },
-      ],
+    pullProblemSolutions.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        problemId: 'cache-item',
+        recorded: true,
+        solutions: [
+          {
+            language: 'java',
+            file: 'Solution.java',
+            code: 'class Solution { int solve() { return 1; } }',
+            isPrimary: true,
+          },
+        ],
+      },
     });
 
     for (let index = 0; index < 17; index += 1) {
       await loadMemorizeArraySolution(`cache-item-${index}`, `cache-item-${index}`, 'java');
     }
     await loadMemorizeArraySolution('cache-item-16', 'cache-item-16', 'java');
-    expect(pullContentProblem).toHaveBeenCalledTimes(17);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(17);
 
     await loadMemorizeArraySolution('cache-item-0', 'cache-item-0', 'java');
-    expect(pullContentProblem).toHaveBeenCalledTimes(18);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(18);
   });
 
   it('drops a cached solution when problem bodies are cleared', async () => {
-    pullContentProblem
+    pullProblemSolutions
       .mockResolvedValueOnce({
-        solutions: [
-          {
-            language: 'java',
-            file: 'Guest.java',
-            code: 'class Guest {}',
-            isPrimary: true,
-          },
-        ],
+        ok: true,
+        status: 200,
+        data: {
+          problemId: 'audience-drop',
+          recorded: true,
+          solutions: [
+            {
+              language: 'java',
+              file: 'Guest.java',
+              code: 'class Guest {}',
+              isPrimary: true,
+            },
+          ],
+        },
       })
       .mockResolvedValueOnce({
-        solutions: [
-          {
-            language: 'java',
-            file: 'Member.java',
-            code: 'class Member {}',
-            isPrimary: true,
-          },
-        ],
+        ok: true,
+        status: 200,
+        data: {
+          problemId: 'audience-drop',
+          recorded: true,
+          solutions: [
+            {
+              language: 'java',
+              file: 'Member.java',
+              code: 'class Member {}',
+              isPrimary: true,
+            },
+          ],
+        },
       });
 
     const guest = await loadMemorizeArraySolution('audience-drop', 'audience-drop', 'java');
     await loadMemorizeArraySolution('audience-drop', 'audience-drop', 'java');
     expect(guest.code?.text).toContain('Guest');
-    expect(pullContentProblem).toHaveBeenCalledTimes(1);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
 
     clearContentBodyCaches();
     const member = await loadMemorizeArraySolution('audience-drop', 'audience-drop', 'java');
     expect(member.code?.text).toContain('Member');
-    expect(pullContentProblem).toHaveBeenCalledTimes(2);
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
-  it('prefetches only when a next plugin id exists', async () => {
-    pullContentProblem.mockResolvedValue(null);
-
+  it('never records a solution view during background prefetch', async () => {
     prefetchMemorizeArraySolution(undefined, undefined, 'go');
     prefetchMemorizeArraySolution('solution-prefetch-test', 'solution-prefetch-test', 'go');
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(pullContentProblem).toHaveBeenCalledTimes(1);
-    expect(pullContentProblem).toHaveBeenCalledWith(
-      'solution-prefetch-test',
-      'solution-prefetch-test',
-    );
+    expect(pullProblemSolutions).not.toHaveBeenCalled();
   });
 });

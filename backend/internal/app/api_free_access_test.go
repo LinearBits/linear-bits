@@ -141,20 +141,35 @@ func TestPublicFreeSetAndIndexCatalogAgainstSeededContent(t *testing.T) {
 		t.Fatalf("unexpected problem split: sawEasy=%d sawPro=%d", sawEasy, sawPro)
 	}
 	var representative struct {
-		Locked    bool `json:"locked"`
-		Solutions []struct {
-			Language string `json:"language"`
-		} `json:"solutions"`
+		Locked       bool              `json:"locked"`
+		Solutions    []json.RawMessage `json:"solutions"`
+		SolutionMeta []struct {
+			Language    string `json:"language"`
+			StarterCode string `json:"starterCode"`
+		} `json:"solutionMeta"`
 	}
 	if err := json.Unmarshal(getBody(t, ts.URL+"/api/content/problems/prep-arrays-two-sum"), &representative); err != nil {
 		t.Fatal(err)
 	}
 	var languages []string
-	for _, solution := range representative.Solutions {
+	for _, solution := range representative.SolutionMeta {
 		languages = append(languages, solution.Language)
 	}
-	if representative.Locked || !slices.Contains(languages, "go") || !slices.Contains(languages, "python") {
-		t.Fatalf("guest Two Sum is locked or missing authored languages: %v", languages)
+	if representative.Locked || len(representative.Solutions) != 0 || !slices.Contains(languages, "go") || !slices.Contains(languages, "python") {
+		t.Fatalf("guest Two Sum is locked, leaked raw solutions (%d), or missing authored solutionMeta languages: %v", len(representative.Solutions), languages)
+	}
+	var representativeSolutions struct {
+		Locked    bool `json:"locked"`
+		Solutions []struct {
+			Language string `json:"language"`
+			Code     string `json:"code"`
+		} `json:"solutions"`
+	}
+	if err := json.Unmarshal(getBody(t, ts.URL+"/api/content/problems/prep-arrays-two-sum/solutions"), &representativeSolutions); err != nil {
+		t.Fatal(err)
+	}
+	if representativeSolutions.Locked || len(representativeSolutions.Solutions) == 0 {
+		t.Fatalf("guest Two Sum /solutions should return unlocked solutions, got %+v", representativeSolutions)
 	}
 	if doodles := getBody(t, ts.URL+"/api/content/problems/prep-arrays-two-sum/doodles"); !json.Valid(doodles) {
 		t.Fatal("guest Two Sum Doodles payload is invalid")
@@ -321,14 +336,29 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 				t.Fatalf("easy problem status=%d", status)
 			}
 			var easyProb struct {
-				Locked    bool              `json:"locked"`
-				Solutions []json.RawMessage `json:"solutions"`
+				Locked       bool              `json:"locked"`
+				Solutions    []json.RawMessage `json:"solutions"`
+				SolutionMeta []json.RawMessage `json:"solutionMeta"`
 			}
 			if err := json.Unmarshal(easyProbBody, &easyProb); err != nil {
 				t.Fatal(err)
 			}
-			if easyProb.Locked || len(easyProb.Solutions) == 0 {
-				t.Fatalf("%s Easy problem gated: %+v", viewer.name, easyProb)
+			if easyProb.Locked || len(easyProb.SolutionMeta) == 0 || len(easyProb.Solutions) != 0 {
+				t.Fatalf("%s Easy problem gated or unredacted: %+v", viewer.name, easyProb)
+			}
+			solStatus, easySolBody := reqJSON(viewer.client, http.MethodGet, "/api/content/problems/prep-arrays-two-sum/solutions", "")
+			if solStatus != http.StatusOK {
+				t.Fatalf("%s easy problem /solutions status=%d", viewer.name, solStatus)
+			}
+			var easySols struct {
+				Locked    bool              `json:"locked"`
+				Solutions []json.RawMessage `json:"solutions"`
+			}
+			if err := json.Unmarshal(easySolBody, &easySols); err != nil {
+				t.Fatal(err)
+			}
+			if easySols.Locked || len(easySols.Solutions) == 0 {
+				t.Fatalf("%s Easy problem /solutions gated: %+v", viewer.name, easySols)
 			}
 
 			status, medProbBody := reqJSON(viewer.client, http.MethodGet, "/api/content/problems/course-schedule", "")
@@ -336,13 +366,14 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 				t.Fatalf("medium problem preview status=%d", status)
 			}
 			var medProb struct {
-				Locked    bool              `json:"locked"`
-				Solutions []json.RawMessage `json:"solutions"`
+				Locked       bool              `json:"locked"`
+				Solutions    []json.RawMessage `json:"solutions"`
+				SolutionMeta []json.RawMessage `json:"solutionMeta"`
 			}
 			if err := json.Unmarshal(medProbBody, &medProb); err != nil {
 				t.Fatal(err)
 			}
-			if !medProb.Locked || len(medProb.Solutions) != 0 {
+			if !medProb.Locked || len(medProb.Solutions) != 0 || len(medProb.SolutionMeta) != 0 {
 				t.Fatalf("%s Medium problem must be read-preview only: %+v", viewer.name, medProb)
 			}
 
@@ -382,14 +413,29 @@ func TestLegacyStarterAndFreeGateMediumProblemsButOpenEasy(t *testing.T) {
 		t.Fatalf("pro problem status=%d", proStatus)
 	}
 	var proMedBody struct {
-		Locked    bool              `json:"locked"`
-		Solutions []json.RawMessage `json:"solutions"`
+		Locked       bool              `json:"locked"`
+		Solutions    []json.RawMessage `json:"solutions"`
+		SolutionMeta []json.RawMessage `json:"solutionMeta"`
 	}
 	if err := json.Unmarshal(proMedBytes, &proMedBody); err != nil {
 		t.Fatal(err)
 	}
-	if proMedBody.Locked || len(proMedBody.Solutions) == 0 {
-		t.Fatalf("pro Medium problem still locked: %+v", proMedBody)
+	if proMedBody.Locked || len(proMedBody.SolutionMeta) == 0 || len(proMedBody.Solutions) != 0 {
+		t.Fatalf("pro Medium problem still locked or unredacted: %+v", proMedBody)
+	}
+	proSolStatus, proMedSolBytes := reqJSON(proClient, http.MethodGet, "/api/content/problems/course-schedule/solutions", "")
+	if proSolStatus != http.StatusOK {
+		t.Fatalf("pro Medium /solutions status=%d", proSolStatus)
+	}
+	var proMedSols struct {
+		Locked    bool              `json:"locked"`
+		Solutions []json.RawMessage `json:"solutions"`
+	}
+	if err := json.Unmarshal(proMedSolBytes, &proMedSols); err != nil {
+		t.Fatal(err)
+	}
+	if proMedSols.Locked || len(proMedSols.Solutions) == 0 {
+		t.Fatalf("pro Medium /solutions still locked: %+v", proMedSols)
 	}
 	proRoomStatus, proRoomBody := reqJSON(proClient, http.MethodGet, "/api/learn/memory-rooms/course-schedule", "")
 	if proRoomStatus != http.StatusOK && proRoomStatus != http.StatusNotFound {

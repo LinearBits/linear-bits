@@ -184,6 +184,7 @@ export interface ContentProblem {
   archived?: boolean;
   tags: string[] | null;
   solutions: ContentSolution[] | null;
+  solutionMeta?: ContentSolutionMeta[];
   proSolutionLanguages?: string[];
   quiz: ContentQuestion[] | null;
   animations: ProblemAnimation[] | null;
@@ -208,6 +209,21 @@ export interface ContentSolution {
   language: string;
   file: string;
   code: string;
+  isPrimary: boolean;
+  sortOrder?: number;
+  methodSummary?: string;
+  methodTimeComplexity?: string;
+  methodSpaceComplexity?: string;
+  approachId?: string;
+  approachLabel?: string;
+}
+
+/** Go: content.ContentSolutionMeta */
+export interface ContentSolutionMeta {
+  id?: string;
+  language: string;
+  file: string;
+  starterCode?: string;
   isPrimary: boolean;
   sortOrder?: number;
   methodSummary?: string;

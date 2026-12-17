@@ -1,4 +1,8 @@
-import type { LearnerAiMode, LearningAiResult } from '@/platform/api/learningAi';
+import type {
+  LearnerAiMode,
+  LearningAIConfirmedTool,
+  LearningAiResult,
+} from '@/platform/api/learningAi';
 
 export function safeCitationHref(url: string | undefined): string | undefined {
   if (!url) return undefined;
@@ -67,4 +71,32 @@ export function actionLabel(mode: LearnerAiMode): string {
     case 'solution_review':
       return 'Solution review';
   }
+}
+
+export function countCompletedHints(hints: readonly LearningAiResult[]): number {
+  return hints.filter((hint) => !hint.fallback && !hint.pendingConfirmation).length;
+}
+
+export function mergeSocraticHintResult(
+  hints: readonly LearningAiResult[],
+  result: LearningAiResult,
+  forceRefresh: boolean,
+  confirmedTool?: LearningAIConfirmedTool,
+): LearningAiResult[] {
+  const kept = hints.filter(
+    (hint) => !hint.fallback && !(confirmedTool && hint.pendingConfirmation),
+  );
+  return forceRefresh && kept.length > 0 ? [...kept.slice(0, -1), result] : [...kept, result];
+}
+
+export function toConfirmedTool(tool: {
+  source: string;
+  name: string;
+  arguments?: unknown;
+}): LearningAIConfirmedTool {
+  return {
+    source: tool.source,
+    name: tool.name,
+    ...(tool.arguments !== undefined ? { arguments: tool.arguments } : {}),
+  };
 }

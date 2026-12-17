@@ -26,6 +26,7 @@ const auth = vi.hoisted(() => ({
 const contentState = vi.hoisted(() => ({
   unreachable: false,
   pulls: 0,
+  solutionPulls: 0,
   problem: null as null | {
     locked?: boolean;
     proSolutionLanguages?: string[];
@@ -36,6 +37,24 @@ const contentState = vi.hoisted(() => ({
       isPrimary?: boolean;
       sortOrder?: number;
     }>;
+    solutionMeta?: Array<{
+      language: string;
+      file: string;
+      starterCode?: string;
+      isPrimary?: boolean;
+      sortOrder?: number;
+    }>;
+  },
+  solutionsView: null as null | {
+    problemId: string;
+    solutions: Array<{
+      language: string;
+      file: string;
+      code: string;
+      isPrimary?: boolean;
+      sortOrder?: number;
+    }>;
+    recorded: boolean;
   },
 }));
 const storage = vi.hoisted(() => new Map<string, string>());
@@ -68,6 +87,12 @@ vi.mock('@/platform/api/contentApi', () => ({
     return contentState.unreachable
       ? { ok: false, status: 0, error: 'Network error' }
       : { ok: true, status: 200, data: contentState.problem };
+  },
+  pullProblemSolutions: async () => {
+    contentState.solutionPulls += 1;
+    return contentState.solutionsView
+      ? { ok: true, status: 200, data: contentState.solutionsView }
+      : { ok: false, status: 404, error: 'not found' };
   },
   invalidateContentProblem: () => {},
   clearContentProblemCache: () => {},
@@ -280,6 +305,8 @@ describe('useProblemCodeVariants extra-solutions gate', () => {
     auth.isAnonymous = true;
     auth.profile = null;
     contentState.unreachable = false;
+    contentState.solutionPulls = 0;
+    contentState.solutionsView = null;
     contentState.problem = {
       solutions: [
         {
@@ -505,6 +532,8 @@ describe('useProblemCodeVariants extra-solutions gate', () => {
     expect(result.current.unreachable).toBe(true);
 
     contentState.unreachable = false;
+    contentState.solutionPulls = 0;
+    contentState.solutionsView = null;
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.variants).toHaveLength(2));
     expect(result.current.unreachable).toBe(false);
@@ -546,5 +575,71 @@ describe('useProblemCodeVariants extra-solutions gate', () => {
 
     const reopened = renderHook(() => useCodeVariantSelection(variants, 'two-sum', 'guest'));
     expect(reopened.result.current.active).toBe(1);
+  });
+
+  it('keeps solutionMeta stubs without fetching /solutions for signed-in learners until consent', async () => {
+    auth.userId = 'signed-in-learner';
+    auth.isAnonymous = false;
+    contentState.problem = {
+      solutions: [],
+      solutionMeta: [
+        {
+          language: 'go',
+          file: 'solution.go',
+          starterCode: 'package main\nfunc twoSum() {}',
+          isPrimary: true,
+          sortOrder: 1,
+        },
+      ],
+    };
+
+    const { result } = renderHook(() => useProblemCodeVariants('meta-only-signed-in'));
+
+    await waitFor(() => expect(result.current.resolved).toBe(true));
+    expect(contentState.solutionPulls).toBe(0);
+    expect(result.current.variants).toEqual([
+      expect.objectContaining({
+        lang: 'go',
+        file: 'solution.go',
+        text: '',
+        starterCode: 'package main\nfunc twoSum() {}',
+      }),
+    ]);
+  });
+
+  it('resolves /solutions automatically for guests when /problems returns solutionMeta only', async () => {
+    auth.userId = '';
+    auth.isAnonymous = true;
+    contentState.problem = {
+      solutions: [],
+      solutionMeta: [
+        {
+          language: 'go',
+          file: 'solution.go',
+          starterCode: 'package main\nfunc twoSum() {}',
+          isPrimary: true,
+          sortOrder: 1,
+        },
+      ],
+    };
+    contentState.solutionsView = {
+      problemId: 'meta-only-guest',
+      solutions: [
+        {
+          language: 'go',
+          file: 'solution.go',
+          code: 'func twoSum() int { return 42 }',
+          isPrimary: true,
+          sortOrder: 1,
+        },
+      ],
+      recorded: false,
+    };
+
+    const { result } = renderHook(() => useProblemCodeVariants('meta-only-guest'));
+
+    await waitFor(() => expect(result.current.resolved).toBe(true));
+    expect(contentState.solutionPulls).toBe(1);
+    expect(result.current.variants[0]?.text).toBe('func twoSum() int { return 42 }');
   });
 });

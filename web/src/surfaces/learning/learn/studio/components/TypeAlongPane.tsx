@@ -8,19 +8,16 @@ import {
   Lightbulb,
   ListTree,
   Lock,
-  ScanEye,
   Trophy,
   Workflow,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { useSharedTick } from '@/surfaces/career/interview/useSharedTick';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { chromeText } from '@/shell/chromeUi';
 import { useCanvasStatic } from '@/surfaces/collaboration/canvas';
 import { recordEngagement } from '@/lib/analytics/engagement';
 import { useCodeStudioContent } from '../hooks/useCodeStudio';
-import { SourceEmptyState } from './CodeStudioSourceNotice';
 import { countMeaningful } from '@linearbits/typealong/typeAlongEngine';
 import { runProgressTotals } from '@linearbits/typealong/typeAlongUnitProgress';
 import {
@@ -33,7 +30,6 @@ import {
   typeAlongStatsKey,
   useTypeAlongPrefs,
   useTypeAlongSession,
-  wpmOf,
   type TaSessionInputs,
 } from '@/store/typealong/typeAlongSession';
 import { useTypeAlongSound } from '@/lib/typealong/useTypeAlongSound';
@@ -70,15 +66,16 @@ import { TypeAlongModeControls } from './TypeAlongModeControls';
 import { TypeAlongMemoryNote } from './typealong/TypeAlongMemoryNote';
 import { useMemoryRoomNotes } from './typealong/useMemoryRoomNotes';
 import {
-  PracticeAccessContext,
-  useCatalogItemAccess,
-  type CatalogItemAccessState,
-} from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillStage';
+  LiveWpm,
+  TypeAlongLocked,
+  TypeAlongNoSource,
+} from './typealong/TypeAlongGateViews';
+import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { countLabel, plural } from '@/lib/utils/plural';
 import { codeVariantIdentity } from '@/domain/learn/codeVariants';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
 
 interface TypeAlongPaneProps {
   className?: string;
@@ -107,43 +104,6 @@ interface TypeAlongPaneProps {
 }
 
 /**
- * Live WPM and its delta against the best run. The 400ms clock lives in this
- * leaf so a tick repaints the number, not the whole pane and every TypeLine.
- */
-function LiveWpm({
-  typedSoFar,
-  startedAt,
-  endedAt,
-  frozen,
-  now,
-  variant,
-  best,
-}: {
-  typedSoFar: number;
-  startedAt: number | null;
-  endedAt: number | null | undefined;
-  frozen: boolean;
-  now: () => number;
-  variant: 'value' | 'delta';
-  best?: number;
-}) {
-  const ticking = startedAt != null && endedAt == null && !frozen;
-  useSharedTick(1000, ticking);
-  const runSeconds = startedAt != null ? ((endedAt ?? now()) - startedAt) / 1000 : 0;
-  const liveWpm = wpmOf(typedSoFar, runSeconds);
-  if (variant === 'delta') {
-    const vsBest = liveWpm - (best ?? 0);
-    return (
-      <span className={cn(chromeText['2xs'], vsBest >= 0 ? 'text-good' : 'text-bad')}>
-        {vsBest >= 0 ? '▲' : '▼'}
-        {Math.abs(vsBest)}
-      </span>
-    );
-  }
-  return <>{liveWpm}</>;
-}
-
-/**
  * Practice gate for the typing drill. It has to sit out here, above
  * {@link TypeAlongPaneLive}: that component owns the shared session and
  * `useTypeAlongPaneSession` installs the keyboard capture on mount, so a
@@ -155,43 +115,18 @@ function LiveWpm({
 export function TypeAlongPane(props: TypeAlongPaneProps) {
   const { item } = useCanvasStatic();
   const access = useCatalogItemAccess(item.id);
+  const { reference, solutionView } = useCodeStudioContent();
   if (access.state !== 'open') {
     return <TypeAlongLocked access={access} className={props.className} />;
   }
+  if (!reference.trim() && solutionView?.needsConsent) {
+    return (
+      <div className={cn('grid min-h-0 flex-1 place-items-center p-6', props.className)}>
+        <SolutionViewConsent gate={solutionView} title="Reference solution" />
+      </div>
+    );
+  }
   return <TypeAlongPaneLive {...props} />;
-}
-
-/** Open problem with no solution source — or whose source has not arrived. */
-function TypeAlongNoSource({ className }: { className: string | undefined }) {
-  return (
-    <div className={cn('grid min-h-0 flex-1 place-items-center p-6', className)}>
-      <SourceEmptyState
-        icon={<ScanEye className="h-4 w-4" />}
-        title="No source"
-        hint="This problem has no solution to type along with."
-      />
-    </div>
-  );
-}
-
-/** Full item wall for a pane mounted outside the route-level gate. */
-function TypeAlongLocked({
-  access,
-  className,
-}: {
-  access: CatalogItemAccessState;
-  className: string | undefined;
-}) {
-  return (
-    <PracticeAccessContext.Provider value={access}>
-      <LockedDrillStage
-        drill="Type-along"
-        shape="typing"
-        className={cn('flex', className)}
-        testId="typealong-locked"
-      />
-    </PracticeAccessContext.Provider>
-  );
 }
 
 function TypeAlongPaneLive(props: TypeAlongPaneProps) {

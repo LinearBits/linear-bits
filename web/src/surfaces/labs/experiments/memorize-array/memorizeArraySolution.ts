@@ -10,7 +10,7 @@ import {
   filterRunnerVerifiedVariants,
   runnerVariantSupportReady,
 } from '@/lib/run/verifiedLanguages';
-import { pullContentProblem } from '@/platform/api/contentApi';
+import { pullProblemSolutions } from '@/platform/api/contentApi';
 import { registerContentAudienceCacheClearer } from '@/platform/api/contentBodyCache';
 
 export type MemorizeArraySolution = {
@@ -43,10 +43,11 @@ export function loadMemorizeArraySolution(
     // Runner support is sharded and loads on demand; the filter below default-denies
     // until this problem's shard has arrived.
     return Promise.allSettled([
-      pullContentProblem(pluginId, problemId),
+      pullProblemSolutions(pluginId, problemId),
       runnerVariantSupportReady(problemId),
     ]).then(([liveResult]): MemorizeArraySolution => {
-      const live = liveResult.status === 'fulfilled' ? liveResult.value : null;
+      const result = liveResult.status === 'fulfilled' ? liveResult.value : null;
+      const live = result?.ok && result.data && !result.data.locked ? result.data : null;
       const variants = filterRunnerVerifiedVariants(
         problemId,
         solutionCodeVariants(live?.solutions ?? []),
@@ -67,9 +68,11 @@ export function loadMemorizeArraySolution(
 export function prefetchMemorizeArraySolution(
   problemId: string | undefined,
   pluginId: string | undefined,
-  language: ProgrammingLanguage,
+  _language: ProgrammingLanguage,
 ): void {
-  if (problemId && pluginId) void loadMemorizeArraySolution(problemId, pluginId, language);
+  // Only warm runner support shards in the background; never fetch `/solutions`
+  // ahead of opening a problem, or unvisited problems would be marked assisted.
+  if (problemId && pluginId) void runnerVariantSupportReady(problemId);
 }
 
 export function retryMemorizeArraySolution(

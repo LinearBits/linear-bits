@@ -21,11 +21,28 @@ const contentState = vi.hoisted(() => ({
       isPrimary: boolean;
     }>;
   },
+  solutionsStatus: 200,
 }));
 
 vi.mock('@/core/registry', () => ({ loadPlugin: async () => pluginState.plugin }));
 vi.mock('@/platform/api/contentApi', () => ({
   pullContentProblem: async () => contentState.problem,
+  pullProblemSolutions: async (problemId: string) =>
+    contentState.solutionsStatus === 200
+      ? {
+          ok: true as const,
+          status: 200,
+          data: {
+            problemId,
+            solutions: contentState.problem?.solutions ?? [],
+            recorded: true,
+          },
+        }
+      : {
+          ok: false as const,
+          status: contentState.solutionsStatus,
+          error: 'solution views unavailable',
+        },
 }));
 vi.mock('@/content/problemBriefs', () => ({
   briefFor: () => ({
@@ -72,6 +89,7 @@ describe('preparePlanPrint solution selection', () => {
     runnerSupport.loaded.clear();
     pluginState.plugin = null;
     contentState.problem = null;
+    contentState.solutionsStatus = 200;
   });
 
   it('prints the authoritative server row instead of bundled plugin source', async () => {
@@ -122,5 +140,14 @@ describe('preparePlanPrint solution selection', () => {
     };
     const plan = await preparePlanPrint({ title: 'Pack', items: [item] });
     expect(plan.problems[0]?.code?.text).toBe('func brute() {}');
+  });
+
+  it('omits code when the recorded solutions endpoint is unavailable', async () => {
+    contentState.solutionsStatus = 503;
+    contentState.problem = {
+      solutions: [{ language: 'go', file: 'solution.go', code: 'func solve() {}', isPrimary: true }],
+    };
+    const plan = await preparePlanPrint({ title: 'Pack', items: [item] });
+    expect(plan.problems[0]?.code).toBeUndefined();
   });
 });

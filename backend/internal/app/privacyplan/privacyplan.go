@@ -11,6 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
+	"github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
@@ -40,6 +41,7 @@ import (
 func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy.Registry, error) {
 	plans := []privacy.Plan{
 		auth.PrivacyPlan(),
+		mcp.PrivacyPlan(),
 		youtubestudio.PrivacyPlan(),
 		voiceclone.PrivacyPlan(),
 		jobs,

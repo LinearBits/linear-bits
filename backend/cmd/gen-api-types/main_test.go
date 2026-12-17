@@ -28,6 +28,7 @@ var wireTypes = map[string]reflect.Type{
 	"content.ContentCourse":         reflect.TypeFor[content.ContentCourse](),
 	"content.ContentCatalogSummary": reflect.TypeFor[content.ContentCatalogSummary](),
 	"content.ContentSolution":       reflect.TypeFor[content.ContentSolution](),
+	"content.ContentSolutionMeta":   reflect.TypeFor[content.ContentSolutionMeta](),
 	"content.ContentChoice":         reflect.TypeFor[content.ContentChoice](),
 	"content.ContentQuestion":       reflect.TypeFor[content.ContentQuestion](),
 	"content.ContentPatternQuest":   reflect.TypeFor[content.ContentPatternQuest](),

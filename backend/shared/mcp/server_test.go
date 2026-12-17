@@ -173,3 +173,149 @@ func TestPrivateErrorAndStructuredOutput(t *testing.T) {
 		}
 	}
 }
+
+func TestResourcesPromptsCompletionsPaginationAndSSE(t *testing.T) {
+	var audits []AuditEvent
+	outSchema := Input(Fields{"count": Integer(0, 100)}, "count")
+	s := Server{
+		Scopes:   []string{"learn:read"},
+		PageSize: 1,
+		OnAudit: func(_ context.Context, ev AuditEvent) {
+			audits = append(audits, ev)
+		},
+		Tools: []Tool{
+			{
+				Name: "t1", Scope: "learn:read", Annotations: ReadOnly(),
+				InputSchema: Input(Fields{
+					"tags": Array("tags", Text("tag", 10), 1, 3),
+					"opts": Object("opts", Fields{"score": Number("score", 0, 1)}, "score"),
+				}, "tags"),
+				OutputSchema: &outSchema,
+				Run: func(ctx context.Context, args map[string]any) (any, error) {
+					ReportProgress(ctx, 1, 2, "working")
+					return CallResult{
+						Content: []ContentBlock{
+							{Type: "text", Text: `{"count":1}`},
+							ResourceLink("linearbits://courses/dsa", "dsa", "DSA", "Course", "application/json"),
+						},
+						StructuredContent: json.RawMessage(`{"count":1}`),
+					}, nil
+				},
+			},
+			{
+				Name: "t2", Scope: "learn:read", Annotations: ReadOnly(),
+				InputSchema: Input(nil),
+				Run:         func(context.Context, map[string]any) (any, error) { return map[string]any{"ok": true}, nil },
+			},
+		},
+		Resources: []Resource{
+			{
+				URI: "linearbits://summary", Name: "summary", MIMEType: "application/json", Scope: "learn:read",
+				Read: func(ctx context.Context, uri string) (*ResourceContents, error) {
+					return &ResourceContents{URI: uri, MIMEType: "application/json", Text: `{"ok":true}`}, nil
+				},
+			},
+			{
+				URI: "linearbits://secret", Name: "secret", Scope: "erp:read",
+				Read: func(context.Context, string) (*ResourceContents, error) { return nil, nil },
+			},
+		},
+		ResourceTemplates: []ResourceTemplate{
+			{
+				URITemplate: "linearbits://courses/{id}", Name: "course", Scope: "learn:read",
+				Match: func(uri string) bool { return strings.HasPrefix(uri, "linearbits://courses/") },
+				Read: func(ctx context.Context, uri string) (*ResourceContents, error) {
+					return &ResourceContents{URI: uri, MIMEType: "text/plain", Text: "course body"}, nil
+				},
+				Complete: func(ctx context.Context, arg, val string) ([]string, error) {
+					return []string{"dsa", "systems"}, nil
+				},
+			},
+		},
+		Prompts: []Prompt{
+			{
+				Name:      "prep",
+				Arguments: []PromptArgument{{Name: "role", Required: true}, {Name: "level", Required: false}},
+				Requires:  []string{"t1"},
+				Render: func(ctx context.Context, args map[string]string) (string, error) {
+					return "Prep for " + args["role"], nil
+				},
+				Complete: func(ctx context.Context, arg, val string) ([]string, error) {
+					return []string{"backend", "systems"}, nil
+				},
+			},
+		},
+	}
+
+	// Pagination on tools/list (PageSize=1)
+	w := send(t, s, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`, nil)
+	var page1 struct {
+		Result struct {
+			Tools      []Tool `json:"tools"`
+			NextCursor string `json:"nextCursor"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &page1); err != nil || len(page1.Result.Tools) != 1 || page1.Result.NextCursor == "" || page1.Result.Tools[0].OutputSchema == nil {
+		t.Fatalf("page1 unexpected: %s", w.Body.String())
+	}
+	w = send(t, s, `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{"cursor":"`+page1.Result.NextCursor+`"}}`, nil)
+	if !strings.Contains(w.Body.String(), `"name":"t2"`) || strings.Contains(w.Body.String(), `"nextCursor"`) {
+		t.Fatalf("page2 unexpected: %s", w.Body.String())
+	}
+
+	// Resources list, templates list, and read (plus scope block)
+	w = send(t, s, `{"jsonrpc":"2.0","id":3,"method":"resources/list","params":{}}`, nil)
+	if !strings.Contains(w.Body.String(), "linearbits://summary") || strings.Contains(w.Body.String(), "linearbits://secret") {
+		t.Fatalf("resources/list unexpected: %s", w.Body.String())
+	}
+	w = send(t, s, `{"jsonrpc":"2.0","id":4,"method":"resources/templates/list","params":{}}`, nil)
+	if !strings.Contains(w.Body.String(), "linearbits://courses/{id}") {
+		t.Fatalf("resources/templates/list unexpected: %s", w.Body.String())
+	}
+	w = send(t, s, `{"jsonrpc":"2.0","id":5,"method":"resources/read","params":{"uri":"linearbits://courses/dsa"}}`, nil)
+	if !strings.Contains(w.Body.String(), "course body") {
+		t.Fatalf("resources/read template failed: %s", w.Body.String())
+	}
+	w = send(t, s, `{"jsonrpc":"2.0","id":6,"method":"resources/read","params":{"uri":"linearbits://secret"}}`, nil)
+	if !strings.Contains(w.Body.String(), "-32602") {
+		t.Fatalf("resources/read cross-scope allowed: %s", w.Body.String())
+	}
+
+	// Prompt args and completions
+	w = send(t, s, `{"jsonrpc":"2.0","id":7,"method":"prompts/get","params":{"name":"prep","arguments":{"role":"SWE"}}}`, nil)
+	if !strings.Contains(w.Body.String(), "Prep for SWE") {
+		t.Fatalf("prompts/get with args failed: %s", w.Body.String())
+	}
+	w = send(t, s, `{"jsonrpc":"2.0","id":8,"method":"prompts/get","params":{"name":"prep"}}`, nil)
+	if !strings.Contains(w.Body.String(), "-32602") {
+		t.Fatalf("prompts/get missing required arg succeeded: %s", w.Body.String())
+	}
+	w = send(t, s, `{"jsonrpc":"2.0","id":9,"method":"completion/complete","params":{"ref":{"type":"ref/prompt","name":"prep"},"argument":{"name":"role","value":"b"}}}`, nil)
+	if !strings.Contains(w.Body.String(), `"backend"`) {
+		t.Fatalf("completion/complete failed: %s", w.Body.String())
+	}
+
+	// SSE progress streaming on tools/call with progressToken
+	req := httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"t1","arguments":{"tags":["a"],"opts":{"score":0.5}},"_meta":{"progressToken":"tok1"}}}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	sseRec := httptest.NewRecorder()
+	s.ServeHTTP(sseRec, req)
+	if ct := sseRec.Header().Get("Content-Type"); !strings.Contains(ct, "text/event-stream") {
+		t.Fatalf("expected text/event-stream, got %q (%s)", ct, sseRec.Body.String())
+	}
+	if !strings.Contains(sseRec.Body.String(), "notifications/progress") || !strings.Contains(sseRec.Body.String(), "resource_link") {
+		t.Fatalf("SSE body missing progress or resource_link: %s", sseRec.Body.String())
+	}
+
+	// GET /api/mcp returns 405
+	getRec := httptest.NewRecorder()
+	s.ServeHTTP(getRec, httptest.NewRequest("GET", "/api/mcp", nil))
+	if getRec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET /api/mcp = %d, want 405", getRec.Code)
+	}
+
+	if len(audits) == 0 {
+		t.Fatal("expected audit events to be recorded")
+	}
+}

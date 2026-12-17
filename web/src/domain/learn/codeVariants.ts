@@ -6,6 +6,7 @@ export { isPrimaryChainVariant, runnerVariantKey } from '@/lib/run/runnerVariant
 
 export interface CodeVariant {
   text: string;
+  starterCode?: string;
   lang?: string;
   file?: string;
   approachId?: string;
@@ -19,7 +20,8 @@ export interface CodeVariant {
 export interface SolutionCodeVariant {
   language: string;
   file: string;
-  code: string;
+  code?: string;
+  starterCode?: string;
   approachId?: string;
   approachLabel?: string;
   methodSummary?: string;
@@ -109,7 +111,8 @@ export function solutionCodeVariants(solutions: readonly SolutionCodeVariant[]):
       ({
         language,
         file,
-        code,
+        code = '',
+        starterCode,
         approachId,
         approachLabel,
         role,
@@ -125,10 +128,12 @@ export function solutionCodeVariants(solutions: readonly SolutionCodeVariant[]):
         // rows shipped under 'variants/<approach>.<ext>', which the role-less
         // path rule in isPrimaryChainVariant already recognises.
         const resolvedRole = role ?? (isPrimary === true ? 'primary' : undefined);
+        const resolvedStarter = code === undefined ? (starterCode ?? '') : starterCode;
         return {
           lang: language,
           file,
           text: code,
+          ...(resolvedStarter !== undefined ? { starterCode: resolvedStarter } : {}),
           ...(approachId ? { approachId } : {}),
           ...(approachLabel ? { approachLabel } : {}),
           ...(methodSummary ? { methodSummary } : {}),
@@ -139,6 +144,24 @@ export function solutionCodeVariants(solutions: readonly SolutionCodeVariant[]):
       },
     )
     .filter(isCodeVariant);
+}
+
+/**
+ * Prefer live `solutions` when populated (from `/solutions` or direct test
+ * fixtures), otherwise expose non-secret `solutionMeta` descriptors + starter
+ * stubs returned by `/problems/{id}`.
+ */
+export function problemMetadataVariants(
+  problem:
+    | {
+        solutions?: readonly SolutionCodeVariant[] | null;
+        solutionMeta?: readonly SolutionCodeVariant[] | null;
+      }
+    | null
+    | undefined,
+): readonly SolutionCodeVariant[] {
+  if (problem?.solutions?.length) return problem.solutions;
+  return problem?.solutionMeta ?? [];
 }
 
 /** Keep the default code on the reference approach that the lesson explains. */

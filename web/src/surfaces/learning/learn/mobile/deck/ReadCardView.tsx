@@ -4,8 +4,14 @@ import { ConceptText, type ReadConcept } from '@/components/shared/ConceptText';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';
 import { DeckCardHeader, DeckCta, OpenStudioLink } from './deckCardChrome';
-import type { ProblemBlock } from './deckModel';
+import {
+  resolveDeckSolutionCode,
+  type ProblemBlock,
+} from './deckModel';
 import { tintFor } from './mobileCardTints';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
+import { useSolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
+import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
 
 /**
  * Text-only concept card for the recall-first Go Course: no animation. The
@@ -32,8 +38,19 @@ export function ReadCardView({
   // Lesson blocks carry a mapped concept; text-only plugin courses carry it as
   // the plugin's first input value.
   const concept = block.concept ?? ((plugin?.inputs[0]?.value ?? {}) as ReadConcept);
-  const code = block.code?.text?.trim() ?? '';
-  const lang = block.code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE;
+  const solutionView = useSolutionViewGate(block.code && !block.code.text.trim() ? item : null);
+  const preferredLang =
+    normalizeProgrammingLanguage(block.code?.lang) ?? DEFAULT_PROGRAMMING_LANGUAGE;
+  const resolvedVariant = resolveDeckSolutionCode(
+    solutionView.data,
+    item.id,
+    preferredLang,
+    block.code?.file,
+  );
+  const code = block.code?.text?.trim() || resolvedVariant?.text?.trim() || '';
+  const lang = resolvedVariant?.lang ?? block.code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE;
+  const needsCodeReveal = !code && Boolean(block.code) && solutionView.needsConsent;
+  const hasCodeTab = Boolean(code || needsCodeReveal);
   const pattern = block.pattern ?? concept.pattern;
   const [tab, setTab] = useState<'concept' | 'code'>('concept');
 
@@ -48,7 +65,7 @@ export function ReadCardView({
       />
 
       <div className="mobile-read-split mt-2 flex min-h-0 flex-1 flex-col">
-        {code && (
+        {hasCodeTab && (
           <div
             className="mobile-read-tabs shrink-0"
             role="tablist"
@@ -87,9 +104,9 @@ export function ReadCardView({
         <div className="mobile-read-cols mt-2 min-h-0 flex-1">
           <div
             className="mobile-read-pane"
-            data-active={!code || tab === 'concept'}
+            data-active={!hasCodeTab || tab === 'concept'}
             data-noswipe
-            {...(code
+            {...(hasCodeTab
               ? {
                   role: 'tabpanel',
                   id: 'mobile-read-panel-concept',
@@ -99,7 +116,7 @@ export function ReadCardView({
           >
             <ConceptText concept={concept} />
           </div>
-          {code && (
+          {hasCodeTab && (
             <div
               className="mobile-read-pane mobile-read-codepane"
               data-active={tab === 'code'}
@@ -109,14 +126,20 @@ export function ReadCardView({
               aria-labelledby="mobile-read-tab-code"
             >
               <div className="mobile-read-codeframe flex min-h-0 flex-1 overflow-hidden rounded-xl border border-edge bg-panel">
-                <TypeAlongSnippet
-                  code={code}
-                  lang={lang}
-                  itemId={`mobile-read-${item.id}`}
-                  curriculumItemId={item.id}
-                  fill
-                  className="min-h-0 flex-1"
-                />
+                {code ? (
+                  <TypeAlongSnippet
+                    code={code}
+                    lang={lang}
+                    itemId={`mobile-read-${item.id}`}
+                    curriculumItemId={item.id}
+                    fill
+                    className="min-h-0 flex-1"
+                  />
+                ) : (
+                  <div className="grid min-h-0 flex-1 place-items-center p-4">
+                    <SolutionViewConsent gate={solutionView} title="Reference solution" />
+                  </div>
+                )}
               </div>
             </div>
           )}

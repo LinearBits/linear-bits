@@ -245,6 +245,15 @@ const recursiveAnimProblem = vi.hoisted(() => ({
   ],
 }));
 
+const animAuth = vi.hoisted(() => ({
+  auth: null as { userId: string | null; isAnonymous: boolean } | null,
+}));
+const pullProblemSolutionsMock = vi.hoisted(() => vi.fn());
+vi.mock('@/platform/session/authContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/session/authContext')>()),
+  useAuthOptional: () => animAuth.auth,
+}));
+
 vi.mock('@/platform/api/contentApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/api/contentApi')>()),
   pullContentProblem: (id: string) =>
@@ -257,6 +266,7 @@ vi.mock('@/platform/api/contentApi', async (importOriginal) => ({
       status: 200,
       data: id === recursiveAnimProblem.id ? recursiveAnimProblem : animProblem,
     }),
+  pullProblemSolutions: (...args: unknown[]) => pullProblemSolutionsMock(...args),
 }));
 
 vi.mock('@/store/workspace', async (importOriginal) => ({
@@ -1469,5 +1479,63 @@ describe('aside galleries leave Show animation to the masthead', () => {
     expect(screen.queryByRole('button', { name: /step 2 of 2/i })).toBeNull();
     expect(document.querySelector('[data-front-scene]')).toBeTruthy();
     expect(screen.queryAllByRole('button', { name: /show animation/i })).toHaveLength(0);
+  });
+});
+
+describe('ProblemAnimationPlayer signed-in solution view gating', () => {
+  it('plays the animation immediately while gating the reference code column behind consent', async () => {
+    const { publishAccountSession, resetAccountSessionForTests } = await import(
+      '@/lib/session/accountSession'
+    );
+    publishAccountSession({ id: 'learner-anim-dialog-1', anonymous: false });
+    animAuth.auth = { userId: 'learner-anim-dialog-1', isAnonymous: false };
+    pullProblemSolutionsMock.mockReset();
+    pullProblemSolutionsMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        problemId: 'binary-search',
+        recorded: true,
+        solutions: [
+          {
+            language: 'go',
+            file: 'solution.go',
+            code: 'func search() int { return -1 }\n',
+            isPrimary: true,
+          },
+        ],
+      },
+    });
+
+    try {
+      const item = problemItem('binary-search');
+      render(
+        <ProblemAnimationDialog
+          item={item}
+          animations={[{ id: 'binary-search', title: 'Binary search' }]}
+          onClose={() => {}}
+        />,
+      );
+
+      expect(await screen.findByTestId('viz-panel')).toBeTruthy();
+      expect(
+        screen.getByText(/marks your next passing run on this problem as assisted/),
+      ).toBeTruthy();
+      expect(pullProblemSolutionsMock).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
+      await waitFor(() =>
+        expect(pullProblemSolutionsMock).toHaveBeenCalledWith(
+          'binary-search',
+          'binary-search',
+          expect.anything(),
+        ),
+      );
+      expect(await screen.findByRole('tab', { name: 'Type-along' })).toBeTruthy();
+    } finally {
+      animAuth.auth = null;
+      pullProblemSolutionsMock.mockReset();
+      resetAccountSessionForTests();
+    }
   });
 });

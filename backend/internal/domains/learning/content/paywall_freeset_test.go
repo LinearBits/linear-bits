@@ -132,8 +132,12 @@ func TestPublishedProblemIncludesSolutionsForGuests(t *testing.T) {
 		t.Fatalf("guest published problem must include full learning content: %+v", access)
 	}
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
-	if got.Locked || len(got.Solutions) != 2 || got.Solutions[1].File != "variants/brute.java" || len(got.Quiz) != 1 {
-		t.Fatalf("guest published problem must include every solution and quiz: %+v", got)
+	if got.Locked || len(got.Solutions) != 0 || len(got.SolutionMeta) != 2 || got.SolutionMeta[1].File != "variants/brute.java" || len(got.Quiz) != 1 {
+		t.Fatalf("guest published problem must carry solutionMeta and quiz without raw solution code: %+v", got)
+	}
+	sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
+	if sols.Locked || len(sols.Solutions) != 2 || sols.Solutions[1].File != "variants/brute.java" {
+		t.Fatalf("guest /solutions must include every solution: %+v", sols)
 	}
 }
 

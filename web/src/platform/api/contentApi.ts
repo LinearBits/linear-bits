@@ -407,6 +407,7 @@ export interface ProblemSolutionsView {
   solutions: NonNullable<ApiContentProblem['solutions']>;
   proSolutionLanguages?: string[];
   locked?: boolean;
+  unlock?: ApiContentProblem['unlock'];
   /** The view is on the learner's record: a later verified pass counts as assisted. */
   recorded: boolean;
 }

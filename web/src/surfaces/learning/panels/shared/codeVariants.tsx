@@ -15,6 +15,7 @@ import {
   codeVariantIdentity,
   isPrimaryChainVariant,
   preferredVariantIndex,
+  problemMetadataVariants,
   solutionCodeVariants,
   type CodeVariant,
   type CodeVariantIdentityInput,
@@ -28,13 +29,18 @@ import { usePracticeAllowed } from '@/surfaces/learning/learn/premium/practiceAc
 import { resolveLanguageMeta, type LanguageMeta } from '@/lib/editor/languageCatalog';
 import { normalizeRunLang } from '@/lib/run/runnerTypes';
 import { filterRunnerVerifiedVariants } from '@/lib/run/verifiedLanguages';
-import { invalidateContentProblem, type ApiContentProblem } from '@/platform/api/contentApi';
+import {
+  invalidateContentProblem,
+  type ApiContentProblem,
+  type ProblemSolutionsView,
+} from '@/platform/api/contentApi';
 import {
   getContentBodyCacheEpoch,
   subscribeContentBodyCacheEpoch,
 } from '@/platform/api/contentBodyCache';
 import { effectivePlanId } from '@/platform';
 import { contentProblemQuery } from '@/platform/api/queries/contentQueries';
+import { solutionViewQuery } from '@/platform/api/queries/solutionViewQueries';
 import {
   invalidateAccountQueries,
   PlatformQueryError,
@@ -57,11 +63,24 @@ export function codeVariantDisplayLabel(variant: CodeVariantIdentityInput, index
   return `${language} · ${codeVariantApproachLabel(variant, index)}`;
 }
 
+export function selectVerifiedSolutionVariants(
+  solutions: Parameters<typeof solutionCodeVariants>[0],
+  runnerProblemId: string,
+  runnerSupportSettled: boolean,
+): CodeVariant[] {
+  const live = solutionCodeVariants(solutions);
+  const verified = filterRunnerVerifiedVariants(runnerProblemId, live);
+  if (verified.length > 0 || !runnerSupportSettled) return verified;
+  return live;
+}
+
 export function useProblemCodeVariants(
   problemId: string,
   _source: { code?: CodeVariant; extraCode?: CodeVariant[] } = {},
   runnerProblemId = problemId,
   catalogItemId = runnerProblemId,
+  enabled = true,
+  recordedSolutions: ProblemSolutionsView | null = null,
 ): {
   variants: CodeVariant[];
   proSolutionLanguages: string[];
@@ -72,6 +91,7 @@ export function useProblemCodeVariants(
   retry: () => void;
   selectionKey: string;
   selectionReady: boolean;
+  runnerSupportSettled?: boolean;
 } {
   const auth = useAuthOptional();
   const entitlements = useOptionalEntitlements();
@@ -113,14 +133,34 @@ export function useProblemCodeVariants(
     () => (problemId ? contentProblemQuery(problemId, catalogItemId, accessKey, attempt) : null),
     [accessKey, attempt, catalogItemId, problemId],
   );
-  const problemRead = useAccountQuery(problemQuery, { enabled: auth?.loading !== true });
+  const signedIn = !!auth?.userId && !auth.isAnonymous;
+  const problemRead = useAccountQuery(problemQuery, { enabled: enabled && auth?.loading !== true });
   // Keyed by the ids it was loaded for: each problem's runner support lives in its own
   // hash shard, so a support load that settled for the previous problem says nothing here.
   const runnerSupportSettled = useAccountQuery(
     runnerVariantSupportQuery(runnerProblemId, catalogItemId),
   ).isSuccess;
   const problem = problemRead.data ?? null;
-  const problemResolved = problemRead.isSuccess || problemRead.isError;
+  // Guests record nothing on `/solutions`, so once `/problems/{id}` omits
+  // `solutions` and returns `solutionMeta`, guests pull `/solutions` directly
+  // when practice is open. Signed-in learners wait for explicit SolutionViewConsent.
+  const shouldFetchGuestSolutions =
+    enabled &&
+    !signedIn &&
+    auth?.loading !== true &&
+    practiceAllowed &&
+    !recordedSolutions &&
+    problem != null &&
+    problem.locked !== true &&
+    (problem.solutions?.length ?? 0) === 0 &&
+    (problem.solutionMeta?.length ?? 0) > 0;
+  const guestSolutionsRead = useAccountQuery(
+    problemId ? solutionViewQuery(problemId, catalogItemId) : null,
+    { enabled: shouldFetchGuestSolutions },
+  );
+  const problemResolved =
+    (problemRead.isSuccess || problemRead.isError) &&
+    (!shouldFetchGuestSolutions || guestSolutionsRead.isSuccess || guestSolutionsRead.isError);
   const failure = problemRead.error;
   // Status 0 = network/timeout, 5xx = the backend answered broken. Either way the
   // content exists as far as we know; only the read failed.
@@ -143,17 +183,24 @@ export function useProblemCodeVariants(
     if (problemQuery) void invalidateAccountQueries(problemQuery.key);
   }, [cacheEpoch, problemQuery]);
 
+  const activeSolutionsView = recordedSolutions ?? (shouldFetchGuestSolutions ? guestSolutionsRead.data ?? null : null);
+
   const variants = useMemo(() => {
-    if (!practiceAllowed || problem?.locked === true) return [];
-    const live = solutionCodeVariants(problem?.solutions ?? []);
-    const verified = filterRunnerVerifiedVariants(runnerProblemId, live);
-    if (verified.length > 0 || !runnerSupportSettled) return verified;
-    return live;
-  }, [practiceAllowed, problem?.locked, problem?.solutions, runnerProblemId, runnerSupportSettled]);
+    if (!practiceAllowed || problem?.locked === true || activeSolutionsView?.locked === true) {
+      return [];
+    }
+    const sourceRows = activeSolutionsView
+      ? activeSolutionsView.solutions
+      : problemMetadataVariants(problem);
+    return selectVerifiedSolutionVariants(sourceRows, runnerProblemId, runnerSupportSettled);
+  }, [activeSolutionsView, practiceAllowed, problem, runnerProblemId, runnerSupportSettled]);
 
   const proSolutionLanguages = useMemo(
-    () => problem?.proSolutionLanguages ?? EMPTY_PRO_LANGUAGES,
-    [problem?.proSolutionLanguages],
+    () =>
+      activeSolutionsView?.proSolutionLanguages ??
+      problem?.proSolutionLanguages ??
+      EMPTY_PRO_LANGUAGES,
+    [activeSolutionsView?.proSolutionLanguages, problem?.proSolutionLanguages],
   );
 
   return {
@@ -165,6 +212,7 @@ export function useProblemCodeVariants(
     retry,
     selectionKey,
     selectionReady: problemResolved && runnerSupportSettled,
+    runnerSupportSettled,
   };
 }
 

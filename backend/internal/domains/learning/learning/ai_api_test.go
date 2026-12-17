@@ -12,6 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
 )
 
 func newAIEnabledHandler(repo Store, auth identitykit.Authenticator) *Handler {
@@ -376,4 +377,125 @@ func TestLearningAIDoesNotGroundNonPublicItems(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLearningAIConfirmedToolValidationAndHintProgression(t *testing.T) {
+	t.Run("rejects invalid confirmedTool payloads and anonymous callers", func(t *testing.T) {
+		anonHandler := newAIEnabledHandler(&coachingTestStore{}, coachingTestAuth{
+			profile: &identitykit.Profile{ID: "anon-1", IsAnonymous: true},
+		})
+		anonHandler.SetAIItemGate(stubAIItemGate{locked: false})
+		anonMux := http.NewServeMux()
+		anonHandler.Register(anonMux)
+
+		rec := httptest.NewRecorder()
+		anonMux.ServeHTTP(rec, httptest.NewRequest(
+			http.MethodPost,
+			"/api/learning/ai",
+			strings.NewReader(`{
+				"requestId":"req-anon","optIn":true,"mode":"study_plan","itemId":"two-sum",
+				"confirmedTool":{"source":"linearbits","name":"create_study_plan","arguments":{"title":"Trees"}}
+			}`),
+		))
+		if rec.Code != http.StatusUnauthorized && rec.Code != http.StatusForbidden {
+			t.Fatalf("anonymous confirmedTool status=%d body=%s", rec.Code, rec.Body.String())
+		}
+
+		handler := newAIEnabledHandler(&coachingTestStore{}, coachingTestAuth{
+			profile: &identitykit.Profile{ID: "learner-1", IsAnonymous: false},
+		})
+		handler.SetAIItemGate(stubAIItemGate{locked: false})
+		mux := http.NewServeMux()
+		handler.Register(mux)
+
+		badPayloads := []string{
+			`{"requestId":"req-no-optin","optIn":false,"mode":"study_plan","itemId":"two-sum","confirmedTool":{"source":"linearbits","name":"create_study_plan","arguments":{}}}`,
+			`{"requestId":"req-empty-name","optIn":true,"mode":"study_plan","itemId":"two-sum","confirmedTool":{"source":"linearbits","name":"   ","arguments":{}}}`,
+			`{"requestId":"req-array-args","optIn":true,"mode":"study_plan","itemId":"two-sum","confirmedTool":{"source":"linearbits","name":"create_study_plan","arguments":[1,2,3]}}`,
+		}
+		for _, payload := range badPayloads {
+			badRec := httptest.NewRecorder()
+			mux.ServeHTTP(badRec, httptest.NewRequest(http.MethodPost, "/api/learning/ai", strings.NewReader(payload)))
+			if badRec.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400 for %s, got %d body=%s", payload, badRec.Code, badRec.Body.String())
+			}
+		}
+	})
+
+	t.Run("socratic_hint confirmation pause does not advance hint ladder until hint is delivered", func(t *testing.T) {
+		round := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			round++
+			w.Header().Set("Content-Type", "application/json")
+			if round == 1 {
+				_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"","tool_calls":[{"id":"t1","type":"function","function":{"name":"linearbits__create_study_plan","arguments":"{\"title\":\"Trees\"}"}}]}}]}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"Track visited nodes in a set before branching."}}]}`))
+		}))
+		defer srv.Close()
+
+		t.Setenv("OPENAI_BASE_URL", srv.URL)
+		client := resumeopenai.NewClientWithKey("sk-test")
+		bridge := &stubAIMCPBridge{
+			tools: []LearningAIMCPTool{
+				{QualifiedName: "linearbits__create_study_plan", Source: "linearbits", ServerName: "LinearBits", Name: "create_study_plan", Description: "Create plan", ReadOnly: false},
+			},
+		}
+		prov := newConfiguredLearningAIProviderWithMCP(nil, client, bridge)
+		gw := NewSafeLearningAIGateway(prov, 5)
+		handler := newAIEnabledHandler(&coachingTestStore{}, coachingTestAuth{
+			profile: &identitykit.Profile{ID: "learner-1", IsAnonymous: false},
+		})
+		handler.aiGrounding = &learningAIGroundingStub{item: publishedAIGroundingItem(&content.ContentItem{
+			ID: "two-sum", Title: "Two Sum",
+		})}
+		handler.aiGateway = gw
+		handler.SetAIItemGate(stubAIItemGate{locked: false})
+		mux := http.NewServeMux()
+		handler.Register(mux)
+
+		pauseRec := httptest.NewRecorder()
+		mux.ServeHTTP(pauseRec, httptest.NewRequest(
+			http.MethodPost,
+			"/api/learning/ai",
+			strings.NewReader(`{
+				"requestId":"hint-1-pause","optIn":true,"mode":"socratic_hint","itemId":"two-sum","hintLevel":1,"useTools":true
+			}`),
+		))
+		if pauseRec.Code != http.StatusOK {
+			t.Fatalf("pause status=%d body=%s", pauseRec.Code, pauseRec.Body.String())
+		}
+		var pauseResp LearningAIResponse
+		if err := json.NewDecoder(pauseRec.Body).Decode(&pauseResp); err != nil {
+			t.Fatal(err)
+		}
+		if pauseResp.PendingConfirmation == nil || pauseResp.HistoryID != "" {
+			t.Fatalf("expected pending confirmation without historyId, got %+v", pauseResp)
+		}
+
+		// Confirming Hint 1 must succeed and advance hint ladder only after delivery.
+		confirmRec := httptest.NewRecorder()
+		mux.ServeHTTP(confirmRec, httptest.NewRequest(
+			http.MethodPost,
+			"/api/learning/ai",
+			strings.NewReader(`{
+				"requestId":"hint-1-confirm","optIn":true,"mode":"socratic_hint","itemId":"two-sum","hintLevel":1,
+				"confirmedTool":{"source":"linearbits","name":"create_study_plan","arguments":{"title":"Trees"}}
+			}`),
+		))
+		if confirmRec.Code != http.StatusOK {
+			t.Fatalf("confirm status=%d body=%s", confirmRec.Code, confirmRec.Body.String())
+		}
+		var confirmResp LearningAIResponse
+		if err := json.NewDecoder(confirmRec.Body).Decode(&confirmResp); err != nil {
+			t.Fatal(err)
+		}
+		if confirmResp.Fallback || !strings.Contains(confirmResp.Text, "Track visited nodes") || confirmResp.PendingConfirmation != nil {
+			t.Fatalf("unexpected confirm response: %+v", confirmResp)
+		}
+		if len(confirmResp.ToolTrace) != 1 || !confirmResp.ToolTrace[0].OK {
+			t.Fatalf("expected successful tool trace, got %+v", confirmResp.ToolTrace)
+		}
+	})
 }

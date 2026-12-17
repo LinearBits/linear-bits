@@ -1,11 +1,21 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { AuthContext } from '@/platform/session/authContext';
 import { ScribbleExplainerDialog } from './ScribbleExplainerDialog';
 import { buildSpecExplainer } from './spec/buildSpecExplainer';
 import KNAPSACK from './specs/dynamic-programming/imp-63-0-1-knapsack';
 import TWO_SUM_SORTED from './specs/arrays/two-sum-sorted';
 import PER_INDEX from './specs/arrays/two-sum-sorted/per-index-complement-search';
+
+  const pullProblemSolutions = vi.hoisted(() => vi.fn());
+vi.mock('@/platform/api/contentApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/platform/api/contentApi')>();
+  return {
+    ...actual,
+    pullProblemSolutions,
+  };
+});
 
 function renderDialog() {
   const onClose = vi.fn();
@@ -117,5 +127,52 @@ describe('ScribbleExplainerDialog', () => {
   it('shows no picker for a problem with one way to solve it', () => {
     renderDialog();
     expect(screen.queryByRole('group', { name: 'Ways to solve it' })).toBeNull();
+  });
+
+  it('gates redacted code steps behind consent before fetching /solutions for signed-in learners', async () => {
+    pullProblemSolutions.mockReset().mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: {
+        problemId: KNAPSACK.itemId,
+        solutions: [
+          {
+            language: 'go',
+            file: 'solution.go',
+            code: 'func knapsack(cap int) int {\n  return cap\n}',
+            isPrimary: true,
+          },
+        ],
+        recorded: true,
+      },
+    });
+    const redacted = {
+      ...KNAPSACK,
+      steps: KNAPSACK.steps.map((step) =>
+        step.scene.kind === 'code' ? { ...step, scene: { ...step.scene, code: '' } } : step,
+      ),
+    };
+    const authValue = {
+      userId: 'learner-1',
+      isAnonymous: false,
+      loading: false,
+    } as never;
+    const { container } = render(
+      <AuthContext.Provider value={authValue}>
+        <ScribbleExplainerDialog explainer={buildSpecExplainer(redacted)} onClose={() => {}} />
+      </AuthContext.Provider>,
+    );
+    expect(container.textContent).not.toContain('return cap');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'End' });
+    expect(screen.getByText(/marks your next passing run on this problem as assisted/)).toBeTruthy();
+    expect(pullProblemSolutions).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
+    await waitFor(() => expect(screen.getByText('return cap')).toBeTruthy());
+    expect(pullProblemSolutions).toHaveBeenCalledWith(
+      KNAPSACK.itemId,
+      KNAPSACK.itemId,
+      expect.any(AbortSignal),
+    );
   });
 });

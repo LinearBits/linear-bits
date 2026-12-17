@@ -34,7 +34,6 @@ import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/usePro
 import { useProblemStreak } from '@/store/persistence';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { cn } from '@/lib/utils/cn';
-import { chromeText } from '@/shell/chromeUi';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
 import {
@@ -42,6 +41,8 @@ import {
   useCodeVariantSelection,
   useProblemCodeVariants,
 } from '@/surfaces/learning/panels/shared/codeVariants';
+import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
+import { useSolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';
 import {
   CodeStudioClockContext,
@@ -73,6 +74,7 @@ import {
 import { LockedDrillStage } from '@/surfaces/learning/learn/premium/lockedDrillStage';
 
 export { CodeStudioToolbar } from './components/CodeStudioHeader';
+export { CodeStudioFooter } from './components/CodeStudioFooter';
 
 const RecallEditorShell = lazy(() =>
   import('./components/RecallEditorShell').then((module) => ({
@@ -150,6 +152,7 @@ function CodeStudioState({
   const access = useCatalogItemAccess(item.id);
   const { theme } = useWorkspaceAppearance();
   const streak = useProblemStreak(item.id);
+  const solutionView = useSolutionViewGate(item);
   const {
     variants,
     problem,
@@ -158,7 +161,14 @@ function CodeStudioState({
     retry: retryVariants,
     selectionKey,
     selectionReady,
-  } = useProblemCodeVariants(problemContentIdForItem(item), undefined, sourceId, item.id);
+  } = useProblemCodeVariants(
+    problemContentIdForItem(item),
+    undefined,
+    sourceId,
+    item.id,
+    true,
+    solutionView.data,
+  );
   const { active, setActive } = useCodeVariantSelection(
     variants,
     item.id,
@@ -285,6 +295,7 @@ function CodeStudioState({
       setActive,
       code,
       reference,
+      solutionView,
       sourceState,
       retrySource,
       hasReassemble,
@@ -300,6 +311,7 @@ function CodeStudioState({
       setActive,
       code,
       reference,
+      solutionView,
       sourceState,
       retrySource,
       hasReassemble,
@@ -307,6 +319,7 @@ function CodeStudioState({
       spaceLabel,
       streak,
       theme,
+      solutionView,
     ],
   );
 
@@ -406,7 +419,8 @@ function CodeStudioState({
 
 export function CodeStudioBody() {
   const { canSave: canSaveDefaults } = usePersonalizationAccess();
-  const { reference, code, theme, active, sourceState, retrySource } = useCodeStudioContent();
+  const { reference, code, theme, active, sourceState, retrySource, solutionView } =
+    useCodeStudioContent();
   const variantKey = code ? codeVariantIdentity(code, active) : `variant-${active}`;
   const {
     draft,
@@ -484,6 +498,10 @@ export function CodeStudioBody() {
         // Only reachable under `keepPage`: the provider otherwise never mounts
         // this body without a source. An empty editor would read as "no solution".
         <CodeStudioSourceNotice state={sourceState} onRetry={retrySource} />
+      ) : !reference.trim() && solutionView?.needsConsent ? (
+        <div className="grid min-h-0 flex-1 place-items-center p-6">
+          <SolutionViewConsent gate={solutionView} title="Reference solution" />
+        </div>
       ) : (
         <>
           <StruggleHintOffer struggle={struggle} item={item} onHintLevel={noteHintLevel} />
@@ -545,50 +563,6 @@ export function CodeStudioBody() {
             </Suspense>
           )}
         </>
-      )}
-    </div>
-  );
-}
-
-const PHASE_HINT: Record<CodeStudioPhase, string> = {
-  reassemble: 'Drag the blocks into source order',
-  recall: 'Rebuild it from memory',
-};
-
-const complexityPillClass = cn(
-  'code-studio-footer__pill rounded-md border border-edge bg-panel2 px-2 py-0.5 font-mono text-ink',
-  chromeText.sm,
-);
-
-/** Phase hint + complexity strip for Structure. Stage advance lives in footer nav. */
-export function CodeStudioFooter() {
-  const { streak, timeLabel, spaceLabel } = useCodeStudioContent();
-  const { phase } = useCodeStudioPhase();
-
-  if (phase === 'recall') return null;
-
-  return (
-    <div className="code-studio-footer nodrag flex shrink-0 flex-wrap items-center gap-2 border-t border-edge/60 px-2 py-1.5">
-      <span className={cn('code-studio-footer__hint text-ink3', chromeText.sm)}>
-        {PHASE_HINT[phase]}
-      </span>
-      {streak > 0 && (
-        <span
-          className={cn(
-            'code-studio-footer__pill code-studio-footer__pill--good rounded-md bg-goodbg px-2 py-0.5 text-good',
-            chromeText.sm,
-          )}
-        >
-          streak {streak}
-        </span>
-      )}
-      <span className="flex-1" />
-      {timeLabel && <span className={complexityPillClass}>Time {timeLabel}</span>}
-      {spaceLabel && <span className={complexityPillClass}>Space {spaceLabel}</span>}
-      {!timeLabel && !spaceLabel && (
-        <span className={cn('code-studio-footer__empty text-ink3', chromeText.sm)}>
-          Complexity unavailable for this method
-        </span>
       )}
     </div>
   );

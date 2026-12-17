@@ -89,6 +89,13 @@ owners:
   domains/enterprise/feedback:
     - crm_ops.feedback_saved_replies
     - crm_ops.product_feedback_screenshots
+  domains/enterprise/mcp:
+    - public.mcp_audit_logs
+    - public.mcp_external_servers
+    - public.mcp_oauth_clients
+    - public.mcp_oauth_codes
+    - public.mcp_oauth_tokens
+    - public.mcp_personal_tokens
   domains/enterprise/search:
     - public.games
     - public.prep_plans

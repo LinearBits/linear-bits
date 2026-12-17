@@ -173,9 +173,9 @@ const ProblemPageShell = memo(function ProblemPageShell({
 }) {
   const { item, plugin } = useCanvasStatic();
   const isMobile = useIsMobile();
-  const { reference } = useCodeStudioContent();
+  const { reference, variants } = useCodeStudioContent();
   const isStatic = !!plugin?.meta?.static;
-  const hasSource = !!reference;
+  const hasSource = !!reference || (variants?.length ?? 0) > 0;
   const hasBoard = hasAnimation || isStatic;
   const [rawView, setView] = useOverviewView(item.id);
   const view = hasBoard ? (hasSource ? rawView : 'animate') : hasSource ? 'recall' : 'animate';

@@ -162,6 +162,7 @@ type Handler struct {
 	auth               identitykit.Authenticator
 	events             *domainevents.Bus
 	aiGateway          *SafeLearningAIGateway
+	aiMCP              LearningAIMCPBridge
 	aiGrounding        LearningAIGroundingStore
 	aiItemGate         LearningAIItemGate
 	problemGate        LearningProblemGate
@@ -250,7 +251,7 @@ func (h *Handler) ConfigureAI(
 ) {
 	h.aiGrounding = grounding
 	h.aiGateway = NewSafeLearningAIGateway(
-		newConfiguredLearningAIProvider(profiles, fallback),
+		newConfiguredLearningAIProviderWithMCP(profiles, fallback, h.aiMCP),
 		dailyLimit,
 	)
 	if safetyStore, ok := h.repo.(LearningAISafetyStore); ok {
@@ -261,6 +262,17 @@ func (h *Handler) ConfigureAI(
 	// ConfigureAI after SetEntitlementEngine — which is the order internal/app
 	// uses — left per-plan AI quota and ai_requests metering silently inert.
 	h.SetEntitlementEngine(h.engine)
+}
+
+// ConfigureAIMCP attaches the host MCP bridge so AI Coach can consult internal
+// and user-connected external MCP tools when requested.
+func (h *Handler) ConfigureAIMCP(bridge LearningAIMCPBridge) {
+	h.aiMCP = bridge
+	if h.aiGateway != nil {
+		if cfgProv, ok := h.aiGateway.provider.(*configuredLearningAIProvider); ok && cfgProv != nil {
+			cfgProv.mcp = bridge
+		}
+	}
 }
 
 // learnGated refuses a route while the `learn` kill switch is off.
