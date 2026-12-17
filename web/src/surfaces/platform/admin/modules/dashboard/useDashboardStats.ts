@@ -190,14 +190,14 @@ async function communityStat(): Promise<string> {
 async function jobsStat(): Promise<string> {
   const res = await fetchJobsKpis();
   if (!res.ok) throw new StatUnavailableError('Jobs unavailable');
-  const { catalog, outbox, employers } = res.data;
+  const { candidates, outbox, employers } = res.data;
   const waiting =
     outbox.notificationDead +
     outbox.forwardStuck +
     outbox.emailApplyNeedsReview +
     employers.manualPending;
-  const roles = `${catalog.visibleJobs.toLocaleString()} live ${catalog.visibleJobs === 1 ? 'role' : 'roles'}`;
-  return `${roles} · ${waiting > 0 ? `${waiting} need attention` : 'all clear'}`;
+  const apps = `${candidates.applications.toLocaleString()} tracked ${candidates.applications === 1 ? 'application' : 'applications'}`;
+  return `${apps} · ${waiting > 0 ? `${waiting} need attention` : 'all clear'}`;
 }
 
 async function analyticsStat(): Promise<string> {

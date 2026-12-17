@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Profile } from '@linearbits/shared/api/types';
@@ -37,24 +37,10 @@ vi.mock('@linearbits/shared/api/client', async (importOriginal) => {
 
 const SAMPLE_KPIS = {
   generatedAt: '2026-12-10T08:00:00Z',
-  catalog: {
-    boards: 42,
-    pollEnabledBoards: 40,
-    pollFailedBoards: 1,
-    visibleJobs: 1234,
-    newJobs24h: 88,
-    hiddenNotIT: 7,
-    hiddenByOperator: 2,
-    keptByOperator: 3,
-    unclassified: 0,
-    pollStaleMinutes: 12,
-  },
-  byRole: { backend: 600, frontend: 400 },
   candidates: {
     applications: 310,
     applications7d: 44,
     resumes: 190,
-    savedSearches: 75,
     activeExtensionTokens: 18,
   },
   employers: {
@@ -203,19 +189,10 @@ describe('JobsWorkbench', () => {
     expect(screen.getByRole('heading', { name: 'Jobs' })).toBeTruthy();
     expect(screen.getByRole('tablist', { name: 'Jobs views' })).toBeTruthy();
 
-    // Real Overview KPIs, tab badges, and worker-loop AdminTable flow through JobsAdminHost.
-    expect(await screen.findByText('1,234')).toBeTruthy();
-    expect(screen.getByText('Board poller')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /Moderation\s*7/ })).toBeTruthy();
+    // Real Overview KPIs and tab badges flow through JobsAdminHost.
+    expect(await screen.findByText('310')).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Mail\s*3/ })).toBeTruthy();
     expect(screen.getByRole('tab', { name: /Employers\s*4/ })).toBeTruthy();
-
-    // Real header action dispatches through host.useToast().
-    fireEvent.click(screen.getByRole('button', { name: 'Poll now' }));
-    await waitFor(() => {
-      expect(mocks.authRequest).toHaveBeenCalledWith('/api/jobs/admin/poll', { method: 'POST' });
-    });
-    expect(await screen.findByText(/Polling every board and feed in the background/i)).toBeTruthy();
 
     // Real tab switching invokes host.useGuardedAction() and renders Employers table.
     fireEvent.click(screen.getByRole('tab', { name: /Employers/ }));
