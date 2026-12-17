@@ -406,6 +406,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	h.registerActivityDayRoutes(mux)
 	h.registerTechPrepRoutes(mux)
 	h.registerCompanyLoopRoutes(mux)
+	h.registerStudyListRoutes(mux)
 }
 
 // owner resolves the signed-in profile id, writing the appropriate error and

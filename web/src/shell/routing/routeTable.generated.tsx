@@ -257,7 +257,11 @@ export const GENERATED_ROUTES = {
     planFeature: 'problem_scenes',
     seo: 'learn-memory-rooms',
   },
-  'mind-maps': { Component: MindMapsPage, label: 'Mind map deck — one memory model per topic' },
+  'mind-maps': {
+    Component: MindMapsPage,
+    label: 'Mind map deck — one memory model per topic',
+    catalog: true,
+  },
   mobile: { Component: MobileApp, label: 'Mobile swipe practice', sync: true },
   onboarding: {
     Component: OnboardingPage,

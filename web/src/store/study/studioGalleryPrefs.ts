@@ -11,6 +11,42 @@ import {
 import { LIBRARY_SORT_KEYS, type LibrarySortDir, type LibrarySortKey } from './studioLibraryRows';
 
 export type GalleryDensity = 'compact' | 'comfortable';
+export type GalleryViewMode = 'flat' | 'grouped';
+
+const VIEW_MODE_KEY = 'linear-pad:studio-gallery-view-mode';
+const BLIND_MODE_KEY = 'linear-pad:studio-gallery-blind-mode';
+
+export function readGalleryViewMode(): GalleryViewMode {
+  try {
+    return sessionStore()?.getItem(VIEW_MODE_KEY) === 'grouped' ? 'grouped' : 'flat';
+  } catch {
+    return 'flat';
+  }
+}
+
+export function writeGalleryViewMode(mode: GalleryViewMode): void {
+  try {
+    sessionStore()?.setItem(VIEW_MODE_KEY, mode);
+  } catch {
+    /* private mode */
+  }
+}
+
+export function readGalleryBlindMode(): boolean {
+  try {
+    return sessionStore()?.getItem(BLIND_MODE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeGalleryBlindMode(blind: boolean): void {
+  try {
+    sessionStore()?.setItem(BLIND_MODE_KEY, blind ? 'true' : 'false');
+  } catch {
+    /* private mode */
+  }
+}
 
 const MAX_RECENT = 5;
 const MAX_QUERY_LENGTH = 200;
@@ -151,6 +187,11 @@ export function parseLibraryViewState(raw: string | null | undefined): LibraryVi
   const facets = isRecord(parsed.facets) ? parsed.facets : {};
   const sort = isRecord(parsed.sort) ? parsed.sort : {};
   const company = typeof facets.company === 'string' ? facets.company.trim() : '';
+  const pattern = typeof facets.pattern === 'string' ? facets.pattern.trim() : '';
+  const sheet = typeof facets.sheet === 'string' ? facets.sheet.trim() : '';
+  const listId = typeof facets.listId === 'string' ? facets.listId.trim() : '';
+  const tag = typeof facets.tag === 'string' ? facets.tag.trim() : '';
+  const access = facets.access === 'free' || facets.access === 'pro' ? facets.access : undefined;
   return {
     scope: typeof parsed.scope === 'string' ? parsed.scope : null,
     facets: {
@@ -160,6 +201,11 @@ export function parseLibraryViewState(raw: string | null | undefined): LibraryVi
       kind: oneOf(facets.kind, KIND_VALUES, EMPTY_GALLERY_FACETS.kind),
       game: oneOf(facets.game, GAME_VALUES, 'all'),
       company: company || null,
+      ...(access ? { access } : {}),
+      ...(pattern ? { pattern } : {}),
+      ...(sheet ? { sheet } : {}),
+      ...(listId ? { listId } : {}),
+      ...(tag ? { tag } : {}),
     },
     sort: {
       key: oneOf(sort.key, LIBRARY_SORT_KEYS, DEFAULT_LIBRARY_SORT.key),

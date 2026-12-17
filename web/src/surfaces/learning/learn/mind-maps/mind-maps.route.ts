@@ -8,6 +8,7 @@ export default defineRoute({
   label: 'Mind maps',
   title: 'Mind map deck — one memory model per topic',
   load: () => prefetchMindMapsPage().then((m) => ({ default: m.MindMapsPage })),
+  catalog: true,
   nested: true,
   redirects: [{ from: '/experiments/mind-map-atlas', subtree: true }],
   flags: { keys: ['learn', 'mind_maps'], feature: 'Mind maps' },

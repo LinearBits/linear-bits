@@ -13,6 +13,7 @@
 import { useId, type CSSProperties, type ReactElement } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { COMPANY_PLAN_TEMPLATES } from './data/companyPlanTemplates';
+import { flagshipPlanScenes } from './flagshipPlanArt';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 
 export interface PlanArtProps {
@@ -872,6 +873,7 @@ const SCENES: Record<string, SceneFn> = {
     </>
   ),
 
+  ...flagshipPlanScenes((id) => <SceneBg id={id} />, twinkles),
   // ── Empty plan — a blank slate waiting for its first problem ──────────────
   empty: (g, a) => (
     <>
@@ -903,9 +905,7 @@ const SCENES: Record<string, SceneFn> = {
   ),
 };
 
-for (const template of COMPANY_PLAN_TEMPLATES) {
-  SCENES[template.id] = SCENES['big-tech-interview']!;
-}
+for (const t of COMPANY_PLAN_TEMPLATES) SCENES[t.id] = SCENES['big-tech-interview']!;
 
 // Scenes for user-created plans — hash-picked by plan id so each plan keeps a
 // stable identity without any stored art field.

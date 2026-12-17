@@ -10,12 +10,13 @@ import {
   type TrackId,
 } from '@/content/browse';
 import { getInterviewCompany } from '@/content/companyInterviews';
+import { getProblemCompanyFrequency } from '@/content/companyFrequency';
 import { problemFamilySlot, type ProblemFamilySlot } from '@/content/problemFamilies';
 import type { Difficulty, Item } from '@/content/types';
 import { parseSearchTerms, scoreDocument } from '@/lib/search/score';
 import type { SearchDocument } from '@/lib/search/types';
 import type { LibraryGameProgress, LibraryGameStage } from './libraryGames';
-import { libraryCompanyIds } from './libraryPreview';
+import { libraryCompanyIds, libraryPatternLabel } from './libraryPreview';
 import {
   matchesGalleryItem,
   type GalleryFacetMarks,
@@ -153,6 +154,11 @@ interface LibraryCompanyCount {
   count: number;
 }
 
+export interface LibraryPatternCount {
+  label: string;
+  count: number;
+}
+
 export interface LibraryFacetCounts {
   total: number;
   saved: number;
@@ -164,6 +170,10 @@ export interface LibraryFacetCounts {
   game: Record<LibraryGameStage, number>;
   /** Companies with at least one scoped item, most items first. */
   companies: LibraryCompanyCount[];
+  /** Algorithm patterns present in the current scope, most items first. */
+  patterns: LibraryPatternCount[];
+  /** Free vs Pro breakdown within the current scope. */
+  access: { free: number; pro: number };
 }
 
 /**
@@ -188,6 +198,8 @@ export function libraryFacetCounts(
   const kindInScope = { problem: 0, reading: 0, quiz: 0 };
   const game = { unplayed: 0, playing: 0, cleared: 0 };
   const companies = new Map<string, number>();
+  const patterns = new Map<string, number>();
+  const access = { free: 0, pro: 0 };
   let saved = 0;
   let total = 0;
   const others = facets ? { ...facets, kind: 'all' as const } : null;
@@ -223,6 +235,14 @@ export function libraryFacetCounts(
         companies.set(companyId, (companies.get(companyId) ?? 0) + 1);
       }
     }
+    if (passesWithout(item, { pattern: null })) {
+      const pattern = libraryPatternLabel(item);
+      if (pattern) patterns.set(pattern, (patterns.get(pattern) ?? 0) + 1);
+    }
+    if (marks.freeIds && passesWithout(item, { access: 'all' })) {
+      if (marks.freeIds.has(item.id)) access.free += 1;
+      else access.pro += 1;
+    }
   }
   return {
     total,
@@ -235,6 +255,10 @@ export function libraryFacetCounts(
     companies: [...companies]
       .map(([id, count]) => ({ id, name: getInterviewCompany(id)?.name ?? id, count }))
       .sort((left, right) => right.count - left.count || collator.compare(left.name, right.name)),
+    patterns: [...patterns]
+      .map(([label, count]) => ({ label, count }))
+      .sort((left, right) => right.count - left.count || collator.compare(left.label, right.label)),
+    access,
   };
 }
 
@@ -282,9 +306,9 @@ function librarySortValue(
 ): string | number | null {
   switch (key) {
     case 'asked': {
-      // Most companies first when ascending; a row no company asks sinks.
-      const count = libraryCompanyIds(item).length;
-      return count > 0 ? -count : null;
+      // Highest company frequency score first when ascending; rows with no company reports sink.
+      const freq = getProblemCompanyFrequency(item);
+      return freq.companyCount > 0 ? -(freq.score * 100 + freq.companyCount) : null;
     }
     case 'title':
       return item.title;

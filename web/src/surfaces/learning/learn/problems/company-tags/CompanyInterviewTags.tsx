@@ -140,6 +140,7 @@ export function CompanyInterviewTags({
   showNames = !compact,
   interactive = false,
   maxVisible = 3,
+  onSelectCompany,
   className,
 }: {
   problem?: ProblemIdentity;
@@ -148,6 +149,7 @@ export function CompanyInterviewTags({
   showNames?: boolean;
   interactive?: boolean;
   maxVisible?: number;
+  onSelectCompany?: (companyId: string) => void;
   className?: string;
 }) {
   const groups = useMemo(() => (problem ? getProblemCompanyEvidence(problem) : []), [problem]);
@@ -177,14 +179,33 @@ export function CompanyInterviewTags({
           Community-reported at
         </span>
       )}
-      {visible.map((company) => (
-        <span className="company-interview-tags__pill" key={company.id} title={company.name}>
-          <CompanyAvatar company={company} />
-          <span className={showNames ? undefined : 'sr-only'}>
-            {showNames ? company.shortName : `${company.name} `}
+      {visible.map((company) =>
+        onSelectCompany ? (
+          <button
+            type="button"
+            className="company-interview-tags__pill cursor-pointer border-0 bg-transparent p-0 hover:opacity-85"
+            key={company.id}
+            title={`Filter by ${company.name}`}
+            aria-label={`Filter by ${company.name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelectCompany(company.id);
+            }}
+          >
+            <CompanyAvatar company={company} />
+            <span className={showNames ? undefined : 'sr-only'}>
+              {showNames ? company.shortName : `${company.name} `}
+            </span>
+          </button>
+        ) : (
+          <span className="company-interview-tags__pill" key={company.id} title={company.name}>
+            <CompanyAvatar company={company} />
+            <span className={showNames ? undefined : 'sr-only'}>
+              {showNames ? company.shortName : `${company.name} `}
+            </span>
           </span>
-        </span>
-      ))}
+        ),
+      )}
       {hidden.length > 0 && (
         <span
           className="company-interview-tags__overflow"

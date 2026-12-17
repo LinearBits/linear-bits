@@ -178,6 +178,7 @@
 
 .mind-map-puzzle__core > div span,
 .mind-map-puzzle__examples > span,
+.mind-map-puzzle__examples > button.mind-map-puzzle__example-link,
 .mind-map-puzzle__checked,
 .mind-map-puzzle__branch-hook,
 .mind-map-puzzle__branch-line strong {

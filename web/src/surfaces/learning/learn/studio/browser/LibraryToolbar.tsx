@@ -3,11 +3,15 @@ import {
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
   ArrowUpDown,
+  Eye,
+  EyeOff,
   Keyboard,
+  ListTree,
   Rows2,
   Rows3,
   Shuffle,
   Sparkles,
+  Table2,
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -15,7 +19,11 @@ import { canOpenAdminConsole } from '@/lib/adminAccess';
 import { getAdminUrl } from '@/lib/adminUrl';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
-import type { GalleryDensity, LibrarySort } from '@/store/study/studioGalleryPrefs';
+import type {
+  GalleryDensity,
+  GalleryViewMode,
+  LibrarySort,
+} from '@/store/study/studioGalleryPrefs';
 import { LIBRARY_SORT_KEYS, type LibrarySortKey } from '@/store/study/studioLibraryRows';
 import { LIBRARY_SHORTCUTS } from '@/hooks/useLibraryKeyboard';
 
@@ -150,6 +158,10 @@ export function LibraryToolbar({
   pickNoun,
   density,
   onDensityChange,
+  viewMode = 'flat',
+  onViewModeChange,
+  blindMode = false,
+  onBlindModeChange,
   compact,
   activeCategoryId,
   sort,
@@ -162,6 +174,10 @@ export function LibraryToolbar({
   pickNoun: string;
   density: GalleryDensity;
   onDensityChange: (density: GalleryDensity) => void;
+  viewMode?: GalleryViewMode;
+  onViewModeChange?: (mode: GalleryViewMode) => void;
+  blindMode?: boolean;
+  onBlindModeChange?: (blind: boolean) => void;
   /** Phone layout: icon-only, no key map. */
   compact: boolean;
   activeCategoryId?: string | null | undefined;
@@ -171,6 +187,7 @@ export function LibraryToolbar({
 }) {
   const comfortable = density === 'comfortable';
   const DensityIcon = comfortable ? Rows2 : Rows3;
+  const grouped = viewMode === 'grouped';
   const auth = useAuthOptional();
   const isAdmin = canOpenAdminConsole(auth?.profile ?? null);
 
@@ -217,6 +234,62 @@ export function LibraryToolbar({
             <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
             {compact ? null : <span>Memory Rooms</span>}
           </a>
+        </Tooltip>
+      ) : null}
+      {onViewModeChange ? (
+        <Tooltip
+          label={grouped ? 'Switch to flat table view' : 'Group by topic with progress bars'}
+          side="left"
+        >
+          <button
+            type="button"
+            className={cn(
+              'studio-library-tools__btn',
+              compact && 'studio-library-tools__btn--icon',
+              grouped && 'border-accent/50 bg-accent/10 text-ink',
+            )}
+            aria-label="Group problems by topic"
+            aria-pressed={grouped}
+            data-testid="library-view-mode-toggle"
+            onClick={() => onViewModeChange(grouped ? 'flat' : 'grouped')}
+          >
+            {grouped ? (
+              <Table2 className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <ListTree className="h-3.5 w-3.5" aria-hidden />
+            )}
+            {compact ? null : <span>{grouped ? 'Table' : 'By topic'}</span>}
+          </button>
+        </Tooltip>
+      ) : null}
+      {onBlindModeChange ? (
+        <Tooltip
+          label={
+            blindMode
+              ? 'Blind mode on — click to reveal difficulty and topic tags'
+              : 'Blind mode — hide difficulty and topic tags for realistic interview prep'
+          }
+          side="left"
+        >
+          <button
+            type="button"
+            className={cn(
+              'studio-library-tools__btn',
+              compact && 'studio-library-tools__btn--icon',
+              blindMode && 'border-amber-500/50 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+            )}
+            aria-label="Hide difficulty and tags (Blind mode)"
+            aria-pressed={blindMode}
+            data-testid="library-blind-mode-toggle"
+            onClick={() => onBlindModeChange(!blindMode)}
+          >
+            {blindMode ? (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <Eye className="h-3.5 w-3.5" aria-hidden />
+            )}
+            {compact ? null : <span>{blindMode ? 'Blind on' : 'Blind'}</span>}
+          </button>
         </Tooltip>
       ) : null}
       <Tooltip label={comfortable ? 'Hide summaries' : 'Show summaries under titles'} side="left">

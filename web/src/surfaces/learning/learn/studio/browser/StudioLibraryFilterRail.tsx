@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { subscribeViewportRaf } from '@/lib/performance/animationFrameScheduler';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, Search as SearchIcon, X } from 'lucide-react';
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { CompanyAvatar, companyLogoUrl } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import { microCodingLogo } from '@/content/microCodingLogos';
@@ -28,7 +28,14 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import { KindMark } from '@/surfaces/learning/learn/marks/LessonMark';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
-import { LibraryFilterGlyph, type LibraryGlyphId } from './LibraryFilterGlyph';
+import { LibraryFilterGlyph } from './LibraryFilterGlyph';
+import {
+  RailCount as Count,
+  RailFindBox as FindBox,
+  RailOption as Option,
+  RailSection as Section,
+} from './StudioLibraryRailPrimitives';
+import { StudioLibraryDiscoveryFacets } from './StudioLibraryDiscoveryFacets';
 import {
   GALLERY_DIFFICULTY_FACETS,
   GALLERY_GAME_FACETS,
@@ -73,53 +80,6 @@ function CompanyMark({ id }: { id: string }) {
     return <span className="studio-gallery-rail__dot" aria-hidden />;
   }
   return <CompanyAvatar company={company} className="studio-gallery-rail__logo" />;
-}
-
-/** Shown, not spoken in the name: the control points at it with `aria-describedby`. */
-function Count({ n, id }: { n: number | undefined; id?: string | undefined }) {
-  if (n == null) return null;
-  return (
-    <span id={id} className={cn('studio-gallery-facet__n', n === 0 && 'is-zero')} aria-hidden>
-      {n}
-    </span>
-  );
-}
-
-function Option({
-  pressed,
-  onClick,
-  mark,
-  count,
-  tone,
-  children,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  /** A filter glyph id, or any mark (a logo) drawn in its place. */
-  mark: LibraryGlyphId | ReactNode;
-  count?: number | undefined;
-  tone?: 'solved' | 'attempted' | undefined;
-  children: ReactNode;
-}) {
-  const countId = useId();
-  return (
-    <button
-      type="button"
-      className={cn('studio-gallery-rail__option', tone && `is-${tone}`)}
-      data-empty={count === 0 ? 'true' : undefined}
-      aria-pressed={pressed}
-      aria-describedby={count == null ? undefined : countId}
-      onClick={onClick}
-    >
-      {typeof mark === 'string' ? (
-        <LibraryFilterGlyph id={mark as LibraryGlyphId} className="studio-gallery-rail__mark" />
-      ) : (
-        mark
-      )}
-      <span className="studio-gallery-rail__option-label">{children}</span>
-      <Count n={count} id={countId} />
-    </button>
-  );
 }
 
 function Segment({
@@ -194,72 +154,6 @@ function ActiveBadge({ count }: { count: number }) {
       {count}
       <span className="sr-only"> active</span>
     </span>
-  );
-}
-
-function Section({
-  title,
-  glyph,
-  action,
-  children,
-}: {
-  title: string;
-  glyph: LibraryGlyphId;
-  action?: ReactNode;
-  children: (labelId: string) => ReactNode;
-}) {
-  const labelId = useId();
-  return (
-    <section className="studio-gallery-rail__section">
-      <div className="studio-gallery-rail__section-head">
-        <h2 id={labelId} className="studio-gallery-rail__label">
-          <LibraryFilterGlyph id={glyph} className="studio-gallery-rail__label-glyph" />
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children(labelId)}
-    </section>
-  );
-}
-
-function FindBox({
-  value,
-  onChange,
-  label,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  label: string;
-}) {
-  return (
-    <div className="studio-gallery-rail__find">
-      <SearchIcon className="studio-gallery-rail__find-icon" aria-hidden />
-      <input
-        type="search"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => {
-          // Not every browser empties a search field on Escape; do it here, and
-          // claim the key so the phone sheet stays open until a second press.
-          if (event.key !== 'Escape' || !value) return;
-          event.preventDefault();
-          onChange('');
-        }}
-        placeholder={label}
-        aria-label={label}
-      />
-      {value ? (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label={`Clear ${label.toLowerCase()}`}
-          className="studio-gallery-rail__find-clear"
-        >
-          <X className="h-3 w-3" aria-hidden />
-        </button>
-      ) : null}
-    </div>
   );
 }
 
@@ -634,6 +528,8 @@ export const StudioLibraryFilterRail = memo(function StudioLibraryFilterRail({
               </div>
             )}
           </Section>
+
+          <StudioLibraryDiscoveryFacets facets={facets} counts={counts} onPatch={set} />
 
           <Section
             title="Course"

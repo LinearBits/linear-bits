@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils/cn';
 import { BookMastheadFrame } from '@/surfaces/learning/book';
 import { useCanvasActions, useCanvasStatic } from '@/surfaces/collaboration/canvas';
 import { ProblemSaveButton } from '@/surfaces/learning/learn/marks/ProblemSaveButton';
+import { ProblemListPickerPopover } from '@/surfaces/learning/learn/marks/ProblemListPickerPopover';
 import { ProblemTagsButton } from '@/surfaces/learning/learn/marks/ProblemTagsButton';
 import { PROBLEM_BOOK_MASTHEAD_LABELED_TOOL } from '@/surfaces/learning/learn/marks/problemMastheadLabeledTool';
 import { OrbitButton } from '@/surfaces/learning/learn/orbit/OrbitButton';
@@ -128,6 +129,11 @@ export function ProblemBookMasthead({
             itemId={item.id}
             variant="masthead"
             className="problem-book-masthead__save shrink-0"
+          />
+          <ProblemListPickerPopover
+            itemId={item.id}
+            variant="masthead"
+            className="problem-book-masthead__list shrink-0"
           />
           <ProblemTagsButton
             itemId={item.id}

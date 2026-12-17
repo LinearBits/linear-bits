@@ -1012,7 +1012,7 @@ export function usePlan(): PlanBuilderApi {
   if (!ctx) throw new Error('usePlan must be used within a PlanProvider');
   return ctx;
 }
-
+export const useOptionalPlan = (): PlanBuilderApi | null => useContext(PlanContext);
 /** Stable plan actions only — never re-renders the caller for a state flip. */
 export function usePlanActions(): PlanActions {
   const ctx = useContext(PlanActionsContext);

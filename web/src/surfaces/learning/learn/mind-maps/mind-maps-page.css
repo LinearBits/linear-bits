@@ -459,7 +459,8 @@
   gap: 3px;
 }
 
-.mind-map-deck__slide .mind-map-puzzle__examples > span {
+.mind-map-deck__slide .mind-map-puzzle__examples > span,
+.mind-map-deck__slide .mind-map-puzzle__examples > button.mind-map-puzzle__example-link {
   padding: 2px 7px;
 }
 

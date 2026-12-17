@@ -147,6 +147,7 @@ describe('route catalog hydration', () => {
     'learn',
     'plans',
     'course',
+    'mind-maps',
     'dojo',
     'workspace',
     'interviews',
