@@ -246,7 +246,8 @@ test('private Railway gate verifies the application owner and keeps tunnel crede
       symlinkSync(join(dirname(script), name), join(scripts, name));
     }
     executable(join(scripts, 'verify-pg18-snapshot.sh'), String.raw`#!/usr/bin/env bash
-test -s "$1"
+set -eu
+test "$(cat "$1")" = 'PGDMP compressed fixture'
 printf 'scratch verified\n' >> "$TEST_EVENTS"
 printf '{"scratchRestoreVerified":true}\n'
 `);
@@ -260,10 +261,10 @@ if (args[0] === 'variables') {
   const service = args[args.indexOf('--service') + 1];
   const ownerDb = process.env.TEST_CASE === 'wrong-owner-database' ? 'template' : 'application';
   const config = service === 'scoped-db'
-    ? { DATABASE_URL: 'postgres://template:fixture-template-secret@db.railway.internal:5432/template' }
+    ? { DATABASE_URL: 'postgres://template:fixture-template-secret@db.railway.internal:5544/template' }
     : {
-      DATABASE_URL: 'postgres://web:fixture-web-secret@db.railway.internal:5432/application',
-      OWNER_DATABASE_URL: 'postgres://owner:fixture-owner-secret@db.railway.internal:5432/' + ownerDb,
+      DATABASE_URL: 'postgres://web:fixture-web-secret@db.railway.internal:5544/application',
+      OWNER_DATABASE_URL: 'postgres://owner:fixture-owner-secret@db.railway.internal:5544/' + ownerDb,
     };
   console.log(JSON.stringify(config));
 } else if (args[0] === 'connect') {
@@ -276,6 +277,21 @@ if (args[0] === 'variables') {
   console.error('  Password: fixture-template-secret');
   console.error('  URL: postgres://template:fixture-template-secret@' + host + ':58321/template');
   setInterval(() => {}, 1000);
+} else if (args[0] === 'ssh') {
+  const { spawnSync } = require('node:child_process');
+  const input = require('node:fs').readFileSync(0, 'utf8');
+  if (args.slice(-5).join(' ') !== '--service scoped-db -- sh -s'
+      || /secret|postgres:/.test(input + args.join(' '))) process.exit(96);
+  log('ssh');
+  const result = spawnSync('sh', ['-s'], {
+    input, stdio: ['pipe', 'inherit', 'inherit'],
+    env: {
+      PATH: process.env.PATH, TEST_EVENTS: process.env.TEST_EVENTS, TEST_CASE: process.env.TEST_CASE,
+      POSTGRES_USER: process.env.TEST_CASE === 'wrong-role' ? 'template' : 'owner',
+      POSTGRES_PASSWORD: 'fixture-server-secret', PGDATABASE: 'template', PGHOST: 'private.example',
+    },
+  });
+  process.exit(result.status ?? 1);
 } else {
   process.exit(93);
 }
@@ -283,19 +299,34 @@ if (args[0] === 'variables') {
     executable(join(bin, 'psql'), String.raw`#!/usr/bin/env node
 const { readFileSync, appendFileSync } = require('node:fs');
 const env = process.env;
+if (env.POSTGRES_USER) {
+  if (env.PGHOST !== '127.0.0.1' || env.PGPORT !== '5544' || env.PGUSER !== 'owner'
+      || env.PGDATABASE !== 'application' || env.PGPASSWORD !== 'fixture-server-secret') process.exit(97);
+  console.log(env.TEST_CASE === 'wrong-oid' ? '123' : '456');
+  process.exit(0);
+}
 if (env.PGUSER || env.PGPASSWORD || env.BACKUP_DATABASE_URL || env.DATABASE_URL) process.exit(94);
 const service = readFileSync(env.PGSERVICEFILE, 'utf8');
 const pgpass = readFileSync(env.PGPASSFILE, 'utf8');
 if (!service.includes('host=127.0.0.1\nport=58321\nuser=owner\ndbname=application\n')
     || pgpass !== '127.0.0.1:58321:*:owner:fixture-owner-secret\n') process.exit(95);
 appendFileSync(env.TEST_EVENTS, 'identity checked\n');
-console.log(JSON.stringify(['application', 'owner', env.TEST_CASE !== 'no-owner', true]));
+console.log(JSON.stringify(['application', 'owner', env.TEST_CASE !== 'no-owner', true, '456']));
 `);
     executable(join(bin, 'pg_dump'), String.raw`#!/usr/bin/env node
-const { writeFileSync } = require('node:fs');
 const args = process.argv.slice(2);
-if (args[0] === '--version') console.log('pg_dump (PostgreSQL) 18.2');
-else writeFileSync(args[args.indexOf('--file') + 1], 'snapshot fixture');
+if (args[0] === '--version') {
+  console.log('pg_dump (PostgreSQL) ' + (process.env.POSTGRES_USER && process.env.TEST_CASE === 'old-server' ? '17.1' : '18.2'));
+} else {
+  if (!process.env.POSTGRES_USER || !args.includes('--compress=6')
+      || !args.includes('--format=custom') || args.includes('--file')) process.exit(98);
+  require('node:fs').appendFileSync(process.env.TEST_EVENTS, 'remote dump\n');
+  process.stdout.write(process.env.TEST_CASE === 'bad-header' ? 'invalid' : 'PGDMP compressed fixture');
+  if (process.env.TEST_CASE === 'interrupted') {
+    console.error('fixture-server-secret');
+    process.exitCode = 1;
+  }
+}
 `);
 
     const command = String.raw`
@@ -309,7 +340,11 @@ run_pre_deploy_database_gate
 test "$DATABASE_GATE_OUTCOME" = snapshot
 `;
     for (const [scenario, error, events] of [
-      ['success', null, ['opened', 'identity checked', 'scratch verified', 'closed']],
+      ['success', null, ['opened', 'identity checked', 'ssh', 'remote dump', 'scratch verified', 'closed']],
+      ...['wrong-role', 'wrong-oid', 'old-server'].map((scenario) =>
+        [scenario, /server-side PostgreSQL 18 dump failed/, ['opened', 'identity checked', 'ssh', 'closed']]),
+      ...['interrupted', 'bad-header'].map((scenario) =>
+        [scenario, /server-side PostgreSQL 18 dump failed/, ['opened', 'identity checked', 'ssh', 'remote dump', 'closed']]),
       ['non-loopback', /outside the scoped Postgres service/, ['opened', 'closed']],
       ['wrong-owner-database', /same scoped private database/, []],
       ['no-owner', /app's database owner with scratch restore permission/, ['opened', 'identity checked', 'closed']],

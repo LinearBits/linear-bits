@@ -530,9 +530,13 @@ BACKUP_DATABASE_RAILWAY_SSH=1 \
   make ship-prod
 ```
 
-The gate opens a scoped loopback tunnel and resolves the app's database and owner
-credentials from Railway. It checks the connected database and owner before it
-runs `pg_dump`. The tunnel closes after the scratch restore check.
+The gate verifies the app database and owner through a scoped loopback tunnel.
+It runs PostgreSQL 18 `pg_dump` inside the selected Postgres service so that
+only the compressed archive crosses SSH. The server must have the app owner's
+role and credentials in its Postgres environment. The gate checks the database
+OID on both connections and verifies the downloaded archive by restoring it
+through the tunnel into a temporary database. A failed stream stops the release.
+The gate never retries with a full client-side export.
 
 For a public connection, use the selected Postgres service's active TCP proxy
 host and port and the database name from the live `linearbits-app` service's
