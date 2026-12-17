@@ -281,10 +281,11 @@ take_pre_deploy_snapshot() (
   PGSERVICE="linear_pad_backup"
   export BACKUP_DATABASE_URL PGSERVICEFILE PGPASSFILE PGSERVICE
 
-  if ! SNAPSHOT_CONNECTION_MODE="$snapshot_mode" python3 <<'PY'
+  if ! SNAPSHOT_CONNECTION_MODE="$snapshot_mode" python3 - "${2:-}" <<'PY'
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -372,7 +373,7 @@ if private_tunnel:
                 "psql", "--no-psqlrc", "--tuples-only", "--no-align", "--set=ON_ERROR_STOP=1",
                 "--command",
                 "select json_build_array(current_database(), current_user,"
-                " d.datdba = r.oid or r.rolsuper, r.rolcreatedb or r.rolsuper)"
+                " d.datdba = r.oid or r.rolsuper, r.rolcreatedb or r.rolsuper, d.oid::text)"
                 " from pg_catalog.pg_database d join pg_catalog.pg_roles r on r.rolname = current_user"
                 " where d.datname = current_database()",
             ],
@@ -381,8 +382,25 @@ if private_tunnel:
         actual = json.loads(identity.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         fail("Could not verify the application database owner through the Railway tunnel.")
-    if actual != [database, user, True, True]:
+    if (not isinstance(actual, list) or len(actual) != 5 or actual[:4] != [database, user, True, True]
+            or not re.fullmatch(r"[0-9]+", str(actual[4]))):
         fail("The Railway tunnel must reach the app's database owner with scratch restore permission.")
+    # Only identifiers cross SSH. The server supplies its own credential.
+    remote_port = int(sys.argv[1])
+    service_file.with_name("dump.sh").write_text(f"""set -eu
+test "${{POSTGRES_USER:-${{PGUSER:-}}}}" = {shlex.quote(user)}
+export PGUSER={shlex.quote(user)} PGDATABASE={shlex.quote(database)}
+export PGHOST=127.0.0.1 PGPORT={remote_port} PGCONNECT_TIMEOUT=10
+export PGPASSWORD="${{POSTGRES_PASSWORD:-${{PGPASSWORD:-}}}}"
+unset PGHOSTADDR PGSERVICE PGSERVICEFILE PGOPTIONS
+case "$(pg_dump --version)" in
+  'pg_dump (PostgreSQL) 18.'*) ;;
+  *) exit 1 ;;
+esac
+oid=$(psql -XAtw -v ON_ERROR_STOP=1 -c 'SELECT oid FROM pg_database WHERE datname=current_database()')
+test "$oid" = {actual[4]}
+exec pg_dump --no-password --format=custom --no-owner --no-acl --compress=6
+""")
 PY
   then
     exit 1
@@ -405,7 +423,14 @@ PY
   fi
 
   echo "==> Pre-deploy snapshot -> $snapshot_file"
-  if ! pg_dump --format=custom --no-owner --no-acl --compress=9 --file "$snapshot_file"; then
+  if [[ "$snapshot_mode" == railway-ssh ]]; then
+    # A local pg_dump would pull uncompressed COPY rows through the tunnel.
+    if ! railway ssh "${@:3}" -- sh -s < "$connection_dir/dump.sh" > "$snapshot_file" 2>/dev/null ||
+       [[ "$(head -c 5 "$snapshot_file")" != PGDMP ]]; then
+      echo "ERROR: server-side PostgreSQL 18 dump failed. Check SSH access, the server role and database identity." >&2
+      exit 1
+    fi
+  elif ! pg_dump --format=custom --no-owner --no-acl --compress=9 --file "$snapshot_file"; then
     echo "ERROR: snapshot failed — refusing to ship migrations with no restore point." >&2
     exit 1
   fi

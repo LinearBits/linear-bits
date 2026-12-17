@@ -184,11 +184,11 @@ Work through it top to bottom; every box is evidence for the handoff.
 The gate skips the snapshot when comparison with the exact deployed SHA confirms
 there are no migration or seed changes.
 
-With a logged-in Railway CLI and a registered SSH key, run the snapshot through
-a private loopback tunnel. The gate resolves the application owner's URL and
-checks that it belongs to the same private Postgres service and logical database
-as the application URL. The owner must be able to create and drop the scratch
-database used for restore verification.
+With a logged-in Railway CLI and a registered SSH key, prefer a server-side
+dump. The gate resolves the application owner's URL and checks that it belongs
+to the same private Postgres service and logical database as the application
+URL. The owner must be able to create and drop the scratch database used for
+restore verification.
 
 ```bash
 BACKUP_DATABASE_RAILWAY_SSH=1 \
@@ -196,7 +196,15 @@ BACKUP_DATABASE_RAILWAY_SSH=1 \
   make ship-prod
 ```
 
-For a public connection, use the active TCP proxy host and port from the target
+The SSH path streams a compressed PostgreSQL 18 archive from the server to
+the protected local snapshot directory. If the stream fails, check SSH access,
+the server's `pg_dump` version, the configured owner role and the selected
+database before retrying. The database name can differ from the service default.
+The server-side dump and the tunnel must agree on the database OID. Failed
+archives are discarded and cannot authorize a migration.
+
+A public connection runs `pg_dump` locally, so rows cross the network before
+compression. Use the active TCP proxy host and port from the target
 Postgres service and the database name from the live `linearbits-app` service's
 `DATABASE_URL`. The service's default `DATABASE_PUBLIC_URL` can name a different
 database. Use credentials for a role that can dump the live database and create,

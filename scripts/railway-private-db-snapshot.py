@@ -146,8 +146,10 @@ def run_snapshot(root, scope, database_service, app_service):
         snapshot = subprocess.Popen(
             [
                 "bash", "-c",
-                'ROOT="$1"; source "$ROOT/scripts/pre-deploy-database-gate.sh"; take_pre_deploy_snapshot railway-ssh',
+                'ROOT="$1"; shift; source "$ROOT/scripts/pre-deploy-database-gate.sh"; '
+                'take_pre_deploy_snapshot railway-ssh "$@"',
                 "railway-private-db-snapshot", str(root),
+                str(endpoint[1]), *scope, "--service", database_service,
             ],
             env=env,
             start_new_session=True,
