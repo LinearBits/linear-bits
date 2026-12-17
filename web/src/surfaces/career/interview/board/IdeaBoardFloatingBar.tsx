@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { Check, Link2, MoreHorizontal, Presentation, Settings2, Share2, Star } from 'lucide-react';
+import { MoreHorizontal, Presentation, Settings2, Share2, Star } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import type { CanvasCollabApi } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { BoardCaret } from './BoardCaret';
@@ -61,9 +61,6 @@ export function IdeaBoardFloatingBar({
   onExportMarkdown,
   onExportImage,
   onExportJson,
-  inviteUrl,
-  copied,
-  onShareInvite,
   compactChrome,
   compact,
   offlineRetry,
@@ -109,9 +106,6 @@ export function IdeaBoardFloatingBar({
   onExportMarkdown: () => void;
   onExportImage: () => void;
   onExportJson: () => void;
-  inviteUrl: string | null | undefined;
-  copied: boolean;
-  onShareInvite: () => void;
   compactChrome: boolean;
   compact: boolean;
   offlineRetry: boolean;
@@ -316,19 +310,6 @@ export function IdeaBoardFloatingBar({
         onJson={onExportJson}
         anchorProps={exportPeek.anchorProps}
       />
-
-      {collab.isHost && inviteUrl ? (
-        <button
-          type="button"
-          onClick={onShareInvite}
-          aria-label="Copy board invite link"
-          title="Copy the link people use to join this board live"
-          className="idea-board__pill-btn idea-board__pill-btn--accent"
-        >
-          {copied ? <Check size={14} /> : <Link2 size={14} />}
-          {copied ? 'Copied' : 'Copy invite'}
-        </button>
-      ) : null}
 
       {compactChrome ? (
         <button

@@ -10,7 +10,6 @@ import {
   Sliders,
   SlidersHorizontal,
   MoreHorizontal,
-  Users,
 } from 'lucide-react';
 import {
   useWorkspaceAppearance,
@@ -44,7 +43,6 @@ import { chromeText } from '../../../../shell/chromeUi';
 import { sidePanelTabs } from '../layout/layout';
 import { widgetsForTab } from '../widgets/registry';
 import { WidgetSection } from '../widgets/WidgetSection';
-import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab';
 
 const MODES: { id: CanvasMode; label: string; icon: ReactNode }[] = [
   { id: 'visualize', label: 'Visualize', icon: <Eye className="h-3 w-3" /> },
@@ -55,13 +53,11 @@ const TAB_LABELS: Record<RightSidebarTab, string> = {
   analysis: 'Analysis',
   canvas: 'Canvas',
   selection: 'Selection',
-  collab: 'Collaborate',
   more: 'More',
 };
 
 // The widget registry is a static array, so each tab's filtered, sorted list is built once.
 const ANALYSIS_TAB_WIDGETS = widgetsForTab('analysis');
-const COLLAB_TAB_WIDGETS = widgetsForTab('collab');
 const MORE_TAB_WIDGETS = widgetsForTab('more');
 
 /** The sidebar's only frame reader: a playback tick re-renders this chip, not the sidebar. */
@@ -101,7 +97,6 @@ function RightCollapsedRail({
   onOpenPluginTab,
   pluginActiveId,
   selectionActive,
-  collabActive,
   showTransport,
   layout = 'column',
 }: {
@@ -111,7 +106,6 @@ function RightCollapsedRail({
   onOpenPluginTab: (tabId: string) => void;
   pluginActiveId: string | null;
   selectionActive: boolean;
-  collabActive: boolean;
   showTransport: boolean;
   layout?: 'column' | 'row';
 }) {
@@ -120,8 +114,10 @@ function RightCollapsedRail({
   return (
     <div
       className={cn(
-        'unified-right-sidebar right-sidebar-rail flex shrink-0 items-center gap-px bg-panel',
-        layout === 'row' ? 'h-8 flex-row px-0.5' : 'h-full flex-col border-l border-edge py-1',
+        'unified-right-sidebar right-sidebar-rail flex shrink-0 items-center gap-px bg-surface-100',
+        layout === 'row'
+          ? 'h-8 flex-row px-0.5'
+          : 'h-full flex-col border-l border-border-default py-1',
       )}
       style={layout === 'row' ? undefined : { width: SIDEBAR_RAIL_W }}
     >
@@ -165,14 +161,6 @@ function RightCollapsedRail({
         active={selectionActive}
       >
         <Paintbrush className="h-3 w-3" />
-      </CollapsedRailButton>
-      <CollapsedRailButton
-        title="Collaborate"
-        ariaLabel="Open collaboration"
-        onClick={() => onOpenTab('collab')}
-        active={collabActive}
-      >
-        <Users className={cn('h-3 w-3', collabActive && 'text-good')} />
       </CollapsedRailButton>
       {pluginTabs.map((t) => (
         <CollapsedRailButton
@@ -224,8 +212,6 @@ export function UnifiedRightSidebar({
   const { mode, setMode, enterCanvas, setProblemFocused } = useWorkspaceNavigation();
   const { tweaks } = useWorkspaceAppearance();
   const { plugin } = useCanvasStatic();
-  const collab = useCanvasCollabOptional();
-  const collabActive = collab?.isCollaborating ?? false;
   const showGlobalTransport = present || (mode === 'visualize' && tweaks.controls);
 
   const pluginTabs = useMemo(() => sidePanelTabs(plugin, mode), [plugin, mode]);
@@ -238,7 +224,7 @@ export function UnifiedRightSidebar({
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_TAB_KEY) as RightSidebarTab | null;
-      if (saved && ['analysis', 'canvas', 'selection', 'collab', 'more'].includes(saved)) {
+      if (saved && ['analysis', 'canvas', 'selection', 'more'].includes(saved)) {
         setRightTab(saved);
       }
     } catch {
@@ -316,14 +302,9 @@ export function UnifiedRightSidebar({
         { id: 'analysis' as const, label: 'Analysis', icon: <Activity className="h-3 w-3" /> },
         { id: 'canvas' as const, label: 'Canvas', icon: <Sliders className="h-3 w-3" /> },
         { id: 'selection' as const, label: 'Selection', icon: <Paintbrush className="h-3 w-3" /> },
-        {
-          id: 'collab' as const,
-          label: 'Collab',
-          icon: <Users className={cn('h-3 w-3', collabActive && 'text-good')} />,
-        },
         { id: 'more' as const, label: 'More', icon: <MoreHorizontal className="h-3 w-3" /> },
       ] satisfies { id: RightSidebarTab; label: string; icon: ReactNode }[],
-    [collabActive],
+    [],
   );
 
   if (!canvasHud) return null;
@@ -339,7 +320,6 @@ export function UnifiedRightSidebar({
         onOpenPluginTab={openPluginTab}
         pluginActiveId={pluginActiveId}
         selectionActive={selectionActive}
-        collabActive={collabActive}
         showTransport={showGlobalTransport}
         layout={part === 'rail' ? 'row' : 'column'}
       />
@@ -349,12 +329,12 @@ export function UnifiedRightSidebar({
   const panel = (
     <div
       className={cn(
-        'unified-right-sidebar right-sidebar-panel flex h-full flex-col overflow-clip bg-panel text-ink',
-        isMobile ? 'w-full' : 'shrink-0 border-l border-edge',
+        'unified-right-sidebar right-sidebar-panel flex h-full flex-col overflow-clip bg-surface-100 text-ink',
+        isMobile ? 'w-full' : 'shrink-0 border-l border-border-default',
       )}
       style={isMobile ? undefined : { width: wide ? SIDEBAR_WIDE_W : SIDEBAR_W }}
     >
-      <header className="right-sidebar-panel__header flex shrink-0 items-center gap-[var(--gap)] border-b border-edge px-[var(--hpad)] py-[var(--gap)]">
+      <header className="right-sidebar-panel__header flex shrink-0 items-center gap-[var(--gap)] border-b border-border-default bg-surface-75 px-[var(--hpad)] py-[var(--gap)]">
         <span
           className={cn(
             'right-sidebar-panel__title min-w-0 flex-1 truncate font-semibold leading-tight text-ink',
@@ -474,14 +454,6 @@ export function UnifiedRightSidebar({
         )}
 
         {rightTab === 'selection' && <NodePropertiesBody />}
-
-        {rightTab === 'collab' && (
-          <div className="flex flex-col">
-            {COLLAB_TAB_WIDGETS.map((w) => (
-              <WidgetSection key={w.id} widget={w} />
-            ))}
-          </div>
-        )}
 
         {rightTab === 'more' && (
           <div className="flex flex-col">

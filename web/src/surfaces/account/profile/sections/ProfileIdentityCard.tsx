@@ -123,7 +123,7 @@ export function ProfileIdentityCard({
           </div>
 
           <div className="min-w-[min(14rem,100%)] flex-1">
-            <p className="pf-eyebrow">Learning profile</p>
+            <p className="pf-eyebrow heading-meta text-foreground-lighter">Learning profile</p>
             {editing ? (
               <div className="mt-1.5 flex max-w-md items-center gap-2">
                 <input
@@ -137,14 +137,14 @@ export function ProfileIdentityCard({
                   maxLength={60}
                   disabled={readOnly}
                   aria-label="Display name"
-                  className="pf-input min-w-0 flex-1 !text-base font-semibold"
+                  className="pf-input min-w-0 flex-1 border-border-control bg-field !text-base font-semibold"
                 />
                 <button
                   type="button"
                   onClick={() => void saveName()}
                   disabled={savingName || readOnly}
                   className={cn(
-                    'grid h-10 w-10 shrink-0 place-items-center rounded-[var(--pf-radius-ctl)] bg-accent text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:opacity-50',
+                    'grid h-10 w-10 shrink-0 place-items-center rounded-[var(--pf-radius-ctl)] border border-border-brand bg-primary-solid text-primary-solid-foreground shadow-theme-sm transition hover:bg-primary-solid-hover disabled:opacity-50',
                     focusRing,
                   )}
                   aria-label="Save name"
@@ -159,7 +159,7 @@ export function ProfileIdentityCard({
                   type="button"
                   onClick={closeNameEditor}
                   className={cn(
-                    'grid h-10 w-10 shrink-0 place-items-center rounded-[var(--pf-radius-ctl)] border border-edge bg-panel text-ink3 transition hover:bg-panel2 hover:text-ink',
+                    'grid h-10 w-10 shrink-0 place-items-center rounded-[var(--pf-radius-ctl)] border border-border-control bg-control text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink',
                     focusRing,
                   )}
                   aria-label="Cancel"
@@ -179,7 +179,7 @@ export function ProfileIdentityCard({
                   disabled={readOnly}
                   aria-label="Edit display name"
                   className={cn(
-                    'grid h-7 w-7 place-items-center rounded-lg border border-edge bg-panel text-ink3 transition hover:border-[var(--ph-line)] hover:text-[var(--ph-ink)] disabled:opacity-50',
+                    'grid h-7 w-7 place-items-center rounded-md border border-border-control bg-control text-foreground-lighter transition hover:border-border-control-hover hover:text-ink disabled:opacity-50',
                     focusRing,
                   )}
                 >
@@ -258,7 +258,7 @@ export function ProfileIdentityCard({
           type="button"
           onClick={onOpenToolkit}
           className={cn(
-            'mt-auto flex w-full items-center justify-center gap-1.5 rounded-[var(--pf-radius-ctl)] bg-accent px-3 py-2.5 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition-all duration-150 hover:opacity-90 hover:shadow-theme-md active:scale-[0.98] touch-manipulation',
+            'mt-auto flex w-full items-center justify-center gap-1.5 rounded-[var(--pf-radius-ctl)] border border-border-brand bg-primary-solid px-3 py-2.5 text-sm font-semibold text-primary-solid-foreground shadow-theme-sm transition-colors duration-150 hover:bg-primary-solid-hover active:scale-[0.98] touch-manipulation',
             focusRing,
           )}
         >

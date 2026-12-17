@@ -55,9 +55,10 @@
   -webkit-backdrop-filter: blur(8px);
 }
 
-/* Column resize handle — visible grip on hover. */
+/* Column resize handle — Supabase hairline divider with visible grip on hover. */
 .split-handle {
   position: relative;
+  background: var(--border-default, var(--border));
 }
 
 .split-handle::after {
@@ -68,7 +69,7 @@
   width: 3px;
   height: 24px;
   border-radius: 2px;
-  background: var(--border);
+  background: var(--border-control, var(--border));
   opacity: 0;
   transition:
     opacity 0.15s ease,
@@ -90,7 +91,18 @@
   }
 }
 
-/* Learn Studio density — stage picker, quiz chrome, recall toolbar spacing. */
+/* Learn Studio density & Supabase semantic surface/border inheritance. */
+.learn-studio,
+.learning-studio-shell {
+  --studio-bg: var(--studio, var(--bg));
+  --studio-surface: var(--surface-100, var(--surface));
+  --studio-surface-raised: var(--surface-200, var(--surface-2));
+  --studio-surface-subtle: var(--surface-75, var(--surface-2));
+  --studio-field: var(--field, var(--surface-2));
+  --studio-border: var(--border-default, var(--border));
+  --studio-border-control: var(--border-control, var(--border-default, var(--border)));
+}
+
 .learn-studio {
   --studio-gap: var(--gap, 0.3125rem);
   --studio-pad: var(--pad, 0.4375rem);
@@ -100,21 +112,21 @@
 
 .problem-surface-bar,
 .source-panel-toolbar {
-  background: var(--studio-rail, var(--surface));
-  border-color: var(--border);
+  background: var(--studio-rail, var(--surface-100, var(--surface)));
+  border-color: var(--border-default, var(--border));
 }
 
 .surface-badge {
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control, var(--border-default, var(--border)));
   font-variant-numeric: tabular-nums;
 }
 
 .problem-study-card,
 .studio-content-card,
 .source-code-frame {
-  background: var(--surface);
-  border-color: var(--border);
-  border-radius: var(--studio-card, 0.5rem);
+  background: var(--surface-100, var(--surface));
+  border-color: var(--border-default, var(--border));
+  border-radius: var(--studio-card, var(--radius, 0.375rem));
 }
 
 .studio-content-card {
@@ -394,7 +406,7 @@
 }
 
 .learning-hub-canvas .react-flow__background {
-  background-color: var(--bg);
+  background-color: var(--studio, var(--bg));
 }
 
 .learning-hub-stage {
@@ -535,7 +547,9 @@
 .studio-top-bar {
   height: var(--studio-top-bar-height);
   z-index: 30;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--edge) 65%, transparent);
+  background: var(--surface-100, var(--surface));
+  border-bottom: 1px solid var(--border-default, var(--edge));
+  box-shadow: none;
 }
 
 .studio-top-bar .hub-spine-bar__btn {
@@ -569,7 +583,7 @@
 }
 
 .studio-top-bar__icon-btn:hover {
-  background: var(--panel2);
+  background: var(--surface-200, var(--panel2));
   color: var(--ink);
 }
 
@@ -638,8 +652,8 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 0.375rem;
-  border: 1px solid var(--edge);
-  background: var(--panel2);
+  border: 1px solid var(--border-control, var(--border-default, var(--edge)));
+  background: var(--surface-200, var(--panel2));
   color: var(--accent-text);
 }
 
@@ -695,13 +709,7 @@
  * Studio nodes use shared .panel-node--console skin from theme.css. */
 
 .learning-studio-canvas {
-  background:
-    radial-gradient(
-      circle at 16% 0%,
-      color-mix(in srgb, var(--accent) 8%, transparent),
-      transparent 28rem
-    ),
-    var(--bg);
+  background: var(--studio, var(--bg));
 }
 
 @media (max-width: 900px) {
@@ -3656,9 +3664,9 @@ button.studio-command__pager-folio:focus-visible {
 
 .learning-command__panel,
 .learning-command__coach {
-  border: 1px solid var(--edge);
-  border-radius: var(--studio-card, 0.5rem);
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--studio-card, var(--radius, 0.375rem));
+  background: var(--surface-100, var(--panel));
   box-shadow: none;
 }
 
@@ -3701,8 +3709,8 @@ button.studio-command__pager-folio:focus-visible {
 
 .learning-command__quiet,
 .learning-command__coach button {
-  border: 1px solid var(--edge);
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  border: 1px solid var(--border-control, var(--border-default, var(--edge)));
+  background: var(--surface-100, var(--panel));
   color: var(--ink2);
 }
 

@@ -19,6 +19,10 @@ const LOCAL_ENTRIES_KEY = 'entries';
 const NOT_FOUND = 404;
 
 const BAD_REQUEST = 400;
+const CONFLICT = 409;
+const PAYLOAD_TOO_LARGE = 413;
+
+export type JournalSyncMode = 'cloud' | 'local-fallback' | 'local';
 
 /** The journal's own limits, so a field never takes more than a save can keep. */
 export const TAKEAWAY_MAX = 4000;
@@ -26,6 +30,10 @@ export const INVARIANT_MAX = 2000;
 
 /** What the journal accepts as an item ID (the server's rule). */
 const ITEM_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+
+export function isValidItemId(itemId: string): boolean {
+  return ITEM_ID.test(itemId.trim());
+}
 
 /** The journal API answered a write with an error status. */
 class JournalRefused extends Error {
@@ -43,6 +51,16 @@ export function refusedForItemId(error: unknown, itemId: string): boolean {
   return (
     error instanceof JournalRefused && error.status === BAD_REQUEST && !ITEM_ID.test(itemId.trim())
   );
+}
+
+/** True when the user reached the 500-entry journal limit (HTTP 409). */
+export function refusedForLimit(error: unknown): boolean {
+  return error instanceof JournalRefused && error.status === CONFLICT;
+}
+
+/** True when the journal payload exceeded server size limits (HTTP 413). */
+export function refusedForTooLarge(error: unknown): boolean {
+  return error instanceof JournalRefused && error.status === PAYLOAD_TOO_LARGE;
 }
 
 function readLocalEntries(host: JournalHost): JournalEntry[] {
@@ -66,35 +84,50 @@ export function searchCachedEntries(host: JournalHost, query: string): JournalEn
   return readLocalEntries(host).filter((entry) => entryMatches(entry, q));
 }
 
-export async function listJournalEntries(
+export async function listJournalEntriesWithSync(
   host: JournalHost,
   itemId?: string,
-): Promise<JournalEntry[]> {
+): Promise<{ readonly entries: JournalEntry[]; readonly syncMode: JournalSyncMode }> {
   if (!host.viewer.signedIn) {
     const all = readLocalEntries(host);
-    return itemId ? all.filter((entry) => entry.itemId === itemId) : all;
+    return {
+      entries: itemId ? all.filter((entry) => entry.itemId === itemId) : all,
+      syncMode: 'local',
+    };
   }
   const suffix = itemId ? `?itemId=${encodeURIComponent(itemId)}` : '';
   const res = await host.fetch(`/api/ext/study-journal/entries${suffix}`);
   if (!res.ok) {
     if (res.status !== NOT_FOUND) throw new JournalRefused(res.status, 'read');
     const fallback = readLocalEntries(host);
-    return itemId ? fallback.filter((entry) => entry.itemId === itemId) : fallback;
+    return {
+      entries: itemId ? fallback.filter((entry) => entry.itemId === itemId) : fallback,
+      syncMode: 'local-fallback',
+    };
   }
   const body = (await res.json()) as { entries?: JournalEntry[] };
   const entries = Array.isArray(body.entries) ? body.entries : [];
   if (!itemId) writeLocalEntries(host, entries);
+  return { entries, syncMode: 'cloud' };
+}
+
+export async function listJournalEntries(
+  host: JournalHost,
+  itemId?: string,
+): Promise<JournalEntry[]> {
+  const { entries } = await listJournalEntriesWithSync(host, itemId);
   return entries;
 }
 
-export async function saveJournalEntry(
+export async function saveJournalEntryWithSync(
   host: JournalHost,
   input: { itemId: string; takeaway: string; invariantNote: string; language: string },
-): Promise<JournalEntry> {
+): Promise<{ readonly entry: JournalEntry; readonly syncMode: JournalSyncMode }> {
   const trimmedItem = input.itemId.trim();
   const trimmedTakeaway = input.takeaway.trim();
   const trimmedInvariant = input.invariantNote.trim();
   const trimmedLanguage = input.language.trim();
+  let syncMode: JournalSyncMode = 'local';
 
   if (host.viewer.signedIn) {
     const res = await host.fetch(
@@ -116,9 +149,10 @@ export async function saveJournalEntry(
         ...readLocalEntries(host).filter((entry) => entry.itemId !== trimmedItem),
       ];
       writeLocalEntries(host, next);
-      return body.entry;
+      return { entry: body.entry, syncMode: 'cloud' };
     }
     if (res.status !== NOT_FOUND) throw new JournalRefused(res.status, 'entry');
+    syncMode = 'local-fallback';
   }
 
   const now = new Date().toISOString();
@@ -134,7 +168,15 @@ export async function saveJournalEntry(
     updatedAt: now,
   };
   writeLocalEntries(host, [localEntry, ...current.filter((entry) => entry.itemId !== trimmedItem)]);
-  return localEntry;
+  return { entry: localEntry, syncMode };
+}
+
+export async function saveJournalEntry(
+  host: JournalHost,
+  input: { itemId: string; takeaway: string; invariantNote: string; language: string },
+): Promise<JournalEntry> {
+  const { entry } = await saveJournalEntryWithSync(host, input);
+  return entry;
 }
 
 export async function deleteJournalEntry(host: JournalHost, itemId: string): Promise<void> {

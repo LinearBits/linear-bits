@@ -7,7 +7,7 @@ import { chromeText } from '@/shell/chromeUi';
 import { CardHeader } from '@/components/shared/profileUi';
 
 /** Inputs share the profile field style; `.profile-app` on the section root scopes it. */
-export const integrationInputClass = 'pf-input min-w-0 max-w-full';
+export const integrationInputClass = 'pf-input min-w-0 max-w-full border-border-control bg-field';
 
 /** A write the API reserves for Pro: corner lock while locked, and a click asks to upgrade. */
 export function ProActionButton({
@@ -88,10 +88,10 @@ export function ProviderTile({
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        'flex min-w-0 flex-col items-stretch gap-1 rounded-md border p-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--ph)]',
+        'flex min-w-0 flex-col items-stretch gap-1 rounded-md border p-3 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-500/40',
         selected
-          ? 'border-[var(--ph)] bg-[var(--ph-soft)]'
-          : 'border-edge bg-panel hover:border-[var(--ph-line)]',
+          ? 'border-border-brand bg-brand-200/35'
+          : 'border-border-default bg-surface-100 hover:border-border-strong hover:bg-surface-200/50',
       )}
     >
       <span className="flex flex-wrap items-center justify-between gap-1">

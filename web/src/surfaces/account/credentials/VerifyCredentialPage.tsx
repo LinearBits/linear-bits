@@ -143,8 +143,8 @@ export function VerifyCredentialPage() {
   const anchorCopy = ready ? anchorStatusCopy(ready.anchor) : null;
 
   return (
-    <div className="cert-verify">
-      <header className="border-b border-edge bg-panel pt-[env(safe-area-inset-top)]">
+    <div className="cert-verify bg-studio">
+      <header className="border-b border-border-default bg-surface-100 pt-[env(safe-area-inset-top)]">
         <nav
           aria-label="Credential verification"
           className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-0.5 md:px-6"
@@ -168,8 +168,8 @@ export function VerifyCredentialPage() {
         </nav>
       </header>
       <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 px-4 py-8 [overflow-wrap:anywhere] md:px-6">
-        <div className="flex flex-col gap-2 border-b border-edge pb-4" aria-live="polite">
-          <h1 className="text-balance text-2xl font-semibold tracking-tight text-ink">
+        <div className="flex flex-col gap-2 border-b border-border-default pb-4" aria-live="polite">
+          <h1 className="heading-title text-balance text-ink">
             {viewState.phase === 'landing'
               ? 'Verify a LinearBits credential'
               : viewState.phase === 'loading'
@@ -198,16 +198,16 @@ export function VerifyCredentialPage() {
         </div>
 
         {viewState.phase === 'loading' ? (
-          <div className="flex items-center gap-2 rounded-lg border border-edge bg-panel px-4 py-6 text-sm text-ink2">
+          <div className="flex items-center gap-2 rounded-lg border border-border-default bg-surface-100 px-4 py-6 text-sm text-foreground-light">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             Loading…
           </div>
         ) : null}
 
         {viewState.phase === 'landing' ? (
-          <div className="flex items-start gap-3 rounded-lg border border-edge bg-panel p-5">
+          <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-100 p-5">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
-            <div className="min-w-0 text-sm leading-relaxed text-ink2">
+            <div className="min-w-0 text-sm leading-relaxed text-foreground-light">
               Each credential has a unique public verification URL. Ask the holder to share that
               link, or open Certifications to see how credentials are earned.
             </div>
@@ -215,19 +215,23 @@ export function VerifyCredentialPage() {
         ) : null}
 
         {viewState.phase === 'missing' ? (
-          <div className="flex items-start gap-3 rounded-lg border border-edge bg-panel p-5">
-            <ShieldX className="mt-0.5 h-5 w-5 shrink-0 text-ink3" aria-hidden />
-            <div className="min-w-0 text-sm text-ink2">
+          <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-100 p-5">
+            <ShieldX className="mt-0.5 h-5 w-5 shrink-0 text-foreground-lighter" aria-hidden />
+            <div className="min-w-0 text-sm text-foreground-light">
               No public credential matches this slug.
-              {slug ? <p className="mt-1 font-mono text-xs text-ink3 break-all">{slug}</p> : null}
+              {slug ? (
+                <p className="mt-1 rounded border border-border-control bg-field px-2 py-1 font-mono text-xs text-foreground-light break-all">
+                  {slug}
+                </p>
+              ) : null}
             </div>
           </div>
         ) : null}
 
         {viewState.phase === 'error' ? (
-          <div className="flex items-start gap-3 rounded-lg border border-edge bg-panel p-5">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-ink3" aria-hidden />
-            <div className="flex min-w-0 flex-col items-start gap-3 text-sm text-ink2">
+          <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-100 p-5">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-foreground-lighter" aria-hidden />
+            <div className="flex min-w-0 flex-col items-start gap-3 text-sm text-foreground-light">
               Could not reach the verification service — check your connection and try again.
               <button
                 type="button"
@@ -242,8 +246,8 @@ export function VerifyCredentialPage() {
 
         {ready ? (
           <article
-            className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-panel p-4 sm:p-5 ${
-              revoked ? 'border-bad/40' : 'border-edge'
+            className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-surface-100 p-4 sm:p-5 ${
+              revoked ? 'border-border-destructive' : 'border-border-default'
             }`}
           >
             <div className="flex items-start gap-3">
@@ -283,11 +287,11 @@ export function VerifyCredentialPage() {
             {rows.length > 0 ? (
               <dl
                 aria-label="Credential evidence"
-                className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 border-t border-edge pt-4"
+                className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3 border-t border-border-muted pt-4"
               >
                 {rows.map((row) => (
                   <div key={row.label} className="min-w-0">
-                    <dt className="text-xs text-ink3">{row.label}</dt>
+                    <dt className="text-xs text-foreground-lighter">{row.label}</dt>
                     <dd className="mt-0.5 text-sm font-medium tabular-nums text-ink">
                       {row.value}
                     </dd>
@@ -296,15 +300,19 @@ export function VerifyCredentialPage() {
               </dl>
             ) : null}
 
-            <div className="flex flex-col gap-3 border-t border-edge pt-4 text-xs leading-relaxed text-ink3">
+            <div className="flex flex-col gap-3 border-t border-border-muted pt-4 text-xs leading-relaxed text-foreground-lighter">
               <dl aria-label="Signature details" className="grid gap-2">
                 <div>
-                  <dt>Signing key</dt>
-                  <dd className="font-mono text-ink2">{ready.signingKeyId}</dd>
+                  <dt className="heading-meta text-foreground-lighter">Signing key</dt>
+                  <dd className="mt-1 rounded border border-border-control bg-field px-2.5 py-1.5 font-mono text-ink">
+                    {ready.signingKeyId}
+                  </dd>
                 </div>
                 <div>
-                  <dt>Evidence hash</dt>
-                  <dd className="font-mono text-ink2 break-all">{ready.evidenceHashHex}</dd>
+                  <dt className="heading-meta text-foreground-lighter">Evidence hash</dt>
+                  <dd className="mt-1 rounded border border-border-control bg-field px-2.5 py-1.5 font-mono text-ink break-all">
+                    {ready.evidenceHashHex}
+                  </dd>
                 </div>
               </dl>
               {anchorCopy ? <p>{anchorCopy}</p> : null}
@@ -320,7 +328,7 @@ export function VerifyCredentialPage() {
             </div>
 
             {!revoked && verifyUrl ? (
-              <div className="flex flex-col gap-4 border-t border-edge pt-4">
+              <div className="-mx-4 -mb-4 flex flex-col gap-4 rounded-b-lg border-t border-border-default bg-surface-75 px-4 py-3.5 sm:-mx-5 sm:-mb-5 sm:px-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => void copyLink()} className="cert-card__cta">
                     {copied ? (

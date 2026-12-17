@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
   getItemNote,
@@ -241,16 +242,18 @@ function SharedNotesBody() {
     sync.readOnly || parsed.engine !== 'text',
   );
 
-  const chooseEngine = (next: NotesEngine) => {
+  const chooseEngine = async (next: NotesEngine) => {
     if (next === parsed.engine || sync.readOnly) return;
     const from = parsed.engine;
     const body = parsed.body;
     // The note is shared: the conversion replaces it for every peer, with no undo.
     if (
       notesHaveFormatting(from, body) &&
-      !window.confirm(
-        `Switch the shared notes to ${ENGINE_LABEL[next]}? Only their text carries over: headings, lists, checklists, code, tables, images and formatting are removed for everyone in the session.`,
-      )
+      !(await requestConfirm({
+        title: `Switch shared notes to ${ENGINE_LABEL[next]}?`,
+        body: `Switch the shared notes to ${ENGINE_LABEL[next]}? Only their text carries over: headings, lists, checklists, code, tables, images and formatting are removed for everyone in the session.`,
+        confirmLabel: 'Switch format',
+      }))
     ) {
       return;
     }
@@ -318,7 +321,11 @@ function SharedNotesBody() {
             {sync.readOnly ? 'View-only while the board is locked' : 'Shared with the session'}
           </Hint>
           <div className="flex items-center gap-1.5">
-            <EngineToggle engine={parsed.engine} disabled={sync.readOnly} onChange={chooseEngine} />
+            <EngineToggle
+              engine={parsed.engine}
+              disabled={sync.readOnly}
+              onChange={(next) => void chooseEngine(next)}
+            />
             {parsed.engine === 'text' ? <ModeToggle mode={mode} onChange={setMode} /> : null}
             {sync.isLive && <StudioBadge tone="success">Live</StudioBadge>}
             <span className="notes-panel__count coach-type__meta text-muted-foreground">

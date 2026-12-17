@@ -273,12 +273,13 @@ export function AuditWorkbench() {
         header: 'When',
         className: 'whitespace-nowrap',
         cell: (row) => (
-          <span
+          <time
+            dateTime={row.created_at}
             title={formatDateTime(row.created_at, READABLE_DATE_TIME)}
-            className="tabular-nums text-ink2"
+            className="border-b border-dashed border-border-muted font-mono text-xs tabular-nums text-foreground-light"
           >
             {relativeTime(row.created_at)}
-          </span>
+          </time>
         ),
       },
       {
@@ -359,7 +360,7 @@ export function AuditWorkbench() {
 
   return (
     <div
-      className="admin-workbench-shell flex h-full min-h-0 flex-col bg-bg"
+      className="admin-workbench-shell flex h-full min-h-0 flex-col bg-studio"
       data-admin-workbench="audit"
     >
       <ModuleHeader
@@ -407,7 +408,7 @@ export function AuditWorkbench() {
       <div
         role="search"
         aria-label="Filter audit log"
-        className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color:color-mix(in_srgb,var(--surface)_40%,transparent)] px-3 py-2"
+        className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-default bg-surface-75 px-3 py-2"
       >
         <input
           type="search"
@@ -520,7 +521,7 @@ export function AuditWorkbench() {
           </div>
         }
       />
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[color:color-mix(in_srgb,var(--border)_70%,transparent)] bg-[color:color-mix(in_srgb,var(--surface)_40%,transparent)] px-3 py-1.5 text-[11px] text-ink3">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border-default bg-surface-75 px-3 py-1.5 text-[11px] text-foreground-lighter">
         <span>
           {list.total === 0
             ? 'No entries'

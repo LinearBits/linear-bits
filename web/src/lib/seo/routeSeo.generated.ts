@@ -5,7 +5,6 @@ import type { SeoRoute } from './routes';
 /** Keys of the pages' own SEO rows. */
 export type RouteSeoKey =
   | 'about'
-  | 'anki-vs-memory-room'
   | 'big-o-atlas'
   | 'blindspot-test'
   | 'code-to-pattern'
@@ -33,23 +32,19 @@ export type RouteSeoKey =
   | 'pricing'
   | 'privacy'
   | 'showcase'
-  | 'spaced-repetition'
   | 'streak-badge'
-  | 'terms'
-  | 'vs-coding-drills'
-  | 'why-you-blank'
-  | 'why-you-forget';
+  | 'terms';
 
 /** Every page's indexable row, highest priority first. */
 export const ROUTE_SEO_ROWS = [
   {
     key: 'home',
     path: '/',
-    title: 'LinearBits — Technical interview prep and job search',
+    title: 'LinearBits — Technical interview mastery with Memory Rooms',
     description:
-      'Practice coding and system design, find engineering roles, tailor your résumé, and track applications from your first interview to an offer.',
+      'Crack coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step animations, and active code recall.',
     summary:
-      'LinearBits Learn helps you practice coding and system design for technical interviews. Linear Jobs helps you find roles, tailor your résumé, and track applications. Linear ERP is a separate workspace for sales, inventory, purchasing, finance, and HR.',
+      'LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.',
     changefreq: 'weekly',
     priority: 1,
     section: 'product',
@@ -202,7 +197,7 @@ export const ROUTE_SEO_ROWS = [
     description:
       'Learn with free problems, solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and managed Jobs tools.',
     summary:
-      'Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, more live Canvas capacity, and managed Jobs tools.',
+      'Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, and more live Canvas capacity.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
@@ -217,39 +212,6 @@ export const ROUTE_SEO_ROWS = [
     summary: 'Illustrative sample profiles with practice stats and featured rooms.',
     changefreq: 'weekly',
     priority: 0.8,
-    section: 'product',
-  },
-  {
-    key: 'vs-coding-drills',
-    path: '/vs-coding-drills',
-    title: 'Problem drills vs memory rooms · LinearBits',
-    description:
-      'Compare coding drills with visual practice in Memory Rooms. Try a Two Sum example and explain the solution without looking at your notes.',
-    summary: 'When to use coding drills and when to revisit a solution with visual clues.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'product',
-  },
-  {
-    key: 'why-you-blank',
-    path: '/why-you-blank',
-    title: 'Why you blank on coding problems · LinearBits',
-    description:
-      'Stuck on a problem you solved before? Work through five coding examples and practice explaining the next step in each solution.',
-    summary: 'Common mistakes and ways to remember the next step in a coding interview.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'product',
-  },
-  {
-    key: 'anki-vs-memory-room',
-    path: '/anki-vs-memory-room',
-    title: 'Anki vs memory rooms for coding interviews · LinearBits',
-    description:
-      'Compare Anki flashcards and Memory Rooms with a Two Sum example. Practice explaining the lookup and writing the solution from memory.',
-    summary: 'How to combine flashcards, visual clues and coding practice.',
-    changefreq: 'monthly',
-    priority: 0.7,
     section: 'product',
   },
   {
@@ -355,34 +317,12 @@ export const ROUTE_SEO_ROWS = [
     flags: ['learn', 'scenes'],
   },
   {
-    key: 'spaced-repetition',
-    path: '/spaced-repetition',
-    title: 'Spaced repetition for interviews · LinearBits',
-    description:
-      'Plan when to revisit coding problems, adjust the time between attempts and fit practice around an interview date.',
-    summary: 'A flexible review schedule for coding problems you have already solved.',
-    changefreq: 'monthly',
-    priority: 0.7,
-    section: 'product',
-  },
-  {
     key: 'streak-badge',
     path: '/streak-badge',
     title: 'Self-reported streak badge · LinearBits',
     description:
       'Make a self-reported SVG badge from the rooms and recall streak you enter, then add it to your GitHub README. LinearBits does not verify the numbers.',
     summary: 'Downloadable, self-reported SVG streak badge for a GitHub profile README.',
-    changefreq: 'monthly',
-    priority: 0.7,
-    section: 'product',
-  },
-  {
-    key: 'why-you-forget',
-    path: '/why-you-forget',
-    title: 'Why you forget solved problems · LinearBits',
-    description:
-      'Use Two Sum to find the first step you forgot. Try a repeated number, check your reasoning and solve the problem again with a new input.',
-    summary: 'A practical way to move from recognizing a solution to writing it from memory.',
     changefreq: 'monthly',
     priority: 0.7,
     section: 'product',
@@ -462,6 +402,7 @@ export const ROUTE_SEO_ROWS = [
 export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/activate', reason: 'tokenized account-activation flow' },
   { path: '/admin', reason: 'back-office console — admin-only' },
+  { path: '/anki-vs-memory-room', reason: 'Retired essay route redirecting to /home' },
   { path: '/articles', reason: 'Articles — admin preview assets and feed' },
   { path: '/board', reason: 'legacy alias of the interview ideas board' },
   { path: '/book', reason: 'booking flow — per-invitee links' },
@@ -494,10 +435,14 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/redeem', reason: 'tokenized gift-redemption flow' },
   { path: '/reset-password', reason: 'tokenized auth flow' },
   { path: '/resume', reason: 'Resume Studio — interactive session workspace' },
+  { path: '/spaced-repetition', reason: 'Retired essay route redirecting to /home' },
   { path: '/start', reason: 'onboarding funnel — interactive, session-scoped' },
   { path: '/store', reason: 'authenticated checkout' },
   { path: '/subscribed', reason: 'checkout thank-you — session confirmation, not a marketing URL' },
   { path: '/verify', reason: 'public credential proofs — personal share links' },
+  { path: '/vs-coding-drills', reason: 'Retired essay route redirecting to /home' },
+  { path: '/why-you-blank', reason: 'Retired essay route redirecting to /home' },
+  { path: '/why-you-forget', reason: 'Retired essay route redirecting to /home' },
   { path: '/workspace', reason: 'legacy alias of the disallowed code studio' },
 ] as const satisfies readonly { path: string; reason: string }[];
 

@@ -3,7 +3,7 @@ import { Crown, LogIn, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { track } from '@/lib/analytics/track';
 import { chromeText } from '@/shell/chromeUi';
-import { FEATURE_LABELS, planDisplayName, type FeatureKey } from '@/platform';
+import { FEATURE_LABELS, planDisplayName, type FeatureKey } from '@/platform/api/billingApi';
 import { AuthGatePreview } from '@/shell/auth/AuthGatePreview';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';

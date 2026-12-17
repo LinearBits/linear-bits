@@ -220,8 +220,7 @@ export function buildTechStudyPackPrintHtml(
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>LinearBits Tech Study Pack</title><style>
     :root { color-scheme: light; }
     body { margin: 0; background: #eef2f7; color: #1a2332; font: 14px/1.55 "Segoe UI", system-ui, sans-serif; }
-    .sheet { width: min(8.5in, calc(100% - 32px)); margin: 24px auto; padding: 36px 44px 44px; background: #fff; border-top: 4px solid #2436b0; box-shadow: 0 18px 48px rgba(23, 32, 51, .1);
-      background-image: repeating-linear-gradient(to bottom, transparent, transparent 27px, rgba(116, 168, 216, 0.14) 27px, rgba(116, 168, 216, 0.14) 28px); }
+    .sheet { width: min(8.5in, calc(100% - 32px)); margin: 24px auto; padding: 36px 44px 44px; background: #fff; border: 1px solid #e2e8f0; border-top: 3px solid #06734d; border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, .06); }
     .eyebrow { margin: 0; color: #5c6b82; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
     h1 { margin: 8px 0 4px; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 28px; }
     .meta { margin: 0 0 20px; color: #475569; font-size: 13px; }

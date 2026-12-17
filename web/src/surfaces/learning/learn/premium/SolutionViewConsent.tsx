@@ -26,7 +26,8 @@ export function SolutionViewConsent({
       </div>
       <p className="tal-run__reference-same">
         Seeing the reference marks your next passing run on this problem as assisted: it still
-        completes the problem, but it does not count toward certifications.
+        completes the problem, but does not count toward certifications. Any prior unassisted pass
+        remains valid, and you can start a fresh Recall attempt later to earn an unassisted pass.
       </p>
       {gate.failed ? (
         <p className="tal-run__reference-same" role="alert">

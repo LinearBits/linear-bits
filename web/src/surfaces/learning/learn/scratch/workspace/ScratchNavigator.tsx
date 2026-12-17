@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import {
   Archive,
   ArchiveRestore,
@@ -402,11 +403,14 @@ export function ScratchNavigator({
   };
   const workingCount = scratches.filter((scratch) => !scratch.archived).length;
 
-  const removePad = (scratch: ScratchItem) => {
+  const removePad = async (scratch: ScratchItem) => {
     if (
       (scratch.content.trim() || getVisitScratchNote(scratch.id).trim()) &&
-      typeof window !== 'undefined' &&
-      !window.confirm(`Delete “${scratch.title}”? This cannot be undone.`)
+      !(await requestConfirm({
+        title: 'Delete scratch pad?',
+        body: `Delete “${scratch.title}”? This cannot be undone.`,
+        confirmLabel: 'Delete',
+      }))
     ) {
       return;
     }
@@ -441,11 +445,14 @@ export function ScratchNavigator({
     }
   };
 
-  const handleRecoverLegacy = () => {
+  const handleRecoverLegacy = async () => {
     if (
-      !window.confirm(
-        'These older tabs were saved for this browser without an account owner. Recover them into this account only if they are yours. The original browser copy will be kept.',
-      )
+      !(await requestConfirm({
+        title: 'Recover older browser tabs?',
+        body: 'These older tabs were saved for this browser without an account owner. Recover them into this account only if they are yours. The original browser copy will be kept.',
+        confirmLabel: 'Recover tabs',
+        tone: 'primary',
+      }))
     )
       return;
     const result = recoverLegacyScratches();
@@ -740,7 +747,7 @@ export function ScratchNavigator({
                                   aria-label={`Delete ${scratch.title}`}
                                   title="Delete scratch"
                                   tabIndex={tabIndexFor(scratch.id)}
-                                  onClick={() => removePad(scratch)}
+                                  onClick={() => void removePad(scratch)}
                                 >
                                   <X aria-hidden="true" />
                                 </button>
@@ -760,7 +767,11 @@ export function ScratchNavigator({
 
       <footer className="scratch-nav__foot">
         {recoverableLegacyCount > 0 ? (
-          <button type="button" className="scratch-nav__recover" onClick={handleRecoverLegacy}>
+          <button
+            type="button"
+            className="scratch-nav__recover"
+            onClick={() => void handleRecoverLegacy()}
+          >
             Recover {recoverableLegacyCount} previous tab{recoverableLegacyCount === 1 ? '' : 's'}
           </button>
         ) : null}

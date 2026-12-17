@@ -2,10 +2,10 @@ import {
   ArrowLeft,
   FolderTree,
   GraduationCap,
-  Maximize2,
-  Minimize2,
   Moon,
   PanelLeft,
+  PanelTopClose,
+  PanelTopOpen,
   Search,
   Sparkles,
   Sun,
@@ -26,6 +26,7 @@ import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { shortcutHint } from '@/lib/utils/keyboard';
 import { useIsMobile, useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { useAuth, AuthButton } from '@/shell/auth';
+import { GitHubStarsButton } from '@/hooks/GitHubStarsButton';
 import { BrandWordmark } from '@/shell/BrandLogo';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { EagleMark } from '@/shell/EagleMark';
@@ -50,6 +51,9 @@ const AppHeaderMobileDrawer = lazy(() =>
   import('./AppHeaderMobileDrawer').then((m) => ({ default: m.AppHeaderMobileDrawer })),
 );
 import { AppHeaderNav } from './AppHeaderNav';
+const CollabHeaderCapsule = lazy(() =>
+  import('./CollabHeaderCapsule').then((m) => ({ default: m.CollabHeaderCapsule })),
+);
 const NotificationCenter = lazy(() =>
   import('./NotificationCenter').then((m) => ({ default: m.NotificationCenter })),
 );
@@ -406,22 +410,25 @@ export function AppHeader({
           <div ref={setActionsHost} className="app-header__page-actions" />
 
           <div className="app-header__actions">
-            {unifiedRail != null && !isPhone && !showGlobalMenu && inErpRoute && (
-              <a
-                href="/learn"
-                onClick={(event) => {
-                  if (!isPlainLeftClick(event)) return;
-                  event.preventDefault();
-                  navigateToAppUrl('/learn');
-                }}
-                className="app-header__workspace-switch"
-                aria-label="← Tech Prep"
-                title="Switch to Tech Prep"
-              >
-                <GraduationCap className="size-4" aria-hidden="true" />
-                <span>Tech Prep</span>
-              </a>
-            )}
+            {unifiedRail != null &&
+              !isPhone &&
+              !showGlobalMenu &&
+              (inErpRoute || pathname === '/jobs' || pathname.startsWith('/jobs/')) && (
+                <a
+                  href="/learn"
+                  onClick={(event) => {
+                    if (!isPlainLeftClick(event)) return;
+                    event.preventDefault();
+                    navigateToAppUrl('/learn');
+                  }}
+                  className="app-header__workspace-switch"
+                  aria-label="← Tech Prep"
+                  title="Switch to Tech Prep"
+                >
+                  <GraduationCap className="size-4" aria-hidden="true" />
+                  <span>Tech Prep</span>
+                </a>
+              )}
             <div className="app-header__utility-cluster">
               {searchEnabled &&
                 (isNarrowControls || isPhone ? (
@@ -453,9 +460,9 @@ export function AppHeader({
                   }
                 >
                   {ultraCompact ? (
-                    <Maximize2 className="size-4" aria-hidden="true" />
+                    <PanelTopOpen className="size-4" aria-hidden="true" />
                   ) : (
-                    <Minimize2 className="size-4" aria-hidden="true" />
+                    <PanelTopClose className="size-4" aria-hidden="true" />
                   )}
                 </button>
               )}
@@ -476,7 +483,18 @@ export function AppHeader({
                 </button>
               )}
 
+              {showDesktopTools && <GitHubStarsButton compact iconOnly={isNarrowControls} />}
+
               {/* Keyed by account: a direct A→B switch kept A's badge and preferences. */}
+              {!inErpRoute &&
+                pathname !== '/jobs' &&
+                !pathname.startsWith('/jobs/') &&
+                route !== 'admin' && (
+                  <Suspense fallback={null}>
+                    <CollabHeaderCapsule compact={isPhone} />
+                  </Suspense>
+                )}
+
               {signedIn && (
                 <Suspense
                   fallback={<span className="app-header__icon-btn shrink-0" aria-hidden="true" />}

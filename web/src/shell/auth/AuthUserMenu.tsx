@@ -37,7 +37,7 @@ import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { resolveAdminRole } from '@linearbits/shared/permissions';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { effectivePlanId, planHeldDuringOutage } from '@/platform';
+import { effectivePlanId, planHeldDuringOutage } from '@/platform/api/billingApi';
 import { useStaffAccess } from '@/store/billing/staffAccess';
 import { ProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatar';
 import { PROFILE_CHARACTER_PICKER_ATTR } from '@/shell/profileCharacter';

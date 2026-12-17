@@ -415,7 +415,7 @@ export function ProfilePage() {
 
   return (
     <div
-      className="profile-app relative isolate flex h-full flex-col overflow-clip bg-bg"
+      className="profile-app relative isolate flex h-full flex-col overflow-clip bg-studio"
       data-surface="profile"
       aria-label="Your profile"
     >
@@ -450,21 +450,23 @@ export function ProfilePage() {
                 className="pf-stage @container/profile-stage min-w-0"
                 data-hue={activeSection.hue}
               >
-                <header className="pf-head mb-4 border-b border-edge pb-4">
+                <header className="pf-head mb-4 border-b border-border-default pb-4">
                   <IconChip icon={ActiveSectionIcon} size="lg" solid />
                   <div className="min-w-0">
-                    <p className="pf-eyebrow">{activeSection.eyebrow}</p>
+                    <p className="pf-eyebrow heading-meta text-foreground-lighter">
+                      {activeSection.eyebrow}
+                    </p>
                     <h1
                       ref={panelTitleRef}
                       tabIndex={-1}
                       className={cn(
-                        'pf-head__title rounded-md [overflow-wrap:anywhere]',
+                        'pf-head__title heading-section rounded-md [overflow-wrap:anywhere]',
                         focusRing,
                       )}
                     >
                       {activeTitle}
                     </h1>
-                    <p className="pf-head__lede">{activeDescription}</p>
+                    <p className="pf-head__lede text-foreground-light">{activeDescription}</p>
                   </div>
                 </header>
 

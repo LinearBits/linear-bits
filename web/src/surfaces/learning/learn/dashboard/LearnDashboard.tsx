@@ -1,4 +1,6 @@
 import { lazy, Suspense } from 'react';
+import { ChevronDown, Terminal } from 'lucide-react';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { LearnArcade } from './arcade/LearnArcade';
@@ -25,28 +27,66 @@ export function LearnDashboard() {
 
   return (
     <div
-      className="learning-dashboard-body flex h-full min-h-0 flex-col overflow-y-auto"
+      className="learning-dashboard-body flex h-full min-h-0 flex-col overflow-y-auto bg-studio"
       data-canvas="arcade"
       aria-labelledby="learning-dashboard-title"
     >
-      <LearnArcade guest={needsSignIn} />
+      <LearnClusterBar cluster="today" activeTab="dashboard" />
+
       {pending || (!canMark && planUnresolved) ? (
-        <p className="learn-dash-loading" role="status">
-          {pending ? 'Preparing your workspace…' : 'Checking your saved learning access…'}
-        </p>
+        <>
+          <LearnArcade guest={needsSignIn} />
+          <p className="learn-dash-loading" role="status">
+            {pending ? 'Preparing your workspace…' : 'Checking your saved learning access…'}
+          </p>
+        </>
       ) : !canMark ? (
-        <ArcadeSaveStrip needsSignIn={needsSignIn} onPersonalize={requireAccount} />
+        <>
+          <LearnArcade guest={needsSignIn} />
+          <ArcadeSaveStrip needsSignIn={needsSignIn} onPersonalize={requireAccount} />
+        </>
       ) : (
-        <div
-          id="learn-panel-overview"
-          role="region"
-          aria-label="Learning Command Center"
-          className="min-h-0 flex-1"
-        >
-          <Suspense fallback={<p role="status">Loading your learning insights…</p>}>
-            <LearnDashboardContent />
-          </Suspense>
-        </div>
+        <>
+          <div
+            id="learn-panel-overview"
+            role="region"
+            aria-label="Learning Command Center"
+            className="min-h-0 flex-none"
+          >
+            <Suspense
+              fallback={
+                <p className="p-4 text-xs text-ink3" role="status">
+                  Loading your learning insights…
+                </p>
+              }
+            >
+              <LearnDashboardContent />
+            </Suspense>
+          </div>
+
+          <div className="mx-auto w-full max-w-[88rem] px-4 pb-8 sm:px-6">
+            <details className="group rounded-lg border border-edge bg-panel">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-2">
+                  <Terminal className="size-3.5 text-accent" aria-hidden="true" />
+                  <span className="font-semibold text-ink">
+                    Interactive Warm-Up Lab &amp; Binary Search Sandbox
+                  </span>
+                  <span className="hidden text-ink3 sm:inline">
+                    — step live binary search &amp; pattern drills
+                  </span>
+                </span>
+                <ChevronDown
+                  className="size-3.5 shrink-0 text-ink3 transition-transform group-open:rotate-180"
+                  aria-hidden="true"
+                />
+              </summary>
+              <div className="border-t border-edge">
+                <LearnArcade guest={false} />
+              </div>
+            </details>
+          </div>
+        </>
       )}
     </div>
   );

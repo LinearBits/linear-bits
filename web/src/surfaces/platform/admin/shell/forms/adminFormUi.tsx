@@ -21,13 +21,13 @@ import { cn } from '@admin/lib/cn';
 // radius and a visible focus ring. Buttons hold `min-h-8` as a floor so a
 // wrapped label still grows rather than clipping.
 export const inputCls =
-  'w-full min-w-0 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-ink3 focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)] focus:ring-2 focus:ring-[color:color-mix(in_srgb,var(--accent)_15%,transparent)] disabled:cursor-not-allowed disabled:opacity-60';
+  'w-full min-w-0 rounded-[var(--radius)] border border-border-control bg-field px-2.5 py-1.5 text-xs text-ink outline-none transition placeholder:text-foreground-lighter hover:border-border-control-hover focus:border-brand focus:ring-2 focus:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60';
 export const btnCls =
-  'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-edge bg-panel px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border-control bg-control px-2.5 py-1 text-xs font-medium text-ink transition hover:border-border-control-hover hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50';
 export const primaryBtnCls =
-  'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-[color:color-mix(in_srgb,var(--accent)_20%,transparent)] bg-accent px-2.5 py-1 text-xs font-semibold text-accent-contrast transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] focus-visible:ring-offset-1 focus-visible:ring-offset-panel disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border-brand bg-primary-solid px-2.5 py-1 text-xs font-medium text-primary-solid-foreground transition hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:ring-offset-1 focus-visible:ring-offset-surface-100 disabled:cursor-not-allowed disabled:opacity-50';
 export const dangerCls =
-  'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-2.5 py-1 text-xs font-semibold text-bad transition hover:bg-[color:color-mix(in_srgb,var(--bad)_20%,transparent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--bad)_40%,transparent)] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-8 items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border-destructive bg-badbg/50 px-2.5 py-1 text-xs font-medium text-bad transition hover:bg-badbg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bad/40 disabled:cursor-not-allowed disabled:opacity-50';
 
 export function Field({
   label,
@@ -78,7 +78,7 @@ export function Field({
       <label className="flex min-w-0 flex-col gap-1">
         <span
           className={cn(
-            'text-[11px] font-semibold text-ink3',
+            'text-[11px] font-medium text-foreground-light',
             required && 'admin-field-label--required',
           )}
         >
@@ -122,7 +122,7 @@ export function ActionBar({
 }) {
   if (!onSave && !onArchive && !onDelete) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-2.5">
+    <div className="flex flex-wrap items-center gap-1.5 border-t border-border-default pt-2.5">
       {onSave ? (
         <button
           type="button"
@@ -172,7 +172,7 @@ export function UnsavedPill({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'rounded-full border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-warn',
+        'inline-flex items-center rounded-[4px] border border-border-warning bg-warnbg/50 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.04em] text-warn',
         className,
       )}
     >
@@ -268,7 +268,7 @@ export function ErrorRetry({
     return (
       <div
         role="alert"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-3 py-2 text-xs text-bad"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-border-destructive bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-3 py-2 text-xs text-bad"
       >
         <span>{message}</span>
         <button type="button" className={btnCls} onClick={onRetry}>

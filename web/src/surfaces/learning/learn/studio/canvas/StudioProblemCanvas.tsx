@@ -4,6 +4,7 @@ import type { Frame, Player, ProblemPlugin } from '@/core';
 import type { Item } from '@/content/types';
 import { buildFrameContextValue, useInputFrameCounts } from '@/lib/canvas';
 import { CanvasCollabProvider } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
+import { LiveStageMicroPill } from '@/surfaces/collaboration/collab/LiveStageMicroPill';
 import { CanvasFrameProvider, CanvasStaticProvider } from '@/surfaces/collaboration/canvas';
 import {
   PracticeAccessContext,
@@ -222,6 +223,7 @@ export function StudioProblemCanvas(props: StudioProblemCanvasProps) {
                     {...(onLayoutReady ? { onLayoutReady } : {})}
                   />
                 </ReactFlowProvider>
+                <LiveStageMicroPill />
               </ProblemRecallDojoProvider>
             </CodeStudioProvider>
           </CanvasFrameProvider>

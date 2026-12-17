@@ -11,7 +11,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: var(--studio, var(--bg));
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--border, var(--edge)) 82%, transparent) transparent;
 }
@@ -37,10 +37,10 @@
   flex-direction: column;
   gap: 6px;
   padding: 6px clamp(12px, 3cqw, 28px);
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  border-bottom: 1px solid var(--border-default, var(--edge));
   /* Opaque on purpose: a backdrop blur here re-sampled the card grid on every
      scroll frame of the board. */
-  background: color-mix(in srgb, var(--panel) 86%, var(--bg));
+  background: var(--surface-100, var(--panel));
 }
 
 /* Visually hidden, but a real heading for AT. Removed outright at the rail's

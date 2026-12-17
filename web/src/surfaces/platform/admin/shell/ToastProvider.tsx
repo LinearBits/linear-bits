@@ -138,7 +138,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 return (
                   <div
                     key={t.id}
-                    className="admin-toast pointer-events-auto flex items-start gap-2 rounded-lg border border-edge bg-panel px-3 py-2 shadow-xl"
+                    className="admin-toast pointer-events-auto flex items-start gap-2 rounded-[var(--radius)] border border-border-overlay bg-overlay px-3 py-2.5 shadow-xl"
                   >
                     <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', ACCENT[t.variant])} />
                     <p className="min-w-0 flex-1 break-words text-xs text-ink">{t.message}</p>

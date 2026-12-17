@@ -18,7 +18,6 @@ export const ROUTE_DEFS = {
     label: 'Animation Hub',
     flags: { keys: ['learn', 'animation_hub'], feature: 'Animation Hub' },
   },
-  'anki-vs-memory-room': { segment: 'anki-vs-memory-room', label: 'Anki vs. Memory Rooms' },
   articles: {
     segment: 'learn/articles',
     label: 'Articles',
@@ -175,7 +174,6 @@ export const ROUTE_DEFS = {
     planFeature: 'personalization',
   },
   showcase: { segment: 'showcase', label: 'Sample Memory House profiles' },
-  'spaced-repetition': { segment: 'spaced-repetition', label: 'Spaced repetition' },
   store: {
     segment: 'store',
     label: 'Plans',
@@ -190,9 +188,6 @@ export const ROUTE_DEFS = {
   },
   terms: { segment: 'terms', label: 'Terms of Service' },
   verify: { segment: 'verify', label: 'Verify credential' },
-  'vs-coding-drills': { segment: 'vs-coding-drills', label: 'Problem Drills vs. Memory Rooms' },
-  'why-you-blank': { segment: 'why-you-blank', label: 'Why You Blank' },
-  'why-you-forget': { segment: 'why-you-forget', label: 'Why you forget' },
   workspace: {
     segment: 'learn/studio',
     label: 'Studio',
@@ -227,11 +222,16 @@ export const NESTED_PAGES = [
 
 /** Old exact paths (no leading slash) that redirect to a page. */
 export const LEGACY_PATH_PAGES = {
+  'anki-vs-memory-room': 'home',
   board: 'interview',
   dojo: 'dojo',
   ideas: 'interview',
   mobile: 'mobile',
   plans: 'plans',
+  'spaced-repetition': 'home',
+  'vs-coding-drills': 'home',
+  'why-you-blank': 'home',
+  'why-you-forget': 'home',
   workspace: 'workspace',
 } as const satisfies Record<string, Page>;
 
@@ -258,7 +258,6 @@ export const SIMPLE_ROUTES = {
   enterBigOAtlas: { page: 'big-o-atlas' },
   enterBlindspotTest: { page: 'blindspot-test' },
   enterCodeToPattern: { page: 'code-to-pattern' },
-  enterCodingDrills: { page: 'vs-coding-drills' },
   enterCompanyPrep: { page: 'company-prep' },
   enterDiscordBot: { page: 'discord-bot' },
   enterDojoDuel: { page: 'dojo-duel' },
@@ -281,7 +280,6 @@ export const SIMPLE_ROUTES = {
   enterStore: { page: 'store' },
   enterStreakBadge: { page: 'streak-badge' },
   enterSubscribed: { page: 'subscribed' },
-  enterWhyYouBlank: { page: 'why-you-blank' },
 } as const satisfies Record<`enter${string}`, { page: Page; learnMode?: true; path?: string }>;
 
 /** The page each gated nav entry opens. */
@@ -332,7 +330,6 @@ export const ROUTE_CHROME = {
     'about',
     'admin',
     'animation-hub',
-    'anki-vs-memory-room',
     'articles',
     'big-o-atlas',
     'big-o-city',
@@ -367,14 +364,10 @@ export const ROUTE_CHROME = {
     'scenes',
     'scratch',
     'showcase',
-    'spaced-repetition',
     'streak-badge',
     'tech',
     'terms',
     'verify',
-    'vs-coding-drills',
-    'why-you-blank',
-    'why-you-forget',
   ],
   unifiedRail: [
     'animation-hub',
@@ -421,7 +414,6 @@ export const ROUTE_CHROME = {
   tabStripFree: [
     'about',
     'admin',
-    'anki-vs-memory-room',
     'big-o-atlas',
     'big-o-city',
     'blindspot-test',
@@ -444,17 +436,12 @@ export const ROUTE_CHROME = {
     'privacy',
     'reset-password',
     'showcase',
-    'spaced-repetition',
     'streak-badge',
     'terms',
     'verify',
-    'vs-coding-drills',
-    'why-you-blank',
-    'why-you-forget',
   ],
   marketing: [
     'about',
-    'anki-vs-memory-room',
     'big-o-atlas',
     'blindspot-test',
     'code-to-pattern',
@@ -465,12 +452,8 @@ export const ROUTE_CHROME = {
     'pricing',
     'privacy',
     'showcase',
-    'spaced-repetition',
     'streak-badge',
     'terms',
-    'vs-coding-drills',
-    'why-you-blank',
-    'why-you-forget',
   ],
 } as const satisfies Record<string, readonly Page[]>;
 
@@ -481,7 +464,6 @@ export const ROUTE_ANALYTICS_SURFACES = {
   admin: 'admin',
   analytics: 'learning_analytics',
   'animation-hub': 'animation_hub',
-  'anki-vs-memory-room': 'guide',
   articles: 'articles',
   'big-o-atlas': 'learning_map',
   'big-o-city': 'memory_language',
@@ -529,16 +511,12 @@ export const ROUTE_ANALYTICS_SURFACES = {
   scenes: 'memory_scenes',
   scratch: 'my_scratch',
   showcase: 'landing',
-  'spaced-repetition': 'guide',
   store: 'store',
   'streak-badge': 'landing',
   subscribed: 'subscribed',
   tech: 'tech',
   terms: 'published_page',
   verify: 'verification',
-  'vs-coding-drills': 'guide',
-  'why-you-blank': 'guide',
-  'why-you-forget': 'guide',
   workspace: 'workspace',
 } as const satisfies Record<Page, AnalyticsSurface>;
 
@@ -670,19 +648,5 @@ export const ROUTE_COMMANDS: readonly RouteCommandEntry[] = [
     hint: 'action',
     keywords: ['streak', 'badge', 'github', 'readme', 'svg', 'self-reported'],
     page: 'streak-badge',
-  },
-  {
-    id: 'nav:vs-coding-drills',
-    label: 'Problem Drills vs. Memory Rooms',
-    hint: 'action',
-    keywords: ['vs', 'coding drills', 'compare', 'recall', 'spaced repetition'],
-    page: 'vs-coding-drills',
-  },
-  {
-    id: 'nav:why-you-blank',
-    label: 'Why You Blank on Coding Problems',
-    hint: 'action',
-    keywords: ['blank', 'panic', 'editorial', 'cognitive', '3sum', 'lru cache', 'guide'],
-    page: 'why-you-blank',
   },
 ];

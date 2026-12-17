@@ -82,6 +82,9 @@ const LOCAL_PREVIEW_ORIGINS = Object.freeze([
   'ws://localhost:1234',
 ]);
 
+/** Public GitHub REST API origin for the header star-count button. */
+const GITHUB_API_ORIGIN = 'https://api.github.com';
+
 /** Stripe Embedded Checkout's script and the endpoints it calls. */
 const STRIPE_SCRIPT_HOSTS = Object.freeze(['https://js.stripe.com']);
 const STRIPE_CONNECT_HOSTS = Object.freeze([
@@ -188,6 +191,7 @@ export function contentSecurityPolicy(env = runtimeEnv()) {
     posthogApi,
     posthogAssets,
     CLOUDFLARE_BEACON_INGEST,
+    GITHUB_API_ORIGIN,
     ...hocuspocus,
     ...STRIPE_CONNECT_HOSTS,
     ...ANALYTICS_CONNECT_HOSTS,

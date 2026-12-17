@@ -4,18 +4,12 @@
   width: 100%;
   min-width: 0;
   padding: 0.9rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--edge));
-  border-radius: 1rem;
-  background:
-    radial-gradient(
-      circle at 100% 0,
-      color-mix(in srgb, var(--accent) 13%, transparent),
-      transparent 45%
-    ),
-    color-mix(in srgb, var(--panel2) 88%, var(--panel));
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--studio, var(--panel));
   color: var(--ink);
   text-align: left;
-  box-shadow: 0 16px 36px -32px color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: none;
 }
 
 .ai-coach--off {
@@ -65,11 +59,18 @@
 .ai-coach button,
 .ai-coach select {
   min-height: 2.1rem;
-  border: 1px solid var(--edge);
-  border-radius: 0.65rem;
+  border: 1px solid var(--border-control, var(--border-default, var(--edge)));
+  border-radius: var(--radius, 0.375rem);
   color: var(--ink2);
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  background: var(--surface-100, var(--panel));
   font: inherit;
+}
+
+.ai-coach select,
+.ai-coach textarea,
+.ai-coach input:not([type='checkbox']):not([type='radio']) {
+  background: var(--field, var(--surface-100, var(--panel)));
+  border-color: var(--border-control, var(--border-default, var(--edge)));
 }
 
 .ai-coach button {
@@ -222,16 +223,11 @@
   max-height: min(24rem, calc(100dvh - 2rem));
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--edge) 72%, var(--accent) 28%);
-  border-radius: 0.9rem;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 28%),
-    var(--panel);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--studio, var(--panel));
   color: var(--ink);
-  box-shadow:
-    0 20px 48px color-mix(in srgb, var(--bg) 58%, transparent),
-    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent),
-    inset 0 1px color-mix(in srgb, white 5%, transparent);
+  box-shadow: var(--shadow-lg);
   opacity: 0;
   /* Bottom-anchored: enter from the anchor and settle upward. */
   transform: translateY(6px) scale(0.98);
@@ -272,9 +268,9 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.55rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 68%, transparent);
+  border-bottom: 1px solid var(--border-default, var(--edge));
   padding: 0.6rem 0.65rem 0.55rem;
-  background: color-mix(in srgb, var(--panel2) 52%, transparent);
+  background: var(--surface-100, var(--panel2));
 }
 
 .ai-coach__popover-title {
@@ -347,7 +343,7 @@
 }
 
 .ai-coach__popover-body .ai-coach__answer {
-  background: color-mix(in srgb, var(--panel2) 42%, transparent);
+  background: var(--surface-100, var(--panel));
 }
 
 .ai-coach__spin {
@@ -362,9 +358,9 @@
 
 .ai-coach__answer {
   padding: 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--edge));
-  border-radius: 0.78rem;
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--panel));
 }
 
 .ai-coach__answer-label {
@@ -699,11 +695,10 @@
   z-index: var(--z-overlay);
   overflow: auto;
   overscroll-behavior: contain;
-  border-radius: 0.9rem;
-  background: var(--panel);
-  box-shadow:
-    0 24px 56px -18px color-mix(in srgb, var(--bg) 70%, transparent),
-    0 10px 28px -16px color-mix(in srgb, var(--accent) 45%, transparent);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--studio, var(--panel));
+  box-shadow: var(--shadow-lg);
   opacity: 0;
   transform: translateY(-4px) scale(0.98);
   transform-origin: top center;

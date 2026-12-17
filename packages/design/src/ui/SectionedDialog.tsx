@@ -290,7 +290,10 @@ export function TextConfirmDialog({
 
   const handleCopy = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(confirmString).then(() => setCopied(true));
+      void navigator.clipboard
+        .writeText(confirmString)
+        .then(() => setCopied(true))
+        .catch(() => setCopied(false));
     }
   };
 
@@ -392,5 +395,112 @@ export function TextConfirmDialog({
         </form>
       </div>
     </SectionedDialog>
+  );
+}
+
+/* ── SidePanel: Supabase Studio slide-over Sheet drawer ── */
+
+export type SidePanelSize = 'small' | 'medium' | 'large' | 'xlarge';
+
+const SIDE_PANEL_SIZE: Record<SidePanelSize, string> = {
+  small: 'max-w-[24rem]',
+  medium: 'max-w-[32rem]',
+  large: 'max-w-[44rem]',
+  xlarge: 'max-w-[58rem]',
+};
+
+export interface SidePanelProps {
+  readonly open: boolean;
+  readonly onClose: () => void;
+  readonly title: ReactNode;
+  readonly description?: ReactNode;
+  readonly side?: 'right' | 'left' | undefined;
+  readonly size?: SidePanelSize | undefined;
+  readonly footer?: ReactNode;
+  readonly closeOnBackdrop?: boolean | undefined;
+  readonly closeOnEscape?: boolean | undefined;
+  readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
+  readonly className?: string | undefined;
+  readonly bodyClassName?: string | undefined;
+  readonly children: ReactNode;
+}
+
+/** Supabase Studio slide-over drawer with sticky header, scrollable body, and pinned footer. */
+export function SidePanel({
+  open,
+  onClose,
+  title,
+  description,
+  side = 'right',
+  size = 'medium',
+  footer,
+  closeOnBackdrop = true,
+  closeOnEscape = true,
+  restoreFocusTo,
+  className,
+  bodyClassName,
+  children,
+}: SidePanelProps) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(open, panelRef, {
+    ...(closeOnEscape ? { onEscape: onClose } : {}),
+    ...(restoreFocusTo ? { fallbackFocusRef: restoreFocusTo } : {}),
+  });
+  useBodyScrollLock(open);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      data-slot="side-panel-overlay"
+      className={cn(
+        'fixed inset-0 z-[var(--z-modal,100)] flex',
+        side === 'left' ? 'justify-start' : 'justify-end',
+      )}
+    >
+      <button
+        type="button"
+        aria-hidden="true"
+        tabIndex={-1}
+        onClick={closeOnBackdrop ? onClose : undefined}
+        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_62%,transparent)] backdrop-blur-[1px]"
+      />
+      <aside
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        data-slot="side-panel"
+        data-side={side}
+        className={cn(
+          'relative flex h-full w-full flex-col bg-studio text-ink shadow-xl overscroll-contain',
+          side === 'left' ? 'border-r border-border-default' : 'border-l border-border-default',
+          SIDE_PANEL_SIZE[size],
+          className,
+        )}
+      >
+        <DialogHeader
+          id={titleId}
+          title={title}
+          description={description}
+          descriptionId={description ? descriptionId : undefined}
+          onClose={onClose}
+          closeLabel="Close panel"
+          className="bg-surface-100"
+        />
+        <div
+          data-slot="side-panel-body"
+          className={cn('min-h-0 flex-1 overflow-y-auto px-4 py-4', bodyClassName)}
+        >
+          {children}
+        </div>
+        {footer ? <DialogFooter>{footer}</DialogFooter> : null}
+      </aside>
+    </div>,
+    document.body,
   );
 }

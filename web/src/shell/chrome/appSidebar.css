@@ -52,7 +52,8 @@
    */
   --sb-active-ink: color-mix(in oklch, var(--accent) 32%, var(--text));
 
-  background: var(--studio-rail, var(--surface));
+  background: var(--dash-sidebar, var(--studio, var(--bg)));
+  border-inline-end: 1px solid var(--border-default, var(--border));
 }
 
 /* Density is a global appearance setting; the tree tightens with it. */
@@ -78,7 +79,7 @@
  * tree was shorter than the panel and nothing was scrolled under it.
  */
 .app-sidebar__nav {
-  background-image: linear-gradient(to top, var(--surface), transparent);
+  background-image: linear-gradient(to top, var(--dash-sidebar, var(--bg)), transparent);
   background-repeat: no-repeat;
   background-size: 100% 0.875rem;
   background-position: bottom;

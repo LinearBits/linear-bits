@@ -1,32 +1,28 @@
 /* ── Dashboard Analytics Suite Stylesheet ─────────────────────────────── */
 
 .da-card {
-  --da-panel: var(--panel, var(--surface, #18191c));
-  --da-edge: var(--edge, rgba(255, 255, 255, 0.08));
-  --da-ink: var(--ink, var(--text, #f3f4f6));
-  --da-ink2: var(--ink2, var(--text-2, #9ca3af));
-  --da-ink3: var(--ink3, var(--text-3, #6b7280));
-  --da-accent: var(--accent, #6366f1);
+  --da-panel: var(--surface-100, var(--panel, var(--surface)));
+  --da-edge: var(--border-default, var(--edge, var(--border)));
+  --da-ink: var(--ink, var(--text));
+  --da-ink2: var(--ink2, var(--text-2));
+  --da-ink3: var(--ink3, var(--text-3));
+  --da-accent: var(--accent);
 
   position: relative;
-  border-radius: 0.875rem;
-  background: color-mix(in srgb, var(--da-panel) 80%, transparent);
+  border-radius: var(--radius, 0.375rem);
+  background: var(--da-panel);
   border: 1px solid var(--da-edge);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   padding: 1rem;
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.15s ease;
 }
 
 .da-card:hover {
-  border-color: color-mix(in srgb, var(--da-accent) 40%, var(--da-edge));
-  box-shadow: 0 4px 20px -8px color-mix(in srgb, var(--da-accent) 20%, transparent);
+  border-color: var(--border-control-hover, var(--da-edge));
 }
 
 .da-head {

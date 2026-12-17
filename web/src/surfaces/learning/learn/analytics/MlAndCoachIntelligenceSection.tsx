@@ -20,7 +20,7 @@ import {
   type FsrsParamsResponse,
   type LearningRecommendation,
   type SkillMastery,
-} from '@/platform';
+} from '@/platform/api/learningApi';
 import { listLearningAiHistory, type LearnerAiMode } from '@/platform/api/learningAi';
 import type { LearningAIHistoryEntry } from '@linearbits/shared/api/learningContracts';
 import { actionLabel, readableAuditTime } from '@/surfaces/learning/learn/ai/aiCoachPresentation';

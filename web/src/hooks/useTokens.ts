@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { track } from '@/lib/analytics/track';
-import { effectivePlanId, planHeldDuringOutage } from '@/platform';
+import { effectivePlanId, planHeldDuringOutage } from '@/platform/api/billingApi';
 import type {
   TokenActionKey,
   TokenUnlockActionKey,

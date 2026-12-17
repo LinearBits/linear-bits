@@ -71,7 +71,7 @@ export function SimulatorStackPicker({
       aria-modal="true"
       aria-label="Simulator Stack Browser"
     >
-      <div className="as-sim-stack__backdrop" onClick={onClose} />
+      <div className="as-sim-stack__backdrop" onClick={onClose} aria-hidden="true" />
       <div className="as-sim-stack__panel" ref={panelRef}>
         <header className="as-sim-stack__head">
           <div>

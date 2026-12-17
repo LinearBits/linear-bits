@@ -170,7 +170,7 @@ export function ProPerksShowcase({
       data-testid="pro-perks-showcase"
       aria-label="Free vs Pro capability matrix"
       className={cn(
-        'min-w-0 rounded-lg border border-edge bg-panel p-4 space-y-4 [overflow-wrap:anywhere]',
+        'min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 space-y-4 [overflow-wrap:anywhere]',
         className,
       )}
     >
@@ -188,7 +188,7 @@ export function ProPerksShowcase({
           <button
             type="button"
             onClick={() => upgrade.open({ source: 'perks-showcase', planId: 'pro' })}
-            className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] hover:opacity-90"
+            className="inline-flex items-center gap-1 rounded-md border border-border-brand bg-primary-solid px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-primary-solid-foreground hover:bg-primary-solid-hover"
           >
             <Sparkles className="h-3 w-3" aria-hidden />
             Compare & Upgrade
@@ -266,7 +266,7 @@ export function ProPerksShowcase({
           role="tabpanel"
           aria-labelledby={`${pillarId}-${currentPillar.id}`}
           tabIndex={0}
-          className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] rounded-md bg-panel2/60 p-3 text-xs focus-visible:outline-2 focus-visible:outline-accent"
+          className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] rounded-md border border-border-muted bg-surface-75 p-3 text-xs focus-visible:outline-2 focus-visible:outline-accent"
         >
           <div className="space-y-1">
             <span className="text-2xs font-semibold uppercase tracking-wider text-good">Free</span>
@@ -280,26 +280,26 @@ export function ProPerksShowcase({
       </div>
 
       {rows.length > 0 ? (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-md border border-border-default">
           <table className="w-full border-collapse text-left text-[length:var(--fs-xs)]">
             <caption className="sr-only">Plan capabilities</caption>
             <thead>
-              <tr className="border-b border-edge text-ink3">
-                <th scope="col" className="py-1.5 pr-3 font-medium">
+              <tr className="border-b border-border-default bg-surface-75 text-foreground-lighter">
+                <th scope="col" className="px-3 py-2 font-medium">
                   Capability
                 </th>
-                <th scope="col" className="px-3 py-1.5 text-center font-medium">
+                <th scope="col" className="px-3 py-2 text-center font-medium">
                   Free
                 </th>
-                <th scope="col" className="pl-3 py-1.5 text-center font-medium">
+                <th scope="col" className="px-3 py-2 text-center font-medium">
                   Pro
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-edge/60">
+            <tbody className="divide-y divide-border-muted">
               {rows.map((row) => (
-                <tr key={row.key}>
-                  <th scope="row" className="py-2 pr-3 font-medium text-ink">
+                <tr key={row.key} className="hover:bg-surface-75/50">
+                  <th scope="row" className="px-3 py-2 font-medium text-ink">
                     {row.label}
                     {currentHas(row) ? (
                       <span className="ml-2 rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">

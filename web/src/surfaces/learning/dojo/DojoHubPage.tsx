@@ -28,6 +28,7 @@ import { planDisplayName } from '@/platform';
 import { dojoGamePageFor } from './dojoGamePages';
 import { DojoSettings } from './ui/DojoSettings';
 import { useDojoMobileViewport } from './useDojoMobileViewport';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './dojo-chrome.css';
 
@@ -170,10 +171,11 @@ function DojoHubBrowserPage() {
   return (
     <div
       data-surface="dojo-hub"
-      className="vim-dojo-page relative isolate flex h-full w-full flex-col overflow-clip bg-bg"
+      className="vim-dojo-page relative isolate flex h-full w-full flex-col overflow-clip bg-studio"
       aria-label={DOJO_HUB_TITLE}
     >
-      <header className="shrink-0 border-b border-edge bg-panel px-4 py-3">
+      <LearnClusterBar cluster="practice" activeTab="dojo" />
+      <header className="shrink-0 border-b border-edge bg-studio px-4 py-3">
         <p className="text-[length:var(--fs-2xs,0.625rem)] font-semibold uppercase tracking-[0.14em] text-ink3">
           {DOJO_HUB_TITLE}
         </p>

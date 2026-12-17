@@ -9,6 +9,7 @@ import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabPro
 import { TransportClock } from './TransportClock';
 import { RoomRoster } from './RoomRoster';
 import { AdmissionRoster } from './AdmissionRoster';
+import { CollabInlineCapsule } from '@/surfaces/collaboration/collab/CollabInlineCapsule';
 import { SessionActions } from './SessionActions';
 import { ConsoleMoreMenu } from './ConsoleMoreMenu';
 import { SessionHealthStrip } from './SessionHealthStrip';
@@ -481,6 +482,7 @@ export function InterviewConsoleBar({
             <>
               <PinMenu boardView={boardView} />
               <ConsoleMoreMenu />
+              <CollabInlineCapsule variant="toolbar" />
             </>
           )}
         </div>

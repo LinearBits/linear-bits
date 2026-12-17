@@ -62,6 +62,7 @@ import {
 import { useCodeStudioTimer } from './hooks/useCodeStudioTimer';
 import { useCodeStudioRecallShortcuts } from './hooks/useCodeStudioRecallShortcuts';
 import { useRecallDraftHandler } from './hooks/useRecallDraftHandler';
+import { useProblemCodeCollabSync } from './hooks/useProblemCodeCollabSync';
 import { useCodeStudioMachine } from './hooks/useCodeStudioMachine';
 import { useProblemSourceStatus } from './hooks/useProblemSourceStatus';
 import { solutionComplexity } from './solutionComplexity';
@@ -319,7 +320,6 @@ function CodeStudioState({
       spaceLabel,
       streak,
       theme,
-      solutionView,
     ],
   );
 
@@ -435,7 +435,7 @@ export function CodeStudioBody() {
   } = useCodeStudioDraft();
   const { editorPrefs, setEditorPrefs, draftViewRef, formatBothRef, foldBothRef, copied, copyRef } =
     useCodeStudioEditor();
-  const onDraftChange = useRecallDraftHandler();
+  const rawOnDraftChange = useRecallDraftHandler();
   const {
     phase,
     phaseTransition,
@@ -451,6 +451,21 @@ export function CodeStudioBody() {
   } = useCodeStudioPhase();
   const { item } = useCanvasStatic();
   const { themePreset } = useWorkspaceAppearance();
+  const codeCollab = useProblemCodeCollabSync({
+    itemId: item.id,
+    language: code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE,
+    draft,
+    enabled: phase === 'recall',
+    onRemoteDraft: persistDraft,
+  });
+  const onDraftChange = useCallback(
+    (next: string) => {
+      const applied = rawOnDraftChange(next);
+      codeCollab.broadcastDraft(typeof applied === 'string' ? applied : next);
+      return applied;
+    },
+    [rawOnDraftChange, codeCollab],
+  );
   // Every phase of this body is a drill — structure puzzle and recall — so
   // the gate covers the whole body and therefore every host of it (code panel
   // node, workbench panel).

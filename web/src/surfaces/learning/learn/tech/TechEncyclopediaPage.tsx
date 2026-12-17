@@ -46,6 +46,7 @@ import { TechSkillDetail, useTechCopy } from './TechSkillDetail';
 import { TechStudyPackDrawer } from './TechStudyPackDrawer';
 import { normalizeTechSkillTab, type TechSkillTabId } from './techPrepModel';
 import { useTechPrepController, type TechPrepController } from './useTechPrepController';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { NotFoundPanel } from '@/shell/NotFoundPanel';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './techEncyclopedia.css';
@@ -342,7 +343,15 @@ export function TechEncyclopediaPage() {
   }
 
   return (
-    <div className="flex h-full w-full flex-col overflow-clip bg-bg text-ink" data-surface="tech">
+    <div
+      className="flex h-full w-full flex-col overflow-clip bg-studio text-ink"
+      data-surface="tech"
+    >
+      <LearnClusterBar
+        cluster="courses"
+        activeTab="tech"
+        extraCrumbs={selected ? [{ label: selected.name }] : []}
+      />
       <section
         aria-labelledby="tech-encyclopedia-title"
         className="flex min-h-0 flex-1 flex-col overflow-clip"

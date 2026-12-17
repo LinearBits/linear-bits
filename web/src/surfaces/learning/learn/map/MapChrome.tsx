@@ -14,7 +14,7 @@ export interface MapChromeProps {
 /** The one chrome strip for canvas surfaces (atlas, course maps, labs hub). */
 export function MapChrome({ onBack, backLabel, meta, title, icon, trailing }: MapChromeProps) {
   return (
-    <div className="map-chrome">
+    <div className="map-chrome border-border-default bg-studio">
       <button type="button" className="map-chrome__back" onClick={onBack}>
         <ArrowLeft size={13} />
         {backLabel}

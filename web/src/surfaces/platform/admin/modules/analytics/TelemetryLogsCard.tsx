@@ -1,3 +1,4 @@
+import { StatusCode, TimestampInfo } from '@linearbits/design/ui/TelemetryPrimitives';
 import { formatDateTime } from '@admin/lib/format';
 import { cn } from '@admin/lib/cn';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
@@ -44,11 +45,11 @@ export function TelemetryLogsCard({
   onLogLimitChange: (value: number) => void;
 }) {
   return (
-    <div className="rounded-xl border border-edge bg-panel p-4 space-y-3">
+    <div className="rounded-[var(--radius)] border border-border-default bg-surface-100 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-xs font-semibold text-ink">Backend Structured Telemetry Logs</h4>
-          <span className="text-[11px] text-ink3">
+          <h4 className="heading-default text-ink">Backend Structured Telemetry Logs</h4>
+          <span className="font-mono text-[11px] tabular-nums text-foreground-lighter">
             24h: {summary?.total_logs_24h ?? 0} total · {summary?.failure_logs_24h ?? 0} failures ·{' '}
             {summary?.denied_logs_24h ?? 0} denied · 90d auto-retention
           </span>
@@ -97,18 +98,22 @@ export function TelemetryLogsCard({
         </div>
       </div>
       {(recentLogs?.length ?? 0) === 0 ? (
-        <p className="text-[11px] text-ink3">No backend telemetry logs matching filter.</p>
+        <p className="text-[11px] text-foreground-lighter">
+          No backend telemetry logs matching filter.
+        </p>
       ) : (
-        <ul className="max-h-60 space-y-1 overflow-y-auto text-[11px]">
+        <ul className="max-h-60 space-y-1.5 overflow-y-auto text-[11px]">
           {(recentLogs ?? []).map((row) => {
             const metaEntries = row.metadata ? Object.entries(row.metadata).slice(0, 4) : [];
+            const outcomeTone =
+              row.outcome === 'failure' ? 'bad' : row.outcome === 'denied' ? 'warn' : 'good';
             return (
               <li
                 key={row.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-edge/70 bg-panel2/40 px-2.5 py-1.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius)] border border-border-muted bg-surface-75 px-2.5 py-1.5"
               >
-                <span>
-                  <span className="rounded bg-panel px-1.5 py-0.5 font-mono text-[10px] text-ink3 mr-1.5">
+                <span className="text-foreground-light">
+                  <span className="mr-1.5 rounded-[4px] border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground-lighter">
                     {row.category}
                   </span>
                   <strong className="font-mono text-ink">{row.event_name}</strong>{' '}
@@ -116,24 +121,18 @@ export function TelemetryLogsCard({
                   {row.meter_key ? `· ${row.meter_key}` : ''}
                   {row.plan_id ? `· plan:${row.plan_id}` : ''}
                   {metaEntries.length > 0 ? (
-                    <span className="ml-1.5 font-mono text-[10px] text-ink3">
+                    <span className="ml-1.5 font-mono text-[10px] text-foreground-lighter">
                       ({metaEntries.map(([k, v]) => `${k}=${String(v)}`).join(', ')})
                     </span>
                   ) : null}
                 </span>
-                <span className="text-ink3">
-                  <strong
-                    className={
-                      row.outcome === 'failure'
-                        ? 'text-bad'
-                        : row.outcome === 'denied'
-                          ? 'text-warn'
-                          : 'text-good'
-                    }
-                  >
-                    {row.outcome}
-                  </strong>{' '}
-                  · {formatDateTime(row.created_at)}
+                <span className="inline-flex items-center gap-1.5 text-foreground-lighter">
+                  <StatusCode code={row.outcome} tone={outcomeTone} />
+                  <TimestampInfo
+                    value={row.created_at}
+                    label={formatDateTime(row.created_at)}
+                    className="text-[11px]"
+                  />
                 </span>
               </li>
             );

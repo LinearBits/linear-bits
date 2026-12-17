@@ -48,16 +48,16 @@ export function AnalyticsOverview({
   return (
     <section
       aria-label="Key Performance Indicators"
-      className="analytics-overview"
+      className="analytics-overview border-border-default bg-surface-100 tabular-nums"
       {...tourAnchor(TOUR_ANCHORS.analyticsStats)}
     >
       <div className="analytics-overview__metrics">
-        <div className="analytics-page__stat-card">
-          <div className="analytics-overview__label">
+        <div className="analytics-page__stat-card bg-surface-100 tabular-nums">
+          <div className="analytics-overview__label heading-meta">
             <Flame aria-hidden size={15} />
             <span>Day Streak</span>
           </div>
-          <strong>
+          <strong className="tabular-nums">
             {streak} <span>{plural(streak, 'day')}</span>
           </strong>
           <span>
@@ -66,38 +66,38 @@ export function AnalyticsOverview({
         </div>
         <button
           type="button"
-          className="analytics-page__stat-card"
+          className="analytics-page__stat-card bg-surface-100 tabular-nums"
           aria-expanded={expanded}
           aria-controls={chartId}
           onClick={() => setExpanded((open) => !open)}
         >
-          <span className="analytics-overview__label">
+          <span className="analytics-overview__label heading-meta">
             <Calendar aria-hidden size={15} />
             <span>Week Activity</span>
           </span>
-          <strong>
+          <strong className="tabular-nums">
             {weekDone} / {weeklyGoal} <span>{plural(weeklyGoal, 'goal')}</span>
           </strong>
           <span className="analytics-overview__toggle">
             {expanded ? 'Hide' : 'Show'} daily detail <ChevronDown aria-hidden size={14} />
           </span>
         </button>
-        <div className="analytics-page__stat-card">
-          <div className="analytics-overview__label">
+        <div className="analytics-page__stat-card bg-surface-100 tabular-nums">
+          <div className="analytics-overview__label heading-meta">
             <CheckCircle2 aria-hidden size={15} />
             <span>Problems Solved</span>
           </div>
-          <strong>
+          <strong className="tabular-nums">
             {solved} <span>solved</span>
           </strong>
           <span>Current catalog</span>
         </div>
-        <div className="analytics-page__stat-card">
-          <div className="analytics-overview__label">
+        <div className="analytics-page__stat-card bg-surface-100 tabular-nums">
+          <div className="analytics-overview__label heading-meta">
             <Brain aria-hidden size={15} />
             <span>SRS Retention</span>
           </div>
-          <strong>
+          <strong className="tabular-nums">
             {mastered === null ? (
               '—'
             ) : (

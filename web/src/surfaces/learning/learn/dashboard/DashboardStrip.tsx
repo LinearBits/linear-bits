@@ -64,9 +64,9 @@ export function DashboardStrip({
       {...tourAnchor(TOUR_ANCHORS.learnReadings)}
     >
       <div className="learn-strip__metrics">
-        <div className="learn-strip__metric learn-strip__metric--readiness">
-          <div className="flex items-center justify-between gap-2">
-            <span className="learn-strip__metric-label">Readiness</span>
+        <div className="learn-strip__metric learn-strip__metric--readiness bg-surface-100 border-border-default">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="learn-strip__metric-label heading-meta">Readiness</span>
             <SegmentedBarSvg
               width={56}
               height={4}
@@ -110,9 +110,9 @@ export function DashboardStrip({
           </details>
         </div>
 
-        <div className="learn-strip__metric">
-          <span className="learn-strip__metric-label">Coverage</span>
-          <strong className="learn-strip__metric-value">{coveragePercent}%</strong>
+        <div className="learn-strip__metric bg-surface-100 border-border-default">
+          <span className="learn-strip__metric-label heading-meta">Coverage</span>
+          <strong className="learn-strip__metric-value tabular-nums">{coveragePercent}%</strong>
           <span className="learn-strip__metric-note">of your learning scope</span>
           <i
             className="learn-strip__bar"
@@ -121,9 +121,9 @@ export function DashboardStrip({
           />
         </div>
 
-        <div className="learn-strip__metric">
-          <span className="learn-strip__metric-label">Accuracy</span>
-          <strong className="learn-strip__metric-value">{accuracyText}</strong>
+        <div className="learn-strip__metric bg-surface-100 border-border-default">
+          <span className="learn-strip__metric-label heading-meta">Accuracy</span>
+          <strong className="learn-strip__metric-value tabular-nums">{accuracyText}</strong>
           <span className="learn-strip__metric-note">
             {attemptedCount > 0 ? `${attemptedCount} attempted` : 'No attempts yet'}
           </span>
@@ -134,9 +134,9 @@ export function DashboardStrip({
           />
         </div>
 
-        <div className="learn-strip__metric">
-          <span className="learn-strip__metric-label">Weekly pace</span>
-          <strong className="learn-strip__metric-value">
+        <div className="learn-strip__metric bg-surface-100 border-border-default">
+          <span className="learn-strip__metric-label heading-meta">Weekly pace</span>
+          <strong className="learn-strip__metric-value tabular-nums">
             {weekDone}
             <small>/{weeklyGoal}</small>
           </strong>

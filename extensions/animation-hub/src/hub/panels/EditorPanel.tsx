@@ -30,6 +30,7 @@ export function EditorPanel() {
     dirty,
     sourceLoading,
     sourceReadOnly,
+    serverStatus,
     saving,
     save,
     saveConflict,
@@ -89,7 +90,12 @@ export function EditorPanel() {
         }
         end={
           <>
-            <span className="rounded border border-edge px-1.5 py-px font-mono text-[9px] uppercase text-ink3">
+            {sourceReadOnly ? (
+              <span className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[10px] text-ink3">
+                read-only
+              </span>
+            ) : null}
+            <span className="rounded border border-edge px-1.5 py-px font-mono text-[10px] uppercase text-ink3">
               tsx
             </span>
             <Button
@@ -101,7 +107,7 @@ export function EditorPanel() {
                 void save();
               }}
               loading={saving}
-              disabled={!dirty}
+              disabled={!dirty || serverStatus !== 'online' || sourceReadOnly}
               aria-keyshortcuts="Meta+S Control+S"
             >
               Save

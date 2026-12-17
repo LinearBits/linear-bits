@@ -118,8 +118,8 @@ describe('landing metadata', () => {
       ([, className, href, label]) => [className, href, text(label ?? '')],
     );
     expect(anchors).toEqual([
-      ['boot-route__cta', pagePath('learn'), 'Start practicing for free →'],
-      ['boot-route__link', '/#products', 'Explore tools'],
+      ['boot-route__cta', '/learn/studio?item=two-sum-sorted', 'Start learning free →'],
+      ['boot-route__link', '/#curriculum', 'Explore curriculum'],
     ]);
     for (const [, , label] of anchors) {
       expect(platformHeroSource).toContain(label!.replace(' →', ''));

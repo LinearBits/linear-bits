@@ -53,7 +53,7 @@ export function SettingsSectionTabs({
       role="tablist"
       aria-label="Settings sections"
       aria-orientation={desktop ? 'vertical' : 'horizontal'}
-      className="settings-dialog__tabs ws-scroll flex shrink-0 gap-1 overflow-auto overscroll-contain border-b border-edge bg-surface-75 p-2 sm:w-48 sm:flex-col sm:gap-0.5 sm:border-b-0 sm:border-e"
+      className="settings-dialog__tabs ws-scroll flex shrink-0 gap-1 overflow-auto overscroll-contain border-b border-border-default bg-surface-75 p-2 sm:w-48 sm:flex-col sm:gap-0.5 sm:border-b-0 sm:border-e"
     >
       {sections.map(({ id, icon: Icon, label, group }, index) => (
         <Fragment key={id}>

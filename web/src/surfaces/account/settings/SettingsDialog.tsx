@@ -95,8 +95,8 @@ function Segmented<T extends string>({
           className={cn(
             `settings-segmented__button ${RADIUS_CTRL} border px-2 py-0.5 font-medium transition-all active:scale-[0.98]`,
             value === o.v
-              ? 'border-accent bg-accentbg text-accent shadow-theme-xs'
-              : 'border-edge bg-panel2/30 text-ink2 hover:bg-panel2 hover:text-ink',
+              ? 'border-border-brand bg-brand-200/50 text-ink shadow-theme-xs'
+              : 'border-border-control bg-control text-foreground-light hover:border-border-control-hover hover:bg-surface-200 hover:text-ink',
             value === o.v && 'is-active',
           )}
         >
@@ -242,26 +242,29 @@ export function SettingsDialog() {
     >
       <div
         ref={panelRef}
-        className="settings-dialog flex min-w-0 max-h-[calc(100dvh-2rem)] w-[48rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-edge bg-panel shadow-theme-xl animate-scale-in"
+        className="settings-dialog flex min-w-0 max-h-[calc(100dvh-2rem)] w-[48rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border-overlay bg-surface-100 shadow-theme-xl animate-scale-in"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <header className="settings-dialog__header flex shrink-0 items-center gap-2.5 border-b border-edge px-4 py-2.5">
+        <header className="settings-dialog__header flex shrink-0 items-center gap-2.5 border-b border-border-default bg-surface-75 px-4 py-2.5">
           <span
             aria-hidden="true"
-            className="settings-dialog__icon grid size-8 shrink-0 place-items-center rounded-md border border-edge bg-panel2 text-ink2"
+            className="settings-dialog__icon grid size-8 shrink-0 place-items-center rounded-md border border-border-default bg-surface-200 text-foreground-light"
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h2 id={titleId} className={cn('min-w-0 flex-1 font-semibold text-ink', chromeText.base)}>
+          <h2
+            id={titleId}
+            className={cn('min-w-0 flex-1 heading-subSection text-ink', chromeText.base)}
+          >
             Settings
           </h2>
           <button
             type="button"
             onClick={() => setSettingsOpen(false)}
-            className="settings-dialog__close grid size-9 shrink-0 place-items-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
+            className="settings-dialog__close grid size-9 shrink-0 place-items-center rounded-lg text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
             aria-label="Close settings"
             aria-keyshortcuts="Escape"
           >
@@ -285,7 +288,7 @@ export function SettingsDialog() {
             data-settings-tab={selectedTab.id}
             aria-labelledby={tabId(selectedTab.id)}
             tabIndex={0}
-            className="settings-dialog__body ws-scroll min-h-0 min-w-0 max-h-[70dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain p-4"
+            className="settings-dialog__body ws-scroll min-h-0 min-w-0 max-h-[70dvh] flex-1 space-y-3 overflow-y-auto overscroll-contain bg-studio p-4"
           >
             {activeExtensionTab ? (
               <PanelBodyErrorBoundary resetKey={activeExtensionTab.id}>
@@ -369,27 +372,45 @@ export function SettingsDialog() {
 
                 <div className="settings-dialog__section">
                   <FieldGroup label="Theme preset">
-                    <div className="grid max-h-[160px] grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1 overflow-y-auto">
-                      {THEME_META.map((t) => (
-                        <button
-                          key={t.id}
-                          type="button"
-                          aria-pressed={themePreset === t.id}
-                          onClick={() => setThemePreset(t.id as ThemePreset)}
-                          className={cn(
-                            `flex items-center gap-1.5 border px-2 py-1 text-left ${RADIUS_CTRL}`,
-                            themePreset === t.id
-                              ? 'border-accent bg-accentbg'
-                              : 'border-edge hover:border-accent/40',
-                          )}
-                        >
-                          <span
-                            className="h-4 w-4 shrink-0 rounded-full border border-edge"
-                            style={{ background: t.swatch }}
-                          />
-                          <span className="min-w-0 [overflow-wrap:anywhere]">{t.label}</span>
-                        </button>
-                      ))}
+                    <div className="grid max-h-[180px] grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-1.5 overflow-y-auto p-0.5">
+                      {THEME_META.map((t) => {
+                        const isSelected = themePreset === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setThemePreset(t.id as ThemePreset)}
+                            className={cn(
+                              `group flex items-center gap-2 border px-2.5 py-2 text-left transition-colors ${RADIUS_CTRL}`,
+                              isSelected
+                                ? 'border-border-brand bg-brand-200/40 text-ink ring-1 ring-brand-500/30'
+                                : 'border-border-default bg-surface-100 text-foreground-light hover:border-border-strong hover:bg-surface-200/70 hover:text-ink',
+                            )}
+                          >
+                            <span
+                              className="h-4 w-4 shrink-0 rounded-full border border-border-strong shadow-xs"
+                              style={{ background: t.swatch }}
+                            />
+                            <span className="min-w-0 flex-1 text-xs font-medium [overflow-wrap:anywhere]">
+                              {t.label}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'grid size-3.5 shrink-0 place-items-center rounded-full border transition-colors',
+                                isSelected
+                                  ? 'border-brand-500 bg-brand-500/15'
+                                  : 'border-border-control bg-surface-75',
+                              )}
+                            >
+                              {isSelected ? (
+                                <span className="size-1.5 rounded-full bg-brand-500" />
+                              ) : null}
+                            </span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </FieldGroup>
                 </div>
@@ -500,7 +521,7 @@ export function SettingsDialog() {
         </div>
 
         {selectedTab.group === 'Preferences' && (
-          <footer className="settings-dialog__footer flex shrink-0 flex-wrap items-center gap-2 border-t border-edge bg-surface-75 px-4 py-2.5">
+          <footer className="settings-dialog__footer flex shrink-0 flex-wrap items-center gap-2 border-t border-border-default bg-surface-75 px-4 py-2.5">
             {!canSyncSettings ? (
               <SaveToAccountHint
                 source="canvas-settings"
@@ -545,7 +566,7 @@ export function SettingsDialog() {
               type="button"
               onClick={() => setSettingsOpen(false)}
               className={cn(
-                `settings-dialog__cancel border border-edge bg-panel px-2.5 py-1 text-ink2 transition hover:bg-panel2 active:scale-[0.98] ${RADIUS_CTRL}`,
+                `settings-dialog__cancel border border-border-control bg-control px-2.5 py-1 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] ${RADIUS_CTRL}`,
                 chromeText.sm,
               )}
             >
@@ -556,7 +577,7 @@ export function SettingsDialog() {
               onClick={() => void persist()}
               disabled={saving}
               className={cn(
-                `settings-dialog__save bg-accent px-3 py-1 font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 hover:shadow-theme-md active:scale-[0.98] disabled:opacity-60 ${RADIUS_CTRL}`,
+                `settings-dialog__save border border-border-brand bg-primary-solid px-3 py-1 font-semibold text-primary-solid-foreground shadow-theme-sm transition hover:bg-primary-solid-hover active:scale-[0.98] disabled:opacity-60 ${RADIUS_CTRL}`,
                 chromeText.sm,
               )}
             >

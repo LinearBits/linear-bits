@@ -43,6 +43,7 @@ import { useAccountStreak } from '../dashboard/useAccountStreak';
 import { refreshLearningStreak } from '@/platform/api/queries/learningStreakQueries';
 import { MlAndCoachIntelligenceSection } from './MlAndCoachIntelligenceSection';
 import { AnalyticsOverview } from './AnalyticsOverview';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './analytics-page.css';
 
@@ -197,7 +198,8 @@ export function AnalyticsPage() {
   }, [catalog, enterPlans, openProblem, ownerId, reviewsVisible, srs]);
 
   return (
-    <div className="analytics-page" data-testid="analytics-page">
+    <div className="analytics-page bg-studio" data-testid="analytics-page">
+      <LearnClusterBar cluster="mastery" activeTab="analytics" />
       <div className="analytics-page__inner">
         {/* Hero Header */}
         <header className="analytics-page__hero">
@@ -287,8 +289,8 @@ export function AnalyticsPage() {
           tabIndex={0}
         >
           {activeSection === 'suite' && (
-            <div className="flex flex-col gap-6">
-              <div className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md">
+            <div className="flex flex-col gap-5">
+              <div className="rounded-lg border border-edge bg-panel p-4 sm:p-5">
                 <DashboardAnalyticsSuite
                   catalog={catalog}
                   progress={progress}
@@ -304,7 +306,7 @@ export function AnalyticsPage() {
 
               {catalog && (
                 <div
-                  className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md"
+                  className="rounded-lg border border-edge bg-panel p-4 sm:p-5"
                   {...tourAnchor(TOUR_ANCHORS.analyticsTopics)}
                 >
                   <DashboardTagCloudWidget

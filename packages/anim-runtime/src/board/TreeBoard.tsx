@@ -128,7 +128,7 @@ export function TreeBoard({
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      role="img"
+      role={onNodeClick ? 'group' : 'img'}
       aria-label="tree board"
       style={style}
     >
@@ -151,7 +151,20 @@ export function TreeBoard({
             <g
               key={keyOf.get(i)}
               className={`${nodeClass(i)} nodrag`}
+              role={onNodeClick ? 'button' : undefined}
+              tabIndex={onNodeClick ? 0 : undefined}
+              aria-label={onNodeClick ? `Tree node ${String(v)}` : undefined}
               onClick={onNodeClick ? () => onNodeClick(i) : undefined}
+              onKeyDown={
+                onNodeClick
+                  ? (event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onNodeClick(i);
+                      }
+                    }
+                  : undefined
+              }
               style={{
                 transform: `translate(${cx}px, ${cy}px)`,
                 ...(glide ? { transition: NODE_GLIDE } : {}),

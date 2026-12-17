@@ -32,8 +32,8 @@
   align-items: center;
   column-gap: 0.375rem;
   padding-inline: 0.75rem;
-  border-bottom: 1px solid var(--edge);
-  background: var(--studio-rail, var(--surface));
+  border-bottom: 1px solid var(--border-default, var(--edge, var(--border)));
+  background: var(--studio, var(--bg, var(--surface)));
 }
 
 .tech-page-bar .tech-reader-chrome {
@@ -204,8 +204,8 @@
   min-height: 0;
   min-width: 0;
   flex-direction: column;
-  border-inline-end: 1px solid var(--edge);
-  background: var(--studio-rail, var(--surface));
+  border-inline-end: 1px solid var(--border-default, var(--edge, var(--border)));
+  background: var(--studio, var(--bg, var(--surface)));
   overflow: clip;
 }
 
@@ -216,7 +216,7 @@
   gap: 0.5rem;
   min-block-size: var(--studio-header-h);
   padding: 0.375rem 0.75rem;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 1px solid var(--border-default, var(--edge, var(--border)));
 }
 
 .tech-tree__identity h2 {
@@ -255,11 +255,11 @@
   height: 2.25rem;
   padding-block: 0;
   padding-inline: 1.85rem 2.25rem;
-  border: 1px solid var(--edge);
-  border-radius: var(--studio-control, 0.375rem);
+  border: 1px solid var(--border-default, var(--edge, var(--border)));
+  border-radius: var(--radius, 0.375rem);
   font-size: 0.8125rem;
-  color: var(--ink, var(--text));
-  background: var(--surface);
+  color: var(--text, var(--ink));
+  background: var(--field, var(--surface));
   outline: none;
   transition:
     border-color 140ms ease,
@@ -311,9 +311,9 @@
   gap: 0.1rem;
   margin: 0 0.55rem;
   padding: 0.15rem;
-  border: 1px solid color-mix(in oklab, var(--edge) 70%, transparent);
-  border-radius: var(--studio-control, 0.375rem);
-  background: var(--surface);
+  border: 1px solid var(--border-default, var(--edge, var(--border)));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-75, var(--surface));
 }
 
 .tech-tree__filter {
@@ -410,7 +410,7 @@
   top: 0;
   z-index: 1;
   margin: 0;
-  background: var(--studio-rail, var(--surface));
+  background: var(--studio, var(--bg, var(--surface)));
 }
 
 .tech-tree__branch {
@@ -601,7 +601,7 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--panel, var(--surface));
+  background: var(--studio, var(--bg, var(--surface)));
 }
 
 @media (max-width: 767px), (pointer: coarse) {
@@ -690,30 +690,16 @@
 
 .tech-skill-detail-header {
   position: relative;
-  margin: -0.25rem -0.25rem 0;
-  padding: 0.85rem 0.95rem 0.9rem;
-  border-radius: var(--radius-lg, 0.85rem);
-  border: 1px solid color-mix(in oklab, var(--tech-brand, var(--accent)) 18%, var(--edge));
-  background:
-    radial-gradient(
-      ellipse 90% 120% at 0% 0%,
-      color-mix(in oklab, var(--tech-brand, var(--accent)) 16%, transparent),
-      transparent 55%
-    ),
-    color-mix(in oklab, var(--panel, var(--surface)) 80%, transparent);
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius, 0.375rem);
+  border: 1px solid var(--border-default, var(--edge, var(--border)));
+  background: var(--surface-100, var(--surface));
   overflow: hidden;
 }
 
 .tech-skill-detail-header::after {
-  content: '';
-  position: absolute;
-  inset: auto -10% -40% auto;
-  width: 10rem;
-  height: 10rem;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--tech-brand, var(--accent)) 12%, transparent);
-  filter: blur(20px);
-  pointer-events: none;
+  display: none;
 }
 
 .tech-skill-detail-header__row {
@@ -762,13 +748,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  border: 1px solid color-mix(in oklab, var(--edge) 85%, transparent);
+  border: 1px solid var(--border-default, var(--edge, var(--border)));
   border-radius: 999px;
-  padding: 0.1rem 0.45rem;
+  padding: 0.125rem 0.5rem;
+  font-family: var(--mono);
   font-size: 0.6875rem;
   line-height: 1.4;
-  color: var(--ink3, var(--text-3));
-  background: color-mix(in oklab, var(--panel, var(--surface)) 60%, transparent);
+  color: var(--foreground-light, var(--text-2));
+  background: var(--surface-75, var(--surface));
 }
 
 .tech-facet--kind {
@@ -811,12 +798,8 @@
   gap: 0.35rem;
   margin: 0.85rem 0 0;
   padding: 0.55rem 0;
-  border-bottom: 1px solid var(--edge);
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--panel, var(--surface)) 94%, transparent) 70%,
-    transparent
-  );
+  border-bottom: 1px solid var(--border-default, var(--edge));
+  background: color-mix(in oklab, var(--studio, var(--bg)) 92%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -991,10 +974,10 @@
 }
 
 .tech-skill-panel {
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-md, 0.75rem);
-  padding: 0.85rem 0.9rem;
-  background: color-mix(in oklab, var(--panel, var(--surface)) 75%, transparent);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  padding: 0.85rem 0.95rem;
+  background: var(--surface-100, var(--surface));
 }
 
 .tech-skill-panel--good {
@@ -1046,10 +1029,10 @@
 }
 
 .tech-interview-card {
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-md, 0.75rem);
-  padding: 0.8rem 0.9rem 0.8rem 0.75rem;
-  background: color-mix(in oklab, var(--panel, var(--surface)) 80%, transparent);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  padding: 0.85rem 0.95rem 0.85rem 0.8rem;
+  background: var(--surface-100, var(--surface));
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.65rem;
@@ -1070,10 +1053,10 @@
 }
 
 .tech-cheatsheet {
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-md, 0.75rem);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
   overflow: hidden;
-  background: color-mix(in oklab, var(--panel, var(--surface)) 70%, transparent);
+  background: var(--surface-100, var(--surface));
 }
 
 .tech-cheatsheet > div {
@@ -1109,17 +1092,14 @@
 
 .tech-code {
   overflow-x: auto;
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-md, 0.75rem);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
   padding: 0.85rem 1rem;
-  font-size: 0.75rem;
+  font-family: var(--mono);
+  font-size: 0.78rem;
   line-height: 1.55;
-  color: var(--ink2, var(--text-2));
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--panel2, var(--surface-2)) 88%, transparent),
-    color-mix(in oklab, var(--panel2, var(--surface-2)) 70%, transparent)
-  );
+  color: var(--text, var(--ink));
+  background: var(--surface-75, var(--surface-2));
 }
 
 .tech-related-chip {

@@ -35,16 +35,12 @@
 /* ---------- Next lesson and topic path ---------- */
 
 .courses-hero {
-  --path-line: var(--border);
-  margin-top: 16px;
-  padding: 18px 24px;
-  border-radius: calc(var(--cd-radius) + 2px);
+  --path-line: var(--border-default, var(--border));
+  margin-top: 12px;
+  padding: 14px 18px;
+  border-radius: 0.5rem;
   color: var(--text);
-  background:
-    linear-gradient(var(--border-muted) 1px, transparent 1px) 0 0 / 36px 36px,
-    linear-gradient(90deg, var(--border-muted) 1px, transparent 1px) 0 0 / 36px 36px,
-    radial-gradient(ellipse at 95% 0%, var(--accent-bg), transparent 72%),
-    var(--surface);
+  background: var(--surface-100, var(--surface));
   border: 1px solid var(--path-line);
 }
 

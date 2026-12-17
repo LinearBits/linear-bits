@@ -85,8 +85,23 @@ function InFlowTooltip({
   readonly side: TooltipSide;
   readonly className?: string | undefined;
 }) {
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDismissed(true);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   return (
-    <span className={cx('design-tooltip', className)}>
+    <span
+      className={cx('design-tooltip', className)}
+      data-dismissed={dismissed ? 'true' : undefined}
+      onMouseEnter={() => setDismissed(false)}
+      onFocusCapture={() => setDismissed(false)}
+    >
       {children}
       <span
         role="tooltip"
@@ -115,6 +130,7 @@ function PortaledTooltip({
   const rootRef = useRef<HTMLSpanElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
   const delayRef = useRef<number | null>(null);
+  const closeDelayRef = useRef<number | null>(null);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<CSSProperties | null>(null);
   const [nudge, setNudge] = useState({ x: 0, y: 0 });
@@ -122,9 +138,14 @@ function PortaledTooltip({
   nudgeRef.current = nudge;
 
   const clearDelay = useCallback(() => {
-    if (delayRef.current == null) return;
-    window.clearTimeout(delayRef.current);
-    delayRef.current = null;
+    if (delayRef.current != null) {
+      window.clearTimeout(delayRef.current);
+      delayRef.current = null;
+    }
+    if (closeDelayRef.current != null) {
+      window.clearTimeout(closeDelayRef.current);
+      closeDelayRef.current = null;
+    }
   }, []);
 
   const measure = useCallback(() => {
@@ -136,12 +157,13 @@ function PortaledTooltip({
   const reveal = useCallback(() => {
     if (disabled) return;
     clearDelay();
+    if (open) return;
     const delay = readReducedMotion() ? 0 : REVEAL_DELAY_MS;
     delayRef.current = window.setTimeout(() => {
       measure();
       setOpen(true);
     }, delay);
-  }, [clearDelay, disabled, measure]);
+  }, [clearDelay, disabled, measure, open]);
 
   const hide = useCallback(() => {
     clearDelay();
@@ -149,6 +171,15 @@ function PortaledTooltip({
     setCoords(null);
     setNudge({ x: 0, y: 0 });
   }, [clearDelay]);
+
+  // WCAG 1.4.13 Hoverable: brief grace window lets the pointer move onto the
+  // portaled bubble without dismissing it immediately.
+  const scheduleHide = useCallback(() => {
+    clearDelay();
+    closeDelayRef.current = window.setTimeout(() => {
+      hide();
+    }, 100);
+  }, [clearDelay, hide]);
 
   useEffect(() => {
     if (disabled) hide();
@@ -209,7 +240,7 @@ function PortaledTooltip({
       ref={rootRef}
       className={cx('design-tooltip', className)}
       onMouseEnter={reveal}
-      onMouseLeave={hide}
+      onMouseLeave={scheduleHide}
       onFocusCapture={(event) => {
         if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
           reveal();
@@ -228,6 +259,8 @@ function PortaledTooltip({
               ref={bubbleRef}
               className="design-tooltip__bubble design-tooltip__bubble--portal"
               style={{ ...coords, marginLeft: nudge.x, marginTop: nudge.y }}
+              onMouseEnter={clearDelay}
+              onMouseLeave={scheduleHide}
             >
               {label}
             </span>,

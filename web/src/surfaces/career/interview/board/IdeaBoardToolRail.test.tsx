@@ -265,15 +265,14 @@ describe('IdeaBoardToolRail', () => {
     expect(latest).toHaveBeenCalledWith('Unpinned Session notes');
   });
 
-  it('asks for a name before going live when it has none to use', () => {
+  it('omits the duplicate toolkit session button and routes Go live without a name to Collaboration Hub', async () => {
+    const { useCollabBridgeStore } = await import('@/store/collab');
+    useCollabBridgeStore.setState({ hubOpen: false });
     mountRail({ selfName: '' });
+    expect(within(rail()).queryByRole('button', { name: /^Session, people and chat/ })).toBeNull();
     act(() => requestToolPanel('polls'));
     fireEvent.click(screen.getByRole('button', { name: /Go live/ }));
-    const panel = screen.getByRole('region', { name: 'Session people and chat' });
-    expect(within(panel).getByLabelText('Your name')).toBeTruthy();
-    expect(
-      (within(panel).getByRole('button', { name: 'Go live' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(useCollabBridgeStore.getState().hubOpen).toBe(true);
   });
 });
 
@@ -331,14 +330,14 @@ describe('the shared rail', () => {
     expect(readSharedRail(doc).pins).toEqual([]);
   });
 
-  it('offers a board’s session only while whoever put it up is on the board', () => {
+  it('offers a board’s session in the tool strip only while whoever put it up is on the board', () => {
     const doc = new Y.Doc();
     sharedRailMap(doc).set('session', { code: 'GONE', by: 'host-left' });
     mountRail({ doc, shared: true, facilitator: false, selfId: 'guest-1' });
-    fireEvent.click(within(rail()).getByRole('button', { name: /^Session, people and chat/ }));
-    const panel = screen.getByRole('region', { name: 'Session people and chat' });
-    expect(within(panel).queryByRole('button', { name: /Join session GONE/ })).toBeNull();
-    expect(within(panel).getByRole('button', { name: 'Go live' })).toBeTruthy();
+    act(() => requestToolPanel('polls'));
+    const panel = screen.getByRole('region', { name: 'Live polls panel' });
+    expect(within(panel).queryByRole('button', { name: /Join/ })).toBeNull();
+    expect(within(panel).getByRole('button', { name: /Go live/ })).toBeTruthy();
   });
 
   it('opens the tool the host shows everyone, once', () => {

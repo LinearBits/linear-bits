@@ -72,10 +72,10 @@ import {
 } from './certificationInsights';
 import './certifications.css';
 import { completionPercent } from '@/lib/utils/completionPercent';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 
 type ClaimPhase = 'idle' | 'claiming' | 'claimed' | 'error';
-
 const STATE_LABEL: Record<TrackState, string> = {
   claimed: 'Claimed',
   revoked: 'Revoked',
@@ -1067,8 +1067,7 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
   const nextId = spotlight?.id ?? null;
   const counts = useMemo(() => filterCounts(statuses, claimedById), [claimedById, statuses]);
   const visible = statuses.filter((s) => matchesFilter(trackState(s, claimedById), filter));
-  // The ladder and spotlight jump to a track's card, which the filter may be
-  // hiding: show every track first, then scroll once that card has rendered.
+  // Show all tracks before scrolling if the target card is filtered out.
   const [jumpTarget, setJumpTarget] = useState<{ id: string } | null>(null);
   const jumpToTrack = useCallback(
     (id: string) => {
@@ -1091,7 +1090,8 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
   const totalRequirements = statuses.reduce((sum, s) => sum + s.statuses.length, 0);
 
   return (
-    <div className="cert-hub">
+    <div className="cert-hub bg-studio">
+      <LearnClusterBar cluster="mastery" activeTab="certifications" />
       <div className="cert-hub__inner">
         <header className="cert-hub__hero">
           <div className="cert-hub__hero-copy">

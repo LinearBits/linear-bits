@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { breadcrumbNode, definedTermSetNode, webPageNode } from '@/lib/seo';
 import { useAppHeader } from '@/shell/AppHeaderContext';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { ALL_PEGS } from './pegs';
 import { prefetchMemoryAlphabetContent } from './prefetchMemoryAlphabetContent';
 import './memory-alphabet-page.css';
@@ -42,6 +43,7 @@ export function MemoryAlphabetPage() {
   useAppHeader({ title: 'Memory alphabet' });
   return (
     <div className="ma-page ma-page--studio" data-testid="memory-alphabet-page">
+      <LearnClusterBar cluster="visualize" activeTab="memory-alphabet" />
       <Suspense
         fallback={
           <div className="ma-page__loading" data-testid="memory-alphabet-loading" aria-hidden />

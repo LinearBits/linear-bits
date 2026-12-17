@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePlatformHost } from '@linearbits/sdk';
 import {
-  listJournalEntries,
+  listJournalEntriesWithSync,
   refusedForItemId,
-  saveJournalEntry,
+  refusedForLimit,
+  refusedForTooLarge,
+  saveJournalEntryWithSync,
   type JournalEntry,
   type JournalHost,
+  type JournalSyncMode,
 } from './journalClient';
 
 /**
@@ -49,28 +52,34 @@ export function usePref<T extends string | boolean>(
   return [value, update];
 }
 
-type SaveInput = Parameters<typeof saveJournalEntry>[1];
+type SaveInput = Parameters<typeof saveJournalEntryWithSync>[1];
 
 /** Saves an entry once at a time; a failed save is reported and resolves to null. */
 export function useSaveEntry(): {
   readonly saving: boolean;
   readonly save: (input: SaveInput) => Promise<JournalEntry | null>;
+  readonly lastSyncMode: JournalSyncMode | null;
 } {
   const { notify } = usePlatformHost();
   const journal = useJournalHost();
   const [saving, setSaving] = useState(false);
+  const [lastSyncMode, setLastSyncMode] = useState<JournalSyncMode | null>(null);
   const save = useCallback(
     async (input: SaveInput) => {
       setSaving(true);
       try {
-        return await saveJournalEntry(journal, input);
+        const result = await saveJournalEntryWithSync(journal, input);
+        setLastSyncMode(result.syncMode);
+        return result.entry;
       } catch (error) {
-        notify(
-          refusedForItemId(error, input.itemId)
-            ? `Could not save the Study Journal entry: “${input.itemId.trim()}” is not a journal ID. Use letters, digits, “.”, “_”, “:” or “-”, starting with a letter or digit.`
-            : 'Could not save the Study Journal entry.',
-          'error',
-        );
+        const message = refusedForItemId(error, input.itemId)
+          ? `Could not save the Study Journal entry: “${input.itemId.trim()}” is not a journal ID. Use letters, digits, “.”, “_”, “:” or “-”, starting with a letter or digit.`
+          : refusedForLimit(error)
+            ? 'Study Journal entry limit reached (500 entries). Delete an older entry to save a new one.'
+            : refusedForTooLarge(error)
+              ? 'This journal entry is too large to save. Shorten the takeaway or invariant note.'
+              : 'Could not save the Study Journal entry.';
+        notify(message, 'error');
         return null;
       } finally {
         setSaving(false);
@@ -78,7 +87,7 @@ export function useSaveEntry(): {
     },
     [journal, notify],
   );
-  return { saving, save };
+  return { saving, save, lastSyncMode };
 }
 
 const CLOCK_TICK_MS = 30_000;
@@ -95,7 +104,11 @@ export function useClockTick(ticking: boolean): void {
 
 type EntriesResult =
   | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly entries: readonly JournalEntry[] }
+  | {
+      readonly status: 'ready';
+      readonly entries: readonly JournalEntry[];
+      readonly syncMode: JournalSyncMode;
+    }
   | { readonly status: 'error' };
 
 const LOADING: EntriesResult = { status: 'loading' };
@@ -118,9 +131,9 @@ export function useJournalEntries(itemId?: string): EntriesResult & {
 
   useEffect(() => {
     let live = true;
-    listJournalEntries(journal, itemId).then(
-      (entries) => {
-        if (live) setSettled({ key, result: { status: 'ready', entries } });
+    listJournalEntriesWithSync(journal, itemId).then(
+      ({ entries, syncMode }) => {
+        if (live) setSettled({ key, result: { status: 'ready', entries, syncMode } });
       },
       () => {
         if (live) setSettled({ key, result: { status: 'error' } });
@@ -136,7 +149,14 @@ export function useJournalEntries(itemId?: string): EntriesResult & {
     (change: (entries: readonly JournalEntry[]) => readonly JournalEntry[]) =>
       setSettled((prev) =>
         prev?.result.status === 'ready'
-          ? { ...prev, result: { status: 'ready', entries: change(prev.result.entries) } }
+          ? {
+              ...prev,
+              result: {
+                status: 'ready',
+                entries: change(prev.result.entries),
+                syncMode: prev.result.syncMode,
+              },
+            }
           : prev,
       ),
     [],

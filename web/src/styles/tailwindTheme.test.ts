@@ -107,4 +107,29 @@ describe('Tailwind theme', () => {
     expect(ruleFor(css, 'ring')).toContain('calc(3px + var(--tw-ring-offset-width))');
     expect(ruleFor(css, 'p-4')).toContain('padding: calc(0.25rem * 4);');
   });
+
+  it('compiles Supabase surface, border, brand-scale, and typography utilities', async () => {
+    const css = await compile([
+      'bg-studio',
+      'bg-dash-sidebar',
+      'bg-field',
+      'bg-control',
+      'bg-primary-solid',
+      'border-border-default',
+      'border-border-control',
+      'border-border-brand',
+      'text-foreground-light',
+      'heading-title',
+      'heading-section',
+      'heading-meta',
+    ]);
+    expect(ruleFor(css, 'bg-studio')).toContain('var(--studio)');
+    expect(ruleFor(css, 'bg-field')).toContain('var(--field)');
+    expect(ruleFor(css, 'bg-control')).toContain('var(--control)');
+    expect(ruleFor(css, 'bg-primary-solid')).toContain('var(--primary-solid)');
+    expect(ruleFor(css, 'border-border-default')).toContain('var(--border-default)');
+    expect(ruleFor(css, 'text-foreground-light')).toContain('var(--foreground-light)');
+    expect(ruleFor(css, 'heading-title')).toContain('font-size: 1.5rem');
+    expect(ruleFor(css, 'heading-meta')).toContain('text-transform: uppercase');
+  });
 });

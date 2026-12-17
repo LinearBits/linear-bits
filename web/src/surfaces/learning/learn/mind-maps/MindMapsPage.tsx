@@ -15,6 +15,7 @@ import { publicAppUrl } from '@linearbits/shared/api/config';
 import { MIND_MAPS_PROMISE } from '@/lib/seo/site';
 import { useOptimisticNavKey } from '@/shell/chrome/useOptimisticNavKey';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import {
   DEFAULT_MIND_MAP_ATLAS_TAB_ID,
@@ -216,6 +217,11 @@ export function MindMapsPage() {
       data-recall={recallMode || undefined}
       data-testid="mind-maps-page"
     >
+      <LearnClusterBar
+        cluster="visualize"
+        activeTab="mind-maps"
+        extraCrumbs={[{ label: chromeTab.title }]}
+      />
       <MindMapsDeckBar
         icon={ActiveIcon}
         groupLabel={activeGroup.label}

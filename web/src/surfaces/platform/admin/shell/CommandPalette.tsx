@@ -353,13 +353,13 @@ export function CommandPalette() {
             activate(items[activeIndex]);
           }
         }}
-        className="admin-dialog flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-lg sm:max-h-[76dvh] border border-edge bg-panel shadow-2xl outline-none"
+        className="admin-dialog flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-[var(--radius)] sm:max-h-[76dvh] border border-border-overlay bg-overlay text-ink shadow-xl outline-none"
       >
         <h2 id={titleId} className="sr-only">
           Command palette
         </h2>
-        <div className="flex items-center gap-2 border-b border-edge pe-1.5 ps-3">
-          <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-ink3" />
+        <div className="flex items-center gap-2 border-b border-border-default pe-1.5 ps-3">
+          <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-foreground-lighter" />
           <input
             ref={searchRef}
             role="combobox"
@@ -381,12 +381,12 @@ export function CommandPalette() {
                 ? 'Jump to a page or module, or search every table…'
                 : 'Jump to an available page or module…'
             }
-            className="min-w-0 flex-1 bg-transparent py-3 text-base sm:text-sm text-ink outline-none placeholder:text-ink3"
+            className="min-w-0 flex-1 bg-transparent py-3 text-base sm:text-sm text-ink outline-none placeholder:text-foreground-lighter"
           />
           {query ? (
             <button
               type="button"
-              className="shrink-0 rounded-md px-2 py-1.5 text-xs text-ink2 hover:bg-panel2 hover:text-ink focus-visible:outline-accent"
+              className="shrink-0 rounded-[var(--radius)] px-2 py-1.5 text-xs text-foreground-light hover:bg-surface-200 hover:text-ink focus-visible:outline-accent"
               aria-label="Clear search"
               onClick={() => {
                 setQuery('');
@@ -404,7 +404,7 @@ export function CommandPalette() {
             type="button"
             onClick={close}
             aria-label="Close command palette"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="grid size-8 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
@@ -413,14 +413,14 @@ export function CommandPalette() {
           {statusMessage}
         </p>
         {error ? (
-          <div className="border-b border-[color:color-mix(in_srgb,var(--bad)_20%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_5%,transparent)] px-3 py-1.5 text-xs text-bad">
+          <div className="border-b border-border-destructive bg-badbg/35 px-3 py-1.5 text-xs text-bad">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
                 <span className="font-semibold">Record search unavailable.</span> {error}
               </div>
               <button
                 type="button"
-                className="rounded-md border border-edge bg-panel px-2.5 py-1 text-xs text-ink hover:bg-panel2 focus-visible:outline-accent"
+                className="rounded-[var(--radius)] border border-border-control bg-control px-2.5 py-1 text-xs text-ink hover:border-border-control-hover hover:bg-surface-200 focus-visible:outline-accent"
                 onClick={() => {
                   setRetry((v) => v + 1);
                   searchRef.current?.focus();
@@ -449,14 +449,14 @@ export function CommandPalette() {
                     }}
                     onClick={() => activate(item)}
                     className={cn(
-                      'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 sm:min-h-9 text-left transition-colors',
+                      'flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 sm:min-h-9 text-left transition-colors',
                       isActive
-                        ? 'bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)] text-ink shadow-[inset_2px_0_var(--studio-active,var(--accent))]'
-                        : 'text-ink2 hover:bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)]',
+                        ? 'bg-selection text-ink shadow-[inset_2px_0_var(--brand-default,var(--accent))]'
+                        : 'text-foreground-light hover:bg-surface-200/70',
                     )}
                   >
                     <span
-                      className="grid size-7 shrink-0 place-items-center rounded-md"
+                      className="grid size-7 shrink-0 place-items-center rounded-[var(--radius)] border border-border-muted"
                       style={{ backgroundColor: `${item.accent}1a`, color: item.accent }}
                     >
                       <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -467,14 +467,14 @@ export function CommandPalette() {
                       </span>
                       <span
                         className={cn(
-                          'block text-[11px] text-ink3 [overflow-wrap:anywhere]',
+                          'block text-[11px] text-foreground-lighter [overflow-wrap:anywhere]',
                           !isActive && 'line-clamp-1',
                         )}
                       >
                         {item.description}
                       </span>
                     </span>
-                    <span className="max-w-[28%] shrink-0 text-right text-[10px] font-medium text-ink3 [overflow-wrap:anywhere]">
+                    <span className="max-w-[28%] shrink-0 text-right heading-meta text-[10px] text-foreground-lighter [overflow-wrap:anywhere]">
                       {item.group}
                     </span>
                     {isActive ? (
@@ -498,19 +498,19 @@ export function CommandPalette() {
                   }}
                   onClick={() => activate(item)}
                   className={cn(
-                    'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 sm:min-h-9 text-left text-sm transition-colors',
+                    'flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius)] px-2 py-1.5 sm:min-h-9 text-left text-sm transition-colors',
                     isActive
-                      ? 'bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)] text-ink shadow-[inset_2px_0_var(--studio-active,var(--accent))]'
-                      : 'text-ink2 hover:bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)]',
+                      ? 'bg-selection text-ink shadow-[inset_2px_0_var(--brand-default,var(--accent))]'
+                      : 'text-foreground-light hover:bg-surface-200/70',
                   )}
                 >
-                  <span className="grid size-7 shrink-0 place-items-center rounded-md bg-panel2 text-ink3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-[var(--radius)] border border-border-default bg-surface-100 text-foreground-lighter">
                     <Icon aria-hidden="true" className="h-3.5 w-3.5" />
                   </span>
                   <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">
                     {item.hit.label}
                   </span>
-                  <span className="max-w-[28%] shrink-0 text-right text-[10px] font-medium text-ink3 [overflow-wrap:anywhere]">
+                  <span className="max-w-[28%] shrink-0 text-right heading-meta text-[10px] text-foreground-lighter [overflow-wrap:anywhere]">
                     {item.hit.resourceLabel}
                   </span>
                   {isActive ? (
@@ -524,7 +524,7 @@ export function CommandPalette() {
             })}
           </ul>
           {items.length === 0 && !error ? (
-            <p className="px-3 py-6 text-center text-xs text-ink3">
+            <p className="px-3 py-6 text-center text-xs text-foreground-lighter">
               {!canSearchRecords
                 ? 'No matching pages or modules.'
                 : loading
@@ -535,7 +535,7 @@ export function CommandPalette() {
             </p>
           ) : null}
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)] px-3 py-1.5 text-[11px] text-ink3">
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted bg-surface-75 px-3 py-2 text-[11px] text-foreground-lighter">
           <span className="tabular-nums">
             {normalizedQuery
               ? loading
@@ -550,9 +550,24 @@ export function CommandPalette() {
                 : 'Search available modules'}
           </span>
           <span className="hidden items-center gap-3 sm:flex" aria-hidden="true">
-            <span>↑↓ Navigate</span>
-            <span>↵ Open</span>
-            <span>Esc Close</span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-border-default bg-surface-100 px-1 py-px font-mono text-[10px] text-foreground-light">
+                ↑↓
+              </kbd>
+              Navigate
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-border-default bg-surface-100 px-1 py-px font-mono text-[10px] text-foreground-light">
+                ↵
+              </kbd>
+              Open
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="rounded border border-border-default bg-surface-100 px-1 py-px font-mono text-[10px] text-foreground-light">
+                Esc
+              </kbd>
+              Close
+            </span>
           </span>
         </footer>
       </div>

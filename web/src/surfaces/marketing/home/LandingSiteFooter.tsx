@@ -136,7 +136,7 @@ function FooterGuideLink({
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="lp-footer__col">
-      <h3 className="lp-footer__h">{title}</h3>
+      <h3 className="lp-footer__h heading-meta">{title}</h3>
       <ul className="lp-footer__list">{children}</ul>
     </div>
   );
@@ -228,7 +228,7 @@ export function LandingSiteFooter({
   // Method, Company AND Legal, so naming one column named the whole region wrong.
 
   return (
-    <footer aria-label="Site footer" className="lp-footer">
+    <footer aria-label="Site footer" className="lp-footer border-t border-border-default bg-studio">
       <div className="lp-wrap lp-footer__grid">
         <div className="lp-footer__brand">
           <div className="lp-footer__logo">
@@ -396,31 +396,6 @@ export function LandingSiteFooter({
               </FooterLink>
             </li>
           ) : null}
-          <li>
-            <FooterGuideLink href={pagePath('why-you-forget')} onNavigate={onNavigate}>
-              Why you forget
-            </FooterGuideLink>
-          </li>
-          <li>
-            <FooterGuideLink href={pagePath('spaced-repetition')} onNavigate={onNavigate}>
-              Spaced repetition
-            </FooterGuideLink>
-          </li>
-          <li>
-            <FooterGuideLink href={pagePath('anki-vs-memory-room')} onNavigate={onNavigate}>
-              Anki vs. Memory Rooms
-            </FooterGuideLink>
-          </li>
-          <li>
-            <FooterGuideLink href={pagePath('why-you-blank')} onNavigate={onNavigate}>
-              Why you blank
-            </FooterGuideLink>
-          </li>
-          <li>
-            <FooterGuideLink href={pagePath('vs-coding-drills')} onNavigate={onNavigate}>
-              Problem drills vs. Memory Rooms
-            </FooterGuideLink>
-          </li>
           <li>
             <FooterGuideLink href={pagePath('streak-badge')} onNavigate={onNavigate}>
               Streak Badge

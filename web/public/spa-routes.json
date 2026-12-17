@@ -3,7 +3,6 @@
     "/about",
     "/activate",
     "/admin",
-    "/anki-vs-memory-room",
     "/big-o-atlas",
     "/blindspot-test",
     "/book",
@@ -52,16 +51,12 @@
     "/redeem",
     "/reset-password",
     "/showcase",
-    "/spaced-repetition",
     "/start",
     "/store",
     "/streak-badge",
     "/subscribed",
     "/terms",
-    "/verify",
-    "/vs-coding-drills",
-    "/why-you-blank",
-    "/why-you-forget"
+    "/verify"
   ],
   "nestedFamilies": [
     "/admin",
@@ -84,11 +79,16 @@
     "/verify"
   ],
   "legacy": [
+    "/anki-vs-memory-room",
     "/board",
     "/dojo",
     "/ideas",
     "/mobile",
     "/plans",
+    "/spaced-repetition",
+    "/vs-coding-drills",
+    "/why-you-blank",
+    "/why-you-forget",
     "/workspace"
   ],
   "moved": [

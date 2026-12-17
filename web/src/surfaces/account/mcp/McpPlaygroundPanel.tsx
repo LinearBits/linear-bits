@@ -201,7 +201,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-edge bg-panel2 p-4 text-sm text-ink2">
+      <div className="rounded-lg border border-border-default bg-surface-75 p-4 text-sm text-foreground-light">
         <p>{error}</p>
         <Button className="mt-2" variant="ghost" onClick={load}>
           Retry
@@ -231,7 +231,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               if (next?.resources[0]) setResourceUri(next.resources[0].uri);
               if (next?.prompts[0]) setSelectedPrompt(next.prompts[0].name);
             }}
-            className="rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-xs text-ink"
+            className="rounded-md border border-border-control bg-field px-2.5 py-1.5 text-xs text-ink focus:border-border-brand focus:outline-none"
           >
             {sources.map((src) => (
               <option key={src.source} value={src.source}>
@@ -241,7 +241,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           </select>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-edge bg-panel2 p-0.5">
+        <div className="flex items-center gap-1 rounded-md border border-border-default bg-surface-75 p-0.5">
           {(['tools', 'resources', 'prompts'] as const).map((t) => (
             <button
               key={t}
@@ -250,8 +250,10 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 setTab(t);
                 setExecError(null);
               }}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize ${
-                tab === t ? 'bg-panel text-ink shadow-sm' : 'text-ink2 hover:text-ink'
+              className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+                tab === t
+                  ? 'border border-border-default bg-surface-100 text-ink shadow-xs'
+                  : 'border border-transparent text-foreground-light hover:text-ink'
               }`}
             >
               {t}
@@ -261,7 +263,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
             type="button"
             onClick={load}
             title="Refresh catalog"
-            className="ml-1 rounded-md p-1 text-ink2 hover:text-ink"
+            className="ml-1 rounded p-1 text-foreground-light hover:text-ink"
           >
             <RefreshCw className="size-3.5" aria-hidden />
           </button>
@@ -270,49 +272,50 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
 
       {tab === 'tools' && activeSource ? (
         <div className="grid gap-4 md:grid-cols-[minmax(0,220px)_1fr]">
-          <div className="flex max-h-80 flex-col gap-1 overflow-auto rounded-xl border border-edge bg-panel2/50 p-2">
+          <div className="flex max-h-80 flex-col gap-1 overflow-auto rounded-lg border border-border-default bg-surface-75 p-2">
             {activeSource.tools.length === 0 ? (
-              <p className="p-2 text-xs text-ink3">No tools available.</p>
+              <p className="p-2 text-xs text-foreground-lighter">No tools available.</p>
             ) : (
               activeSource.tools.map((tool) => (
                 <button
                   key={tool.name}
                   type="button"
                   onClick={() => handleSelectTool(tool.name)}
-                  className={`flex flex-col items-start rounded-lg px-2.5 py-2 text-left text-xs ${
+                  className={`flex flex-col items-start rounded-md border px-2.5 py-2 text-left text-xs transition-colors ${
                     activeTool?.name === tool.name
-                      ? 'bg-panel font-medium text-ink shadow-sm'
-                      : 'text-ink2 hover:bg-panel/60 hover:text-ink'
+                      ? 'border-border-default bg-surface-100 font-medium text-ink shadow-xs'
+                      : 'border-transparent text-foreground-light hover:bg-surface-200/60 hover:text-ink'
                   }`}
                 >
                   <span className="font-mono text-[11px]">{tool.name}</span>
                   {tool.annotations?.readOnlyHint ? (
-                    <span className="text-[10px] text-emerald-700 dark:text-emerald-300">
-                      read-only
-                    </span>
+                    <span className="text-[10px] text-good">read-only</span>
                   ) : (
-                    <span className="text-[10px] text-amber-700 dark:text-amber-300">write</span>
+                    <span className="text-[10px] text-warn">write</span>
                   )}
                 </button>
               ))
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-3 rounded-xl border border-edge bg-panel p-3.5">
+          <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-border-default bg-surface-100 p-3.5">
             {activeTool ? (
               <>
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="font-mono text-xs font-semibold text-ink">{activeTool.name}</h4>
                     {activeTool.title ? (
-                      <span className="text-xs text-ink2">{activeTool.title}</span>
+                      <span className="text-xs text-foreground-light">{activeTool.title}</span>
                     ) : null}
                   </div>
-                  <p className="mt-1 text-xs text-ink2">{activeTool.description}</p>
+                  <p className="mt-1 text-xs text-foreground-light">{activeTool.description}</p>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-ink2" htmlFor="mcp-pg-args">
+                  <label
+                    className="mb-1 block text-xs font-medium text-foreground-light"
+                    htmlFor="mcp-pg-args"
+                  >
                     Arguments (JSON)
                   </label>
                   <textarea
@@ -320,7 +323,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                     rows={5}
                     value={argsText}
                     onChange={(e) => setArgsText(e.target.value)}
-                    className="w-full rounded-lg border border-edge bg-panel2 p-2 font-mono text-xs text-ink"
+                    className="w-full rounded-md border border-border-control bg-field p-2 font-mono text-xs text-ink focus:border-border-brand focus:outline-none"
                     spellCheck={false}
                   />
                 </div>
@@ -333,20 +336,20 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 </div>
 
                 {execError ? (
-                  <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+                  <p role="alert" className="text-xs text-bad">
                     {execError}
                   </p>
                 ) : null}
 
                 {toolResult ? (
-                  <div className="rounded-lg border border-edge bg-panel2 p-3">
-                    <div className="mb-2 flex items-center justify-between text-[11px] text-ink2">
+                  <div className="rounded-md border border-border-default bg-surface-75 p-3">
+                    <div className="mb-2 flex items-center justify-between text-[11px] text-foreground-light">
                       <span className="flex items-center gap-1 font-medium">
                         <TerminalSquare className="size-3.5" aria-hidden />
                         {toolResult.isError ? 'Tool error' : 'Result'}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span>{toolResult.durationMs} ms</span>
+                        <span className="tabular-nums">{toolResult.durationMs} ms</span>
                         <ResultCopyButton
                           text={JSON.stringify(
                             toolResult.structuredContent ?? toolResult.content,
@@ -356,28 +359,28 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                         />
                       </div>
                     </div>
-                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-ink">
+                    <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-border-muted bg-field p-2.5 font-mono text-[11px] text-ink">
                       {JSON.stringify(toolResult.structuredContent ?? toolResult.content, null, 2)}
                     </pre>
                   </div>
                 ) : null}
               </>
             ) : (
-              <p className="text-xs text-ink3">Select a tool to inspect and run.</p>
+              <p className="text-xs text-foreground-lighter">Select a tool to inspect and run.</p>
             )}
           </div>
         </div>
       ) : null}
 
       {tab === 'resources' && activeSource ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-edge bg-panel p-3.5">
+        <div className="flex flex-col gap-3 rounded-lg border border-border-default bg-surface-100 p-3.5">
           <div className="flex flex-wrap gap-1.5">
             {activeSource.resources.map((r) => (
               <button
                 key={r.uri}
                 type="button"
                 onClick={() => setResourceUri(r.uri)}
-                className="rounded-full border border-edge bg-panel2 px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-panel"
+                className="rounded-full border border-border-control bg-control px-2.5 py-1 font-mono text-[11px] text-ink hover:border-border-control-hover hover:bg-surface-200"
               >
                 {r.uri}
               </button>
@@ -387,7 +390,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 key={tpl.uriTemplate}
                 type="button"
                 onClick={() => setResourceUri(tpl.uriTemplate)}
-                className="rounded-full border border-dashed border-edge bg-panel2 px-2.5 py-1 font-mono text-[11px] text-ink2 hover:text-ink"
+                className="rounded-full border border-dashed border-border-control bg-surface-75 px-2.5 py-1 font-mono text-[11px] text-foreground-light hover:text-ink"
               >
                 {tpl.uriTemplate}
               </button>
@@ -400,26 +403,26 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               value={resourceUri}
               onChange={(e) => setResourceUri(e.target.value)}
               placeholder="linearbits://learn/progress"
-              className="min-w-0 flex-1 rounded-lg border border-edge bg-panel2 px-3 py-1.5 font-mono text-xs text-ink"
+              className="min-w-0 flex-1 rounded-md border border-border-control bg-field px-3 py-1.5 font-mono text-xs text-ink focus:border-border-brand focus:outline-none"
             />
             <Button variant="primary" loading={running} onClick={() => void runResource()}>
               Read resource
             </Button>
           </div>
           {execError ? (
-            <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+            <p role="alert" className="text-xs text-bad">
               {execError}
             </p>
           ) : null}
           {resourceResult ? (
-            <div className="rounded-lg border border-edge bg-panel2 p-3">
-              <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-ink2">
-                <span>{resourceResult.durationMs} ms</span>
+            <div className="rounded-md border border-border-default bg-surface-75 p-3">
+              <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-foreground-light">
+                <span className="tabular-nums">{resourceResult.durationMs} ms</span>
                 <ResultCopyButton
                   text={resourceResult.contents.map((c) => c.text ?? c.blob ?? '').join('\n\n')}
                 />
               </div>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-ink">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-border-muted bg-field p-2.5 font-mono text-[11px] text-ink">
                 {resourceResult.contents.map((c) => c.text ?? c.blob ?? '').join('\n\n')}
               </pre>
             </div>
@@ -428,7 +431,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
       ) : null}
 
       {tab === 'prompts' && activeSource ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-edge bg-panel p-3.5">
+        <div className="flex flex-col gap-3 rounded-lg border border-border-default bg-surface-100 p-3.5">
           <div className="flex flex-wrap gap-1.5">
             {activeSource.prompts.map((pr) => (
               <button
@@ -439,10 +442,10 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                   setPromptArgs({});
                   setPromptResult(null);
                 }}
-                className={`rounded-lg border px-2.5 py-1 text-xs ${
+                className={`rounded-md border px-2.5 py-1 text-xs transition-colors ${
                   activePrompt?.name === pr.name
-                    ? 'border-ink bg-panel2 font-medium text-ink'
-                    : 'border-edge text-ink2 hover:text-ink'
+                    ? 'border-border-brand bg-brand-200/40 font-medium text-ink'
+                    : 'border-border-control bg-control text-foreground-light hover:text-ink'
                 }`}
               >
                 {pr.name}
@@ -451,10 +454,10 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           </div>
           {activePrompt ? (
             <>
-              <p className="text-xs text-ink2">{activePrompt.description}</p>
+              <p className="text-xs text-foreground-light">{activePrompt.description}</p>
               {activePrompt.arguments?.map((arg) => (
                 <div key={arg.name} className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-ink2">
+                  <label className="text-xs font-medium text-foreground-light">
                     {arg.name} {arg.required ? '(required)' : '(optional)'}
                   </label>
                   <input
@@ -464,7 +467,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                       setPromptArgs((prev) => ({ ...prev, [arg.name]: e.target.value }))
                     }
                     placeholder={arg.description ?? ''}
-                    className="rounded-lg border border-edge bg-panel2 px-3 py-1.5 text-xs text-ink"
+                    className="rounded-md border border-border-control bg-field px-3 py-1.5 text-xs text-ink focus:border-border-brand focus:outline-none"
                   />
                 </div>
               ))}
@@ -474,14 +477,14 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 </Button>
               </div>
               {execError ? (
-                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+                <p role="alert" className="text-xs text-bad">
                   {execError}
                 </p>
               ) : null}
               {promptResult ? (
-                <div className="rounded-lg border border-edge bg-panel2 p-3">
-                  <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-ink2">
-                    <span>{promptResult.durationMs} ms</span>
+                <div className="rounded-md border border-border-default bg-surface-75 p-3">
+                  <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-foreground-light">
+                    <span className="tabular-nums">{promptResult.durationMs} ms</span>
                     <ResultCopyButton text={promptResult.text} />
                   </div>
                   <p className="whitespace-pre-wrap text-xs text-ink">{promptResult.text}</p>
@@ -489,7 +492,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               ) : null}
             </>
           ) : (
-            <p className="text-xs text-ink3">No prompts available on this server.</p>
+            <p className="text-xs text-foreground-lighter">No prompts available on this server.</p>
           )}
         </div>
       ) : null}

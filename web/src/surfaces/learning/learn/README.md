@@ -19,19 +19,19 @@ step-by-step reasoning. The six examples in `dashboard/arcade/arcadeContent.ts`
 work without a live problem record. The studio and game actions depend on a
 matching catalog item and use the existing access checks.
 
-The dashboard follows the application theme. The search visualization and
-game previews keep a dark background in both themes. The Game Dojo dialog
-opens over the page. Accounts that save get the command center below the games,
-and everyone else gets a save strip.
+The dashboard follows the application theme. Accounts that save open directly
+on the Learning Command Center with the interactive warm-up lab tucked in a
+disclosure drawer below; everyone else opens on the interactive binary search
+lab with a save strip.
 
 ## Tech Encyclopedia
 
 `tech/` is the Full-Stack Tech Prep Hub and definition reference at `/learn/tech` and
-`/learn/tech/:skillId`. Its overview presents a ruled-paper Notebook Command Grid with domain
+`/learn/tech/:skillId`. Its overview presents a compact Supabase-Studio Command Grid with domain
 presets, Grouped/A–Z/Starred/Active views, reorderable category folders, per-skill mastery rings,
 stars, and a cross-topic Study Pack print cart (`TechStudyPackDrawer`, authorized via
-`printable-packs`). Each skill entry retains the Excalifont ruled-paper notebook skin and provides
-four folder tabs (`Guide`, `Theory Q&A` with 30s TL;DR vs. Deep Dive and Pro timed rubric drills,
+`printable-packs`). Each skill entry uses the unified Studio design tokens and provides
+four tabs (`Guide`, `Theory Q&A` with 30s TL;DR vs. Deep Dive and Pro timed rubric drills,
 `Quiz & Cards` with keyboard-first `1–4`/`D`/`Enter` MCQs carrying instant built-in explanations
 and the 800-card flashcard deck, and `Code & Incidents` with 1-click Run-in-Scratch snippets and
 interactive incident triage drills). Pro learners sync state through `/api/learning/tech-prep/*`

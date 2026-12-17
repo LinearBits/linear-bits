@@ -59,7 +59,7 @@ export function SaveProjectDialog({
             aria-label="Export project as JSON file"
             aria-haspopup="dialog"
             aria-expanded={open}
-            className="project-action-btn save-project-trigger flex items-center gap-1 rounded-md border border-edge px-2 py-1 text-ink2 hover:bg-panel2 transition-colors active:scale-95"
+            className="project-action-btn save-project-trigger flex items-center gap-1 rounded-md border border-border-control bg-control px-2 py-1 text-foreground-light hover:border-border-control-hover hover:bg-surface-200 hover:text-ink transition-colors active:scale-95"
           >
             <Download className="h-3.5 w-3.5" />
             <span className={chromeText.sm}>Export</span>
@@ -73,14 +73,14 @@ export function SaveProjectDialog({
         >
           <div
             ref={panelRef}
-            className="project-dialog w-full max-w-sm overflow-hidden rounded-3xl border border-edge bg-[var(--surface-glass)] shadow-theme-xl ring-1 ring-accent/10 backdrop-blur-xl"
+            className="project-dialog w-full max-w-sm overflow-hidden rounded-lg border border-border-overlay bg-overlay shadow-theme-xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
             onClick={(e) => e.stopPropagation()}
           >
-            <header className="flex items-center gap-2 border-b border-edge bg-panel/40 px-4 py-3">
-              <span className="grid h-9 w-9 place-items-center rounded-2xl bg-accent text-[var(--accent-contrast)] shadow-theme-sm">
+            <header className="flex items-center gap-2 border-b border-border-default bg-surface-75 px-4 py-3">
+              <span className="grid h-8 w-8 place-items-center rounded-md border border-border-default bg-surface-200 text-ink">
                 <Download className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -90,14 +90,14 @@ export function SaveProjectDialog({
                 >
                   Export project
                 </h3>
-                <p className={`truncate text-ink3 ${chromeText.xs}`}>
+                <p className={`truncate text-foreground-lighter ${chromeText.xs}`}>
                   Downloads a local JSON file — this is not the cloud "Saved canvases" list.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="grid h-8 w-8 place-items-center rounded-full text-ink3 transition-colors hover:bg-panel2 hover:text-ink active:scale-95"
+                className="grid h-8 w-8 place-items-center rounded-md text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink active:scale-95"
                 aria-label="Close export project dialog"
               >
                 <X className="h-3.5 w-3.5" />
@@ -105,10 +105,13 @@ export function SaveProjectDialog({
             </header>
             <div className="p-4">
               <div className="flex items-center justify-between">
-                <label className="project-dialog__label block text-ink3" htmlFor={filenameId}>
+                <label
+                  className="project-dialog__label block text-foreground-light"
+                  htmlFor={filenameId}
+                >
                   <span className={chromeText.sm}>Filename</span>
                 </label>
-                <span className={cn('text-ink3 font-mono', chromeText['2xs'])}>
+                <span className={cn('text-foreground-lighter font-mono', chromeText['2xs'])}>
                   {filename.length}/80
                 </span>
               </div>
@@ -122,18 +125,18 @@ export function SaveProjectDialog({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !isImeComposing(e)) save();
                   }}
-                  className="project-dialog__input w-full rounded-xl border border-edge bg-panel2 pl-3 pr-14 py-2 font-mono text-sm text-ink outline-none focus:border-accent"
+                  className="project-dialog__input w-full rounded-md border border-border-control bg-field pl-3 pr-14 py-2 font-mono text-sm text-ink outline-none focus:border-border-brand"
                 />
-                <span className="pointer-events-none absolute right-3 select-none font-mono text-xs text-ink3">
+                <span className="pointer-events-none absolute right-3 select-none font-mono text-xs text-foreground-lighter">
                   .json
                 </span>
               </div>
             </div>
-            <div className="project-dialog__actions flex justify-end gap-2 border-t border-edge bg-panel/30 px-4 py-3">
+            <div className="project-dialog__actions flex justify-end gap-2 border-t border-border-default bg-surface-75 px-4 py-3">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="project-dialog__cancel rounded-xl border border-edge px-3 py-1.5 text-sm font-medium text-ink2 transition hover:bg-panel2 hover:text-ink active:scale-95"
+                className="project-dialog__cancel rounded-md border border-border-control bg-control px-3 py-1.5 text-sm font-medium text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-95"
               >
                 Cancel
               </button>

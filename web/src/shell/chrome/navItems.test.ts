@@ -267,10 +267,10 @@ describe('useNavItems', () => {
 
     const practice = result.current.primary.find((item) => item.id === 'plans');
     expect(practice?.planLocked).toBe(true);
-    const toolsMenu = result.current.primary.find((item) => item.id === 'tools')?.menu ?? [];
-    expect(toolsMenu.find((item) => item.id === 'interviews')?.planLocked).toBe(true);
+    const practiceMenu = practice?.menu ?? [];
+    expect(practiceMenu.find((item) => item.id === 'interviews')?.planLocked).toBe(true);
     // Games stay open on this plan, so the Dojo entry carries no lock.
-    expect(toolsMenu.find((item) => item.id === 'dojo')?.planLocked).toBeUndefined();
+    expect(practiceMenu.find((item) => item.id === 'dojo')?.planLocked).toBeUndefined();
     const problems = result.current.primary
       .find((item) => item.id === 'courses')
       ?.menu?.find((item) => item.id === 'library');
@@ -321,23 +321,14 @@ describe('useNavItems', () => {
     expect(nav.enterPlans).toHaveBeenCalledOnce();
   });
 
-  it('clears the ERP highlight after Back from ERP to a problem page', () => {
+  it('keeps ERP off the primary learning header bar even when enabled', () => {
     signIn();
     flags.erp = true;
-    nav.route = 'workspace';
-    nav.hubPage = 'gallery';
-    nav.problemFocused = true;
-    const erp = (items: ReturnType<typeof useNavItems>) =>
-      items.primary.find((item) => item.id === 'erp');
-    const { result, rerender } = renderHook(() => useNavItems());
-    act(() => erp(result.current)?.onSelect());
     nav.route = 'erp';
-    rerender();
-    expect(erp(result.current)?.active).toBe(true);
-
+    const { result } = renderHook(() => useNavItems());
+    expect(result.current.primary.find((item) => item.id === 'erp')).toBeUndefined();
     nav.route = 'workspace';
-    rerender();
-    expect(erp(result.current)?.active).toBe(false);
+    flags.erp = false;
   });
 
   it('re-enters the library overview when Problems is picked again from the Courses menu', () => {
@@ -369,9 +360,9 @@ describe('useNavItems', () => {
     expect(result.current.primary.map((item) => item.id)).toEqual([
       'my-learning',
       'courses',
-      'plans',
       'memory-language',
-      'tools',
+      'plans',
+      'mastery',
     ]);
     const practice = result.current.primary.find((item) => item.id === 'plans');
     expect(practice).toMatchObject({ label: 'Practice' });
@@ -406,7 +397,7 @@ describe('useNavItems', () => {
     expect(nav.enterLearn).not.toHaveBeenCalled();
   });
 
-  it('shows Learning first once the guest signs in', () => {
+  it('shows Learning first once the guest signs in and organizes tools into clean pillars', () => {
     signIn();
     flags.learn = true;
 
@@ -415,63 +406,49 @@ describe('useNavItems', () => {
     expect(result.current.primary.map((item) => item.id)).toEqual([
       'my-learning',
       'courses',
-      'plans',
       'memory-language',
-      'tools',
+      'plans',
+      'mastery',
     ]);
     const me = result.current.primary.find((item) => item.id === 'my-learning');
     expect(me?.menu).toBeUndefined();
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    expect(tools?.menuLabel).toBe('More tools & workspaces');
-    expect(tools?.menu?.map((item) => item.id)).toContain('interviews');
-    expect(tools?.menu?.map((item) => item.id)).toContain('calendly');
-    expect(tools?.menu?.map((item) => item.id)).toContain('mind-maps');
-    expect(tools?.menu?.map((item) => item.id)).toContain('dojo');
+    const practice = result.current.primary.find((item) => item.id === 'plans');
+    expect(practice?.menu?.map((item) => item.id)).toContain('interviews');
+    expect(practice?.menu?.map((item) => item.id)).toContain('dojo');
+    const memory = result.current.primary.find((item) => item.id === 'memory-language');
+    expect(memory?.menu?.map((item) => item.id)).toContain('mind-maps');
+    const mastery = result.current.primary.find((item) => item.id === 'mastery');
+    expect(mastery?.menu?.map((item) => item.id)).toContain('calendly');
+    expect(mastery?.menu?.map((item) => item.id)).toContain('analytics');
     expect(result.current.groups.find((group) => group.id === 'interviews')).toBeUndefined();
   });
 
-  it('keeps Résumé Studio inside Jobs rather than the Dev menu', () => {
-    mockAuth.profile = { id: 'a', admin_role: 'admin' };
-    const { result } = renderHook(() => useNavItems());
-    const dev = result.current.primary.find((item) => item.id === 'dev');
-    expect((dev?.menu ?? []).some((item) => item.id === 'resume' || item.id === 'jobs')).toBe(
-      false,
-    );
-  });
-
-  it('puts a Jobs pill right after Dev for the admin tier, and for everyone once customers are let in', () => {
-    const header = () => {
-      const { result } = renderHook(() => useNavItems());
-      return result.current.primary.map((item) => item.id);
-    };
+  it('keeps Résumé Studio and Jobs off the primary learning header bar', () => {
     signIn();
-    expect(header()).not.toContain('jobs');
     mockAuth.profile = { id: 'a', admin_role: 'admin' };
-    const ids = header();
-    expect(ids).toContain('jobs');
-    if (ids.includes('dev')) expect(ids.indexOf('jobs')).toBe(ids.indexOf('dev') + 1);
-    const { result } = renderHook(() => useNavItems());
-    result.current.primary.find((item) => item.id === 'jobs')?.onSelect();
-    expect(nav.enterJobs).toHaveBeenCalledOnce();
-    flags.jobs = false;
-    expect(header()).not.toContain('jobs');
-    flags.jobs = true;
-    mockAuth.profile = { id: 'u1' };
     flags.jobs_customers = true;
-    expect(header()).toContain('jobs');
+    const { result } = renderHook(() => useNavItems());
+    const ids = result.current.primary.flatMap((item) => [
+      item.id,
+      ...(item.menu ?? []).map((entry) => entry.id),
+    ]);
+    expect(ids).not.toContain('jobs');
+    expect(ids).not.toContain('resume');
+    expect(ids).not.toContain('erp');
+    flags.jobs_customers = false;
   });
 
   it('sends Scheduling through /calendly, which hands Jobs viewers to the Jobs scheduler', () => {
     signIn();
     mockAuth.profile = { id: 'a', admin_role: 'admin' };
     renderHook(() => useNavItems())
-      .result.current.primary.find((item) => item.id === 'tools')
+      .result.current.primary.find((item) => item.id === 'mastery')
       ?.menu?.find((item) => item.id === 'calendly')
       ?.onSelect();
     expect(nav.enterCalendly).toHaveBeenCalledOnce();
   });
 
-  it('merges Courses and Problems into one header pill with a dropdown', () => {
+  it('groups Courses, Problems, Full-Stack Hub, and Memory Gallery into the Courses header pill', () => {
     flags.learn = true;
     flags.dojo = true;
 
@@ -486,6 +463,8 @@ describe('useNavItems', () => {
     expect(courses?.menu?.map((item) => [item.id, item.label, item.sameAsParent])).toEqual([
       ['course-map', 'Courses', true],
       ['library', 'Problems', undefined],
+      ['tech', 'Full-Stack Hub', undefined],
+      ['problems', 'Memory gallery', undefined],
     ]);
     act(() => courses?.onSelect());
     expect(nav.enterCourseMap).toHaveBeenCalledWith();
@@ -504,30 +483,29 @@ describe('useNavItems', () => {
     nav.route = 'workspace';
   });
 
-  it('groups active practice modes while keeping Swipe in the header', () => {
+  it('groups active practice modes inside Practice while keeping Swipe in the header', () => {
     flags.learn = true;
 
     const { result } = renderHook(() => useNavItems());
 
-    // Scene Book was the only Practice row. Dojo, Mind maps, and Swipe stay out of it.
     expect(result.current.groups.find((group) => group.id === 'practice')).toBeUndefined();
     expect(result.current.sidebar).toEqual([]);
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    expect(tools?.menu?.map((item) => item.id)).toContain('swipe');
+    const practice = result.current.primary.find((item) => item.id === 'plans');
+    expect(practice?.menu?.map((item) => item.id)).toContain('swipe');
   });
 
-  it('keeps Mind maps in the More Tools menu and off the My Learning caret', () => {
+  it('places Mind maps inside the BigO City visual menu and off the My Learning caret', () => {
     signIn();
     nav.route = 'mind-maps';
     flags.learn = true;
 
     const { result } = renderHook(() => useNavItems());
-    const tools = result.current.primary.find((item) => item.id === 'tools');
+    const memory = result.current.primary.find((item) => item.id === 'memory-language');
     const myLearning = result.current.primary.find((item) => item.id === 'my-learning');
 
     expect(result.current.groups.find((group) => group.id === 'practice')).toBeUndefined();
     expect(myLearning?.menu).toBeUndefined();
-    expect(tools?.menu?.find((item) => item.id === 'mind-maps')).toMatchObject({
+    expect(memory?.menu?.find((item) => item.id === 'mind-maps')).toMatchObject({
       label: 'Mind Maps',
       description: 'Visual topic maps and pattern breakdowns',
       active: true,
@@ -558,9 +536,9 @@ describe('useNavItems', () => {
 
     const { result } = renderHook(() => useNavItems());
 
-    expect(result.current.primary.map((item) => item.id)).toEqual(['tools']);
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    expect(tools?.menu?.map((item) => item.id)).toContain('swipe');
+    expect(result.current.primary.map((item) => item.id)).toEqual(['mastery']);
+    const mastery = result.current.primary.find((item) => item.id === 'mastery');
+    expect(mastery?.menu?.map((item) => item.id)).toContain('swipe');
     expect(result.current.sidebar).toEqual([]);
     flags.learn = true;
   });
@@ -577,11 +555,7 @@ describe('useNavItems', () => {
 
     const { result } = renderHook(() => useNavItems());
 
-    expect(result.current.primary.map((item) => item.id)).toEqual([
-      'courses',
-      'memory-language',
-      'tools',
-    ]);
+    expect(result.current.primary.map((item) => item.id)).toEqual(['courses', 'memory-language']);
     expect(result.current.groups.map((group) => group.id)).not.toContain('interviews');
 
     flags.plans = true;
@@ -658,7 +632,7 @@ describe('useNavItems', () => {
     expect(nav.enterProblems).toHaveBeenCalledOnce();
   });
 
-  it('keeps Game Dojos in the More Tools menu and off the My Learning caret', () => {
+  it('places Game Dojos in the Practice menu and off the My Learning caret', () => {
     signIn();
     flags.dojo = true;
     nav.route = 'dojo';
@@ -668,8 +642,8 @@ describe('useNavItems', () => {
     expect(knowledge?.items.map((item) => item.id)).not.toContain('dojo');
     const myLearning = result.current.primary.find((item) => item.id === 'my-learning');
     expect(myLearning?.menu).toBeUndefined();
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    const row = tools?.menu?.find((item) => item.id === 'dojo');
+    const practice = result.current.primary.find((item) => item.id === 'plans');
+    const row = practice?.menu?.find((item) => item.id === 'dojo');
     expect(row).toMatchObject({
       label: DOJO_HUB_TITLE,
       description: 'Algorithm arcade, pattern games & drills',
@@ -683,7 +657,7 @@ describe('useNavItems', () => {
     nav.route = 'workspace';
   });
 
-  it('puts Certifications in the More Tools menu and lights that row on its route', () => {
+  it('puts Certifications in the Mastery menu and lights that row on its route', () => {
     flags.learn = true;
     flags.certifications = true;
     signIn();
@@ -694,8 +668,8 @@ describe('useNavItems', () => {
     expect(result.current.primary.find((item) => item.id === 'my-learning')?.active).toBe(false);
     const knowledge = result.current.groups.find((group) => group.id === 'knowledge');
     expect(knowledge?.items.map((item) => item.id)).not.toContain('certifications');
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    const row = tools?.menu?.find((item) => item.id === 'certifications');
+    const mastery = result.current.primary.find((item) => item.id === 'mastery');
+    const row = mastery?.menu?.find((item) => item.id === 'certifications');
     expect(row).toMatchObject({
       label: 'Certifications',
       description: 'Track credentials, claimable certificates & awards',
@@ -709,17 +683,15 @@ describe('useNavItems', () => {
     flags.certifications = false;
   });
 
-  it('gives signed-in learners a My Scratch More Tools menu row that owns its route', () => {
+  it('gives signed-in learners a My Scratch Practice menu row that owns its route', () => {
     flags.learn = true;
     signIn();
     nav.route = 'scratch';
 
     const { result } = renderHook(() => useNavItems());
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    const row = tools?.menu?.find((item) => item.id === 'scratch');
+    const practice = result.current.primary.find((item) => item.id === 'plans');
+    const row = practice?.menu?.find((item) => item.id === 'scratch');
     expect(row?.label).toBe('My Scratch');
-    // The row is the destination on its own route — single-active-id model, so
-    // the My Learning pill hands the light over to it.
     expect(row?.active).toBe(true);
     expect(result.current.primary.find((item) => item.id === 'my-learning')?.active).toBe(false);
     expect(result.current.sidebar).toEqual([]);
@@ -730,11 +702,11 @@ describe('useNavItems', () => {
     nav.route = 'workspace';
   });
 
-  it('keeps My Scratch off the More Tools menu for guests', () => {
+  it('keeps My Scratch off the Practice menu for guests', () => {
     flags.learn = true;
     const { result } = renderHook(() => useNavItems());
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    expect(tools?.menu?.find((item) => item.id === 'scratch')).toBeUndefined();
+    const practice = result.current.primary.find((item) => item.id === 'plans');
+    expect(practice?.menu?.find((item) => item.id === 'scratch')).toBeUndefined();
   });
 
   it('shows the BigO City pill as a labeled core Learn destination', () => {
@@ -797,10 +769,10 @@ describe('useNavItems', () => {
 
   it('calls onSelect through to the matching navigation action', () => {
     const { result } = renderHook(() => useNavItems());
-    const tools = result.current.primary.find((item) => item.id === 'tools');
-    const mindMaps = tools?.menu?.find((item) => item.id === 'mind-maps');
+    const memory = result.current.primary.find((item) => item.id === 'memory-language');
+    const mindMaps = memory?.menu?.find((item) => item.id === 'mind-maps');
 
-    mindMaps?.onSelect();
+    act(() => mindMaps?.onSelect());
     expect(nav.enterMindMaps).toHaveBeenCalledOnce();
   });
 
@@ -888,7 +860,11 @@ describe('useNavItems', () => {
 
     const { result } = renderHook(() => useNavItems());
     const pill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(pill?.menu?.map((item) => item.id)).toEqual(['memory-rooms', 'rooms-studio']);
+    expect(pill?.menu?.map((item) => item.id)).toEqual([
+      'memory-rooms',
+      'rooms-studio',
+      'mind-maps',
+    ]);
 
     flags.memory_alphabet = true;
     const { result: shown } = renderHook(() => useNavItems());
@@ -896,13 +872,14 @@ describe('useNavItems', () => {
     expect(withMenu?.menu).toEqual([
       expect.objectContaining({ id: 'memory-rooms', label: 'Memory Rooms' }),
       expect.objectContaining({ id: 'rooms-studio', label: '3D Rooms Studio' }),
+      expect.objectContaining({ id: 'mind-maps', label: 'Mind Maps' }),
       expect.objectContaining({
         id: 'memory-alphabet',
         label: 'Memory Alphabet',
         description: 'Choose one picture for every digit and letter',
       }),
     ]);
-    withMenu?.menu?.[2]?.onSelect();
+    act(() => withMenu?.menu?.[3]?.onSelect());
     expect(nav.enterMemoryAlphabet).toHaveBeenCalledOnce();
 
     flags.memory_alphabet = false;
@@ -941,16 +918,16 @@ describe('useNavItems', () => {
     expect(result.current.primary.find((item) => item.id === 'pattern-verse')).toBeUndefined();
   });
 
-  describe('the Admin panel entry in the More Tools menu', () => {
+  describe('the Admin panel entry in the Mastery menu', () => {
     // The suite stubs resolveAdminRole; each case states the role it signs in with.
     afterEach(() => {
       perms.adminRole = null;
     });
 
-    function toolsMenuItem(id: string) {
+    function masteryMenuItem(id: string) {
       const { result } = renderHook(() => useNavItems());
-      const tools = result.current.primary.find((item) => item.id === 'tools');
-      return tools?.menu?.find((item) => item.id === id);
+      const mastery = result.current.primary.find((item) => item.id === 'mastery');
+      return mastery?.menu?.find((item) => item.id === id);
     }
 
     function accountGroupItem(id: string) {
@@ -960,7 +937,7 @@ describe('useNavItems', () => {
         ?.items.find((item) => item.id === id);
     }
 
-    it('keeps Admin Panel in More Tools and off Account', () => {
+    it('keeps Admin Panel in Mastery and off Account', () => {
       signIn();
       perms.adminRole = 'owner';
       mockAuth.profile = {
@@ -969,19 +946,18 @@ describe('useNavItems', () => {
         is_anonymous: false,
         admin_role: 'owner',
       };
-      const adminItem = toolsMenuItem('admin');
+      const adminItem = masteryMenuItem('admin');
       expect(adminItem?.label).toBe('Admin Panel');
-      expect(adminItem?.badge).toBe('Admin');
       adminItem?.onSelect();
       expect(nav.enterAdmin).toHaveBeenCalledOnce();
 
       expect(accountGroupItem('admin')).toBeUndefined();
     });
 
-    it('is absent from More Tools and Account for readers and non-admin roles', () => {
+    it('is absent from Mastery and Account for readers and non-admin roles', () => {
       signIn();
       mockAuth.profile = { id: 'u1', email: 'ada@example.com', is_anonymous: false };
-      expect(toolsMenuItem('admin')).toBeUndefined();
+      expect(masteryMenuItem('admin')).toBeUndefined();
     });
   });
 

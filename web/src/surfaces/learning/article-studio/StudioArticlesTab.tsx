@@ -1,5 +1,6 @@
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { announce } from '@linearbits/sdk/ui';
+import { requestAlert, requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { SimulatorStackPicker } from '@/surfaces/learning/article-studio/SimulatorUnitView';
 import { ArticleComposer } from '@/surfaces/learning/article-studio/ArticleComposer';
 import { Reader } from '@/surfaces/learning/article-studio/ArticleReader';
@@ -144,7 +145,12 @@ export function StudioArticlesTab({
     if (statusPending || nextStatus === activeArticleRecord?.status) return;
     if (
       nextStatus === 'published' &&
-      !window.confirm(`Publish “${title}”? Readers can open it as soon as it is published.`)
+      !(await requestConfirm({
+        title: 'Publish article?',
+        body: `Publish “${title}”? Readers can open it as soon as it is published.`,
+        confirmLabel: 'Publish',
+        tone: 'primary',
+      }))
     ) {
       return;
     }
@@ -152,7 +158,7 @@ export function StudioArticlesTab({
     try {
       await updateStudioArticleStatus(slug, nextStatus);
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Could not change the status.');
+      void requestAlert(error instanceof Error ? error.message : 'Could not change the status.');
     } finally {
       setStatusPending(false);
     }
@@ -163,7 +169,9 @@ export function StudioArticlesTab({
     try {
       await toggleStudioArticleStaged(slug);
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Could not update the Current story.');
+      void requestAlert(
+        error instanceof Error ? error.message : 'Could not update the Current story.',
+      );
     }
   };
 
@@ -171,7 +179,11 @@ export function StudioArticlesTab({
   // has deleted it; a bundled article stays in the catalog, unpublished.
   const handleDeleteArticle = async (slug: string, title: string) => {
     if (
-      !window.confirm(`Delete “${title}”? This removes the article from the studio and the server.`)
+      !(await requestConfirm({
+        title: 'Delete article?',
+        body: `Delete “${title}”? This removes the article from the studio and the server.`,
+        confirmLabel: 'Delete',
+      }))
     )
       return;
     try {
@@ -185,7 +197,7 @@ export function StudioArticlesTab({
         }
       });
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Could not delete the article.');
+      void requestAlert(error instanceof Error ? error.message : 'Could not delete the article.');
     }
   };
 
@@ -196,7 +208,7 @@ export function StudioArticlesTab({
       await setStudioArticleArchived(slug, archived);
       announce(archived ? `Archived “${title}”.` : `Restored “${title}”.`);
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : 'Could not update the archive.');
+      void requestAlert(error instanceof Error ? error.message : 'Could not update the archive.');
     }
   };
 
@@ -230,7 +242,7 @@ export function StudioArticlesTab({
           onDismissAIDraft?.();
         },
         (error: unknown) =>
-          window.alert(
+          void requestAlert(
             error instanceof Error ? error.message : 'Could not save the AI draft as an article.',
           ),
       )

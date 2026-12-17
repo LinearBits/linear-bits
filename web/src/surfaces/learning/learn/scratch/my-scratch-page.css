@@ -13,35 +13,29 @@
 /* Quick Scratch renders the same note panels, so it carries the same tokens. */
 .my-scratch-page,
 .quick-scratch-drawer-panel {
-  --scr-ink: var(--text, #e8eaec);
-  --scr-ink2: var(--text-2, #b6bcc2);
-  --scr-ink3: var(--text-3, #8b9298);
-  --scr-surface: var(--surface, #14181c);
-  --scr-surface2: var(--surface-2, #1b2025);
-  --scr-edge: color-mix(in srgb, var(--border, #2b3339) 82%, transparent);
-  --scr-accent: var(--accent, #5ee09a);
-  --scr-accent-ink: color-mix(in oklab, var(--accent, #5ee09a) 50%, var(--text, #e8eaec));
-  --scr-accent-soft: color-mix(in srgb, var(--accent, #5ee09a) 12%, transparent);
-  --scr-bad: var(--bad, #e05e5e);
-  --scr-radius: 1.05rem;
-  --scr-shadow: var(--node-shadow, 0 1px 2px rgb(0 0 0 / 0.08));
+  --scr-ink: var(--text);
+  --scr-ink2: var(--text-2);
+  --scr-ink3: var(--text-3);
+  --scr-surface: var(--surface-100, var(--surface));
+  --scr-surface2: var(--surface-200, var(--surface-2));
+  --scr-edge: var(--border-default, var(--border));
+  --scr-accent: var(--accent);
+  --scr-accent-ink: color-mix(in oklab, var(--accent) 50%, var(--text));
+  --scr-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --scr-bad: var(--bad);
+  --scr-radius: var(--radius, 0.375rem);
+  --scr-shadow: var(--shadow-sm);
   /* Pane identity: the navigator's badges and each pane's head share them. */
-  --scr-pane-1: var(--accent, #5ee09a);
-  --scr-pane-2: var(--warn, #f59e0b);
-  --scr-pane-3: var(--dojo-skin-cyan, #06b6d4);
+  --scr-pane-1: var(--accent);
+  --scr-pane-2: var(--warn);
+  --scr-pane-3: var(--dojo-skin-cyan, var(--secondary-default));
 }
 
 .my-scratch-page {
   height: 100%;
   min-height: 0;
   overflow-y: auto;
-  background:
-    radial-gradient(
-      90% 28rem at 0% -4rem,
-      color-mix(in srgb, var(--scr-accent) 16%, transparent),
-      transparent 58%
-    ),
-    var(--bg, #0f1215);
+  background: var(--studio, var(--bg));
   color: var(--scr-ink);
   scrollbar-gutter: stable;
 }
@@ -116,10 +110,10 @@
   display: flex;
   flex-wrap: wrap;
   overflow: hidden;
-  border: 1px solid var(--scr-edge);
-  border-radius: 0.95rem;
-  background: color-mix(in srgb, var(--scr-surface) 88%, transparent);
-  box-shadow: var(--scr-shadow);
+  border: 1px solid var(--border-default, var(--scr-edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--scr-surface));
+  box-shadow: none;
 }
 
 .scratch-page__stat {

@@ -203,7 +203,7 @@ export function BillingUsagePage({ onBack }: Props) {
       {proActive ? (
         <section
           aria-labelledby="learn-pro-perks-title"
-          className="mt-4 rounded-lg border border-edge bg-panel p-4"
+          className="mt-4 rounded-lg border border-border-default bg-surface-100 p-4"
           data-testid="pro-perks-card"
         >
           <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -228,7 +228,7 @@ export function BillingUsagePage({ onBack }: Props) {
               </div>
             </div>
             <div className="inline-flex items-center gap-1.5">
-              <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 text-[length:var(--fs-tight)] font-semibold text-accent">
+              <span className="rounded-md border border-border-brand bg-brand-200/35 px-2 py-0.5 text-[length:var(--fs-tight)] font-semibold text-good">
                 Pro Active
               </span>
               <button
@@ -237,7 +237,7 @@ export function BillingUsagePage({ onBack }: Props) {
                 aria-expanded={perksOpen}
                 aria-controls={perksOpen ? perksListId : undefined}
                 aria-label={perksOpen ? 'Collapse Pro perks' : 'Expand Pro perks'}
-                className="grid size-7 place-items-center rounded-md border border-edge/70 bg-panel text-ink3 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
+                className="grid size-7 place-items-center rounded-md border border-border-control bg-control text-foreground-lighter hover:border-border-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
               >
                 <ChevronDown
                   className={cn(
@@ -257,7 +257,7 @@ export function BillingUsagePage({ onBack }: Props) {
               {proPerks.map((perk) => (
                 <li
                   key={perk.title}
-                  className="min-w-0 rounded-md border border-edge/60 bg-panel2/50 p-3"
+                  className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-3"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs font-semibold text-ink">
                     <span>{perk.title}</span>

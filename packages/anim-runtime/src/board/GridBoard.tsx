@@ -51,6 +51,11 @@ export function GridBoard({
             <Cell
               type={onCellClick ? 'button' : undefined}
               key={`${r}-${c}`}
+              aria-label={
+                onCellClick
+                  ? `Row ${r + 1}, Column ${c + 1}: ${String(label ? label(r, c) : v)}`
+                  : undefined
+              }
               className={`grid-cell ${cellTone?.(r, c) ?? ''} ${isActive ? 'active' : ''} ${onCellClick ? 'nodrag' : ''}`}
               style={{
                 gridColumn: c + 1,

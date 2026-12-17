@@ -159,9 +159,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.RunnerSessionSecretConfigured() {
-		// Fail closed and say why. An operator seeing this has set up the proxy
-		// without the secret that lets the API mint for it, and every run in the
-		// product is down until they do.
+		slog.Error("learning: run-token rejected because RUNNER_SESSION_SECRET is unset")
 		httputil.WriteErr(w, http.StatusServiceUnavailable,
 			"code execution is not configured (RUNNER_SESSION_SECRET unset on the API)")
 		return

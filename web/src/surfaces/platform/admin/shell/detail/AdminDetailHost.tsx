@@ -215,7 +215,7 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
         data-testid="admin-detail-sidebar"
         style={{ ['--admin-detail-width' as string]: `${width}px` }}
         className={cn(
-          'admin-detail-sidebar fixed inset-y-0 right-0 z-[61] flex w-[min(94vw,26rem)] flex-col border-l border-edge bg-panel shadow-2xl',
+          'admin-detail-sidebar fixed inset-y-0 right-0 z-[61] flex w-[min(94vw,26rem)] flex-col border-l border-border-default bg-studio shadow-xl',
           'lg:relative lg:inset-auto lg:z-auto lg:w-[var(--admin-detail-width)] lg:max-w-[45vw] lg:shrink-0 lg:shadow-none',
         )}
       >
@@ -254,14 +254,14 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
           }}
           className="absolute inset-y-0 -left-1 z-10 hidden w-2 cursor-col-resize touch-none lg:block focus-visible:outline-none after:absolute after:inset-y-0 after:left-1/2 after:w-px hover:after:bg-accent focus-visible:after:bg-accent"
         />
-        <header className="max-h-[40%] shrink-0 overflow-y-auto border-b border-edge bg-[var(--studio-rail,var(--surface))] px-3 py-2.5">
+        <header className="max-h-[40%] shrink-0 overflow-y-auto border-b border-border-default bg-surface-100 px-3.5 py-3">
           <div className="mb-1.5 flex items-center gap-2">
             {Icon ? (
-              <span className="grid size-6 shrink-0 place-items-center rounded-md border border-edge bg-panel text-ink2">
+              <span className="grid size-6 shrink-0 place-items-center rounded-[var(--radius)] border border-border-default bg-surface-75 text-foreground-light">
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             ) : null}
-            <p className="min-w-0 flex-1 text-xs tabular-nums text-ink3">
+            <p className="min-w-0 flex-1 heading-meta text-[10px] tabular-nums text-foreground-lighter">
               Details{spec.position ? ` · ${spec.position}` : ''}
             </p>
             <div className="flex shrink-0 items-center gap-0.5">
@@ -318,7 +318,7 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
           {spec.body}
         </div>
         {spec.actions ? (
-          <footer className="flex max-h-[30%] shrink-0 overflow-y-auto flex-wrap items-center justify-end gap-1.5 border-t border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-3 py-2">
+          <footer className="flex max-h-[30%] shrink-0 overflow-y-auto flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-3.5 py-2.5">
             {spec.actions}
           </footer>
         ) : null}
@@ -350,22 +350,20 @@ export function AdminDetailSection({
   return (
     <section className={cn('mb-4 last:mb-0', className)}>
       {title ? (
-        <h3 className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink3">
-          {title}
-        </h3>
+        <h3 className="mb-1.5 heading-meta text-[10px] text-foreground-lighter">{title}</h3>
       ) : null}
       {fields && fields.length > 0 ? (
-        <dl className="grid grid-cols-[38%_minmax(0,1fr)] [overflow-wrap:anywhere] overflow-hidden rounded-md border border-edge">
+        <dl className="grid grid-cols-[38%_minmax(0,1fr)] [overflow-wrap:anywhere] overflow-hidden rounded-[var(--radius)] border border-border-default bg-surface-100">
           {fields.map((field, index) => (
             <div
               key={index}
               className={cn(
-                'contents [&>*]:border-b [&>*]:border-[color:color-mix(in_srgb,var(--border)_55%,transparent)] [&:last-child>*]:border-b-0',
+                'contents [&>*]:border-b [&>*]:border-border-muted [&:last-child>*]:border-b-0',
               )}
             >
               <dt
                 className={cn(
-                  'bg-[color:color-mix(in_srgb,var(--surface-2)_45%,transparent)] px-2.5 py-1.5 text-[11px] font-semibold text-ink3',
+                  'bg-surface-75 px-2.5 py-1.5 text-[11px] font-medium text-foreground-lighter',
                   field.wide && 'col-span-2 pb-0.5',
                 )}
               >

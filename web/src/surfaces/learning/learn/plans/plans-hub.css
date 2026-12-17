@@ -2,8 +2,9 @@
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--border) 82%, transparent) transparent;
-  background: var(--bg);
+  scrollbar-color: color-mix(in srgb, var(--border-default, var(--border)) 82%, transparent)
+    transparent;
+  background: var(--studio, var(--bg));
 }
 
 .plans-hub__frame {
@@ -50,8 +51,9 @@
 .plans-hub__views {
   display: flex;
   gap: 0.2rem;
-  border-radius: 0.625rem;
-  background: var(--panel2);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-75, var(--panel2));
   padding: 0.2rem;
 }
 
@@ -73,10 +75,10 @@
 }
 
 .plans-hub__views button[aria-pressed='true'] {
-  background: var(--panel);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  background: var(--surface-100, var(--panel));
+  box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.08));
   color: var(--accent);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .plans-hub__views button:focus-visible {
@@ -290,19 +292,22 @@
   align-items: stretch;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid var(--edge);
-  border-radius: 0.5rem;
-  background: var(--panel);
+  border: 1px solid var(--border-default, var(--edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--panel));
   animation: browse-rail-rise 260ms ease backwards;
   animation-delay: calc(var(--stagger, 0) * 40ms);
   transition:
     border-color 160ms ease,
-    box-shadow 160ms ease;
+    background-color 160ms ease;
 }
 
 .plan-row-card:hover {
-  border-color: color-mix(in srgb, var(--plan-art-accent) 42%, var(--border));
-  box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--plan-art-accent) 50%, transparent);
+  border-color: var(
+    --border-control-hover,
+    color-mix(in srgb, var(--plan-art-accent) 42%, var(--border))
+  );
+  background: var(--surface-75, var(--panel));
 }
 
 .plan-row-card__hit {
@@ -603,25 +608,26 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid color-mix(in srgb, var(--plan-art-accent) 22%, var(--border));
-  border-radius: 0.75rem;
-  background: var(--surface);
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--surface));
   box-shadow: var(--shadow-sm);
   transition:
-    transform 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+    border-color 160ms ease,
+    box-shadow 160ms ease;
   /* Backwards fill keeps delayed cards hidden before their turn without pinning
-     the transform afterwards (the card translates on hover). Inline --stagger
+     the transform afterwards. Inline --stagger
      is min(index, 12) so late rows in long grids enter together. */
   animation: browse-rail-rise 260ms ease backwards;
   animation-delay: calc(var(--stagger, 0) * 45ms);
 }
 
 .plan-art-card:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--plan-art-accent) 48%, var(--border));
-  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--plan-art-accent) 55%, transparent);
+  border-color: var(
+    --border-control-hover,
+    color-mix(in srgb, var(--plan-art-accent) 48%, var(--border))
+  );
+  box-shadow: var(--shadow-md);
 }
 
 .plan-art-card:active {

@@ -87,14 +87,14 @@ describe('LearnDashboard', () => {
     expect(document.title).toBe('My Learning Studio · LinearBits');
   });
 
-  it('opens on the arcade first, then the command center for Pro', async () => {
+  it('opens on the command center first, with the warm-up arcade tucked below for Pro', async () => {
     render(<LearnDashboard />);
 
     expect(await screen.findByText('Command center content')).toBeTruthy();
     const arcade = screen.getByTestId('arcade');
     const overview = document.getElementById('learn-panel-overview')!;
     expect(
-      arcade.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING,
+      overview.compareDocumentPosition(arcade) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Unlock Pro|Sign in to save/i })).toBeNull();
   });

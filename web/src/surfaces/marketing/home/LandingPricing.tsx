@@ -27,6 +27,7 @@ import { useFreeTierCopy } from '@/surfaces/commerce/billing/catalog/freeTierCop
 import { PRICING_SECTION_ID, scrollToPricing, wantsPricingAnchor } from './pricingAnchor';
 import { DocLink } from './landingLinks';
 import { COMPARE_CTA } from '@/lib/chrome/landingCta';
+import './home.css';
 
 /** Landing pricing section: the same catalog-driven cards as the /pricing page. */
 export function LandingPricing({
@@ -96,12 +97,12 @@ export function LandingPricing({
   return (
     <section
       id={PRICING_SECTION_ID}
-      className="lp-band lp-pricing"
+      className="lp-band lp-pricing border-t border-border-default bg-studio"
       aria-labelledby="pricing-title"
       data-cycle={activeCycle}
     >
       <div className="lp-wrap lp-sechead lp-pricing__head">
-        <p className="lp-kick">Simple pricing</p>
+        <p className="lp-kick heading-meta">Simple pricing</p>
         <h2 id="pricing-title">
           {paid ? 'Start free. Go Pro when you need more.' : 'Practice for free'}
         </h2>

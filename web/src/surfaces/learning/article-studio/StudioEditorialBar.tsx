@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { requestAlert } from '@/lib/chrome/confirmDialogStore';
 import {
   Archive,
   ArchiveRestore,
@@ -195,10 +196,11 @@ export function StudioEditorialBar({
                   const nextVer = Number(e.target.value);
                   void patchStudioArticleMetadata(record.slug, {
                     activeVersionNumber: nextVer,
-                  }).catch((error: unknown) =>
-                    window.alert(
-                      error instanceof Error ? error.message : 'Could not switch versions.',
-                    ),
+                  }).catch(
+                    (error: unknown) =>
+                      void requestAlert(
+                        error instanceof Error ? error.message : 'Could not switch versions.',
+                      ),
                   );
                 }}
                 aria-label="Active article version"

@@ -92,7 +92,7 @@ export function DojoFrame({
   return (
     <div
       className={cn(
-        'dojo-frame flex h-full w-full min-h-0',
+        'dojo-frame flex h-full w-full min-h-0 bg-studio',
         levelsOpen ? 'dojo-frame--levels-open' : 'dojo-frame--levels-collapsed',
       )}
       style={dojoFrameToneStyle(c1, c2)}

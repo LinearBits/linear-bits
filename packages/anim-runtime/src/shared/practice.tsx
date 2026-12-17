@@ -235,6 +235,7 @@ export function makeSimulatePanel<I, S>(opts: {
             <button
               key={inp.id}
               type="button"
+              aria-pressed={inputIdx === idx}
               onClick={() => setInputIdx(idx)}
               className={cn(
                 'rounded border px-2 py-1',
@@ -247,17 +248,34 @@ export function makeSimulatePanel<I, S>(opts: {
           ))}
         </div>
         {frame ? <View frame={frame} previousFrame={previousFrame} /> : null}
-        <div className="flex items-center gap-2">
-          <button type="button" className="rounded border px-2 py-1" onClick={player.prev}>
+        <div className="flex items-center gap-2" role="group" aria-label="Playback controls">
+          <button
+            type="button"
+            className="rounded border px-2 py-1 disabled:opacity-40"
+            disabled={player.index <= 0}
+            aria-label="Previous step"
+            onClick={player.prev}
+          >
             Prev
           </button>
-          <button type="button" className="rounded border px-2 py-1" onClick={player.togglePlay}>
+          <button
+            type="button"
+            className="rounded border px-2 py-1"
+            aria-label={player.isPlaying ? 'Pause playback' : 'Play animation'}
+            onClick={player.togglePlay}
+          >
             {player.isPlaying ? 'Pause' : 'Play'}
           </button>
-          <button type="button" className="rounded border px-2 py-1" onClick={player.next}>
+          <button
+            type="button"
+            className="rounded border px-2 py-1 disabled:opacity-40"
+            disabled={player.index >= player.total - 1}
+            aria-label="Next step"
+            onClick={player.next}
+          >
             Next
           </button>
-          <span className={vizText.xs}>
+          <span className={vizText.xs} aria-live="polite">
             {player.index + 1}/{player.total}
           </span>
           {v ? <span className={vizText.xs}>{v.label}</span> : null}

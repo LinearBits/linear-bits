@@ -140,17 +140,17 @@ export function AuthPopoverPanel({
       style={useAnchoredPopover && anchoredStyle ? anchoredStyle : undefined}
       data-analytics-sensitive="true"
       className={cn(
-        'auth-popover-panel ph-no-capture relative flex flex-col max-h-[calc(100dvh-1rem)] w-full max-w-[22rem] overflow-hidden border border-edge bg-panel shadow-theme-xl',
+        'auth-popover-panel ph-no-capture relative flex flex-col max-h-[calc(100dvh-1rem)] w-full max-w-[22rem] overflow-hidden border border-border-overlay bg-overlay shadow-theme-xl',
         useAnchoredPopover
           ? cn(
-              'fixed z-[var(--z-auth)] animate-auth-popover-in rounded-xl',
+              'fixed z-[var(--z-auth)] animate-auth-popover-in rounded-lg',
               !anchoredStyle && 'invisible',
             )
           : cn(
               'animate-auth-in',
               useSheetLayout
-                ? 'auth-popover-panel--sheet max-w-none rounded-t-xl [padding-bottom:max(1rem,env(safe-area-inset-bottom))] sm:max-w-[22rem] sm:rounded-xl'
-                : 'rounded-xl',
+                ? 'auth-popover-panel--sheet max-w-none rounded-t-xl [padding-bottom:max(1rem,env(safe-area-inset-bottom))] sm:max-w-[22rem] sm:rounded-lg'
+                : 'rounded-lg',
             ),
       )}
       onClick={(e) => e.stopPropagation()}
@@ -192,7 +192,7 @@ export function AuthPopoverPanel({
 
         {tab === 'login' && !signupsOn ? (
           <p
-            className="auth-popover-panel__notice mb-3 rounded-lg border border-edge bg-panel2/70 px-3 py-2 text-center text-xs text-ink3"
+            className="auth-popover-panel__notice mb-3 rounded-md border border-border-default bg-surface-75 px-3 py-2 text-center text-xs text-foreground-light"
             data-testid="auth-signups-paused-notice"
             role="note"
           >
@@ -201,7 +201,7 @@ export function AuthPopoverPanel({
         ) : null}
         {tab !== 'forgot' && providersError ? (
           <p
-            className="auth-popover-panel__notice mb-3 rounded-lg border border-edge bg-panel2/70 px-3 py-2 text-center text-xs text-ink3"
+            className="auth-popover-panel__notice mb-3 rounded-md border border-border-default bg-surface-75 px-3 py-2 text-center text-xs text-foreground-light"
             data-testid="auth-providers-error-notice"
             role="note"
           >
@@ -219,7 +219,7 @@ export function AuthPopoverPanel({
               aria-disabled={providersLoading || undefined}
               aria-busy={providersLoading || undefined}
               {...(moreShown ? {} : { 'data-auth-autofocus': '' })}
-              className="auth-google-button inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2.5 rounded-md border border-edge bg-panel px-4 text-[0.875rem] font-semibold text-ink shadow-theme-sm transition hover:border-accent/40 hover:bg-panel2 active:scale-[0.99] aria-disabled:cursor-wait aria-disabled:opacity-70"
+              className="auth-google-button inline-flex min-h-[2.75rem] w-full items-center justify-center gap-2.5 rounded-md border border-border-control bg-control px-4 text-[0.875rem] font-semibold text-ink shadow-theme-sm transition hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.99] aria-disabled:cursor-wait aria-disabled:opacity-70"
             >
               {providersLoading ? (
                 <Loader2 className="h-[1.125rem] w-[1.125rem] shrink-0 animate-spin" aria-hidden />
@@ -267,7 +267,10 @@ export function AuthPopoverPanel({
         {moreShown ? (
           <div
             id={moreId}
-            className={cn('auth-more-options', googleLeads && 'mt-2 border-t border-edge pt-3')}
+            className={cn(
+              'auth-more-options',
+              googleLeads && 'mt-2 border-t border-border-default pt-3',
+            )}
           >
             {tab !== 'forgot' && (githubOn || walletOn) ? (
               <div className="mb-2.5 flex flex-col gap-1.5">
@@ -275,7 +278,7 @@ export function AuthPopoverPanel({
                   <button
                     type="button"
                     onClick={continueWithGitHub}
-                    className="auth-provider-button inline-flex min-h-[2.25rem] w-full items-center justify-center gap-2 rounded-md border border-edge bg-panel px-4 text-[0.8125rem] font-semibold text-ink transition hover:border-accent/35 hover:bg-panel2 active:scale-[0.99]"
+                    className="auth-provider-button inline-flex min-h-[2.25rem] w-full items-center justify-center gap-2 rounded-md border border-border-control bg-control px-4 text-[0.8125rem] font-semibold text-ink transition hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.99]"
                   >
                     <GitHubMark className="h-4 w-4 shrink-0" />
                     {s.continueWithGitHub}
@@ -286,7 +289,7 @@ export function AuthPopoverPanel({
                     type="button"
                     onClick={() => void continueWithWallet()}
                     disabled={busy}
-                    className="auth-provider-button inline-flex min-h-[2.25rem] w-full items-center justify-center gap-2 rounded-md border border-edge bg-panel px-4 text-[0.8125rem] font-semibold text-ink transition hover:border-accent/35 hover:bg-panel2 active:scale-[0.99] disabled:opacity-60"
+                    className="auth-provider-button inline-flex min-h-[2.25rem] w-full items-center justify-center gap-2 rounded-md border border-border-control bg-control px-4 text-[0.8125rem] font-semibold text-ink transition hover:border-border-control-hover hover:bg-surface-200 active:scale-[0.99] disabled:opacity-60"
                   >
                     <span
                       aria-hidden
@@ -574,8 +577,8 @@ export function AuthPopoverPanel({
                   type="submit"
                   disabled={!canSubmit}
                   className={cn(
-                    'auth-popover-submit mt-1 inline-flex min-h-[2.375rem] w-full items-center justify-center gap-1.5 rounded-md bg-accent px-4 text-[0.8125rem] font-semibold text-[var(--accent-contrast)] shadow-theme-sm',
-                    'transition-colors hover:opacity-95 disabled:pointer-events-none',
+                    'auth-popover-submit mt-1 inline-flex min-h-[2.375rem] w-full items-center justify-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-4 text-[0.8125rem] font-semibold text-primary-solid-foreground shadow-theme-sm',
+                    'transition-colors hover:bg-primary-solid-hover disabled:pointer-events-none',
                     // Busy keeps full strength behind its spinner; an incomplete form reads as unavailable.
                     busy ? 'disabled:opacity-100' : 'disabled:opacity-50 disabled:shadow-none',
                   )}
@@ -612,7 +615,7 @@ export function AuthPopoverPanel({
             )}
 
             {tab === 'forgot' && !forgotSent ? (
-              <div className="auth-popover-switch mt-2.5 border-t border-edge pt-2.5 text-center">
+              <div className="auth-popover-switch mt-2.5 border-t border-border-default pt-2.5 text-center">
                 <button
                   type="button"
                   className="auth-popover-link text-xs font-semibold underline-offset-2 transition-colors hover:underline"

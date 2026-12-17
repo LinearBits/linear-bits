@@ -70,7 +70,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'ui-button--primary bg-accent text-[var(--accent-contrast)] hover:shadow-md',
+        primary:
+          'ui-button--primary border border-brand-500/80 bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover hover:shadow-xs',
+        default:
+          'ui-button--default border border-border-control bg-control text-ink hover:border-border-control-hover hover:bg-surface-200',
+        outline:
+          'ui-button--outline border border-border-stronger bg-transparent text-ink hover:border-border-control-hover hover:bg-surface-100',
+        dashed:
+          'ui-button--dashed border border-dashed border-border-stronger bg-transparent text-ink2 hover:border-border-control-hover hover:bg-surface-100 hover:text-ink',
+        warning:
+          'ui-button--warning border border-border-warning bg-warnbg text-warn hover:bg-warn/20',
         good: 'ui-button--good bg-good text-good-foreground hover:shadow-md',
         ghost: 'ui-button--ghost bg-panel2/50 text-ink2 hover:bg-panel2 hover:text-ink',
         quiet: 'ui-button--quiet text-ink3 hover:bg-panel2 hover:text-ink',
@@ -334,7 +343,7 @@ export function Field({
 }
 
 /** Shared input class (used by TextInput/TextArea and canvas SearchInput). */
-export const INPUT_CLS = `shared-input nodrag min-w-0 w-full border border-edge bg-panel px-2.5 py-1.5 ${nodeText.sm} text-ink outline-none transition-colors placeholder:text-ink3 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60 ${RADIUS_CTRL}`;
+export const INPUT_CLS = `shared-input nodrag min-w-0 w-full border border-border-control bg-field px-2.5 py-1.5 ${nodeText.sm} text-ink outline-none transition-colors placeholder:text-ink3 hover:border-border-control-hover focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-60 ${RADIUS_CTRL}`;
 
 function invalidState(value: InputHTMLAttributes<HTMLInputElement>['aria-invalid']) {
   return value && value !== 'false' ? 'true' : undefined;
@@ -365,7 +374,7 @@ export const TextArea = forwardRef<
       data-invalid={invalidState(props['aria-invalid'])}
       className={cn(
         INPUT_CLS,
-        'shared-text-area min-h-[4.5rem] resize-none leading-relaxed',
+        'shared-text-area min-h-[4.5rem] resize-y leading-relaxed',
         props.className,
       )}
     />

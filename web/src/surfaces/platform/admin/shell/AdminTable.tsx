@@ -343,7 +343,7 @@ export function AdminTable<Row>({
       tabIndex={focusable ? 0 : undefined}
       className={cn(
         adaptiveColumns && '@container/records',
-        'admin-table min-h-0 min-w-0 flex-1 scroll-pt-10 overflow-auto overscroll-x-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]',
+        'admin-table min-h-0 min-w-0 flex-1 scroll-pt-10 overflow-auto overscroll-x-contain border border-border-default bg-surface-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40',
         className,
       )}
     >
@@ -368,10 +368,10 @@ export function AdminTable<Row>({
             </span>
           ) : null}
         </caption>
-        <thead className="sticky top-0 z-10 bg-panel">
-          <tr className="border-b border-edge text-xs text-ink2 [&>th]:font-medium">
+        <thead className="sticky top-0 z-10 bg-surface-100">
+          <tr className="border-b border-border-default text-foreground-lighter [&>th]:font-medium">
             {selection ? (
-              <th scope="col" className="w-8 px-2 py-1.5">
+              <th scope="col" className="w-8 px-2 py-2">
                 <input
                   type="checkbox"
                   aria-label={allSelected ? 'Clear selection' : 'Select all rows'}
@@ -402,7 +402,7 @@ export function AdminTable<Row>({
                     active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined
                   }
                   className={cn(
-                    'whitespace-nowrap px-2.5 py-1.5 font-semibold',
+                    'whitespace-nowrap px-2.5 py-2 heading-meta text-[11px] text-foreground-lighter',
                     column.align === 'right' && 'text-right',
                     column.hideBelow && visibility[column.hideBelow],
                     column.headerClassName,
@@ -420,7 +420,7 @@ export function AdminTable<Row>({
                             : 'Clear sorting'
                       }
                       className={cn(
-                        'inline-flex items-center gap-1 rounded uppercase tracking-[inherit] transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
+                        'inline-flex items-center gap-1 rounded uppercase tracking-[inherit] transition hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45',
                         active && 'text-ink [&>svg]:text-accent',
                         column.align === 'right' && 'flex-row-reverse',
                       )}
@@ -436,10 +436,13 @@ export function AdminTable<Row>({
             })}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border-muted">
           {sorted.length === 0 ? (
             <tr>
-              <td colSpan={columnCount} className="px-3 py-8 text-center text-xs text-ink3">
+              <td
+                colSpan={columnCount}
+                className="px-3 py-8 text-center text-xs text-foreground-lighter"
+              >
                 {loading ? 'Loading…' : (empty ?? 'Nothing to show.')}
               </td>
             </tr>
@@ -518,14 +521,14 @@ export function AdminTable<Row>({
                       : undefined
                   }
                   className={cn(
-                    'border-b border-edge/75 transition-colors last:border-b-0',
+                    'transition-colors',
                     rowsClickable &&
-                      'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
+                      'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/45',
                     active
-                      ? 'bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)] [&>td:first-child]:shadow-[inset_2px_0_var(--studio-active,var(--accent))]'
+                      ? 'bg-selection [&>td:first-child]:shadow-[inset_2px_0_var(--brand-default,var(--accent))]'
                       : checked
-                        ? 'bg-[color:color-mix(in_srgb,var(--accent)_5%,transparent)]'
-                        : 'hover:bg-[color:color-mix(in_srgb,var(--surface-2)_45%,transparent)]',
+                        ? 'bg-[color:color-mix(in_srgb,var(--brand-default,var(--accent))_6%,transparent)]'
+                        : 'hover:bg-surface-200/60',
                   )}
                 >
                   {selection ? (
@@ -547,7 +550,7 @@ export function AdminTable<Row>({
                       key={column.id}
                       id={selection && columnIndex === 0 ? `${tableId}-r${index}` : undefined}
                       className={cn(
-                        'px-2.5 py-1.5 align-middle text-ink2',
+                        'px-2.5 py-1.5 align-middle text-foreground-light',
                         column.align === 'right' && 'text-right tabular-nums',
                         column.hideBelow && visibility[column.hideBelow],
                         column.className,

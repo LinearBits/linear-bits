@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { blocksFromJson, type Block } from '@/hooks/blockEditor';
 import { replaceAppUrl } from '@/hooks/appRoute';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
@@ -288,7 +289,7 @@ export function ArticleComposer({
     null,
   );
 
-  const handleApplyEditorialTemplate = (templateId: ArticleEditorialTemplate['id']) => {
+  const handleApplyEditorialTemplate = async (templateId: ArticleEditorialTemplate['id']) => {
     const starterTitles = new Set([
       'Untitled Studio Article',
       'Untitled Deep-Dive Mechanism',
@@ -299,7 +300,11 @@ export function ArticleComposer({
       editSnapshot !== savedSnapshot && (slugTouched || !starterTitles.has(fields.title.trim()));
     if (
       hasCustomEdits &&
-      !window.confirm('Replace current draft with this starter editorial template?')
+      !(await requestConfirm({
+        title: 'Replace current draft?',
+        body: 'Replace current draft with this starter editorial template?',
+        confirmLabel: 'Replace draft',
+      }))
     ) {
       return;
     }
@@ -382,7 +387,7 @@ export function ArticleComposer({
                 type="button"
                 aria-pressed={activeTemplateId === template.id}
                 title={template.summary}
-                onClick={() => handleApplyEditorialTemplate(template.id)}
+                onClick={() => void handleApplyEditorialTemplate(template.id)}
                 className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                   activeTemplateId === template.id
                     ? 'border-accent bg-accentbg text-accent'

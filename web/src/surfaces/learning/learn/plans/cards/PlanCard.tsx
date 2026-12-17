@@ -53,7 +53,7 @@ export const PlanCard = memo(function PlanCard({
   if (layout === 'row') {
     return (
       <div
-        className="plan-row-card group"
+        className="plan-row-card group bg-surface-100 border-border-default"
         style={{ '--stagger': Math.min(index, 12) } as CSSProperties}
       >
         <button
@@ -152,7 +152,7 @@ export const PlanCard = memo(function PlanCard({
           />
           <div className="plan-art-card__scrim" aria-hidden />
         </div>
-        <div className="flex w-full items-center gap-3 p-4">
+        <div className="flex w-full items-center gap-3 border-t border-border-muted bg-surface-75 p-4">
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold leading-tight text-ink">{plan.title}</p>
             <PlanCompanyTags

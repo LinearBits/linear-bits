@@ -80,7 +80,7 @@ export function AdminTabs<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        'flex min-w-0 gap-0.5 overflow-x-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] p-0.5',
+        'flex min-w-0 items-stretch gap-1 overflow-x-auto border-b border-border-default',
         info ? 'min-w-0' : className,
       )}
     >
@@ -104,17 +104,17 @@ export function AdminTabs<T extends string>({
             onClick={() => onValueChange(tab.id)}
             onKeyDown={onKeyDown}
             className={cn(
-              'inline-flex min-h-8 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold outline-none transition',
+              'relative -mb-px inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 border-b-2 px-2.5 py-1 text-xs font-medium whitespace-nowrap outline-none transition-colors',
               selected
-                ? 'bg-panel text-ink shadow-theme-sm ring-1 ring-[color:color-mix(in_srgb,var(--border)_70%,transparent)]'
-                : 'text-ink3 hover:bg-[color:color-mix(in_srgb,var(--surface)_70%,transparent)] hover:text-ink',
-              'focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] disabled:cursor-not-allowed disabled:opacity-50',
+                ? 'border-brand text-ink'
+                : 'border-transparent text-foreground-light hover:border-border-stronger hover:text-ink',
+              'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
             )}
           >
             {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
             <span>{tab.label}</span>
             {tab.badge !== undefined ? (
-              <span className="rounded-full bg-panel2 px-1.5 py-0.5 text-[10px] tabular-nums text-ink3">
+              <span className="rounded-full border border-border-muted bg-surface-200 px-1.5 py-px font-mono text-[10px] leading-tight tabular-nums text-foreground-lighter">
                 {tab.badge}
               </span>
             ) : null}

@@ -1,5 +1,6 @@
 import { useId, useSyncExternalStore } from 'react';
 import { Save } from 'lucide-react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -194,9 +195,20 @@ export function MemorySceneCardCreator({
   const unsavedWork = dirty && editor.canUndo && scene.shapes.length > 0;
   const requestClose = onClose
     ? () => {
-        if (unsavedWork && !window.confirm('Close and discard your unsaved memory scene?')) return;
-        editor.discardDraft();
-        onClose();
+        if (!unsavedWork) {
+          editor.discardDraft();
+          onClose();
+          return;
+        }
+        void requestConfirm({
+          title: 'Discard memory scene?',
+          body: 'Close and discard your unsaved memory scene?',
+          confirmLabel: 'Discard',
+        }).then((accepted) => {
+          if (!accepted) return;
+          editor.discardDraft();
+          onClose();
+        });
       }
     : undefined;
 

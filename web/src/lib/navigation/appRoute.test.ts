@@ -52,9 +52,6 @@ describe('appRoute', () => {
   it.each([
     'home',
     'about',
-    'why-you-forget',
-    'spaced-repetition',
-    'anki-vs-memory-room',
     'mobile',
     'workspace',
     'learn',

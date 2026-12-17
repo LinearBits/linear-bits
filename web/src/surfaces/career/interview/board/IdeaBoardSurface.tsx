@@ -13,12 +13,9 @@ import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabPro
 import { usePeerSelectionsOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { useLiveCatalog } from '@/content/catalogStore';
-import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { countLabel } from '@/lib/utils/plural';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useReducedMotion } from '@/lib/utils/useReducedMotion';
-import { copyTextToClipboard } from '../interviewControls';
-import { useInterviewInviteUrl } from '@/surfaces/collaboration/collab/useInterviewInviteUrl';
 import { useViewportBelow } from '../console/panels/prep/PrepLinearFallback';
 import type { BoardToolkitTool } from './boardToolkitBridge';
 import { sendBoardToToolkit } from './boardToolkitBridge';
@@ -191,7 +188,6 @@ export function IdeaBoardSurface({
     [hideInterviewTools],
   );
   const catalog = useLiveCatalog();
-  const inviteUrl = useInterviewInviteUrl();
   const [showing, setShowing] = useState(false);
   const canvasDoc = isolatedCanvas?.doc ?? problemCanvas?.doc;
   const canvasKey = isolatedCanvas?.key ?? problemCanvas?.key;
@@ -256,7 +252,6 @@ export function IdeaBoardSurface({
   const [pendingSource, setPendingSource] = useState<string | null>(null);
   const [libraryTab, setLibraryTab] = useState<IdeaLibraryTab | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const { copied, markCopied: markInviteCopied, reset: resetInviteCopied } = useCopyFeedback(2400);
   const compact = useViewportBelow(700);
   const [interactionMode, setInteractionModeState] = useState<IdeaInteractionMode>('select');
   const [spacePan, setSpacePan] = useState(false);
@@ -1180,12 +1175,6 @@ export function IdeaBoardSurface({
     unshared,
   });
 
-  const share = async () => {
-    if (!inviteUrl) return;
-    if (await copyTextToClipboard(inviteUrl)) markInviteCopied();
-    else resetInviteCopied();
-  };
-
   const hasReferenceCards = useMemo(
     () => board.allNotes.some((note) => note.kind === 'code' && note.meta.reference === true),
     [board.allNotes],
@@ -1636,9 +1625,6 @@ export function IdeaBoardSurface({
         onExportMarkdown={() => void exportBoard()}
         onExportImage={() => void exportImage()}
         onExportJson={handleSaveBoardJson}
-        inviteUrl={inviteUrl}
-        copied={copied}
-        onShareInvite={() => void share()}
         compactChrome={compactChrome}
         compact={compact}
         offlineRetry={offlineRetry}

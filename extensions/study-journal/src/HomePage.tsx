@@ -33,10 +33,17 @@ export default function HomePage() {
   const [focusRequest, setFocusRequest] = useState(0);
   const [pendingDelete, setPendingDelete] = useState<JournalEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const { saving, save } = useSaveEntry();
+  const { saving, save, lastSyncMode } = useSaveEntry();
   const prefilledSearch = useRef<string | undefined>(undefined);
   const entriesHeading = useRef<HTMLHeadingElement>(null);
-  const takeawayRef = useRef<HTMLInputElement>(null);
+  const takeawayRef = useRef<HTMLTextAreaElement>(null);
+  const syncMode =
+    lastSyncMode ??
+    (journal.status === 'ready'
+      ? journal.syncMode
+      : host.viewer.signedIn
+        ? 'cloud'
+        : 'local');
 
   useEffect(() => {
     if (focusRequest) takeawayRef.current?.focus();
@@ -138,8 +145,13 @@ export default function HomePage() {
     const saved = await save({ ...submitted, language: context.language ?? '' });
     if (!saved) return;
     journal.update((rows) => [saved, ...rows.filter((row) => row.itemId !== saved.itemId)]);
-    setDraft((prev) => (prev === submitted ? { ...prev, takeaway: '', invariantNote: '' } : prev));
-    host.notify('Saved Study Journal entry.', 'success');
+    setDraft((prev) => (prev === submitted ? { itemId: '', takeaway: '', invariantNote: '' } : prev));
+    host.notify(
+      syncMode === 'local-fallback'
+        ? 'Saved locally on this device (cloud sync unavailable).'
+        : 'Saved Study Journal entry.',
+      'success',
+    );
   };
 
   const confirmDelete = async () => {
@@ -178,8 +190,14 @@ export default function HomePage() {
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <BookMarked className="size-4 text-accent" aria-hidden />
           <h1 className="text-xl font-bold leading-tight text-ink">Study Journal</h1>
-          <Badge tone={host.viewer.signedIn ? 'good' : 'neutral'}>
-            {host.viewer.signedIn ? 'Cloud synced' : 'Device draft'}
+          <Badge
+            tone={syncMode === 'cloud' ? 'good' : syncMode === 'local-fallback' ? 'warn' : 'neutral'}
+          >
+            {syncMode === 'cloud'
+              ? 'Cloud synced'
+              : syncMode === 'local-fallback'
+                ? 'Saved locally (sync unavailable)'
+                : 'Device draft'}
           </Badge>
           {entries.length > 0 ? (
             <span
@@ -225,6 +243,8 @@ export default function HomePage() {
               onChange={setDraft}
               takeawayRef={takeawayRef}
               saving={saving}
+              editingExisting={Boolean(savedDraft)}
+              onCancelEdit={() => setDraft({ itemId: '', takeaway: '', invariantNote: '' })}
               onSave={() => void handleSave()}
               onHide={hideEditor}
             />

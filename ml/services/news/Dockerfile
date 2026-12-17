@@ -8,15 +8,18 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:0.11.16 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /bin/uv
 COPY pyproject.toml uv.lock ./
-COPY packages/core packages/core
+COPY packages/core/pyproject.toml packages/core/pyproject.toml
 COPY services/gateway/pyproject.toml services/gateway/pyproject.toml
 COPY services/hub/pyproject.toml services/hub/pyproject.toml
-COPY services/news services/news
+COPY services/news/pyproject.toml services/news/pyproject.toml
 COPY services/pad/pyproject.toml services/pad/pyproject.toml
 COPY services/resume/pyproject.toml services/resume/pyproject.toml
 COPY services/voice/pyproject.toml services/voice/pyproject.toml
+RUN uv sync --frozen --no-dev --no-editable --package linearml-news --no-install-workspace
+COPY packages/core packages/core
+COPY services/news services/news
 RUN uv sync --frozen --no-dev --no-editable --package linearml-news
 
 FROM python:3.12.16-slim

@@ -9,6 +9,7 @@ import {
 import { WorldGlyph } from './studioGlyphs';
 import { centerInStrip, useAlignOnResize } from './studioHooks';
 import { StudioViewOptions } from './StudioViewOptions';
+import { CollabSurfaceCapsule } from '@/hooks/useCollabSurface';
 import type { StudioView } from './studioView';
 
 const TITLE = '3D Rooms Studio';
@@ -65,7 +66,12 @@ export function StudioHeader({
       ))}
     </nav>
   );
-  const options = <StudioViewOptions view={view} onChange={onViewChange} onReset={onViewReset} />;
+  const options = (
+    <>
+      <CollabSurfaceCapsule variant="toolbar" />
+      <StudioViewOptions view={view} onChange={onViewChange} onReset={onViewReset} />
+    </>
+  );
 
   if (!inHeader) {
     return (

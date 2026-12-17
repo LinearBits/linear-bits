@@ -19,15 +19,19 @@ import { useAuth, type PhoneAuthChannel } from './adminAuth';
 import { configuredAdminIdentifier } from './adminEnv';
 import { cn } from '@admin/lib/cn';
 
-const PASSWORD_MAX_BYTES = 72;
-
-function passwordWithinByteLimit(password: string): boolean {
-  return new TextEncoder().encode(password).length <= PASSWORD_MAX_BYTES;
-}
+const passwordWithinByteLimit = (pw: string) => new TextEncoder().encode(pw).length <= 72;
 
 const APP_PATH = '/';
 const RESET_PASSWORD_PATH = pagePath('reset-password');
 const FALLBACK_FORM_ID = 'admin-signin-fallback';
+const GATE_INPUT_CLS =
+  'min-h-11 w-full rounded-[var(--radius)] border border-border-control bg-field py-2 text-sm text-ink outline-none transition placeholder:text-foreground-lighter hover:border-border-control-hover focus:border-brand focus:ring-2 focus:ring-brand/15';
+const GATE_PRIMARY_BTN_CLS =
+  'min-h-11 w-full rounded-[var(--radius)] border border-border-brand bg-primary-solid px-4 py-2 text-sm font-medium text-primary-solid-foreground transition-colors hover:bg-primary-solid-hover';
+const GATE_SECONDARY_BTN_CLS =
+  'flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-border-control bg-control px-4 py-2 text-sm font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink';
+const GATE_TAB_CLS =
+  'relative -mb-px inline-flex min-h-11 items-center justify-center gap-1.5 border-b-2 px-2 py-1.5 text-xs font-medium transition-colors';
 
 function LoginForm({
   onSubmit,
@@ -163,7 +167,7 @@ function LoginForm({
         <div
           role="tablist"
           aria-label="Sign-in method"
-          className="grid grid-cols-2 rounded-xl bg-panel2 p-1"
+          className="grid grid-cols-2 border-b border-border-default"
         >
           <button
             ref={passwordTabRef}
@@ -176,12 +180,13 @@ function LoginForm({
             onClick={() => selectMethod('password')}
             onKeyDown={onMethodKeyDown}
             className={cn(
-              'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold',
-              method === 'password' ? 'bg-panel text-ink shadow-theme-sm' : 'text-ink3',
+              GATE_TAB_CLS,
+              method === 'password'
+                ? 'border-brand text-ink'
+                : 'border-transparent text-foreground-light hover:border-border-stronger hover:text-ink',
             )}
           >
-            <Lock className="h-3.5 w-3.5" />
-            Password
+            <Lock className="h-3.5 w-3.5" /> Password
           </button>
           <button
             ref={phoneTabRef}
@@ -194,12 +199,13 @@ function LoginForm({
             onClick={() => selectMethod('phone')}
             onKeyDown={onMethodKeyDown}
             className={cn(
-              'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold',
-              method === 'phone' ? 'bg-panel text-ink shadow-theme-sm' : 'text-ink3',
+              GATE_TAB_CLS,
+              method === 'phone'
+                ? 'border-brand text-ink'
+                : 'border-transparent text-foreground-light hover:border-border-stronger hover:text-ink',
             )}
           >
-            <Phone className="h-3.5 w-3.5" />
-            Phone
+            <Phone className="h-3.5 w-3.5" /> Phone
           </button>
         </div>
       ) : null}
@@ -213,20 +219,20 @@ function LoginForm({
         >
           {challenge ? (
             <>
-              <p className="rounded-xl border border-edge bg-panel2 px-3 py-2 text-xs text-ink2">
-                Code sent to <strong>{phone}</strong>
+              <p className="rounded-[var(--radius)] border border-border-default bg-surface-75 px-3 py-2 text-xs text-foreground-light">
+                Code sent to <strong className="text-ink">{phone}</strong>
                 {challenge.expiresIn > 0
                   ? ` · expires in ${Math.max(1, Math.ceil(challenge.expiresIn / 60))} min`
                   : ''}
               </p>
               <label className="block space-y-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-ink3">
+                <span className="heading-meta text-[11px] text-foreground-lighter">
                   Verification code
                 </span>
                 <span className="relative block">
-                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" />
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-lighter" />
                   <input
-                    className="min-h-11 w-full rounded-lg border border-edge bg-panel2 py-2 pl-9 pr-3 text-sm outline-none focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]"
+                    className={cn(GATE_INPUT_CLS, 'pl-9 pr-3')}
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -246,7 +252,7 @@ function LoginForm({
                   setCode('');
                   setError(null);
                 }}
-                className="inline-flex min-h-11 items-center text-xs font-semibold text-accent hover:underline"
+                className="inline-flex min-h-11 items-center text-xs font-medium text-accent hover:underline"
               >
                 Change phone number
               </button>
@@ -254,13 +260,13 @@ function LoginForm({
           ) : (
             <>
               <label className="block space-y-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-ink3">
+                <span className="heading-meta text-[11px] text-foreground-lighter">
                   Phone number
                 </span>
                 <span className="relative block">
-                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" />
+                  <Phone className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-lighter" />
                   <input
-                    className="min-h-11 w-full rounded-lg border border-edge bg-panel2 py-2 pl-9 pr-3 text-sm outline-none focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]"
+                    className={cn(GATE_INPUT_CLS, 'pl-9 pr-3')}
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
@@ -271,13 +277,13 @@ function LoginForm({
                     required
                   />
                 </span>
-                <span className="block text-xs font-normal text-ink3">
+                <span className="block text-xs font-normal text-foreground-lighter">
                   Include your country code.
                 </span>
               </label>
               {phoneChannels.length > 1 ? (
-                <fieldset className="space-y-1">
-                  <legend className="text-xs font-semibold uppercase tracking-wide text-ink3">
+                <fieldset className="space-y-1.5">
+                  <legend className="heading-meta text-[11px] text-foreground-lighter">
                     Send code by
                   </legend>
                   <div className="grid grid-cols-2 gap-2">
@@ -288,10 +294,10 @@ function LoginForm({
                         aria-pressed={channel === item}
                         onClick={() => setChannel(item)}
                         className={cn(
-                          'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold',
+                          'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--radius)] border px-2 py-1.5 text-xs font-medium transition-colors',
                           channel === item
-                            ? 'border-accent bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent'
-                            : 'border-edge text-ink3',
+                            ? 'border-border-brand bg-brand-200/30 text-accent'
+                            : 'border-border-control bg-control text-foreground-light hover:border-border-control-hover hover:text-ink',
                         )}
                       >
                         {item === 'whatsapp' ? (
@@ -320,11 +326,11 @@ function LoginForm({
           className="space-y-4"
         >
           <label className="block space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ink3">
+            <span className="heading-meta text-[11px] text-foreground-lighter">
               Email or username
             </span>
             <input
-              className="min-h-11 w-full rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm outline-none focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]"
+              className={cn(GATE_INPUT_CLS, 'px-3')}
               type="text"
               autoComplete="username"
               value={identifier}
@@ -334,11 +340,9 @@ function LoginForm({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ink3">
-              Password
-            </span>
+            <span className="heading-meta text-[11px] text-foreground-lighter">Password</span>
             <input
-              className="min-h-11 w-full rounded-lg border border-edge bg-panel2 px-3 py-2 text-sm outline-none focus:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)]"
+              className={cn(GATE_INPUT_CLS, 'px-3')}
               type="password"
               autoComplete="current-password"
               value={password}
@@ -361,10 +365,7 @@ function LoginForm({
         type="submit"
         disabled={submitting}
         aria-busy={submitting}
-        className={cn(
-          'min-h-11 w-full rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast',
-          submitting && 'opacity-60',
-        )}
+        className={cn(GATE_PRIMARY_BTN_CLS, submitting && 'opacity-60')}
       >
         {submitting
           ? method === 'phone' && !challenge
@@ -379,7 +380,7 @@ function LoginForm({
       {method === 'password' ? (
         <a
           href={RESET_PASSWORD_PATH}
-          className="flex min-h-11 items-center justify-center rounded-lg text-center text-xs text-ink3 hover:text-accent"
+          className="flex min-h-11 items-center justify-center rounded-[var(--radius)] text-center text-xs text-foreground-lighter transition-colors hover:text-accent"
         >
           Forgot password?
         </a>
@@ -397,18 +398,18 @@ function AdminSignIn(props: Parameters<typeof LoginForm>[0]) {
   // A configured identity is a prefill for that form, so it opens with it.
   const [showFallback, setShowFallback] = useState(() => Boolean(configuredAdminIdentifier()));
   return (
-    <div className="w-full max-w-sm space-y-4 rounded-xl border border-edge bg-panel p-5 shadow-theme">
-      <div className="space-y-1 text-center">
+    <div className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
+      <div className="space-y-1.5 text-center">
         <Shield className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
-        <h1 className="text-lg font-bold">LinearBits Admin</h1>
-        <p className="text-sm text-ink3">
+        <h1 className="heading-title text-ink">LinearBits Admin</h1>
+        <p className="text-sm text-foreground-light">
           Sign in with your LinearBits account. The console opens for accounts with admin access.
         </p>
       </div>
       <button
         type="button"
         onClick={() => openAuthDialog({ tab: 'login', source: 'admin' })}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast"
+        className={cn(GATE_PRIMARY_BTN_CLS, 'inline-flex items-center justify-center gap-2')}
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
         Sign in with LinearBits
@@ -418,7 +419,7 @@ function AdminSignIn(props: Parameters<typeof LoginForm>[0]) {
         aria-expanded={showFallback}
         aria-controls={showFallback ? FALLBACK_FORM_ID : undefined}
         onClick={() => setShowFallback((open) => !open)}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-edge px-4 py-2 text-xs font-semibold text-ink2 transition hover:text-ink"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[var(--radius)] border border-border-control bg-control px-4 py-2 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
       >
         Use password or phone
         <ChevronDown
@@ -429,7 +430,7 @@ function AdminSignIn(props: Parameters<typeof LoginForm>[0]) {
       {showFallback ? <LoginForm {...props} /> : null}
       <a
         href={APP_PATH}
-        className="flex min-h-11 items-center justify-center rounded-lg text-center text-xs text-ink3 hover:text-accent"
+        className="flex min-h-11 items-center justify-center rounded-[var(--radius)] text-center text-xs text-foreground-lighter transition-colors hover:text-accent"
       >
         Back to LinearBits
       </a>
@@ -469,7 +470,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="grid h-full place-items-center bg-bg text-ink">
+      <div className="grid h-full place-items-center bg-studio text-ink">
         <Loader2 className="h-8 w-8 animate-spin text-accent" aria-label="Loading" />
       </div>
     );
@@ -477,13 +478,13 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (!configured) {
     return (
-      <div className="grid h-full place-items-center bg-bg p-8 text-center text-ink">
-        <div className="max-w-md space-y-3">
-          <Shield className="mx-auto h-10 w-10 text-ink3" />
-          <h1 className="text-xl font-bold">Backend unavailable</h1>
-          <p className="text-sm text-ink3">
-            Set <code className="text-ink2">VITE_API_SERVER_URL</code> and ensure the LinearBits API
-            is running.
+      <div className="grid h-full place-items-center bg-studio p-6 text-center text-ink">
+        <div className="w-full max-w-md space-y-3 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
+          <Shield className="mx-auto h-9 w-9 text-foreground-lighter" />
+          <h1 className="heading-section text-ink">Backend unavailable</h1>
+          <p className="text-sm text-foreground-light">
+            Set <code className="font-mono text-ink">VITE_API_SERVER_URL</code> and ensure the
+            LinearBits API is running.
           </p>
         </div>
       </div>
@@ -496,11 +497,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
   // attempt came back as a generic auth error.
   if (authUnavailable && !profile) {
     return (
-      <div className="grid h-full place-items-center bg-bg p-8 text-center text-ink">
-        <div className="max-w-md space-y-3">
-          <ShieldOff className="mx-auto h-10 w-10 text-warn" />
-          <h1 className="text-xl font-bold">Admin API unreachable</h1>
-          <p className="text-sm text-ink3">
+      <div className="grid h-full place-items-center bg-studio p-6 text-center text-ink">
+        <div className="w-full max-w-md space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
+          <ShieldOff className="mx-auto h-9 w-9 text-warn" />
+          <h1 className="heading-section text-ink">Admin API unreachable</h1>
+          <p className="text-sm text-foreground-light">
             The LinearBits API did not answer, so this console cannot tell whether you are signed
             in. Signing in again will not help until it is back.
           </p>
@@ -513,13 +514,16 @@ export function AdminGate({ children }: { children: ReactNode }) {
                 setSessionRetrying(true);
                 void refreshProfile().finally(() => setSessionRetrying(false));
               }}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast disabled:opacity-60"
+              className={cn(
+                GATE_PRIMARY_BTN_CLS,
+                'inline-flex items-center justify-center disabled:opacity-60',
+              )}
             >
               {sessionRetrying ? 'Retrying…' : 'Retry connection'}
             </button>
             <a
               href={APP_PATH}
-              className="inline-flex min-h-11 items-center rounded-lg text-xs text-ink3 hover:text-accent"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] text-xs text-foreground-lighter transition-colors hover:text-accent"
             >
               Back to LinearBits
             </a>
@@ -534,11 +538,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
   // would be signing out, which does not restore the admin session.
   if (impersonating) {
     return (
-      <div className="grid h-full place-items-center overflow-y-auto bg-bg p-4 text-ink sm:p-8">
-        <div className="w-full max-w-sm space-y-4 rounded-xl border border-[color:color-mix(in_srgb,var(--warn)_50%,transparent)] bg-panel p-5 text-center shadow-theme">
+      <div className="grid h-full place-items-center overflow-y-auto bg-studio p-4 text-ink sm:p-8">
+        <div className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-border-warning bg-surface-100 p-6 text-center shadow-theme-md">
           <Eye className="mx-auto h-8 w-8 text-warn" />
-          <h1 className="text-lg font-bold">Viewing as another user</h1>
-          <p className="text-sm text-ink3">
+          <h1 className="heading-section text-ink">Viewing as another user</h1>
+          <p className="text-sm text-foreground-light">
             This session is viewing the app as{' '}
             {/* The impersonated identity, which may legitimately be a guest —
                 so this reads the raw session rather than the account-only view. */}
@@ -571,14 +575,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
                 })
                 .finally(() => setStoppingImpersonation(false));
             }}
-            className="min-h-11 w-full rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast disabled:opacity-60"
+            className={cn(GATE_PRIMARY_BTN_CLS, 'disabled:opacity-60')}
           >
             {stoppingImpersonation ? 'Restoring…' : 'Stop viewing as user'}
           </button>
-          <a
-            href={APP_PATH}
-            className="flex min-h-11 items-center justify-center rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent"
-          >
+          <a href={APP_PATH} className={GATE_SECONDARY_BTN_CLS}>
             Go to LinearBits
           </a>
         </div>
@@ -588,26 +589,23 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (profile && !isAdmin) {
     return (
-      <div className="grid h-full place-items-center overflow-y-auto bg-bg p-4 text-ink sm:p-8">
-        <div className="w-full max-w-sm space-y-4 rounded-xl border border-edge bg-panel p-5 text-center shadow-theme">
+      <div className="grid h-full place-items-center overflow-y-auto bg-studio p-4 text-ink sm:p-8">
+        <div className="w-full max-w-sm space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 text-center shadow-theme-md">
           <ShieldOff className="mx-auto h-8 w-8 text-warn" />
-          <h1 className="text-lg font-bold">Access denied</h1>
-          <p className="text-sm text-ink3">
+          <h1 className="heading-section text-ink">Access denied</h1>
+          <p className="text-sm text-foreground-light">
             Signed in as{' '}
             <strong className="text-ink">{profile.email ?? profile.display_name}</strong> — this
             account does not have admin access.
           </p>
           <div className="flex flex-col gap-2">
-            <a
-              href={APP_PATH}
-              className="flex min-h-11 items-center justify-center rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent"
-            >
+            <a href={APP_PATH} className={GATE_SECONDARY_BTN_CLS}>
               Go to LinearBits
             </a>
             <button
               type="button"
               onClick={() => void signOut()}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-panel2 px-4 py-2 text-sm font-semibold text-ink2 transition hover:text-ink"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] border border-border-muted bg-surface-75 px-4 py-2 text-sm font-medium text-foreground-light transition-colors hover:bg-surface-200 hover:text-ink"
             >
               <LogOut className="h-4 w-4" />
               Sign out
@@ -620,11 +618,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (!isAdmin) {
     return (
-      <div className="grid h-full min-h-0 place-items-center overflow-y-auto bg-bg p-4 text-ink sm:p-8">
+      <div className="grid h-full min-h-0 place-items-center overflow-y-auto bg-studio p-4 text-ink sm:p-8">
         <div className="w-full max-w-sm space-y-3">
           {authCallbackError === 'session-cookie-blocked' ||
           authCallbackError === 'session-expired' ? (
-            <div className="rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_60%,transparent)] px-3 py-2 text-center text-xs text-ink3">
+            <div className="rounded-[var(--radius)] border border-border-default bg-surface-75 px-3 py-2.5 text-center text-xs text-foreground-light">
               <p className="mb-2">
                 {authCallbackError === 'session-expired'
                   ? 'Your admin session expired. Retry or sign in again.'
@@ -637,7 +635,7 @@ export function AdminGate({ children }: { children: ReactNode }) {
                   setSessionRetrying(true);
                   void refreshProfile().finally(() => setSessionRetrying(false));
                 }}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-edge bg-panel px-3 py-1.5 text-xs font-semibold text-ink2 hover:border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] hover:text-accent disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius)] border border-border-control bg-control px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200 disabled:opacity-60"
               >
                 {sessionRetrying ? 'Retrying…' : 'Retry session'}
               </button>

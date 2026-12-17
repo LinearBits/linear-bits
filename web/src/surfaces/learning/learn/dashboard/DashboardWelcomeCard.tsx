@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Map, Play, Smartphone, Sparkles, X } from 'lucide-react';
+import { isProOnlyProblem } from '@/content/catalogLock';
 import { useLiveCatalog } from '@/content/catalogStore';
+import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
 import { readStorageText, writeStorageText } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -31,9 +33,20 @@ export function DashboardWelcomeCard({
   );
   const starter = useMemo(() => {
     const items = catalog.topics.flatMap((topic) => topic.items);
+    const freeIds = FREE_PRACTICE_ITEM_IDS as readonly string[];
     return (
-      items.find((item) => item.kind === 'problem' && item.curriculumRole !== 'reference') ??
-      items.find((item) => item.curriculumRole !== 'reference')
+      items.find(
+        (item) =>
+          item.kind === 'problem' &&
+          item.curriculumRole !== 'reference' &&
+          freeIds.includes(item.id) &&
+          !isProOnlyProblem(item),
+      ) ??
+      items.find(
+        (item) =>
+          item.kind === 'problem' && item.curriculumRole !== 'reference' && !isProOnlyProblem(item),
+      ) ??
+      items.find((item) => item.curriculumRole !== 'reference' && !isProOnlyProblem(item))
     );
   }, [catalog]);
   if (dismissed) return null;

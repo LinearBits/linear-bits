@@ -34,7 +34,7 @@ function PhaseStepper({
   return (
     <div
       className={cn(
-        'code-studio-phase-stepper nodrag flex h-6 shrink-0 items-center gap-0.5 rounded-md bg-panel2 p-0.5 font-medium',
+        'code-studio-phase-stepper nodrag flex h-7 shrink-0 items-center gap-0.5 rounded-[var(--radius)] border border-border-default bg-surface-75 px-0.5 font-medium',
         chromeText.sm,
       )}
     >
@@ -59,12 +59,12 @@ function PhaseStepper({
                 e.currentTarget.blur();
               }}
               className={cn(
-                'code-studio-phase-step flex h-6 items-center gap-1 rounded px-1.5 transition-colors',
+                'code-studio-phase-step flex h-6 items-center gap-1 rounded-[calc(var(--radius)-2px)] border-b-2 px-1.5 transition-colors',
                 active
-                  ? 'code-studio-phase-step--active bg-accentbg text-accent'
+                  ? 'code-studio-phase-step--active border-brand bg-surface-100 text-ink'
                   : done
-                    ? 'code-studio-phase-step--done text-good hover:bg-panel'
-                    : 'code-studio-phase-step--todo text-ink3 hover:bg-panel hover:text-ink2',
+                    ? 'code-studio-phase-step--done border-transparent text-good hover:bg-surface-100'
+                    : 'code-studio-phase-step--todo border-transparent text-ink3 hover:bg-surface-100 hover:text-ink2',
               )}
             >
               <span aria-hidden className="code-studio-phase-glyph font-mono">
@@ -81,7 +81,10 @@ function PhaseStepper({
 
 function ToolbarDivider() {
   return (
-    <span className="code-studio-toolbar-divider mx-0.5 h-4 w-px shrink-0 bg-edge" aria-hidden />
+    <span
+      className="code-studio-toolbar-divider mx-0.5 h-4 w-px shrink-0 bg-border-default"
+      aria-hidden
+    />
   );
 }
 

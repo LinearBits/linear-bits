@@ -341,6 +341,33 @@ describe('usePresenceState collaboration signals', () => {
     expect(result.current.peers[0]!.laser?.points).toEqual(points);
     expect(result.current.peers[0]!.cursor).toEqual({ x: 1, y: 2 });
   });
+
+  it('is presence, not an edit, and tracks sanitized peer location ops', () => {
+    const loc = {
+      kind: 'location',
+      url: '/learn/problems/two-sum',
+      title: 'Two Sum',
+      surface: 'problem',
+      section: 'editor',
+    };
+    expect(isEditOp(op(loc))).toBe(false);
+    const { result } = render();
+    act(() => {
+      result.current.applyPresenceOp(op(loc), PEER.id, PEER.name);
+      result.current.applyPresenceOp(
+        op({ kind: 'location', url: 'https://evil.example', title: 'Bad', surface: 'problem' }),
+        PEER.id,
+        PEER.name,
+      );
+      runFrame();
+    });
+    expect(result.current.peers[0]!.location).toMatchObject({
+      url: '/learn/problems/two-sum',
+      title: 'Two Sum',
+      surface: 'problem',
+      section: 'editor',
+    });
+  });
 });
 
 describe('usePresenceState outbound pace', () => {

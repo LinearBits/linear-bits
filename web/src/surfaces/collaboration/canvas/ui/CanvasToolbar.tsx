@@ -13,7 +13,6 @@ import {
   Hand,
   Lock,
   Magnet,
-  MessageSquarePlus,
   MousePointer2,
   Undo2,
   Redo2,
@@ -34,20 +33,11 @@ import {
   useWorkspaceNavigation,
 } from '@/store/workspace';
 import { GlobalCodeLanguageSelect } from '@/shell/chrome/GlobalCodeLanguageSelect';
-import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
-import {
-  setCommentPlacing,
-  useCommentPlacing,
-} from '@/surfaces/collaboration/collab/commentPlacement';
-import {
-  canWriteComments,
-  commentsLockedIn,
-} from '@/surfaces/collaboration/collab/state/useCommentState';
+import { CollabInlineCapsule } from '@/surfaces/collaboration/collab/CollabInlineCapsule';
 import { nodeIcon } from '@/components/shared/nodeui/panelIcons';
 import { CanvasAddMenu } from './CanvasAddMenu';
 import { RADIUS_SHELL } from '@/components/shared/nodeui';
 import { AlignDropdown } from './CanvasTools';
-import { InterviewInvitePopover } from './InterviewInvitePopover';
 
 interface CanvasToolbarProps {
   lock: boolean;
@@ -59,10 +49,10 @@ interface CanvasToolbarProps {
 
 /** Square icon button shared by every canvas toolbar control (and its popover triggers). */
 const CANVAS_TOOLBAR_BTN =
-  'canvas-toolbar__button grid size-8 shrink-0 place-items-center rounded-md text-ink2 transition-colors focus-visible:outline-accent pointer-coarse:size-11 hover:bg-panel2 hover:text-ink disabled:pointer-events-none disabled:opacity-40';
+  'canvas-toolbar__button grid size-8 shrink-0 place-items-center rounded-md text-foreground-light transition-colors focus-visible:outline-accent pointer-coarse:size-11 hover:bg-surface-200 hover:text-ink disabled:pointer-events-none disabled:opacity-40';
 
 const ACTIVE_BTN =
-  'canvas-toolbar__button--active bg-accentbg text-accent ring-1 ring-accent/30 shadow-theme-xs';
+  'canvas-toolbar__button--active bg-brand-200/45 text-ink ring-1 ring-border-brand shadow-theme-xs';
 
 interface ToolbarButtonProps {
   label: string;
@@ -103,7 +93,12 @@ const ToolbarButton = memo(
 );
 
 function ToolbarDivider() {
-  return <span className="canvas-toolbar__divider mx-1 h-4 w-px shrink-0 bg-edge" aria-hidden />;
+  return (
+    <span
+      className="canvas-toolbar__divider mx-1 h-4 w-px shrink-0 bg-border-default"
+      aria-hidden
+    />
+  );
 }
 
 function navigateTools(event: KeyboardEvent<HTMLDivElement>) {
@@ -186,10 +181,6 @@ export const CanvasToolbar = memo(function CanvasToolbar({
   const handTool = canvasHud?.handTool ?? false;
   const setHandTool = canvasHud?.setHandTool;
   const tools = canvasHud?.tools;
-  const collab = useCanvasCollabOptional();
-  const canComment =
-    !!collab?.isCollaborating && canWriteComments(collab.role, commentsLockedIn(collab.session));
-  const commentPlacing = useCommentPlacing();
 
   const handleToggleSnap = useCallback(() => {
     setSnap?.(!snap);
@@ -217,7 +208,7 @@ export const CanvasToolbar = memo(function CanvasToolbar({
         placement === 'header'
           ? 'canvas-toolbar--header max-w-full py-0.5'
           : cn(
-              'canvas-toolbar--float absolute end-3 top-3 z-20 max-w-[calc(100%-1.5rem)] p-1',
+              'canvas-toolbar--float absolute end-3 top-3 z-20 max-w-[calc(100%-1.5rem)] border border-border-overlay bg-overlay p-1 shadow-theme-lg',
               RADIUS_SHELL,
             ),
       )}
@@ -281,7 +272,7 @@ export const CanvasToolbar = memo(function CanvasToolbar({
                 aria-label="Add panel"
                 style={addPopover.panelStyle}
                 className={cn(
-                  'canvas-toolbar__popover canvas-toolbar__popover--add fixed z-[80] max-h-[min(28rem,65dvh)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border border-edge bg-panel shadow-[var(--shadow-lg)]',
+                  'canvas-toolbar__popover canvas-toolbar__popover--add fixed z-[80] max-h-[min(28rem,65dvh)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain border border-border-overlay bg-overlay shadow-[var(--shadow-lg)]',
                   RADIUS_SHELL,
                   !addPopover.pos && 'invisible',
                 )}
@@ -308,8 +299,6 @@ export const CanvasToolbar = memo(function CanvasToolbar({
         </div>
       )}
 
-      <InterviewInvitePopover btnClass={CANVAS_TOOLBAR_BTN} />
-
       {setHandTool ? (
         <>
           <ToolbarDivider />
@@ -325,20 +314,6 @@ export const CanvasToolbar = memo(function CanvasToolbar({
               icon={<Hand className="h-4 w-4" />}
               pressed={handTool}
               onClick={() => setHandTool(true)}
-            />
-          </ToolbarGroup>
-        </>
-      ) : null}
-
-      {canComment ? (
-        <>
-          <ToolbarDivider />
-          <ToolbarGroup label="Mark">
-            <ToolbarButton
-              label={commentPlacing ? 'Cancel comment' : 'Add a comment'}
-              icon={<MessageSquarePlus className="h-4 w-4" />}
-              pressed={commentPlacing}
-              onClick={() => setCommentPlacing(!commentPlacing)}
             />
           </ToolbarGroup>
         </>
@@ -408,6 +383,8 @@ export const CanvasToolbar = memo(function CanvasToolbar({
         pressed={rightOpen}
         onClick={handleToggleRightOpen}
       />
+
+      <CollabInlineCapsule variant="toolbar" className="ml-1 shrink-0" />
     </div>
   );
 });

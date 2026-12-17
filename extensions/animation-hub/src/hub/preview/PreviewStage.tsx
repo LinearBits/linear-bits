@@ -147,7 +147,10 @@ export function PreviewStage() {
               </FitBox>
             </PanelBoundary>
             {showCaptions && (frame.move.caption || frame.move.note) && (
-              <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4">
+              <div
+                aria-live="polite"
+                className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4"
+              >
                 <p className="max-w-xl rounded-full border border-edge/80 bg-panel/85 px-3.5 py-1 text-center text-[11px] leading-snug text-ink2 shadow-sm backdrop-blur-md -webkit-backdrop-blur-md">
                   {frame.move.caption || frame.move.note}
                 </p>
@@ -169,14 +172,24 @@ export function PreviewStage() {
           aria-label="Playback"
           className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-edge bg-panel/40 px-(--hub-pad) py-1.5 backdrop-blur-sm -webkit-backdrop-blur-sm"
         >
-          <IconButton icon={SkipBack} label="Previous frame" onClick={player.prev} />
+          <IconButton
+            icon={SkipBack}
+            label="Previous frame"
+            disabled={player.index <= 0}
+            onClick={player.prev}
+          />
           <IconButton
             icon={player.index >= total - 1 ? RotateCcw : player.isPlaying ? Pause : Play}
             label={player.index >= total - 1 ? 'Replay' : player.isPlaying ? 'Pause' : 'Play'}
             onClick={player.togglePlay}
             active={player.isPlaying}
           />
-          <IconButton icon={SkipForward} label="Next frame" onClick={player.next} />
+          <IconButton
+            icon={SkipForward}
+            label="Next frame"
+            disabled={player.index >= total - 1}
+            onClick={player.next}
+          />
           <input
             type="range"
             min={0}
@@ -185,7 +198,7 @@ export function PreviewStage() {
             onChange={(e) => player.goTo(Number(e.target.value))}
             aria-label="Frame scrubber"
             aria-valuetext={`Frame ${formatCount(player.index + 1)} of ${formatCount(total)}`}
-            className="h-1 min-w-24 flex-1 cursor-pointer appearance-none rounded-full bg-edge accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
+            className="h-7 min-w-24 flex-1 cursor-pointer bg-transparent accent-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/70"
           />
           <Segmented
             label="Playback pace"

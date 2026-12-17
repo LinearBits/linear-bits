@@ -5,13 +5,13 @@
 .course-syllabus {
   --cd-accent: var(--track-c1, var(--accent));
   --cd-accent-2: var(--track-c2, var(--accent));
-  --cd-radius: calc(var(--radius, 0.5rem) + 4px);
+  --cd-radius: var(--radius, 0.375rem);
   container-type: inline-size;
   height: 100%;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--bg);
+  background: var(--studio, var(--bg));
   color: var(--text);
   scrollbar-width: thin;
 }
@@ -48,11 +48,11 @@
   width: min(100%, 340px);
   min-height: 38px;
   padding-inline: 11px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius, 8px);
-  background: var(--surface);
+  border: 1px solid var(--border-control, var(--border-default, var(--border)));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--field, var(--surface-100, var(--surface)));
   color: var(--text-3);
-  box-shadow: var(--shadow-sm, none);
+  box-shadow: none;
 }
 
 .courses-search:focus-within {
@@ -375,20 +375,21 @@
 .courses-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default, var(--border));
   border-radius: var(--cd-radius);
-  background: var(--surface);
+  background: var(--surface-100, var(--surface));
   overflow: hidden;
   transition:
     border-color 140ms ease,
-    box-shadow 140ms ease,
-    transform 140ms ease;
+    box-shadow 140ms ease;
 }
 
 .courses-card:hover {
-  border-color: color-mix(in srgb, var(--cd-accent) 45%, var(--border));
-  box-shadow: var(--shadow-lg, none);
-  transform: translateY(-1px);
+  border-color: var(
+    --border-control-hover,
+    color-mix(in srgb, var(--cd-accent) 45%, var(--border))
+  );
+  box-shadow: var(--shadow-sm, none);
 }
 
 .courses-card--lab {
@@ -469,8 +470,8 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  background: color-mix(in srgb, var(--surface-2) 45%, var(--surface));
+  border-top: 1px solid var(--border-muted, var(--border));
+  background: var(--surface-75, color-mix(in srgb, var(--surface-2) 45%, var(--surface)));
 }
 
 .courses-card__progress {
@@ -890,24 +891,30 @@
   gap: 8px;
   width: 100%;
   padding: 7px 8px;
-  border: 0;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 0.375rem);
   background: transparent;
   color: var(--text-2);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
 }
 
 .syllabus-outline__item:hover {
-  background: var(--surface-2);
+  background: var(--surface-200, var(--surface-2));
   color: var(--text);
 }
 
 .syllabus-outline__item.is-current {
-  background: var(--accent-bg);
+  border-color: var(--border-default, var(--border));
+  background: var(--surface-100, var(--accent-bg));
   color: var(--accent-text);
+  font-weight: 600;
 }
 
 .syllabus-outline__item.is-done .syllabus-outline__count {

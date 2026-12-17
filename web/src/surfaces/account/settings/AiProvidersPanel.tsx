@@ -312,7 +312,7 @@ export function AiProvidersPanel({
         </div>
         <div
           data-testid="ai-byok-vs-cloud-pro-card"
-          className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] rounded-md border border-edge bg-panel2/50 p-2.5 text-2xs"
+          className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] rounded-md border border-border-default bg-surface-75 p-2.5 text-2xs"
         >
           <div>
             <strong className="text-good">Open-Source BYOK (Always Free)</strong>
@@ -501,7 +501,7 @@ export function AiProvidersPanel({
           </div>
         ) : null}
         <IntegrationMessage error={error} success={success} />
-        <div className="flex flex-wrap gap-2 border-t border-edge pt-3.5">
+        <div className="-mx-3.5 -mb-3.5 flex flex-wrap gap-2 border-t border-border-default bg-surface-75 px-3.5 py-2.5 rounded-b-[var(--pf-radius)]">
           {showEditor ? (
             <ProActionButton
               type="submit"
@@ -607,7 +607,7 @@ export function AiProvidersPanel({
             return (
               <div
                 key={feat.id}
-                className="min-w-0 rounded-md border border-edge bg-panel2/40 p-3 space-y-2"
+                className="min-w-0 rounded-md border border-border-default bg-surface-100 p-3 space-y-2"
               >
                 <div className="font-semibold text-xs text-ink">{feat.label}</div>
                 <p className={cn('text-ink3', chromeText.xs)}>{feat.description}</p>
@@ -645,12 +645,7 @@ export function AiProvidersPanel({
                 </div>
                 {currentRoute.provider &&
                 status?.ai?.disabledProviders?.includes(currentRoute.provider) ? (
-                  <p
-                    className={cn(
-                      'text-amber-500 font-medium flex items-center gap-1',
-                      chromeText.xs,
-                    )}
-                  >
+                  <p className={cn('text-warn font-medium flex items-center gap-1', chromeText.xs)}>
                     <AlertTriangle className="size-3 shrink-0" />
                     Provider disabled by admin.
                   </p>

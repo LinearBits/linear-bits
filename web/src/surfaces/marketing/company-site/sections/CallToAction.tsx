@@ -1,40 +1,115 @@
-import { ArrowRight } from 'lucide-react';
-import { GlassCard } from '@/surfaces/marketing/company-site/components/GlassCard';
-import { Reveal } from '@/surfaces/marketing/company-site/components/Reveal';
-import { newTabProps } from '@/surfaces/marketing/company-site/lib/serviceHref';
-import { useSession } from '@/surfaces/marketing/company-site/shell/SessionProvider';
+import { ArrowRight, BookOpen, ChevronDown, Clapperboard, Cpu, Mail } from 'lucide-react';
+import { HOME_FAQ } from '@/lib/seo/faq';
+import { LandingLink } from '@/shell/landing/LandingPrimitives';
+import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
+import { Contact } from './Contact';
 
-export function CallToAction() {
-  const { signedIn, appUrl } = useSession();
-  const learnHref = appUrl('/learn');
-  const coursesHref = appUrl('/learn/map');
+export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }) {
+  if (viewer.loading) return null;
+
+  if (viewer.signedIn) {
+    return (
+      <section className="lb-band lb-band--tight" aria-labelledby="workspace-quick-launch-title">
+        <div className="lb-landing__container">
+          <div className="lb-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div>
+              <h2 id="workspace-quick-launch-title" className="text-base font-bold text-foreground">
+                Ready for your next interview drill?
+              </h2>
+              <p className="mt-1 text-xs text-foreground-light">
+                Resume your active study loop, step through an animation, or run a timed Tech Prep
+                scenario.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <LandingLink href="/learn" className="lb-btn lb-btn--primary lb-btn--sm">
+                <BookOpen className="size-3.5" aria-hidden="true" />
+                My Learning
+              </LandingLink>
+              <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost lb-btn--sm">
+                Courses
+              </LandingLink>
+              <LandingLink href="/learn/animation-hub" className="lb-btn lb-btn--ghost lb-btn--sm">
+                <Clapperboard className="size-3.5" aria-hidden="true" />
+                Animation Hub
+              </LandingLink>
+              {viewer.canOpenTech && (
+                <LandingLink href="/learn/tech" className="lb-btn lb-btn--ghost lb-btn--sm">
+                  <Cpu className="size-3.5" aria-hidden="true" />
+                  Tech Prep
+                </LandingLink>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
-    <section className="relative py-12">
-      <div className="shell">
-        <Reveal>
-          <GlassCard
-            hover={false}
-            className="blueprint overflow-hidden rounded-panel px-6 py-14 text-center sm:px-12"
-          >
-            <h2 className="mx-auto max-w-2xl text-balance text-3xl font-bold leading-tight sm:text-4xl">
-              Start with one coding problem
+    <section id="faq" className="lb-band" aria-labelledby="platform-faq-title">
+      <div className="lb-landing__container space-y-6">
+        <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+          <div>
+            <p className="lb-eyebrow">Interview FAQ</p>
+            <h2 id="platform-faq-title" className="lb-sechead__title">
+              How the Memory-First Studio works
             </h2>
-            <p className="mx-auto mt-4 max-w-xl text-pretty text-base text-ink2">
-              Choose an Easy problem, walk through its Memory Room, then try writing the solution
-              without looking at your notes.
+            <p className="mt-2 text-sm leading-relaxed text-foreground-light">
+              Everything you need to know before starting your first room or course track.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <a href={learnHref} {...newTabProps(learnHref)} className="btn btn-primary">
-                {signedIn ? 'Open My Learning' : 'Start practicing for free'}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a href={coursesHref} {...newTabProps(coursesHref)} className="btn btn-ghost">
-                Browse courses
-              </a>
-            </div>
-          </GlassCard>
-        </Reveal>
+          </div>
+          <div className="space-y-2">
+            {HOME_FAQ.slice(0, 5).map(({ question, answer }, index) => (
+              <details key={question} className="lb-card p-3.5 text-sm" open={index === 0}>
+                <summary className="cursor-pointer font-semibold text-foreground">
+                  {question}
+                </summary>
+                <p className="mt-2 text-xs leading-relaxed text-foreground-light">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+
+        <div className="lb-card flex flex-wrap items-center justify-between gap-5 p-5 sm:p-7">
+          <div className="max-w-xl">
+            <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              Lock in your first invariant right now
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-foreground-light">
+              Open the Two Sum room, step the hash-map trace frame by frame, and write the solution
+              from a blank editor in under five minutes.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <LandingLink
+              href="/learn/studio?item=two-sum-sorted"
+              className="lb-btn lb-btn--primary"
+            >
+              <span>Start learning free</span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </LandingLink>
+            <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
+              Browse all courses
+            </LandingLink>
+          </div>
+        </div>
+
+        <details id="contact" className="lb-card group p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-foreground-light hover:text-foreground [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2">
+              <Mail className="size-3.5 text-accent" aria-hidden="true" />
+              <span>Curriculum, university, or engineering team question? Send us a note</span>
+            </span>
+            <ChevronDown
+              className="size-3.5 shrink-0 text-foreground-lighter transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-3.5 border-t border-border-muted pt-3.5">
+            <Contact />
+          </div>
+        </details>
       </div>
     </section>
   );

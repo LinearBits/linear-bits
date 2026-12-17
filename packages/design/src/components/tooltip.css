@@ -48,6 +48,14 @@
   padding: 0.25rem 0.5rem;
   border-width: 1px;
 }
+.design-tooltip__bubble--portal {
+  pointer-events: auto;
+}
+.design-tooltip[data-dismissed='true'] .design-tooltip__bubble {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 .design-tooltip__bubble--top {
   bottom: calc(100% + 6px);
   left: 50%;

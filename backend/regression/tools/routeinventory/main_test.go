@@ -32,7 +32,7 @@ func TestServiceRoutesKeepRegistrationSites(t *testing.T) {
 				t.Errorf("MCP OAuth metadata route has incorrect domain or registration source: %+v", entry)
 			}
 		}
-		if entry.Method == http.MethodGet && entry.Pattern == "/api/jobs/jobs" {
+		if entry.Method == http.MethodGet && entry.Pattern == "/api/jobs/applications" {
 			foundJobHub = true
 			if entry.Domain != "jobhub" || !strings.HasSuffix(entry.Source, "/jobs/api.go") {
 				t.Errorf("Job Hub route has incorrect fixture domain or registration source: %+v", entry)
@@ -43,7 +43,7 @@ func TestServiceRoutesKeepRegistrationSites(t *testing.T) {
 		t.Error("the MCP OAuth metadata route is missing")
 	}
 	if jobcontract.HasProvider() && !foundJobHub {
-		t.Error("the Job Hub catalog route is missing")
+		t.Error("the Job Hub applications route is missing")
 	}
 }
 

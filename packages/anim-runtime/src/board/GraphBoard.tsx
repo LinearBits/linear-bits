@@ -358,7 +358,7 @@ export function GraphBoard({
       viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
       width={box.w}
       height={box.h}
-      role="img"
+      role={onNodeClick ? 'group' : 'img'}
       aria-label="graph board"
       style={style}
       className={`graph-board-canvas ${className}`}
@@ -503,8 +503,21 @@ export function GraphBoard({
           <g
             key={n}
             className={`graph-node-group ${nodeClass(n)} nodrag`}
+            role={onNodeClick ? 'button' : undefined}
+            tabIndex={onNodeClick ? 0 : undefined}
+            aria-label={onNodeClick ? `Node ${label ? label(n) : n}` : undefined}
             onClick={onNodeClick ? () => onNodeClick(n) : undefined}
-            style={onNodeClick ? { cursor: 'pointer' } : undefined}
+            onKeyDown={
+              onNodeClick
+                ? (event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      onNodeClick(n);
+                    }
+                  }
+                : undefined
+            }
+            style={onNodeClick ? { cursor: 'pointer', outline: 'none' } : undefined}
           >
             {/* Outer Pulsing Halo on Active / Inspected Nodes */}
             {haloStroke && (

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
 import { useAppHeader } from '@/shell/AppHeaderContext';
+import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { RouteFallback } from '@/shell/RouteFallback';
 import { ensureLearnStudioCssLoaded } from '@/styles/ensureWorkspaceCss';
 import './my-scratch-page.css';
@@ -29,18 +30,22 @@ export function ScratchPadPage() {
   // while the chunk loads.
   useAppHeader({ title: 'My Scratch' });
   return (
-    <div className="my-scratch-page" data-testid="my-scratch-page">
-      <Suspense
-        fallback={
-          // The route loader's shape, so the pad does not blank out between it
-          // and the content.
-          <div className="scratch-page__loading" data-testid="scratch-chunk-loading">
-            <RouteFallback variant="page" label="Opening My Scratch" />
-          </div>
-        }
-      >
-        <ScratchPadContent />
-      </Suspense>
+    <div
+      className="my-scratch-page flex h-full min-h-0 flex-col bg-studio"
+      data-testid="my-scratch-page"
+    >
+      <LearnClusterBar cluster="practice" activeTab="scratch" />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <Suspense
+          fallback={
+            <div className="scratch-page__loading" data-testid="scratch-chunk-loading">
+              <RouteFallback variant="page" label="Opening My Scratch" />
+            </div>
+          }
+        >
+          <ScratchPadContent />
+        </Suspense>
+      </div>
     </div>
   );
 }

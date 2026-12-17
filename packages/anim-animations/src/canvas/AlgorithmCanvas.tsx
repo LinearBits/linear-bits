@@ -177,7 +177,7 @@ function CanvasViewport({
   scene: AlgorithmScene;
   onReset: () => void;
 }) {
-  const { fitView } = useReactFlow<AlgorithmNode, Edge>();
+  const { fitView, zoomIn, zoomOut } = useReactFlow<AlgorithmNode, Edge>();
   const fit = useCallback(
     (duration = 180) => {
       const host = hostRef.current;
@@ -224,6 +224,16 @@ function CanvasViewport({
 
   return (
     <Panel position="bottom-left" className="algorithm-canvas__tools nodrag">
+      <button type="button" aria-label="Zoom in" onClick={() => void zoomIn({ duration: 150 })}>
+        +
+      </button>
+      <button
+        type="button"
+        aria-label="Zoom out"
+        onClick={() => void zoomOut({ duration: 150 })}
+      >
+        −
+      </button>
       <button type="button" onClick={() => fit(180)}>
         Fit
       </button>
@@ -331,7 +341,7 @@ function SurfaceInner({
           snapGrid={snapGrid}
           panOnDrag
           panOnScroll={false}
-          zoomOnScroll
+          zoomOnScroll={false}
           minZoom={0.35}
           maxZoom={3}
           fitView
@@ -340,7 +350,7 @@ function SurfaceInner({
           aria-label={`${title} React Flow canvas`}
         >
           <Background gap={22} size={1.15} />
-          <Panel position="top-left" className="algorithm-canvas__status nodrag">
+          <Panel position="top-left" className="algorithm-canvas__status nodrag" aria-live="polite">
             <span>current move</span>
             <strong>{status.toLowerCase().replace(/_/g, ' ')}</strong>
           </Panel>

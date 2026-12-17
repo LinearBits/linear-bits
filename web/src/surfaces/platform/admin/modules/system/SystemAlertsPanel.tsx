@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Bell, Check, Loader2 } from 'lucide-react';
+import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
 import { cn } from '@admin/lib/cn';
 import type { CsvColumn } from '@admin/lib/csv';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
@@ -59,25 +60,23 @@ export function acknowledgementText(row: AlertRow): string {
 export function AckBadge({ row }: { row: AlertRow }) {
   if (!alertAcknowledged(row)) {
     return (
-      <span
-        className={cn(consoleChrome.badge, 'text-warn')}
+      <StatusCode
+        code="open"
+        tone="warn"
         title={
           row.acknowledged_at
             ? `Fired again after it was acknowledged ${stamp(row.acknowledged_at)}`
             : undefined
         }
-      >
-        open
-      </span>
+      />
     );
   }
   return (
-    <span
-      className={cn(consoleChrome.badge, 'text-good')}
+    <StatusCode
+      code="acknowledged"
+      tone="good"
       title={`Acknowledged ${stamp(row.acknowledged_at)}${acknowledgerLabel(row)}`}
-    >
-      acknowledged
-    </span>
+    />
   );
 }
 

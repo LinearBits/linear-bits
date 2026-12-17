@@ -2,7 +2,6 @@ import { memo } from 'react';
 import { Background, MiniMap } from '@xyflow/react';
 import { CanvasCollabOverlays, CommentLayer } from '@/surfaces/collaboration/collab';
 import { CanvasFollowBridge } from '@/surfaces/collaboration/collab/sync';
-import { InterviewHud } from '@/surfaces/career/interview';
 import { InterviewCanvasIntents } from '@/surfaces/career/interview/practice/InterviewCanvasIntents';
 import { minimapNodeColor } from './canvasFlowChrome';
 import { backgroundVariantFor } from './canvasStageModel';
@@ -16,7 +15,6 @@ import type { useCanvasStageWorkspace } from './hooks';
 // contexts/stores, so memo lets those frames stop here.
 const MemoCanvasToolbar = memo(CanvasToolbar);
 const MemoCanvasFloatingHud = memo(CanvasFloatingHud);
-const MemoInterviewHud = memo(InterviewHud);
 const MemoInterviewCanvasIntents = memo(InterviewCanvasIntents);
 const MemoCommentLayer = memo(CommentLayer);
 const MemoCanvasCollabOverlays = memo(CanvasCollabOverlays);
@@ -90,7 +88,6 @@ export const CanvasStageFlowLayers = memo(function CanvasStageFlowLayers({
       {editorChrome && !toolbarInHeader && (
         <MemoCanvasToolbar lock={lock} onToggleLock={onToggleLock} onTidy={onTidy} />
       )}
-      {editorChrome && <MemoInterviewHud />}
       {/* Practice HUD + off-canvas resume-intent handler — both self-gate
         (render nothing until practice/resume is active), and need the
         ReactFlow + collab contexts. */}

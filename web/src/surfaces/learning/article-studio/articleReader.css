@@ -17,11 +17,11 @@
   max-width: var(--reader-wide);
   margin: 0 auto;
   padding: 8px 12px;
-  border: 1px solid var(--as-line);
+  border: 1px solid var(--border-default, var(--as-line));
   border-top: 0;
-  border-radius: 0 0 14px 14px;
-  background: color-mix(in srgb, var(--as-panel) 88%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px);
+  border-radius: 0 0 var(--radius, 0.375rem) var(--radius, 0.375rem);
+  background: color-mix(in srgb, var(--surface-100, var(--as-panel)) 92%, transparent);
+  backdrop-filter: saturate(1.2) blur(10px);
   box-shadow: var(--as-shadow);
   opacity: 0;
   transform: translateY(-110%);
@@ -103,12 +103,12 @@
   gap: 6px;
   min-height: 32px;
   padding: 0 11px;
-  border: 1px solid var(--as-line);
-  border-radius: 7px;
+  border: 1px solid var(--border-control, var(--border-default, var(--as-line)));
+  border-radius: var(--radius, 0.375rem);
   color: var(--as-ink-2);
-  background: var(--as-panel);
+  background: var(--surface-100, var(--as-panel));
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -251,9 +251,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px;
-  border: 1px solid var(--as-line);
-  border-radius: 9px;
-  background: var(--as-panel);
+  border: 1px solid var(--border-default, var(--as-line));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--as-panel));
   box-shadow: var(--as-shadow-hover);
   text-align: start;
   transform: translateX(-50%);

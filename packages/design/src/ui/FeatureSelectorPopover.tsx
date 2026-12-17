@@ -126,7 +126,7 @@ function featureToneStyles(tone?: FeatureTone) {
 }
 
 const DEFAULT_TRIGGER =
-  'flex items-center gap-1.5 rounded-full border border-edge bg-[var(--surface-glass)] shadow-theme-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-panel2 hover:shadow-theme-md';
+  'flex items-center gap-1.5 rounded-full border border-edge bg-[var(--surface-glass)] shadow-theme-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-panel2 hover:shadow-theme-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50';
 
 /**
  * Combined button that expands to a portalled popover of selectable feature cards

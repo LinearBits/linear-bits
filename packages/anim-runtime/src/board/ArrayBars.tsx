@@ -24,8 +24,17 @@ export function ArrayBars({ values, tone, label, height = 180, max }: ArrayBarsP
     ? max
     : values.reduce((peak, value) => Number.isFinite(value) ? Math.max(peak, value) : peak, 1);
   const keys = flipKeys(values, fid);
+  const summary = `Array bars (${values.length} items): ${values
+    .slice(0, 12)
+    .map((v) => (Number.isFinite(v) ? v : String(v)))
+    .join(', ')}${values.length > 12 ? ', …' : ''}`;
   return (
-    <div className="bars" style={{ height: Number.isFinite(height) && height > 0 ? height : 180 }} role="img" aria-label="array bars">
+    <div
+      className="bars"
+      style={{ height: Number.isFinite(height) && height > 0 ? height : 180 }}
+      role="img"
+      aria-label={summary}
+    >
       {values.map((v, i) => {
         const t = tone?.(i) ?? 'idle';
         return (

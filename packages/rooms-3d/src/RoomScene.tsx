@@ -466,7 +466,10 @@ function ClearSceneResources({ present, clear }: { present: boolean; clear: () =
 }
 
 function PooledCanvas({ scene }: { scene: SceneProps | null }) {
-  const rendererRef = useRef<{ dispose: () => void } | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneRef = useRef<SceneProps | null>(scene);
+  sceneRef.current = scene;
+  const contextCleanupRef = useRef<(() => void) | null>(null);
   const resourcesRef = useRef<Set<RoomResource>>(new Set());
   const reconcileResources = useCallback((currentScene: ThreeScene | null) => {
     const current = currentScene ? collectSceneResources(currentScene) : new Set<RoomResource>();
@@ -479,6 +482,8 @@ function PooledCanvas({ scene }: { scene: SceneProps | null }) {
   const clearResources = useCallback(() => reconcileResources(null), [reconcileResources]);
   useEffect(
     () => () => {
+      contextCleanupRef.current?.();
+      contextCleanupRef.current = null;
       clearResources();
       rendererRef.current?.dispose();
     },
@@ -502,8 +507,26 @@ function PooledCanvas({ scene }: { scene: SceneProps | null }) {
           toneMapping: THREE.NeutralToneMapping,
           toneMappingExposure: ROOM_EXPOSURE,
         }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, invalidate }) => {
           rendererRef.current = gl;
+          contextCleanupRef.current?.();
+          const canvas = gl.domElement;
+          const handleContextLost = (event: Event) => {
+            event.preventDefault();
+            const current = sceneRef.current;
+            if (current?.onError) {
+              current.onError(`${current.palace.id}:${current.room.id}`, 'renderer');
+            }
+          };
+          const handleContextRestored = () => {
+            invalidate();
+          };
+          canvas.addEventListener('webglcontextlost', handleContextLost);
+          canvas.addEventListener('webglcontextrestored', handleContextRestored);
+          contextCleanupRef.current = () => {
+            canvas.removeEventListener('webglcontextlost', handleContextLost);
+            canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+          };
         }}
       >
         <ClearSceneResources present={scene !== null} clear={clearResources} />
@@ -625,9 +648,10 @@ export function RoomScene({
     [],
   );
 
+  const [retryCount, setRetryCount] = useState(0);
   const failed = failure?.key === roomKey ? failure.failure : null;
   return (
-    <div className={classNames.host} ref={attachCanvas}>
+    <div className={classNames.host} ref={attachCanvas} data-retry={retryCount}>
       <button
         className={classNames.focusButton}
         type="button"
@@ -639,9 +663,23 @@ export function RoomScene({
       </button>
       {failed ? (
         <div className={classNames.status} role="alert">
-          {failed === 'renderer'
-            ? [RENDERER_FAILED, rendererFallback].filter(Boolean).join(' ')
-            : ROOM_LOAD_FAILED}
+          <span>
+            {failed === 'renderer'
+              ? [RENDERER_FAILED, rendererFallback].filter(Boolean).join(' ')
+              : ROOM_LOAD_FAILED}
+          </span>
+          {failed === 'room' ? (
+            <button
+              type="button"
+              className="ml-2 underline"
+              onClick={() => {
+                setFailure(null);
+                setRetryCount((n) => n + 1);
+              }}
+            >
+              Try again
+            </button>
+          ) : null}
         </div>
       ) : readyRoomKey !== roomKey ? (
         <div className={classNames.status} role="status">

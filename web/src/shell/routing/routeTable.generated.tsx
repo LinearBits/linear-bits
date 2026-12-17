@@ -37,11 +37,6 @@ const AnalyticsPage = lazy(() =>
 const AnimationHubRoute = lazy(() =>
   import('@/shell/routing/AnimationHubRoute').then((m) => ({ default: m.AnimationHubRoute })),
 );
-const AnkiVsMemoryRoomPage = lazy(() =>
-  import('@/surfaces/marketing/home/guides/GuidePage').then((m) => ({
-    default: m.AnkiVsMemoryRoomPage,
-  })),
-);
 const ArticleStudio = lazy(() =>
   import('@/surfaces/learning/article-studio/ArticleStudio').then((m) => ({
     default: m.ArticleStudio,
@@ -170,11 +165,6 @@ const MemoryHouseShowcasePage = lazy(() =>
     default: m.MemoryHouseShowcasePage,
   })),
 );
-const SpacedRepetitionPage = lazy(() =>
-  import('@/surfaces/marketing/home/guides/GuidePage').then((m) => ({
-    default: m.SpacedRepetitionPage,
-  })),
-);
 const StreakBadgePage = lazy(() =>
   import('@/surfaces/learning/tools/StreakBadgePage').then((m) => ({ default: m.StreakBadgePage })),
 );
@@ -196,21 +186,6 @@ const VerifyCredentialPage = lazy(() =>
     default: m.VerifyCredentialPage,
   })),
 );
-const CompareCodingDrillsPage = lazy(() =>
-  import('@/surfaces/marketing/marketing/CompareCodingDrillsPage').then((m) => ({
-    default: m.CompareCodingDrillsPage,
-  })),
-);
-const WhyYouBlankPage = lazy(() =>
-  import('@/surfaces/marketing/editorial/WhyYouBlankPage').then((m) => ({
-    default: m.WhyYouBlankPage,
-  })),
-);
-const WhyYouForgetPage = lazy(() =>
-  import('@/surfaces/marketing/home/guides/GuidePage').then((m) => ({
-    default: m.WhyYouForgetPage,
-  })),
-);
 
 /** Each page's screen and route-guard facts; `routes.tsx` adds the flag gate. */
 export const GENERATED_ROUTES = {
@@ -223,10 +198,6 @@ export const GENERATED_ROUTES = {
     sync: true,
   },
   'animation-hub': { Component: AnimationHubRoute, label: 'Animation Hub', adminOnly: true },
-  'anki-vs-memory-room': {
-    Component: AnkiVsMemoryRoomPage,
-    label: 'Anki vs. Memory Rooms for coding interviews',
-  },
   articles: { Component: ArticleStudio, label: 'Articles', adminTierOnly: true },
   'big-o-atlas': { Component: BigOTransitAtlasPage, label: 'BigO City Transit Atlas' },
   'big-o-city': { Component: CityApp, label: 'BigO City' },
@@ -315,10 +286,6 @@ export const GENERATED_ROUTES = {
     sync: true,
   },
   showcase: { Component: MemoryHouseShowcasePage, label: 'Sample Memory House profiles' },
-  'spaced-repetition': {
-    Component: SpacedRepetitionPage,
-    label: 'Spaced repetition for coding interviews',
-  },
   store: { Component: PricingPage, label: 'Pricing', sync: true },
   'streak-badge': { Component: StreakBadgePage, label: 'Streak Badge' },
   subscribed: { Component: SubscribedPage, label: 'Subscription status', sync: true },
@@ -329,14 +296,5 @@ export const GENERATED_ROUTES = {
   },
   terms: { Component: TermsPage, label: 'Terms of Service' },
   verify: { Component: VerifyCredentialPage, label: 'Verify credential', chrome: 'none' },
-  'vs-coding-drills': {
-    Component: CompareCodingDrillsPage,
-    label: 'Problem Drills vs. Memory Rooms',
-  },
-  'why-you-blank': { Component: WhyYouBlankPage, label: 'Why You Blank on Coding Problems' },
-  'why-you-forget': {
-    Component: WhyYouForgetPage,
-    label: 'Why you forget problems you already solved',
-  },
   workspace: { Component: StudioRoute, label: 'Studio', sync: true },
 } satisfies Record<AppPage, GeneratedRouteEntry>;

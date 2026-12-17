@@ -1,4 +1,4 @@
-FROM python:3.12.16-slim AS runtime
+FROM python:3.12.16-slim AS base
 
 RUN python -m pip install --no-cache-dir --upgrade 'pip==26.3'
 
@@ -14,18 +14,23 @@ RUN groupadd --system --gid 10001 linearml \
     && useradd --system --uid 10001 --gid linearml --create-home linearml
 
 WORKDIR /app
-COPY --from=ghcr.io/astral-sh/uv:0.11.16 /uv /uvx /bin/
+FROM base AS builder
+COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /bin/uv
 COPY pyproject.toml uv.lock ./
+COPY packages/core/pyproject.toml packages/core/pyproject.toml
+COPY services/gateway/pyproject.toml services/gateway/pyproject.toml
+COPY services/hub/pyproject.toml services/hub/pyproject.toml
+COPY services/news/pyproject.toml services/news/pyproject.toml
+COPY services/pad/pyproject.toml services/pad/pyproject.toml
+COPY services/resume/pyproject.toml services/resume/pyproject.toml
+COPY services/voice/pyproject.toml services/voice/pyproject.toml
+RUN uv sync --frozen --no-dev --no-editable --package linearml-hub --no-install-workspace
 COPY packages/core packages/core
 COPY services/hub services/hub
-COPY services/pad/pyproject.toml services/pad/pyproject.toml
-COPY services/gateway/pyproject.toml services/gateway/pyproject.toml
-COPY services/resume/pyproject.toml services/resume/pyproject.toml
-COPY services/news/pyproject.toml services/news/pyproject.toml
-COPY services/voice/pyproject.toml services/voice/pyproject.toml
-RUN uv sync --frozen --package linearml-hub --no-dev \
-    && chown -R linearml:linearml /app
+RUN uv sync --frozen --no-dev --no-editable --package linearml-hub
 
+FROM base AS runtime
+COPY --from=builder --chown=linearml:linearml /app/.venv /app/.venv
 USER 10001:10001
 EXPOSE 8088
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s \

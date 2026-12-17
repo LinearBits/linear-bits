@@ -28,7 +28,10 @@ export function AboutPage() {
   });
 
   return (
-    <div className="flex h-full w-full flex-col overflow-clip bg-bg text-ink" data-surface="about">
+    <div
+      className="flex h-full w-full flex-col overflow-clip bg-studio text-foreground"
+      data-surface="about"
+    >
       <section
         aria-labelledby="about-page-title"
         aria-label="About LinearBits"

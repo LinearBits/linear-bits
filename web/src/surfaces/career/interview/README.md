@@ -493,3 +493,9 @@ canvas hub room that `CanvasCollabProvider` holds above it. Toolkit share links 
 lands them on the tool the host was using; legacy `/?poker=CODE` links redirect there. A toolkit
 link carries only its game room code and no interview invite token. The candidate scorecard itself
 stays private on each interviewer's device; only an explicit calibration submit shares the rollup.
+
+When mounted inside a study or interview board, `IdeaBoardToolRail` omits duplicate toolkit session
+controls (`SessionButton`/`SessionPanel`) in favor of the unified room identity surfaced through
+`CollabInlineCapsule` (inside board/console bars), the centered 5-section `CollabHubModal` (`⌘⇧L`),
+and the horizontal bottom-center `.idea-collab__bar` micro-pill. Standalone `/interview?poker=` and
+`/interview?tool=` routes retain their independent `ToolkitRoomScope` sockets.

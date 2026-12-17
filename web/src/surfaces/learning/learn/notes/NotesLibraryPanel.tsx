@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, NotebookPen, Trash2 } from 'lucide-react';
+import { EmptyStatePresentational, TimestampInfo } from '@linearbits/design';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
 import {
@@ -308,21 +309,32 @@ export function NotesLibraryPanel({
       ) : null}
 
       {visible.length === 0 ? (
-        <p className="learning-saved-hint">
-          {rows.length === 0
-            ? 'Open any problem, write a note in the Notes panel, and it will wait for you here.'
-            : searching
+        rows.length === 0 ? (
+          <EmptyStatePresentational
+            compact
+            icon={NotebookPen}
+            title="No problem notes yet"
+            description="Open any problem, write a note in the Notes panel, and it will wait for you here."
+            className="learning-saved-hint mt-2"
+          />
+        ) : (
+          <p className="learning-saved-hint">
+            {searching
               ? `No note matches “${query.trim()}”.`
               : showArchived
                 ? 'No archived notes.'
                 : 'Every note is archived. Open Archived to read them.'}
-        </p>
+          </p>
+        )
       ) : (
         <ul className="learning-notes__list">
           {visible.map((row) => {
             const editing = editingId === row.itemId;
             return (
-              <li key={row.itemId} className="learning-notes__item">
+              <li
+                key={row.itemId}
+                className="learning-notes__item border-border-default bg-surface-100"
+              >
                 <div className="learning-notes__row">
                   <button
                     type="button"
@@ -331,7 +343,17 @@ export function NotesLibraryPanel({
                   >
                     {row.title}
                   </button>
-                  <small className="learning-notes__meta">{row.updatedLabel}</small>
+                  {row.updatedAt > 0 ? (
+                    <TimestampInfo
+                      value={row.updatedAt}
+                      label={row.updatedLabel}
+                      className="learning-notes__meta"
+                    />
+                  ) : (
+                    <small className="learning-notes__meta font-mono tabular-nums">
+                      {row.updatedLabel}
+                    </small>
+                  )}
                   <DeviceOnlyNote itemId={row.itemId} />
                 </div>
                 <CompanyInterviewTags

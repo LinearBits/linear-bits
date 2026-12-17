@@ -16,6 +16,7 @@ import { getGame } from './registry';
 import { gamesPageKitHost } from './pageKitHost';
 import { ensureSoundConfig } from './soundConfig';
 import { ToastProvider } from './ui/Toast';
+import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import '../styles/games.css';
 
 /** The arcade's scope: its styles, density, and reading direction stop at this box. */
@@ -78,6 +79,16 @@ export function GamesRoot({ entry }: { readonly entry: GamesEntry }) {
 function GamesScreen({ entry }: { readonly entry: GamesEntry }) {
   const { userId } = useAuth();
   const realtimeProfile = useMemo(() => ({ userId }), [userId]);
+
+  useCollabSurfaceRegistration({
+    surface: 'games',
+    title: entry.screen === 'play' && entry.gameId ? `Games · ${entry.gameId}` : 'Games Arcade',
+    url:
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : '/games',
+    ...(entry.screen === 'play' && entry.gameId ? { itemId: entry.gameId } : {}),
+  });
 
   useEffect(() => {
     ensureSoundConfig();

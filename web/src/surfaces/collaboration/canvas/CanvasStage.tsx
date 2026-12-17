@@ -36,10 +36,12 @@ import { CanvasStageChrome } from './CanvasStageChrome';
 import { CanvasStageFlow } from './CanvasStageFlow';
 import { CanvasStageFlowLayers } from './CanvasStageFlowLayers';
 import { CanvasCollabProvider, useCanvasCollab } from '@/surfaces/collaboration/collab';
+import { LiveStageMicroPill } from '@/surfaces/collaboration/collab/LiveStageMicroPill';
 import { useCanvasHostActivity } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { StudioSessionProvider } from '@/surfaces/career/interview/console';
 import { InterviewControlsBridge } from '@/surfaces/career/interview/InterviewControlsBridge';
 import { useWorkspaceSession } from './useWorkspaceSession';
+import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 
 // Module-level so the standalone canvas, which passes none of these, keeps the
 // same identities across renders. A fresh `[]` re-armed the workflow runner on
@@ -105,6 +107,15 @@ function Inner({
   const pluginId = plugin.meta.id;
   const isInterviewCanvas = standalone;
   const key = standalone ? STANDALONE_INTERVIEW_CANVAS_KEY : `${pluginId}:${mode}`;
+  useCollabSurfaceRegistration({
+    surface: 'canvas',
+    title: itemProp?.title ?? (standalone ? 'Interview Canvas' : 'Visual Canvas'),
+    url:
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : '/learn/workspace',
+    ...(itemProp?.id ? { itemId: itemProp.id } : {}),
+  });
   // Real-time collaboration state — needed up here so the initial seed can
   // choose between the SETUP board (prep cards) and the live board.
   const collab = useCanvasCollab();
@@ -462,6 +473,7 @@ function Inner({
                 />
               </CanvasStageFlow>
             </CanvasStageBoard>
+            {!present && !consoleMode ? <LiveStageMicroPill /> : null}
           </CanvasStageChrome>
         </CanvasActionsProvider>
       </CanvasFrameProvider>

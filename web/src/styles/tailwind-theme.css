@@ -32,8 +32,47 @@
   --color-surface-100: var(--surface-100);
   --color-surface-200: var(--surface-200);
   --color-surface-300: var(--surface-300);
+  --color-studio: var(--studio);
+  --color-alternative: var(--alternative);
+  --color-overlay: var(--overlay);
+  --color-dash-sidebar: var(--dash-sidebar);
+  --color-field: var(--field);
+  --color-control: var(--control);
+  --color-border-default: var(--border-default);
   --color-border-muted: var(--border-muted);
+  --color-border-strong: var(--border-strong);
+  --color-border-stronger: var(--border-stronger);
   --color-border-control: var(--border-control);
+  --color-border-control-hover: var(--border-control-hover);
+  --color-border-overlay: var(--border-overlay);
+  --color-border-brand: var(--border-brand);
+  --color-border-warning: var(--border-warning);
+  --color-border-destructive: var(--border-destructive);
+  --color-border-info: var(--border-info);
+  --color-foreground-light: var(--foreground-light);
+  --color-foreground-lighter: var(--foreground-lighter);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-solid-foreground: var(--primary-solid-foreground);
+  --color-primary-bright: var(--primary-bright);
+  --color-brand: var(--brand-default);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-warning-200: var(--warning-200);
+  --color-warning-300: var(--warning-300);
+  --color-warning-400: var(--warning-400);
+  --color-warning-500: var(--warning-500);
+  --color-warning-600: var(--warning-600);
+  --color-destructive-200: var(--destructive-200);
+  --color-destructive-300: var(--destructive-300);
+  --color-destructive-400: var(--destructive-400);
+  --color-destructive-500: var(--destructive-500);
+  --color-destructive-600: var(--destructive-600);
   --color-selection: var(--selection);
   --color-surface-raised: var(--surface-2);
   --color-surface-hover: var(--surface-2);
@@ -149,7 +188,7 @@
   --blur-sm: 4px;
   --drop-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.05);
   --default-ring-width: 3px;
-  --default-ring-color: rgb(59 130 246 / 0.5);
+  --default-ring-color: var(--ring);
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -255,4 +294,72 @@
   100% {
     transform: translateX(100%);
   }
+}
+
+/* Supabase typography utility grammar (packages/config/typography.css) */
+@utility heading-title {
+  scroll-margin: 5rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+@utility heading-section {
+  scroll-margin: 5rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+@utility heading-subSection {
+  scroll-margin: 5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+
+@utility heading-default {
+  scroll-margin: 5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility heading-compact {
+  scroll-margin: 5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+
+@utility heading-meta {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@utility text-link {
+  color: var(--foreground-light, var(--text-2));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+@utility text-link-table-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition:
+    color 100ms ease,
+    text-decoration-color 100ms ease;
 }

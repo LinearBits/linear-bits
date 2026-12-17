@@ -62,7 +62,7 @@ function CanvasStageLockOverlay({ onUnlock }: { onUnlock: () => void }) {
       <div className="pointer-events-none absolute inset-x-0 top-3 z-[6] flex justify-center">
         <div
           role="status"
-          className="pointer-events-auto flex items-center gap-2 rounded-full border border-edge bg-[var(--surface-glass)] px-3 py-1.5 shadow-theme-md backdrop-blur-xl"
+          className="pointer-events-auto flex items-center gap-2 rounded-full border border-border-overlay bg-overlay px-3 py-1.5 shadow-theme-md"
         >
           <Lock className="h-3.5 w-3.5 text-ink3" aria-hidden />
           <span className={cn('font-medium text-ink2', chromeText.xs)}>Canvas locked</span>
@@ -135,7 +135,7 @@ function CanvasStageEmptyState({
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
       <div
         className={cn(
-          'flex flex-col items-center gap-2 rounded-lg border border-edge bg-panel/85 px-4 py-3 text-ink2 shadow-sm backdrop-blur',
+          'flex flex-col items-center gap-2 rounded-lg border border-border-default bg-overlay px-4 py-3 text-foreground-light shadow-theme-md',
           chromeText.base,
         )}
       >

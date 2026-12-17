@@ -31,7 +31,14 @@ import { McpHubSection } from './McpHubSection';
 
 const baseOverview: McpOverviewResponse = {
   mcpUrl: 'https://linearbits.com/api/mcp',
-  supportedScopes: ['learn:read', 'learn:write', 'workspace:read', 'workspace:write', 'jobs:read', 'erp:read'],
+  supportedScopes: [
+    'learn:read',
+    'learn:write',
+    'workspace:read',
+    'workspace:write',
+    'jobs:read',
+    'erp:read',
+  ],
   scopeCatalog: [
     {
       scope: 'learn:read',

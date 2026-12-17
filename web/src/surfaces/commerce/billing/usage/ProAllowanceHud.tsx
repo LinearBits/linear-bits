@@ -43,7 +43,7 @@ export function ProAllowanceHud({
       data-testid="pro-allowance-hud"
       aria-label="Learn quotas and allowances"
       className={cn(
-        'min-w-0 rounded-lg border border-edge bg-panel p-4 [overflow-wrap:anywhere]',
+        'min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 [overflow-wrap:anywhere]',
         compact && 'p-3',
         className,
       )}
@@ -71,7 +71,7 @@ export function ProAllowanceHud({
                 onNavigatePricing?.();
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-md border border-border-brand bg-primary-solid px-3 py-1.5 text-[length:var(--fs-xs)] font-semibold text-primary-solid-foreground transition hover:bg-primary-solid-hover"
           >
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
             Upgrade for more
@@ -89,10 +89,10 @@ export function ProAllowanceHud({
             const reset = formatResetDate(meter.resetsAt);
             const highlightWarn = meter.nearCap || meter.exhausted;
             const toneClass = meter.exhausted
-              ? 'border-bad/50 bg-bad/5'
+              ? 'border-border-destructive bg-badbg'
               : highlightWarn
-                ? 'border-amber-500/50 bg-amber-500/5'
-                : 'border-edge bg-panel2/40';
+                ? 'border-border-warning bg-warnbg'
+                : 'border-border-muted bg-surface-75';
             return (
               <div key={meter.key} className={cn('min-w-0 rounded-md border p-3', toneClass)}>
                 <div className="flex items-start justify-between gap-2">
@@ -102,9 +102,9 @@ export function ProAllowanceHud({
                   {meter.exhausted ? (
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-bad" aria-hidden />
                   ) : highlightWarn ? (
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden />
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
                   ) : (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden />
                   )}
                 </div>
 
@@ -113,7 +113,7 @@ export function ProAllowanceHud({
                     {meter.unlimited ? 'Unlimited' : meter.remaining}
                   </span>
                   {!meter.unlimited ? (
-                    <span className="text-[length:var(--fs-2xs)] text-ink3">
+                    <span className="text-[length:var(--fs-2xs)] text-foreground-lighter">
                       / {meter.limit} {meter.unit} left
                     </span>
                   ) : null}
@@ -127,12 +127,12 @@ export function ProAllowanceHud({
                     aria-valuemax={100}
                     aria-valuenow={meter.percentUsed}
                     aria-valuetext={`${meter.percentUsed}% used, ${meter.remaining} ${meter.unit} left`}
-                    className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-edge"
+                    className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-200"
                   >
                     <div
                       className={cn(
                         'h-full rounded-full transition-all duration-300',
-                        meter.exhausted ? 'bg-bad' : meter.nearCap ? 'bg-amber-500' : 'bg-accent',
+                        meter.exhausted ? 'bg-bad' : meter.nearCap ? 'bg-warn' : 'bg-brand',
                       )}
                       style={{ width: `${meter.percentUsed}%` }}
                     />

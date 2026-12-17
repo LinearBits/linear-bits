@@ -144,7 +144,7 @@ export function AiCoachPopover({
               data-pager-keys-off=""
               style={open ? panelStyle : undefined}
               className={cn(
-                'ai-coach-launcher__panel nowheel',
+                'ai-coach-launcher__panel nowheel border-border-default bg-studio',
                 pos ? 'ai-coach-launcher__panel--placed' : 'ai-coach-launcher__panel--measuring',
               )}
               onBlur={onPanelBlur}

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import {
   readDraftJson,
   scheduleDraftJsonWrite,
@@ -523,13 +524,17 @@ export function useRunStudioDraft({
     starter,
   ]);
 
-  const startRecallAttempt = useCallback(() => {
+  const startRecallAttempt = useCallback(async () => {
     if (ownerChanged || currentOwnerRef.current !== ownerKey) return;
     if (
       draftRef.current.trim() &&
       draftRef.current !== reference &&
       draftRef.current !== starter &&
-      !window.confirm('Start fresh and replace the current editor draft?')
+      !(await requestConfirm({
+        title: 'Start a fresh attempt?',
+        body: 'Start fresh and replace the current editor draft?',
+        confirmLabel: 'Start fresh',
+      }))
     ) {
       return;
     }

@@ -37,22 +37,20 @@ export function ModuleHeader({
   return (
     <header
       className={cn(
-        'admin-module-header flex min-h-10 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-[color:color-mix(in_srgb,var(--border)_80%,transparent)] bg-[color:color-mix(in_srgb,var(--surface)_70%,transparent)] px-3 py-1',
+        'admin-module-header flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-border-default bg-surface-100 px-4 py-1.5',
         className,
       )}
       style={accent ? { ['--admin-page-accent' as string]: accent } : undefined}
     >
-      <div className="admin-module-header__identity flex min-w-0 items-center gap-2">
+      <div className="admin-module-header__identity flex min-w-0 items-center gap-2.5">
         <span
           aria-hidden="true"
-          className="admin-module-header__icon grid size-7 shrink-0 place-items-center rounded-lg border"
+          className="admin-module-header__icon grid size-7 shrink-0 place-items-center rounded-[var(--radius)] border"
         >
           <Icon className="size-3.5" />
         </span>
-        <div className="flex min-w-0 items-baseline gap-2">
-          <h1 className="admin-module-header__title truncate text-sm font-bold leading-tight text-ink">
-            {title}
-          </h1>
+        <div className="flex min-w-0 items-baseline gap-2.5">
+          <h1 className="admin-module-header__title truncate heading-title text-ink">{title}</h1>
           {resolvedInfo ? (
             <InfoButton
               info={{ title, ...resolvedInfo }}
@@ -62,7 +60,7 @@ export function ModuleHeader({
             />
           ) : null}
           {subtitle ? (
-            <p className="admin-module-header__subtitle min-w-0 truncate text-xs text-ink3">
+            <p className="admin-module-header__subtitle min-w-0 truncate text-xs text-foreground-light">
               {subtitle}
             </p>
           ) : null}
@@ -75,7 +73,7 @@ export function ModuleHeader({
       </div>
       {tabs ? <div className="admin-module-header__tabs min-w-0 max-w-full">{tabs}</div> : null}
       {actions ? (
-        <div className="admin-module-header__actions ms-auto inline-flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 rounded-lg border border-edge/65 bg-panel2/45 p-0.5">
+        <div className="admin-module-header__actions ms-auto inline-flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1 rounded-[var(--radius)] border border-border-default bg-surface-75 p-0.5">
           {actions}
         </div>
       ) : null}

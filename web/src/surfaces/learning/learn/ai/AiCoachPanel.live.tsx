@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMcpToolsPref } from './useMcpToolsPref';
 import { createPortal } from 'react-dom';
 import {
   BookOpen,
@@ -70,10 +71,7 @@ export interface AiCoachPanelProps {
   testEvidence?: AiCoachTestEvidence;
   compact?: boolean;
   className?: string;
-  /**
-   * Show answers inside the coach instead of a popup anchored above it — for a
-   * coach that already sits in a floating panel.
-   */
+  /** Show answers inline instead of an anchored popup (for floating panels). */
   inlineAnswer?: boolean;
 }
 
@@ -99,13 +97,9 @@ const ACTIONS: Record<AiCoachContext, CoachAction[]> = {
   ],
 };
 
+const ALL_CONTEXTS: readonly AiCoachContext[] = ['lesson', 'problem', 'checkpoint'];
 const DEEP_DIVE_ACTIONS: (CoachAction & { contexts: readonly AiCoachContext[] })[] = [
-  {
-    mode: 'concept_explanation',
-    label: 'Explain simply',
-    icon: BookOpen,
-    contexts: ['lesson', 'problem', 'checkpoint'],
-  },
+  { mode: 'concept_explanation', label: 'Explain simply', icon: BookOpen, contexts: ALL_CONTEXTS },
   {
     mode: 'worked_example',
     label: 'Walk through an example',
@@ -127,24 +121,9 @@ const DEEP_DIVE_ACTIONS: (CoachAction & { contexts: readonly AiCoachContext[] })
     contexts: ['problem'],
   },
   { mode: 'debug_strategy', label: 'Plan a debug pass', icon: Bug, contexts: ['problem'] },
-  {
-    mode: 'recall_drill',
-    label: 'Recall drill',
-    icon: ListChecks,
-    contexts: ['lesson', 'problem', 'checkpoint'],
-  },
-  {
-    mode: 'teach_back',
-    label: 'Teach it back',
-    icon: MessageSquareQuote,
-    contexts: ['lesson', 'problem', 'checkpoint'],
-  },
-  {
-    mode: 'study_plan',
-    label: 'Next study steps',
-    icon: CalendarDays,
-    contexts: ['lesson', 'problem', 'checkpoint'],
-  },
+  { mode: 'recall_drill', label: 'Recall drill', icon: ListChecks, contexts: ALL_CONTEXTS },
+  { mode: 'teach_back', label: 'Teach it back', icon: MessageSquareQuote, contexts: ALL_CONTEXTS },
+  { mode: 'study_plan', label: 'Next study steps', icon: CalendarDays, contexts: ALL_CONTEXTS },
 ];
 
 function wrongAnswerPrompt(answer: AiCoachWrongAnswer | undefined): string | undefined {
@@ -219,14 +198,12 @@ export function AiCoachPanelLive({
   const [requestError, setRequestError] = useState<string | null>(null);
   const [response, setResponse] = useState<LearningAiResult | null>(null);
   const [hints, setHints] = useState<LearningAiResult[]>([]);
-  // The newest answer of either kind. The audit list describes the request the
-  // learner just made; deriving it as "last hint, else response" showed the old
-  // hint's provider and quota after a later Quiz me or Review brief.
+  // The newest answer of either kind (for the audit list).
   const [latest, setLatest] = useState<LearningAiResult | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [wrongIndex, setWrongIndex] = useState(0);
   const [learnerNote, setLearnerNote] = useState('');
-  const [useMcpTools, setUseMcpTools] = useState(false);
+  const [useMcpTools, setUseMcpTools] = useMcpToolsPref();
   const lastSentNote = useRef('');
   const lastSentUseMcpTools = useRef(false);
   const [answerOpen, setAnswerOpen] = useState(false);
@@ -441,7 +418,13 @@ export function AiCoachPanelLive({
     tool: { source: string; name: string; arguments?: unknown },
     level?: number,
   ) =>
-    void run(mode, lastAttempt.current?.trigger ?? triggerRef.current, level, false, toConfirmedTool(tool));
+    void run(
+      mode,
+      lastAttempt.current?.trigger ?? triggerRef.current,
+      level,
+      false,
+      toConfirmedTool(tool),
+    );
 
   const turnOff = () => {
     clearGuidance();
@@ -705,6 +688,29 @@ export function AiCoachPanelLive({
         {availableActions.map(renderAction)}
       </div>
 
+      {!needsSignIn && savedAccountId ? (
+        <label
+          className="mt-2 flex items-start gap-2 rounded border border-edge/60 bg-panel2/40 px-2.5 py-2 text-2xs text-ink2"
+          data-testid="ai-coach-mcp-tools-toggle"
+        >
+          <input
+            type="checkbox"
+            checked={useMcpTools}
+            onChange={(event) => setUseMcpTools(event.target.checked)}
+            className="mt-0.5 accent-amber-600"
+          />
+          <span>
+            <strong className="inline-flex items-center gap-1 font-medium text-ink">
+              <Bot className="size-3.5" aria-hidden="true" />
+              Use LinearBits &amp; connected MCP tools
+            </strong>
+            <span className="block text-ink3">
+              Read-only lookups run automatically; write actions ask for confirmation first.
+            </span>
+          </span>
+        </label>
+      ) : null}
+
       <details className="ai-coach__deep-dives">
         <summary>More ways to learn</summary>
         <label className="ai-coach__learner-note">
@@ -717,28 +723,6 @@ export function AiCoachPanelLive({
             placeholder="e.g. Here is how I understand the invariant or edge case…"
           />
         </label>
-        {!needsSignIn && savedAccountId ? (
-          <label
-            className="mt-2 flex items-start gap-2 rounded border border-edge/60 bg-panel2/40 px-2.5 py-2 text-2xs text-ink2"
-            data-testid="ai-coach-mcp-tools-toggle"
-          >
-            <input
-              type="checkbox"
-              checked={useMcpTools}
-              onChange={(event) => setUseMcpTools(event.target.checked)}
-              className="mt-0.5 accent-amber-600"
-            />
-            <span>
-              <strong className="inline-flex items-center gap-1 font-medium text-ink">
-                <Bot className="size-3.5" aria-hidden="true" />
-                Use LinearBits &amp; connected MCP tools
-              </strong>
-              <span className="block text-ink3">
-                Read-only lookups run automatically; write actions ask for confirmation first.
-              </span>
-            </span>
-          </label>
-        ) : null}
         <div className="ai-coach__actions">{availableDeepDives.map(renderAction)}</div>
       </details>
 

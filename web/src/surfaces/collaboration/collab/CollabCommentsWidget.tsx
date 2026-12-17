@@ -168,7 +168,7 @@ export const COLLAB_COMMENTS_WIDGET: CanvasWidget = {
   id: 'collab-comments',
   title: 'Comments',
   icon: <StickyNote className="h-3 w-3" />,
-  tab: 'collab',
+  tab: 'more',
   order: 30,
   useVisible: () => useCanvasCollab().isCollaborating,
   Badge: CommentsBadge,

@@ -97,14 +97,19 @@ export function LearnWidget({
       {...(domId ? { id: domId } : {})}
       {...(focusable ? { tabIndex: -1 } : {})}
       data-folded={canFold && folded ? 'true' : undefined}
-      className={cn('lw', `lw--${id}`, sensitive && 'ph-no-capture', className)}
+      className={cn(
+        'lw bg-surface-100 border-border-default',
+        `lw--${id}`,
+        sensitive && 'ph-no-capture',
+        className,
+      )}
       {...(headingHidden ? { 'aria-label': title } : { 'aria-labelledby': headingId })}
       {...(sensitive ? { 'data-analytics-sensitive': 'true' } : {})}
       {...dataAttrs}
     >
       {headingHidden ? null : (
         <div className="lw__head">
-          <h2 id={headingId} className="lw__title">
+          <h2 id={headingId} className="lw__title heading-default">
             {title}
           </h2>
           {badge ?? null}

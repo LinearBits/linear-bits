@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils/cn';
 import { useInputFrameCounts, buildFrameContextValue } from '@/lib/canvas';
 import type { CanvasActions } from '@/lib/canvas';
 import { useWorkspaceNavigation } from '@/store/workspace';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
@@ -302,6 +304,18 @@ export function ProblemPageHeader() {
   const studyCanvasOn = useFeatureFlag('study_canvas');
 
   useDocumentTitle(pageTitle(`${item.title} · Studio`));
+
+  useCollabSurfaceRegistration({
+    surface: 'problem',
+    title: item.title,
+    url:
+      typeof window !== 'undefined'
+        ? `${window.location.pathname}${window.location.search}`
+        : `/learn/studio?item=${encodeURIComponent(item.id)}`,
+    itemId: item.id,
+    onAddToBoard: () => navigateToAppUrl(`/interview?canvas=${encodeURIComponent(item.id)}`),
+    addToBoardLabel: 'Open Study Canvas',
+  });
 
   // Subscribe so the breadcrumb re-renders when the API catalog lands.
   const derived = browseBreadcrumbForItem(item.id, useLiveCatalog());

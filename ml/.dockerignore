@@ -34,3 +34,5 @@ notebooks/
 docs/
 # Resume service downloads Java/Spark at runtime, never into the image context.
 services/resume/.runtime/
+packages/*/tests/
+services/*/tests/

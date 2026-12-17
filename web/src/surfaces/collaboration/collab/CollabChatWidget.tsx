@@ -105,7 +105,7 @@ export const COLLAB_CHAT_WIDGET: CanvasWidget = {
   id: 'collab-chat',
   title: 'Chat',
   icon: <MessageSquare className="h-3 w-3" />,
-  tab: 'collab',
+  tab: 'more',
   order: 20,
   defaultOpen: true,
   useVisible: () => useCanvasCollab().isCollaborating,

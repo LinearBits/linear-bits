@@ -128,11 +128,39 @@ function ReferencePeekBody({
       }
     >
       <div className="tal-run__reference-head">
-        <div className="tal-run__reference-tabs" role="tablist" aria-label="Solution source lens">
+        <div
+          className="tal-run__reference-tabs"
+          role="tablist"
+          aria-label="Solution source lens"
+          onKeyDown={(event) => {
+            const order: readonly ReferencePeekTab[] = canCompare
+              ? ['reference', 'diff', 'compare']
+              : ['reference', 'diff'];
+            const idx = order.indexOf(activeTab);
+            if (idx < 0) return;
+            let next: ReferencePeekTab | null = null;
+            if (event.key === 'ArrowRight') next = order[(idx + 1) % order.length] ?? null;
+            else if (event.key === 'ArrowLeft')
+              next = order[(idx - 1 + order.length) % order.length] ?? null;
+            else if (event.key === 'Home') next = order[0] ?? null;
+            else if (event.key === 'End') next = order[order.length - 1] ?? null;
+            if (!next) return;
+            event.preventDefault();
+            setTab(next);
+            const nextBtn = event.currentTarget.querySelector<HTMLButtonElement>(
+              `[data-ref-tab="${next}"]`,
+            );
+            nextBtn?.focus();
+          }}
+        >
           <button
             type="button"
             role="tab"
+            data-ref-tab="reference"
+            id="run-ref-tab-reference"
+            aria-controls="run-ref-panel"
             aria-selected={activeTab === 'reference'}
+            tabIndex={activeTab === 'reference' ? 0 : -1}
             className={cn(activeTab === 'reference' && 'tal-run__reference-tab--active')}
             onClick={() => setTab('reference')}
           >
@@ -142,7 +170,11 @@ function ReferencePeekBody({
           <button
             type="button"
             role="tab"
+            data-ref-tab="diff"
+            id="run-ref-tab-diff"
+            aria-controls="run-ref-panel"
             aria-selected={activeTab === 'diff'}
+            tabIndex={activeTab === 'diff' ? 0 : -1}
             className={cn(activeTab === 'diff' && 'tal-run__reference-tab--active')}
             onClick={() => setTab('diff')}
           >
@@ -153,7 +185,11 @@ function ReferencePeekBody({
             <button
               type="button"
               role="tab"
+              data-ref-tab="compare"
+              id="run-ref-tab-compare"
+              aria-controls="run-ref-panel"
               aria-selected={activeTab === 'compare'}
+              tabIndex={activeTab === 'compare' ? 0 : -1}
               className={cn(activeTab === 'compare' && 'tal-run__reference-tab--active')}
               onClick={() => setTab('compare')}
             >

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { peekSkillMasteryCache, pullSkillMastery } from '@/platform';
+import { peekSkillMasteryCache, pullSkillMastery } from '@/platform/api/learningApi';
 import { useAuth } from '@/platform/session/authContext';
 import { canSpeculateSignedInSession, SIGNED_IN_HINT_AUDIENCE } from '@/store/auth/signedInHint';
 

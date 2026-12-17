@@ -21,6 +21,7 @@ import { isYjsTransportEnabled } from '@/surfaces/collaboration/collab/yjs/yjsCo
 import { copyTextToClipboard, endInterview } from '../interviewControls';
 import { useInterviewInviteUrl } from '@/surfaces/collaboration/collab/useInterviewInviteUrl';
 import { AdmissionRoster } from '../console/AdmissionRoster';
+import { CollabInlineCapsule } from '@/surfaces/collaboration/collab/CollabInlineCapsule';
 import { ConsolePopover } from '../console/overlays';
 import {
   clearStudyBoardRequest,
@@ -182,6 +183,7 @@ export function StudyBoardChrome({
         </div>
         <BoardViewSwitch value={boardView} onChange={onBoardViewChange} />
         <PinMenu boardView={boardView} />
+        <CollabInlineCapsule variant="toolbar" />
         {collab.isHost && collab.isCollaborating && collab.session.sessionId ? (
           <AdmissionRoster compact />
         ) : null}

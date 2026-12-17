@@ -48,7 +48,7 @@ export function currentAdminEnvironment(): AdminEnvironment {
 }
 
 export const adminEnvironmentToneClass: Record<AdminEnvironment['tone'], string> = {
-  muted: 'border-edge bg-panel2 text-ink3',
-  warn: 'border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] text-warn',
-  bad: 'border-[color:color-mix(in_srgb,var(--bad)_45%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_14%,transparent)] text-bad',
+  muted: 'border-border-default bg-surface-200 text-foreground-lighter',
+  warn: 'border-border-warning bg-warnbg/60 text-warn',
+  bad: 'border-border-destructive bg-badbg/60 text-bad',
 };

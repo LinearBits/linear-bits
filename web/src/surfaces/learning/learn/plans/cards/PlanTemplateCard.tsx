@@ -80,7 +80,7 @@ export function PlanTemplateCard({
   return (
     <div
       ref={impressionRef}
-      className="plan-art-card group"
+      className="plan-art-card group bg-surface-100 border-border-default"
       style={
         {
           '--plan-art-accent': accent,
@@ -125,25 +125,25 @@ export function PlanTemplateCard({
           <p className="line-clamp-2 font-semibold leading-tight text-ink">{template.title}</p>
           <p className={cn('line-clamp-2 text-ink3', chromeText.xs)}>{template.tagline}</p>
           <PlanCompanyTags id={companyDescriptionId} itemIds={template.itemIds} compact />
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="flex min-w-0 items-center gap-1.5 font-mono text-[length:var(--fs-2xs)] tabular-nums text-ink3">
-              {countLabel(template.problemCount, 'problem')}
-              {lockedCount > 0 ? (
-                <span
-                  className="inline-flex items-center gap-0.5"
-                  aria-hidden
-                  data-testid="plan-template-locked"
-                  title={`${countLabel(lockedCount, 'problem')} ${
-                    lockedCount === 1 ? 'needs' : 'need'
-                  } ${lockedNeed}`}
-                >
-                  <Lock className="h-2.5 w-2.5" />
-                  {lockedCount}
-                </span>
-              ) : null}
-            </span>
-            <DifficultyDots counts={template.difficulty} />
-          </div>
+        </div>
+        <div className="mt-auto flex w-full items-center justify-between gap-2 border-t border-border-muted bg-surface-75 px-4 py-2.5">
+          <span className="flex min-w-0 items-center gap-1.5 font-mono text-[length:var(--fs-2xs)] tabular-nums text-ink3">
+            {countLabel(template.problemCount, 'problem')}
+            {lockedCount > 0 ? (
+              <span
+                className="inline-flex items-center gap-0.5"
+                aria-hidden
+                data-testid="plan-template-locked"
+                title={`${countLabel(lockedCount, 'problem')} ${
+                  lockedCount === 1 ? 'needs' : 'need'
+                } ${lockedNeed}`}
+              >
+                <Lock className="h-2.5 w-2.5" />
+                {lockedCount}
+              </span>
+            ) : null}
+          </span>
+          <DifficultyDots counts={template.difficulty} />
         </div>
       </button>
     </div>

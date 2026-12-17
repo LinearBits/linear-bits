@@ -63,7 +63,7 @@ export function ActivationBanner() {
   return (
     <div
       role="status"
-      className="ph-no-capture flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-warn/30 bg-warn/10 px-4 py-1.5 text-xs text-warn"
+      className="ph-no-capture flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border-warning bg-warnbg px-4 py-1.5 text-xs text-warn"
       data-analytics-sensitive="true"
     >
       <span>

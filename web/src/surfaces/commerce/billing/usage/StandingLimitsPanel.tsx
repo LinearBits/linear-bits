@@ -22,7 +22,7 @@ export function StandingLimitsPanel({ className }: { className?: string }) {
       data-testid="standing-limits-panel"
       aria-label="Standing plan capacities"
       className={cn(
-        'min-w-0 rounded-lg border border-edge bg-panel p-4 [overflow-wrap:anywhere]',
+        'min-w-0 rounded-lg border border-border-default bg-surface-100 p-4 [overflow-wrap:anywhere]',
         className,
       )}
     >
@@ -41,7 +41,10 @@ export function StandingLimitsPanel({ className }: { className?: string }) {
         {standingLimits.map((row) => {
           const Icon = LIMIT_ICON[row.key];
           return (
-            <div key={row.key} className="min-w-0 rounded-md border border-edge bg-panel2/40 p-3">
+            <div
+              key={row.key}
+              className="min-w-0 rounded-md border border-border-muted bg-surface-75 p-3"
+            >
               <div className="flex items-center gap-1.5 text-[length:var(--fs-xs)] font-medium text-ink">
                 <Icon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                 <span>{row.label}</span>

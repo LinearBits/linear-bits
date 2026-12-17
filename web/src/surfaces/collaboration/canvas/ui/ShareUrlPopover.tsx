@@ -96,7 +96,7 @@ export function ShareUrlPopover({
           aria-haspopup="dialog"
           aria-expanded={open}
           className={cn(
-            'project-action-btn project-share__trigger flex items-center gap-1 rounded-full border border-edge bg-[var(--surface-glass)] text-ink2 shadow-theme-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md',
+            'project-action-btn project-share__trigger flex items-center gap-1 rounded-md border border-border-control bg-overlay text-foreground-light shadow-theme-sm transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink',
             dense ? 'h-7 w-7 justify-center px-0 py-0' : 'px-2 py-1',
           )}
         >
@@ -112,7 +112,7 @@ export function ShareUrlPopover({
             ref={panelRef}
             style={panelStyle}
             className={cn(
-              'project-popover project-share__panel fixed z-[80] overflow-hidden rounded-2xl border border-edge bg-panel shadow-theme-xl ring-1 ring-accent/10',
+              'project-popover project-share__panel fixed z-[80] overflow-hidden rounded-lg border border-border-overlay bg-overlay shadow-theme-xl',
               !pos && 'invisible',
             )}
             role="dialog"

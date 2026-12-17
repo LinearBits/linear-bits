@@ -1,16 +1,6 @@
 /**
- * Working together on the Ideas board, beyond cursors:
- *
- * - who is where: an avatar bar (click to follow), a coloured frame while
- *   following, peers' views on the minimap (IdeaBoardMinimap reads presence);
- * - spotlight: ask the whole room to follow this screen;
- * - cursor chat (T) and emoji reactions that float up from the cursor;
- * - activity: whose selection is on which card, who is typing in it — and a
- *   soft lock, so two people never type over each other in one card;
- * - comment threads pinned to cards, with replies, resolve and @mentions.
- *
- * Everything ephemeral rides presence ops on the room relay; comments live in
- * the board's Yjs document (`ideaBoardComments.ts`).
+ * Ideas board live collaboration: avatar bar & follow frame, room spotlight,
+ * cursor chat (T) & reactions, active card soft-locks, and Yjs comment threads.
  */
 import './idea-board-collab.css';
 import {
@@ -36,10 +26,12 @@ import {
   Play,
   Radio,
   RotateCcw,
+  SlidersHorizontal,
   Smile,
   Trash2,
   X,
 } from 'lucide-react';
+import { useCollabBridgeStore } from '@/store/collab';
 import type * as Y from 'yjs';
 import { escapeRegExp } from '@/lib/utils/escapeRegExp';
 import { initialsOf } from '@/lib/utils/initials';
@@ -175,9 +167,7 @@ function timeAgo(at: number, now = Date.now()): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
-// ---------------------------------------------------------------------------
 // World layer: peers' cursors (with chat), reactions, activity marks, pins
-// ---------------------------------------------------------------------------
 
 interface CardMark {
   peer: PeerPresence;
@@ -1580,6 +1570,15 @@ export const IdeaBoardCollabOverlay = memo(function IdeaBoardCollabOverlay({
             <MessageSquare size={15} />
             {openCount ? <span className="idea-collab__count">{openCount}</span> : null}
             {unreadMentions ? <span className="idea-collab__unread" aria-hidden /> : null}
+          </button>
+          <button
+            type="button"
+            className="idea-collab__tool"
+            title="Collaboration Hub (⌘⇧L)"
+            aria-label="Collaboration Hub"
+            onClick={() => useCollabBridgeStore.getState().openHub()}
+          >
+            <SlidersHorizontal size={15} />
           </button>
         </div>
       ) : null}

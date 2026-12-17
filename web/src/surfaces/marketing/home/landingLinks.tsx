@@ -71,24 +71,6 @@ function inAppNavigator(
 }
 
 /**
- * Click handler for plain in-app anchors rendered by shared components: a
- * plain left click on a same-origin path becomes a client-side transition.
- */
-export function useInAppLinkHandler(): (
-  href: string,
-  event: MouseEvent<HTMLAnchorElement>,
-) => void {
-  const navigation = useOptionalWorkspaceNavigation();
-  return (href, event) => {
-    if (!isPlainLeftClick(event)) return;
-    const go = inAppNavigator(navigation, href);
-    if (!go) return;
-    event.preventDefault();
-    go();
-  };
-}
-
-/**
  * Primary CTA as a REAL link: plain click stays client-side (the enter*
  * navigator keeps the SPA state), while middle-click / ⌘-click / copy-link
  * behave the way links owe a visitor.

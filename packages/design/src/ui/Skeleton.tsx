@@ -60,3 +60,44 @@ export function SkeletonText({
     </span>
   );
 }
+
+/** Supabase `ShimmeringLoader` single-bar loading placeholder. */
+export function ShimmeringLoader({
+  className,
+  delayIndex = 0,
+  animationDelay,
+}: {
+  readonly className?: string | undefined;
+  readonly delayIndex?: number | undefined;
+  readonly animationDelay?: number | undefined;
+}) {
+  const delayMs = animationDelay ?? delayIndex * 150;
+  return (
+    <div
+      aria-hidden="true"
+      data-slot="shimmering-loader"
+      className={cx(
+        'design-skeleton h-5 w-full rounded bg-surface-200',
+        className,
+      )}
+      style={delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
+    />
+  );
+}
+
+/** Supabase `GenericSkeletonLoader` three-bar staggered block loader. */
+export function GenericSkeletonLoader({ className }: { readonly className?: string | undefined }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading"
+      aria-busy="true"
+      data-slot="generic-skeleton-loader"
+      className={cx('flex w-full flex-col gap-2', className)}
+    >
+      <ShimmeringLoader className="h-4 w-full" delayIndex={0} />
+      <ShimmeringLoader className="h-4 w-3/4" delayIndex={1} />
+      <ShimmeringLoader className="h-4 w-1/2" delayIndex={2} />
+    </div>
+  );
+}

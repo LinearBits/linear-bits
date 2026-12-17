@@ -3,6 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Admonition,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  CodeBlock,
+  CollapsibleCardSection,
   DataInput,
   EmptyStatePresentational,
   ErrorDisplay,
@@ -11,6 +19,7 @@ import {
   FormCardContent,
   FormCardFooter,
   FormItemLayout,
+  GenericSkeletonLoader,
   InfoTooltip,
   InnerSideBarFilterSearchInput,
   InnerSideMenu,
@@ -29,8 +38,14 @@ import {
   PageBreadcrumbsItem,
   PageBreadcrumbsSeparator,
   PageContainer,
+  PageHeaderAside,
+  PageHeaderDescription,
+  PageHeaderMeta,
+  PageHeaderSummary,
+  PageHeaderTitle,
   PageNav,
   PageNavItem,
+  PageSection,
   PageSectionContent,
   PageSectionDescription,
   PageSectionMeta,
@@ -41,10 +56,21 @@ import {
   RadioGroupCardItem,
   RadioGroupStacked,
   RadioGroupStackedItem,
+  ScaffoldContainer,
+  ScaffoldHeader,
+  ScaffoldSection,
+  ScaffoldSectionContent,
+  ScaffoldSectionDescription,
+  ScaffoldSectionTitle,
   ShadowScrollArea,
+  ShimmeringLoader,
+  SidePanel,
+  SimpleCodeBlock,
   StatusCode,
+  StudioPageHeader,
   TextConfirmDialog,
   TimestampInfo,
+  Toc,
   type FilterBarValue,
 } from '../index';
 
@@ -281,5 +307,86 @@ describe('Studio UI patterns', () => {
     expect(screen.getByText('Scrollable content')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'About quota' }));
     expect(screen.getByRole('tooltip').textContent).toContain('UTC midnight');
+  });
+
+  it('renders StudioPageHeader, ScaffoldContainer/Section, PageSection alias, and ShimmeringLoader', () => {
+    render(
+      <div>
+        <StudioPageHeader size="large">
+          <PageHeaderMeta size="large">
+            <PageHeaderSummary>
+              <PageHeaderTitle>Database Settings</PageHeaderTitle>
+              <PageHeaderDescription>Manage connection pooling and extensions.</PageHeaderDescription>
+            </PageHeaderSummary>
+            <PageHeaderAside>
+              <button type="button">Reset</button>
+            </PageHeaderAside>
+          </PageHeaderMeta>
+        </StudioPageHeader>
+        <ScaffoldContainer bottomPadding>
+          <ScaffoldHeader>
+            <ScaffoldSectionTitle>General</ScaffoldSectionTitle>
+            <ScaffoldSectionDescription>Workspace configuration.</ScaffoldSectionDescription>
+          </ScaffoldHeader>
+          <ScaffoldSection>
+            <ScaffoldSectionContent>Form body</ScaffoldSectionContent>
+          </ScaffoldSection>
+          <PageSection orientation="horizontal">
+            <PageSectionContent>Split body</PageSectionContent>
+          </PageSection>
+        </ScaffoldContainer>
+        <ShimmeringLoader delayIndex={1} />
+        <GenericSkeletonLoader />
+      </div>,
+    );
+    expect(screen.getByRole('heading', { name: 'Database Settings' })).toBeTruthy();
+    expect(screen.getByText('Workspace configuration.')).toBeTruthy();
+    expect(screen.getByText('Form body')).toBeTruthy();
+    expect(screen.getByText('Split body')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
+  });
+
+  it('renders SidePanel, Card, CollapsibleCardSection, CodeBlock, and Toc', () => {
+    const onClose = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Connection Pooler</CardTitle>
+            <CardDescription>Transaction mode settings</CardDescription>
+          </CardHeader>
+          <CardContent>Port 6543</CardContent>
+          <CardFooter>Healthy</CardFooter>
+        </Card>
+        <CollapsibleCardSection title="Advanced SSL" defaultOpen={false}>
+          <div>SSL Certs</div>
+        </CollapsibleCardSection>
+        <CodeBlock code="select 1;" language="sql" filename="query.sql" showLineNumbers />
+        <SimpleCodeBlock code="npm run build" language="bash" />
+        <Toc
+          items={[
+            { id: 'overview', label: 'Overview', level: 2 },
+            { id: 'details', label: 'Details', level: 3 },
+          ]}
+          activeId="overview"
+          onSelect={onSelect}
+        />
+        <SidePanel open onClose={onClose} title="Edit Policy" footer={<button type="button">Save</button>}>
+          <div>Policy body</div>
+        </SidePanel>
+      </div>,
+    );
+    expect(screen.getByText('Connection Pooler')).toBeTruthy();
+    expect(screen.queryByText('SSL Certs')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Advanced SSL/i }));
+    expect(screen.getByText('SSL Certs')).toBeTruthy();
+    expect(screen.getByText('query.sql')).toBeTruthy();
+    expect(screen.getByText('npm run build')).toBeTruthy();
+    fireEvent.click(screen.getByRole('link', { name: 'Details' }));
+    expect(onSelect).toHaveBeenCalledWith('details');
+    expect(screen.getByRole('dialog', { name: 'Edit Policy' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

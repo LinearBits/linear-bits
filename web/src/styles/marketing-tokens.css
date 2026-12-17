@@ -73,25 +73,25 @@
   --mk-bad-soft: light-dark(#fdeeed, #3b1512);
   --mk-bad-line: light-dark(#e8a49d, #7a3a33);
 
-  /* dark product cards (fixed — they picture the app UI) */
-  --mk-dark: #161c38;
-  --mk-dark-2: #1f2749;
-  --mk-dark-3: #2b345c;
-  --mk-card-ink: #e9edff;
-  --mk-card-ink-2: #adb6e6;
-  --mk-card-ink-3: #929bc8;
-  --mk-card-cell: #252d52;
-  --mk-card-cell-2: #2b3358;
-  --mk-card-cell-3: #2f3865;
-  --mk-card-dot: #39406b;
-  --mk-card-line: rgba(255, 255, 255, 0.09);
-  --mk-card-dash: #4d5789;
-  --mk-card-mint-ink: #0d2a20;
+  /* dark product cards (fixed Supabase Studio neutral dark — they picture the app UI) */
+  --mk-dark: #171717;
+  --mk-dark-2: #1f1f1f;
+  --mk-dark-3: #262626;
+  --mk-card-ink: #f2f2f2;
+  --mk-card-ink-2: #b4b4b4;
+  --mk-card-ink-3: #898989;
+  --mk-card-cell: #1c1c1c;
+  --mk-card-cell-2: #242424;
+  --mk-card-cell-3: #2a2a2a;
+  --mk-card-dot: #383838;
+  --mk-card-line: rgba(255, 255, 255, 0.08);
+  --mk-card-dash: #474747;
+  --mk-card-mint-ink: #09271a;
   --mk-card-coral-ink: #3a0f0b;
-  --mk-cite-rule: #333c69;
-  --mk-cite-ink: #aeb6e0;
-  --mk-cite-ink-2: #7e88bd;
-  --mk-cite-ink-3: #8f98c8;
+  --mk-cite-rule: #2e2e2e;
+  --mk-cite-ink: #b4b4b4;
+  --mk-cite-ink-2: #898989;
+  --mk-cite-ink-3: #707070;
 
   /* radii */
   --mk-r: 16px;
@@ -104,10 +104,18 @@
   /* chips, cells, icon buttons, nav rows */
   --mk-r-xs: 4px;
 
-  /* type — Outfit is the loaded app face (Inter from the mock is not shipped);
-     Excalifont is vendored, the rest are OS hand faces. */
-  --mk-sans: var(--sans, 'Outfit', ui-sans-serif, system-ui, sans-serif);
-  --mk-mono: var(--mono, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
+  /* type — Inter matches Supabase's clean technical sans; Excalifont is vendored. */
+  --mk-sans: var(--sans, 'Inter', ui-sans-serif, system-ui, sans-serif);
+  --mk-mono: var(
+    --mono,
+    'Source Code Pro',
+    'JetBrains Mono',
+    ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace
+  );
   --mk-hand: 'Excalifont', 'Bradley Hand', 'Chalkboard SE', 'Marker Felt', 'Segoe Print', cursive;
 
   /* Display scale. Premium reads as SIZE and TIGHTNESS, not weight: the hero

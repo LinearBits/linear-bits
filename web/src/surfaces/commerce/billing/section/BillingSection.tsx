@@ -99,9 +99,7 @@ export function BillingSection({
   refreshEntitlementsRef.current = sharedEntitlements?.refresh;
   const sharedEntitlementsRef = useRef(sharedEntitlements);
   sharedEntitlementsRef.current = sharedEntitlements;
-  // A failed billing read fail-closes to Free. Checkout confirmation has to
-  // see a plan that already landed on the profile, or a real payment is
-  // reported as unconfirmed.
+  // Failed or unread billing fail-closes to Free; check profile so real payments confirm.
   const planUnconfirmed = sharedEntitlements?.meError === true;
   const planStillUnread = planPayloadUnread(sharedEntitlements);
   const profileHeldPlan = planFromProfile(
@@ -109,8 +107,6 @@ export function BillingSection({
     profile?.subscription_status,
     profile?.current_period_end,
   );
-  // A missing payload and the first paint before billing answers both look
-  // Free. Checkout confirmation and the plan name have to see the profile.
   const billingUnread = planUnconfirmed || planStillUnread;
   const planForReturn = planHeldDuringOutage(billingUnread, effectivePlanId, profileHeldPlan);
   const statusForReturn =
@@ -130,13 +126,9 @@ export function BillingSection({
   const successMessage =
     successMessageFor?.session === accountSession ? successMessageFor.message : null;
 
-  useEffect(() => {
-    ensureCatalog();
-  }, [ensureCatalog]);
+  useEffect(() => ensureCatalog(), [ensureCatalog]);
 
-  // `?billing=success` is just a URL anyone can type, and Stripe's redirect can
-  // also beat its own webhook. So the return only triggers a re-read; the claim
-  // that something was purchased comes from the refreshed account state below.
+  // `?billing=success` only triggers a re-read; purchase confirmation uses refreshed account state.
   const checkoutReturnHandledRef = useRef(false);
   const creditsBeforeRef = useRef(0);
   const unlocksBeforeRef = useRef(0);
@@ -178,10 +170,7 @@ export function BillingSection({
     }
     if (billing === 'portal') {
       if (!returnProfileId) return;
-      // The customer portal is where a plan is cancelled or a card is replaced.
-      // Stripe's redirect beats the webhook the same way checkout does, and a
-      // single boot read of /api/billing/me kept the old plan — and its token
-      // wallet — on screen. This is not a purchase.
+      // Re-read after customer portal return in case Stripe's redirect beat the webhook.
       checkoutReturnHandledRef.current = true;
       url.searchParams.delete('billing');
       replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
@@ -523,16 +512,19 @@ export function BillingSection({
           void refreshEntitlementsRef.current?.();
         }}
       />
-      <section aria-label="Plan summary" className="rounded-lg border border-edge bg-panel p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <section
+        aria-label="Plan summary"
+        className="overflow-hidden rounded-lg border border-border-default bg-surface-100"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 p-4">
           <div className="min-w-0 flex-[1_1_14rem]">
-            <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+            <h2 className="flex flex-wrap items-center gap-2 heading-default text-ink">
               Current plan:{' '}
-              <span className="rounded-md border border-edge bg-panel2 px-2 py-0.5 text-xs font-medium text-ink">
+              <span className="rounded-md border border-border-default bg-surface-75 px-2 py-0.5 text-xs font-medium text-ink">
                 {isStaff ? STAFF_ACCESS_NAME : planDisplayName(membershipPlanId, catalog)}
               </span>
             </h2>
-            <p className={cn('mt-0.5 text-xs text-ink3', chromeText.base)}>
+            <p className={cn('mt-0.5 text-xs text-foreground-light', chromeText.base)}>
               {isStaff ? (
                 STAFF_ACCESS_LEDE
               ) : (
@@ -558,7 +550,7 @@ export function BillingSection({
                 type="button"
                 onClick={() => void manage()}
                 disabled={portalBusy || !checkoutEnabled}
-                className="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-ink2 transition hover:border-accent/40 hover:bg-panel2/80 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
+                className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
               >
                 {portalBusy ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -573,7 +565,7 @@ export function BillingSection({
                 type="button"
                 onClick={() => setCancelOpenFor(accountSession)}
                 disabled={portalBusy || !checkoutEnabled}
-                className="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-ink3 transition hover:border-warn/40 hover:bg-panel2/80 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
+                className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-lighter transition hover:border-border-warning hover:bg-surface-200 hover:text-ink active:scale-[0.98] disabled:opacity-50 touch-manipulation"
               >
                 <XCircle className="h-4 w-4" />
                 Cancel plan
@@ -583,7 +575,7 @@ export function BillingSection({
               <button
                 type="button"
                 onClick={onOpenUsage}
-                className="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-ink2 transition hover:border-accent/40 hover:bg-panel2/80 hover:text-ink active:scale-[0.98] touch-manipulation"
+                className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] touch-manipulation"
               >
                 Billing &amp; usage
               </button>
@@ -592,7 +584,7 @@ export function BillingSection({
               <button
                 type="button"
                 onClick={onOpenStore}
-                className="inline-flex items-center gap-2 rounded-md border border-edge bg-panel px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-ink2 transition hover:border-accent/40 hover:bg-panel2/80 hover:text-ink active:scale-[0.98] touch-manipulation"
+                className="inline-flex items-center gap-2 rounded-md border border-border-control bg-control px-3 py-2 text-xs font-medium pointer-coarse:min-h-11 text-foreground-light transition hover:border-border-control-hover hover:bg-surface-200 hover:text-ink active:scale-[0.98] touch-manipulation"
               >
                 {STORE_LABEL}
               </button>
@@ -600,7 +592,12 @@ export function BillingSection({
           </div>
         </div>
         {manageNotice ? (
-          <p className={cn('mt-2 text-xs text-ink3', chromeText.base)}>
+          <p
+            className={cn(
+              'border-t border-border-muted bg-surface-75 px-4 py-2.5 text-xs text-foreground-light',
+              chromeText.base,
+            )}
+          >
             {manageNotice}{' '}
             <a className="font-semibold text-accent" href={`mailto:${SITE_CONTACT_EMAIL}`}>
               {SITE_CONTACT_EMAIL}
@@ -620,7 +617,7 @@ export function BillingSection({
       ) : null}
 
       {cards.length > 0 ? (
-        <h2 className="border-t border-edge pt-4 text-sm font-semibold text-ink">
+        <h2 className="border-t border-border-default pt-4 heading-subSection text-ink">
           Plan comparison
         </h2>
       ) : null}

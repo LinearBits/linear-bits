@@ -17,9 +17,23 @@ export default defineRoute({
   label: 'Home',
   load: () => import('./HomeRoute').then((m) => ({ default: m.HomeRoute })),
   eager: true,
+  redirects: [
+    { from: '/why-you-forget' },
+    { from: '/spaced-repetition' },
+    { from: '/anki-vs-memory-room' },
+    { from: '/why-you-blank' },
+    { from: '/vs-coding-drills' },
+  ],
   analytics: 'landing',
   chrome: { sidebar: false, tabs: false, marketing: true },
   seo: {
+    disallow: [
+      { path: '/why-you-forget', reason: 'Retired essay route redirecting to /home' },
+      { path: '/spaced-repetition', reason: 'Retired essay route redirecting to /home' },
+      { path: '/anki-vs-memory-room', reason: 'Retired essay route redirecting to /home' },
+      { path: '/why-you-blank', reason: 'Retired essay route redirecting to /home' },
+      { path: '/vs-coding-drills', reason: 'Retired essay route redirecting to /home' },
+    ],
     index: [
       // The site root is the company platform a signed-out visitor lands on.
       {
