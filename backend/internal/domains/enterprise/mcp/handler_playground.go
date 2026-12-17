@@ -75,6 +75,18 @@ func (h *Handler) handlePlaygroundCatalog(w http.ResponseWriter, r *http.Request
 			Annotations:  t.Annotations,
 		})
 	}
+	resources := cat.Resources
+	if resources == nil {
+		resources = []mcp.Resource{}
+	}
+	resourceTemplates := cat.ResourceTemplates
+	if resourceTemplates == nil {
+		resourceTemplates = []mcp.ResourceTemplate{}
+	}
+	prompts := cat.Prompts
+	if prompts == nil {
+		prompts = []mcp.Prompt{}
+	}
 	sources := []playgroundSourceCatalog{
 		{
 			Source:            coachInternalSource,
@@ -82,9 +94,9 @@ func (h *Handler) handlePlaygroundCatalog(w http.ResponseWriter, r *http.Request
 			Kind:              "internal",
 			Status:            "connected",
 			Tools:             internalTools,
-			Resources:         cat.Resources,
-			ResourceTemplates: cat.ResourceTemplates,
-			Prompts:           cat.Prompts,
+			Resources:         resources,
+			ResourceTemplates: resourceTemplates,
+			Prompts:           prompts,
 		},
 	}
 	servers, err := h.svc.store.ListExternalServers(ctx, p.ID)
@@ -93,15 +105,27 @@ func (h *Handler) handlePlaygroundCatalog(w http.ResponseWriter, r *http.Request
 			if !srv.Enabled {
 				continue
 			}
+			tools := srv.CachedTools
+			if tools == nil {
+				tools = []mcp.RemoteTool{}
+			}
+			resources := srv.CachedResources
+			if resources == nil {
+				resources = []mcp.Resource{}
+			}
+			prompts := srv.CachedPrompts
+			if prompts == nil {
+				prompts = []mcp.Prompt{}
+			}
 			sources = append(sources, playgroundSourceCatalog{
 				Source:            srv.ID,
 				Name:              srv.Name,
 				Kind:              "external",
 				Status:            srv.LastStatus,
-				Tools:             srv.CachedTools,
-				Resources:         srv.CachedResources,
+				Tools:             tools,
+				Resources:         resources,
 				ResourceTemplates: []mcp.ResourceTemplate{},
-				Prompts:           srv.CachedPrompts,
+				Prompts:           prompts,
 			})
 		}
 	}
@@ -162,7 +186,7 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 				Message string `json:"message"`
 			} `json:"error"`
 		}
-		if json.Unmarshal(resRec.bytes(), &envelope) != nil || envelope.Error != nil {
+		if json.Unmarshal(resRec.bytes(), &envelope) != nil || envelope.Error != nil || envelope.Result == nil {
 			msg := "tool call failed"
 			if envelope.Error != nil && envelope.Error.Message != "" {
 				msg = envelope.Error.Message

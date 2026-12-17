@@ -41,6 +41,7 @@ import (
 func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy.Registry, error) {
 	plans := []privacy.Plan{
 		auth.PrivacyPlan(),
+		mcp.PrivacyPlan(),
 		youtubestudio.PrivacyPlan(),
 		voiceclone.PrivacyPlan(),
 		jobs,

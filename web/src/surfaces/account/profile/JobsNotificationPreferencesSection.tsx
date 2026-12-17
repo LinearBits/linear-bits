@@ -412,7 +412,7 @@ export function JobsNotificationPreferencesSection({
             </span>
             {compact && dirty && saved ? (
               <Button
-                variant="secondary"
+                variant="quiet"
                 size="sm"
                 disabled={readOnly || saving}
                 onClick={() => {

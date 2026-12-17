@@ -1,4 +1,3 @@
-import { countLabel } from '@/lib/utils/plural';
 import { useState } from 'react';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
@@ -15,10 +14,12 @@ export function McpExternalServersPanel({
   servers,
   readOnly,
   onChanged,
+  onReloadOverview,
 }: {
   servers: McpExternalServer[];
   readOnly: boolean;
   onChanged: () => void;
+  onReloadOverview: () => void;
 }) {
   const [srvName, setSrvName] = useState('');
   const [srvUrl, setSrvUrl] = useState('');
@@ -27,7 +28,9 @@ export function McpExternalServersPanel({
   const [srvAllowCoach, setSrvAllowCoach] = useState(true);
   const [srvSaving, setSrvSaving] = useState(false);
   const [srvError, setSrvError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const handleAddServer = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,19 +56,52 @@ export function McpExternalServersPanel({
     }
   };
 
-  const changeServer = async (id: string, apply: () => Promise<unknown>) => {
-    if (readOnly || syncingId) return;
-    setSrvError(null);
+  const handleSyncServer = async (id: string) => {
+    if (readOnly || syncingId || busyId) return;
+    setActionError(null);
     setSyncingId(id);
     try {
-      await apply();
+      await syncMcpExternalServer(id);
       onChanged();
-    } catch {
-      setSrvError('Could not update the server. Try again.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not sync MCP server.');
     } finally {
       setSyncingId(null);
     }
   };
+
+  const handleServerUpdate = async (
+    id: string,
+    patch: Parameters<typeof updateMcpExternalServer>[1],
+    reload: () => void,
+  ) => {
+    if (readOnly || busyId || syncingId) return;
+    setActionError(null);
+    setBusyId(id);
+    try {
+      await updateMcpExternalServer(id, patch);
+      reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not update MCP server.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteServer = async (id: string) => {
+    if (readOnly || busyId || syncingId) return;
+    setActionError(null);
+    setBusyId(id);
+    try {
+      await deleteMcpExternalServer(id);
+      onChanged();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not delete MCP server.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {!readOnly ? (
@@ -138,6 +174,12 @@ export function McpExternalServersPanel({
         </form>
       ) : null}
 
+      {actionError ? (
+        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+          {actionError}
+        </p>
+      ) : null}
+
       {servers.length === 0 ? (
         <p className="text-xs text-ink3">
           No external MCP servers connected yet. Add an HTTPS Streamable HTTP server above to make
@@ -163,9 +205,8 @@ export function McpExternalServersPanel({
                     {srv.lastStatus || 'pending'}
                   </span>
                   <span className="text-ink2">
-                    {countLabel(srv.tools.length, 'tool')} ·{' '}
-                    {countLabel(srv.resources.length, 'resource')} ·{' '}
-                    {countLabel(srv.prompts.length, 'prompt')}
+                    {(srv.tools ?? []).length} tools · {(srv.resources ?? []).length} resources ·{' '}
+                    {(srv.prompts ?? []).length} prompts
                   </span>
                 </div>
                 <code className="mt-0.5 block truncate font-mono text-[11px] text-ink2">
@@ -181,11 +222,10 @@ export function McpExternalServersPanel({
                 <label className="inline-flex items-center gap-1 text-[11px] text-ink2">
                   <input
                     type="checkbox"
-                    disabled={readOnly || !!syncingId}
+                    disabled={readOnly || busyId === srv.id || syncingId === srv.id}
                     checked={srv.enabled}
                     onChange={(e) => {
-                      const enabled = e.target.checked;
-                      void changeServer(srv.id, () => updateMcpExternalServer(srv.id, { enabled }));
+                      void handleServerUpdate(srv.id, { enabled: e.target.checked }, onChanged);
                     }}
                   />
                   Enabled
@@ -193,12 +233,13 @@ export function McpExternalServersPanel({
                 <label className="inline-flex items-center gap-1 text-[11px] text-ink2">
                   <input
                     type="checkbox"
-                    disabled={readOnly || !!syncingId}
+                    disabled={readOnly || busyId === srv.id || syncingId === srv.id}
                     checked={srv.allowInCoach}
                     onChange={(e) => {
-                      const allowInCoach = e.target.checked;
-                      void changeServer(srv.id, () =>
-                        updateMcpExternalServer(srv.id, { allowInCoach }),
+                      void handleServerUpdate(
+                        srv.id,
+                        { allowInCoach: e.target.checked },
+                        onReloadOverview,
                       );
                     }}
                   />
@@ -206,8 +247,8 @@ export function McpExternalServersPanel({
                 </label>
                 <Button
                   variant="ghost"
-                  disabled={readOnly || !!syncingId}
-                  onClick={() => void changeServer(srv.id, () => syncMcpExternalServer(srv.id))}
+                  disabled={readOnly || syncingId === srv.id || busyId === srv.id}
+                  onClick={() => void handleSyncServer(srv.id)}
                 >
                   <RefreshCw
                     className={`size-3.5 ${syncingId === srv.id ? 'animate-spin' : ''}`}
@@ -217,9 +258,9 @@ export function McpExternalServersPanel({
                 </Button>
                 <Button
                   variant="ghost"
-                  disabled={readOnly || !!syncingId}
+                  disabled={readOnly || busyId === srv.id || syncingId === srv.id}
                   aria-label={`Delete ${srv.name}`}
-                  onClick={() => void changeServer(srv.id, () => deleteMcpExternalServer(srv.id))}
+                  onClick={() => void handleDeleteServer(srv.id)}
                 >
                   <Trash2 className="size-3.5" aria-hidden />
                 </Button>
@@ -234,9 +275,11 @@ export function McpExternalServersPanel({
 
 export function McpAuditLogPanel({
   entries,
+  error,
   onRefresh,
 }: {
   entries: McpAuditEntry[];
+  error?: string | null;
   onRefresh: () => void;
 }) {
   return (
@@ -250,6 +293,11 @@ export function McpAuditLogPanel({
           Refresh
         </Button>
       </div>
+      {error ? (
+        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+          {error}
+        </p>
+      ) : null}
       {entries.length === 0 ? (
         <p className="text-xs text-ink3">No MCP calls recorded yet.</p>
       ) : (

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
 func TestServiceRoutesKeepRegistrationSites(t *testing.T) {
@@ -18,20 +20,30 @@ func TestServiceRoutesKeepRegistrationSites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := false
+	foundOAuthMeta := false
+	foundJobHub := false
 	for _, entry := range routes {
 		if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(entry.Source))); err != nil {
 			t.Errorf("%s %s registration: %v", entry.Method, entry.Pattern, err)
 		}
 		if entry.Method == http.MethodGet && entry.Pattern == "/.well-known/oauth-authorization-server" {
-			found = true
-			if entry.Domain != "mcp" || entry.Source != "internal/domains/enterprise/mcp/handler.go" {
-				t.Errorf("MCP route has incorrect fixture domain or registration source: %+v", entry)
+			foundOAuthMeta = true
+			if entry.Domain != "mcp" || !strings.HasSuffix(entry.Source, "/enterprise/mcp/handler.go") {
+				t.Errorf("MCP OAuth metadata route has incorrect domain or registration source: %+v", entry)
+			}
+		}
+		if entry.Method == http.MethodGet && entry.Pattern == "/api/jobs/jobs" {
+			foundJobHub = true
+			if entry.Domain != "jobhub" || !strings.HasSuffix(entry.Source, "/jobs/api.go") {
+				t.Errorf("Job Hub route has incorrect fixture domain or registration source: %+v", entry)
 			}
 		}
 	}
-	if !found {
-		t.Error("the host OAuth metadata route is missing")
+	if !foundOAuthMeta {
+		t.Error("the MCP OAuth metadata route is missing")
+	}
+	if jobcontract.HasProvider() && !foundJobHub {
+		t.Error("the Job Hub catalog route is missing")
 	}
 }
 

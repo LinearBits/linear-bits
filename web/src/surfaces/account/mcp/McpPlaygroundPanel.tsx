@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Check, Copy, Loader2, Play, RefreshCw, TerminalSquare } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
@@ -50,19 +50,21 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
   const [running, setRunning] = useState(false);
   const [execError, setExecError] = useState<string | null>(null);
 
-  const request = useRef<symbol | null>(null);
   const load = () => {
-    const id = Symbol();
-    request.current = id;
-
     setLoading(true);
     setError(null);
     getMcpPlaygroundCatalog()
       .then((res) => {
-        if (request.current !== id) return;
-        setSources(res.sources);
+        const normalized = (res.sources ?? []).map((src) => ({
+          ...src,
+          tools: src.tools ?? [],
+          resources: src.resources ?? [],
+          resourceTemplates: src.resourceTemplates ?? [],
+          prompts: src.prompts ?? [],
+        }));
+        setSources(normalized);
         const current =
-          res.sources.find((s) => s.source === selectedSourceId) ?? res.sources[0] ?? null;
+          normalized.find((s) => s.source === selectedSourceId) ?? normalized[0] ?? null;
         if (current) {
           setSelectedSourceId(current.source);
           if (current.tools.length && !current.tools.some((t) => t.name === selectedTool)) {
@@ -76,21 +78,13 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           }
         }
       })
-      .catch((err) => {
-        if (request.current === id)
-          setError(err instanceof Error ? err.message : 'Could not load catalog.');
-      })
-      .finally(() => {
-        if (request.current === id) setLoading(false);
-      });
+      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load catalog.'))
+      .finally(() => setLoading(false));
   };
 
   const reload = useEffectEvent(load);
   useEffect(() => {
     reload();
-    return () => {
-      request.current = null;
-    };
   }, [refreshKey]);
 
   const activeSource = useMemo(

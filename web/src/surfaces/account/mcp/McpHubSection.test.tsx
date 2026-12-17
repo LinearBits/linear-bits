@@ -31,14 +31,7 @@ import { McpHubSection } from './McpHubSection';
 
 const baseOverview: McpOverviewResponse = {
   mcpUrl: 'https://linearbits.com/api/mcp',
-  supportedScopes: [
-    'learn:read',
-    'learn:write',
-    'workspace:read',
-    'workspace:write',
-    'jobs:read',
-    'erp:read',
-  ],
+  supportedScopes: ['learn:read', 'learn:write', 'workspace:read', 'workspace:write', 'jobs:read', 'erp:read'],
   scopeCatalog: [
     {
       scope: 'learn:read',
@@ -216,5 +209,28 @@ describe('McpHubSection', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Audit Log' }));
     await screen.findByText(/tools\/call · search_learning_catalog/);
     expect(screen.getByText('14 ms')).toBeTruthy();
+  });
+
+  it('surfaces errors on failed disconnect, sync/delete, and audit log fetch instead of dropping them', async () => {
+    mcpApiMocks.revokeMcpConnectedApp.mockRejectedValueOnce(new Error('Disconnect denied'));
+    mcpApiMocks.syncMcpExternalServer.mockRejectedValueOnce(new Error('Upstream unreachable'));
+    mcpApiMocks.deleteMcpExternalServer.mockRejectedValueOnce(new Error('Delete blocked'));
+    mcpApiMocks.listMcpAuditLogs.mockRejectedValueOnce(new Error('Audit query failed'));
+
+    render(<McpHubSection />);
+    await screen.findByText('Claude Web');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await screen.findByText('Disconnect denied');
+
+    fireEvent.click(screen.getByRole('tab', { name: /External Servers/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sync' }));
+    await screen.findByText('Upstream unreachable');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Docs MCP' }));
+    await screen.findByText('Delete blocked');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Audit Log' }));
+    await screen.findByText('Audit query failed');
   });
 });

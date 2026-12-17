@@ -94,24 +94,42 @@ func maskSecretHint(secret string) string {
 	return "••••" + s[len(s)-4:]
 }
 
+func normalizeExternalAuthType(authType string) (string, error) {
+	switch strings.TrimSpace(authType) {
+	case "", "none":
+		return "none", nil
+	case "bearer", "headers":
+		return strings.TrimSpace(authType), nil
+	default:
+		return "", fmt.Errorf("%w: unsupported authType", errInvalidServerInput)
+	}
+}
+
 func encryptExternalSecret(profileID, authType, secret string) ([]byte, string, error) {
 	secret = strings.TrimSpace(secret)
 	if authType == "none" || secret == "" {
 		return nil, "", nil
 	}
-	if !crypto.SecretsEncryptionConfigured() {
-		return nil, "", errSecretsUnavailable
-	}
+	hint := maskSecretHint(secret)
 	if authType == "headers" {
 		var hdrs map[string]string
 		if err := json.Unmarshal([]byte(secret), &hdrs); err != nil || len(hdrs) == 0 || len(hdrs) > 10 {
 			return nil, "", fmt.Errorf("%w: headers secret must be a JSON object of header names to values", errInvalidServerInput)
 		}
-		enc, err := crypto.EncryptSecretScoped(secret, externalServerSecretScope(profileID))
-		return enc, fmt.Sprintf("%d header(s)", len(hdrs)), err
+		for k, v := range hdrs {
+			if err := mcp.ValidateCustomHeader(k, v); err != nil {
+				return nil, "", fmt.Errorf("%w: %v", errInvalidServerInput, err)
+			}
+		}
+		hint = fmt.Sprintf("%d header(s)", len(hdrs))
+	} else if strings.ContainsAny(secret, "\r\n\x00") {
+		return nil, "", fmt.Errorf("%w: bearer credential contains invalid characters", errInvalidServerInput)
+	}
+	if !crypto.SecretsEncryptionConfigured() {
+		return nil, "", errSecretsUnavailable
 	}
 	enc, err := crypto.EncryptSecretScoped(secret, externalServerSecretScope(profileID))
-	return enc, maskSecretHint(secret), err
+	return enc, hint, err
 }
 
 func decryptExternalAuth(profileID string, rec *externalServerWithSecret) (bearer string, headers map[string]string, err error) {
@@ -159,15 +177,13 @@ func (s *Service) CreateExternalServer(ctx context.Context, profileID, name, end
 	if _, err := mcp.ValidateExternalURL(ctx, endpointURL, s.allowLoopback); err != nil {
 		return nil, fmt.Errorf("%w: %v", errInvalidServerInput, err)
 	}
-	switch authType {
-	case "", "none":
-		authType = "none"
-	case "bearer", "headers":
-		if strings.TrimSpace(secret) == "" {
-			return nil, fmt.Errorf("%w: credential is required for authType %s", errInvalidServerInput, authType)
-		}
-	default:
-		return nil, fmt.Errorf("%w: unsupported authType", errInvalidServerInput)
+	var err error
+	authType, err = normalizeExternalAuthType(authType)
+	if err != nil {
+		return nil, err
+	}
+	if (authType == "bearer" || authType == "headers") && strings.TrimSpace(secret) == "" {
+		return nil, fmt.Errorf("%w: credential is required for authType %s", errInvalidServerInput, authType)
 	}
 	enc, hint, err := encryptExternalSecret(profileID, authType, secret)
 	if err != nil {
@@ -373,6 +389,23 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 				Name:                 toolName,
 				ReadOnly:             false,
 				RequiresConfirmation: true,
+			}, nil
+		}
+		if err := target.InputSchema.Validate(args); err != nil {
+			dur := int(time.Since(start).Milliseconds())
+			s.RecordAudit(ctx, p.ID, AuditEntry{
+				Direction: "outbound", ActorName: "AI Coach", Method: "tools/call",
+				Target: toolName, Scope: target.Scope, OK: false, ErrorCode: -32602,
+				ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
+			})
+			return &CoachToolInvocation{
+				QualifiedName: source + "__" + toolName,
+				Source:        source,
+				ServerName:    "LinearBits",
+				Name:          toolName,
+				ReadOnly:      readOnly,
+				Text:          err.Error(),
+				IsError:       true,
 			}, nil
 		}
 		out, err := target.Run(ctx, args)

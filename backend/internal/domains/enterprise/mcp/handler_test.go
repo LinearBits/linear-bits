@@ -835,3 +835,132 @@ func TestOAuthRefreshConcurrentGraceReplayRevocationAndCodeRevoke(t *testing.T) 
 		t.Fatalf("expected 400 invalid_grant refreshing suspended account, got %d", res.Code)
 	}
 }
+
+func TestExecuteCoachToolValidatesSchemaBeforeRun(t *testing.T) {
+	store := newMemStore()
+	called := false
+	svc := &Service{
+		store: store,
+		catalog: func(context.Context, *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Scope:       ScopeLearnRead,
+						Name:        "get_problem",
+						Description: "Inspect problem",
+						InputSchema: mcp.Input(mcp.Fields{
+							"problemId": mcp.Text("Problem ID", 100),
+						}, "problemId"),
+						Annotations: mcp.ReadOnly(),
+						Run: func(_ context.Context, args map[string]any) (any, error) {
+							called = true
+							return map[string]any{"id": args["problemId"].(string)}, nil
+						},
+					},
+				},
+			}
+		},
+	}
+	caller := &identitykit.Profile{ID: "u1", AccountStatus: "active"}
+	inv, err := svc.ExecuteCoachTool(context.Background(), caller, coachInternalSource, "get_problem", map[string]any{}, false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if called {
+		t.Fatal("tool Run executed despite missing required schema argument")
+	}
+	if !inv.IsError || !strings.Contains(inv.Text, "missing required argument") {
+		t.Fatalf("expected schema validation error, got %+v", inv)
+	}
+
+	okInv, err := svc.ExecuteCoachTool(context.Background(), caller, coachInternalSource, "get_problem", map[string]any{"problemId": "two-sum"}, false)
+	if err != nil || !called || okInv.IsError {
+		t.Fatalf("expected valid call to succeed, got err=%v inv=%+v", err, okInv)
+	}
+}
+
+func TestExternalServerUpdateValidationAndPlaygroundNonNilSlices(t *testing.T) {
+	t.Setenv("SECRETS_ENCRYPTION_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+
+	profile := &identitykit.Profile{
+		ID:            "33333333-3333-4333-8333-333333333333",
+		Email:         "hub@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+	h := New(Deps{
+		Store:         store,
+		Auth:          fakeAuth{profile},
+		Profiles:      fakeProfiles{profile},
+		AllowLoopback: true,
+		AppURL:        "https://app.example.test",
+		APIPublicURL:  "https://api.example.test",
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	reqJSON := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Reject reserved or CRLF headers on create
+	badHdr := reqJSON("POST", "/api/mcp/servers", `{"name":"Docs","endpointUrl":"http://127.0.0.1:9999/mcp","authType":"headers","secret":"{\"Content-Type\":\"text/plain\"}"}`)
+	if badHdr.Code != 400 {
+		t.Fatalf("expected 400 for reserved Content-Type header, got %d %s", badHdr.Code, badHdr.Body.String())
+	}
+
+	// Create none server and add nil slice server to store to verify non-nil playground JSON
+	okCreate := reqJSON("POST", "/api/mcp/servers", `{"name":"Docs","endpointUrl":"http://127.0.0.1:9999/mcp","authType":"none","allowInCoach":true}`)
+	var created externalServerResponse
+	if okCreate.Code != 201 || json.Unmarshal(okCreate.Body.Bytes(), &created) != nil {
+		t.Fatalf("create failed: %d %s", okCreate.Code, okCreate.Body.String())
+	}
+	store.mu.Lock()
+	if s, ok := store.servers[created.Server.ID]; ok {
+		s.CachedTools = nil
+		s.CachedResources = nil
+		s.CachedPrompts = nil
+		store.servers[created.Server.ID] = s
+	}
+	store.mu.Unlock()
+
+	pgCat := reqJSON("GET", "/api/mcp/playground/catalog", "")
+	if pgCat.Code != 200 || strings.Contains(pgCat.Body.String(), `"tools":null`) || strings.Contains(pgCat.Body.String(), `"resources":null`) || strings.Contains(pgCat.Body.String(), `"prompts":null`) {
+		t.Fatalf("expected non-nil arrays in playground catalog, got %d %s", pgCat.Code, pgCat.Body.String())
+	}
+
+	// Validation on PATCH /api/mcp/servers/{id}
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"unsupported authType", `{"authType":"oauth2"}`},
+		{"secret when none", `{"secret":"tok123"}`},
+		{"switch none to bearer without secret", `{"authType":"bearer"}`},
+	} {
+		rec := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, tc.body)
+		if rec.Code != 400 {
+			t.Fatalf("%s: expected 400, got %d %s", tc.name, rec.Code, rec.Body.String())
+		}
+	}
+
+	// Valid switch none -> bearer with secret, then bearer -> headers without secret must fail
+	toBearer := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"bearer","secret":"secret-token-1234"}`)
+	if toBearer.Code != 200 {
+		t.Fatalf("none -> bearer failed: %d %s", toBearer.Code, toBearer.Body.String())
+	}
+	toHeadersNoSecret := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"headers"}`)
+	if toHeadersNoSecret.Code != 400 {
+		t.Fatalf("bearer -> headers without secret should return 400, got %d %s", toHeadersNoSecret.Code, toHeadersNoSecret.Body.String())
+	}
+	toNone := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"none"}`)
+	if toNone.Code != 200 {
+		t.Fatalf("bearer -> none failed: %d %s", toNone.Code, toNone.Body.String())
+	}
+}

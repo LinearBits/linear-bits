@@ -184,6 +184,11 @@ func Object(description string, props Fields, required ...string) Field {
 
 const maxSchemaDepth = 6
 
+// Validate checks arguments against the tool input schema.
+func (s Schema) Validate(args map[string]any) error {
+	return s.validate(args)
+}
+
 func (s Schema) validate(args map[string]any) error {
 	return validateObject(args, s.Properties, s.Required, false, 0)
 }

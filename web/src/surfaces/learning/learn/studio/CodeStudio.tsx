@@ -319,6 +319,7 @@ function CodeStudioState({
       spaceLabel,
       streak,
       theme,
+      solutionView,
     ],
   );
 

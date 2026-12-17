@@ -22,7 +22,11 @@ import {
   type McpAuditEntry,
   type McpOverviewResponse,
 } from '@/platform/api/mcpApi';
-import { ASSISTANT_CONNECTORS, buildClientSnippets, permissionSummary } from './mcpPermissions';
+import {
+  ASSISTANT_CONNECTORS,
+  buildClientSnippets,
+  permissionSummary,
+} from './mcpPermissions';
 import { McpPlaygroundPanel } from './McpPlaygroundPanel';
 import { McpAuditLogPanel, McpExternalServersPanel } from './McpServersAndAudit';
 
@@ -32,11 +36,7 @@ function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }
   const { copied, copy } = useCopyFeedback(2000);
   return (
     <Button variant="ghost" onClick={() => void copy(value)}>
-      {copied ? (
-        <Check className="size-3.5" aria-hidden />
-      ) : (
-        <Copy className="size-3.5" aria-hidden />
-      )}
+      {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
       {copied ? 'Copied' : label}
     </Button>
   );
@@ -60,6 +60,9 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const [patSaving, setPatSaving] = useState(false);
   const [newPlaintextPat, setNewPlaintextPat] = useState<string | null>(null);
   const [patError, setPatError] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const [busyConnectId, setBusyConnectId] = useState<string | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
 
   const loadOverview = useCallback(() => {
     setLoading(true);
@@ -79,9 +82,10 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   }, []);
 
   const loadAudit = useCallback(() => {
+    setAuditError(null);
     listMcpAuditLogs(50)
-      .then((res) => setAuditEntries(res.entries))
-      .catch(() => {});
+      .then((res) => setAuditEntries(res.entries ?? []))
+      .catch((e) => setAuditError(e instanceof Error ? e.message : 'Could not load audit log.'));
   }, []);
 
   useEffect(() => {
@@ -115,15 +119,31 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   };
 
   const handleRevokePat = async (id: string) => {
-    if (readOnly) return;
-    await revokeMcpPersonalToken(id).catch(() => {});
-    loadOverview();
+    if (readOnly || busyConnectId) return;
+    setConnectError(null);
+    setBusyConnectId(`pat:${id}`);
+    try {
+      await revokeMcpPersonalToken(id);
+      loadOverview();
+    } catch (e) {
+      setConnectError(e instanceof Error ? e.message : 'Could not revoke token.');
+    } finally {
+      setBusyConnectId(null);
+    }
   };
 
   const handleDisconnectApp = async (clientId: string) => {
-    if (readOnly) return;
-    await revokeMcpConnectedApp(clientId).catch(() => {});
-    loadOverview();
+    if (readOnly || busyConnectId) return;
+    setConnectError(null);
+    setBusyConnectId(`app:${clientId}`);
+    try {
+      await revokeMcpConnectedApp(clientId);
+      loadOverview();
+    } catch (e) {
+      setConnectError(e instanceof Error ? e.message : 'Could not disconnect assistant.');
+    } finally {
+      setBusyConnectId(null);
+    }
   };
 
   if (loading && !overview) {
@@ -170,18 +190,11 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
           </div>
         </div>
 
-        <div
-          className="flex flex-wrap gap-1 rounded-xl border border-edge bg-panel2 p-1"
-          role="tablist"
-        >
+        <div className="flex flex-wrap gap-1 rounded-xl border border-edge bg-panel2 p-1" role="tablist">
           {(
             [
               { id: 'connect', label: 'Connect & Tokens', icon: KeyRound },
-              {
-                id: 'servers',
-                label: `External Servers (${overview.externalServers.length})`,
-                icon: Server,
-              },
+              { id: 'servers', label: `External Servers (${overview.externalServers.length})`, icon: Server },
               { id: 'playground', label: 'Playground', icon: Terminal },
               { id: 'audit', label: 'Audit Log', icon: Activity },
             ] as const
@@ -209,6 +222,11 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
 
       {tab === 'connect' ? (
         <div className="flex flex-col gap-5">
+          {connectError ? (
+            <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+              {connectError}
+            </p>
+          ) : null}
           {/* Endpoint + One-click client configs */}
           <div className="rounded-xl border border-edge bg-panel2/50 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -298,7 +316,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     </div>
                     <Button
                       variant="ghost"
-                      disabled={readOnly}
+                      disabled={readOnly || busyConnectId === `app:${app.clientId}`}
                       onClick={() => void handleDisconnectApp(app.clientId)}
                     >
                       Disconnect
@@ -406,7 +424,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                     </div>
                     <Button
                       variant="ghost"
-                      disabled={readOnly}
+                      disabled={readOnly || busyConnectId === `pat:${tok.id}`}
                       onClick={() => void handleRevokePat(tok.id)}
                     >
                       Revoke
@@ -423,6 +441,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
         <McpExternalServersPanel
           servers={overview.externalServers}
           readOnly={readOnly}
+          onReloadOverview={loadOverview}
           onChanged={() => {
             setPlaygroundRefresh((n) => n + 1);
             loadOverview();
@@ -432,7 +451,9 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
 
       {tab === 'playground' ? <McpPlaygroundPanel refreshKey={playgroundRefresh} /> : null}
 
-      {tab === 'audit' ? <McpAuditLogPanel entries={auditEntries} onRefresh={loadAudit} /> : null}
+      {tab === 'audit' ? (
+        <McpAuditLogPanel entries={auditEntries} error={auditError} onRefresh={loadAudit} />
+      ) : null}
     </section>
   );
 }

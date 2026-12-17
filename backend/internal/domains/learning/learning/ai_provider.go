@@ -1,10 +1,13 @@
 package learning
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
@@ -248,15 +251,43 @@ func (p *boundLearningAIProvider) generateWithMCP(
 	var trace []LearningAIToolStep
 	if request.ConfirmedTool != nil {
 		args := map[string]any{}
-		if len(request.ConfirmedTool.Arguments) > 0 {
-			_ = json.Unmarshal(request.ConfirmedTool.Arguments, &args)
+		if trimmedArgs := bytes.TrimSpace(request.ConfirmedTool.Arguments); len(trimmedArgs) > 0 {
+			if err := json.Unmarshal(trimmedArgs, &args); err != nil || args == nil {
+				return LearningAIProviderResult{}, errors.New("confirmedTool arguments must be a JSON object")
+			}
 		}
+		execStart := time.Now()
 		res, err := p.mcp.ExecuteCoachTool(ctx, request.Owner, request.ConfirmedTool.Source, request.ConfirmedTool.Name, args, true)
+		dur := int(time.Since(execStart).Milliseconds())
 		if err != nil {
-			return LearningAIProviderResult{}, err
+			trace = append(trace, LearningAIToolStep{
+				Name:       request.ConfirmedTool.Name,
+				Source:     request.ConfirmedTool.Source,
+				OK:         false,
+				DurationMs: dur,
+			})
+			userPrompt += "\n\nApproved tool execution (" + request.ConfirmedTool.Name + ") failed:\n" + err.Error()
+		} else {
+			serverLabel := res.ServerName
+			if serverLabel == "" {
+				serverLabel = request.ConfirmedTool.Source
+			}
+			trace = append(trace, LearningAIToolStep{
+				Name:       request.ConfirmedTool.Name,
+				Source:     serverLabel,
+				OK:         !res.IsError,
+				DurationMs: dur,
+			})
+			toolOutput := res.Text
+			if toolOutput == "" && len(res.Output) > 0 {
+				toolOutput = string(res.Output)
+			}
+			if res.IsError {
+				userPrompt += "\n\nApproved tool execution (" + request.ConfirmedTool.Name + ") returned an error:\n" + toolOutput
+			} else {
+				userPrompt += "\n\nApproved tool execution (" + request.ConfirmedTool.Name + "):\n" + toolOutput
+			}
 		}
-		trace = append(trace, LearningAIToolStep{Name: request.ConfirmedTool.Name, Source: res.ServerName, OK: !res.IsError})
-		userPrompt += "\n\nApproved tool execution (" + request.ConfirmedTool.Name + "):\n" + res.Text
 	}
 
 	catalog, err := p.mcp.CoachTools(ctx, request.Owner)
@@ -295,8 +326,13 @@ func (p *boundLearningAIProvider) generateWithMCP(
 				return resumeopenai.ToolCallOutcome{Content: "Unknown tool", IsError: true}, nil
 			}
 			args := map[string]any{}
-			if len(call.Arguments) > 0 {
-				_ = json.Unmarshal(call.Arguments, &args)
+			if trimmedArgs := bytes.TrimSpace(call.Arguments); len(trimmedArgs) > 0 {
+				if err := json.Unmarshal(trimmedArgs, &args); err != nil || args == nil {
+					return resumeopenai.ToolCallOutcome{
+						Content: "Invalid tool arguments JSON: expected a JSON object",
+						IsError: true,
+					}, nil
+				}
 			}
 			res, err := p.mcp.ExecuteCoachTool(tCtx, request.Owner, meta.Source, meta.Name, args, false)
 			if err != nil {

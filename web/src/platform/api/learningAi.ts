@@ -10,6 +10,7 @@ import {
   type LearningAIPendingToolConfirmation,
   type LearningAIRequest as SharedLearningAIRequest,
   type LearningAIResponse as SharedLearningAIResponse,
+  type LearningAIToolStep,
 } from '@linearbits/shared/api/learningContracts';
 
 const LEARNING_AI_POLICY_VERSION = SHARED_LEARNING_AI_POLICY_VERSION;
@@ -78,7 +79,7 @@ export interface LearningAiResult extends Omit<LearningAiResponse, 'quotaRemaini
   quotaRemaining: number | null;
 }
 
-export type { LearningAIConfirmedTool, LearningAIPendingToolConfirmation };
+export type { LearningAIConfirmedTool, LearningAIPendingToolConfirmation, LearningAIToolStep };
 
 function localRequestId(): string {
   return randomId();
@@ -124,6 +125,18 @@ export function learningAiWirePayload(request: LearningAiRequest): LearningAiReq
     request.mode === 'socratic_hint' && request.hintLevel != null
       ? Math.max(1, Math.min(3, Math.round(request.hintLevel)))
       : undefined;
+  const confirmedSource = request.confirmedTool?.source.trim() ?? '';
+  const confirmedName = request.confirmedTool?.name.trim() ?? '';
+  const confirmedTool: LearningAIConfirmedTool | undefined =
+    confirmedSource && confirmedName
+      ? {
+          source: confirmedSource.slice(0, 200),
+          name: confirmedName.slice(0, 200),
+          ...(request.confirmedTool?.arguments !== undefined
+            ? { arguments: request.confirmedTool.arguments }
+            : {}),
+        }
+      : undefined;
   return {
     requestId: request.requestId.trim().slice(0, 120),
     optIn: request.optIn === true,
@@ -132,8 +145,8 @@ export function learningAiWirePayload(request: LearningAiRequest): LearningAiReq
     ...(prompt ? { prompt } : {}),
     ...(hintLevel != null ? { hintLevel } : {}),
     ...(request.forceRefresh === true ? { forceRefresh: true } : {}),
-    ...(request.useTools === true ? { useTools: true } : {}),
-    ...(request.confirmedTool ? { confirmedTool: request.confirmedTool } : {}),
+    ...(request.useTools === true || confirmedTool ? { useTools: true } : {}),
+    ...(confirmedTool ? { confirmedTool } : {}),
     ...(request.language ? { language: request.language.trim().slice(0, 40) } : {}),
     ...(request.persona ? { persona: request.persona.trim().slice(0, 120) } : {}),
     ...(request.mode === 'solution_review' &&

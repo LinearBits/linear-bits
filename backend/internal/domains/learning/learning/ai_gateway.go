@@ -124,6 +124,9 @@ type LearningAIAuditRecord struct {
 	CompletedAt    *time.Time
 	SavedReply     *learningAIStoredReply
 	ShareReply     bool
+	// SkipHintCommit leaves the Socratic hint ladder unchanged when a turn pauses
+	// for MCP write-tool approval without delivering a hint.
+	SkipHintCommit bool
 }
 
 type LearningAISafetyStore interface {
@@ -289,8 +292,9 @@ func (g *SafeLearningAIGateway) responseAuditRecord(
 		Provider: response.Audit.Provider, Fallback: response.Fallback,
 		FallbackReason: response.FallbackReason, CitationIDs: learningAICitationIDs(response.Citations),
 		RequestedAt: completedAt, CompletedAt: &completedAt,
+		SkipHintCommit: response.PendingConfirmation != nil,
 	}
-	if !response.Fallback && req.cacheMetadata != nil && response.HistoryID != "" {
+	if !response.Fallback && response.PendingConfirmation == nil && req.cacheMetadata != nil && response.HistoryID != "" {
 		stored := learningAIStoredReplyFor(req, response)
 		record.SavedReply = &stored
 		record.ShareReply = req.cacheMetadata.Shared
@@ -345,10 +349,12 @@ func (g *SafeLearningAIGateway) finalizeSuccessfulResponse(
 			ctx, req, citations, err,
 		)
 	}
-	if err := g.commitHints(finalizeCtx, req, citations); err != nil {
-		return LearningAIResponse{}, g.releaseAfterFinalizeFailure(
-			ctx, req, citations, err,
-		)
+	if response.PendingConfirmation == nil {
+		if err := g.commitHints(finalizeCtx, req, citations); err != nil {
+			return LearningAIResponse{}, g.releaseAfterFinalizeFailure(
+				ctx, req, citations, err,
+			)
+		}
 	}
 	return response, nil
 }
@@ -549,7 +555,7 @@ func (g *SafeLearningAIGateway) Generate(ctx context.Context, req LearningAIRequ
 			Provider:      learningAIProviderName(result.Provider), RequestedAt: now,
 		},
 	}
-	if req.cacheMetadata != nil {
+	if req.cacheMetadata != nil && result.PendingConfirmation == nil {
 		response.HistoryID = learningAIHistoryID(req.OwnerID, req.cacheMetadata.Key)
 	}
 	return g.finalizeSuccessfulResponse(ctx, finalizeCtx, req, citations, response)

@@ -26,7 +26,58 @@ var (
 	ErrUnsafeURL        = errors.New("external MCP URL must use HTTPS and a public host")
 	ErrRemoteProtocol   = errors.New("remote MCP server returned an invalid response")
 	ErrRemoteCallFailed = errors.New("remote MCP server returned an error")
+
+	reservedOutboundHeaders = map[string]bool{
+		"host":                 true,
+		"content-length":       true,
+		"content-type":         true,
+		"accept":               true,
+		"connection":           true,
+		"keep-alive":           true,
+		"proxy-authenticate":   true,
+		"proxy-authorization":  true,
+		"te":                   true,
+		"trailer":              true,
+		"transfer-encoding":    true,
+		"upgrade":              true,
+		"mcp-session-id":       true,
+		"mcp-protocol-version": true,
+	}
 )
+
+// ValidateCustomHeader ensures user-supplied outbound HTTP headers cannot smuggle
+// requests or override protocol/hop-by-hop framing headers.
+func ValidateCustomHeader(name, value string) error {
+	name = strings.TrimSpace(name)
+	if name == "" || len(name) > 128 {
+		return fmt.Errorf("invalid header name")
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if !isHTTPTokenByte(c) {
+			return fmt.Errorf("invalid header name %q", name)
+		}
+	}
+	if reservedOutboundHeaders[strings.ToLower(name)] {
+		return fmt.Errorf("header %q is managed by the MCP transport", name)
+	}
+	if len(value) > 4096 || strings.ContainsAny(value, "\r\n\x00") {
+		return fmt.Errorf("invalid value for header %q", name)
+	}
+	return nil
+}
+
+func isHTTPTokenByte(c byte) bool {
+	if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') {
+		return true
+	}
+	switch c {
+	case '!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|', '~':
+		return true
+	default:
+		return false
+	}
+}
 
 // isBlockedAddr checks whether addr is private, loopback, link-local, CGNAT, multicast, or unspecified.
 func isBlockedAddr(addr netip.Addr) bool {
@@ -223,6 +274,9 @@ func (c *Client) doRPC(ctx context.Context, id int, method string, params any) (
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	if c.BearerToken != "" {
+		if strings.ContainsAny(c.BearerToken, "\r\n\x00") {
+			return nil, fmt.Errorf("invalid bearer token")
+		}
 		req.Header.Set("Authorization", "Bearer "+c.BearerToken)
 	}
 	if c.sessionID != "" {
@@ -232,10 +286,13 @@ func (c *Client) doRPC(ctx context.Context, id int, method string, params any) (
 		req.Header.Set("MCP-Protocol-Version", c.protocolVersion)
 	}
 	for k, v := range c.Headers {
-		if strings.EqualFold(k, "Host") || strings.EqualFold(k, "Content-Length") {
+		if err := ValidateCustomHeader(k, v); err != nil {
+			return nil, err
+		}
+		if c.BearerToken != "" && strings.EqualFold(k, "Authorization") {
 			continue
 		}
-		req.Header.Set(k, v)
+		req.Header.Set(strings.TrimSpace(k), v)
 	}
 
 	resp, err := c.httpClient().Do(req)

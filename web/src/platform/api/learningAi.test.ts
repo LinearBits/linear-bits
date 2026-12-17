@@ -355,4 +355,29 @@ describe('learning AI safety helpers', () => {
     expect(payload.language).toBe('Go');
     expect(payload.persona).toBe('Senior Backend Engineer');
   });
+
+  it('normalizes confirmedTool fields and enables useTools automatically', () => {
+    const payload = learningAiWirePayload(
+      request({
+        confirmedTool: {
+          source: '  linearbits  ',
+          name: '  create_study_plan  ',
+          arguments: { title: 'Graphs' },
+        },
+      }),
+    );
+    expect(payload.useTools).toBe(true);
+    expect(payload.confirmedTool).toEqual({
+      source: 'linearbits',
+      name: 'create_study_plan',
+      arguments: { title: 'Graphs' },
+    });
+
+    const empty = learningAiWirePayload(
+      request({
+        confirmedTool: { source: '  ', name: 'create_study_plan' },
+      }),
+    );
+    expect(empty.confirmedTool).toBeUndefined();
+  });
 });

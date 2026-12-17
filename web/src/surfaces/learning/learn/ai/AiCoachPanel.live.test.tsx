@@ -733,14 +733,8 @@ describe('AiCoachPanel', () => {
         fallback: false,
         citations: [],
         quotaRemaining: 10,
-        audit: {
-          provider: 'mcp',
-          policyVersion: 'learning-ai-v1',
-          requestedAt: '2026-12-16T00:00:00Z',
-        },
-        toolTrace: [
-          { name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 },
-        ],
+        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:00:00Z' },
+        toolTrace: [{ name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 }],
         pendingConfirmation: {
           source: 'linearbits',
           serverName: 'LinearBits Platform',
@@ -756,11 +750,7 @@ describe('AiCoachPanel', () => {
         fallback: false,
         citations: [],
         quotaRemaining: 9,
-        audit: {
-          provider: 'mcp',
-          policyVersion: 'learning-ai-v1',
-          requestedAt: '2026-12-16T00:01:00Z',
-        },
+        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:01:00Z' },
         toolTrace: [
           { name: 'get_learning_progress', source: 'linearbits', ok: true, durationMs: 12 },
           { name: 'create_study_plan', source: 'linearbits', ok: true, durationMs: 18 },
@@ -800,5 +790,66 @@ describe('AiCoachPanel', () => {
     });
 
     await screen.findByText('Study plan created for Two Sum.');
+  });
+
+  it('keeps hint progression intact and replaces pending confirmation in socratic_hint mode', async () => {
+    requestLearningAi
+      .mockResolvedValueOnce({
+        requestId: 'req-hint-pause',
+        mode: 'socratic_hint',
+        text: 'AI Coach would like to run create_study_plan. Approve to continue.',
+        fallback: false,
+        citations: [],
+        quotaRemaining: 10,
+        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:00:00Z' },
+        pendingConfirmation: {
+          source: 'linearbits',
+          serverName: 'LinearBits Platform',
+          name: 'create_study_plan',
+          qualifiedName: 'linearbits__create_study_plan',
+          arguments: { title: 'Two Sum' },
+        },
+      })
+      .mockResolvedValueOnce({
+        requestId: 'req-hint-1',
+        mode: 'socratic_hint',
+        text: 'Store each visited number so you can test the complement in O(1).',
+        fallback: false,
+        citations: [],
+        quotaRemaining: 9,
+        audit: { provider: 'mcp', policyVersion: 'learning-ai-v1', requestedAt: '2026-12-16T00:01:00Z' },
+        toolTrace: [{ name: 'create_study_plan', source: 'linearbits', ok: true, durationMs: 14 }],
+      });
+
+    render(<AiCoachPanel item={item} context="problem" />);
+
+    fireEvent.click(screen.getByText('More ways to learn'));
+    const toggle = screen
+      .getByTestId('ai-coach-mcp-tools-toggle')
+      .querySelector('input[type="checkbox"]') as HTMLInputElement;
+    fireEvent.click(toggle);
+
+    fireEvent.click(screen.getByRole('button', { name: 'First hint' }));
+    await screen.findByTestId('ai-coach-tool-confirmation');
+
+    // A pending tool confirmation must not count Hint 1 as completed yet.
+    expect(screen.getByRole('button', { name: 'First hint' })).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('ai-coach-confirm-tool-btn'));
+    await waitFor(() => expect(requestLearningAi).toHaveBeenCalledTimes(2));
+    expect(requestLearningAi.mock.calls[1]?.[0]).toMatchObject({
+      mode: 'socratic_hint',
+      hintLevel: 1,
+      useTools: true,
+      confirmedTool: {
+        source: 'linearbits',
+        name: 'create_study_plan',
+        arguments: { title: 'Two Sum' },
+      },
+    });
+
+    await screen.findByText('Store each visited number so you can test the complement in O(1).');
+    expect(screen.queryByTestId('ai-coach-tool-confirmation')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Next hint · 2/3' })).toBeTruthy();
   });
 });

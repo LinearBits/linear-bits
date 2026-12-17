@@ -32,7 +32,13 @@ import {
   type LearningAIConfirmedTool,
   type LearningAiResult,
 } from '@/platform/api/learningAi';
-import { actionLabel, readableAuditTime } from './aiCoachPresentation';
+import {
+  actionLabel,
+  countCompletedHints,
+  mergeSocraticHintResult,
+  readableAuditTime,
+  toConfirmedTool,
+} from './aiCoachPresentation';
 import { CoachAnswer } from './CoachAnswer';
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { SavedGuidance } from './SavedGuidance';
@@ -229,7 +235,7 @@ export function AiCoachPanelLive({
   const pendingRequest = useRef<AbortController | null>(null);
   const lastAttempt = useRef<{
     mode: LearnerAiMode;
-    trigger: HTMLButtonElement;
+    trigger: HTMLButtonElement | null;
     hintLevel?: number;
   } | null>(null);
   const focusedRequest = useRef(0);
@@ -339,7 +345,7 @@ export function AiCoachPanelLive({
 
   const run = async (
     mode: LearnerAiMode,
-    trigger: HTMLButtonElement,
+    trigger: HTMLButtonElement | null,
     hintLevel?: number,
     forceRefresh = false,
     confirmedTool?: LearningAIConfirmedTool,
@@ -355,7 +361,7 @@ export function AiCoachPanelLive({
       lastSentNote.current === trimmedNote &&
       lastSentUseMcpTools.current === useMcpTools
     ) {
-      triggerRef.current = trigger;
+      if (trigger) triggerRef.current = trigger;
       setLatest(response);
       setAnswerOpen(true);
       setFocusRequest((current) => current + 1);
@@ -365,10 +371,14 @@ export function AiCoachPanelLive({
     if (!coachTaster && !requireAccount()) return;
     const controller = new AbortController();
     pendingRequest.current = controller;
-    lastAttempt.current = { mode, trigger, ...(hintLevel === undefined ? {} : { hintLevel }) };
+    if (trigger) triggerRef.current = trigger;
+    lastAttempt.current = {
+      mode,
+      trigger: trigger ?? triggerRef.current,
+      ...(hintLevel === undefined ? {} : { hintLevel }),
+    };
     lastSentNote.current = trimmedNote;
     lastSentUseMcpTools.current = useMcpTools;
-    triggerRef.current = trigger;
     const sequence = ++requestSequence.current;
     setLoadingMode(mode);
     setRequestError(null);
@@ -406,14 +416,9 @@ export function AiCoachPanelLive({
         setHistoryRefresh((current) => current + 1);
       }
       if (mode === 'socratic_hint') {
-        setHints((current) => {
-          const kept = current.filter((hint) => !hint.fallback);
-          // A regenerated hint answers the same rung again: it replaces that
-          // rung, or the ladder counted it as the next level and skipped one.
-          return forceRefresh && kept.length > 0
-            ? [...kept.slice(0, -1), result]
-            : [...kept, result];
-        });
+        setHints((current) =>
+          mergeSocraticHintResult(current, result, forceRefresh, confirmedTool),
+        );
       } else {
         setResponse(result);
       }
@@ -430,6 +435,13 @@ export function AiCoachPanelLive({
       }
     }
   };
+
+  const confirmToolAction = (
+    mode: LearnerAiMode,
+    tool: { source: string; name: string; arguments?: unknown },
+    level?: number,
+  ) =>
+    void run(mode, lastAttempt.current?.trigger ?? triggerRef.current, level, false, toConfirmedTool(tool));
 
   const turnOff = () => {
     clearGuidance();
@@ -476,7 +488,7 @@ export function AiCoachPanelLive({
     );
   }
 
-  const completedHints = hints.filter((hint) => !hint.fallback).length;
+  const completedHints = countCompletedHints(hints);
   const hintLevel = Math.min(3, completedHints + 1);
   const hasAnswer = hints.length > 0 || response !== null;
   const retryableFallback =
@@ -485,7 +497,8 @@ export function AiCoachPanelLive({
   let popoverTitle = 'AI Coach';
   if (loadingMode) popoverTitle = actionLabel(loadingMode);
   else if (latest?.mode === 'socratic_hint' || (!latest && hints.length > 0)) {
-    popoverTitle = `Hint ${completedHints + (hints.at(-1)?.fallback ? 1 : 0)}`;
+    const lastHint = hints.at(-1);
+    popoverTitle = `Hint ${Math.min(3, completedHints + (lastHint?.fallback || lastHint?.pendingConfirmation ? 1 : 0))}`;
   } else if (latest) popoverTitle = actionLabel(latest.mode);
   else if (response) popoverTitle = actionLabel(response.mode);
   const renderAction = (action: CoachAction) => {
@@ -559,25 +572,19 @@ export function AiCoachPanelLive({
             Grounding guidance in this published item…
           </p>
         ) : null}
-        {hints.map((hint, index) => (
-          <CoachAnswer
-            key={hint.requestId}
-            result={hint}
-            label={`Hint ${index + 1}`}
-            item={item}
-            confirmDisabled={loadingMode != null}
-            onConfirmTool={(tool) => {
-              const attempt = lastAttempt.current;
-              const trigger = attempt?.trigger ?? triggerRef.current;
-              const confirmed: LearningAIConfirmedTool = {
-                source: tool.source,
-                name: tool.name,
-                ...(tool.arguments !== undefined ? { arguments: tool.arguments } : {}),
-              };
-              if (trigger) void run(hint.mode, trigger, attempt?.hintLevel, false, confirmed);
-            }}
-          />
-        ))}
+        {hints.map((hint, index) => {
+          const hintNumber = Math.min(3, countCompletedHints(hints.slice(0, index)) + 1);
+          return (
+            <CoachAnswer
+              key={hint.requestId}
+              result={hint}
+              label={`Hint ${hintNumber}`}
+              item={item}
+              confirmDisabled={loadingMode != null}
+              onConfirmTool={(tool) => confirmToolAction(hint.mode, tool, hintNumber)}
+            />
+          );
+        })}
         {response ? (
           <CoachAnswer
             key={response.requestId}
@@ -585,16 +592,9 @@ export function AiCoachPanelLive({
             label={actionLabel(response.mode)}
             item={item}
             confirmDisabled={loadingMode != null}
-            onConfirmTool={(tool) => {
-              const attempt = lastAttempt.current;
-              const trigger = attempt?.trigger ?? triggerRef.current;
-              const confirmed: LearningAIConfirmedTool = {
-                source: tool.source,
-                name: tool.name,
-                ...(tool.arguments !== undefined ? { arguments: tool.arguments } : {}),
-              };
-              if (trigger) void run(response.mode, trigger, attempt?.hintLevel, false, confirmed);
-            }}
+            onConfirmTool={(tool) =>
+              confirmToolAction(response.mode, tool, lastAttempt.current?.hintLevel)
+            }
           />
         ) : null}
         {loadingMode && hasAnswer ? (

@@ -130,6 +130,8 @@ type mcpExtendedFake struct {
 	bookmarked       []string
 	canvasDoc        json.RawMessage
 	canvasUpdated    time.Time
+	canvasUpdateErr  error
+	problemArchived  bool
 }
 
 func (f *mcpExtendedFake) SkillMastery(context.Context, string, int) ([]learning.SkillMasteryStat, error) {
@@ -140,13 +142,32 @@ func (f *mcpExtendedFake) ApplyBookmarkDelta(_ context.Context, _ string, add, _
 	return f.bookmarked, nil
 }
 func (f *mcpExtendedFake) ContentCatalog(context.Context) ([]content.ContentCourse, error) {
-	return []content.ContentCourse{{ID: "dsa", Title: "DSA", Topics: []content.ContentTopic{{ID: "t1", Title: "Trees", Items: []content.ContentItem{{ID: "p1", Title: "Invert Tree", Published: true}}}}}}, nil
+	return []content.ContentCourse{{
+		ID:    "dsa",
+		Title: "DSA",
+		Topics: []content.ContentTopic{
+			{ID: "t1", Title: "Trees", Items: []content.ContentItem{{ID: "p1", Title: "Invert Tree", Published: true}}},
+			{ID: "t-arch", Title: "Legacy Topic", Archived: true, Items: []content.ContentItem{{ID: "p-arch", Title: "Hidden Item", Published: true}}},
+		},
+	}}, nil
 }
 func (f *mcpExtendedFake) PublicContentItemByID(context.Context, string) (*content.ContentItem, error) {
 	return &content.ContentItem{ID: "l1", Title: "Intro", Kind: "lesson", Published: true}, nil
 }
-func (f *mcpExtendedFake) ContentProblemByIDWithSecrets(context.Context, string, bool) (*content.ContentProblem, error) {
-	return &content.ContentProblem{ID: "p1", Title: "Two Sum", Difficulty: "easy"}, nil
+func (f *mcpExtendedFake) ContentProblemByIDWithSecrets(_ context.Context, id string, _ bool) (*content.ContentProblem, error) {
+	if f.problemArchived {
+		return &content.ContentProblem{ID: id, Title: "Old Problem", Archived: true}, nil
+	}
+	return &content.ContentProblem{
+		ID:        id,
+		Title:     "Two Sum",
+		Difficulty: "easy",
+		Summary:   "Find two indices.",
+		Narrative: "Given nums and target...",
+		Gist:      "Use a hash map.",
+		SourceURL: "https://example.test/two-sum",
+		Extra:     json.RawMessage(`{"pieces":["secret assemble piece"]}`),
+	}, nil
 }
 func (f *mcpExtendedFake) ListPrepPlans(context.Context, string) ([]prep.PrepPlanSummary, error) {
 	return []prep.PrepPlanSummary{{ID: "plan-1", Title: "Weekly"}}, nil
@@ -170,6 +191,9 @@ func (f *mcpExtendedFake) CreateCanvas(_ context.Context, _, title string, doc j
 	return "c2", time.Now(), nil
 }
 func (f *mcpExtendedFake) UpdateCanvas(_ context.Context, _, _ string, doc json.RawMessage, _, _ *string, _ *time.Time) (time.Time, bool, error) {
+	if f.canvasUpdateErr != nil {
+		return time.Time{}, true, f.canvasUpdateErr
+	}
 	f.canvasDoc = doc
 	return time.Now(), true, nil
 }
@@ -211,12 +235,145 @@ func TestPlatformMCPExtendedCatalogResourcesAndPrompts(t *testing.T) {
 		}
 	}
 	exec("tools/call", `{"name":"get_course_overview","arguments":{"courseId":"dsa"}}`, `"Invert Tree"`)
+	recArchivedCourse := httptest.NewRecorder()
+	s.ServeHTTP(recArchivedCourse, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_course_overview","arguments":{"courseId":"dsa"}}}`)))
+	if strings.Contains(recArchivedCourse.Body.String(), "Hidden Item") || strings.Contains(recArchivedCourse.Body.String(), "Legacy Topic") {
+		t.Fatalf("get_course_overview leaked archived topic: %s", recArchivedCourse.Body.String())
+	}
+	recArchivedRes := httptest.NewRecorder()
+	s.ServeHTTP(recArchivedRes, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"linearbits://learn/course/dsa"}}`)))
+	if strings.Contains(recArchivedRes.Body.String(), "Hidden Item") || strings.Contains(recArchivedRes.Body.String(), "Legacy Topic") {
+		t.Fatalf("course resource leaked archived topic: %s", recArchivedRes.Body.String())
+	}
 	exec("tools/call", `{"name":"get_problem","arguments":{"problemId":"p1"}}`, `"Two Sum"`)
 	exec("tools/call", `{"name":"get_skill_mastery","arguments":{}}`, `"graphs"`)
 	exec("tools/call", `{"name":"create_study_plan","arguments":{"title":"Graph Sprint","itemIds":["p1"]}}`, `"Graph Sprint"`)
 	exec("tools/call", `{"name":"save_problem_bookmark","arguments":{"itemId":"p1","bookmarked":true}}`, `"count":1`)
 	exec("tools/call", `{"name":"append_canvas_note","arguments":{"canvasId":"c1","note":"Check LRU"}}`, `"noteCount":1`)
 	exec("resources/read", `{"uri":"linearbits://learn/course/dsa"}`, `Invert Tree`)
+	exec("resources/read", `{"uri":"linearbits://workspace/canvas/c1"}`, `System Design`)
+	recCanvas := httptest.NewRecorder()
+	s.ServeHTTP(recCanvas, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"linearbits://workspace/canvas/c1"}}`)))
+	if strings.Contains(recCanvas.Body.String(), "ownerProfileId") {
+		t.Fatalf("canvas resource exposed ownerProfileId: %s", recCanvas.Body.String())
+	}
 	exec("prompts/get", `{"name":"debug_problem","arguments":{"problemId":"p1","symptom":"TLE"}}`, `TLE`)
 	exec("completion/complete", `{"ref":{"type":"ref/prompt","name":"continue_learning"},"argument":{"name":"courseId","value":"d"}}`, `"dsa"`)
+}
+
+type stubMCPContentGate struct{}
+
+func (stubMCPContentGate) ItemLockedForProfile(_ context.Context, p *identitykit.Profile, _ *content.ContentItem) bool {
+	return p == nil || p.PlanID != "pro" || p.SubscriptionStatus != "active"
+}
+
+func (stubMCPContentGate) ProblemLockedForProfile(_ context.Context, p *identitykit.Profile, _ string) bool {
+	return p == nil || p.PlanID != "pro" || p.SubscriptionStatus != "active"
+}
+
+func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing.T) {
+	ctx := context.Background()
+	ext := &mcpExtendedFake{canvasDoc: json.RawMessage(`{"notes":[]}`), canvasUpdated: time.Now()}
+	flags := featureflags.StaticGate{featureflags.Learn: true, featureflags.Plans: true, featureflags.StudyCanvas: true}
+	host := platformMCP{
+		flags:       flags,
+		content:     ext,
+		contentGate: stubMCPContentGate{},
+		learningExtra: ext,
+		prep:        ext,
+		canvas:      ext,
+	}
+
+	pro := &identitykit.Profile{
+		ID:                 "pro-user",
+		PlanID:             "pro",
+		SubscriptionStatus: "active",
+	}
+	proCat := host.catalog(ctx, pro)
+	proServer := mcp.Server{Scopes: []string{learnRead, learnWrite}, Tools: proCat.Tools}
+
+	callTool := func(srv mcp.Server, body string) string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(body)))
+		return rec.Body.String()
+	}
+
+	probOut := callTool(proServer, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_problem","arguments":{"problemId":"two-sum"}}}`)
+	if !strings.Contains(probOut, `"narrative":"Given nums and target..."`) {
+		t.Fatalf("expected active Pro subscriber to read public narrative, got: %s", probOut)
+	}
+	if strings.Contains(probOut, "secret assemble piece") || strings.Contains(probOut, `"extra"`) {
+		t.Fatalf("get_problem leaked secret extra puzzle pieces: %s", probOut)
+	}
+
+	lessonOut := callTool(proServer, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_lesson","arguments":{"itemId":"l1"}}}`)
+	if !strings.Contains(lessonOut, `"title":"Intro"`) {
+		t.Fatalf("expected active Pro subscriber to read lesson, got: %s", lessonOut)
+	}
+
+	lapsed := &identitykit.Profile{
+		ID:                 "lapsed-user",
+		PlanID:             "pro",
+		SubscriptionStatus: "canceled",
+	}
+	lapsedCat := host.catalog(ctx, lapsed)
+	lapsedServer := mcp.Server{Scopes: []string{learnRead}, Tools: lapsedCat.Tools}
+	deniedOut := callTool(lapsedServer, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_problem","arguments":{"problemId":"two-sum"}}}`)
+	if !strings.Contains(deniedOut, "active plan upgrade") {
+		t.Fatalf("expected canceled Pro profile to stay gated, got: %s", deniedOut)
+	}
+
+	// Unguarded direct Run calls with missing arguments must never panic.
+	for _, tool := range proCat.Tools {
+		if tool.Name == "get_problem" || tool.Name == "get_lesson" || tool.Name == "save_problem_bookmark" || tool.Name == "create_study_plan" {
+			_, err := tool.Run(ctx, map[string]any{})
+			if err == nil {
+				t.Fatalf("expected empty args error for %s", tool.Name)
+			}
+		}
+	}
+
+	// Anonymous profiles must be rejected on member-scoped tools and resources.
+	anon := &identitykit.Profile{ID: "anon-user", IsAnonymous: true}
+	anonCat := host.catalog(ctx, anon)
+	anonServer := mcp.Server{
+		Scopes:            []string{learnRead, learnWrite, workspaceRead, workspaceWrite},
+		Tools:             anonCat.Tools,
+		ResourceTemplates: anonCat.ResourceTemplates,
+	}
+	for _, req := range []struct{ method, params string }{
+		{"tools/call", `{"name":"get_skill_mastery","arguments":{}}`},
+		{"tools/call", `{"name":"save_problem_bookmark","arguments":{"itemId":"p1","bookmarked":true}}`},
+		{"tools/call", `{"name":"create_canvas","arguments":{"title":"Anon Canvas"}}`},
+		{"resources/read", `{"uri":"linearbits://workspace/canvas/c1"}`},
+	} {
+		out := callTool(anonServer, `{"jsonrpc":"2.0","id":4,"method":"`+req.method+`","params":`+req.params+`}`)
+		if !strings.Contains(out, "Sign in required") {
+			t.Fatalf("expected anonymous rejection for %s %s, got: %s", req.method, req.params, out)
+		}
+	}
+
+	// Archived problem returns "Problem not found." even for lapsed subscribers.
+	ext.problemArchived = true
+	archivedOut := callTool(lapsedServer, `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"get_problem","arguments":{"problemId":"two-sum"}}}`)
+	if !strings.Contains(archivedOut, "Problem not found") {
+		t.Fatalf("expected archived problem to report not found, got: %s", archivedOut)
+	}
+	ext.problemArchived = false
+
+	// append_canvas_note protects non-object docs and turns StaleCanvasError into UserError.
+	ext.canvasDoc = json.RawMessage(`["not-an-object"]`)
+	badDocOut := callTool(mcp.Server{Scopes: []string{workspaceWrite}, Tools: host.catalog(ctx, &identitykit.Profile{ID: "caller"}).Tools},
+		`{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"append_canvas_note","arguments":{"canvasId":"c1","note":"Hello"}}}`)
+	if !strings.Contains(badDocOut, "does not support appending notes") || string(ext.canvasDoc) != `["not-an-object"]` {
+		t.Fatalf("expected non-object canvas doc preservation, got: %s (doc=%s)", badDocOut, string(ext.canvasDoc))
+	}
+	ext.canvasDoc = json.RawMessage(`{"notes":[]}`)
+	ext.canvasUpdateErr = &canvas.StaleCanvasError{UpdatedAt: time.Now()}
+	staleOut := callTool(mcp.Server{Scopes: []string{workspaceWrite}, Tools: host.catalog(ctx, &identitykit.Profile{ID: "caller"}).Tools},
+		`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"append_canvas_note","arguments":{"canvasId":"c1","note":"Hello"}}}`)
+	if !strings.Contains(staleOut, "updated elsewhere") {
+		t.Fatalf("expected StaleCanvasError user error, got: %s", staleOut)
+	}
 }

@@ -3,33 +3,36 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"slices"
+	"errors"
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/collab/canvas"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/LinearBits/linear-bits/shared/mcp"
 )
 
-func identityFromContract(p *jobcontract.Profile) *identitykit.Profile {
-	if p == nil {
-		return nil
+func courseOverviewTopics(raw []content.ContentTopic) []map[string]any {
+	topics := make([]map[string]any, 0, len(raw))
+	for _, t := range raw {
+		if t.Archived {
+			continue
+		}
+		items := make([]map[string]any, 0, len(t.Items))
+		for _, it := range t.Items {
+			if it.Archived || !it.Published {
+				continue
+			}
+			items = append(items, map[string]any{
+				"id": it.ID, "title": it.Title, "kind": it.Kind, "difficulty": it.Difficulty,
+			})
+		}
+		topics = append(topics, map[string]any{"id": t.ID, "title": t.Title, "items": items})
 	}
-	return &identitykit.Profile{
-		ID:              p.ID,
-		Email:           p.Email,
-		EmailVerifiedAt: p.EmailVerifiedAt,
-		AdminRole:       p.AdminRole,
-		AccountStatus:   p.AccountStatus,
-		IsAnonymous:     p.IsAnonymous,
-		PlanID:          p.PlanID,
-		IsAdmin:         p.IsAdmin,
-		CreatedAt:       p.CreatedAt,
-	}
+	return topics
 }
 
 func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobcontract.Profile) []mcp.Tool {
@@ -41,7 +44,7 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			InputSchema: input, Annotations: hints, Run: run,
 		})
 	}
-	idProfile := identityFromContract(p)
+	idProfile := profileFromContract(p)
 
 	if h.content != nil && on(featureflags.Learn) {
 		add(learnRead, "get_course_overview", "Inspect a course syllabus",
@@ -49,7 +52,10 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"courseId": mcp.Text("Course ID.", 200)}, "courseId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				courseID := itemalias.CanonicalCourse(strings.TrimSpace(args["courseId"].(string)))
+				courseID := itemalias.CanonicalCourse(mcpStringArg(args, "courseId"))
+				if courseID == "" {
+					return nil, mcp.UserError("Provide a course ID.")
+				}
 				courses, err := h.content.ContentCatalog(ctx)
 				if err != nil {
 					return nil, err
@@ -58,22 +64,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 					if c.ID != courseID || c.Archived {
 						continue
 					}
-					topics := make([]map[string]any, 0, len(c.Topics))
-					for _, t := range c.Topics {
-						items := make([]map[string]any, 0, len(t.Items))
-						for _, it := range t.Items {
-							if it.Archived || !it.Published {
-								continue
-							}
-							items = append(items, map[string]any{
-								"id": it.ID, "title": it.Title, "kind": it.Kind, "difficulty": it.Difficulty,
-							})
-						}
-						topics = append(topics, map[string]any{"id": t.ID, "title": t.Title, "items": items})
-					}
 					return map[string]any{
 						"id": c.ID, "title": c.Title, "summary": c.Summary, "group": c.Group,
-						"family": c.Family, "problemCount": c.ProblemCount, "topics": topics,
+						"family": c.Family, "problemCount": c.ProblemCount, "topics": courseOverviewTopics(c.Topics),
 					}, nil
 				}
 				return nil, mcp.UserError("Course not found.")
@@ -84,14 +77,18 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"itemId": mcp.Text("Lesson or article ID.", 200)}, "itemId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				item, err := h.content.PublicContentItemByID(ctx, strings.TrimSpace(args["itemId"].(string)))
+				itemID := itemalias.Canonical(mcpStringArg(args, "itemId"))
+				if itemID == "" {
+					return nil, mcp.UserError("Provide a lesson ID.")
+				}
+				item, err := h.content.PublicContentItemByID(ctx, itemID)
 				if err != nil {
 					return nil, err
 				}
 				if item == nil || !item.Published || item.Archived {
 					return nil, mcp.UserError("Lesson not found.")
 				}
-				if h.contentGate != nil && idProfile != nil && h.contentGate.ItemLockedForProfile(ctx, idProfile, item) {
+				if h.contentGate != nil && (idProfile == nil || h.contentGate.ItemLockedForProfile(ctx, idProfile, item)) {
 					return nil, mcp.UserError("This lesson requires an active plan upgrade.")
 				}
 				return map[string]any{
@@ -106,9 +103,16 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"problemId": mcp.Text("Problem ID.", 200)}, "problemId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				pid := strings.TrimSpace(args["problemId"].(string))
-				if h.contentGate != nil && idProfile != nil && h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid) {
-					return nil, mcp.UserError("This problem requires an active plan upgrade.")
+				pid := itemalias.Canonical(mcpStringArg(args, "problemId"))
+				if pid == "" {
+					return nil, mcp.UserError("Provide a problem ID.")
+				}
+				if resolver, ok := h.content.(interface {
+					ResolveProblemContentID(context.Context, string) (string, error)
+				}); ok {
+					if resolved, rErr := resolver.ResolveProblemContentID(ctx, pid); rErr == nil && strings.TrimSpace(resolved) != "" {
+						pid = strings.TrimSpace(resolved)
+					}
 				}
 				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, false)
 				if err != nil {
@@ -117,10 +121,14 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				if prob == nil || prob.Archived {
 					return nil, mcp.UserError("Problem not found.")
 				}
+				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
+					return nil, mcp.UserError("This problem requires an active plan upgrade.")
+				}
 				return map[string]any{
 					"id": prob.ID, "title": prob.Title, "difficulty": prob.Difficulty, "summary": prob.Summary,
+					"narrative": prob.Narrative, "gist": prob.Gist, "sourceUrl": prob.SourceURL,
 					"pattern": prob.Pattern, "tags": prob.Tags, "timeComplexity": prob.TimeComplexity,
-					"spaceComplexity": prob.SpaceComplexity, "extra": prob.Extra,
+					"spaceComplexity": prob.SpaceComplexity,
 				}, nil
 			})
 	}
@@ -131,6 +139,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"limit": mcp.Integer(1, 25)}),
 			func(ctx context.Context, args map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				stats, err := h.learningExtra.SkillMastery(ctx, p.ID, mcpLimit(args))
 				if err != nil {
 					return nil, err
@@ -145,7 +156,13 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				"bookmarked": mcp.Bool("True to bookmark, false to remove."),
 			}, "itemId", "bookmarked"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				itemID := strings.TrimSpace(args["itemId"].(string))
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				itemID := itemalias.Canonical(mcpStringArg(args, "itemId"))
+				if itemID == "" {
+					return nil, mcp.UserError("Provide an item ID.")
+				}
 				bookmarked, _ := args["bookmarked"].(bool)
 				var addIDs, removeIDs []string
 				if bookmarked {
@@ -166,6 +183,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			"List your personal study plans with item counts and completion progress.",
 			mcp.ReadOnly(), mcp.Input(nil),
 			func(ctx context.Context, _ map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				plans, err := h.prep.ListPrepPlans(ctx, p.ID)
 				if err != nil {
 					return nil, err
@@ -177,7 +197,14 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"planId": mcp.Text("Study plan UUID from list_study_plans.", 36)}, "planId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				plan, err := h.prep.GetPrepPlan(ctx, strings.TrimSpace(args["planId"].(string)), p.ID)
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				planID := mcpStringArg(args, "planId")
+				if planID == "" {
+					return nil, mcp.UserError("Provide a study plan ID.")
+				}
+				plan, err := h.prep.GetPrepPlan(ctx, planID, p.ID)
 				if err != nil {
 					return nil, err
 				}
@@ -194,12 +221,20 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				"itemIds": mcp.Array("Optional problem item IDs.", mcp.Text("Item ID.", 120), 0, 50),
 			}, "title"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				title := strings.TrimSpace(args["title"].(string))
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				title := mcpStringArg(args, "title")
+				if title == "" {
+					return nil, mcp.UserError("Provide a plan title.")
+				}
 				var itemIDs []string
 				if rawItems, ok := args["itemIds"].([]any); ok {
 					for _, raw := range rawItems {
-						if s, ok := raw.(string); ok && strings.TrimSpace(s) != "" {
-							itemIDs = append(itemIDs, strings.TrimSpace(s))
+						if s, ok := raw.(string); ok {
+							if canonical := itemalias.Canonical(strings.TrimSpace(s)); canonical != "" {
+								itemIDs = append(itemIDs, canonical)
+							}
 						}
 					}
 				}
@@ -216,6 +251,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			"List your saved study canvases.",
 			mcp.ReadOnly(), mcp.Input(nil),
 			func(ctx context.Context, _ map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				rows, err := h.canvas.ListCanvases(ctx, p.ID, nil)
 				if err != nil {
 					return nil, err
@@ -227,7 +265,14 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"canvasId": mcp.Text("Canvas UUID from list_canvases.", 36)}, "canvasId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				c, err := h.canvas.GetCanvas(ctx, strings.TrimSpace(args["canvasId"].(string)))
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				cid := mcpStringArg(args, "canvasId")
+				if cid == "" {
+					return nil, mcp.UserError("Provide a canvas ID.")
+				}
+				c, err := h.canvas.GetCanvas(ctx, cid)
 				if err != nil {
 					return nil, err
 				}
@@ -244,10 +289,16 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				"note":  mcp.OptionalText("Optional initial note.", 4000),
 			}, "title"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				title := strings.TrimSpace(args["title"].(string))
-				note, _ := args["note"].(string)
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				title := mcpStringArg(args, "title")
+				if title == "" {
+					return nil, mcp.UserError("Provide a canvas title.")
+				}
+				note := mcpStringArg(args, "note")
 				doc, _ := json.Marshal(map[string]any{
-					"notes": []map[string]any{{"text": strings.TrimSpace(note), "createdAt": time.Now().UTC().Format(time.RFC3339)}},
+					"notes": []map[string]any{{"text": note, "createdAt": time.Now().UTC().Format(time.RFC3339)}},
 				})
 				id, updatedAt, err := h.canvas.CreateCanvas(ctx, p.ID, title, doc, nil)
 				if err != nil {
@@ -263,7 +314,14 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				"note":     mcp.Text("Note text to append.", 4000),
 			}, "canvasId", "note"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				cid := strings.TrimSpace(args["canvasId"].(string))
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				cid := mcpStringArg(args, "canvasId")
+				note := mcpStringArg(args, "note")
+				if cid == "" || note == "" {
+					return nil, mcp.UserError("Provide both a canvas ID and a note.")
+				}
 				c, err := h.canvas.GetCanvas(ctx, cid)
 				if err != nil {
 					return nil, err
@@ -272,21 +330,27 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 					return nil, mcp.UserError("Canvas not found.")
 				}
 				var docMap map[string]any
-				if len(c.Doc) > 0 {
-					_ = json.Unmarshal(c.Doc, &docMap)
+				if trimmed := strings.TrimSpace(string(c.Doc)); trimmed != "" && trimmed != "null" {
+					if err := json.Unmarshal(c.Doc, &docMap); err != nil {
+						return nil, mcp.UserError("Canvas document format does not support appending notes.")
+					}
 				}
 				if docMap == nil {
 					docMap = map[string]any{}
 				}
 				notes, _ := docMap["notes"].([]any)
 				notes = append(notes, map[string]any{
-					"text":      strings.TrimSpace(args["note"].(string)),
+					"text":      note,
 					"createdAt": time.Now().UTC().Format(time.RFC3339),
 				})
 				docMap["notes"] = notes
 				nextDoc, _ := json.Marshal(docMap)
 				updatedAt, ok, err := h.canvas.UpdateCanvas(ctx, cid, p.ID, nextDoc, nil, nil, &c.UpdatedAt)
 				if err != nil {
+					var stale *canvas.StaleCanvasError
+					if errors.As(err, &stale) {
+						return nil, mcp.UserError("This canvas was updated elsewhere; reload and try again.")
+					}
 					return nil, err
 				}
 				if !ok {
@@ -302,6 +366,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"limit": mcp.Integer(1, 25)}),
 			func(ctx context.Context, args map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				rows, err := h.calendly.ListBookings(ctx, p.ID)
 				if err != nil {
 					return nil, err
@@ -320,6 +387,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			mcp.ReadOnly(),
 			mcp.Input(mcp.Fields{"limit": mcp.Integer(1, 25)}),
 			func(ctx context.Context, args map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				rows, err := h.feedback.ListForProfile(ctx, p.ID, mcpLimit(args))
 				if err != nil {
 					return nil, err
@@ -335,6 +405,5 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 			})
 	}
 
-	_ = slices.Contains([]string{}, "")
 	return tools
 }

@@ -164,7 +164,7 @@ func (r *Repository) CommitLearningAIHints(
 	ctx context.Context,
 	record LearningAIAuditRecord,
 ) error {
-	if record.Mode != "socratic_hint" {
+	if record.Mode != "socratic_hint" || record.SkipHintCommit {
 		return nil
 	}
 	owner, err := database.ParseUUID(record.OwnerID)
@@ -633,7 +633,7 @@ func (r *Repository) FinalizeLearningAISuccess(
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if record.Mode == "socratic_hint" {
+	if record.Mode == "socratic_hint" && !record.SkipHintCommit {
 		highest, err := lockedLearningAIHintLevel(ctx, tx, owner, record.ItemID)
 		if err != nil {
 			return err

@@ -142,3 +142,34 @@ func TestClientDiscoverCallReadAndSSE(t *testing.T) {
 		t.Fatalf("SSE CallTool failed: %v %+v", err, res)
 	}
 }
+
+func TestValidateCustomHeaderAndClientTransportGuards(t *testing.T) {
+	if err := ValidateCustomHeader("X-Api-Key", "abc123"); err != nil {
+		t.Fatalf("expected valid header, got %v", err)
+	}
+	for _, tc := range []struct {
+		name  string
+		value string
+	}{
+		{"", "v"},
+		{"Bad Header", "v"},
+		{"Host", "evil.test"},
+		{"Content-Type", "text/plain"},
+		{"Transfer-Encoding", "chunked"},
+		{"Mcp-Session-Id", "forged"},
+		{"X-Test", "val\r\nInjected: 1"},
+	} {
+		if err := ValidateCustomHeader(tc.name, tc.value); err == nil {
+			t.Fatalf("expected error for %q=%q", tc.name, tc.value)
+		}
+	}
+
+	c := &Client{
+		Endpoint:      "http://127.0.0.1:9999/mcp",
+		BearerToken:   "tok\r\nX-Evil: 1",
+		AllowLoopback: true,
+	}
+	if _, err := c.doRPC(context.Background(), 1, "initialize", map[string]any{}); err == nil || !strings.Contains(err.Error(), "bearer") {
+		t.Fatalf("expected bearer CRLF rejection, got %v", err)
+	}
+}

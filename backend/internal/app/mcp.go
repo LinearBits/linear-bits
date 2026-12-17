@@ -96,25 +96,8 @@ func wireMCP(hub *jobsBridge, host platformMCP) {
 	}
 }
 
-func profileForJobsContract(p *identitykit.Profile) *jobcontract.Profile {
-	if p == nil {
-		return nil
-	}
-	return &jobcontract.Profile{
-		ID:              p.ID,
-		Email:           p.Email,
-		EmailVerifiedAt: p.EmailVerifiedAt,
-		AdminRole:       p.AdminRole,
-		AccountStatus:   p.AccountStatus,
-		IsAnonymous:     p.IsAnonymous,
-		PlanID:          p.PlanID,
-		IsAdmin:         p.IsAdmin,
-		CreatedAt:       p.CreatedAt,
-	}
-}
-
 func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmcp.Catalog {
-	jp := profileForJobsContract(p)
+	jp := profileToContract(p)
 	cat := hostmcp.Catalog{
 		Tools:             h.tools(ctx, jp),
 		Resources:         h.resources(ctx, p),
@@ -123,7 +106,9 @@ func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmc
 	}
 	if h.jobs != nil && h.jobs.Mounted() {
 		if contributor, ok := h.jobs.rt.(jobcontract.MCPHostContributor); ok {
-			if jp == nil || contributor.MCPConnectorAllowed(ctx, jp) {
+			jobsDiscovery := featureflags.Enabled(ctx, h.flags, featureflags.Jobs) &&
+				featureflags.Enabled(ctx, h.flags, featureflags.JobsConnectors)
+			if (jp == nil && jobsDiscovery) || (jp != nil && contributor.MCPConnectorAllowed(ctx, jp)) {
 				jobsCat := contributor.MCPContribution(ctx, jp)
 				cat.Tools = append(cat.Tools, jobsCat.Tools...)
 				cat.Resources = append(cat.Resources, jobsCat.Resources...)
@@ -133,6 +118,14 @@ func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmc
 		}
 	}
 	return cat
+}
+
+func mcpSignedInProfile(p *identitykit.Profile) bool {
+	return p != nil && !p.IsAnonymous && p.AccountStatus != "suspended"
+}
+
+func mcpSignedInJob(p *jobcontract.Profile) bool {
+	return p != nil && !p.IsAnonymous
 }
 
 // A nil member is used only to advertise supported scopes during discovery.
@@ -152,6 +145,9 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 		add(learnRead, "get_learning_progress", "Review course progress",
 			"List recent course enrollments, recorded progress from 0 to 1 and last items. Use get_course_evidence to check remaining requirements.",
 			page, func(ctx context.Context, args map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				rows, err := h.learning.ListEnrollments(ctx, p.ID, mcpLimit(args))
 				return struct {
 					Courses []learning.EnrollmentDTO `json:"courses"`
@@ -161,7 +157,13 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 			"Check server-verified course completion and the first remaining lessons, checkpoints and problems. Use an ID from get_learning_progress or search_learning.",
 			mcp.Input(mcp.Fields{"courseId": mcp.Text("LinearBits course ID.", 200), "limit": limit}, "courseId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				id := itemalias.CanonicalCourse(strings.TrimSpace(args["courseId"].(string)))
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
+				id := itemalias.CanonicalCourse(mcpStringArg(args, "courseId"))
+				if id == "" {
+					return nil, mcp.UserError("Provide a course ID.")
+				}
 				ev, err := h.learning.CourseEvidence(ctx, p.ID, id)
 				if err != nil {
 					return nil, err
@@ -183,6 +185,9 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 			add(learnRead, "list_credentials", "List earned credentials",
 				"Find issued, unrevoked credentials and their verification links, newest first.", page,
 				func(ctx context.Context, args map[string]any) (any, error) {
+					if !mcpSignedInJob(p) {
+						return nil, mcp.UserError("Sign in required.")
+					}
 					rows, err := h.credentials.List(ctx, p.ID)
 					if err != nil {
 						return nil, err
@@ -234,11 +239,18 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 			schema := mcp.Input(mcp.Fields{"query": query, "kind": mcp.Choice(kinds...), "limit": limit}, "query")
 			add(group.scope, group.name, group.title, "Find matching titles and IDs by kind. Available kinds include "+strings.Join(kinds, ", ")+".", schema,
 				func(ctx context.Context, args map[string]any) (any, error) {
+					if !mcpSignedInJob(p) {
+						return nil, mcp.UserError("Sign in required.")
+					}
 					selected := kinds
-					if kind, ok := args["kind"].(string); ok {
+					if kind := mcpStringArg(args, "kind"); kind != "" {
 						selected = []string{kind}
 					}
-					rows, err := h.search.SearchKinds(ctx, p.ID, strings.TrimSpace(args["query"].(string)), mcpLimit(args), selected)
+					q := mcpStringArg(args, "query")
+					if q == "" {
+						return nil, mcp.UserError("Provide a search query.")
+					}
+					rows, err := h.search.SearchKinds(ctx, p.ID, q, mcpLimit(args), selected)
 					if err != nil {
 						return nil, err
 					}
@@ -261,10 +273,13 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 		}
 	}
 
-	if h.erp != nil && h.erp.Available(ctx) && (p == nil || p.EmailVerifiedAt != nil && strings.TrimSpace(p.Email) != "") {
+	if h.erp != nil && h.erp.Available(ctx) && (p == nil || (!p.IsAnonymous && p.EmailVerifiedAt != nil && strings.TrimSpace(p.Email) != "")) {
 		add(erpRead, "list_erp_workspaces", "List ERP workspaces",
 			"Find workspaces available to your verified account and the tenant IDs required by search_erp.", page,
 			func(ctx context.Context, args map[string]any) (any, error) {
+				if !mcpSignedInJob(p) {
+					return nil, mcp.UserError("Sign in required.")
+				}
 				rows, err := h.erp.MemberWorkspaces(ctx, p.ID, p.Email)
 				if err != nil {
 					return nil, err
@@ -285,11 +300,18 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 				"Find records visible to your company roles in one workspace, including customers, products, orders, invoices and documents. Choose a tenant from list_erp_workspaces.",
 				mcp.Input(mcp.Fields{"tenantId": mcp.Text("Workspace UUID.", 36), "query": query, "limit": limit}, "tenantId", "query"),
 				func(ctx context.Context, args map[string]any) (any, error) {
-					tenant := args["tenantId"].(string)
+					if !mcpSignedInJob(p) {
+						return nil, mcp.UserError("Sign in required.")
+					}
+					tenant := mcpStringArg(args, "tenantId")
 					if _, err := database.ParseUUID(tenant); err != nil {
 						return nil, mcp.UserError("Use a tenant ID from list_erp_workspaces.")
 					}
-					rows, err := h.erp.SearchWorkspaceEntities(ctx, p.ID, p.Email, tenant, strings.TrimSpace(args["query"].(string)), mcpLimit(args))
+					q := mcpStringArg(args, "query")
+					if q == "" {
+						return nil, mcp.UserError("Provide a search query.")
+					}
+					rows, err := h.erp.SearchWorkspaceEntities(ctx, p.ID, p.Email, tenant, q, mcpLimit(args))
 					if err != nil {
 						return nil, err
 					}
@@ -310,6 +332,11 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 
 	tools = append(tools, h.extendedLearnAndWorkspaceTools(ctx, p)...)
 	return tools
+}
+
+func mcpStringArg(args map[string]any, key string) string {
+	s, _ := args[key].(string)
+	return strings.TrimSpace(s)
 }
 
 func mcpLimit(args map[string]any) int {

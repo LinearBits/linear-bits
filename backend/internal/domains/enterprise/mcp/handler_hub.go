@@ -265,22 +265,60 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 	var secretEnc []byte
 	var secretHint *string
 	clearSecret := false
-	if body.AuthType != nil && *body.AuthType == "none" {
-		clearSecret = true
-	} else if body.Secret != nil && strings.TrimSpace(*body.Secret) != "" {
-		authType := "bearer"
-		if body.AuthType != nil {
-			authType = *body.AuthType
-		} else if existing, err := h.svc.store.GetExternalServer(r.Context(), p.ID, serverID); err == nil && existing != nil {
-			authType = existing.AuthType
-		}
-		enc, hint, err := encryptExternalSecret(p.ID, authType, *body.Secret)
+	if body.AuthType != nil || body.Secret != nil {
+		existing, err := h.svc.store.GetExternalServer(r.Context(), p.ID, serverID)
 		if err != nil {
-			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
 			return
 		}
-		secretEnc = enc
-		secretHint = &hint
+		if existing == nil {
+			httputil.WriteErr(w, http.StatusNotFound, "server not found")
+			return
+		}
+		nextAuth := existing.AuthType
+		if body.AuthType != nil {
+			normalized, err := normalizeExternalAuthType(*body.AuthType)
+			if err != nil {
+				httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+				return
+			}
+			body.AuthType = &normalized
+			nextAuth = normalized
+		}
+		if nextAuth == "none" {
+			if body.Secret != nil && strings.TrimSpace(*body.Secret) != "" {
+				httputil.WriteErr(w, http.StatusBadRequest, "select authType bearer or headers before setting a credential")
+				return
+			}
+			clearSecret = true
+		} else {
+			secretProvided := body.Secret != nil
+			trimmedSecret := ""
+			if secretProvided {
+				trimmedSecret = strings.TrimSpace(*body.Secret)
+			}
+			if existing.AuthType != nextAuth && trimmedSecret == "" {
+				httputil.WriteErr(w, http.StatusBadRequest, "credential is required when switching authType to "+nextAuth)
+				return
+			}
+			if secretProvided && trimmedSecret == "" {
+				httputil.WriteErr(w, http.StatusBadRequest, "credential cannot be empty for authType "+nextAuth)
+				return
+			}
+			if trimmedSecret != "" {
+				enc, hint, err := encryptExternalSecret(p.ID, nextAuth, trimmedSecret)
+				if err != nil {
+					if errors.Is(err, errSecretsUnavailable) {
+						httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption is unavailable")
+						return
+					}
+					httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+					return
+				}
+				secretEnc = enc
+				secretHint = &hint
+			}
+		}
 	}
 	updated, err := h.svc.store.UpdateExternalServer(r.Context(), p.ID, serverID, body.Name, body.EndpointURL, body.AuthType, secretEnc, secretHint, clearSecret, body.Enabled, body.AllowInCoach)
 	if err != nil {
@@ -309,7 +347,7 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 func (h *Handler) handleSyncExternalServer(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	p, ok := h.requireSignedIn(w, r)
-	if !ok {
+	if !ok || h.refuseWhileImpersonating(w, r) {
 		return
 	}
 	if !h.hubLimiter.allow("srv_sync|"+p.ID, 60, time.Hour, time.Now()) {
