@@ -208,6 +208,23 @@ async function inspectPage(browser, interiorContract) {
       unownedOverflow: primary.length === 0 ? main.scrollHeight - main.clientHeight : 0,
       scrollers: scrolling.map((el, index) => ({
         index, primary: primary.includes(el), label: label(el), horizontalOverflow: el.scrollWidth - el.clientWidth,
+        overflowCulprits: el.scrollWidth > el.clientWidth + 2
+          ? [...el.querySelectorAll('*')].filter((node) => {
+              if (!visible(node)) return false;
+              for (let p = node.parentElement; p && p !== el; p = p.parentElement) {
+                if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) return false;
+              }
+              const r = node.getBoundingClientRect();
+              const er = el.getBoundingClientRect();
+              return r.right > er.right + 2 || (!/auto|scroll/.test(getComputedStyle(node).overflowX) && node.scrollWidth > el.clientWidth + 2);
+            }).slice(0, 12).map((node) => ({
+              label: label(node),
+              right: Math.round(node.getBoundingClientRect().right),
+              width: Math.round(node.getBoundingClientRect().width),
+              scrollWidth: node.scrollWidth,
+              overflowX: getComputedStyle(node).overflowX,
+            }))
+          : [],
         tableScrollOwner: /auto|scroll/.test(getComputedStyle(el).overflowX) && [...el.querySelectorAll('table,[role=table]')].some(table => {
           if(table.getBoundingClientRect().width <= el.clientWidth + 2)return false;
           for(let parent=table.parentElement;parent&&parent!==el;parent=parent.parentElement){
@@ -599,7 +616,7 @@ await withScrollBrowser(engine, async (browser) => {
         for (const scroller of page.scrollers) {
           if (scroller.primary && scroller.horizontalOverflow > 2 && !scroller.tableScrollOwner) {
             throw new Error(
-              `${scroller.label}: horizontal overflow ${scroller.horizontalOverflow}px`,
+              `${scroller.label}: horizontal overflow ${scroller.horizontalOverflow}px; culprits ${JSON.stringify(scroller.overflowCulprits)}`,
             );
           }
           await browser.evaluate(

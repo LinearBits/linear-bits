@@ -15,6 +15,7 @@ const memberExtras = [
   '/jobs/market',
   '/jobs/market/salaries',
   '/jobs/settings',
+  '/jobs/private-workspace',
   '/jobs/get-started',
   '/jobs/connect',
   '/jobs/employer',
@@ -41,7 +42,8 @@ const memberExtras = [
 const publicExtras = [
   '/',
   '/jobs/search',
-  '/jobs/about',
+  '/jobs/legal/browser-extension-privacy',
+  '/jobs/support/browser-extension',
   '/erp/site',
   '/erp/welcome',
   '/erp/product',

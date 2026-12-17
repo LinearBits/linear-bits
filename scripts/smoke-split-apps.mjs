@@ -58,12 +58,12 @@ async function probeResumeApi() {
     headers: { 'Content-Type': 'application/json', Origin: LEARN_ORIGIN },
     body: JSON.stringify({
       text: 'Taylor Reed\nData Engineer\ntaylor.reed@example.com | Chicago, IL',
-      parserIds: ['spacy-v1'],
+      parserIds: ['unified-v1'],
     }),
   });
   assertSmoke(
     parsed.body.results?.[0]?.resume?.email === 'taylor.reed@example.com',
-    'spaCy smoke parse did not extract the expected email',
+    'unified parser smoke parse did not extract the expected email',
   );
   return { name: 'resume NLP API', where: ':8091', status: health.status };
 }
