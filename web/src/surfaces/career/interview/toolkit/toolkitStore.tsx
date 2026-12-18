@@ -385,13 +385,15 @@ export function ToolkitStoreProvider({
     [subscribe, fold, contextFor],
   );
 
-  // A fresh room gets the host's local session as its opening state.
+  // A fresh room gets the host's local session as its opening state, only once
+  // a welcome has delivered `sharedState` (never on transient null pre-sync).
   const seeded = sharedTree !== null;
+  const welcomed = connected && self !== null;
   useEffect(() => {
-    if (solo || !isHost || !connected || seeded) return;
+    if (solo || !isHost || !welcomed || seeded) return;
     hostOwns.current = true;
     publishAll();
-  }, [solo, isHost, connected, seeded, publishAll]);
+  }, [solo, isHost, welcomed, seeded, publishAll]);
 
   // A promotion or a returning host's adoption (above) republishes what it
   // adopted, so the room sees the closed carried-over polls and the timer on

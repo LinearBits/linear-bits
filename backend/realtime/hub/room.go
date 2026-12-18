@@ -36,6 +36,9 @@ const (
 	roomRelayBurstBytes  = 2 << 20
 	// defaultRetainedStateBytes bounds the state every room together retains.
 	defaultRetainedStateBytes = 256 << 20
+	// maxBannedPerRoom bounds the in-memory ban set per room so a host kicking
+	// cycling guest PIDs cannot grow room memory without limit.
+	maxBannedPerRoom = 2048
 )
 
 // Errors a sender is told about its own frame.
@@ -125,6 +128,9 @@ type room struct {
 	accounts   []bool   // parallel to pids: that seat's joiner is a signed-in account
 	spectators []member
 	state      json.RawMessage
+	// sessionEnvelope caches {"v":1,"session":...} built once in setState so
+	// RoomAccess never re-tokenizes state under r.mu.Lock().
+	sessionEnvelope json.RawMessage
 	// stateByMember records whether the retained state was published by a
 	// signed-in account, so turning the room members-only can discard state
 	// someone without one left behind.
@@ -148,9 +154,11 @@ type room struct {
 	// can match.
 	owner      string
 	droppedIDs map[string]struct{}
-	// banned holds the pids the host removed: they may not come back while the
-	// room lives. A durable record is the transport's (see Hub.OnKick).
-	banned map[string]struct{}
+	// banned holds the pids the host removed (bounded by maxBannedPerRoom):
+	// they may not come back while the room lives. Durable records live in the
+	// transport (see Hub.OnKick).
+	banned    map[string]struct{}
+	banOrder  []string
 	// relayBudget meters the relay bytes all senders make the room fan out.
 	relayBudget *rate.Limiter
 	// retained is the hub-wide count of retained state bytes, shared by every
@@ -343,6 +351,56 @@ func (r *room) broadcastExceptLocked(exceptID string, payload []byte) {
 	for _, m := range r.spectators {
 		if m.sender.ID() != exceptID {
 			m.sender.Send(payload)
+		}
+	}
+}
+
+func (r *room) recipientCountExceptLocked(exceptID string) int {
+	n := 0
+	for _, s := range r.players {
+		if s != nil && s.ID() != exceptID {
+			n++
+		}
+	}
+	for _, m := range r.spectators {
+		if m.sender.ID() != exceptID {
+			n++
+		}
+	}
+	return n
+}
+
+func (r *room) addBanLocked(pid string) {
+	if pid == "" {
+		return
+	}
+	if r.banned == nil {
+		r.banned = make(map[string]struct{})
+	}
+	if _, exists := r.banned[pid]; exists {
+		return
+	}
+	if len(r.banOrder) >= maxBannedPerRoom {
+		oldest := r.banOrder[0]
+		copy(r.banOrder, r.banOrder[1:])
+		r.banOrder[len(r.banOrder)-1] = pid
+		delete(r.banned, oldest)
+	} else {
+		r.banOrder = append(r.banOrder, pid)
+	}
+	r.banned[pid] = struct{}{}
+}
+
+func (r *room) removeBanLocked(pid string) {
+	if pid == "" || len(r.banned) == 0 {
+		return
+	}
+	delete(r.banned, pid)
+	for i, existing := range r.banOrder {
+		if existing == pid {
+			copy(r.banOrder[i:], r.banOrder[i+1:])
+			r.banOrder = r.banOrder[:len(r.banOrder)-1]
+			break
 		}
 	}
 }

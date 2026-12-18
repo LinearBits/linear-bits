@@ -89,6 +89,6 @@ export function collabLiveStatus(input: CollabLiveStatusInput): CollabLiveStatus
     title: 'Reconnecting',
     body: 'The room dropped. Changes stay in this tab and sync when it returns.',
     footer: 'Reconnecting',
-    retry: input.status === 'disconnected',
+    retry: input.status === 'disconnected' || input.status === 'failed',
   };
 }

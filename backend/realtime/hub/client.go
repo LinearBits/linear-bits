@@ -41,6 +41,7 @@ const (
 	relayBytesPerSec  = maxRelayBytes
 	relayBurstBytes   = 2 * maxRelayBytes
 	maxRelayFrameSize = maxRelayBytes + 4<<10
+	maxControlFrame   = 1 << 10
 	noticeInterval    = time.Second
 )
 
@@ -275,9 +276,12 @@ func Serve(h *Hub, conn *ws.Conn, code, name, pid string, opts JoinOptions) {
 
 func (c *Client) readPump(h *Hub, code string) {
 	for {
-		_, data, err := c.conn.ReadMessage()
+		opcode, data, err := c.conn.ReadMessage()
 		if err != nil {
 			return
+		}
+		if opcode != ws.OpText {
+			continue // reject binary frames so raw non-UTF-8 bytes never enter text broadcasts
 		}
 		state := bytes.HasPrefix(data, stateFramePrefix)
 		if state {
@@ -301,6 +305,10 @@ func (c *Client) readPump(h *Hub, code string) {
 			continue // a later "t" key cannot borrow the state budget
 		}
 		if in.T == typeSeat || in.T == typeKick {
+			if len(data) > maxControlFrame {
+				c.notify(errFrameTooLarge)
+				continue
+			}
 			if !c.limiter.Allow() {
 				c.notify(errThrottled)
 				continue
@@ -308,26 +316,36 @@ func (c *Client) readPump(h *Hub, code string) {
 		}
 		switch in.T {
 		case typeRelay:
-			if !c.admitRelay(in.D) {
+			tags, ok := c.admitRelayTags(in.D)
+			if !ok {
 				continue
 			}
 			var throttled bool
-			if in.To == relayToHost {
-				throttled = h.RelayToHost(code, c, in.D)
-			} else {
-				throttled = h.Relay(code, c, in.D)
+			switch in.To {
+			case "":
+				throttled = h.relayPrevalidated(code, c, in.D, tags)
+			case relayToHost:
+				throttled = h.relayToHostPrevalidated(code, c, in.D, tags)
+			default:
+				// Never broadcast a frame whose caller attempted to narrow `to`.
+				continue
 			}
 			if throttled {
 				c.notify(errThrottled)
 			}
 		case typeState:
-			h.SetState(code, c, in.D)
+			h.setState(code, c, in.D, true)
 		case typeSeat:
 			var s struct {
 				Want string `json:"want"`
 			}
 			if json.Unmarshal(in.D, &s) == nil {
-				h.SetSeat(code, c, s.Want == "player")
+				switch s.Want {
+				case "player":
+					h.SetSeat(code, c, true)
+				case "spectator":
+					h.SetSeat(code, c, false)
+				}
 			}
 		case typeKick:
 			var s struct {
@@ -351,22 +369,28 @@ func (c *Client) readPump(h *Hub, code string) {
 // presence or edit by what the payload is. A dropped edit is answered with
 // "throttled"; dropped presence is not, as the next frame supersedes it.
 func (c *Client) admitRelay(d json.RawMessage) bool {
+	_, ok := c.admitRelayTags(d)
+	return ok
+}
+
+func (c *Client) admitRelayTags(d json.RawMessage) (relayTags, bool) {
 	if len(d) > maxRelayBytes {
 		c.notify(errFrameTooLarge)
-		return false
+		return relayTags{}, false
 	}
 	if !c.relayBytes.AllowN(time.Now(), len(d)) {
 		c.notify(errThrottled)
-		return false
+		return relayTags{}, false
 	}
-	if relayPresence(d) {
-		return c.presence.Allow()
+	tags := inspectRelayTags(d)
+	if tags.isPresence {
+		return tags, c.presence.Allow()
 	}
 	if !c.limiter.Allow() {
 		c.notify(errThrottled)
-		return false
+		return relayTags{}, false
 	}
-	return true
+	return tags, true
 }
 
 func (c *Client) keepalive() {

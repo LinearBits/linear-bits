@@ -257,17 +257,25 @@ export class BoardStore {
     );
     if (!doomedNodes.length && !doomedEdges.length) return { deletedNodes: [], deletedEdges: [] };
     const { onBeforeDelete, onNodesChange, onNodesDelete, onEdgesDelete } = this.deleteHooks;
+    let finalNodes = doomedNodes;
+    let finalEdges = doomedEdges;
     if (onBeforeDelete) {
       const verdict = await onBeforeDelete({ nodes: doomedNodes, edges: doomedEdges });
       if (verdict === false) return { deletedNodes: [], deletedEdges: [] };
+      // Re-resolve against current state after async confirmation.
+      finalNodes = this.state.nodes.filter((n) => nodeIds.has(n.id));
+      finalEdges = this.state.edges.filter(
+        (e) => edgeIds.has(e.id) || nodeIds.has(e.source) || nodeIds.has(e.target),
+      );
+      if (!finalNodes.length && !finalEdges.length) return { deletedNodes: [], deletedEdges: [] };
     }
-    const removeChanges = doomedNodes.map((n) => ({ type: 'remove' as const, id: n.id }));
+    const removeChanges = finalNodes.map((n) => ({ type: 'remove' as const, id: n.id }));
     if (onNodesChange) onNodesChange(removeChanges);
     else this.setNodes((nds) => applyBoardNodeChanges(removeChanges, nds));
-    const doomedEdgeIds = new Set(doomedEdges.map((e) => e.id));
+    const doomedEdgeIds = new Set(finalEdges.map((e) => e.id));
     this.setEdges((eds) => eds.filter((e) => !doomedEdgeIds.has(e.id)));
-    if (doomedNodes.length) onNodesDelete?.(doomedNodes);
-    if (doomedEdges.length) onEdgesDelete?.(doomedEdges);
-    return { deletedNodes: doomedNodes, deletedEdges: doomedEdges };
+    if (finalNodes.length) onNodesDelete?.(finalNodes);
+    if (finalEdges.length) onEdgesDelete?.(finalEdges);
+    return { deletedNodes: finalNodes, deletedEdges: finalEdges };
   };
 }

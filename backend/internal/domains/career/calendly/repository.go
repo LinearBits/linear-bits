@@ -22,22 +22,60 @@ var ErrBoardLimitReached = errors.New("calendly: interview board limit reached")
 // BoardProvisioner reserves a live interview board inside the booking transaction.
 type BoardProvisioner func(ctx context.Context, tx pgx.Tx, bookingID, ownerID, title string, limit int) (string, error)
 
+// InterviewEndedHook notifies the realtime layer after a booking cancellation ends an interview session.
+type InterviewEndedHook func(ctx context.Context, sessionID, roomCode string)
+
 // Repository is the Postgres-backed data layer for the calendly domain.
 type Repository struct {
-	db               *database.DB
-	boardProvisioner BoardProvisioner
+	db                 *database.DB
+	boardProvisioner   BoardProvisioner
+	interviewEndedHook InterviewEndedHook
+}
+
+// RepositoryOption configures optional dependencies on a calendly repository.
+type RepositoryOption func(*Repository)
+
+// WithInterviewEndedHook wires post-commit realtime revocation when booking cancellation ends a session.
+func WithInterviewEndedHook(fn InterviewEndedHook) RepositoryOption {
+	return func(r *Repository) {
+		if fn != nil {
+			r.interviewEndedHook = fn
+		}
+	}
 }
 
 // Repository satisfies the handler's Store contract.
 var _ Store = (*Repository)(nil)
 
 // NewRepository constructs a calendly repository.
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 // SetBoardProvisioner wires atomic booking-board provisioning from app composition.
 func (r *Repository) SetBoardProvisioner(fn BoardProvisioner) {
 	if r != nil {
 		r.boardProvisioner = fn
+	}
+}
+
+type endedInterviewRef struct {
+	id       string
+	roomCode string
+}
+
+func (r *Repository) notifyEndedInterviews(ctx context.Context, ended []endedInterviewRef) {
+	if r == nil || r.interviewEndedHook == nil || len(ended) == 0 {
+		return
+	}
+	for _, ref := range ended {
+		r.interviewEndedHook(ctx, ref.id, ref.roomCode)
 	}
 }
 

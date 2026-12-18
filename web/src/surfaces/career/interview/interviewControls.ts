@@ -145,6 +145,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
 export function setInterviewBoardLock(
   api: { session: Pick<SessionMeta, 'sessionId'>; setLocked: (locked: boolean) => void },
   locked: boolean,
+  onError?: (message: string) => void,
 ): void {
   api.setLocked(locked);
   const id = api.session.sessionId;
@@ -152,10 +153,16 @@ export function setInterviewBoardLock(
   void updateInterviewSession(id, { canvasLocked: locked })
     .then((result) => {
       if (!result.ok) {
+        api.setLocked(!locked);
+        onError?.('Could not update board lock. Try again.');
         reportCrash(new Error(`Interview board lock not saved (${result.status})`), {
           where: 'interview-board-lock',
         });
       }
     })
-    .catch((err: unknown) => reportCrash(err, { where: 'interview-board-lock' }));
+    .catch((err: unknown) => {
+      api.setLocked(!locked);
+      onError?.('Could not update board lock. Try again.');
+      reportCrash(err, { where: 'interview-board-lock' });
+    });
 }

@@ -20,59 +20,17 @@ import { sameEntity } from './yjsEntitySync';
 import type { SystemDesignElement } from '@/lib/session/systemDesignElement';
 import { computeStrokeSignature } from '@/lib/canvas/ideaSketchBasics';
 
-const YJS_SUBDOC_KEY = 'subdocs' as const;
+import {
+  CONTENT_FIELDS,
+  YJS_SUBDOC_KEY,
+  bindSubdocRoot,
+  deletePanel,
+  panelContent,
+  type ContentField,
+  type ContentType,
+} from './yjsSubdocTypes';
 
-export function bindSubdocRoot(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
-  return doc.getMap<Y.Map<unknown>>(YJS_SUBDOC_KEY);
-}
-
-const CONTENT_TYPES = {
-  text: Y.Text,
-  elements: Y.Map,
-  strokes: Y.Array,
-  sysElements: Y.Map,
-  sysElementOrder: Y.Array,
-} as const;
-type ContentField = keyof typeof CONTENT_TYPES;
-type ContentType<F extends ContentField> = InstanceType<(typeof CONTENT_TYPES)[F]>;
-const CONTENT_FIELDS = Object.keys(CONTENT_TYPES) as ContentField[];
-
-const contentName = (nodeId: string, field: ContentField) => `subdoc:${nodeId}:${field}`;
-
-/**
- * A panel's shared text, element map or stroke list. Created inside the panel
- * map, it raced: two peers whose first writes to a new panel crossed each set
- * their own under one key, and Yjs keeps one value per key, so the other
- * peer's text or strokes were dropped. A top-level type is found by name, so
- * every peer's first write lands in the same one. Panels whose content is
- * already nested in their map keep it there.
- */
-function panelContent<F extends ContentField>(
-  doc: Y.Doc,
-  panel: Y.Map<unknown>,
-  nodeId: string,
-  field: F,
-  create = true,
-): ContentType<F> | undefined {
-  const Type = CONTENT_TYPES[field];
-  const nested = panel.get(field);
-  if (nested instanceof Type) return nested as ContentType<F>;
-  const name = contentName(nodeId, field);
-  if (!create && !doc.share.has(name)) return undefined;
-  return doc.get(name, Type) as ContentType<F>;
-}
-
-/** Remove a panel and empty its top-level content (top-level types cannot be deleted). */
-function deletePanel(doc: Y.Doc, root: Y.Map<Y.Map<unknown>>, nodeId: string): void {
-  root.delete(nodeId);
-  for (const field of CONTENT_FIELDS) {
-    const name = contentName(nodeId, field);
-    if (!doc.share.has(name)) continue;
-    const type = doc.get(name, CONTENT_TYPES[field]);
-    if (type instanceof Y.Map) for (const key of [...type.keys()]) type.delete(key);
-    else if (type.length > 0) type.delete(0, type.length);
-  }
-}
+export { bindSubdocRoot };
 
 /** A removed panel must release its Yjs content as well as its graph node. */
 export function pruneYjsSubdocsForNodes(
@@ -305,9 +263,14 @@ function setIfChanged(panel: Y.Map<unknown>, key: string, value: unknown): void 
 }
 
 function readEditorPayload(panel: Y.Map<unknown>, text: Y.Text | undefined): EditorPayload {
-  const language = String(panel.get('language') ?? DEFAULT_PROGRAMMING_LANGUAGE);
-  const locked = panel.get('locked') as boolean | undefined;
-  return { text: text?.toString() ?? '', language, ...(locked != null ? { locked } : {}) };
+  const rawLang = panel.get('language');
+  const language =
+    typeof rawLang === 'string' && rawLang.length > 0 && rawLang.length <= 64
+      ? rawLang
+      : DEFAULT_PROGRAMMING_LANGUAGE;
+  const rawLocked = panel.get('locked');
+  const locked = typeof rawLocked === 'boolean' ? rawLocked : undefined;
+  return { text: text?.toString() ?? '', language, ...(locked !== undefined ? { locked } : {}) };
 }
 
 function readSubdocPanelMap(
@@ -315,9 +278,10 @@ function readSubdocPanelMap(
   nodeId: string,
   panel: Y.Map<unknown>,
 ): SubDocSnapshot | null {
-  const kind = panel.get('kind') as SubDocKind | undefined;
+  const rawKind = panel.get('kind');
+  if (rawKind !== 'collab-code' && rawKind !== 'notes' && rawKind !== 'whiteboard') return null;
+  const kind: SubDocKind = rawKind;
   const rev = subdocPanelRev(panel);
-  if (!kind) return null;
 
   if (kind === 'collab-code') {
     const payload = readEditorPayload(panel, panelContent(doc, panel, nodeId, 'text', false));
@@ -331,20 +295,25 @@ function readSubdocPanelMap(
   }
 
   const elementsMap = panelContent(doc, panel, nodeId, 'elements', false) as
-    | Y.Map<WhiteboardElement>
-    | undefined;
-  const elements = elementsMap ? handOutElements(elementsMap) : [];
+    Y.Map<WhiteboardElement> | undefined;
+  const elements = elementsMap
+    ? handOutElements(elementsMap).filter((el): el is WhiteboardElement =>
+        Boolean(el && typeof el === 'object' && typeof el.id === 'string'),
+      )
+    : [];
 
   let strokes: string[] | undefined;
   const rawStrokes = panelContent(doc, panel, nodeId, 'strokes', false) ?? panel.get('strokes');
+  const toStrokeList = (arr: unknown[]) =>
+    Array.from(new Set(arr.filter((item): item is string => typeof item === 'string')));
   if (rawStrokes instanceof Y.Array) {
-    strokes = Array.from(new Set((rawStrokes as Y.Array<string>).toArray()));
+    strokes = toStrokeList(rawStrokes.toArray());
   } else if (Array.isArray(rawStrokes)) {
-    strokes = Array.from(new Set(rawStrokes as string[]));
+    strokes = toStrokeList(rawStrokes);
   } else if (panel.get('appState') && typeof panel.get('appState') === 'object') {
     const appState = panel.get('appState') as Record<string, unknown>;
     if (Array.isArray(appState.strokes)) {
-      strokes = Array.from(new Set(appState.strokes as string[]));
+      strokes = toStrokeList(appState.strokes);
     }
   }
 
@@ -544,7 +513,13 @@ export function observeSubdocPanel(
   skipOrigin?: unknown,
 ): () => void {
   const root = bindSubdocRoot(doc);
-  const emit = () => onChange(readSubdocPanel(doc, nodeId));
+  const emit = () => {
+    try {
+      onChange(readSubdocPanel(doc, nodeId));
+    } catch {
+      // Never let a malformed peer subdoc value escape into Y.applyUpdate.
+    }
+  };
   // The panel's top-level content, watched from when it exists: a first write
   // creates it in the same transaction that bumps the panel's revision.
   const content = new Set<ContentType<ContentField>>();

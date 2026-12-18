@@ -468,31 +468,6 @@ export function useCanvasDocSync({
     )
       return;
     applyingYjs.current = true;
-    // Read through the refs and key the effect on the content signature alone. Listing the
-    // raw arrays here defeated the `yjsWriteSig` gate entirely — React compares deps by
-    // identity, so every selection, hover or remote `setNodes` handed us fresh arrays and
-    // rewrote the whole shared doc, which each peer then echoed back.
-    const commentsToWrite = resolveCommentsForYjsWrite({
-      local: commentsRef.current,
-      remote: readCanvasComments(yjsDoc),
-      hydrated: commentsHydratedRef.current,
-    });
-    if (writeKind === 'comments') {
-      // Skip no-op reconnect publishes that would only echo the remote layer.
-      if (!commentsHydratedRef.current && commentsRef.current.length === 0) {
-        applyingYjs.current = false;
-        return;
-      }
-      writeCanvasComments(yjsDoc, commentsToWrite);
-    } else {
-      const subdocTransport = yjsSubdocsEnabled();
-      writeCanvasDoc(
-        yjsDoc,
-        { nodes: nodesRef.current, edges: edgesRef.current, comments: commentsToWrite },
-        { omitSubDocs: subdocTransport, seedSubDocs: subdocTransport && isHostRef.current },
-      );
-      seededYjsGraph.current = true;
-    }
     // Observers may deliver the echo on a microtask — hold the guard until after that tick.
     let released = false;
     const release = () => {
@@ -500,6 +475,36 @@ export function useCanvasDocSync({
       released = true;
       applyingYjs.current = false;
     };
+    try {
+      // Read through the refs and key the effect on the content signature alone. Listing the
+      // raw arrays here defeated the `yjsWriteSig` gate entirely — React compares deps by
+      // identity, so every selection, hover or remote `setNodes` handed us fresh arrays and
+      // rewrote the whole shared doc, which each peer then echoed back.
+      const commentsToWrite = resolveCommentsForYjsWrite({
+        local: commentsRef.current,
+        remote: readCanvasComments(yjsDoc),
+        hydrated: commentsHydratedRef.current,
+      });
+      if (writeKind === 'comments') {
+        // Skip no-op reconnect publishes that would only echo the remote layer.
+        if (!commentsHydratedRef.current && commentsRef.current.length === 0) {
+          release();
+          return;
+        }
+        writeCanvasComments(yjsDoc, commentsToWrite);
+      } else {
+        const subdocTransport = yjsSubdocsEnabled();
+        writeCanvasDoc(
+          yjsDoc,
+          { nodes: nodesRef.current, edges: edgesRef.current, comments: commentsToWrite },
+          { omitSubDocs: subdocTransport, seedSubDocs: subdocTransport && isHostRef.current },
+        );
+        seededYjsGraph.current = true;
+      }
+    } catch {
+      release();
+      return;
+    }
     queueMicrotask(release);
     const raf =
       typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => release()) : 0;
@@ -518,11 +523,11 @@ export function useCanvasDocSync({
         ...edges.filter((e) => e.selected).map((e) => peerEdgeSelectionId(e.id)),
       ]
         .sort()
-        .join(','),
+        .join('\0'),
     [nodes, edges],
   );
   useEffect(() => {
     if (!isCollaborating) return;
-    broadcastSelection(selKey ? selKey.split(',') : []);
+    broadcastSelection(selKey ? selKey.split('\0') : []);
   }, [selKey, isCollaborating, broadcastSelection]);
 }

@@ -261,6 +261,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		identity.aiGuard,
 		identity.opsNotifier,
 		mailSvc,
+		admin.WithInterviewRevoker(careerBundle.interviewHandler.RevokeAndEjectSession),
 	)
 	defer func() {
 		if !opened {
@@ -296,13 +297,21 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	identity.feedbackHandler.SetEventBus(events)
 	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
+	var mcpContent interface {
+		ContentCatalog(context.Context) ([]content.ContentCourse, error)
+		PublicContentItemByID(context.Context, string) (*content.ContentItem, error)
+		ContentProblemByIDWithSecrets(context.Context, string, bool) (*content.ContentProblem, error)
+	} = learnBundle.contentRepo
+	if learnBundle.contentHandler != nil && learnBundle.contentRepo != nil {
+		mcpContent = cachedMCPContent{Repository: learnBundle.contentRepo, cache: learnBundle.contentHandler}
+	}
 	hostMCP := platformMCP{
 		appURL:        cfg.AppURL,
 		flags:         flagService,
 		search:        search.NewRepository(db),
 		learning:      learnBundle.learningRepo,
 		learningExtra: learnBundle.learningRepo,
-		content:       learnBundle.contentRepo,
+		content:       mcpContent,
 		contentGate:   learnBundle.contentHandler,
 		prep:          prep.NewRepository(db),
 		canvas:        canvas.NewRepository(db),
@@ -558,4 +567,13 @@ func (s *Service) Close() {
 	if s.db != nil {
 		s.db.Close()
 	}
+}
+
+type cachedMCPContent struct {
+	*content.Repository
+	cache *content.Handler
+}
+
+func (c cachedMCPContent) ContentCatalog(ctx context.Context) ([]content.ContentCourse, error) {
+	return c.cache.CachedPublicCatalog(ctx)
 }

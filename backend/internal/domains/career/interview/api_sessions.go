@@ -151,7 +151,13 @@ func (h *Handler) handleCreateInterview(w http.ResponseWriter, r *http.Request) 
 		Title   string `json:"title"`
 		Purpose string `json:"purpose"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "request too large")
+			return
+		}
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
@@ -173,6 +179,7 @@ func (h *Handler) handleCreateInterview(w http.ResponseWriter, r *http.Request) 
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
 		return
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	httputil.WriteJSON(w, http.StatusOK, session)
 }
 
@@ -350,6 +357,7 @@ func (h *Handler) handleGetInterview(w http.ResponseWriter, r *http.Request) {
 		redacted.GuestToken = ""
 		session = &redacted
 	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	httputil.WriteJSON(w, http.StatusOK, session)
 }
 
@@ -414,6 +422,9 @@ func (h *Handler) handleDeleteInterview(w http.ResponseWriter, r *http.Request) 
 	if !found {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
+	}
+	if evictor, ok := h.docs.(interface{ EvictDocument(doc string) }); ok {
+		evictor.EvictDocument("interview:" + session.ID)
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"id": session.ID, "deleted": true})
 }

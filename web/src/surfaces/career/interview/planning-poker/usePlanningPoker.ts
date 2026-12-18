@@ -157,23 +157,9 @@ export interface PlanningPokerVM {
   setRevealFlair: (on: boolean) => void;
 }
 
-const LOCAL_SELF_ID = 'poker-local-self';
-/** A guest's solo session; an account's is this key tagged with its id (`boardLocalOwner`). */
-const SOLO_STORAGE_KEY = 'linear-pad:poker-solo';
+import { SOLO_STORAGE_KEY, readStoredSoloState } from './pokerSoloStorage';
 
-function readStoredSoloState(): PokerState {
-  try {
-    const raw = localStorage.getItem(ownedStorageKey(SOLO_STORAGE_KEY));
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    // A persisted reveal countdown / timer has no meaning after a reload — the
-    // in-memory vote (myVote / committed) is gone, so honouring `revealAt` would
-    // auto-reveal an empty round. Drop both so we resume in plain voting.
-    if (isPokerState(parsed)) return { ...parsed, revealAt: null, timerEndsAt: null };
-  } catch {
-    // fall through to a fresh session
-  }
-  return initialPokerState();
-}
+const LOCAL_SELF_ID = 'poker-local-self';
 
 export function usePlanningPoker(): PlanningPokerVM {
   const {
@@ -184,6 +170,8 @@ export function usePlanningPoker(): PlanningPokerVM {
     players: roomPlayers,
     spectators,
     self,
+    room,
+    connected,
     subscribeState,
     serverClockOffset,
   } = useGameRoom();
@@ -279,9 +267,9 @@ export function usePlanningPoker(): PlanningPokerVM {
   // machinery is torn down here too — commit()'s round-change cleanup is
   // bypassed on this path, and a stray collect timer firing later would
   // reveal the fresh solo round as empty.
-  // Another account (or a guest after one) took over this browser: the solo
-  // session in memory was the last owner's. Load this owner's instead.
-  if (soloOwnerRef.current !== owner) {
+  // Another account (or a guest after one) took over this browser: reload solo state in an effect.
+  useEffect(() => {
+    if (soloOwnerRef.current === owner) return;
     soloOwnerRef.current = owner;
     const fresh = readStoredSoloState();
     setLocalPokerState(fresh);
@@ -298,26 +286,28 @@ export function usePlanningPoker(): PlanningPokerVM {
       }
       clearRevealTimer();
     }
-  }
+  }, [owner, solo, clearRevealTimer]);
 
   const wasSolo = useRef(solo);
-  if (solo && !wasSolo.current) {
-    const adopted = resetRound(stateRef.current);
-    stateRef.current = adopted;
-    setLocalPoker(adopted);
-    setLocalName(readPlayerName());
-    hostOwns.current = false;
-    committed.current.clear();
-    collected.current.clear();
-    collectedMetadata.current.clear();
-    collecting.current = false;
-    if (collectTimer.current != null) {
-      window.clearTimeout(collectTimer.current);
-      collectTimer.current = null;
+  useEffect(() => {
+    if (solo && !wasSolo.current) {
+      const adopted = resetRound(stateRef.current);
+      stateRef.current = adopted;
+      setLocalPoker(adopted);
+      setLocalName(readPlayerName());
+      hostOwns.current = false;
+      committed.current.clear();
+      collected.current.clear();
+      collectedMetadata.current.clear();
+      collecting.current = false;
+      if (collectTimer.current != null) {
+        window.clearTimeout(collectTimer.current);
+        collectTimer.current = null;
+      }
+      clearRevealTimer();
     }
-    clearRevealTimer();
-  }
-  wasSolo.current = solo;
+    wasSolo.current = solo;
+  }, [solo, setLocalPoker, clearRevealTimer]);
 
   if (!isHost) stateRef.current = shared;
   else if (!solo && !hostOwns.current && localizedRoomPoker) stateRef.current = localizedRoomPoker;
@@ -578,6 +568,7 @@ export function usePlanningPoker(): PlanningPokerVM {
           break;
         case 'reveal': {
           if (!collecting.current) return;
+          if (!committed.current.has(fromId)) return;
           // Only fold faces that exist in the current deck — a hostile peer
           // must not be able to publish arbitrary strings to the whole room.
           const faces = deckCards(st.deckId, st.customCards);
@@ -644,10 +635,10 @@ export function usePlanningPoker(): PlanningPokerVM {
   // the server dropped it while the room sat empty) re-publishes the session
   // from its own snapshot instead of leaving the room stateless.
   useEffect(() => {
-    if (solo || !isHost) return;
+    if (solo || !isHost || !room || !connected || self === null) return;
     if (ss?.tool === 'planning-poker' && isPokerState(ss.poker)) return;
     commit(resetRound(stateRef.current));
-  }, [solo, isHost, commit, ss]);
+  }, [solo, isHost, room, connected, self, commit, ss]);
 
   // On becoming host (incl. a reload that reclaims the seat, or a promotion
   // after the old host left), rebuild the lost lock set: our own standing vote

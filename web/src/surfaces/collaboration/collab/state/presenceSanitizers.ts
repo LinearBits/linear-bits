@@ -7,6 +7,17 @@ const LASER_MAX_POINTS = 48;
 export const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
+/** Flow coordinates and zoom bounds a peer may broadcast to teammates. */
+export const WIRE_COORD_MAX = 1e7;
+export const WIRE_ZOOM_MIN = 0.01;
+export const WIRE_ZOOM_MAX = 20;
+
+export const safeCoord = (value: unknown): value is number =>
+  finite(value) && Math.abs(value) <= WIRE_COORD_MAX;
+
+export const safeZoom = (value: unknown): value is number =>
+  finite(value) && value >= WIRE_ZOOM_MIN && value <= WIRE_ZOOM_MAX;
+
 /** One grapheme-ish emoji token, never markup or a sentence. */
 export function cleanReactionEmoji(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -21,9 +32,7 @@ export function cleanCursorChat(value: unknown): string | null {
   return value.replace(/[\x00-\x1F\x7F]/g, ' ').slice(0, CURSOR_CHAT_MAX);
 }
 
-/** Flow coordinates a peer may draw a wire to: finite and on any sane board. */
-const WIRE_COORD_MAX = 1e7;
-const wireCoord = (v: unknown): v is number => finite(v) && Math.abs(v) <= WIRE_COORD_MAX;
+const wireCoord = safeCoord;
 
 /** A peer's in-progress wire, or undefined (ended, or malformed). */
 export function cleanPeerWire(value: unknown): (PeerWire & { at: number }) | undefined {
@@ -54,10 +63,23 @@ export function cleanPeerLocation(value: unknown): PeerLocationPayload | null {
       .join('')
       .trim()
       .slice(0, max);
-  const url = cleanStr(raw.url, 320);
+  const rawUrl = cleanStr(raw.url, 320);
   const title = cleanStr(raw.title, 120);
   const surface = cleanStr(raw.surface, 48);
-  if (!url.startsWith('/') || !surface) return null;
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//') || rawUrl.includes('\\') || !surface) {
+    return null;
+  }
+  let url: string;
+  try {
+    const parsed = new URL(rawUrl, 'https://app.invalid');
+    if (parsed.origin !== 'https://app.invalid') return null;
+    // Never let an untrusted peer location inject invite credentials.
+    parsed.searchParams.delete('guestToken');
+    url = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+  if (!url.startsWith('/') || url.startsWith('//')) return null;
   const section =
     typeof raw.section === 'string' && raw.section.trim() ? cleanStr(raw.section, 64) : undefined;
   const itemId =

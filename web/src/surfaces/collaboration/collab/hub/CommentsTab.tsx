@@ -1,7 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, MessageSquarePlus, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { useCanvasCollab } from '../canvasCollabContext';
-import { canWriteComments, commentsLockedIn, isCommentAuthor } from '../state/useCommentState';
+import {
+  canWriteComments,
+  commentsLockedIn,
+  isCommentAuthor,
+  MAX_COMMENT_CHARS,
+} from '../state/useCommentState';
 import { renderMentionText, useMentionPicker } from './mentionUtils';
 
 type CommentFilter = 'all' | 'open' | 'resolved';
@@ -12,6 +17,13 @@ export function CommentsTab() {
   const [query, setQuery] = useState('');
   const [newText, setNewText] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNewText('');
+    setReplyDrafts({});
+    setConfirmDeleteId(null);
+  }, [collab.room, collab.self?.id]);
 
   const locked = commentsLockedIn(collab.session);
   const canWrite = canWriteComments(collab.role ?? collab.self?.role, locked);
@@ -114,12 +126,14 @@ export function CommentsTab() {
                 value={newText}
                 onChange={(e) => setNewText(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return;
                   if (newMention.handleKeyDown(e)) return;
                   if (e.key === 'Enter' && newText.trim()) {
                     e.preventDefault();
                     submitNew();
                   }
                 }}
+                maxLength={MAX_COMMENT_CHARS}
                 placeholder="Add comment thread (use @ to mention)…"
                 aria-label="New comment"
                 className="collab-hub__input flex-1"
@@ -151,6 +165,7 @@ export function CommentsTab() {
       ) : (
         filtered.map((c) => {
           const isAuthor = isCommentAuthor(collab.self, c.authorId);
+          const canDelete = isAuthor || collab.isHost;
           const reply = replyDrafts[c.id] ?? '';
           return (
             <div key={c.id} className="collab-hub__card">
@@ -174,15 +189,37 @@ export function CommentsTab() {
                       )}
                       {c.resolved ? 'Reopen' : 'Resolve'}
                     </button>
-                    {isAuthor ? (
-                      <button
-                        type="button"
-                        className="collab-hub__btn-danger"
-                        onClick={() => collab.removeComment(c.id)}
-                        aria-label="Delete comment"
-                      >
-                        <Trash2 size={12} aria-hidden />
-                      </button>
+                    {canDelete ? (
+                      confirmDeleteId === c.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            className="collab-hub__btn-danger"
+                            onClick={() => {
+                              collab.removeComment(c.id);
+                              setConfirmDeleteId(null);
+                            }}
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            className="collab-hub__btn-ghost"
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="collab-hub__btn-danger"
+                          onClick={() => setConfirmDeleteId(c.id)}
+                          aria-label="Delete comment"
+                        >
+                          <Trash2 size={12} aria-hidden />
+                        </button>
+                      )
                     ) : null}
                   </div>
                 ) : null}
@@ -212,13 +249,16 @@ export function CommentsTab() {
                       setReplyDrafts((prev) => ({ ...prev, [c.id]: e.target.value }))
                     }
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return;
                       if (e.key === 'Enter' && reply.trim()) {
                         e.preventDefault();
                         collab.replyComment(c.id, reply.trim());
                         setReplyDrafts((prev) => ({ ...prev, [c.id]: '' }));
                       }
                     }}
+                    maxLength={MAX_COMMENT_CHARS}
                     placeholder="Reply…"
+                    aria-label="Reply to comment"
                     className="collab-hub__input flex-1"
                   />
                   <button

@@ -18,12 +18,16 @@ import (
 
 // Opcodes kept for tests that assert wire-level message kinds.
 const (
-	opText   = 0x1
-	opBinary = 0x2
+	OpText   = 0x1
+	OpBinary = 0x2
+	opText   = OpText
+	opBinary = OpBinary
 )
 
-// maxMessageBytes caps a single message; game payloads are tiny JSON blobs.
-const maxMessageBytes = 1 << 20 // 1 MiB
+// maxMessageBytes caps a single message; owned rooms may retain a 1 MiB state
+// payload, so allow headroom for the {"t":"state","d":...} envelope so oversized
+// state reaches hub error reporting (state-too-large) instead of WS 1009.
+const maxMessageBytes = (1 << 20) + (4 << 10) // 1 MiB + 4 KiB envelope headroom
 
 // defaultReadSafetyNet bounds a blocked ReadMessage after the most recent pong.
 // It is only a last-resort backstop against a wedged transport; writePump's
@@ -39,7 +43,8 @@ type Conn struct {
 	remote        net.Addr
 	writeDeadline time.Time
 	writeMu       sync.Mutex
-	lastPong      atomic.Int64 // UnixNano timestamp of the last pong frame received
+	monoBase      time.Time    // monotonic anchor captured at Upgrade
+	lastPong      atomic.Int64 // elapsed nanos since monoBase (or UnixNano when monoBase is zero)
 	readSafetyNet time.Duration
 
 	// One read context per connection, cancelled by a single watchdog when no
@@ -54,15 +59,17 @@ type Conn struct {
 // traffic: callers should judge a connection alive by LastPong, not by
 // ReadMessage activity.
 func Upgrade(w http.ResponseWriter, r *http.Request) (*Conn, error) {
+	base := time.Now()
 	c := &Conn{
 		remote:        stringAddr(r.RemoteAddr),
+		monoBase:      base,
 		readSafetyNet: defaultReadSafetyNet,
 	}
-	c.lastPong.Store(time.Now().UnixNano())
+	c.lastPong.Store(0)
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
 		OriginPatterns: []string{"*"},
 		OnPongReceived: func(ctx context.Context, payload []byte) {
-			c.lastPong.Store(time.Now().UnixNano())
+			c.lastPong.Store(int64(time.Since(c.monoBase)))
 		},
 	})
 	if err != nil {
@@ -82,7 +89,11 @@ func (a stringAddr) String() string  { return string(a) }
 // Upgrade seeds it to the accept time, so a peer that hasn't ponged yet
 // still reports a useful baseline instead of the zero time.
 func (c *Conn) LastPong() time.Time {
-	return time.Unix(0, c.lastPong.Load())
+	v := c.lastPong.Load()
+	if !c.monoBase.IsZero() {
+		return c.monoBase.Add(time.Duration(v))
+	}
+	return time.Unix(0, v)
 }
 
 // SetWriteDeadline bounds how long the next write may block.
@@ -152,10 +163,15 @@ func (c *Conn) stopReads() {
 
 func (c *Conn) readSafetyNetRemaining(timeout time.Duration) time.Duration {
 	lastPong := c.lastPong.Load()
-	if lastPong == 0 {
+	if c.monoBase.IsZero() && lastPong == 0 {
 		return timeout
 	}
-	elapsed := time.Since(time.Unix(0, lastPong))
+	var elapsed time.Duration
+	if !c.monoBase.IsZero() {
+		elapsed = time.Since(c.monoBase) - time.Duration(lastPong)
+	} else {
+		elapsed = time.Since(time.Unix(0, lastPong))
+	}
 	if elapsed <= 0 {
 		return timeout
 	}

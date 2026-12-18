@@ -1,8 +1,11 @@
 package hub
 
 import (
+	"bytes"
 	"encoding/json"
+	"strconv"
 	"time"
+	"unicode/utf8"
 )
 
 // serverNowMs is the server clock (Unix ms) stamped on welcome and state
@@ -119,8 +122,37 @@ type stateFrame struct {
 	T   string          `json:"t"`
 }
 
+// msgRelay frames a relay payload, using the fast path when d was already
+// validated by encoding/json (such as Inbound.D from readPump).
 func msgRelay(from string, d json.RawMessage) []byte {
 	return mustJSON(relayFrame{D: rawOrNull(d), From: from, T: typeRelay})
+}
+
+// msgRelayPrevalidated frames an already-validated JSON payload without
+// re-scanning up to 256 KiB of RawMessage bytes via encoding/json. Invalid UTF-8
+// falls back to encoding/json so RFC 6455 text frames never carry bad bytes
+// that would disconnect browsers with WS 1007.
+func msgRelayPrevalidated(from string, d json.RawMessage) []byte {
+	raw := rawOrNull(d)
+	if !utf8.Valid(raw) {
+		return msgRelay(from, raw)
+	}
+	payload := bytes.TrimSpace(raw)
+	buf := make([]byte, 0, len(payload)+len(from)+24)
+	buf = append(buf, `{"d":`...)
+	buf = append(buf, payload...)
+	buf = append(buf, `,"from":`...)
+	if isPlainJSONString(from) {
+		buf = append(buf, '"')
+		buf = append(buf, from...)
+		buf = append(buf, '"')
+	} else if encoded, err := json.Marshal(from); err == nil {
+		buf = append(buf, encoded...)
+	} else {
+		buf = append(buf, `""`...)
+	}
+	buf = append(buf, `,"t":"relay"}`...)
+	return buf
 }
 
 // msgState carries the server clock too: a host starting a shared timer
@@ -128,6 +160,35 @@ func msgRelay(from string, d json.RawMessage) []byte {
 // at exactly the moment a countdown begins.
 func msgState(d json.RawMessage) []byte {
 	return mustJSON(stateFrame{D: rawOrNull(d), Now: serverNowMs(), T: typeState})
+}
+
+// msgStatePrevalidated frames an already-validated JSON state payload without
+// re-scanning up to 1 MiB of RawMessage bytes via encoding/json. Invalid UTF-8
+// falls back to encoding/json so RFC 6455 text frames never carry bad bytes.
+func msgStatePrevalidated(d json.RawMessage) []byte {
+	raw := rawOrNull(d)
+	if !utf8.Valid(raw) {
+		return msgState(raw)
+	}
+	payload := bytes.TrimSpace(raw)
+	now := serverNowMs()
+	buf := make([]byte, 0, len(payload)+36)
+	buf = append(buf, `{"d":`...)
+	buf = append(buf, payload...)
+	buf = append(buf, `,"now":`...)
+	buf = strconv.AppendInt(buf, now, 10)
+	buf = append(buf, `,"t":"state"}`...)
+	return buf
+}
+
+func isPlainJSONString(s string) bool {
+	for i := range len(s) {
+		c := s[i]
+		if c < 0x20 || c >= 0x7f || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&' {
+			return false
+		}
+	}
+	return true
 }
 
 func msgError(reason string) []byte {

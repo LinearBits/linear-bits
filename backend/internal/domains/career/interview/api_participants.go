@@ -106,7 +106,13 @@ func (h *Handler) handleJoinRequest(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		DisplayName string `json:"displayName"`
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil && !errors.Is(err, io.EOF) {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "request too large")
+			return
+		}
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
@@ -215,6 +221,10 @@ func (h *Handler) handleAdmissionChange(w http.ResponseWriter, r *http.Request, 
 	if !ok {
 		return
 	}
+	if session.Status == "ended" {
+		httputil.WriteErr(w, http.StatusConflict, "session ended; reopen to change participants")
+		return
+	}
 	profileID := canonicalProfileID(r.PathValue("profileId"))
 	if profileID == "" {
 		httputil.WriteErr(w, http.StatusBadRequest, "profileId required")
@@ -244,6 +254,11 @@ func (h *Handler) handleAdmissionChange(w http.ResponseWriter, r *http.Request, 
 	if !found || participant == nil {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
+	}
+	if status == AdmissionApproved && session.RoomCode != nil {
+		if unbanner, ok := h.ejector.(interface{ Unban(roomCode, pid string) }); ok {
+			unbanner.Unban(*session.RoomCode, profileID)
+		}
 	}
 	if status == AdmissionKicked && h.ejector != nil && session.RoomCode != nil {
 		h.ejector.EjectByPID(*session.RoomCode, profileID)

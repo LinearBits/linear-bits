@@ -490,7 +490,7 @@ export function seedRoomBoard(
         pruneOrphanThreads(copy, (noteId) => !dropped.has(noteId) && maps.notes.has(noteId));
       });
   });
-  copyPrivateLayer(SOLO_LAYER_KEY, key);
+  if (seeded) copyPrivateLayer(SOLO_LAYER_KEY, key);
   return seeded;
 }
 

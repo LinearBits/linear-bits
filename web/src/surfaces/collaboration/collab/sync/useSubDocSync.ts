@@ -26,7 +26,6 @@ import {
 import { relayWhiteboardPatch, snapshotFromPayload } from '../protocol/subdocMerge';
 import { mergePreSyncText } from '../protocol/textDiff';
 import { canEditSubDoc } from '../protocol/subdocPermissions';
-import type { Role } from '@/surfaces/collaboration/realtime';
 import { computeStrokeSignature } from '@/lib/canvas/ideaSketchBasics';
 import { useYjsCollab } from '../yjs/YjsCollabContext';
 import { yjsSubdocsEnabled } from '../yjs/yjsConfig';
@@ -118,47 +117,9 @@ const NODE_PERSIST_MS = 250;
  */
 const RELAY_PATCH_MS = 150;
 
-/**
- * Coalesce writes into one per window: the first call arms a timer, later calls
- * replace the pending value, and the timer (or `flush`) delivers the newest one.
- * The window is not reset by later calls, so a steady typist is never starved.
- */
-function useTrailingWrite<T>(windowMs: number, deliver: (value: T) => void) {
-  const pending = useRef<{ value: T } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const deliverRef = useRef(deliver);
-  deliverRef.current = deliver;
+import { useLatchedHostRole, useTrailingWrite } from './subDocSyncHooks';
 
-  const flush = useCallback(() => {
-    if (timer.current != null) clearTimeout(timer.current);
-    timer.current = null;
-    const next = pending.current;
-    pending.current = null;
-    if (next) deliverRef.current(next.value);
-  }, []);
-
-  const schedule = useCallback(
-    (value: T) => {
-      pending.current = { value };
-      if (timer.current == null) timer.current = setTimeout(flush, windowMs);
-    },
-    [flush, windowMs],
-  );
-
-  const cancel = useCallback(() => {
-    if (timer.current != null) clearTimeout(timer.current);
-    timer.current = null;
-    pending.current = null;
-  }, []);
-
-  // Whatever is still pending when the panel goes away is delivered, not dropped,
-  // and from a layout cleanup: a commit runs all of those before any passive one.
-  // On a whole-tree unmount the room provider, an ancestor, closes its socket in
-  // a passive cleanup that would otherwise run before the panel's.
-  useLayoutEffect(() => flush, [flush]);
-
-  return useMemo(() => ({ schedule, flush, cancel, pending }), [schedule, flush, cancel]);
-}
+export { useLatchedHostRole };
 
 export interface SubDocSyncResult {
   payload: SubDocPayload;
@@ -179,19 +140,6 @@ export interface SubDocSyncResult {
     y: number;
     line?: number;
   }>;
-}
-
-/**
- * The seat's role for its own edit rights, with the host remembered across a
- * relay blip: `role` is null until the next welcome, and on a locked board a
- * null role read as a locked guest, so the host's editor went read-only and
- * refused keystrokes. The latch belongs to one shared document (`scope`).
- */
-export function useLatchedHostRole(role: Role | null, scope: unknown): Role | null {
-  const latch = useRef<{ scope: unknown; host: boolean }>({ scope, host: false });
-  if (latch.current.scope !== scope) latch.current = { scope, host: false };
-  if (role === 'host') latch.current.host = true;
-  return role ?? (latch.current.host ? 'host' : null);
 }
 
 export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
@@ -268,6 +216,32 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
   const appliedRemote = useRef(false);
   const revRef = useRef(remote?.rev ?? nodeData?.subDoc?.rev ?? 0);
   const [revState, setRevState] = useState(revRef.current);
+  const effectiveHost = editRole === 'host';
+  const prevDocIdentityRef = useRef<unknown>(sharedDoc);
+
+  // Reset per-room refs when switching away from an attached sharedDoc (room leave or room switch),
+  // preserving waiting-room heldWrite edits across the initial null -> doc admission transition.
+  useEffect(() => {
+    const prevDoc = prevDocIdentityRef.current;
+    if (prevDoc === sharedDoc) return;
+    prevDocIdentityRef.current = sharedDoc;
+    appliedRemote.current = false;
+    lastBoardWriteIdsRef.current = null;
+    seededToYjs.current = false;
+    if (prevDoc !== null) {
+      heldWrite.current = null;
+    }
+    if (prevDoc !== null || heldWrite.current === null) {
+      const nextPayload = remotePayload ?? persisted ?? defaultPayload(kind);
+      editBase.current = nextPayload;
+      setLocal(nextPayload);
+      if (kind === 'whiteboard') {
+        relayBoard.current = (nextPayload as WhiteboardPayload).elements ?? [];
+      }
+      revRef.current = remote?.rev ?? nodeData?.subDoc?.rev ?? 0;
+      setRevState(revRef.current);
+    }
+  }, [sharedDoc, kind, remotePayload, persisted, remote?.rev, nodeData?.subDoc?.rev]);
 
   const holdApplyingRemote = useCallback(() => {
     applyingRemote.current = true;
@@ -300,7 +274,11 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
     appliedRemote.current = true;
     const stopHold = holdApplyingRemote();
     setLocal(remotePayload);
-    if (kind === 'whiteboard') relayBoard.current = (remotePayload as WhiteboardPayload).elements;
+    if (kind === 'whiteboard') {
+      const elements = (remotePayload as WhiteboardPayload).elements ?? [];
+      relayBoard.current = elements;
+      lastBoardWriteIdsRef.current = new Set(elements.map((el) => el.id));
+    }
     revRef.current = nextRev;
     setRevState(nextRev);
     if ((remotePayload as EditorPayload).locked != null) {
@@ -548,7 +526,7 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         // The write kept a peer's edit `next` was missing; the panel shows it too.
         setLocal(stored);
         persistToNode(stored, revRef.current);
-        if (isHost && isCollaborating) {
+        if (effectiveHost && isCollaborating) {
           setSubDocs((docs) => ({
             ...docs,
             [nodeId]: snapshotFromPayload(nodeId, kind, revRef.current, stored),
@@ -564,7 +542,7 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         accumulateHeldWrite();
       };
 
-      if (isHost) {
+      if (effectiveHost) {
         publishLocal(next);
         if (sharedDoc) writeShared(sharedDoc);
         else if (yjsSubdoc) holdDetached();
@@ -619,7 +597,7 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
       canEdit,
       locked,
       inRoom,
-      isHost,
+      effectiveHost,
       kind,
       nodeId,
       relayPatch,
@@ -637,21 +615,16 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
 
   const setLocked = useCallback(
     (value: boolean) => {
-      if (!isHost) return;
+      if (!effectiveHost) return;
       setLockedState(value);
       if (kind !== 'collab-code') return;
-      const next = { ...(local as EditorPayload), locked: value };
+      const basePayload = (editBase.current ?? local) as EditorPayload;
+      const next = { ...basePayload, locked: value };
+      editBase.current = next;
       publishLocal(next);
       setLocal(next);
       if (sharedDoc && yjsSynced) {
-        writeEditorSubdoc(
-          sharedDoc,
-          nodeId,
-          next,
-          revRef.current,
-          writeOrigin,
-          local as EditorPayload,
-        );
+        writeEditorSubdoc(sharedDoc, nodeId, next, revRef.current, writeOrigin, basePayload);
       } else if (sharedDoc || yjsSubdoc) {
         heldWrite.current = {
           payload: next,
@@ -660,7 +633,17 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
         };
       }
     },
-    [isHost, kind, local, publishLocal, sharedDoc, yjsSubdoc, yjsSynced, nodeId, writeOrigin],
+    [
+      effectiveHost,
+      kind,
+      local,
+      publishLocal,
+      sharedDoc,
+      yjsSubdoc,
+      yjsSynced,
+      nodeId,
+      writeOrigin,
+    ],
   );
 
   // Presence streams on hover as well as while drawing, throttled per panel.

@@ -4,11 +4,13 @@
 package server
 
 import (
+	"bufio"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"runtime/debug"
 	"strconv"
@@ -20,6 +22,7 @@ import (
 	mediahttp "github.com/LinearBits/linear-bits/internal/platform/media/http"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/realtime/hub"
+	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -33,6 +36,8 @@ func Handler(h *hub.Hub, api *app.Service, cfg config.Config) http.Handler {
 // panic-recovery, observability, and security-header middlewares.
 func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, outerWrap func(http.Handler) http.Handler) http.Handler {
 	allowed := cfg.AllowedOrigins
+	isProd := cfg.Env.Production
+	ipResolver := clientip.ResolverFromEnv()
 	wsLimit := newIPRateLimiter(cfg.WSRateLimit, time.Minute)
 	newLimit := newIPRateLimiter(cfg.NewRoomRateLimit, time.Minute)
 
@@ -49,23 +54,23 @@ func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, oute
 	if api != nil {
 		admission = api
 	}
-	ws := wsHandler(h, allowed, admission)
+	ws := wsHandlerWithConfig(h, allowed, admission, isProd, ipResolver)
 	if api != nil && api.Enabled() {
-		// Load session into context without wrapping the ResponseWriter so the
-		// WebSocket upgrade can still hijack the connection (G005).
-		ws = api.SessionContextMiddleware(ws).ServeHTTP
+		// Validate method, Origin, and room code before running the session
+		// lookup, and bound the session lookup itself inside wsAdmissionTimeout.
+		ws = wsHandlerWithSession(h, allowed, admission, isProd, ipResolver, api.SessionContextMiddleware)
 	}
-	mux.HandleFunc("/ws", rateLimit(ws, wsLimit))
+	mux.HandleFunc("/ws", rateLimitWithResolver(ws, wsLimit, ipResolver))
 	// /new mints a room code, so — like /ws — it requires a recognised Origin
 	// whenever ALLOWED_ORIGINS is configured; a request with no Origin header at
 	// all is rejected rather than silently allowed through.
-	mux.HandleFunc("/new", corsJSON(newCodeHandler(h, api), allowed, newLimit, true))
+	mux.HandleFunc("/new", corsJSONWithResolver(newCodeHandler(h, api), allowed, newLimit, true, isProd, ipResolver))
 	// Health probes stay permissive of a missing Origin: infrastructure clients
 	// are plain HTTP clients, not browsers. Liveness deliberately avoids the DB;
 	// readiness reports whether Postgres-backed APIs can accept traffic.
 	healthLimit := newIPRateLimiter(healthProbesPerMinute, time.Minute)
-	mux.HandleFunc("/healthz", corsJSON(healthRateLimit(healthHandler(h, api), healthLimit), allowed, nil, false))
-	mux.HandleFunc("/readyz", corsJSON(healthRateLimit(readinessHandler(h, api), healthLimit), allowed, nil, false))
+	mux.HandleFunc("/healthz", corsJSONWithResolver(healthRateLimit(healthHandler(h, api), healthLimit), allowed, nil, false, isProd, ipResolver))
+	mux.HandleFunc("/readyz", corsJSONWithResolver(healthRateLimit(readinessHandler(h, api), healthLimit), allowed, nil, false, isProd, ipResolver))
 	if api != nil && api.Enabled() {
 		apiMux := http.NewServeMux()
 		api.SetLessonMediaStorage(mediaStore)
@@ -78,7 +83,7 @@ func HandlerWithMiddleware(h *hub.Hub, api *app.Service, cfg config.Config, oute
 		apiHandler = captureAPIRoute(apiMux, apiHandler)
 		apiHandler = policy.maxBytes(apiHandler)
 		apiHandler = policy.admissionLimit(apiHandler, cfg.APIMaxInflight)
-		apiHandler = corsAPI(allowed, apiHandler, cfg.APIRateLimit, cfg.TokenRateLimit)
+		apiHandler = corsAPIWithConfig(allowed, apiHandler, cfg.APIRateLimit, cfg.TokenRateLimit, isProd, ipResolver)
 		apiHandler = gzipJSON(apiHandler)
 
 		mux.Handle("/api/", apiHandler)
@@ -263,6 +268,14 @@ func (l *logRecorder) Flush() {
 	}
 }
 
+func (l *logRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	hijacker, ok := l.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, errors.New("response writer does not support hijacking")
+	}
+	return hijacker.Hijack()
+}
+
 func requestLogger(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -271,7 +284,12 @@ func requestLogger(next http.Handler) http.Handler {
 		r.Header.Set("X-Request-ID", requestID)
 		w.Header().Set("X-Request-ID", requestID)
 		if isWebSocketUpgrade(r) {
-			next.ServeHTTP(w, r)
+			rec := &logRecorder{ResponseWriter: w}
+			next.ServeHTTP(rec, r)
+			if rec.status >= http.StatusBadRequest {
+				slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", rec.status, "duration", time.Since(start).String())
+				return
+			}
 			slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "duration", time.Since(start).String())
 			return
 		}

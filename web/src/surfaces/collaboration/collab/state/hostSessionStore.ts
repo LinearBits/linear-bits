@@ -13,6 +13,7 @@
  * lives exactly as long as the seat it restores, and the invite token it holds
  * for the host's own "copy invite" control never outlives the tab.
  */
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { isSessionMeta, type SessionMeta } from '@/lib/session/types';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -77,3 +78,5 @@ export function clearHostInterviewSessions(): void {
     // Nothing was stored that could be removed.
   }
 }
+
+onAccountStateCleared(clearHostInterviewSessions);

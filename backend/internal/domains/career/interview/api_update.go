@@ -29,7 +29,16 @@ const (
 var interviewRoomCodeRE = regexp.MustCompile(`^[A-Za-z0-9]{8,32}$`)
 
 func sanitizeInterviewTitle(s string) string {
-	s = strings.TrimSpace(stripNUL(s))
+	// Strip control, C1, and bidi override/isolate chars because titles are
+	// served to unauthenticated guests on GET /api/interviews/token/{token}.
+	s = strings.Map(func(r rune) rune {
+		if r == 0 || r < 0x20 || (r >= 0x7f && r <= 0x9f) ||
+			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
+			return -1
+		}
+		return r
+	}, s)
+	s = strings.TrimSpace(s)
 	if s == "" {
 		return "Untitled interview"
 	}
@@ -66,7 +75,16 @@ func (h *Handler) mayBindRoomCode(ctx context.Context, id, code, profileID strin
 		return true, nil
 	}
 	heldByAnother := false
-	if hasLookup {
+	if seatCheck, ok := h.ejector.(interface {
+		SeatZeroOccupied(code string) (pid string, occupied, live bool)
+	}); ok {
+		host, occupied, live := seatCheck.SeatZeroOccupied(code)
+		if live && host == profileID {
+			return true, nil
+		}
+		// Any occupied seat 0 (including a pid-less anonymous guest) blocks bind.
+		heldByAnother = live && (host != "" || occupied)
+	} else if hasLookup {
 		host, live := lookup.HostPID(code)
 		if live && host == profileID {
 			return true, nil
@@ -342,7 +360,7 @@ func (h *Handler) handleUpdateInterview(w http.ResponseWriter, r *http.Request) 
 	if body.GuestLinkEnabled != nil && !*body.GuestLinkEnabled {
 		h.ejectGuests(ctx, session, AdmissionApproved)
 	}
-	if (body.CanvasLocked != nil && *body.CanvasLocked) ||
+	if body.CanvasLocked != nil ||
 		(body.GuestLinkEnabled != nil && !*body.GuestLinkEnabled) || body.RoomCode != nil {
 		h.revokeDocuments(session)
 	}

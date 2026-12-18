@@ -38,6 +38,7 @@ import {
   frameMatchesDocumentBytes,
   holdConnectionForScope,
   isLiveUpdate,
+  pruneAwarenessMeta,
   serializeByKey,
   sweepRevocations,
   settledWrittenDeniedRoots,
@@ -80,6 +81,10 @@ const {
   requireDurableStore,
 } = config;
 
+function docTag(documentName) {
+  return createHash('sha256').update(String(documentName)).digest('hex').slice(0, 10);
+}
+
 function pgPoolOptions(connectionString) {
   const opts = {
     connectionString,
@@ -91,7 +96,13 @@ function pgPoolOptions(connectionString) {
   if (!/sslmode=require|ssl=true/i.test(connectionString)) {
     return opts;
   }
-  const isLocal = /localhost|127\.0\.0\.1/i.test(connectionString);
+  let host = '';
+  try {
+    host = new URL(connectionString).hostname.toLowerCase();
+  } catch {
+    host = '';
+  }
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
   opts.ssl = isLocal ? { rejectUnauthorized: false } : true;
   return opts;
 }
@@ -141,10 +152,22 @@ const persistence = pool
     })
   : null;
 
+/** Per-document eviction counter so in-flight stores abort after delete/erasure. */
+const evictionEpochs = new Map();
+
+function bumpEvictionEpoch(documentName) {
+  const next = (evictionEpochs.get(documentName) ?? 0) + 1;
+  evictionEpochs.set(documentName, next);
+  return next;
+}
+
 async function runStore(documentName, state) {
   if (!persistence) return;
+  const epoch = evictionEpochs.get(documentName) ?? 0;
   try {
-    await persistence.store(documentName, state);
+    await persistence.store(documentName, state, {
+      shouldAbort: () => (evictionEpochs.get(documentName) ?? 0) !== epoch,
+    });
   } catch (err) {
     if (!isDocumentTooLarge(err)) health.recordError(err instanceof Error ? err.message : String(err));
     throw err;
@@ -161,7 +184,7 @@ function signalRoom(documentName, payload) {
   try {
     server.hocuspocus?.documents?.get(documentName)?.broadcastStateless(JSON.stringify(payload));
   } catch (err) {
-    console.error(`[hocuspocus] failed to signal ${documentName}:`, err);
+    console.error(`[hocuspocus] failed to signal doc:${docTag(documentName)}:`, err);
   }
 }
 
@@ -172,7 +195,8 @@ const storeScheduler = createStoreScheduler({
   pendingStores,
   runStore,
   debounceMs: 0,
-  storeConcurrency: pool ? pool.options.max - 1 : 1,
+  // Reserve pool connections for document fetches and /healthz probes.
+  storeConcurrency: pool ? Math.max(1, pool.options.max - 3) : 1,
   // Retrying the same state cannot shrink it: the store waits for the room's next edit.
   isPermanentFailure: isDocumentTooLarge,
   onFailure(documentName, error) {
@@ -185,13 +209,13 @@ const storeScheduler = createStoreScheduler({
       oversizedDocuments.add(documentName);
       if (failedStores.delete(documentName) && failedStores.size === 0) health.clearError();
       signalRoom(documentName, { type: 'persistence-error', reason: 'document-too-large', detail });
-      console.error(`[hocuspocus] store refused for ${documentName}: ${detail}`);
+      console.error(`[hocuspocus] store refused for doc:${docTag(documentName)}: ${detail}`);
       return;
     }
     failedStores.set(documentName, detail);
     health.recordError(detail);
     signalRoom(documentName, { type: 'persistence-error', reason: 'store-failed' });
-    console.error(`[hocuspocus] store failed for ${documentName}:`, error);
+    console.error(`[hocuspocus] store failed for doc:${docTag(documentName)}:`, error);
   },
   onRecovered(documentName) {
     const recovered = failedStores.delete(documentName);
@@ -202,9 +226,10 @@ const storeScheduler = createStoreScheduler({
   },
   onDiscard(documentName, state, error) {
     oversizedDocuments.delete(documentName);
+    if (failedStores.delete(documentName) && failedStores.size === 0) health.clearError();
     const detail = error instanceof Error ? error.message : String(error);
     console.error(
-      `[hocuspocus] dropping ${state.byteLength} unsaved bytes of ${documentName}: the document unloaded while its store was refused (${detail})`,
+      `[hocuspocus] dropping ${state.byteLength} unsaved bytes of doc:${docTag(documentName)}: the document unloaded while its store was refused (${detail})`,
     );
   },
 });
@@ -212,7 +237,7 @@ const storeScheduler = createStoreScheduler({
 function scheduleStore(documentName, state) {
   documentSize.measured(documentName, state.byteLength);
   if (state.byteLength > maxDocumentBytes) {
-    const detail = `${documentName} is ${state.byteLength} bytes, over the ${maxDocumentBytes}-byte limit (HOCUSPOCUS_MAX_DOCUMENT_BYTES)`;
+    const detail = `doc:${docTag(documentName)} is ${state.byteLength} bytes, over the ${maxDocumentBytes}-byte limit (HOCUSPOCUS_MAX_DOCUMENT_BYTES)`;
     console.error(`[hocuspocus] refusing to store ${detail}`);
     // documentSize refuses the update that would get a room here, so this is a
     // backstop. It stays the room's problem, said in the room: failing /healthz
@@ -258,9 +283,14 @@ const preAuth = createPreAuthGuard({
     ),
 });
 const postAuthTimeoutMs = config.postAuthTimeoutMs;
+const postAuthSlots = createPreAuthSlots({
+  maxSockets: maxPreAuthSockets,
+  maxPerAddress: maxPreAuthSocketsPerIp,
+  addressOf: (request) => clientAddress(request, { trustProxyHeaders }),
+});
 const postAuth = createPreAuthGuard({
   deadlineMs: postAuthTimeoutMs,
-  budgetBytes: maxPayloadBytes * 4,
+  budgetBytes: Math.min(maxPayloadBytes * 2, 16 * 1024 * 1024),
   onExpire: ({ reason, bytes, frames, limit }) =>
     warnExpired(
       reason === 'budget'
@@ -322,6 +352,7 @@ function closePendingDocSockets(documentName, code, reason, deferMs = 0) {
   for (const entry of waiting) {
     entry.ws.off('close', entry.cleanup);
     postAuth.authenticated(entry.request);
+    postAuthSlots.release(entry.request);
     if (entry.ws.readyState !== entry.ws.OPEN) continue;
     if (deferMs > 0) {
       setTimeout(() => {
@@ -512,8 +543,13 @@ const serverConfiguration = {
       cleanupEvictedIfIdle(documentName);
       throw new Error('document-deleted');
     }
-    // The token checks out, so the socket is off the pre-auth clock and onto
-    // the bounded post-auth document-load guard until `connected` runs.
+    // The token checks out, so the socket moves onto the bounded post-auth
+    // document-load guard (and dedicated post-auth slot cap) until `connected`.
+    const postAuthRefusal = postAuthSlots.acquire(request);
+    if (postAuthRefusal) {
+      cleanupEvictedIfIdle(documentName);
+      throw new Error(postAuthRefusal.reason);
+    }
     preAuth.authenticated(request);
     preAuthSlots.release(request);
     if (request && documentName) {
@@ -529,6 +565,28 @@ const serverConfiguration = {
     return serializeByKey(connectionMessageQueues, connection, async () => {
       assertClientMessage(update);
       messageRateLimit.charge(connection.request, update);
+      // Hocuspocus drains queued messages before `connected` finishes, so if a
+      // /revoke occurred between onAuthenticate and now, re-check before
+      // applying any queued update.
+      if (
+        authz &&
+        context?.user?.id &&
+        typeof context?.recheckSeen === 'number' &&
+        (documentRechecks.get(document.name) ?? -1) >= context.recheckSeen
+      ) {
+        const verdict = await authz.admission(document.name, context.user.id, context.user.gth || '');
+        context.recheckSeen = recheckSequence;
+        if (!verdict.indeterminate) {
+          if (!verdict.allowed) {
+            connection.readOnly = true;
+            connection.close({ code: 4403, reason: 'authorization-revoked' });
+            throw new Error('authorization revoked');
+          }
+          const denyNow = connectionDeny(verdict);
+          if (denyNow && context.user) context.user.deny = denyNow;
+          applyConnectionAccess(connection, connectionReadOnly(verdict), requestResync, denyNow ?? context.user?.deny);
+        }
+      }
       const rawDeny = context?.user?.deny;
       const deny = rawDeny?.length ? new Set(rawDeny) : EMPTY_DENY_SET;
       if (authSecret) {
@@ -587,6 +645,9 @@ const serverConfiguration = {
   async afterUnloadDocument({ documentName }) {
     persistence?.forget(documentName);
     storeScheduler.documentUnloaded(documentName);
+    if (!pendingStores.has(documentName) && failedStores.delete(documentName) && failedStores.size === 0) {
+      health.clearError();
+    }
     documentSize.forget(documentName);
     oversizedDocuments.delete(documentName);
     clientOwnership.unloaded(documentName);
@@ -595,8 +656,14 @@ const serverConfiguration = {
   async connected({ connection, documentName, context }) {
     untrackPendingDocSocket(documentName, connection.request);
     postAuth.authenticated(connection.request);
+    postAuthSlots.release(connection.request);
     if (evictedDocs.has(documentName)) {
       connection.close({ code: 4404, reason: 'document-deleted' });
+      const ws = connection.webSocket;
+      if (ws?.readyState === ws?.OPEN) {
+        preAuth.watch(ws, connection.request);
+        ws.close(4404, 'document-deleted');
+      }
       cleanupEvictedIfIdle(documentName);
       return;
     }
@@ -605,6 +672,7 @@ const serverConfiguration = {
     // new Auth: back on the pre-auth clock it goes.
     connection.onClose(() => {
       postAuth.authenticated(connection.request);
+      postAuthSlots.release(connection.request);
       const ws = connection.webSocket;
       if (ws.readyState === ws.OPEN) preAuth.watch(ws, connection.request);
     });
@@ -647,6 +715,9 @@ const serverConfiguration = {
     const seen = context?.recheckSeen;
     if (typeof seen === 'number' && (documentRechecks.get(documentName) ?? -1) >= seen) {
       await recheckEntry(entry);
+      if (!admittingDocs.has(documentName) && !pendingDocSockets.has(documentName)) {
+        documentRechecks.delete(documentName);
+      }
     }
   },
 };
@@ -776,6 +847,9 @@ async function revokeStaleConnections() {
   // /healthz turns red only after consecutive indeterminate sweeps (see
   // createAuthzHealthTracker), not on the first blip of the pad API.
   authzHealth.record({ checked, unknown });
+  for (const doc of server.hocuspocus?.documents?.values?.() ?? []) {
+    pruneAwarenessMeta(doc);
+  }
   return revoked;
 }
 
@@ -839,6 +913,7 @@ async function routeRequest(request, response) {
 }
 
 const REVOKE_BODY_LIMIT = 4 * 1024;
+const REVOKE_BODY_TIMEOUT_MS = 5_000;
 /** How long a refused body may keep arriving before its connection is cut. */
 const REFUSED_BODY_DRAIN_MS = 1_000;
 
@@ -848,22 +923,48 @@ function sameSecret(presented) {
 }
 
 /** Resolves with the request body, or with null once it runs past `limit` bytes. */
-function readBody(request, limit) {
+function readBody(request, limit, timeoutMs = REVOKE_BODY_TIMEOUT_MS) {
   if (Number(request.headers['content-length']) > limit) return Promise.resolve(null);
   return new Promise((resolve, reject) => {
     const chunks = [];
     let bytes = 0;
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      request.off('data', onData).off('end', onEnd).off('error', onError);
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      request.destroy();
+      reject(Object.assign(new Error('request body timeout'), { code: 'ETIMEDOUT' }));
+    }, timeoutMs);
+    timer.unref?.();
     const onData = (chunk) => {
       bytes += chunk.length;
       if (bytes > limit) {
-        request.off('data', onData).off('end', onEnd);
+        if (settled) return;
+        settled = true;
+        cleanup();
         resolve(null);
         return;
       }
       chunks.push(chunk);
     };
-    const onEnd = () => resolve(Buffer.concat(chunks).toString('utf8'));
-    request.on('data', onData).on('end', onEnd).on('error', reject);
+    const onEnd = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    };
+    const onError = (err) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+    request.on('data', onData).on('end', onEnd).on('error', onError);
   });
 }
 
@@ -908,9 +1009,12 @@ function refuseBody(request, response) {
  * resurrect the deleted row in Postgres.
  */
 function evictDocument(documentName) {
+  bumpEvictionEpoch(documentName);
   evictedDocs.add(documentName);
   documentRechecks.set(documentName, ++recheckSequence);
   storeScheduler.evict(documentName);
+  oversizedDocuments.delete(documentName);
+  if (failedStores.delete(documentName) && failedStores.size === 0) health.clearError();
   persistence?.forget(documentName);
   closePendingDocSockets(documentName, 4404, 'document-deleted', 0);
   const loaded = server.hocuspocus.documents.get(documentName);
@@ -981,6 +1085,7 @@ async function shutdown(signal) {
   const exitCode = await completeShutdown({
     flushPending: () => storeScheduler.flush(),
     destroyServer: () => server.destroy(),
+    closeConnections: () => server.httpServer?.closeAllConnections?.(),
     closePool: pool ? () => pool.end() : null,
     onError: console.error,
   });

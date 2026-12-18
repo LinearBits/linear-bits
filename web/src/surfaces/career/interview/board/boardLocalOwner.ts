@@ -52,16 +52,19 @@ export function ownedStorageKey(base: string): string {
   const known = resolved.get(`${current}\n${base}`);
   if (known) return known;
   const key = `${base}${OWNER_SEPARATOR}${current}`;
-  try {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem(key) === null) {
-      const unowned = localStorage.getItem(base);
-      if (unowned !== null) {
-        localStorage.setItem(key, unowned);
-        localStorage.removeItem(base);
+  // Never adopt anonymous room-scoped private layers into a signed-in account.
+  if (!base.includes(':room:')) {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem(key) === null) {
+        const unowned = localStorage.getItem(base);
+        if (unowned !== null) {
+          localStorage.setItem(key, unowned);
+          localStorage.removeItem(base);
+        }
       }
+    } catch {
+      // Storage blocked or full: the account starts empty; the unowned copy stays.
     }
-  } catch {
-    // Storage blocked or full: the account starts empty; the unowned copy stays.
   }
   resolved.set(`${current}\n${base}`, key);
   return key;

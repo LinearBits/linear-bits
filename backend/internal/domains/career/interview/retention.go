@@ -172,7 +172,15 @@ func idleCloseWhere(alias, cutoffParam string) string {
   and ` + alias + `.updated_at < ` + cutoffParam + `
   and not exists (
     select 1 from public.interview_participants p
-    where p.session_id = ` + alias + `.id and p.last_seen_at >= ` + cutoffParam + `
+    where p.session_id = ` + alias + `.id
+      and p.admission_status = 'approved'
+      and p.last_seen_at >= ` + cutoffParam + `
+  )
+  and not exists (
+    select 1 from public.yjs_documents y
+    where y.updated_at >= ` + cutoffParam + `
+      and (y.name = 'interview:' || ` + alias + `.id::text
+           or (` + alias + `.room_code is not null and y.name = ` + alias + `.room_code))
   )
   and not exists (
     select 1 from crm_ops.appointments b
@@ -233,14 +241,15 @@ func (r *Repository) EndSessionsIdleSince(
 		return 0, errors.New("interview storage unavailable")
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-update public.interview_sessions
-set status = 'ended', ended_at = coalesce(ended_at, now()), updated_at = now()
-where ctid = any (array(
-  select s.ctid from public.interview_sessions s
-  where `+idleCloseWhere("s", "$1")+`
-  order by s.updated_at
+update public.interview_sessions s
+set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
+where s.ctid = any (array(
+  select cand.ctid from public.interview_sessions cand
+  where `+idleCloseWhere("cand", "$1")+`
+  order by cand.updated_at
   limit $2
-))`, cutoff, limit)
+))
+  and `+idleCloseWhere("s", "$1"), cutoff, limit)
 	if err != nil {
 		return 0, err
 	}

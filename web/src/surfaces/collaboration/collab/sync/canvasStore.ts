@@ -37,7 +37,7 @@ export async function createCanvasResult(
 }
 
 export async function fetchCanvasResult(id: string): Promise<CanvasMutationResult<SavedCanvas>> {
-  return platformFetchResult<SavedCanvas>(`/api/canvases/${id}`);
+  return platformFetchResult<SavedCanvas>(`/api/canvases/${encodeURIComponent(id)}`);
 }
 
 /**
@@ -50,15 +50,17 @@ export async function updateCanvasResult(
   doc: unknown,
   patch?: { title?: string; roomCode?: string; expectedUpdatedAt?: string },
 ): Promise<CanvasMutationResult<{ id: string; updatedAt: string }>> {
-  return platformFetchResult<{ id: string; updatedAt: string }>(`/api/canvases/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({ doc, ...patch }),
-  });
+  return platformFetchResult<{ id: string; updatedAt: string }>(
+    `/api/canvases/${encodeURIComponent(id)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({ doc, ...patch }),
+    },
+  );
 }
 
 export type ListCanvasesResult =
-  | { ok: true; items: SavedCanvasSummary[] }
-  | { ok: false; error: string; status: number };
+  { ok: true; items: SavedCanvasSummary[] } | { ok: false; error: string; status: number };
 
 function mapCanvasListRow(r: CanvasListRow): SavedCanvasSummary {
   return {
@@ -91,7 +93,9 @@ export async function listCanvasesResult(
 }
 
 export async function deleteCanvasResult(id: string): Promise<CanvasMutationResult<{ ok: true }>> {
-  return platformFetchResult<{ ok: true }>(`/api/canvases/${id}`, { method: 'DELETE' });
+  return platformFetchResult<{ ok: true }>(`/api/canvases/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }
 
 /** Archive (or restore) an owned canvas. Never deletes; the row stays openable. */

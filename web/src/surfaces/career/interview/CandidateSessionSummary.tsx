@@ -25,7 +25,7 @@ const ACTION_BTN =
 export function CandidateSessionSummary() {
   const state = useCandidateSessionEnd();
   const { title } = useGuestSessionContext();
-  const { hasBoard, status, doExport } = useBoardExport();
+  const { hasBoard, status, doExport } = useBoardExport({ roomOnly: true, hideHints: true });
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [syncDialogOpen, setSyncDialogOpen] = useState(false);
 

@@ -24,6 +24,9 @@ interface CollabCapsuleViewSummary {
     remainingMs: number;
   } | null;
   openCommentCount: number;
+  syncError?: boolean;
+  readOnly?: boolean;
+  persistenceError?: string | null;
   peers: readonly {
     id: string;
     name: string;
@@ -116,12 +119,34 @@ export function CollabCapsuleButton({
     );
   }
 
+  const degraded = Boolean(summary.syncError || summary.persistenceError);
+  const statusLabel = !summary.isCollaborating
+    ? 'Joining…'
+    : degraded
+      ? compact
+        ? '!'
+        : summary.persistenceError
+          ? 'Save issue'
+          : 'Sync issue'
+      : summary.readOnly
+        ? compact
+          ? `${Math.max(1, summary.peers.length)}`
+          : 'View only'
+        : compact
+          ? `${Math.max(1, summary.peers.length)}`
+          : 'Live';
   return (
     <div
       data-testid="collab-capsule-live"
       className={cn(
         'inline-flex h-7 items-center gap-1 rounded-full border px-1.5 text-xs text-ink transition',
-        summary.isCollaborating ? 'border-good/40 bg-good/10' : 'border-warn/45 bg-warn/10',
+        !summary.isCollaborating
+          ? 'border-warn/45 bg-warn/10'
+          : degraded
+            ? 'border-bad/45 bg-bad/10'
+            : summary.readOnly
+              ? 'border-edge bg-panel2'
+              : 'border-good/40 bg-good/10',
         className,
       )}
     >
@@ -130,25 +155,29 @@ export function CollabCapsuleButton({
         onClick={() => onOpenHub('room')}
         className="inline-flex items-center gap-1.5 rounded-full px-1 py-0.5 text-left hover:bg-panel/60"
         title={
-          summary.room
-            ? `Room ${summary.room} · Open Collaboration Hub (⌘⇧L)`
-            : 'Open Collaboration Hub (⌘⇧L)'
+          summary.persistenceError
+            ? `${summary.persistenceError} · Open Collaboration Hub (⌘⇧L)`
+            : degraded
+              ? 'Live sync interrupted · Open Collaboration Hub (⌘⇧L)'
+              : summary.room
+                ? `Room ${summary.room} · Open Collaboration Hub (⌘⇧L)`
+                : 'Open Collaboration Hub (⌘⇧L)'
         }
       >
         <span
           className={cn(
             'size-2 shrink-0 rounded-full',
-            summary.isCollaborating ? 'bg-good' : 'animate-pulse bg-warn',
+            !summary.isCollaborating
+              ? 'animate-pulse bg-warn'
+              : degraded
+                ? 'bg-bad'
+                : summary.readOnly
+                  ? 'bg-ink3'
+                  : 'bg-good',
           )}
           aria-hidden
         />
-        <span className="font-semibold text-ink">
-          {summary.isCollaborating
-            ? compact
-              ? `${Math.max(1, summary.peers.length)}`
-              : 'Live'
-            : 'Joining…'}
-        </span>
+        <span className="font-semibold text-ink">{statusLabel}</span>
         {summary.locked ? <Lock className="size-3 text-warn" aria-label="Board locked" /> : null}
         {countdown ? (
           <span className="inline-flex items-center gap-0.5 font-mono text-[11px] tabular-nums text-ink2">

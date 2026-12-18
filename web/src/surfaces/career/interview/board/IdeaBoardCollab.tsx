@@ -34,14 +34,7 @@ import { closeToolPanels, useToolPanelOpen } from './boardToolRail';
 import { useChromeMenu } from './IdeaBoardInfoPopover';
 import { menuKeyDown } from './IdeaNodeActionMenu';
 import { ideaBoardMaps } from './ideaBoardDocument';
-import {
-  audienceMode,
-  observeLive,
-  presenterIds,
-  readLive,
-  type PresentLive,
-} from './ideaBoardPresentLive';
-import { useOptedOutShow } from './useBoardAudience';
+import { useOthersPresenting } from './useOthersPresenting';
 import {
   COMMENTS_FULL_NOTICE,
   REVEAL_CARD_COMMENTS_EVENT,
@@ -135,40 +128,6 @@ function useRoster(): RosterEntry[] {
   }, [players, spectators, selfId, peers]);
 }
 
-/**
- * Whether this screen follows someone else's show, so the audience banner
- * (`IdeaBoardAudience`) leads: the follow banners step aside for it. A show
- * this screen stopped following (`useBoardAudience`'s choice) leaves them up.
- */
-function useOthersPresenting(doc: Y.Doc | null): boolean {
-  const collab = useCanvasCollabOptional();
-  const selfId = collab?.self?.id ?? '';
-  const guestsMayPresent = boardSharePolicyOf(collab?.session).guestAccess === 'edit';
-  const playerKey = presenterIds(collab?.players ?? [], guestsMayPresent).join('\n');
-  const optedOut = useOptedOutShow(doc);
-  const [live, setLive] = useState<PresentLive | null>(() => readLive(doc));
-  useEffect(() => {
-    if (!doc) {
-      setLive(null);
-      return;
-    }
-    const refresh = () => setLive(readLive(doc));
-    refresh();
-    return observeLive(doc, refresh);
-  }, [doc]);
-  return useMemo(
-    () =>
-      audienceMode({
-        live,
-        selfId,
-        roster: new Set(playerKey ? playerKey.split('\n') : []),
-        presenting: false,
-        optedOut,
-      }) === 'follow',
-    [live, selfId, playerKey, optedOut],
-  );
-}
-
 /** Keeps this screen's "typing in card X" mark fresh and steps aside when someone else holds X. */
 function useCardEditLock({
   live,
@@ -192,7 +151,7 @@ function useCardEditLock({
     ? (presence?.peers.find((peer) => peer.editing?.id === editingCard) ?? null)
     : null;
 
-  // Announce, refresh while typing, re-announce to newcomers, clear on stop.
+  // Announce, refresh while typing, clear on stop.
   useEffect(() => {
     if (!live || !broadcastEditing) return;
     broadcastEditing(editingCard);
@@ -202,6 +161,12 @@ function useCardEditLock({
       window.clearInterval(beat);
       broadcastEditing(null);
     };
+  }, [live, editingCard, broadcastEditing]);
+
+  // Re-announce to newcomers without clearing the lock on peer join/leave.
+  useEffect(() => {
+    if (!live || !editingCard || !broadcastEditing) return;
+    broadcastEditing(editingCard);
   }, [live, editingCard, rosterSize, broadcastEditing]);
 
   const startedFor = useRef<string | null>(null);

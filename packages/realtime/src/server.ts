@@ -122,13 +122,12 @@ export function makeRoomCode(len = DEFAULT_ROOM_CODE_LENGTH): string {
   return out;
 }
 
-export function normalizeRoomCode(input: string, len?: number): string {
+export function normalizeRoomCode(input: string, len = 12): string {
   const cleaned = input
     .toUpperCase()
     .split('')
     .filter((ch) => CODE_ALPHABET.includes(ch))
     .join('');
-  if (len === undefined) return cleaned;
-  const safeLen = Number.isFinite(len) ? Math.max(1, Math.floor(len)) : DEFAULT_ROOM_CODE_LENGTH;
+  const safeLen = Number.isFinite(len) ? Math.max(1, Math.floor(len)) : 12;
   return cleaned.slice(0, safeLen);
 }

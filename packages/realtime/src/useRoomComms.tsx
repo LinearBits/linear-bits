@@ -55,6 +55,7 @@ type ArcadeMsg =
 
 const MAX_MESSAGES = 60;
 const MAX_REACTIONS = 64;
+const MAX_WINNERS = 32;
 const REACTION_TTL = 2600;
 const MASKED = /\b(fuck|shit|bitch|asshole|cunt)\b/gi;
 const CONTROL_CHARS = /[\x00-\x1F\x7F]/g;
@@ -93,7 +94,7 @@ export function acceptedResultWinners(
 ): string[] | null {
   if (!players.some((player) => player.id === fromId && player.role === 'host')) return null;
   const playerIds = new Set(players.map((player) => player.id));
-  return [...new Set(winners.filter((id) => playerIds.has(id)))];
+  return [...new Set(winners.filter((id) => playerIds.has(id)))].slice(0, MAX_WINNERS);
 }
 
 let seq = 0;
@@ -106,7 +107,7 @@ export interface RoomComms {
   ready: boolean;
   identities: Record<string, Identity>;
   standings: Record<string, number>;
-  sendChat: (text: string) => void;
+  sendChat: (text: string) => boolean;
   sendReaction: (emoji: string) => void;
   setReady: (ready: boolean) => void;
   reportResult: (winnerPeerIds: string[]) => void;
@@ -131,6 +132,7 @@ function useRoomCommsState(): RoomComms {
     subscribe,
     role,
     room,
+    status,
     welcomeEpoch = 0,
   } = useGameRoom();
   const { userId } = useRealtimeProfile();
@@ -160,7 +162,7 @@ function useRoomCommsState(): RoomComms {
     setIdentities({});
     setStandings({});
     selfReady.current = false;
-  }, [room]);
+  }, [room, userId]);
 
   useEffect(() => {
     const timers = reactionTimers.current;
@@ -361,11 +363,11 @@ function useRoomCommsState(): RoomComms {
   }, [players, spectators, self]);
 
   const sendChat = useCallback(
-    (raw: string) => {
+    (raw: string): boolean => {
       const selfUser = selfRef.current;
-      if (!selfUser) return;
+      if (!selfUser || status !== 'open') return false;
       const text = cleanChat(raw);
-      if (!text) return;
+      if (!text) return false;
       setMessages((cur) =>
         [
           ...cur,
@@ -380,8 +382,9 @@ function useRoomCommsState(): RoomComms {
         ].slice(-MAX_MESSAGES),
       );
       send({ __arcade: 'chat', text, name: selfUser.name } satisfies ArcadeMsg);
+      return true;
     },
-    [send],
+    [send, status],
   );
 
   const sendReaction = useCallback(

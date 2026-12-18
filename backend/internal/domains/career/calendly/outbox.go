@@ -144,7 +144,8 @@ func (r *Repository) CancelBookingWithEffects(ctx context.Context, id, ownerID s
 		return nil, false, err
 	}
 	bk := bkFromGet(row)
-	if err := endBookingInterviewTx(ctx, tx, bk.ID); err != nil {
+	ended, err := endBookingInterviewTx(ctx, tx, bk.ID)
+	if err != nil {
 		return nil, false, err
 	}
 	if err := enqueueBookingEffects(ctx, tx, bk, effects); err != nil {
@@ -153,6 +154,7 @@ func (r *Repository) CancelBookingWithEffects(ctx context.Context, id, ownerID s
 	if err := tx.Commit(ctx); err != nil {
 		return nil, false, err
 	}
+	r.notifyEndedInterviews(ctx, ended)
 	return &bk, true, nil
 }
 
@@ -172,7 +174,8 @@ func (r *Repository) CancelBookingByTokenWithEffects(ctx context.Context, manage
 		return nil, false, err
 	}
 	bk := bkFromGetByToken(row)
-	if err := endBookingInterviewTx(ctx, tx, bk.ID); err != nil {
+	ended, err := endBookingInterviewTx(ctx, tx, bk.ID)
+	if err != nil {
 		return nil, false, err
 	}
 	if err := enqueueBookingEffects(ctx, tx, bk, effects); err != nil {
@@ -181,6 +184,7 @@ func (r *Repository) CancelBookingByTokenWithEffects(ctx context.Context, manage
 	if err := tx.Commit(ctx); err != nil {
 		return nil, false, err
 	}
+	r.notifyEndedInterviews(ctx, ended)
 	return &bk, true, nil
 }
 
@@ -237,26 +241,6 @@ on conflict (dedupe_key) do nothing`, booking.ID, effectCalendarSync, booking.Ow
 		}
 	}
 	return nil
-}
-
-// endBookingInterviewTx ends the interview board provisioned for a booking in
-// the cancel's own transaction, so a canceled booking never keeps a live guest
-// link. Same write as interview.EndInterviewSession, keyed by booking.
-func endBookingInterviewTx(ctx context.Context, tx pgx.Tx, bookingID string) error {
-	_, err := tx.Exec(ctx, endBookingInterviewSQL, bookingID)
-	return err
-}
-
-const endBookingInterviewSQL = `
-update public.interview_sessions
-set status = 'ended', ended_at = coalesce(ended_at, now()), updated_at = now()
-where calendly_booking_id = $1::uuid::text and status <> 'ended'`
-
-// EndBookingInterview is endBookingInterviewTx outside a cancel, for a board
-// the worker provisioned after the booking was canceled.
-func (r *Repository) EndBookingInterview(ctx context.Context, bookingID string) error {
-	_, err := r.db.Pool().Exec(ctx, endBookingInterviewSQL, bookingID)
-	return err
 }
 
 func (r *Repository) ClaimBookingEffects(ctx context.Context, workerID string, limit int, lease time.Duration) ([]bookingEffect, error) {

@@ -27,12 +27,14 @@ import {
   documentNameOf,
   documentUpdateBytes,
   documentUpdateOf,
+  hasUnsafeClientBlocksV1,
   holdConnectionForScope,
   isHostedDeploy,
   isLiveUpdate,
   isLoopbackOrigin,
   messageTypeOf,
   normalizeOrigin,
+  pruneAwarenessMeta,
   resolveAuthTimeoutMs,
   resolveIntSetting,
   resolveListenPort,
@@ -2473,4 +2475,102 @@ test('clientOwnership releases an owner’s stalest client id instead of locking
   assert.deepEqual(relay(ownership, server, edit, GUEST), []);
   assert.equal(ownership.ownerOf('room', guestTab.clientID), GUEST.owner);
   assert.equal(ownership.ownerOf('room', 1000), HOST.owner);
+});
+
+test('hasUnsafeClientBlocksV1 rejects duplicate client blocks including empty trailing block', () => {
+  const doc = new Y.Doc();
+  doc.getMap('comments').set('a', 'ok');
+  const valid = Y.encodeStateAsUpdate(doc);
+  assert.equal(hasUnsafeClientBlocksV1(valid), false);
+
+  // Build an update with Block 1: GC(client=42, clock=0, len=3), Block 2: client=42, numStructs=0, DS=(42, 0, 3)
+  const forged = new Uint8Array([
+    2, // numStateUpdates = 2
+    1, // block 1 numStructs = 1
+    42, // client = 42
+    0, // start clock = 0
+    0, // info = GC
+    3, // len = 3
+    0, // block 2 numStructs = 0
+    42, // duplicate client = 42
+    0, // start clock = 0
+    1, // delete set: 1 client
+    42, // client = 42
+    1, // 1 range
+    0, // clock = 0
+    3, // len = 3
+  ]);
+  assert.equal(hasUnsafeClientBlocksV1(forged), true);
+  assert.deepEqual([...writtenDeniedRoots(relayDoc('room'), forged, new Set(['nodes']))], ['*']);
+});
+
+test('recordAwareness blocks clock poisoning, read-only null tombstones, and prunes stale meta', () => {
+  const ownership = createClientOwnership({ maxClientsPerOwner: 2 });
+  const doc = relayDoc('room');
+  const frame = (clientId, clock, state) => {
+    const json = Buffer.from(JSON.stringify(state));
+    const update = Buffer.concat([
+      Buffer.from(varUintBytes(1)),
+      Buffer.from(varUintBytes(clientId)),
+      Buffer.from(varUintBytes(clock)),
+      Buffer.from(varUintBytes(json.length)),
+      json,
+    ]);
+    const name = Buffer.from('room');
+    return new Uint8Array(
+      Buffer.concat([
+        Buffer.from(varUintBytes(name.length)),
+        name,
+        Buffer.from(varUintBytes(1)),
+        Buffer.from(varUintBytes(update.length)),
+        update,
+      ]),
+    );
+  };
+  assert.throws(
+    () =>
+      ownership.recordAwareness(doc, frame(101, 2_000_000_000, { c: 1 }), {
+        owner: 'u1',
+        readOnly: false,
+      }),
+    /invalid-awareness-clock/,
+  );
+  assert.throws(
+    () =>
+      ownership.recordAwareness(doc, frame(202, 1, null), {
+        owner: 'spec',
+        readOnly: true,
+      }),
+    /awareness-client-mismatch/,
+  );
+  ownership.recordAwareness(doc, frame(301, 1, { x: 1 }), { owner: 'spec', readOnly: true });
+  ownership.recordAwareness(doc, frame(302, 1, { x: 2 }), { owner: 'spec', readOnly: true });
+  assert.throws(
+    () => ownership.recordAwareness(doc, frame(303, 1, { x: 3 }), { owner: 'spec', readOnly: true }),
+    /awareness-client-limit/,
+  );
+  // Spectator may clear its own tracked ID cleanly, freeing the slot.
+  ownership.recordAwareness(doc, frame(301, 2, null), { owner: 'spec', readOnly: true });
+  ownership.recordAwareness(doc, frame(303, 1, { x: 3 }), { owner: 'spec', readOnly: true });
+
+  const meta = new Map();
+  for (let i = 0; i < 300; i += 1) meta.set(i, { lastUpdated: 0 });
+  const states = new Map([[1, { active: true }]]);
+  const removed = pruneAwarenessMeta(
+    { awareness: { meta, states } },
+    { maxEntries: 256, maxIdleMs: 1000, now: () => 5000 },
+  );
+  assert.equal(removed, 299);
+  assert.equal(meta.size, 1);
+});
+
+test('createAuthRateLimit applies bounded fallback bucket when address is empty', () => {
+  const lim = createAuthRateLimit({
+    socketBurst: 100,
+    addressBurst: 1,
+    addressPerSecond: 0.001,
+    addressOf: () => '',
+  });
+  for (let i = 0; i < 4; i += 1) lim.charge({});
+  assert.throws(() => lim.charge({}), /rate-limited/);
 });

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import { create } from 'zustand';
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
 import { parsePageFromPathname } from '@/lib/navigation/appRoute';
@@ -64,6 +65,9 @@ export interface CollabRuntimeSummary {
   openCommentCount: number;
   totalCommentCount: number;
   messageCount: number;
+  syncError?: boolean;
+  readOnly?: boolean;
+  persistenceError?: string | null;
 }
 
 export interface CollabToolkitPanelProps {
@@ -448,3 +452,15 @@ export function selectUnreadChatCount(state: CollabBridgeState): number {
   if (state.hubOpen && state.hubTab === 'chat') return 0;
   return Math.max(0, state.summary.messageCount - state.readMessageCount);
 }
+
+onAccountStateCleared(() => {
+  useCollabBridgeStore.setState({
+    hubOpen: false,
+    hubTab: 'room',
+    commentsDrawerOpen: false,
+    readMessageCount: 0,
+    summary: IDLE_COLLAB_SUMMARY,
+    pendingCommands: [],
+    quickActionError: null,
+  });
+});

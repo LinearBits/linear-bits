@@ -1,11 +1,16 @@
+import { createHash } from 'node:crypto';
 import { withTimeout } from './timeout.mjs';
 
 const DEFAULT_RETRY_DELAY_MS = 1000;
 const MAX_RETRY_DELAY_MS = 30_000;
 const DEFAULT_FLUSH_MAX_ATTEMPTS = 3;
 const DEFAULT_FLUSH_RETRY_DELAY_MS = 100;
-const DEFAULT_FLUSH_ATTEMPT_TIMEOUT_MS = 2500;
+const DEFAULT_FLUSH_ATTEMPT_TIMEOUT_MS = 4500;
 const DEFAULT_STORE_CONCURRENCY = 8;
+
+function docLogTag(documentName) {
+  return createHash('sha256').update(String(documentName)).digest('hex').slice(0, 10);
+}
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -271,7 +276,7 @@ export function createStoreScheduler({
             } catch (error) {
               failedDocuments.add(documentName);
               failures.push(error);
-              onError(`[hocuspocus] shutdown flush failed for ${documentName}:`, error);
+              onError(`[hocuspocus] shutdown flush failed for doc:${docLogTag(documentName)}:`, error);
               if (entry.inFlight) return;
             }
           }
@@ -282,12 +287,17 @@ export function createStoreScheduler({
       for (const [documentName, entry] of pendingStores) {
         if (!entry.parked) continue;
         onError(
-          `[hocuspocus] shutdown flush skipped ${documentName}: its ${entry.state.byteLength}-byte state cannot be stored:`,
+          `[hocuspocus] shutdown flush skipped doc:${docLogTag(documentName)}: its ${entry.state.byteLength}-byte state cannot be stored:`,
           entry.parked,
         );
       }
     } finally {
       draining = false;
+      // Re-arm any non-parked, non-in-flight entries skipped or queued during flush.
+      for (const [documentName, entry] of pendingStores) {
+        if (entry.parked || entry.inFlight || entry.timer != null) continue;
+        arm(documentName, entry, entry.failures > 0 ? retryDelay(entry.failures) : debounceMs);
+      }
     }
 
     if (failures.length > 0) {

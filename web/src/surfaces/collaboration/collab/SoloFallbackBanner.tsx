@@ -23,7 +23,7 @@ export function SoloFallbackBanner({
       onKeyDown={(e) => {
         if (e.key === 'Escape') onDismiss();
       }}
-      className="pointer-events-auto fixed bottom-3 left-1/2 z-40 w-[min(100%-1.5rem,22rem)] -translate-x-1/2"
+      className="pointer-events-auto fixed top-14 left-1/2 z-50 w-[min(100%-1.5rem,24rem)] -translate-x-1/2"
     >
       <Notice
         badge="Notice"

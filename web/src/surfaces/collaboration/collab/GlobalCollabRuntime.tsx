@@ -141,6 +141,9 @@ function GlobalCollabBridgeInner({ syncSlot, resetAll }: GlobalCollabRuntimeProp
       openCommentCount,
       totalCommentCount: collab.comments.length,
       messageCount: comms.messages.length,
+      syncError: yjs.status === 'failed' || Boolean(yjs.persistenceError),
+      readOnly: collab.role === 'spectator' || (!collab.isHost && Boolean(runtime?.locked)),
+      persistenceError: yjs.persistenceError ?? null,
     };
     useCollabBridgeStore.getState().setRuntimeSummary(nextSummary);
   }, [
@@ -158,6 +161,8 @@ function GlobalCollabBridgeInner({ syncSlot, resetAll }: GlobalCollabRuntimeProp
     presence.followId,
     presence.summonedBy,
     comms.messages.length,
+    yjs.status,
+    yjs.persistenceError,
   ]);
 
   // Bind live action handlers so chrome/header actions execute directly.

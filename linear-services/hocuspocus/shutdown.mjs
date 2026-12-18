@@ -7,6 +7,7 @@ export async function completeShutdown({
   flushPending,
   destroyServer,
   closePool,
+  closeConnections,
   onError,
   timeoutMs = DEFAULT_TOTAL_TIMEOUT_MS,
   phaseTimeoutMs = DEFAULT_PHASE_TIMEOUT_MS,
@@ -23,24 +24,32 @@ export async function completeShutdown({
       .then(flushPending)
       .catch(() => {});
   }
+  const destroyPhaseMs = Math.min(phaseTimeoutMs, Math.max(1, Math.floor(timeoutMs * 0.35)));
   const phases = [
-    ['server shutdown', destroyServer],
-    ['pending store flush', flushPending],
-    ['Postgres pool shutdown', closePool],
+    ['server shutdown', destroyServer, destroyPhaseMs],
+    ['pending store flush', flushPending, phaseTimeoutMs],
+    ['Postgres pool shutdown', closePool, phaseTimeoutMs],
   ];
 
-  for (const [phase, action] of phases) {
+  for (const [phase, action, capMs] of phases) {
     if (!action) continue;
     try {
       const remainingMs = Math.max(1, timeoutMs - (now() - startedAt));
       await withTimeout(
         Promise.resolve().then(action),
-        Math.max(1, Math.min(phaseTimeoutMs, remainingMs)),
+        Math.max(1, Math.min(capMs, remainingMs)),
         phase,
       );
     } catch (err) {
       failed = true;
       onError(`[hocuspocus] ${phase} failed:`, err);
+      if (phase === 'server shutdown' && closeConnections) {
+        try {
+          closeConnections();
+        } catch {
+          // Best-effort socket teardown after destroy timed out.
+        }
+      }
     }
   }
 

@@ -9,9 +9,11 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/app"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/realtime/hub"
 	"github.com/LinearBits/linear-bits/realtime/ws"
+	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -30,8 +32,40 @@ type wsAdmission interface {
 var wsAdmissionTimeout = 5 * time.Second
 
 func wsHandler(h *hub.Hub, allowed []string, api wsAdmission) http.HandlerFunc {
+	return wsHandlerWithConfig(h, allowed, api, config.IsProduction(), clientip.ResolverFromEnv())
+}
+
+func wsHandlerFor(h *hub.Hub, allowed []string, api wsAdmission, isProd bool) http.HandlerFunc {
+	return wsHandlerWithConfig(h, allowed, api, isProd, clientip.ResolverFromEnv())
+}
+
+func wsHandlerWithConfig(h *hub.Hub, allowed []string, api wsAdmission, isProd bool, ipResolver clientip.Resolver) http.HandlerFunc {
+	return wsHandlerWithSession(h, allowed, api, isProd, ipResolver, nil)
+}
+
+func wsHandlerWithSession(
+	h *hub.Hub,
+	allowed []string,
+	api wsAdmission,
+	isProd bool,
+	ipResolver clientip.Resolver,
+	withSession func(http.Handler) http.Handler,
+) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !wsOriginAllowed(r.Header.Get("Origin"), allowed) {
+		if r.Method != http.MethodGet {
+			httputil.WriteErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		origins := r.Header.Values("Origin")
+		if len(origins) > 1 {
+			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+			return
+		}
+		origin := ""
+		if len(origins) == 1 {
+			origin = origins[0]
+		}
+		if !wsOriginAllowedFor(origin, allowed, isProd) {
 			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 			return
 		}
@@ -40,99 +74,126 @@ func wsHandler(h *hub.Hub, allowed []string, api wsAdmission) http.HandlerFunc {
 			httputil.WriteErr(w, http.StatusBadRequest, "missing or invalid room code")
 			return
 		}
-		name := sanitizeName(r.URL.Query().Get("name"))
-		// A caller without a session still uses a client-minted reconnect token,
-		// namespaced (hub.GuestPID) so it can never equal a signed-in player's seat
-		// key: those are raw profile ids, which are public, and sanitizePid strips
-		// the ':' a forged prefix would need.
-		pid := hub.GuestPID(sanitizePid(r.URL.Query().Get("pid")))
-		// When a session cookie is present, bind pid to the signed-in profile so
-		// a client cannot reclaim another player's host slot by spoofing ?pid=
-		// (G005).
-		var profileID string
-		member := false
 		admissionCtx, cancelAdmission := context.WithTimeout(r.Context(), wsAdmissionTimeout)
 		defer cancelAdmission()
-		if api != nil {
-			p, status, msg := api.ProfileFromRequest(admissionCtx, r)
-			switch {
-			case status == 0 && p != nil:
-				pid = sanitizePid(p.ID)
-				profileID = p.ID
-				member = !p.IsAnonymous
-			case status == 0 || status == http.StatusUnauthorized:
-				// Unauthenticated caller joins as a guest with a client-minted pid.
-			case status >= http.StatusInternalServerError:
-				httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
-				return
-			default:
-				if strings.TrimSpace(msg) == "" {
-					msg = http.StatusText(status)
+		serve := func(w http.ResponseWriter, r *http.Request) {
+			name := sanitizeName(r.URL.Query().Get("name"))
+			// A caller without a session still uses a client-minted reconnect token,
+			// namespaced (hub.GuestPID) so it can never equal a signed-in player's seat
+			// key: those are raw profile ids, which are public, and sanitizePid strips
+			// the ':' a forged prefix would need.
+			pid := hub.GuestPID(sanitizePid(r.URL.Query().Get("pid")))
+			// When a session cookie is present, bind pid to the signed-in profile so
+			// a client cannot reclaim another player's host slot by spoofing ?pid=
+			// (G005).
+			var profileID string
+			member := false
+			if api != nil {
+				p, status, msg := api.ProfileFromRequest(admissionCtx, r)
+				switch {
+				case status == 0 && p != nil:
+					pid = sanitizePid(p.ID)
+					profileID = p.ID
+					member = !p.IsAnonymous
+				case status == 0 || status == http.StatusUnauthorized:
+					// Unauthenticated caller joins as a guest with a client-minted pid.
+				case status >= http.StatusInternalServerError:
+					httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
+					return
+				default:
+					if strings.TrimSpace(msg) == "" {
+						msg = http.StatusText(status)
+					}
+					httputil.WriteErr(w, status, msg)
+					return
 				}
-				httputil.WriteErr(w, status, msg)
-				return
 			}
-		}
-		// Interview personal rooms require host ownership or an approved guest
-		// before the WebSocket upgrade — pending joiners wait over REST.
-		isInterview := false
-		owner := ""
-		if api != nil {
-			allowedJoin, interview, interviewOwner, err := api.InterviewRoomAdmission(admissionCtx, code, profileID)
-			if err != nil {
-				httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
-				return
+			// Interview personal rooms require host ownership or an approved guest
+			// before the WebSocket upgrade — pending joiners wait over REST.
+			isInterview := false
+			owner := ""
+			if api != nil {
+				allowedJoin, interview, interviewOwner, err := api.InterviewRoomAdmission(admissionCtx, code, profileID)
+				if err != nil {
+					httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
+					return
+				}
+				if interview && !allowedJoin {
+					httputil.WriteErr(w, http.StatusForbidden, "waiting for host approval")
+					return
+				}
+				isInterview = interview
+				// The interviewer holds the host seat whoever opens the room first;
+				// sanitised like the pid their own session is seated under.
+				owner = sanitizePid(interviewOwner)
 			}
-			if interview && !allowedJoin {
-				httputil.WriteErr(w, http.StatusForbidden, "waiting for host approval")
-				return
+			membersOnly := !isInterview && r.URL.Query().Get("members") == "1"
+			// Any other room may be a freeform board with a record: its owner holds
+			// the host seat, and a member the owner removed, or anyone while the
+			// owner has it closed, is refused (after the upgrade, so the client
+			// hears why and stops reconnecting). A signed-in member opening a
+			// brand-new board records it as theirs.
+			refusal := ""
+			seedLocked := false
+			if api != nil && !isInterview {
+				var (
+					boardOwner       string
+					refused          string
+					boardMembersOnly bool
+					boardLocked      bool
+					err              error
+				)
+				if infoAPI, ok := api.(interface {
+					CollabRoomAdmissionInfo(ctx context.Context, roomCode, profileID string, claim bool) (owner, refusal string, membersOnly, locked bool, err error)
+				}); ok {
+					boardOwner, refused, boardMembersOnly, boardLocked, err = infoAPI.CollabRoomAdmissionInfo(admissionCtx, code, profileID, membersOnly && member)
+				} else {
+					boardOwner, refused, err = api.CollabRoomAdmission(admissionCtx, code, profileID, membersOnly && member)
+				}
+				if err != nil {
+					httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
+					return
+				}
+				if boardOwner != "" {
+					owner = sanitizePid(boardOwner)
+				}
+				if boardMembersOnly {
+					membersOnly = true
+				}
+				seedLocked = boardLocked
+				refusal = refused
 			}
-			isInterview = interview
-			// The interviewer holds the host seat whoever opens the room first;
-			// sanitised like the pid their own session is seated under.
-			owner = sanitizePid(interviewOwner)
-		}
-		membersOnly := !isInterview && r.URL.Query().Get("members") == "1"
-		// Any other room may be a freeform board with a record: its owner holds
-		// the host seat, and a member the owner removed, or anyone while the
-		// owner has it closed, is refused (after the upgrade, so the client
-		// hears why and stops reconnecting). A signed-in member opening a
-		// brand-new board records it as theirs.
-		refusal := ""
-		if api != nil && !isInterview {
-			boardOwner, refused, err := api.CollabRoomAdmission(admissionCtx, code, profileID, membersOnly && member)
-			if err != nil {
-				httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
-				return
+			opts := hub.JoinOptions{
+				Capacity:    parseCapacity(r.URL.Query().Get("cap")),
+				AsSpectator: r.URL.Query().Get("role") == "spectator",
+				// A collaboration board (?members=1, or any already-claimed board
+				// record) is for signed-in accounts, which the hub enforces for
+				// every later joiner of the room as well. An interview's own
+				// admission above lets approved candidates in without one, so the
+				// flag is never honoured on an interview's code.
+				MembersOnly: membersOnly,
+				Member:      member,
+				Owner:       owner,
+				ClientIP:    ipResolver.LimitKey(r),
+				Refusal:     refusal,
+				Locked:      seedLocked,
 			}
-			if boardOwner != "" {
-				owner = sanitizePid(boardOwner)
-			}
-			refusal = refused
-		}
-		opts := hub.JoinOptions{
-			Capacity:    parseCapacity(r.URL.Query().Get("cap")),
-			AsSpectator: r.URL.Query().Get("role") == "spectator",
-			// A collaboration board (?members=1) is for signed-in accounts, which
-			// the hub enforces for every later joiner of the room as well. An
-			// interview's own admission above lets approved candidates in without
-			// one, so the flag is never honoured on an interview's code.
-			MembersOnly: membersOnly,
-			Member:      member,
-			Owner:       owner,
-			ClientIP:    clientIP(r),
-			Refusal:     refusal,
-		}
 
-		cancelAdmission()
-		conn, err := ws.Upgrade(w, r)
-		if err != nil {
-			slog.Warn("upgrade failed", "request_id", r.Header.Get("X-Request-ID"), "error", err)
+			cancelAdmission()
+			conn, err := ws.Upgrade(w, r)
+			if err != nil {
+				slog.Warn("upgrade failed", "request_id", r.Header.Get("X-Request-ID"), "error", err)
+				return
+			}
+			slog.Info("room connected", "request_id", r.Header.Get("X-Request-ID"), "spectator", opts.AsSpectator, "authenticated", profileID != "", "members_only", opts.MembersOnly)
+			hub.Serve(h, conn, code, name, pid, opts)
+			slog.Info("room disconnected", "request_id", r.Header.Get("X-Request-ID"))
+		}
+		if withSession != nil {
+			withSession(http.HandlerFunc(serve)).ServeHTTP(w, r.WithContext(admissionCtx))
 			return
 		}
-		slog.Info("room connected", "request_id", r.Header.Get("X-Request-ID"), "spectator", opts.AsSpectator, "authenticated", profileID != "", "members_only", opts.MembersOnly)
-		hub.Serve(h, conn, code, name, pid, opts)
-		slog.Info("room disconnected", "request_id", r.Header.Get("X-Request-ID"))
+		serve(w, r)
 	}
 }
 

@@ -55,7 +55,7 @@ export function isHostedDeploy(env) {
   if (flag === '1' || /^true$/i.test(flag)) return true;
   if (String(env.RAILWAY_ENVIRONMENT ?? '').trim()) return true;
   if (String(env.RAILWAY_ENVIRONMENT_ID ?? '').trim()) return true;
-  if (String(env.NODE_ENV ?? '').trim() === 'production') return true;
+  if (/^production$/i.test(String(env.NODE_ENV ?? '').trim())) return true;
   for (const name of ['APP_ENV', 'GO_ENV', 'ENVIRONMENT']) {
     const value = String(env[name] ?? '').trim();
     if (/^(production|prod)$/i.test(value)) return true;
@@ -188,7 +188,14 @@ PROXY_PEERS.addSubnet('fe80::', 10, 'ipv6');
 
 function unmapIPv4(address) {
   const lower = address.toLowerCase();
-  return lower.startsWith('::ffff:') && isIP(lower.slice(7)) === 4 ? lower.slice(7) : lower;
+  if (!lower.startsWith('::ffff:')) return lower;
+  const tail = lower.slice(7);
+  if (isIP(tail) === 4) return tail;
+  const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(tail);
+  if (!hex) return lower;
+  const hi = parseInt(hex[1], 16);
+  const lo = parseInt(hex[2], 16);
+  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
 }
 
 function isProxyPeer(address, family = isIP(address)) {

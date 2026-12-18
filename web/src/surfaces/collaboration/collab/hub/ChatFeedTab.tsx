@@ -13,6 +13,11 @@ export function ChatFeedTab() {
   const [readThrough, setReadThrough] = useState<string | undefined>(undefined);
   const logRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    setDraft('');
+    setReadThrough(undefined);
+  }, [collab.room, collab.self?.id]);
+
   const messages = comms?.messages ?? [];
   const allPeers = useMemo(
     () => [...collab.players, ...collab.spectators],
@@ -70,7 +75,9 @@ export function ChatFeedTab() {
 
         <div
           ref={logRef}
-          role="region"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
           aria-label="Room chat messages"
           className="flex max-h-64 min-h-[160px] flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-panel2 p-2.5 text-xs"
           onScroll={({ currentTarget: el }) => {
@@ -148,12 +155,14 @@ export function ChatFeedTab() {
               value={draft}
               onChange={(e) => setDraft(e.target.value.slice(0, 240))}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
                 if (mention.handleKeyDown(e)) return;
                 if (e.key === 'Enter' && draft.trim()) {
                   e.preventDefault();
                   submit();
                 }
               }}
+              maxLength={240}
               placeholder="Message room (use @ to mention)…"
               aria-label="Message room"
               className="collab-hub__input flex-1"

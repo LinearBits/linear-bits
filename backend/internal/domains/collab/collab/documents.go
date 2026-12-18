@@ -186,27 +186,12 @@ type statePolicy struct {
 // boardLockedFor and subdocPermissions.ts canMoveCanvasNodes): a solo
 // session is never locked, and guests move panels only when told they may.
 func roomStatePolicy(state json.RawMessage) (policy statePolicy, published bool) {
-	if len(state) == 0 {
+	isEnv, isSolo, locked, guestsMove := hub.ParseRoomStatePolicy(state)
+	if !isEnv {
 		return statePolicy{}, false
 	}
-	var env struct {
-		V       int `json:"v"`
-		Session *struct {
-			Kind      string `json:"kind"`
-			Interview *struct {
-				GuestCanMoveNodes bool `json:"guestCanMoveNodes"`
-			} `json:"interview"`
-			InterviewRuntime *struct {
-				Locked bool `json:"locked"`
-			} `json:"interviewRuntime"`
-		} `json:"session"`
-	}
-	if json.Unmarshal(state, &env) != nil || env.V != 1 || env.Session == nil {
-		return statePolicy{}, false
-	}
-	runtime := env.Session.InterviewRuntime
-	policy.locked = env.Session.Kind != "solo" && runtime != nil && runtime.Locked
-	policy.guestCanMoveNodes = env.Session.Interview != nil && env.Session.Interview.GuestCanMoveNodes
+	policy.locked = !isSolo && locked
+	policy.guestCanMoveNodes = guestsMove
 	return policy, true
 }
 

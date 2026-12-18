@@ -199,7 +199,7 @@ func clientIP(r *http.Request) string {
 // address's anonymous bucket.
 func bearerClientKey(r *http.Request, ip string) string {
 	parts := strings.Fields(r.Header.Get("Authorization"))
-	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] == "" {
 		return ip + "\x00anonymous"
 	}
 	sum := sha256.Sum256([]byte(parts[1]))
@@ -228,8 +228,12 @@ func sessionClientKey(r *http.Request, ip string) string {
 }
 
 func rateLimit(next http.HandlerFunc, limiter *ipRateLimiter) http.HandlerFunc {
+	return rateLimitWithResolver(next, limiter, clientip.ResolverFromEnv())
+}
+
+func rateLimitWithResolver(next http.HandlerFunc, limiter *ipRateLimiter, ipResolver clientip.Resolver) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if limiter != nil && !limiter.allow(clientIP(r)) {
+		if limiter != nil && !limiter.allow(ipResolver.LimitKey(r)) {
 			writeRateLimitExceeded(w, limiter)
 			return
 		}

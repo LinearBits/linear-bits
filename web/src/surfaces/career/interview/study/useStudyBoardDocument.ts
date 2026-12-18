@@ -78,15 +78,20 @@ export function useStudyBoardDocument(author: string, authorId = '') {
   // the desk would only hide it. A guest does not write the desk while waiting
   // to join, or their notes would seed a later room of their own.
   const attached = mode === 'transport' && !!remoteDoc && synced;
-  const latchedHostRef = useRef(false);
-  if (mode !== 'transport') {
-    latchedHostRef.current = false;
-  } else if (collab?.isCollaborating) {
-    latchedHostRef.current = collab.isHost;
-  } else if (collab?.isHost) {
-    latchedHostRef.current = true;
+  const hostScope = collab?.room ?? remoteDoc ?? null;
+  const latchedHostRef = useRef<{ scope: unknown; host: boolean }>({
+    scope: hostScope,
+    host: false,
+  });
+  if (mode !== 'transport' || latchedHostRef.current.scope !== hostScope) {
+    latchedHostRef.current = { scope: hostScope, host: false };
   }
-  const isHost = !collab || collab.isHost || latchedHostRef.current;
+  if (collab?.isCollaborating) {
+    latchedHostRef.current.host = collab.isHost;
+  } else if (collab?.isHost) {
+    latchedHostRef.current.host = true;
+  }
+  const isHost = !collab || collab.isHost || latchedHostRef.current.host;
   const stageLocally = mode === 'transport' && !attached && !rejoin && isHost;
   const waiting = mode === 'transport' && !attached && !stageLocally;
   const active = waiting ? null : attached ? remoteDoc : localDoc;

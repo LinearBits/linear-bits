@@ -9,10 +9,11 @@ func buildExtendedResources() []resourceDef {
 			Table:       "public.interview_sessions", PK: "id", PKType: ftUUID,
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "room_code"},
-			// Interview Ops reads its sessions here. Its writes go through
-			// PATCH /api/admin/interview/sessions/{id}; the generic PATCH below
-			// stays the Database module's.
-			Perm: permInterviewRead,
+			// Interview Ops owns lifecycle writes (reopen must rotate guest_token,
+			// reset admissions, and check board quota); generic PATCH stays blocked.
+			Perm:         permInterviewRead,
+			MutationMode: mutationDomainOnly,
+			ManagedBy:    "Interview Ops",
 			Fields: []resourceField{
 				ro("id", ftUUID), ro("owner_profile_id", ftUUID), ro("room_code", ftText),
 				ed("title", ftText), enum("status", "active", "ended"),
@@ -111,6 +112,7 @@ func buildExtendedResources() []resourceDef {
 			Name: "canvases", Label: "Canvases", Group: "Interview", Icon: "PenTool",
 			Description: "Saved collaborative canvases (doc hidden).",
 			Table:       "crm_ops.collab_boards", PK: "id", PKType: ftUUID,
+			RowFilter:   "board_kind = 'canvas'",
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"title", "room_code"},
 			Perm:       permAdmin,

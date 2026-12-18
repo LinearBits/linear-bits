@@ -85,11 +85,15 @@ export function BoardToolkitAutoLive({
   }, [status, room]);
 
   // Leaving the toolkit by hand (open → idle) opts this board room out.
+  // A failed connect clears the code from `attempted` so a retry can proceed.
   const lastStatus = useRef(status);
   useEffect(() => {
     if (lastStatus.current === 'open' && status === 'idle' && boardRoom) rememberLeft(boardRoom);
+    if ((status === 'error' || status === 'closed' || status === 'full') && room) {
+      attempted.current.delete(room);
+    }
     lastStatus.current = status;
-  }, [status, boardRoom]);
+  }, [status, boardRoom, room]);
 
   useEffect(() => {
     if (!enabled || !boardRoom || status !== 'idle' || room) return;

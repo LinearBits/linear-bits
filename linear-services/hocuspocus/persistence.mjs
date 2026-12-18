@@ -32,6 +32,10 @@ function digestOf(bytes) {
   return createHash('sha256').update(bytes).digest('base64');
 }
 
+function docLogTag(documentName) {
+  return createHash('sha256').update(String(documentName)).digest('hex').slice(0, 10);
+}
+
 const ROW_DIGEST = "encode(sha256(data), 'base64')";
 
 const DOCUMENT_TOO_LARGE = 'EDOCUMENTTOOLARGE';
@@ -94,7 +98,15 @@ export function createDocumentPersistence({
         'Postgres fetch',
       );
       const data = res.rows[0]?.data ? new Uint8Array(res.rows[0].data) : null;
-      if (unwritten) return data ? merge(data, unwritten) : unwritten;
+      if (unwritten) {
+        const merged = data ? merge(data, unwritten) : unwritten;
+        if (Number.isFinite(maxDocumentBytes) && merged.byteLength > maxDocumentBytes) {
+          log.warn(
+            `[hocuspocus] fetched merged document doc:${docLogTag(documentName)} (${merged.byteLength} bytes) exceeds ${maxDocumentBytes}`,
+          );
+        }
+        return merged;
+      }
       session.digest = data ? digestOf(data) : ABSENT;
       return data;
     } catch (error) {
@@ -106,7 +118,8 @@ export function createDocumentPersistence({
   // Wraps the bytes without copying; Buffer.from(Uint8Array) duplicates up to 8 MiB per save.
   const bufferView = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength);
 
-  async function store(documentName, state) {
+  async function store(documentName, state, { shouldAbort = () => false } = {}) {
+    if (shouldAbort()) return;
     const started = performance.now();
     const session = observed.get(documentName);
     const remembered = session?.digest;
@@ -117,7 +130,8 @@ export function createDocumentPersistence({
     try {
       client = await withTimeout(pendingClient, connectTimeoutMs, 'Postgres connect');
     } catch (err) {
-      void pendingClient.then((lateClient) => lateClient.release(err)).catch(() => {});
+      // Release a healthy late client cleanly instead of tearing down the pool slot.
+      void pendingClient.then((lateClient) => lateClient.release()).catch(() => {});
       throw err;
     }
     const query = (text, values) =>
@@ -130,6 +144,7 @@ export function createDocumentPersistence({
     let nextObserved;
     let inTransaction = false;
     try {
+      if (shouldAbort()) return;
       const bytes = bufferView(state);
       // Fast path, one autocommit statement: the row still holds what this process
       // last knew. UPDATE re-checks its WHERE under the row lock, so this is the
@@ -183,7 +198,7 @@ export function createDocumentPersistence({
             if (Number.isFinite(maxDocumentBytes) && next.byteLength > maxDocumentBytes) {
               throw Object.assign(
                 new Error(
-                  `Merged document ${documentName} is ${next.byteLength} bytes, above the ${maxDocumentBytes}-byte ceiling`,
+                  `Merged document doc:${docLogTag(documentName)} is ${next.byteLength} bytes, above the ${maxDocumentBytes}-byte ceiling`,
                 ),
                 { code: DOCUMENT_TOO_LARGE },
               );
@@ -193,10 +208,20 @@ export function createDocumentPersistence({
           } else {
             nextObserved = incomingDigest;
           }
+          if (shouldAbort()) {
+            await query('ROLLBACK').catch(() => {});
+            inTransaction = false;
+            return;
+          }
           await query('UPDATE yjs_documents SET data = $2, updated_at = now() WHERE name = $1', [
             documentName,
             bufferView(next),
           ]);
+        }
+        if (shouldAbort()) {
+          await query('ROLLBACK').catch(() => {});
+          inTransaction = false;
+          return;
         }
         await query('COMMIT');
       }
@@ -204,7 +229,7 @@ export function createDocumentPersistence({
       const ms = Math.round(performance.now() - started);
       // Alert ops when row-lock merge + write gets expensive (multi-writer rooms).
       if (ms >= 250 || state.byteLength >= 1_048_576) {
-        log.warn(`[hocuspocus] persist ${documentName}: ${state.byteLength} bytes in ${ms}ms`);
+        log.warn(`[hocuspocus] persist doc:${docLogTag(documentName)}: ${state.byteLength} bytes in ${ms}ms`);
       }
     } catch (err) {
       releaseError = err;
@@ -212,7 +237,7 @@ export function createDocumentPersistence({
       // already contains, and whatever this failed attempt left in the row (the
       // old value, or a write whose COMMIT ack was lost) either still matches it or
       // takes the merge path next time.
-      if (inTransaction) {
+      if (inTransaction && err?.code !== 'ETIMEDOUT') {
         const rolledBack = await query('ROLLBACK').then(
           () => true,
           () => false,

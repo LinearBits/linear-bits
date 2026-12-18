@@ -33,7 +33,9 @@ export interface RelayOptions {
 
 const MAX_PENDING_RELAY = 50;
 const MAX_PENDING_RELAY_BYTES = 4 * 1024 * 1024;
-const MAX_ROOM_FRAME_BYTES = 1024 * 1024;
+// Match Go hub limits: relay payloads <= 256 KiB; owned room state <= 1 MiB (minus framing headroom).
+const MAX_RELAY_FRAME_BYTES = 256 * 1024;
+const MAX_STATE_FRAME_BYTES = 1024 * 1024 - 4096;
 const MAX_SOCKET_BUFFER_BYTES = 4 * 1024 * 1024;
 const JOIN_TIMEOUT_MS = 20_000;
 const textEncoder = new TextEncoder();
@@ -45,12 +47,9 @@ function roomFrame(type: 'relay' | 'state', data: unknown, to?: 'host'): string 
   } catch {
     return null;
   }
-  if (typeof frame !== 'string' || frame.length > MAX_ROOM_FRAME_BYTES) return null;
-  if (
-    frame.length * 3 > MAX_ROOM_FRAME_BYTES &&
-    textEncoder.encode(frame).byteLength > MAX_ROOM_FRAME_BYTES
-  )
-    return null;
+  const limit = type === 'relay' ? MAX_RELAY_FRAME_BYTES : MAX_STATE_FRAME_BYTES;
+  if (typeof frame !== 'string' || frame.length > limit) return null;
+  if (frame.length * 3 > limit && textEncoder.encode(frame).byteLength > limit) return null;
   return frame;
 }
 
@@ -104,6 +103,7 @@ export const SIGN_IN_REQUIRED_ERROR = 'Sign in to join this room.';
 export const KICKED_ERROR = 'The host removed you from this room.';
 export const ROOM_CLOSED_ERROR = 'The owner closed this board.';
 export const THROTTLED_ERROR = 'Some changes were sent too fast and did not reach the room.';
+export const FRAME_TOO_LARGE_ERROR = 'That change was too large to send over the room relay.';
 /**
  * What `error` says once the automatic reconnects are spent. The room was not
  * left: `room` and the target stay, and `retry` dials it again.
@@ -424,8 +424,10 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
         break;
       // Soft: the server dropped one of this tab's frames and said so.
       case 'throttled':
-      case 'frame-too-large':
         setError(THROTTLED_ERROR);
+        break;
+      case 'frame-too-large':
+        setError(FRAME_TOO_LARGE_ERROR);
         break;
       case 'state-too-large':
       case 'server-busy':
@@ -524,8 +526,8 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
 
       ws.onopen = () => {
         retriesPausedForVisibility.current = false;
-        setStatus('open');
-        flushOutbound(ws);
+        // Wait for `welcome` before flipping status to 'open' or flushing queued
+        // relay frames so admission/capacity rejections cannot show false "Live".
       };
 
       ws.onmessage = (event) => {
@@ -550,7 +552,9 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
             // and the opening state never reached the room.
             selfRef.current = msg.self;
             welcomedSocket.current = ws;
+            setStatus('open');
             setSelf(msg.self);
+            flushOutbound(ws);
             const nextPlayers = msg.players ?? [];
             const nextSpectators = msg.spectators ?? [];
             playersRef.current = nextPlayers;
@@ -574,7 +578,13 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
             }
             const nextState = publishParked ? parked.state : serverState;
             setSharedState(nextState);
-            stateListeners.current.forEach((fn) => fn(nextState));
+            stateListeners.current.forEach((fn) => {
+              try {
+                fn(nextState);
+              } catch {
+                /* isolate failing subscriber */
+              }
+            });
             break;
           }
           case 'peer-join': {
@@ -618,18 +628,32 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
             break;
           }
           case 'relay':
-            relayListeners.current.forEach((fn) => fn(msg.d, msg.from));
+            relayListeners.current.forEach((fn) => {
+              try {
+                fn(msg.d, msg.from);
+              } catch {
+                /* isolate failing subscriber */
+              }
+            });
             break;
           case 'state': {
             serverClock.sample(msg.now);
             const state = msg.d ?? null;
             const pending = pendingState.current;
             if (pending && selfRef.current?.role === 'host') {
-              if (roomFrame('state', state) !== pending.frame) break;
+              if (roomFrame('state', state) !== pending.frame && (state !== null || pending.state !== undefined)) {
+                break;
+              }
               pendingState.current = null;
             }
             setSharedState(state);
-            stateListeners.current.forEach((fn) => fn(state));
+            stateListeners.current.forEach((fn) => {
+              try {
+                fn(state);
+              } catch {
+                /* isolate failing subscriber */
+              }
+            });
             break;
           }
           case 'error':
@@ -824,18 +848,24 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener('online', onOnline);
+    const onOffline = () => {
+      if (!shouldReconnect.current) return;
+      clearRetryTimer();
+    };
+    window.addEventListener('offline', onOffline);
     return () => {
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, [clearRetryTimer, openSocket]);
 
   const send = useCallback((data: unknown, options?: RelayOptions) => {
     const ws = wsRef.current;
-    const open = ws?.readyState === WebSocket.OPEN;
-    if (!open && !(shouldReconnect.current && targetRef.current)) return;
+    const ready = ws?.readyState === WebSocket.OPEN && welcomedSocket.current === ws;
+    if (!ready && !(shouldReconnect.current && targetRef.current)) return;
     const frame = roomFrame('relay', data, options?.to);
     if (frame === null) return;
-    if (open) {
+    if (ready) {
       if (!sendBounded(ws, frame)) enqueueRelay(pendingRelay.current, frame);
       return;
     }
@@ -862,14 +892,20 @@ export function GameRoomProvider({ children }: { children: ReactNode }) {
     );
     if (isHost) {
       setSharedState(state);
-      stateListeners.current.forEach((fn) => fn(state));
+      stateListeners.current.forEach((fn) => {
+        try {
+          fn(state);
+        } catch {
+          // A failing listener must not break state delivery to other subscribers.
+        }
+      });
     }
     return delivered;
   }, []);
 
   const requestSeat = useCallback((want: SeatRequest) => {
     const ws = wsRef.current;
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    if (ws && ws.readyState === WebSocket.OPEN && welcomedSocket.current === ws) {
       if (!sendBounded(ws, JSON.stringify({ t: 'seat', d: { want } }))) {
         pendingSeat.current = want;
       }

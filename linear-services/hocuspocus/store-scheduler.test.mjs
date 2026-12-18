@@ -275,7 +275,7 @@ test('flush drains other documents and reports a terminal store failure', async 
   assert.deepEqual(waits, [100, 200]);
   assert.deepEqual([...h.pendingStores.keys()], ['room-a']);
   assert.equal(errors.length, 1);
-  assert.match(errors[0][0], /room-a/);
+  assert.match(errors[0][0], /doc:[0-9a-f]{10}/);
 });
 
 test('flush times out a stuck store without dropping the newest queued state', async () => {
@@ -436,12 +436,14 @@ test('the shutdown flush skips a parked store and logs it instead of failing', a
 
   assert.equal(attempts, 2, 'room-b and room-c are tried once each, room-a not at all');
   assert.deepEqual([...h.pendingStores.keys()], ['room-a', 'room-b']);
-  assert.deepEqual(
-    errors.map(([message]) => message),
-    [
-      '[hocuspocus] shutdown flush skipped room-a: its 3-byte state cannot be stored:',
-      '[hocuspocus] shutdown flush skipped room-b: its 1-byte state cannot be stored:',
-    ],
+  assert.equal(errors.length, 2);
+  assert.match(
+    errors[0][0],
+    /^\[hocuspocus\] shutdown flush skipped doc:[0-9a-f]{10}: its 3-byte state cannot be stored:$/,
+  );
+  assert.match(
+    errors[1][0],
+    /^\[hocuspocus\] shutdown flush skipped doc:[0-9a-f]{10}: its 1-byte state cannot be stored:$/,
   );
   assert.equal(errors[0][1].code, 'TOO_LARGE');
 });

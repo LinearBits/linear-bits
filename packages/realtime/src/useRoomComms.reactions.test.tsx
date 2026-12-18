@@ -35,7 +35,7 @@ const roomHarness = vi.hoisted(() => {
 });
 
 vi.mock('./useRoom', () => ({
-  useGameRoom: () => ({ ...roomHarness, role: 'host' }),
+  useGameRoom: () => ({ ...roomHarness, role: 'host', status: 'open' }),
 }));
 
 afterEach(() => {

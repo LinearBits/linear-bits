@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -17,17 +19,33 @@ import (
 // Pass false for endpoints (like health probes) that must stay reachable by
 // non-browser clients that never send Origin.
 func corsJSON(next http.HandlerFunc, allowed []string, limiter *ipRateLimiter, requireOrigin bool) http.HandlerFunc {
+	return corsJSONFor(next, allowed, limiter, requireOrigin, config.IsProduction())
+}
+
+func corsJSONFor(next http.HandlerFunc, allowed []string, limiter *ipRateLimiter, requireOrigin, isProd bool) http.HandlerFunc {
+	return corsJSONWithResolver(next, allowed, limiter, requireOrigin, isProd, clientip.ResolverFromEnv())
+}
+
+func corsJSONWithResolver(next http.HandlerFunc, allowed []string, limiter *ipRateLimiter, requireOrigin, isProd bool, ipResolver clientip.Resolver) http.HandlerFunc {
 	handler := next
 	if limiter != nil {
-		handler = rateLimit(next, limiter)
+		handler = rateLimitWithResolver(next, limiter, ipResolver)
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		if (requireOrigin || origin != "") && !originAllowed(origin, allowed) {
+		origins := r.Header.Values("Origin")
+		if len(origins) > 1 {
 			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 			return
 		}
-		setCORS(w, origin, allowed)
+		origin := ""
+		if len(origins) == 1 {
+			origin = origins[0]
+		}
+		if (requireOrigin || origin != "") && !originAllowedFor(origin, allowed, isProd) {
+			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+			return
+		}
+		setCORSFor(w, origin, allowed, isProd)
 		w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
@@ -110,6 +128,10 @@ func isOrbitCommentRoute(path string) bool {
 // A general API rate limit applies to all routes; guest token lookups get a
 // stricter per-IP budget to slow enumeration.
 func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate int) http.Handler {
+	return corsAPIWithConfig(allowed, next, apiLimitRate, tokenLimitRate, config.IsProduction(), clientip.ResolverFromEnv())
+}
+
+func corsAPIWithConfig(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate int, isProd bool, ipResolver clientip.Resolver) http.Handler {
 	// Writes are budgeted like reads: each session spends its own general
 	// allowance and a wider per-IP ceiling bounds cookie rotation. One per-IP
 	// bucket for every write left a classroom behind one NAT sharing 120 a
@@ -219,7 +241,7 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 				w.Header().Set("Access-Control-Allow-Origin", "*")
 			}
 		} else {
-			setCORS(w, origin, allowed)
+			setCORSFor(w, origin, allowed, isProd)
 		}
 		// Server-to-server posts authenticate with a shared secret, not a browser
 		// cookie, so they skip the Origin allowlist. The collab relay calls
@@ -238,7 +260,7 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 		// browser Origin. Same-origin GETs from the SPA proxy also omit Origin
 		// — see apiOriginAllowed.
 		if !mcpOpenCORS && !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
-			if !apiOriginAllowed(r.Method, origin, allowed) {
+			if !apiOriginAllowedFor(r.Method, origin, allowed, isProd) {
 				httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 				return
 			}
@@ -277,9 +299,8 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 				break
 			}
 		}
-		// Resolved once: every budget below is keyed by it, and resolving reads
-		// the proxy headers and several environment variables each time.
-		ip := clientIP(r)
+		// Resolved once via snapshotted config: avoids repeated proxy/env reads.
+		ip := ipResolver.LimitKey(r)
 		if skipOrigin && r.URL.Path == "/api/collab/authz" {
 			if !collabAuthzLimit.allow(ip) {
 				writeRateLimitExceeded(w, collabAuthzLimit)

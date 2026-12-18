@@ -22,20 +22,56 @@ func PrivacyPlan() privacy.Plan {
 			// people still use, so that board is not theirs to take (migration 361).
 			{
 				Table: "public.yjs_documents", Column: "name", Action: privacy.ErasureDelete,
-				SQL: `delete from public.yjs_documents
-		 where name in (
-		   select room_code from crm_ops.collab_boards
-		    where owner_profile_id = $1 and room_code is not null
-		      and (board_kind = 'room' or room_code_minted)
+				SQL: `delete from public.yjs_documents y
+		 where y.name in (
+		   select cb.room_code from crm_ops.collab_boards cb
+		    where cb.owner_profile_id = $1 and cb.room_code is not null
+		      and (cb.board_kind = 'room' or cb.room_code_minted)
+		      and not exists (
+		        select 1 from crm_ops.collab_boards other
+		        where other.room_code = cb.room_code and other.owner_profile_id is distinct from $1
+		      )
+		      and not exists (
+		        select 1 from public.interview_sessions s
+		        where s.room_code = cb.room_code and s.owner_profile_id is distinct from $1
+		      )
+		      and not exists (
+		        select 1 from public.profiles p
+		        where p.personal_room_code = cb.room_code and p.id <> $1
+		      )
 		   union
 		   select 'interview:' || id::text from public.interview_sessions
 		    where owner_profile_id = $1
 		   union
-		   select room_code from public.interview_sessions
-		    where owner_profile_id = $1 and room_code is not null
+		   select s.room_code from public.interview_sessions s
+		    where s.owner_profile_id = $1 and s.room_code is not null
+		      and not exists (
+		        select 1 from crm_ops.collab_boards other
+		        where other.room_code = s.room_code and other.owner_profile_id is distinct from $1
+		      )
+		      and not exists (
+		        select 1 from public.interview_sessions other
+		        where other.room_code = s.room_code and other.owner_profile_id is distinct from $1
+		      )
+		      and not exists (
+		        select 1 from public.profiles p
+		        where p.personal_room_code = s.room_code and p.id <> $1
+		      )
 		   union
-		   select personal_room_code from public.profiles
-		    where id = $1 and personal_room_code is not null)`,
+		   select p.personal_room_code from public.profiles p
+		    where p.id = $1 and p.personal_room_code is not null
+		      and not exists (
+		        select 1 from crm_ops.collab_boards other
+		        where other.room_code = p.personal_room_code and other.owner_profile_id is distinct from $1
+		      )
+		      and not exists (
+		        select 1 from public.interview_sessions other
+		        where other.room_code = p.personal_room_code and other.owner_profile_id is distinct from $1
+		      )
+		      and not exists (
+		        select 1 from public.profiles other
+		        where other.personal_room_code = p.personal_room_code and other.id <> $1
+		      ))`,
 				Reason: "The body of every board they own, which the board and session rows below do not carry.",
 			},
 			{Table: "crm_ops.collab_room_bans", Column: "profile_id", Action: privacy.ErasureDelete},
