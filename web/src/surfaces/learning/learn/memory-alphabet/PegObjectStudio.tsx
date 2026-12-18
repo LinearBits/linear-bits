@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { copyToClipboard } from '@linearbits/design';
 import { Copy, Download, Maximize2, Pause, Play } from 'lucide-react';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
 import { ALPHABET_TOOLS_TEXT } from './alphabetToolsText';
@@ -47,19 +48,32 @@ export function PegObjectStudio({ option }: { option: PegOption }) {
     return () => document.removeEventListener('visibilitychange', pauseHidden);
   }, []);
 
-  async function exportArt(copy: boolean) {
+  function exportArt(copy: boolean) {
     const svg = artRef.current?.querySelector<SVGSVGElement>('.peg-art__drawing');
     if (!svg) return;
     const epoch = ++exportEpoch.current;
-    try {
-      const source = await serializePegSvg(svg, option.name);
-      if (epoch !== exportEpoch.current) return;
-      if (copy) await navigator.clipboard.writeText(source);
-      else downloadPegSvg(source, `${option.id}-${isolated ? 'object' : 'scene'}`);
-      if (epoch === exportEpoch.current) setNotice(copy ? t.copied : t.exported);
-    } catch {
-      if (epoch === exportEpoch.current) setNotice(t.exportError);
+    const svgPromise = serializePegSvg(svg, option.name);
+    if (copy) {
+      copyToClipboard(svgPromise, {
+        onSuccess: () => {
+          if (epoch === exportEpoch.current) setNotice(t.copied);
+        },
+        onError: () => {
+          if (epoch === exportEpoch.current) setNotice(t.exportError);
+        },
+      });
+      return;
     }
+    svgPromise.then(
+      (source) => {
+        if (epoch !== exportEpoch.current) return;
+        downloadPegSvg(source, `${option.id}-${isolated ? 'object' : 'scene'}`);
+        setNotice(t.exported);
+      },
+      () => {
+        if (epoch === exportEpoch.current) setNotice(t.exportError);
+      },
+    );
   }
 
   return (

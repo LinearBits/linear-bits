@@ -157,11 +157,7 @@ function eventTypePatch(
 }
 
 type NumberKey =
-  | 'durationMinutes'
-  | 'bufferBeforeMin'
-  | 'bufferAfterMin'
-  | 'minNoticeMin'
-  | 'maxAdvanceDays';
+  'durationMinutes' | 'bufferBeforeMin' | 'bufferAfterMin' | 'minNoticeMin' | 'maxAdvanceDays';
 
 /** The server's clamps (calendly api.go), which it applies without saying so. */
 const NUMBER_BOUNDS: Record<NumberKey, { min: number; max: number }> = {

@@ -7,8 +7,7 @@
  */
 
 export type BriefTextToken =
-  | { kind: 'word' | 'phrase'; text: string; index: number }
-  | { kind: 'gap'; text: string };
+  { kind: 'word' | 'phrase'; text: string; index: number } | { kind: 'gap'; text: string };
 
 /** Word-ish run: identifiers, ranges (1..n), n+1, 10^5, dup^missing — not trailing punctuation. */
 const WORD_RE = /(?:\d+\.\.[A-Za-z0-9]+|\d+\^[A-Za-z0-9]+|[A-Za-z][A-Za-z0-9_^|-]*(?:\+\d+)?|\d+)/g;

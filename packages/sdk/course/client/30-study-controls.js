@@ -60,8 +60,7 @@ function refreshProgressUi() {
   const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
   for (const pill of document.querySelectorAll('[data-progress-pill]')) {
-    pill.textContent =
-      total > 0 ? `${pct}% mastered (${doneCount}/${total})` : `${doneCount} completed`;
+    pill.textContent = total > 0 ? `${pct}% mastered (${doneCount}/${total})` : `${doneCount} completed`;
   }
   for (const btn of document.querySelectorAll('[data-toggle-done]')) {
     const id = btn.dataset.toggleDone;
@@ -80,9 +79,7 @@ function refreshProgressUi() {
       const bar = document.querySelector(`[data-topic-meter="${unit.id}"]`);
       if (!bar) continue;
       const doneInTopic = unit.itemIds.filter((id) => store.completed[id]).length;
-      const unitPct = unit.itemIds.length
-        ? Math.round((doneInTopic / unit.itemIds.length) * 100)
-        : 0;
+      const unitPct = unit.itemIds.length ? Math.round((doneInTopic / unit.itemIds.length) * 100) : 0;
       bar.style.width = `${unitPct}%`;
     }
   }
@@ -138,12 +135,9 @@ if (pacePanel) {
   daysSelect?.addEventListener('change', updatePace);
 
   document.querySelector('[data-export-progress]')?.addEventListener('click', () => {
-    const blob = new Blob(
-      [JSON.stringify({ courseId, exportedAt: new Date().toISOString(), ...store }, null, 2)],
-      {
-        type: 'application/json',
-      },
-    );
+    const blob = new Blob([JSON.stringify({ courseId, exportedAt: new Date().toISOString(), ...store }, null, 2)], {
+      type: 'application/json',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

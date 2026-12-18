@@ -11,8 +11,7 @@ import { jsonShape, ladderNumbers } from './ladder';
 import { braceDepth, escapeRegExp, maskCLike, matchingClose } from './source';
 
 type Instrumented =
-  | { ok: true; code: string; params: string[]; scaled: string[] }
-  | { ok: false; reason: string };
+  { ok: true; code: string; params: string[]; scaled: string[] } | { ok: false; reason: string };
 
 interface JavaPlan {
   /** Parameter type as declared (whitespace normalized). */

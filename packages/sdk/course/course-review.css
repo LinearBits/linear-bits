@@ -338,18 +338,13 @@ img {
   font-size: 16px;
   line-height: 1;
 }
-.suite-progress {
-  justify-self: end;
-  white-space: nowrap;
-}
+.suite-progress { justify-self: end; white-space: nowrap; }
 
 @media (max-width: 60rem) {
   .suite-bar {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .suite-bar > .suite-nav {
-    display: none;
-  }
+  .suite-bar > .suite-nav { display: none; }
   .suite-menu {
     display: block;
     margin: 0;
@@ -359,20 +354,15 @@ img {
     display: flex;
     align-items: center;
     min-height: var(--suite-control);
-    padding: 0 0.5rem;
+    padding: 0 .5rem;
     border: 1px solid var(--line);
     border-radius: 6px;
     font-size: 13px;
     list-style: none;
     white-space: nowrap;
   }
-  .suite-menu summary::-webkit-details-marker {
-    display: none;
-  }
-  .suite-menu[open] summary {
-    background: var(--selected);
-    color: var(--link);
-  }
+  .suite-menu summary::-webkit-details-marker { display: none; }
+  .suite-menu[open] summary { background: var(--selected); color: var(--link); }
   .suite-menu .suite-nav {
     position: absolute;
     z-index: 5;
@@ -381,14 +371,12 @@ img {
     max-height: min(70dvh, 27rem);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.375rem;
+    padding: .375rem;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--card);
   }
-  .suite-actions {
-    justify-content: flex-end;
-  }
+  .suite-actions { justify-content: flex-end; }
 }
 
 @media (max-width: 27.5rem) {
@@ -396,19 +384,11 @@ img {
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 4px;
   }
-  .suite-actions .suite-btn {
-    padding-inline: 7px;
-  }
-  .suite-progress {
-    grid-column: 1 / -1;
-  }
+  .suite-actions .suite-btn { padding-inline: 7px; }
+  .suite-progress { grid-column: 1 / -1; }
   .suite-shortcut-key,
-  .suite-actions [data-theme-label] {
-    display: none;
-  }
-  .suite-theme-icon {
-    display: inline;
-  }
+  .suite-actions [data-theme-label] { display: none; }
+  .suite-theme-icon { display: inline; }
 }
 
 @media (max-width: 48rem), (pointer: coarse) {

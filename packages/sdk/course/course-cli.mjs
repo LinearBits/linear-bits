@@ -41,18 +41,13 @@ function handleStats(studyData, rest) {
 }
 
 function handleSearch(studyData, rest) {
-  const query = rest
-    .filter((arg) => !arg.startsWith('--'))
-    .join(' ')
-    .trim()
-    .toLowerCase();
+  const query = rest.filter((arg) => !arg.startsWith('--')).join(' ').trim().toLowerCase();
   if (!query) {
     console.error('Usage: npm run cli -- search <query> [--json]');
     return 1;
   }
   const hits = studyData.searchIndex.filter((entry) => {
-    const hay =
-      `${entry.title} ${entry.summary ?? ''} ${entry.keywords ?? ''} ${entry.topicTitle ?? ''}`.toLowerCase();
+    const hay = `${entry.title} ${entry.summary ?? ''} ${entry.keywords ?? ''} ${entry.topicTitle ?? ''}`.toLowerCase();
     return hay.includes(query);
   });
   if (rest.includes('--json')) {
@@ -142,10 +137,8 @@ const CLI_COMMANDS = {
   search: handleSearch,
   flashcards: (studyData, rest) => handleFlashcards(studyData, rest, 'flashcards'),
   anki: (studyData, rest) => handleFlashcards(studyData, rest, 'anki'),
-  cheatsheet: (studyData, rest) =>
-    handleMarkdownOrJson(studyData, rest, formatCheatSheetMarkdown, 'cheatsheet'),
-  glossary: (studyData, rest) =>
-    handleMarkdownOrJson(studyData, rest, formatGlossaryMarkdown, 'glossary'),
+  cheatsheet: (studyData, rest) => handleMarkdownOrJson(studyData, rest, formatCheatSheetMarkdown, 'cheatsheet'),
+  glossary: (studyData, rest) => handleMarkdownOrJson(studyData, rest, formatGlossaryMarkdown, 'glossary'),
   quiz: handleQuiz,
   audit: handleAudit,
 };

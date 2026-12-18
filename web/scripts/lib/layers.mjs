@@ -372,6 +372,7 @@ export const LIB_MODULES = [
   'errors',
   'extensions',
   'featureFlags',
+  'forms',
   'export',
   'hooks',
   'integrations',

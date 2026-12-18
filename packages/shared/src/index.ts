@@ -10,6 +10,22 @@ export { relativeTime } from './ui/relativeTime';
 export { randomId } from './randomId';
 export { EMPTY_ARR, EMPTY_OBJ } from './void';
 export {
+  SCOPED_ACCESS_TOKEN_SCOPES,
+  TOKEN_SCOPE_MODE_LABEL,
+  type ScopedTokenId,
+  type TokenScopeCategoryKey,
+  type TokenScopeDefinition,
+  type TokenScopeRisk,
+} from './scopeCatalog';
+export {
+  createGuardedCaller,
+  issueRouteGrant,
+  unguarded,
+  type RouteGrant,
+  type RouteRequirement,
+  type Unguarded,
+} from './api/guardedFetch';
+export {
   createSafeStorage,
   safeLocal,
   safeLocalStorage,

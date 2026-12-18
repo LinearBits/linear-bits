@@ -241,6 +241,7 @@ export {
   type FeatureGroup,
   type FeatureSelectorPopoverProps,
 } from './ui/FeatureSelectorPopover';
+export { copyToClipboard, type CopyToClipboardOptions } from './ui/copyToClipboard';
 export * from './tokens';
 export * from './easing';
 export * from './nodeScale';

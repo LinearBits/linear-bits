@@ -58,8 +58,7 @@ export function studySuiteBar(fromPath, studyData, active = '') {
 
   const links = navPages
     .map(([target, label, key]) => {
-      const current =
-        key === active ? ' aria-current="page" class="suite-link active"' : ' class="suite-link"';
+      const current = key === active ? ' aria-current="page" class="suite-link active"' : ' class="suite-link"';
       const icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STUDY_LINK_ICONS[key]}"></path></svg>`;
       return `<a href="${rel(fromPath, target)}"${current}>${icon}${escapeHtml(label)}</a>`;
     })
@@ -84,8 +83,7 @@ export function studySuiteBar(fromPath, studyData, active = '') {
 export function itemStudyWidget(fromPath, itemId, itemKind, studyData) {
   const idx = studyData.orderedItems.findIndex((entry) => entry.id === itemId);
   const prev = idx > 0 ? studyData.orderedItems[idx - 1] : null;
-  const next =
-    idx >= 0 && idx < studyData.orderedItems.length - 1 ? studyData.orderedItems[idx + 1] : null;
+  const next = idx >= 0 && idx < studyData.orderedItems.length - 1 ? studyData.orderedItems[idx + 1] : null;
   return `<div class="item-study-controls" data-item-controls="${escapeHtml(itemId)}" data-item-kind="${escapeHtml(itemKind)}">
     <div class="item-study-row">
       <button type="button" class="suite-btn" data-toggle-done="${escapeHtml(itemId)}">Mark completed</button>
@@ -309,9 +307,7 @@ function renderCheatsheetPage(studyData, math) {
 function renderGlossaryPage(studyData, math) {
   const glossaryItems = studyData.glossary
     .map(
-      (
-        entry,
-      ) => `<article class="glossary-item" id="term-${escapeHtml(entry.id)}" data-glossary-term="${escapeHtml(`${entry.term} ${entry.summary} ${entry.topicTitle}`.toLowerCase())}">
+      (entry) => `<article class="glossary-item" id="term-${escapeHtml(entry.id)}" data-glossary-term="${escapeHtml(`${entry.term} ${entry.summary} ${entry.topicTitle}`.toLowerCase())}">
       <div class="roadmap-head">
         <strong><a href="${rel('glossary.html', entry.href)}">${escapeHtml(entry.term)}</a></strong>
         <small class="badge">${escapeHtml(entry.topicTitle)}</small>

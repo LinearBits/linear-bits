@@ -135,7 +135,11 @@ export {
 export { registerRbacAliases } from './rbac';
 export type { EntityActionContext } from './module';
 export type { EntityRowField, EntityRows } from './module';
-export { moduleHomePath, type ModuleHomePathOptions, type ModuleNotificationEvent } from './module';
+export {
+  moduleHomePath,
+  type ModuleHomePathOptions,
+  type ModuleNotificationEvent,
+} from './module';
 export type {
   EntityDynamicDefault,
   EntityFormPreset,

@@ -1,0 +1,31 @@
+{
+  "name": "@linearbits/dev-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tree-shaken local/staging floating DevToolbar for telemetry inspection, flag overrides, and scope readout across Learn, ERP, and Jobs.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "npm run typecheck",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0"
+  },
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "linearbits": {
+    "kind": "lib",
+    "pack": false
+  }
+}

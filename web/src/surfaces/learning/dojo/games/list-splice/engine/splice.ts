@@ -90,15 +90,7 @@ export interface SpliceState {
 }
 
 export type SpliceMove =
-  | 'step'
-  | 'unlink'
-  | 'back'
-  | 'insert'
-  | 'front'
-  | 'jump'
-  | 'hold'
-  | 'miss'
-  | 'evict';
+  'step' | 'unlink' | 'back' | 'insert' | 'front' | 'jump' | 'hold' | 'miss' | 'evict';
 
 type SpliceMoveError =
   | 'done'

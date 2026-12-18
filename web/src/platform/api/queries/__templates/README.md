@@ -1,7 +1,7 @@
 # TanStack Query Templates
 
 Copy these files when adding a new server-state resource under `src/platform/api/queries/`.
-See [`../query/README.md`](../query/README.md) for the account-session isolation contract.
+See [`../../query/README.md`](../../query/README.md) for the account-session isolation contract.
 
 1. Rename `resource` / `Resource` (case-sensitive) to your domain resource.
 2. Always route reads through `AccountQuery` + `useAccountQuery` so cache entries are prefixed with the active account identity.

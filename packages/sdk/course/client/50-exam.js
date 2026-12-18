@@ -39,8 +39,7 @@ if (examApp && courseData?.examBank?.length) {
         <div class="roadmap-head"><strong>Q${qi + 1}. ${esc(q.prompt)}</strong><small class="badge">${esc(q.topicTitle)}</small></div>
         ${q.choices
           .map(
-            (c, ci) =>
-              `<label class="exam-choice"><input type="radio" name="eq-${qi}" value="${ci}"> <span>${esc(c.label)}</span></label>`,
+            (c, ci) => `<label class="exam-choice"><input type="radio" name="eq-${qi}" value="${ci}"> <span>${esc(c.label)}</span></label>`,
           )
           .join('')}
         <p class="answer-note" data-eq-explain hidden>${esc(q.explanation)}</p>

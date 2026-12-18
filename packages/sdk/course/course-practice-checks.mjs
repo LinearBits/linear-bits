@@ -14,9 +14,7 @@ function resolveJavaTool(tool) {
     `/usr/local/opt/openjdk/bin/${tool}`,
     tool,
   ];
-  return (
-    candidates.find((candidate) => !candidate.startsWith('/') || existsSync(candidate)) ?? tool
-  );
+  return candidates.find((candidate) => !candidate.startsWith('/') || existsSync(candidate)) ?? tool;
 }
 
 const JAVAC_BIN = resolveJavaTool('javac');
@@ -67,16 +65,10 @@ export function checkCoursePractice({ pack, curriculum, practice, references, re
     assert.deepEqual(new Set(Object.keys(references)), ids);
     for (const lesson of lessons) {
       assert.ok(lesson.book?.definition?.keyword?.trim(), `${lesson.id} needs book.definition`);
-      assert.ok(
-        lesson.book?.definition?.examples?.length >= 1,
-        `${lesson.id} needs definition examples`,
-      );
+      assert.ok(lesson.book?.definition?.examples?.length >= 1, `${lesson.id} needs definition examples`);
       assert.ok(lesson.book?.comic?.panels?.length === 2, `${lesson.id} needs book.comic`);
       assert.ok(lesson.book?.quiz?.length >= 3, `${lesson.id} needs book.quiz`);
-      assert.ok(
-        lesson.book?.animation?.scene?.frames?.length >= 2,
-        `${lesson.id} needs book.animation`,
-      );
+      assert.ok(lesson.book?.animation?.scene?.frames?.length >= 2, `${lesson.id} needs book.animation`);
       assert.ok(lesson.book?.doodles?.steps.length >= 5, lesson.id);
       assert.ok(lesson.book?.game?.trim(), `${lesson.id} needs book.game`);
       assert.ok(lesson.book.similar?.length, lesson.id);

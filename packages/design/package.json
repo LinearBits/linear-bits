@@ -209,6 +209,10 @@
       "types": "./dist/ui/cn.d.ts",
       "import": "./dist/ui/cn.js"
     },
+    "./ui/copyToClipboard": {
+      "types": "./dist/ui/copyToClipboard.d.ts",
+      "import": "./dist/ui/copyToClipboard.js"
+    },
     "./ui/cx": {
       "types": "./dist/ui/cx.d.ts",
       "import": "./dist/ui/cx.js"

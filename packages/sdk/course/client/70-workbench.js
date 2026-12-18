@@ -21,10 +21,7 @@ if (wbMount && courseData?.toolkit) {
             ${node.context ? `<p class="muted">${esc(node.context)}</p>` : ''}
             <div class="stack-list">
               ${node.options
-                .map(
-                  (opt, idx) =>
-                    `<button type="button" class="dt-option" data-dt-opt="${idx}">${esc(opt.label)}</button>`,
-                )
+                .map((opt, idx) => `<button type="button" class="dt-option" data-dt-opt="${idx}">${esc(opt.label)}</button>`)
                 .join('')}
             </div>
           </div>
@@ -70,12 +67,9 @@ if (wbMount && courseData?.toolkit) {
             ${calc.inputs
               .map((inp) => {
                 if (inp.kind === 'select') {
-                  return `<label>${esc(inp.label)}<select data-calc-input="${esc(inp.id)}">${(
-                    inp.options ?? []
-                  )
+                  return `<label>${esc(inp.label)}<select data-calc-input="${esc(inp.id)}">${(inp.options ?? [])
                     .map(
-                      (o) =>
-                        `<option value="${esc(o.value)}"${String(o.value) === String(inp.defaultValue) ? ' selected' : ''}>${esc(o.label)}</option>`,
+                      (o) => `<option value="${esc(o.value)}"${String(o.value) === String(inp.defaultValue) ? ' selected' : ''}>${esc(o.label)}</option>`,
                     )
                     .join('')}</select></label>`;
                 }
@@ -110,14 +104,12 @@ if (wbMount && courseData?.toolkit) {
           const result = evaluateCalculator(calc, vals);
           panel.querySelector('[data-calc-metrics]').innerHTML = result.metrics
             .map(
-              (m) =>
-                `<article><strong>${esc(m.label)}</strong><p class="metric-big">${esc(m.value)}</p><small class="muted">${esc(m.sub)}</small></article>`,
+              (m) => `<article><strong>${esc(m.label)}</strong><p class="metric-big">${esc(m.value)}</p><small class="muted">${esc(m.sub)}</small></article>`,
             )
             .join('');
           panel.querySelector('[data-calc-bars]').innerHTML = result.bars
             .map(
-              (b) =>
-                `<div class="bar-row"><small>${esc(b.label)}</small><div class="meter-track"><div class="meter-fill ${b.ok ? '' : 'warn'}" style="width:${Math.round(b.ratio * 100)}%"></div></div></div>`,
+              (b) => `<div class="bar-row"><small>${esc(b.label)}</small><div class="meter-track"><div class="meter-fill ${b.ok ? '' : 'warn'}" style="width:${Math.round(b.ratio * 100)}%"></div></div></div>`,
             )
             .join('');
           const plotCanvas = panel.querySelector('[data-calc-canvas]');
@@ -142,9 +134,7 @@ if (wbMount && courseData?.toolkit) {
           <table><thead><tr><th>Option</th><th>Category</th>${mat.columns.map((c) => `<th>${esc(c)}</th>`).join('')}<th>Engineering Takeaway</th></tr></thead>
           <tbody>${mat.rows
             .map(
-              (
-                r,
-              ) => `<tr data-mat-row="${esc(`${r.name} ${r.category} ${r.values.join(' ')} ${r.takeaway}`.toLowerCase())}">
+              (r) => `<tr data-mat-row="${esc(`${r.name} ${r.category} ${r.values.join(' ')} ${r.takeaway}`.toLowerCase())}">
               <td><strong>${esc(r.name)}</strong></td>
               <td><small class="badge">${esc(r.category)}</small></td>
               ${r.values.map((v) => `<td><code>${esc(v)}</code></td>`).join('')}
@@ -225,39 +215,24 @@ if (wbMount && courseData?.toolkit) {
           stepIdx = Math.max(0, Math.min(sc.steps.length - 1, stepIdx));
           const st = sc.steps[stepIdx];
           panel.querySelector('[data-mem-code]').textContent = sc.code;
-          panel.querySelector('[data-mem-step-label]').textContent =
-            `Step ${stepIdx + 1}/${sc.steps.length}: ${st.label}`;
+          panel.querySelector('[data-mem-step-label]').textContent = `Step ${stepIdx + 1}/${sc.steps.length}: ${st.label}`;
           panel.querySelector('[data-mem-explain]').textContent = st.explanation;
           panel.querySelector('[data-mem-stack]').innerHTML = st.stack
             .map(
-              (v) =>
-                `<article><code>${esc(v.name)} = ${esc(v.value)}</code>${v.targetId ? ` <small class="badge">→ ${esc(v.targetId)}</small>` : ''}</article>`,
+              (v) => `<article><code>${esc(v.name)} = ${esc(v.value)}</code>${v.targetId ? ` <small class="badge">→ ${esc(v.targetId)}</small>` : ''}</article>`,
             )
             .join('');
           panel.querySelector('[data-mem-heap]').innerHTML = st.heap
             .map(
-              (h) =>
-                `<article><strong>${esc(h.id)} (${esc(h.kind)})</strong>${h.header ? ` <small>${esc(h.header)}</small>` : ''}<ul>${h.fields
-                  .map(
-                    (f) =>
-                      `<li><code>${esc(f.label)}: ${esc(f.value)}</code>${f.highlight ? ' ★' : ''}</li>`,
-                  )
-                  .join('')}</ul></article>`,
+              (h) => `<article><strong>${esc(h.id)} (${esc(h.kind)})</strong>${h.header ? ` <small>${esc(h.header)}</small>` : ''}<ul>${h.fields
+                .map((f) => `<li><code>${esc(f.label)}: ${esc(f.value)}</code>${f.highlight ? ' ★' : ''}</li>`)
+                .join('')}</ul></article>`,
             )
             .join('');
         };
-        sel?.addEventListener('change', () => {
-          stepIdx = 0;
-          paint();
-        });
-        panel.querySelector('[data-mem-prev]')?.addEventListener('click', () => {
-          stepIdx -= 1;
-          paint();
-        });
-        panel.querySelector('[data-mem-next]')?.addEventListener('click', () => {
-          stepIdx += 1;
-          paint();
-        });
+        sel?.addEventListener('change', () => { stepIdx = 0; paint(); });
+        panel.querySelector('[data-mem-prev]')?.addEventListener('click', () => { stepIdx -= 1; paint(); });
+        panel.querySelector('[data-mem-next]')?.addEventListener('click', () => { stepIdx += 1; paint(); });
         paint();
       });
     },
@@ -277,8 +252,7 @@ if (wbMount && courseData?.toolkit) {
               <p><strong>${esc(d.prompt)}</strong></p>
               ${d.choices
                 .map(
-                  (c, ci) =>
-                    `<button type="button" class="dt-option" data-drill-choice="${ci}" data-correct="${Boolean(c.correct)}" data-feedback="${esc(c.feedback)}" data-fixed="${esc(c.fixedCode ?? '')}">${esc(c.label)}</button>`,
+                  (c, ci) => `<button type="button" class="dt-option" data-drill-choice="${ci}" data-correct="${Boolean(c.correct)}" data-feedback="${esc(c.feedback)}" data-fixed="${esc(c.fixedCode ?? '')}">${esc(c.label)}</button>`,
                 )
                 .join('')}
               <div data-drill-feedback hidden></div>

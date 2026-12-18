@@ -172,8 +172,7 @@ export function RunStudioWorkspace({
   setGuidedTypingMode: (enabled: boolean) => void;
   showHarness: boolean;
   prepared:
-    | { ok: true; program: { entrypoint: string; harness: string } }
-    | { ok: false; error: string };
+    { ok: true; program: { entrypoint: string; harness: string } } | { ok: false; error: string };
   lang: string;
   draft: string;
   starterAvailable: boolean;

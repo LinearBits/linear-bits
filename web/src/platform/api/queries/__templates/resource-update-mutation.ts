@@ -6,7 +6,7 @@ import {
   setAccountQueryData,
 } from '@/platform/api/query/accountQuery';
 import { resourceKeys } from './keys';
-import type { ResourceDto } from './resource-query';
+import { resourceQuery, type ResourceDto } from './resource-query';
 
 export function useUpdateResourceMutation() {
   return useMutation({
@@ -16,12 +16,12 @@ export function useUpdateResourceMutation() {
     },
     onMutate: async (input) => {
       const { identity } = currentAccountSession();
-      await cancelAccountQuery(resourceKeys.detail(input.id));
+      await cancelAccountQuery(identity, resourceQuery(input.id));
       return { identity };
     },
     onSuccess: (updated, _vars, context) => {
       if (context?.identity) {
-        setAccountQueryData(context.identity, resourceKeys.detail(updated.id), updated);
+        setAccountQueryData(context.identity, resourceQuery(updated.id), updated);
       }
       void invalidateAccountQueries(resourceKeys.all());
     },

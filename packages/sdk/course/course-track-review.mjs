@@ -295,13 +295,7 @@ export function courseTrackPages({
         if (!kindLabels[item.kind] || (!data && item.kind !== 'problem')) {
           throw new Error(`Missing ${item.kind} content: ${item.id}`);
         }
-        items.set(item.id, {
-          item,
-          data,
-          title: item.title ?? data?.title ?? item.id,
-          topic,
-          section,
-        });
+        items.set(item.id, { item, data, title: item.title ?? data?.title ?? item.id, topic, section });
       }
     }
   }
@@ -382,10 +376,7 @@ export function courseTrackPages({
     add(
       path,
       topic.title,
-      header(path, topic.title, topic.description ?? topic.summary, [
-        home(path),
-        learnTopic(topic),
-      ]) +
+      header(path, topic.title, topic.description ?? topic.summary, [home(path), learnTopic(topic)]) +
         topic.sections
           .map(
             (section) =>
@@ -410,8 +401,7 @@ export function courseTrackPages({
   for (const { item, data, title, topic, section } of items.values()) {
     const path = lessonHref(item.id);
     const appHref = studio(data?.canonicalId ?? item.id);
-    const studyKind =
-      item.kind === 'reading' ? 'lesson' : item.kind === 'quiz' ? 'checkpoint' : 'problem';
+    const studyKind = item.kind === 'reading' ? 'lesson' : item.kind === 'quiz' ? 'checkpoint' : 'problem';
     let content;
     if (item.kind === 'reading') {
       const study = lessonStudy[data.id] ?? lessonStudy[item.id];

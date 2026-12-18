@@ -1,27 +1,13 @@
 // --- Canvas Scene Renderer ---
 function scenePalette() {
   const dark = store.theme === 'dark' || (!store.theme && systemDark?.matches);
-  return dark
-    ? {
-        pink: '#ff94c5',
-        blue: '#91c5ff',
-        orange: '#ffc083',
-        green: '#66d2a0',
-        purple: '#cbb0ff',
-        teal: '#66d2ce',
-        yellow: '#fbd26c',
-        red: '#ff9294',
-      }
-    : {
-        pink: '#a12664',
-        blue: '#285fa1',
-        orange: '#934607',
-        green: '#06734d',
-        purple: '#7344ae',
-        teal: '#106865',
-        yellow: '#795400',
-        red: '#b03551',
-      };
+  return dark ? {
+    pink: '#ff94c5', blue: '#91c5ff', orange: '#ffc083', green: '#66d2a0',
+    purple: '#cbb0ff', teal: '#66d2ce', yellow: '#fbd26c', red: '#ff9294',
+  } : {
+    pink: '#a12664', blue: '#285fa1', orange: '#934607', green: '#06734d',
+    purple: '#7344ae', teal: '#106865', yellow: '#795400', red: '#b03551',
+  };
 }
 
 function draw(canvas) {
@@ -102,8 +88,7 @@ function draw(canvas) {
 
 function drawPlotScene(scene, frame, ctx) {
   const { width, height, context, color, text, line, fill, dot } = ctx;
-  const x = (value) =>
-    42 + ((value - scene.x.min) / (scene.x.max - scene.x.min || 1)) * (width - 88);
+  const x = (value) => 42 + ((value - scene.x.min) / (scene.x.max - scene.x.min || 1)) * (width - 88);
   const y = (value) =>
     height - 36 - ((value - scene.y.min) / (scene.y.max - scene.y.min || 1)) * (height - 72);
   const point = ([px, py]) => [x(px), y(py)];
@@ -198,10 +183,7 @@ function drawGraphScene(scene, frame, ctx) {
 function drawGridScene(scene, frame, ctx) {
   const { width, height, context, color, text } = ctx;
   const rows =
-    scene.rows ??
-    (scene.cells
-      ? scene.cells.map((values, i) => ({ label: scene.rowLabels?.[i], values }))
-      : [{ values: scene.values ?? [] }]);
+    scene.rows ?? (scene.cells ? scene.cells.map((values, i) => ({ label: scene.rowLabels?.[i], values })) : [{ values: scene.values ?? [] }]);
   const grid = frame.values
     ? Array.isArray(frame.values[0])
       ? frame.values

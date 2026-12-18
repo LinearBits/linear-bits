@@ -65,6 +65,11 @@ const MAX_PUSH_REQUESTS = 16;
 /** Reset's value. Compared by identity: only a sign-out passes this object. */
 const EMPTY: SyncedRecordSet = Object.freeze({});
 
+interface SyncedRecordPatch {
+  readonly key: string;
+  readonly record: SyncedRecord | null;
+}
+
 interface SyncedRecordSource {
   /** This browser's records for the signed-in account. */
   read(): Record<string, SyncedRecord>;
@@ -72,8 +77,8 @@ interface SyncedRecordSource {
   write(records: SyncedRecordSet): void;
   /** Sign-out leaves the browser copy alone (pads live under the account's own scope). */
   keepOnReset: boolean;
-  /** `local`: this tab changed records. `loaded`: storage changed under it (another tab, a scope switch). */
-  watch(onLocal: () => void, onLoaded: () => void): void;
+  /** `local`: this tab changed records (optionally naming one changed key). `loaded`: storage changed under it. */
+  watch(onLocal: (patch?: SyncedRecordPatch) => void, onLoaded: () => void): void;
   /** Combine two versions of one record; `newer` has the later time. Default: newer wins. */
   mergeValue?(key: string, newer: unknown, older: unknown): unknown;
 }
@@ -110,8 +115,7 @@ function rowsToSet(rows: readonly SyncedRecordRow[]): Record<string, SyncedRecor
 }
 
 type PushOp =
-  | { kind: 'put'; row: SyncedRecordRow; t: number }
-  | { kind: 'delete'; row: SyncedRecordDeleteRow };
+  { kind: 'put'; row: SyncedRecordRow; t: number } | { kind: 'delete'; row: SyncedRecordDeleteRow };
 
 interface RecordCollectionSync {
   engine: ServerSync<SyncedRecordSet>;
@@ -288,8 +292,13 @@ function createRecordCollectionSync(
     },
     onReset: () => {
       deletedElsewhere = new Set();
+      sourceHydrated = false;
     },
   });
+
+  // Tracks whether `store` has been seeded from `source.read()` since boot/reset
+  // so subsequent single-key writes can patch O(1) without rescanning storage.
+  let sourceHydrated = false;
 
   // Starts empty: the first pull (or the first local edit) reads the browser
   // copy, under the account scope it belongs to. Reading at module load would
@@ -303,6 +312,7 @@ function createRecordCollectionSync(
   /** Adopt storage that changed under the store without counting it as an edit. */
   function refreshFromSource(): void {
     const next = source.read();
+    sourceHydrated = true;
     if (sameStamps(next, store.get())) return;
     fromSource = true;
     try {
@@ -315,11 +325,28 @@ function createRecordCollectionSync(
   // These run inside storage events and other stores' emits: a failure here
   // is reported, never thrown into the code that wrote the key.
   source.watch(
-    () => {
+    (patch) => {
       if (writing) return;
       try {
-        const next = source.read();
-        if (sameStamps(next, store.get())) return;
+        let next: SyncedRecordSet;
+        if (patch && sourceHydrated) {
+          const current = store.get();
+          const hasKey = Object.hasOwn(current, patch.key);
+          if (patch.record === null) {
+            if (!hasKey) return;
+            const copy = { ...current };
+            delete copy[patch.key];
+            next = copy;
+          } else {
+            if (hasKey && current[patch.key]!.t === patch.record.t) return;
+            next = { ...current, [patch.key]: patch.record };
+          }
+        } else {
+          const full = source.read();
+          sourceHydrated = true;
+          if (sameStamps(full, store.get())) return;
+          next = full;
+        }
         fromSource = true;
         try {
           store.set(next);
@@ -481,9 +508,11 @@ function createStorageCollectionSource(spec: StorageCollectionSpec): SyncedRecor
     writeTimes(times);
   };
 
-  const watch = (onLocal: () => void, onLoaded: () => void): void => {
+  const watch = (onLocal: (patch?: SyncedRecordPatch) => void, onLoaded: () => void): void => {
     onStorageKeyWrite((storageKey) => {
-      if (applying || storageKey === timesKey || !spec.recordKeyFor(storageKey)) return;
+      if (applying || storageKey === timesKey) return;
+      const recordKey = spec.recordKeyFor(storageKey);
+      if (!recordKey) return;
       if (!learningEventQueueIsAccountScope()) return;
       const storage = safeLocalStorage();
       let raw: string | null = null;
@@ -495,10 +524,20 @@ function createStorageCollectionSource(spec: StorageCollectionSpec): SyncedRecor
       if (lastRaw.has(storageKey) && lastRaw.get(storageKey) === raw) return;
       lastRaw.set(storageKey, raw);
       const times = readTimes();
+      const now = Date.now();
       if (raw === null) delete times[storageKey];
-      else times[storageKey] = Date.now();
+      else times[storageKey] = now;
       writeTimes(times);
-      onLocal();
+      if (raw === null) {
+        onLocal({ key: recordKey, record: null });
+        return;
+      }
+      try {
+        const value = JSON.parse(raw) as unknown;
+        onLocal({ key: recordKey, record: { v: value, t: stampOf(now) } });
+      } catch {
+        onLocal({ key: recordKey, record: null });
+      }
     });
     if (typeof window === 'undefined') return;
     window.addEventListener('storage', (event) => {

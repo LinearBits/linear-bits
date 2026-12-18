@@ -136,14 +136,7 @@ export interface IdeaNodeCardProps {
 }
 
 type CardShellOnly =
-  | 'x'
-  | 'y'
-  | 'mark'
-  | 'dragging'
-  | 'highlighted'
-  | 'jumped'
-  | 'unfocused'
-  | 'stackIndex';
+  'x' | 'y' | 'mark' | 'dragging' | 'highlighted' | 'jumped' | 'unfocused' | 'stackIndex';
 type IdeaNodeCardContentProps = Omit<IdeaNodeCardProps, CardShellOnly | 'onSelect' | 'onDrag'>;
 
 /** Renames and inline edits each start their own undo step. */

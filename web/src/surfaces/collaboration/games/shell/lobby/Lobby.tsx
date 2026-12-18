@@ -112,17 +112,11 @@ export function Lobby({
       markCopiedCode();
       announce(t.lobby.codeCopied);
     };
-    try {
-      await navigator.clipboard.writeText(nav.roomUrl(code));
-      copied();
-    } catch {
-      try {
-        await navigator.clipboard.writeText(code);
-        copied();
-      } catch {
+    navigator.clipboard.writeText(nav.roomUrl(code)).then(copied, () => {
+      navigator.clipboard.writeText(code).then(copied, () => {
         // ignore clipboard failures
-      }
-    }
+      });
+    });
   };
 
   const joinRoom = async (asSpectator = false) => {

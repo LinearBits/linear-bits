@@ -12,15 +12,10 @@ describe('Go slice growth learning calculator', () => {
     [8, 9, '8 elements copied'],
     [0, 2, '1 element copied'],
     [8, 8, 'No elements copied'],
-  ])(
-    'reports actual element copies from capacity %i after %i appends',
-    (initialCap, appends, expected) => {
-      const result = evaluate({ preset: 'go-slice-growth' }, { initialCap, appends });
-      expect(result.metrics.find((metric) => metric.label === 'Backing Reallocations').sub).toBe(
-        expected,
-      );
-    },
-  );
+  ])('reports actual element copies from capacity %i after %i appends', (initialCap, appends, expected) => {
+    const result = evaluate({ preset: 'go-slice-growth' }, { initialCap, appends });
+    expect(result.metrics.find((metric) => metric.label === 'Backing Reallocations').sub).toBe(expected);
+  });
 
   it('renders the one-growth copy count in the generated course client', () => {
     const window = new Window({
@@ -30,30 +25,19 @@ describe('Go slice growth learning calculator', () => {
     window.__LINEAR_COURSE_DATA__ = {
       courseId: 'go',
       toolkit: {
-        calculators: [
-          {
-            title: 'Slice growth',
-            preset: 'go-slice-growth',
-            inputs: [
-              {
-                id: 'initialCap',
-                label: 'Initial capacity',
-                kind: 'range',
-                min: 0,
-                max: 64,
-                defaultValue: 8,
-              },
-              { id: 'appends', label: 'Appends', kind: 'range', min: 1, max: 64, defaultValue: 9 },
-            ],
-          },
-        ],
+        calculators: [{
+          title: 'Slice growth',
+          preset: 'go-slice-growth',
+          inputs: [
+            { id: 'initialCap', label: 'Initial capacity', kind: 'range', min: 0, max: 64, defaultValue: 8 },
+            { id: 'appends', label: 'Appends', kind: 'range', min: 1, max: 64, defaultValue: 9 },
+          ],
+        }],
       },
     };
     window.document.body.innerHTML = '<main><div data-workbench-mount></div></main>';
     window.eval(readFileSync(new URL('./course-review-client.js', import.meta.url), 'utf8'));
-    expect(window.document.querySelector('[data-calc-metrics]').textContent).toContain(
-      '8 elements copied',
-    );
+    expect(window.document.querySelector('[data-calc-metrics]').textContent).toContain('8 elements copied');
     window.close();
   });
 });
@@ -66,7 +50,7 @@ describe('system capacity learning calculator', () => {
     );
     expect(result.metrics[2].value).toBe('0.3 TB/yr');
     expect(result.metrics[2].sub).toBe('0.00093 TB/day raw');
-    expect(result.bars[2].ratio).toBeCloseTo(((1_000_000 / 1024 ** 3) * 365) / 500, 10);
+    expect(result.bars[2].ratio).toBeCloseTo((1_000_000 / 1024 ** 3) * 365 / 500, 10);
   });
 
   it('derives annual growth and cache memory from the unrounded working set', () => {
@@ -86,20 +70,13 @@ describe('system capacity learning calculator', () => {
     window.__LINEAR_COURSE_DATA__ = {
       courseId: 'design',
       toolkit: {
-        calculators: [
-          {
-            title: 'System capacity',
-            preset: 'system-capacity',
-            inputs: ['dauMillions', 'writesPerDay', 'payloadKb'].map((id) => ({
-              id,
-              label: id,
-              kind: 'range',
-              min: 1,
-              max: 100,
-              defaultValue: 1,
-            })),
-          },
-        ],
+        calculators: [{
+          title: 'System capacity',
+          preset: 'system-capacity',
+          inputs: ['dauMillions', 'writesPerDay', 'payloadKb'].map((id) => ({
+            id, label: id, kind: 'range', min: 1, max: 100, defaultValue: 1,
+          })),
+        }],
       },
     };
     window.document.body.innerHTML = '<main><div data-workbench-mount></div></main>';

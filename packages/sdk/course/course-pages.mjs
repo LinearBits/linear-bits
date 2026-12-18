@@ -13,17 +13,7 @@ function markdownCell(value) {
   return value.replaceAll('|', '\\|').replace(/[\r\n]+/g, ' ');
 }
 
-function writeBuildArtifacts({
-  root,
-  manifest,
-  pack,
-  curriculum,
-  chapters,
-  navigation,
-  practice,
-  references,
-  toolkit,
-}) {
+function writeBuildArtifacts({ root, manifest, pack, curriculum, chapters, navigation, practice, references, toolkit }) {
   const reviewFile = manifest.exports?.['./review'];
   writeFileSync(
     join(root, 'dist', 'navigation.js'),
@@ -56,17 +46,7 @@ function writeBuildArtifacts({
   }
 }
 
-function syncReadmeSyllabus({
-  root,
-  manifest,
-  pack,
-  curriculum,
-  chapters,
-  practice,
-  references,
-  stats,
-  mode,
-}) {
+function syncReadmeSyllabus({ root, manifest, pack, curriculum, chapters, practice, references, stats, mode }) {
   const file = join(root, 'README.md');
   const readme = readFileSync(file, 'utf8');
   const start = readme.indexOf(START);
@@ -142,33 +122,13 @@ export function prepareCoursePages({
   );
 
   if (mode === 'build') {
-    writeBuildArtifacts({
-      root,
-      manifest,
-      pack,
-      curriculum,
-      chapters,
-      navigation,
-      practice,
-      references,
-      toolkit,
-    });
+    writeBuildArtifacts({ root, manifest, pack, curriculum, chapters, navigation, practice, references, toolkit });
     return;
   }
 
   const stats = `${totals.lessons} lessons · ${totals.labs} runnable labs · ${totals.problems} practice problems · ${totals.checkpoints} graded checkpoint${totals.checkpoints === 1 ? '' : 's'}`;
   if (mode === 'docs' || mode === 'check') {
-    syncReadmeSyllabus({
-      root,
-      manifest,
-      pack,
-      curriculum,
-      chapters,
-      practice,
-      references,
-      stats,
-      mode,
-    });
+    syncReadmeSyllabus({ root, manifest, pack, curriculum, chapters, practice, references, stats, mode });
     if (mode === 'docs') return;
   }
 

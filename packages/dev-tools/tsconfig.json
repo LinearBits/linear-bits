@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.core.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "noEmit": true
+  },
+  "include": ["src"]
+}
