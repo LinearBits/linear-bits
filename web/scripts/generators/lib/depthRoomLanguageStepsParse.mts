@@ -4,12 +4,12 @@
  */
 import type { StepLanguage } from '@/surfaces/learning/learn/memory-room/study/languageStepCheck';
 
-export type SourceLanguage = 'go' | StepLanguage;
+type SourceLanguage = 'go' | StepLanguage;
 
 type UnitKind = 'code' | 'closer' | 'meta';
 
 /** One logical statement of a source file: a line, or a bracketed run of lines. */
-export type Unit = {
+type Unit = {
   index: number;
   /** Physical line indexes, in order. */
   lines: number[];
