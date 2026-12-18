@@ -151,6 +151,36 @@ function setMeta(html, attribute, key, value) {
   return replaced ? next : html.replace('</head>', () => `    ${tag}\n  </head>`);
 }
 
+function imageMimeType(url) {
+  const lower = String(url || '')
+    .split(/[?#]/)[0]
+    .toLowerCase();
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.avif')) return 'image/avif';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  return null;
+}
+
+function removeMeta(html, attribute, key) {
+  return html.replace(new RegExp(`\\s*${metaPattern(attribute, key).source}`, 'i'), '');
+}
+
+function scrubIndexMetadataForNoindex(html, title) {
+  let next = setMeta(html, 'name', 'robots', 'noindex,nofollow');
+  next = next.replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
+  next = removeMeta(next, 'property', 'og:url');
+  next = removeMeta(next, 'name', 'description');
+  if (title) {
+    next = setMeta(next, 'property', 'og:title', title);
+    next = setMeta(next, 'name', 'twitter:title', title);
+  }
+  next = removeMeta(next, 'property', 'og:description');
+  next = removeMeta(next, 'name', 'twitter:description');
+  next = next.replace(/\s*<script[^>]*data-page-seo[^>]*>[\s\S]*?<\/script>/i, '');
+  return next;
+}
+
 /** Inject build-generated, route-specific semantic HTML and head metadata into the SPA shell. */
 export function applySeoRouteShell(
   shellHtml,
@@ -166,9 +196,12 @@ export function applySeoRouteShell(
       // Never stamp the root canonical onto a non-root sitemap page whose shell is missing.
       return String(shellHtml).replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
     }
-    let html = setMeta(String(shellHtml), 'name', 'robots', 'noindex,nofollow');
-    html = html.replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
-    return html;
+    const html = String(shellHtml);
+    const title = spaFallbackStatus(normalized) === 404 ? 'Page not found · LinearBits' : undefined;
+    const retitled = title
+      ? html.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtmlAttribute(title)}</title>`)
+      : html;
+    return scrubIndexMetadataForNoindex(retitled, title);
   }
 
   // Every replacement below is a function: a string replacement expands `$&`,
@@ -199,8 +232,7 @@ export function applySeoRouteShell(
   // deployment carries just its title and noindex. The landing canonical is
   // dropped — it would claim this URL is the home page (or index a dev host).
   if (forceNoindex || !route.canonical) {
-    html = setMeta(html, 'name', 'robots', 'noindex,nofollow');
-    return html.replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
+    return scrubIndexMetadataForNoindex(html, route.title);
   }
   html = setMeta(html, 'name', 'description', route.description);
   html = setMeta(html, 'name', 'robots', route.robots || 'index,follow');
@@ -217,13 +249,24 @@ export function applySeoRouteShell(
   if (route.image) {
     html = setMeta(html, 'property', 'og:image', route.image);
     html = setMeta(html, 'name', 'twitter:image', route.image);
+    const mime = imageMimeType(route.image);
+    html = mime
+      ? setMeta(html, 'property', 'og:image:type', mime)
+      : removeMeta(html, 'property', 'og:image:type');
+    html = route.imageWidth
+      ? setMeta(html, 'property', 'og:image:width', route.imageWidth)
+      : removeMeta(html, 'property', 'og:image:width');
+    html = route.imageHeight
+      ? setMeta(html, 'property', 'og:image:height', route.imageHeight)
+      : removeMeta(html, 'property', 'og:image:height');
+  } else {
+    if (route.imageWidth) html = setMeta(html, 'property', 'og:image:width', route.imageWidth);
+    if (route.imageHeight) html = setMeta(html, 'property', 'og:image:height', route.imageHeight);
   }
   if (route.imageAlt) {
     html = setMeta(html, 'property', 'og:image:alt', route.imageAlt);
     html = setMeta(html, 'name', 'twitter:image:alt', route.imageAlt);
   }
-  if (route.imageWidth) html = setMeta(html, 'property', 'og:image:width', route.imageWidth);
-  if (route.imageHeight) html = setMeta(html, 'property', 'og:image:height', route.imageHeight);
 
   html = html.replace(/<script[^>]*data-page-seo[^>]*>[\s\S]*?<\/script>/i, '');
   const jsonLd = String(route.jsonLd || '').replace(/</g, '\\u003C');

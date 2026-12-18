@@ -40,19 +40,60 @@ function pageLink(from, to) {
   return posix.relative(posix.dirname(from), to);
 }
 
-function htmlPage(path, title, body, math, courseId) {
+function safeJsonLd(value) {
+  return JSON.stringify(value).replace(/</g, '\\u003C');
+}
+
+function stripMarkup(value) {
+  return String(value ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function clipText(value, limit = 160) {
+  const clean = stripMarkup(value);
+  if (clean.length <= limit) return clean;
+  const head = clean.slice(0, limit - 1);
+  const cut = head.lastIndexOf(' ');
+  return `${(cut > 40 ? head.slice(0, cut) : head).replace(/[\s,;:—–-]+$/, '')}…`;
+}
+
+function htmlPage(path, title, body, math, courseId, seo = {}) {
   const asset = (name) => escapeHtml(pageLink(path, `assets/${name}`));
+  const headTitle = /LinearBits/i.test(title) ? title : `${title} · LinearBits Courses`;
+  const desc = clipText(seo.description || title);
+  const canonicalUrl = seo.canonicalUrl || '';
+  const canonical = canonicalUrl
+    ? `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">\n<meta property="og:url" content="${escapeHtml(canonicalUrl)}">\n`
+    : '';
+  const ldTag = seo.jsonLd
+    ? `<script type="application/ld+json">${safeJsonLd(seo.jsonLd)}</script>\n`
+    : '';
   return `<!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)}</title>
+<title>${escapeHtml(headTitle)}</title>
+<meta name="description" content="${escapeHtml(desc)}">
+${canonical}<meta property="og:type" content="website">
+<meta property="og:site_name" content="LinearBits Courses">
+<meta property="og:title" content="${escapeHtml(headTitle)}">
+<meta property="og:description" content="${escapeHtml(desc)}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="${escapeHtml(headTitle)}">
+<meta name="twitter:description" content="${escapeHtml(desc)}">
+<link rel="icon" type="image/svg+xml" href="https://linearbits.com/favicon.svg">
 ${studyThemeHead(courseId)}
 <link rel="stylesheet" href="${asset('course.css')}">
 ${math ? `<link rel="stylesheet" href="${asset('katex.min.css')}">` : ''}
-<script src="${asset('course-data.js')}" defer></script>
+${ldTag}<script src="${asset('course-data.js')}" defer></script>
 <script src="${asset('course.js')}" defer></script>
+</head>
+<body>
 <main>${body}</main>
+</body>
 </html>`;
 }
 
@@ -276,9 +317,17 @@ export function courseTrackPages({
   const reviewedLessons = new Map(review?.lessons.map((entry) => [entry.id, entry]));
   const link = (href, label) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
   const text = (value) => (value ? `<p>${inline(value, math)}</p>` : '');
-  const add = (path, title, body) => {
+  const siteOrigin = (process.env.LINEAR_COURSES_PUBLIC_URL || 'https://courses.linearbits.com').replace(/\/+$/, '');
+  const trackCanonical = (path) => `${siteOrigin}/${encodeURIComponent(track.id)}/${path}`;
+  const add = (path, title, body, seo = {}) => {
     if (pages.has(path)) throw new Error(`Duplicate course page: ${path}`);
-    pages.set(path, htmlPage(path, title, body, math, studyData.courseId));
+    pages.set(
+      path,
+      htmlPage(path, title, body, math, studyData.courseId, {
+        canonicalUrl: trackCanonical(path),
+        ...seo,
+      }),
+    );
   };
   const header = (path, title, description, links = [], active = '') =>
     `<header>${studySuiteBar(path, studyData, active)}${links.length ? `<nav>${links.join('')}</nav>` : ''}<h1>${escapeHtml(title)}</h1>${text(description)}</header>`;
@@ -365,10 +414,26 @@ export function courseTrackPages({
     ) +
       '<label for="search">Find a topic, lesson, or problem</label><input type="search" id="search" autocomplete="off"><p id="empty" hidden role="status">No topics match your search.</p>' +
       homeOutline,
+    {
+      description: track.summary,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'Course',
+        name: track.title,
+        description: stripMarkup(track.summary),
+        url: trackCanonical('index.html'),
+        isBasedOn: `${appOrigin.replace(/\/+$/, '')}/learn/map/${encodeURIComponent(track.id)}`,
+        provider: { '@type': 'Organization', name: 'LinearBits', url: appOrigin },
+        inLanguage: 'en',
+        hasCourseInstance: { '@type': 'CourseInstance', courseMode: 'online' },
+      },
+    },
   );
 
   for (const [studyPath, body] of buildStudySuitePages(studyData, { math })) {
-    add(studyPath, `${track.title} · ${studyPath.replace('.html', '')}`, body);
+    add(studyPath, `${track.title} · ${studyPath.replace('.html', '')}`, body, {
+      description: `${track.title} ${studyPath.replace('.html', '')} study tool on LinearBits Courses.`,
+    });
   }
 
   for (const topic of topics) {
@@ -383,6 +448,7 @@ export function courseTrackPages({
               `<section><h2>${link(pageLink(path, sectionPage(topic, section)), section.title)}</h2>${text(section.summary)}${itemOutline(path, section)}</section>`,
           )
           .join(''),
+      { description: topic.description ?? topic.summary ?? `${topic.title} in ${track.title}.` },
     );
     for (const section of topic.sections) {
       const sectionPath = sectionPage(topic, section);
@@ -394,6 +460,7 @@ export function courseTrackPages({
           link(pageLink(sectionPath, path), topic.title),
           learnTopic(topic),
         ]) + itemOutline(sectionPath, section),
+        { description: section.summary ?? `${section.title} in ${topic.title}, ${track.title}.` },
       );
     }
   }
@@ -480,6 +547,22 @@ export function courseTrackPages({
           : '') +
         content +
         itemStudyWidget(path, pathId(item.id), studyKind, studyData),
+      {
+        description:
+          item.summary ?? data?.summary ?? `${title} (${studyKind}) in ${topic.title}, ${track.title}.`,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'LearningResource',
+          name: title,
+          description: clipText(
+            item.summary ?? data?.summary ?? `${title} in ${topic.title}, ${track.title}.`,
+          ),
+          url: trackCanonical(path),
+          learningResourceType: studyKind,
+          inLanguage: 'en',
+          provider: { '@type': 'Organization', name: 'LinearBits', url: appOrigin },
+        },
+      },
     );
   }
 

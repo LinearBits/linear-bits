@@ -2,8 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { BookOpenText, Box, Brain, DoorOpen, GitBranch } from 'lucide-react';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { ContentMark } from '@/components/shared/ContentMark';
+import { MEMORY_LANGUAGE_CHAPTERS } from '@/content/_generated/memoryLanguageChapters';
 import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { buildMemoryLanguageSeo } from '@/lib/memory/memoryLanguageSeo';
 import {
   loadMemoryHubBible,
   loadMemoryHubGrammarDrawer,
@@ -24,7 +26,14 @@ import {
   type MemoryHubLocation,
   type MemoryHubTab,
 } from '@/lib/navigation/memoryHubRoute';
-import { seoRoute } from '@/lib/seo';
+import {
+  MEMORY_HOUSE_PROMISE,
+  breadcrumbNode,
+  learningResourceNode,
+  pageTitle,
+  seoRoute,
+  webPageNode,
+} from '@/lib/seo';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
 import {
   AppHeaderModuleNav,
@@ -32,6 +41,7 @@ import {
   useAppHeaderModuleNavAvailable,
 } from '@/shell/AppHeaderContext';
 import {
+  DEFAULT_MIND_MAP_ATLAS_TAB_ID,
   isMindMapAtlasTabId,
   mindMapAtlasTab,
   type MindMapAtlasTabId,
@@ -122,24 +132,104 @@ export function MemoryHubPage() {
 
   const routeMeta = seoRoute('learn-memory');
   const activeTabMeta = MEMORY_HUB_TABS.find((t) => t.id === activeTab) ?? MEMORY_HUB_TABS[0]!;
-  const activeMapSeo = useMemo(() => {
-    if (activeTab !== 'recall' || loc.recallView === 'alphabet' || !loc.mapId) return null;
-    if (!isMindMapAtlasTabId(loc.mapId)) return null;
-    return buildMindMapsSeo({
-      origin: publicAppUrl(),
-      route: routeMeta,
-      tab: mindMapAtlasTab(loc.mapId),
-    });
-  }, [activeTab, loc.mapId, loc.recallView, routeMeta]);
-
-  usePageSeo(
-    activeMapSeo ?? {
-      title:
-        activeTab === 'grammar' ? routeMeta.title : `${activeTabMeta.label} · ${routeMeta.title}`,
+  const hubSeo = useMemo(() => {
+    const origin = publicAppUrl();
+    if (activeTab === 'recall') {
+      if (loc.recallView !== 'alphabet' && loc.mapId && isMindMapAtlasTabId(loc.mapId)) {
+        return buildMindMapsSeo({
+          origin,
+          route: routeMeta,
+          tab: mindMapAtlasTab(loc.mapId),
+        });
+      }
+      return buildMindMapsSeo({
+        origin,
+        route: routeMeta,
+        tab: mindMapAtlasTab(DEFAULT_MIND_MAP_ATLAS_TAB_ID),
+        hub: true,
+      });
+    }
+    if (activeTab === 'grammar') {
+      if (loc.chapterId) {
+        const chapter = MEMORY_LANGUAGE_CHAPTERS.find((entry) => entry.id === loc.chapterId);
+        return buildMemoryLanguageSeo({
+          origin,
+          route: routeMeta,
+          chapters: MEMORY_LANGUAGE_CHAPTERS,
+          ...(chapter ? { chapter } : { missing: true }),
+        });
+      }
+      return buildMemoryLanguageSeo({
+        origin,
+        route: routeMeta,
+        chapters: MEMORY_LANGUAGE_CHAPTERS,
+      });
+    }
+    if (activeTab === 'rooms') {
+      const path = '/learn/memory/rooms';
+      const title = pageTitle('Memory House & Scenes');
+      const trail = [
+        { name: 'Memory system', path: routeMeta.path },
+        { name: 'Rooms & Scenes', path },
+      ];
+      return {
+        title,
+        description: MEMORY_HOUSE_PROMISE,
+        path,
+        robots: 'index,follow' as const,
+        structuredData: [
+          webPageNode(origin, {
+            path,
+            name: title,
+            description: MEMORY_HOUSE_PROMISE,
+            breadcrumb: trail,
+          }),
+          breadcrumbNode(origin, path, trail),
+          learningResourceNode(origin, {
+            path,
+            name: 'Memory House & Scenes',
+            description: MEMORY_HOUSE_PROMISE,
+            teaches:
+              'Using rooms and scenes to remember algorithm steps and their time and space complexity',
+            accessibleForFree: true,
+          }),
+        ],
+      };
+    }
+    if (activeTab === 'worlds') {
+      const path = '/learn/memory/worlds';
+      const title = pageTitle('2D Palaces & 3D Worlds');
+      const description =
+        'Explore interactive 3D BigO City districts, 3D Rooms Studio worlds, and walkable 2D Memory Palaces.';
+      const trail = [
+        { name: 'Memory system', path: routeMeta.path },
+        { name: '2D/3D Worlds', path },
+      ];
+      return {
+        title,
+        description,
+        path,
+        robots: 'index,follow' as const,
+        structuredData: [
+          webPageNode(origin, {
+            path,
+            name: title,
+            description,
+            breadcrumb: trail,
+          }),
+          breadcrumbNode(origin, path, trail),
+        ],
+      };
+    }
+    return {
+      title: pageTitle(activeTabMeta.label),
       description: activeTabMeta.description,
       path: memoryHubPath(activeTab),
-    },
-  );
+      robots: 'noindex,nofollow' as const,
+    };
+  }, [activeTab, activeTabMeta, loc.chapterId, loc.mapId, loc.recallView, routeMeta]);
+
+  usePageSeo(hubSeo);
 
   useEffect(() => {
     if (activeTab === 'rooms' || activeTab === 'recall') void ensureThemeShellCssLoaded();

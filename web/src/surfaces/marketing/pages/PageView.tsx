@@ -66,6 +66,9 @@ export function PageView({ slug }: { slug: string }) {
   const path = cmsCanonicalPath(slug);
   const origin = publicAppUrl();
   usePageSeo({
+    // Preserve the server-rendered legal/help shell until the CMS response settles
+    // instead of flickering to noindex and stripping the canonical and JSON-LD.
+    enabled: !loading,
     title: data ? (seoRow?.title ?? pageTitle(data.title)) : DEFAULT_DOCUMENT_TITLE,
     ...(data ? { path } : {}),
     ...(data && description ? { description } : {}),
@@ -80,7 +83,7 @@ export function PageView({ slug }: { slug: string }) {
               name: data.title,
               // CMS pages are free-form; the title is the only description the
               // record always carries.
-              description: data.summary ?? data.title,
+              description: description ?? data.title,
               breadcrumb: [{ name: data.title, path }],
               ...(data.updated_at ? { dateModified: data.updated_at } : {}),
             }),

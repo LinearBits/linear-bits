@@ -171,6 +171,8 @@ describe('MemoryHubPage', () => {
     expect(pageSeoSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         path: '/learn/memory',
+        robots: 'index,follow',
+        structuredData: expect.arrayContaining([expect.objectContaining({ '@type': 'WebPage' })]),
       }),
     );
 
@@ -182,6 +184,12 @@ describe('MemoryHubPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Chapter 2' }));
     expect(window.location.pathname).toBe('/learn/memory/grammar/search-and-order');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory/grammar/search-and-order',
+        robots: 'index,follow',
+      }),
+    );
     expect(screen.getByTestId('hub-bible-view').getAttribute('data-chapter')).toBe(
       'search-and-order',
     );
@@ -202,7 +210,11 @@ describe('MemoryHubPage', () => {
     expect(window.location.pathname).toBe('/learn/memory/rooms');
     expect(await screen.findByTestId('hub-rooms-view')).toBeTruthy();
     expect(pageSeoSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ path: '/learn/memory/rooms' }),
+      expect.objectContaining({
+        path: '/learn/memory/rooms',
+        title: 'Memory House & Scenes · LinearBits',
+        robots: 'index,follow',
+      }),
     );
 
     fireEvent.click(screen.getByRole('button', { name: '2D/3D Worlds' }));
