@@ -128,4 +128,51 @@ describe('ConnectAppPage', () => {
       'http://127.0.0.1:9123/cb?error=access_denied&state=st-1',
     );
   });
+
+  it('handles passthrough OIDC scopes, custom schemes, opt-in write scopes, and confidential DCR clients', async () => {
+    const search =
+      '?client_id=lbc_cursor_1&redirect_uri=cursor%3A%2F%2Fanysphere.cursor-mcp%2Foauth%2Fcallback&response_type=code&scope=openid+offline_access&state=st-2';
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        ...window.location,
+        search,
+        href: `https://linearbits.com/connect${search}`,
+        assign: assignSpy,
+      },
+    });
+    mcpApiMocks.getMcpOAuthClient.mockResolvedValueOnce({
+      client: {
+        client_id: 'lbc_cursor_1',
+        client_name: 'Cursor IDE',
+        client_kind: 'dcr',
+        token_endpoint_auth_method: 'client_secret_basic',
+        redirect_uris: ['cursor://anysphere.cursor-mcp/oauth/callback'],
+        scopes_supported: ['learn:read', 'learn:write', 'workspace:read'],
+      },
+    });
+    mcpApiMocks.approveMcpOAuth.mockResolvedValueOnce({
+      redirect: 'cursor://anysphere.cursor-mcp/oauth/callback?code=code-2&state=st-2',
+    });
+
+    render(<ConnectAppPage />);
+    await screen.findByText('Cursor IDE');
+
+    // Empty / passthrough-only scope exposes write scopes as opt-in (unchecked initially)
+    const learnWrite = screen.getByRole('checkbox', { name: /learn:write/i }) as HTMLInputElement;
+    expect(learnWrite.checked).toBe(false);
+    fireEvent.click(learnWrite);
+    expect(learnWrite.checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow access' }));
+    await waitFor(() =>
+      expect(mcpApiMocks.approveMcpOAuth).toHaveBeenCalledWith(
+        expect.objectContaining({
+          clientId: 'lbc_cursor_1',
+          redirectUri: 'cursor://anysphere.cursor-mcp/oauth/callback',
+          scope: expect.stringContaining('learn:write'),
+        }),
+      ),
+    );
+  });
 });

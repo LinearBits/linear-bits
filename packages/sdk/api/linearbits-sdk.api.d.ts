@@ -101,6 +101,28 @@ export declare function DataTable<Row>({ label, columns, rows, rowKey, loading, 
 }): import("react").JSX.Element;
 //# sourceMappingURL=DataTable.d.ts.map
 
+// --- components/EntityFormSheet.d.ts ---
+import { type RefObject } from 'react';
+import type { EntityApi, PlatformHost } from '../host';
+import type { EntityRecord, EntitySurface } from '../module';
+import { type SdkRowInputProps } from './EntityRowsField';
+export declare function SdkFieldInput({ host, field, value, onChange, disabled, 'aria-describedby': describedBy, 'aria-invalid': invalid, 'aria-required': ariaRequired, nested, }: SdkRowInputProps & {
+    readonly host: PlatformHost | null;
+    readonly nested?: boolean;
+}): import("react").JSX.Element;
+export declare function EntityFormSheet<R extends EntityRecord>({ mode, surface, record, api, host, restoreFocusTo, onClose, onSaved, onError, }: {
+    readonly mode: 'create' | 'edit';
+    readonly surface: EntitySurface;
+    readonly record?: R | undefined;
+    readonly api: EntityApi<R>;
+    readonly host: PlatformHost | null;
+    readonly restoreFocusTo?: RefObject<HTMLButtonElement | null> | undefined;
+    readonly onClose: () => void;
+    readonly onSaved: (record: R, verb: 'created' | 'updated') => void;
+    readonly onError: (message: string) => void;
+}): import("react").JSX.Element;
+//# sourceMappingURL=EntityFormSheet.d.ts.map
+
 // --- components/EntityRefPicker.d.ts ---
 import type { PlatformHost } from '../host';
 import type { EntityField, EntityRecord } from '../module';
@@ -281,6 +303,22 @@ export declare function checkRows(field: EntityField, rows: readonly RowDraft[])
 export declare function pickRecordLabel(record: EntityRecord): string;
 export declare function formatRowsPlainText(field: EntityField, value: unknown, formatSub: (sub: EntityField, row: EntityRecord) => string): string;
 //# sourceMappingURL=entityRows.d.ts.map
+
+// --- components/entityTableHelpers.d.ts ---
+import type { ReactNode } from 'react';
+import type { EntityField, EntityRecord, EntitySurface } from '../module';
+export declare function downloadCsv(filename: string, fields: readonly EntityField[], rows: readonly EntityRecord[], refLabels?: ReadonlyMap<string, string>): void;
+export declare function formatPlainValue(field: EntityField, record: EntityRecord, refLabels?: ReadonlyMap<string, string>): string;
+export declare function renderFieldCell(field: EntityField, record: EntityRecord, refLabels?: ReadonlyMap<string, string>, mode?: 'cell' | 'detail'): ReactNode;
+export declare function buildInitialDraft(surface: EntitySurface, mode: 'create' | 'edit', record?: EntityRecord): Record<string, string | boolean>;
+export declare function parseFieldPayload(fields: readonly EntityField[], draft: Readonly<Record<string, string | boolean>>, mode: 'create' | 'edit', currentStatus: string): {
+    values: Record<string, unknown>;
+    errors: Record<string, string>;
+};
+export declare function isRecordLocked(surface: EntitySurface, record: EntityRecord): boolean;
+export declare function canEditRecord(surface: EntitySurface, record: EntityRecord, canPerm: (p: string) => boolean): boolean;
+export declare function canDeleteRecord(surface: EntitySurface, record: EntityRecord, canPerm: (p: string) => boolean): boolean;
+//# sourceMappingURL=entityTableHelpers.d.ts.map
 
 // --- components/page/HubParts.d.ts ---
 import { type InputHTMLAttributes, type ReactNode, type Ref } from 'react';

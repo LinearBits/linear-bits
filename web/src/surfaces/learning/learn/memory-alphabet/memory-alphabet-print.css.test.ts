@@ -3,8 +3,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const studio = readFileSync(new URL('./memory-alphabet-studio.css', import.meta.url), 'utf8');
-const stories = readFileSync(new URL('./memory-alphabet-stories.css', import.meta.url), 'utf8');
+function readCssBundle(url: URL): string {
+  return readFileSync(url, 'utf8').replace(
+    /^\s*@import\s+['"](\.\/[^'"]+)['"];\s*$/gm,
+    (_m, rel: string) => readCssBundle(new URL(rel, url)),
+  );
+}
+
+const studio = readCssBundle(new URL('./memory-alphabet-studio.css', import.meta.url));
+const stories = readCssBundle(new URL('./memory-alphabet-stories.css', import.meta.url));
 
 describe('memory alphabet print sheets', () => {
   it('shows the story sheet over the studio rule that hides the page', () => {

@@ -1,0 +1,1109 @@
+.pattern-guide__path > a > small {
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: 0.59rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-guide__path > a:not(:last-of-type)::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  right: -0.48rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--edge));
+  border-left: 0;
+  border-radius: 0 999px 999px 0;
+  background: color-mix(in srgb, var(--panel) 92%, var(--accent-bg));
+  transform: translateY(-50%);
+}
+
+.pattern-guide__path > a:not(:first-of-type)::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: -0.48rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--edge));
+  border-radius: 999px;
+  background: var(--panel);
+  transform: translateY(-50%);
+}
+
+.pattern-guide__path-link {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 1px;
+  container-type: inline-size;
+  background: color-mix(in srgb, var(--accent) 30%, var(--edge));
+}
+
+.pattern-guide__path-link > span {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pattern-guide__path-link > span {
+    animation: pattern-guide-pulse-x 2.35s ease-in-out infinite;
+  }
+}
+
+.pattern-guide__path-link:nth-of-type(2) > span {
+  animation-delay: 1.12s;
+}
+
+.pattern-guide__canvas {
+  padding-bottom: 0.35rem;
+}
+
+.pattern-guide__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(17rem, 0.78fr);
+  grid-template-areas:
+    'learn decide'
+    'build decide';
+  align-items: start;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.pattern-guide__section--learn {
+  grid-area: learn;
+}
+
+.pattern-guide__section--decide {
+  grid-area: decide;
+}
+
+.pattern-guide__section--build {
+  grid-area: build;
+}
+
+.pattern-guide__section {
+  min-width: 0;
+  scroll-margin-top: 3.75rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 16px;
+  padding: clamp(0.85rem, 1.6cqi, 1.15rem);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--panel) 96%, transparent), transparent 68%),
+    color-mix(in srgb, var(--panel2) 58%, transparent);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 4%, transparent);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+  animation: pattern-guide-rise 380ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pattern-guide__section--decide {
+  animation-delay: 180ms;
+}
+
+.pattern-guide__section--build {
+  animation-delay: 230ms;
+}
+
+.pattern-guide__section:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--edge));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.pattern-guide__section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  margin-bottom: 0.85rem;
+}
+
+.pattern-guide__section-icon,
+.pattern-library__icon {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--edge));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-bg) 52%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
+}
+
+.pattern-guide__section-icon svg,
+.pattern-library__icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.pattern-guide__section-heading > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.pattern-guide__section-eyebrow {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: 0.57rem;
+  font-weight: 680;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.pattern-guide__section-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.93rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+.pattern-guide__core-idea {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(0.9rem, 1.9cqi, 1.08rem);
+  font-weight: 520;
+  letter-spacing: -0.016em;
+  line-height: 1.58;
+}
+
+.pattern-guide__invariants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+
+.pattern-guide__invariants > span {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 64%, transparent);
+  border-radius: 10px;
+  padding: 0.55rem 0.62rem;
+  background: color-mix(in srgb, var(--surface2) 54%, transparent);
+  color: var(--ink2);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.pattern-guide__invariants > span > span {
+  color: var(--accent-text);
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 720;
+}
+
+.pattern-guide__checkpoint,
+.pattern-guide__decision-block {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 58%, transparent);
+}
+
+.pattern-guide__checkpoint h4,
+.pattern-guide__decision-block h4 {
+  margin: 0;
+  color: var(--ink3);
+  font-size: 0.59rem;
+  font-weight: 740;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.pattern-guide__implementations,
+.pattern-guide__designs,
+.pattern-guide__insights {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.pattern-guide__code-card,
+.pattern-guide__design-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface2) 48%, transparent);
+}
+
+.pattern-guide__code-card > summary,
+.pattern-guide__design-card > summary {
+  display: flex;
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  gap: 0.58rem;
+  padding: 0.7rem;
+  transition: background 140ms ease;
+}
+
+.pattern-guide__code-card > summary::-webkit-details-marker,
+.pattern-guide__design-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pattern-guide__code-card > summary:hover,
+.pattern-guide__design-card > summary:hover {
+  background: color-mix(in srgb, var(--accent-bg) 28%, transparent);
+}
+
+.pattern-guide__code-icon {
+  display: grid;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel2) 82%, transparent);
+  color: color-mix(in srgb, var(--accent) 72%, var(--ink2));
+}
+
+.pattern-guide__code-icon svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.pattern-guide__code-title {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 0.12rem;
+}
+
+.pattern-guide__code-title strong {
+  color: var(--ink);
+  font-size: 0.73rem;
+  font-weight: 680;
+}
+
+.pattern-guide__code-title > span {
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: 0.64rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-guide__language {
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 999px;
+  padding: 0.12rem 0.42rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: 0.57rem;
+  text-transform: uppercase;
+}
+
+.pattern-guide__disclosure {
+  width: 0.8rem;
+  height: 0.8rem;
+  flex-shrink: 0;
+  color: var(--ink3);
+  transition: transform 160ms ease;
+}
+
+.pattern-guide__code-card[open] > summary .pattern-guide__disclosure,
+.pattern-guide__design-card[open] > summary .pattern-guide__disclosure {
+  transform: rotate(90deg);
+}
+
+.pattern-guide__code-body,
+.pattern-guide__flow {
+  min-width: 0;
+  overflow: hidden;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 58%, transparent);
+}
+
+.pattern-guide__code-body {
+  background: color-mix(in srgb, var(--bg) 78%, var(--panel2));
+}
+
+.pattern-guide__flow {
+  min-height: 12rem;
+  padding: 0.55rem;
+}
+
+.pattern-guide__insight {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 64%, transparent);
+  border-radius: 11px;
+  padding: 0.66rem;
+  background: color-mix(in srgb, var(--surface2) 50%, transparent);
+}
+
+.pattern-guide__insight--accent {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--edge));
+  background: color-mix(in srgb, var(--accent-bg) 30%, transparent);
+}
+
+.pattern-guide__insight--warning {
+  border-color: color-mix(in srgb, var(--bad) 26%, var(--edge));
+  background: color-mix(in srgb, var(--bad-bg) 30%, transparent);
+}
+
+.pattern-guide__insight-icon {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel) 74%, transparent);
+  color: var(--accent-text);
+}
+
+.pattern-guide__insight-icon svg {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+.pattern-guide__insight > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+
+.pattern-guide__insight > div > span {
+  color: var(--ink3);
+  font-size: 0.57rem;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.pattern-guide__insight p,
+.pattern-guide__empty-copy {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.69rem;
+  line-height: 1.48;
+}
+
+.pattern-guide__pitfalls,
+.pattern-guide__resources {
+  display: grid;
+  gap: 0.48rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pattern-guide__pitfalls li {
+  display: grid;
+  grid-template-columns: 1.55rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.pattern-guide__pitfalls li > span {
+  display: grid;
+  width: 1.55rem;
+  height: 1.55rem;
+  place-items: center;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bad-bg) 48%, transparent);
+  color: color-mix(in srgb, var(--bad) 72%, var(--ink2));
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 720;
+}
+
+.pattern-guide__pitfalls p {
+  margin: 0.1rem 0 0;
+  color: var(--ink2);
+  font-size: 0.69rem;
+  line-height: 1.45;
+}
+
+.pattern-guide__resource {
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr) 0.9rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 64%, transparent);
+  border-radius: 10px;
+  padding: 0.55rem;
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.pattern-guide__resource:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--edge));
+  background: color-mix(in srgb, var(--accent-bg) 30%, transparent);
+}
+
+.pattern-guide__resource-mark {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel2) 74%, transparent);
+  color: var(--accent-text);
+}
+
+.pattern-guide__resource-mark svg,
+.pattern-guide__resource-arrow {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.pattern-guide__resource-copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.pattern-guide__resource-copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-guide__resource-copy span {
+  color: var(--ink3);
+  font-size: 0.58rem;
+}
+
+.pattern-guide__resource-arrow {
+  color: var(--ink3);
+}
+
+.pattern-focus {
+  gap: 0.65rem;
+  padding: 0.65rem;
+}
+
+.pattern-focus__toolbar {
+  position: sticky;
+  z-index: 8;
+  top: 0;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 14px;
+  padding: 0.6rem 0.7rem;
+  /* Opaque rather than a backdrop blur: it sticks over the scrolling lesson. */
+  background: color-mix(in srgb, var(--panel) 96%, var(--bg));
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ink) 5%, transparent);
+}
+
+.pattern-focus__identity {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.pattern-focus__identity > span,
+.pattern-focus__summary > header > div > span,
+.pattern-focus__code > header > div > span {
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-weight: 740;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.pattern-focus__identity h2 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(0.96rem, 2.4cqi, 1.22rem);
+  font-weight: 720;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-focus__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.pattern-focus__canvas {
+  display: grid;
+  min-width: 0;
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.65rem;
+}
+
+.pattern-focus--inline {
+  /* Condensed chip-popover layout — do not inherit panel height/containment. */
+  container-type: normal;
+  width: auto;
+  height: auto;
+  flex: none;
+  gap: 0.45rem;
+  overflow: visible;
+  padding: 0.35rem 0.15rem 0.55rem;
+  scrollbar-gutter: auto;
+}
+
+.pattern-focus--inline .pattern-focus__canvas {
+  gap: 0.4rem;
+}
+
+.pattern-focus--inline .pattern-focus__summary,
+.pattern-focus--inline .pattern-focus__code {
+  border-radius: 10px;
+  padding: 0.55rem 0.65rem;
+  box-shadow: none;
+}
+
+.pattern-focus--inline .pattern-focus__summary {
+  gap: 0.4rem;
+}
+
+.pattern-focus--inline .pattern-focus__code {
+  gap: 0.4rem;
+}
+
+.pattern-focus--inline .pattern-focus__summary-head h3 {
+  font-size: 0.82rem;
+}
+
+.pattern-focus--inline .pattern-focus__summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pattern-focus--inline .pattern-focus__memory {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+}
+
+.pattern-focus--inline .pattern-focus__one-line {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.pattern-focus--inline .pattern-focus__facts {
+  gap: 0.35rem;
+}
+
+.pattern-focus--inline .pattern-focus__facts > div {
+  padding: 0.3rem 0.4rem;
+}
+
+.pattern-focus--inline .pattern-focus__code h3 {
+  font-size: 0.78rem;
+}
+
+.pattern-focus--inline .pattern-focus__sample-context {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink3);
+}
+
+.pattern-focus__summary,
+.pattern-focus__code {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 16px;
+  padding: clamp(0.8rem, 1.7cqi, 1.05rem);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--panel) 97%, transparent), transparent 72%),
+    color-mix(in srgb, var(--panel2) 60%, transparent);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.pattern-focus__summary {
+  gap: 0.78rem;
+}
+
+.pattern-focus__code {
+  gap: 0.7rem;
+}
+
+.pattern-focus__summary > header,
+.pattern-focus__code > header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.pattern-focus__summary > header > div,
+.pattern-focus__code > header > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.pattern-focus__summary h3,
+.pattern-focus__code h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-focus__section-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--edge));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-bg) 55%, transparent);
+  color: var(--accent-text);
+}
+
+.pattern-focus__section-icon svg {
+  width: 0.92rem;
+  height: 0.92rem;
+}
+
+.pattern-focus__one-line {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(0.86rem, 1.8cqi, 1rem);
+  font-weight: 560;
+  letter-spacing: -0.012em;
+  line-height: 1.46;
+}
+
+.pattern-focus__flow {
+  position: relative;
+  min-height: clamp(12rem, 32cqi, 16rem);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--edge));
+  border-radius: 13px;
+  background:
+    radial-gradient(
+      circle at 85% 10%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 44%
+    ),
+    color-mix(in srgb, var(--bg) 72%, var(--panel));
+}
+
+.pattern-flow-canvas,
+.pattern-flow-canvas__stage {
+  position: relative;
+  height: 100%;
+  min-height: inherit;
+}
+
+.pattern-flow-canvas {
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.pattern-flow-canvas--lite {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.45rem;
+}
+
+.pattern-flow-canvas--lite .pattern-flow-node {
+  min-width: 0;
+  padding: 0.35rem 0.45rem;
+  box-shadow: none;
+}
+
+.pattern-flow-canvas .react-flow__background {
+  opacity: 0.42;
+}
+
+.pattern-flow-node {
+  --pattern-node-accent: var(--accent);
+  position: relative;
+  display: grid;
+  min-width: 14rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--pattern-node-accent) 38%, var(--edge));
+  border-radius: 14px;
+  padding: 0.68rem 0.72rem;
+  background: color-mix(in srgb, var(--panel) 94%, var(--pattern-node-accent) 6%);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 38%, transparent) inset,
+    0 10px 22px color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+.pattern-flow-node.is-blue {
+  --pattern-node-accent: var(--accent);
+}
+
+.pattern-flow-node.is-violet {
+  --pattern-node-accent: var(--team2-stroke, var(--accent));
+}
+
+.pattern-flow-node.is-mint {
+  --pattern-node-accent: var(--good);
+}
+
+.pattern-flow-node.is-amber {
+  --pattern-node-accent: var(--warn);
+}
+
+.pattern-flow-node.is-pink {
+  --pattern-node-accent: var(--bad);
+}
+
+.pattern-flow-node__sequence {
+  display: grid;
+  width: 1.9rem;
+  height: 1.9rem;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--pattern-node-accent) 14%, transparent);
+  color: var(--pattern-node-accent);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 780;
+}
+
+.pattern-flow-node__copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.pattern-flow-node__copy strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 720;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-flow-node__copy small {
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: 0.56rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-flow-node__copy span {
+  overflow: hidden;
+  color: var(--pattern-node-accent);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 680;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pattern-flow-node.has-previous::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  top: -0.45rem;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--pattern-node-accent) 32%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, var(--panel));
+  transform: translateX(-50%);
+}
+
+.pattern-flow-node.has-next::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  bottom: -0.45rem;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--pattern-node-accent) 32%, var(--edge));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 92%, var(--pattern-node-accent) 8%);
+  transform: translateX(-50%);
+}
+
+.pattern-flow-node .react-flow__handle {
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
+}
+
+.pattern-flow-edge__glow,
+.pattern-flow-edge__line {
+  fill: none;
+  stroke: currentColor;
+}
+
+.pattern-flow-edge {
+  color: color-mix(in srgb, var(--accent) 58%, var(--edge));
+}
+
+.pattern-flow-edge__glow {
+  stroke-width: 9;
+  opacity: 0.09;
+  filter: blur(3px);
+}
+
+.pattern-flow-edge__line {
+  stroke-width: 1.8;
+  opacity: 0.72;
+}
+
+.pattern-flow-edge__piece {
+  fill: var(--panel);
+  stroke: currentColor;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--ink) 16%, transparent));
+}
+
+.pattern-focus__facts {
+  display: grid;
+  gap: 0.42rem;
+  margin: 0;
+}
+
+.pattern-focus__facts > div {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 58%, transparent);
+  padding-top: 0.48rem;
+}
+
+.pattern-focus__facts dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink3);
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  font-weight: 720;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.pattern-focus__facts dt svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  color: var(--accent-text);
+}
+
+.pattern-focus__facts dd {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.68rem;
+  font-weight: 540;
+  line-height: 1.42;
+}
+
+.pattern-focus__copy {
+  display: inline-flex;
+  min-height: 1.9rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.32rem;
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge));
+  border-radius: 999px;
+  padding: 0.3rem 0.58rem;
+  background: color-mix(in srgb, var(--accent-bg) 48%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.pattern-focus__copy:hover {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
+  background: color-mix(in srgb, var(--accent-bg) 72%, transparent);
+}
+
+.pattern-focus .pattern-guide__back,
+.pattern-focus .pattern-guide__pager-actions button {
+  transition: none;
+}
+
+.pattern-focus .pattern-guide__back:hover {
+  transform: none;
+}
+
+.pattern-focus__copy svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.pattern-focus__code-frame {
+  min-width: 0;
+  flex: 1 0 auto;
+  overflow-x: auto;
+  overflow-y: visible;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--bg) 86%, var(--panel));
+  scrollbar-width: thin;
+}
+
+.pattern-focus__code-frame::before {
+  content: attr(data-language);
+  display: block;
+  width: fit-content;
+  margin: 0.55rem 0.65rem 0;
+  border-radius: 999px;
+  padding: 0.18rem 0.46rem;
+  background: color-mix(in srgb, var(--accent-bg) 50%, transparent);
+  color: var(--accent-text);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 740;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pattern-focus__code-frame .piece-code {
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.pattern-focus__code-frame .piece-code-line,
+.pattern-focus__code-frame .piece-code-text {
+  min-width: max-content;
+  white-space: pre;
+}
+
+.pattern-focus__empty {
+  margin: auto;
+  color: var(--ink3);
+  font-size: 0.72rem;
+}
+
+.pattern-library {
+  container-type: inline-size;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.7rem;
+  overflow-y: auto;
+  padding: 0.65rem;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.pattern-library__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.78rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--edge));
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 48%
+    ),
+    color-mix(in srgb, var(--panel2) 58%, transparent);
+}
+
+.pattern-library__header > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+
+.pattern-library__header h2 {
+  margin: 0.1rem 0 0;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 710;
+  letter-spacing: -0.025em;
+}
+
+.pattern-library__header p {
+  margin: 0;
+  color: var(--ink3);
+  font-size: 0.67rem;
+}
+
+.pattern-library__list {
+  display: grid;
+  gap: 0.58rem;
+}
+
+.pattern-library__card {
+  display: grid;
+  gap: 0.7rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
+  border-radius: 14px;
+  padding: 0.78rem;
+  background:
+    linear-gradient(150deg, color-mix(in srgb, var(--panel) 90%, transparent), transparent 74%),
+    color-mix(in srgb, var(--panel2) 54%, transparent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.pattern-library__card > header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}

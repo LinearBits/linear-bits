@@ -10,7 +10,6 @@ import {
   type LearningAIPendingToolConfirmation,
   type LearningAIRequest as SharedLearningAIRequest,
   type LearningAIResponse as SharedLearningAIResponse,
-  type LearningAIToolStep,
 } from '@linearbits/shared/api/learningContracts';
 
 const LEARNING_AI_POLICY_VERSION = SHARED_LEARNING_AI_POLICY_VERSION;
@@ -79,7 +78,7 @@ export interface LearningAiResult extends Omit<LearningAiResponse, 'quotaRemaini
   quotaRemaining: number | null;
 }
 
-export type { LearningAIConfirmedTool, LearningAIPendingToolConfirmation, LearningAIToolStep };
+export type { LearningAIConfirmedTool, LearningAIPendingToolConfirmation };
 
 function localRequestId(): string {
   return randomId();

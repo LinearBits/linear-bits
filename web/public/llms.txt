@@ -22,6 +22,7 @@ Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall 
 - [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, and more live Canvas capacity.
 - [Sample memory house profiles](https://linearbits.com/showcase): Illustrative sample profiles with practice stats and featured rooms.
 - [Discord coding riddles](https://linearbits.com/integrations/discord): A Discord webhook template for sharing coding riddles with a study group.
+- [MCP server](https://linearbits.com/mcp): Install the official LinearBits MCP server (com.linearbits/linearbits) across AI assistants and IDEs over OAuth 2.1 or Personal Access Tokens.
 - [Self-reported streak badge](https://linearbits.com/streak-badge): Downloadable, self-reported SVG streak badge for a GitHub profile README.
 - [About](https://linearbits.com/about): Why we built LinearBits and how visual examples, coding practice, and review work together.
 

@@ -1,7 +1,21 @@
 import { useMemo, useState } from 'react';
-import { BookMarked, CheckCircle2, Circle, ExternalLink, Play, Search, X } from 'lucide-react';
+import {
+  BookMarked,
+  CalendarRange,
+  CheckCircle2,
+  Circle,
+  ExternalLink,
+  ListTree,
+  Play,
+  Search,
+  Table2,
+  X,
+} from 'lucide-react';
+import { browseBreadcrumbForItem } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
 import type { Item } from '@/content/types';
+import { readStoredMultiWeekParams } from '@/domain/learn/multiWeekSchedule';
+import { PlanGroupedSections } from './PlanGroupedSections';
 import { DifficultyChip, Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
@@ -12,15 +26,10 @@ import {
 } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { chromeText } from '@/shell/chromeUi';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
-import { ProblemGameDojoChip } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
-import {
-  ProblemRecallDojoContext,
-  useListRowGameDojoApi,
-} from '@/surfaces/learning/learn/problems/ProblemRecallDojoContext';
 import { useLibraryGameProgress } from '@/hooks/useLibraryGameProgress';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { usePlan } from './PlanContext';
+import { PlanProblemPracticeRail } from './PlanProblemPracticeRail';
 import { planItemFallbackTitle } from './planItemLabel';
 import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import {
@@ -44,51 +53,6 @@ const STATUS_LABELS: Record<PlanStatusFilter, string> = {
 
 type TableRow = PlanProblemRow & { item: Item | undefined };
 
-function PlanProblemPracticeRail({
-  itemId,
-  item,
-  title,
-  completedLevels,
-  compact = false,
-}: {
-  itemId: string;
-  item: Item | undefined;
-  title: string;
-  completedLevels: number;
-  compact?: boolean;
-}) {
-  const pluginId = item?.pluginId ?? itemId;
-  const dojoItem = useMemo(
-    () => ({
-      id: itemId,
-      pluginId,
-      title,
-      ...(item?.difficulty ? { difficulty: item.difficulty } : {}),
-    }),
-    [item?.difficulty, itemId, pluginId, title],
-  );
-  const dojoApi = useListRowGameDojoApi(dojoItem, completedLevels);
-
-  return (
-    <ProblemRecallDojoContext.Provider value={dojoApi}>
-      <div
-        className={cn(
-          'plan-problems-table__practice flex items-center gap-1.5',
-          compact ? 'flex-wrap' : 'w-max whitespace-nowrap [&_.company-interview-tags]:flex-nowrap',
-        )}
-      >
-        <CompanyInterviewTags
-          problem={item ?? itemId}
-          compact
-          interactive
-          className={cn(!compact && 'shrink-0')}
-        />
-        <ProblemGameDojoChip iconOnly className="shrink-0" />
-      </div>
-    </ProblemRecallDojoContext.Provider>
-  );
-}
-
 export function PlanProblemsTable() {
   const { activePlan, itemIds, completed, toggleComplete } = usePlan();
   const { openProblem, activeItemId } = useWorkspaceNavigation();
@@ -101,6 +65,14 @@ export function PlanProblemsTable() {
   const isMobile = useIsMobile();
   const [visibleCount, setVisibleCount] = useState(80);
   const [filters, setFilters] = useState<PlanProblemFilters>(EMPTY_PLAN_PROBLEM_FILTERS);
+  const multiWeekParams = useMemo(
+    () => readStoredMultiWeekParams(activePlan?.generationParams),
+    [activePlan?.generationParams],
+  );
+  const [groupMode, setGroupMode] = useState<'flat' | 'topic' | 'week'>(() =>
+    multiWeekParams ? 'week' : 'flat',
+  );
+  const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set());
   // The detail view stays mounted when the sidebar opens another plan, so the
   // table would carry the last plan's search, chips and "show more" over to a
   // plan they were never set on (and hide the chips under four items).
@@ -110,6 +82,8 @@ export function PlanProblemsTable() {
     setFiltersPlanId(planId);
     setFilters(EMPTY_PLAN_PROBLEM_FILTERS);
     setVisibleCount(80);
+    setGroupMode(multiWeekParams ? 'week' : 'flat');
+    setCollapsedGroups(new Set());
   }
   const rows = useMemo<TableRow[]>(
     () =>
@@ -161,6 +135,45 @@ export function PlanProblemsTable() {
       return { ...prev, difficulties: next };
     });
 
+  const groupedSections = useMemo(() => {
+    if (groupMode === 'flat') return [];
+    if (groupMode === 'week' && multiWeekParams) {
+      const rowById = new Map(visibleRows.map((row) => [row.id, row]));
+      return multiWeekParams.weekBuckets
+        .map((bucket) => {
+          const rowsInWeek = bucket.itemIds
+            .map((id) => rowById.get(id))
+            .filter((r): r is TableRow => Boolean(r));
+          const doneCount = rowsInWeek.filter((r) => r.done).length;
+          return {
+            key: `week-${bucket.week}`,
+            label: bucket.label,
+            meta:
+              bucket.totalMinutes > 0
+                ? `~${Math.round((bucket.totalMinutes / 60) * 10) / 10}h`
+                : undefined,
+            rows: rowsInWeek,
+            done: doneCount,
+          };
+        })
+        .filter((s) => s.rows.length > 0);
+    }
+    const map = new Map<string, { key: string; label: string; rows: TableRow[]; done: number }>();
+    for (const row of visibleRows) {
+      const crumb = browseBreadcrumbForItem(row.id, catalog);
+      const key = crumb.category?.id ?? 'other';
+      const label = crumb.category?.title ?? 'Other';
+      let bucket = map.get(key);
+      if (!bucket) {
+        bucket = { key, label, rows: [], done: 0 };
+        map.set(key, bucket);
+      }
+      bucket.rows.push(row);
+      if (row.done) bucket.done += 1;
+    }
+    return [...map.values()];
+  }, [catalog, groupMode, multiWeekParams, visibleRows]);
+
   if (itemIds.length === 0) {
     return (
       <div className="plan-problems-table__empty flex flex-col items-center gap-2 py-6 text-center">
@@ -176,6 +189,15 @@ export function PlanProblemsTable() {
   }
 
   const showFilters = itemIds.length > 3;
+
+  const toggleGroupCollapsed = (key: string) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   return (
     <div className="plan-problems-table w-full overflow-x-auto">
@@ -227,6 +249,39 @@ export function PlanProblemsTable() {
                   </button>
                 );
               })}
+            </div>
+          ) : null}
+          {itemIds.length > 3 ? (
+            <div
+              role="group"
+              aria-label="Group problems"
+              className="inline-flex rounded-lg border border-edge bg-panel p-0.5"
+            >
+              {[
+                { id: 'flat' as const, label: 'Sequence', icon: Table2 },
+                { id: 'topic' as const, label: 'By topic', icon: ListTree },
+                ...(multiWeekParams
+                  ? [{ id: 'week' as const, label: 'By week', icon: CalendarRange }]
+                  : []),
+              ].map(({ id: modeId, label, icon: Icon }) => (
+                <button
+                  key={modeId}
+                  type="button"
+                  aria-pressed={groupMode === modeId}
+                  data-testid={`plan-group-mode-${modeId}`}
+                  onClick={() => setGroupMode(modeId)}
+                  className={cn(
+                    'inline-flex items-center gap-1 rounded-md px-2 py-0.5 transition-colors',
+                    chromeText.xs,
+                    groupMode === modeId
+                      ? 'bg-panel2 font-semibold text-ink shadow-theme-sm'
+                      : 'text-ink3 hover:text-ink',
+                  )}
+                >
+                  <Icon className="h-3 w-3" aria-hidden />
+                  <span>{label}</span>
+                </button>
+              ))}
             </div>
           ) : null}
           <label className="plan-problems-filters__search relative ml-auto flex min-w-[9rem] flex-1 sm:max-w-[15rem]">
@@ -289,6 +344,30 @@ export function PlanProblemsTable() {
         <p className={cn('py-4 text-center text-ink3', chromeText.sm)}>
           No problems match these filters.
         </p>
+      ) : groupMode !== 'flat' && groupedSections.length > 0 ? (
+        <PlanGroupedSections
+          sections={groupedSections}
+          {...(activePlan
+            ? { activePlanId: activePlan.id, activePlanTitle: activePlan.title }
+            : {})}
+          collapsedGroups={collapsedGroups}
+          isMobile={isMobile}
+          lockHold={lockHold}
+          lockVerdictFor={lockVerdictFor}
+          canOpenRow={canOpenRow}
+          onToggleGroup={toggleGroupCollapsed}
+          onToggleComplete={toggleComplete}
+          onOpenProblem={openProblem}
+          onRecordScope={recordScope}
+          renderPracticeRail={(row) => (
+            <PlanProblemPracticeRail
+              itemId={row.id}
+              item={row.item}
+              title={row.title}
+              completedLevels={row.item ? (gameProgress(row.item)?.completed ?? 0) : 0}
+            />
+          )}
+        />
       ) : (
         <table className="w-full border-collapse text-left" aria-label="Session problems">
           <thead>
@@ -500,7 +579,7 @@ export function PlanProblemsTable() {
           </tbody>
         </table>
       )}
-      {visibleRows.length > visibleCount ? (
+      {groupMode === 'flat' && visibleRows.length > visibleCount ? (
         <button
           type="button"
           className={cn(

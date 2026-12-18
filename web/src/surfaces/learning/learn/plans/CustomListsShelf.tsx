@@ -1,0 +1,297 @@
+import { useState, type FormEvent } from 'react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  FolderPlus,
+  ListChecks,
+  Play,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { cn } from '@/lib/utils/cn';
+import { studioChrome } from '@/shell/studioChrome';
+import {
+  createStudyList,
+  deleteStudyList,
+  exportStudyListJson,
+  parseStudyListJson,
+  STUDY_LIST_COLORS,
+  type StudyListColor,
+  type StudyListRecord,
+} from '@/store/persistence/studyLists';
+import { recordGalleryPagerSession } from '@/store/study/galleryPagerSession';
+import { useLearningStateResolver } from '@/store/study';
+import { useCatalog } from '@/content/catalogLive';
+import { buildWorkspaceEntryUrl } from '@/store/navigation/shareState';
+import { useOptionalWorkspaceNavigation } from '@/store/workspace';
+
+/**
+ * User-curated Custom Study Lists shelf in Practice → Sessions.
+ * Lets learners create, practice, filter in Library, share/import JSON, and delete lists.
+ */
+export function CustomListsShelf() {
+  const { lists, source } = useSyncedStudyLists();
+  const { catalog } = useCatalog();
+  const learningStateFor = useLearningStateResolver();
+  const nav = useOptionalWorkspaceNavigation();
+  const openProblem = (itemId: string) => {
+    if (nav) nav.openProblem(itemId);
+    else navigateToAppUrl(buildWorkspaceEntryUrl({ itemId }));
+  };
+
+  const [title, setTitle] = useState('');
+  const [color, setColor] = useState<StudyListColor>('blue');
+  const [creating, setCreating] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [importError, setImportError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCreate = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = title.trim();
+    if (!trimmed || creating) return;
+    setCreating(true);
+    try {
+      await createStudyList({ title: trimmed, color, itemIds: [] });
+      setTitle('');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleImport = async (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = parseStudyListJson(importText);
+    if (!parsed) {
+      setImportError('Paste valid LinearBits study list JSON (must include title & itemIds).');
+      return;
+    }
+    setImportError(null);
+    await createStudyList(parsed);
+    setImportText('');
+    setImportOpen(false);
+  };
+
+  const practiceList = (list: StudyListRecord) => {
+    if (list.itemIds.length === 0) {
+      navigateToAppUrl(`/learn/studio?list=${encodeURIComponent(list.id)}`);
+      return;
+    }
+    recordGalleryPagerSession({
+      itemIds: [...list.itemIds],
+      filterDescription: `List · ${list.title}`,
+      scope: `list:${list.id}`,
+    });
+    const next =
+      list.itemIds.find((id) => {
+        const item = catalog.getItem(id);
+        if (!item) return false;
+        const st = learningStateFor(item);
+        return !st.completed && !st.mastered;
+      }) ?? list.itemIds[0]!;
+    openProblem(next);
+  };
+
+  const copyList = async (list: StudyListRecord) => {
+    try {
+      await navigator.clipboard.writeText(exportStudyListJson(list));
+      setCopiedId(list.id);
+      window.setTimeout(() => setCopiedId((cur) => (cur === list.id ? null : cur)), 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  return (
+    <section
+      data-testid="custom-lists-shelf"
+      className="studio-surface-card"
+      aria-labelledby="custom-lists-title"
+    >
+      <div className="studio-surface-card__head">
+        <div>
+          <span className={studioChrome.metaLabel}>
+            custom playlists · {source === 'cloud' ? 'synced' : 'browser'}
+          </span>
+          <h2 id="custom-lists-title">My custom lists</h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setImportOpen((v) => !v)}
+          className="inline-flex items-center gap-1 rounded-lg border border-edge bg-panel2 px-2 py-1 text-xs text-ink2 transition hover:text-ink"
+        >
+          <Upload className="h-3 w-3" aria-hidden="true" />
+          Import JSON
+        </button>
+      </div>
+
+      <div className="studio-surface-card__body space-y-3">
+        <form onSubmit={(e) => void handleCreate(e)} className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={80}
+            placeholder="Create custom list (e.g. Meta Final Revision)"
+            aria-label="New custom list title"
+            className="min-w-[180px] flex-1 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs text-ink outline-none focus:border-accent"
+          />
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Color">
+            {STUDY_LIST_COLORS.map((swatch) => (
+              <button
+                key={swatch.id}
+                type="button"
+                role="radio"
+                aria-checked={color === swatch.id}
+                aria-label={swatch.label}
+                onClick={() => setColor(swatch.id)}
+                className={cn(
+                  'h-4 w-4 rounded-full transition',
+                  color === swatch.id && 'ring-2 ring-accent ring-offset-1 ring-offset-panel',
+                )}
+                style={{ backgroundColor: swatch.dot }}
+              />
+            ))}
+          </div>
+          <button
+            type="submit"
+            disabled={!title.trim() || creating}
+            className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+          >
+            <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+            Create
+          </button>
+        </form>
+
+        {importOpen ? (
+          <form
+            onSubmit={(e) => void handleImport(e)}
+            className="space-y-2 rounded-lg border border-edge bg-panel2/60 p-2.5"
+          >
+            <textarea
+              rows={3}
+              value={importText}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder='Paste exported study list JSON: {"title":"...","itemIds":["prep-arrays-two-sum"]}'
+              className="w-full rounded-md border border-edge bg-panel p-2 font-mono text-xs text-ink outline-none focus:border-accent"
+            />
+            {importError ? <p className="m-0 text-xs text-rose-500">{importError}</p> : null}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setImportOpen(false)}
+                className="rounded-md px-2.5 py-1 text-xs text-ink3 hover:text-ink"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white"
+              >
+                Import list
+              </button>
+            </div>
+          </form>
+        ) : null}
+
+        {lists.length === 0 ? (
+          <p className="m-0 rounded-lg border border-dashed border-edge p-3 text-xs text-ink3">
+            No custom lists yet. Create one above or click the <strong>+ List</strong> button on any
+            problem in the Library or Skill Roadmap.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {lists.map((list) => {
+              const dot = STUDY_LIST_COLORS.find((c) => c.id === list.color)?.dot ?? '#3b82f6';
+              const solvedCount = list.itemIds.filter((id) => {
+                const it = catalog.getItem(id);
+                if (!it) return false;
+                const st = learningStateFor(it);
+                return st.completed || st.mastered;
+              }).length;
+              const pct =
+                list.itemIds.length > 0 ? Math.round((solvedCount / list.itemIds.length) * 100) : 0;
+
+              return (
+                <li
+                  key={list.id}
+                  className="space-y-2 rounded-lg border border-edge bg-panel px-3 py-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: dot }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate text-sm font-semibold text-ink">{list.title}</span>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums text-ink3">
+                      <ListChecks className="h-3 w-3" aria-hidden="true" />
+                      {solvedCount}/{list.itemIds.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div
+                      className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-panel2"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full rounded-full bg-accent transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => practiceList(list)}
+                        className="inline-flex items-center gap-1 rounded-md bg-accent/12 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/20"
+                      >
+                        <Play className="h-3 w-3" aria-hidden="true" />
+                        Practice
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigateToAppUrl(`/learn/studio?list=${encodeURIComponent(list.id)}`)
+                        }
+                        title="Open filtered in Library"
+                        className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void copyList(list)}
+                        title="Copy list JSON to share"
+                        className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
+                      >
+                        {copiedId === list.id ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${list.title}`}
+                        onClick={() => void deleteStudyList(list.id)}
+                        className="rounded-md border border-edge p-1 text-ink3 transition hover:border-rose-500/40 hover:text-rose-500"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

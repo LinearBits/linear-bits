@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Brain, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Brain, ChevronLeft, ChevronRight, GitFork } from 'lucide-react';
 import {
+  navigateToAppUrl,
   pagePath,
   pathnameRest,
   pushAppUrl,
@@ -221,6 +222,16 @@ export function MindMapsPage() {
         cluster="visualize"
         activeTab="mind-maps"
         extraCrumbs={[{ label: chromeTab.title }]}
+        actions={
+          <button
+            type="button"
+            onClick={() => navigateToAppUrl('/learn/map?view=flowchart')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/8 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/15"
+          >
+            <GitFork className="h-3.5 w-3.5" aria-hidden="true" />
+            Pattern Flowchart
+          </button>
+        }
       />
       <MindMapsDeckBar
         icon={ActiveIcon}

@@ -114,7 +114,7 @@ help: ## Show all available commands (default)
 ##@ Setup
 
 install: _require-node ## Install npm workspace dependencies (all apps + packages)
-	node scripts/prepare-courses.mjs
+	node scripts/release/prepare-courses.mjs
 	$(NPM_ROOT) install
 
 ##@ Development
@@ -275,10 +275,10 @@ backend-dev: _require-go backend-native ## Pad API on :8070; restarts if it exit
 		printf '$(YELLOW)Backend not found at $(BACKEND_DIR).$(RESET)\n' >&2; \
 		exit 1; \
 	}
-	@./scripts/pad-api-supervise.sh start
+	@./scripts/qa/pad-api-supervise.sh start
 
 backend-stop: ## Stop the supervised Pad API (:8070)
-	@./scripts/pad-api-supervise.sh stop
+	@./scripts/qa/pad-api-supervise.sh stop
 
 backend-restart: backend-stop backend-dev ## Restart the supervised Pad API
 
@@ -392,7 +392,7 @@ resume-ml-check: _require-uv resume-parser-install ## Lock, format, lint, and te
 	cd $(RESUME_PARSER_BACKEND_DIR) && $(UV) run --no-sync --package linearml-resume python -m pytest -m 'not spark'
 
 smoke-split: _require-node ## HTTP smoke checks for Learn :4321 incl. /games, /company, /jobs/resume-parser (+ NLP API :8091 when up)
-	node scripts/smoke-split-apps.mjs
+	node scripts/qa/smoke-split-apps.mjs
 
 test-edge-workers: _require-node ## Cloudflare Worker contract tests (linear-services/workers/*)
 	$(NPM_ROOT) run test:edge-workers
@@ -406,9 +406,9 @@ test-edge-workers: _require-node ## Cloudflare Worker contract tests (linear-ser
 test-services: _require-node hocuspocus-service-install ## Hocuspocus and db-backup tests (linear-services)
 	@mkdir -p .tmp
 	NO_COLOR=1 npm test --prefix $(HOCUSPOCUS_SERVICE_DIR) 2>&1 | tee .tmp/test-lane-hocuspocus.log
-	node scripts/testLaneAudit.mjs node .tmp/test-lane-hocuspocus.log 'Hocuspocus service tests'
+	node scripts/qa/testLaneAudit.mjs node .tmp/test-lane-hocuspocus.log 'Hocuspocus service tests'
 	NO_COLOR=1 node --test linear-services/db-backup/backup.test.mjs 2>&1 | tee .tmp/test-lane-db-backup.log
-	node scripts/testLaneAudit.mjs node .tmp/test-lane-db-backup.log 'db-backup service tests'
+	node scripts/qa/testLaneAudit.mjs node .tmp/test-lane-db-backup.log 'db-backup service tests'
 
 check-content: _require-node ## Content/quiz/prep simulator quality checks
 	$(NPM) run check:content
@@ -457,7 +457,7 @@ backend-vet: _require-go backend-native ## Run go vet on all backend modules
 
 backend-test: _require-node _require-go backend-native ## Run Go tests on all backend modules with explicit skip auditing
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do \
-		(cd "$$m" && GOWORK=off node "$(CURDIR)/scripts/go-test-audit.mjs" --mode=hermetic --label="$$m" -- -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)") || exit 1; \
+		(cd "$$m" && GOWORK=off node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=hermetic --label="$$m" -- -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)") || exit 1; \
 	done
 
 backend-check: backend-sqlc-diff backend-vet backend-test $(if $(ERP_BACKEND_PRESENT),erp-arch,) $(if $(JOBS_BACKEND_PRESENT),jobs-arch,) ## Vet, test, and build all backend modules, plus the ERP and Jobs architecture lanes
@@ -493,32 +493,32 @@ erp-build-tools: _require-go backend-native ## Compile embedded ERP companion CL
 	GOWORK=off $(GO) -C $(BACKEND_DIR) build -o bin/erp-outbox-dlq $(ERP_GO_PACKAGE)/cmd/outbox-dlq
 
 pad-api-check: _require-go _require-node backend-native ## Format, vet, build, and test the Pad API on disposable Postgres 18
-	./scripts/pad-api-check.sh
+	./scripts/qa/pad-api-check.sh
 
 backend-sqlc-diff: _require-go backend-native ## Fail when committed sqlc output differs from backend/db/queries
-	python3 scripts/check-backend-sqlc.py
+	python3 scripts/db/check-backend-sqlc.py
 
 backend-sqlc-generate: _require-go backend-native ## Regenerate sqlc output in backend/internal/platform/database/postgres from backend/db/queries
-	python3 scripts/check-backend-sqlc.py generate
+	python3 scripts/db/check-backend-sqlc.py generate
 
 backend-integration-check: _require-node _require-go ## Run backend-check-integration on its own disposable Postgres 18 after migrations and seeds (what CI runs)
-	./scripts/backend-integration-check.sh
+	./scripts/qa/backend-integration-check.sh
 
 backend-check-integration: _require-node _require-go db-check backend-native ## Run database, tagged Yjs, route, and race checks on TEST_DATABASE_URL
-	@node scripts/assert-disposable-test-database.mjs
+	@node scripts/db/assert-disposable-test-database.mjs
 	@cd $(BACKEND_DIR) && DATABASE_URL="$$TEST_DATABASE_URL" RUN_MIGRATIONS=true \
 		NATIVE_AUTH_TEST_DATABASE_URL="$${NATIVE_AUTH_TEST_DATABASE_URL:-$$TEST_DATABASE_URL}" \
-		node "$(CURDIR)/scripts/go-test-audit.mjs" --mode=integration --label=integration -- \
+		node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=integration --label=integration -- \
 		-count=1 -p=1 -race -tags=integration,$(ERP_BUILD_TAG),$(JOBS_BUILD_TAG) $(if $(BACKEND_INTEGRATION_SKIP),'-skip=$(BACKEND_INTEGRATION_SKIP)',)
 
 learn-doctor: _require-node ## Report local Learn API, ML, collab, assets, and runner readiness
-	node scripts/learn-doctor.mjs
+	node scripts/qa/learn-doctor.mjs
 
 learn-functional-audit: _require-node ## Run Learn against isolated PostgreSQL 18 and local test services
-	bash scripts/learn-functional-audit.sh
+	bash scripts/qa/learn-functional-audit.sh
 
 learn-local-qa: _require-node ## QA test accounts, certifications, and admin against make start (not isolated)
-	bash scripts/learn-local-qa.sh
+	bash scripts/qa/learn-local-qa.sh
 
 ##@ Database
 
@@ -530,10 +530,10 @@ db-migrate: ## Apply the migrations (Pad, Jobs, ERP) and seeds to DATABASE_URL (
 	./scripts/migrate-db.sh
 
 db-schema-audit: ## Fail on schema hygiene gaps (keys, FK indexes, RLS, duplicate indexes) in the DATABASE_URL database
-	./scripts/db-schema-audit.sh
+	./scripts/db/db-schema-audit.sh
 
 db-resync-checksums: ## Local dev: refresh schema_migrations checksums after editing applied SQL
-	./scripts/resync-migration-checksums.sh
+	./scripts/db/resync-migration-checksums.sh
 
 content-seed: _require-node ## Regenerate backend/db/seeds/content_seed.sql and apply to DATABASE_URL
 	$(NPM) run export-content-sql
@@ -634,7 +634,7 @@ _free-dev-ports:
 	@$(MAKE) --no-print-directory _free-port PORT=$(HOCUSPOCUS_PORT) NAME=Hocuspocus
 
 _free-port:
-	@if [ '$(PORT)' = '$(BACKEND_PORT)' ]; then ./scripts/pad-api-supervise.sh stop; fi
+	@if [ '$(PORT)' = '$(BACKEND_PORT)' ]; then ./scripts/qa/pad-api-supervise.sh stop; fi
 	@port='$(PORT)'; \
 	label='$(NAME)'; \
 	pids=$$(lsof -ti tcp:$$port -sTCP:LISTEN 2>/dev/null | tr '\n' ' ' | sed 's/[[:space:]]*$$//'); \

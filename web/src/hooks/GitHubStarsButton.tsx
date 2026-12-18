@@ -7,7 +7,7 @@ import {
   type GitHubStarsButtonViewProps,
 } from '@/components/shared/GitHubStarsButton';
 
-export { formatGitHubStars, GITHUB_REPO_SLUG, GITHUB_REPO_URL };
+export { formatGitHubStars, GITHUB_REPO_URL };
 
 const LazyGitHubStarsLiveButton = lazy(() => import('./GitHubStarsLiveButton'));
 

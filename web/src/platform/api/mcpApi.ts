@@ -175,9 +175,51 @@ export interface McpOAuthClientInfo {
   client_name: string;
   redirect_uris: string[];
   client_kind?: string;
+  token_endpoint_auth_method?: string;
   client_uri?: string;
   logo_uri?: string;
   scopes_supported?: string[];
+}
+
+export interface McpServerCardTool {
+  name: string;
+  title?: string;
+  description: string;
+  scope?: string;
+  annotations?: {
+    readOnlyHint?: boolean;
+    destructiveHint?: boolean;
+    idempotentHint?: boolean;
+    openWorldHint?: boolean;
+  };
+}
+
+export interface McpServerCardResponse {
+  name: string;
+  title: string;
+  version: string;
+  description: string;
+  websiteUrl: string;
+  documentationUrl?: string;
+  protocolVersions?: string[];
+  remotes: Array<{ type: string; url: string }>;
+  scopes?: McpScopeInfo[];
+  tools?: McpServerCardTool[];
+  resources?: Array<{
+    uri: string;
+    name: string;
+    title?: string;
+    description?: string;
+    scope?: string;
+  }>;
+  resourceTemplates?: Array<{
+    uriTemplate: string;
+    name: string;
+    title?: string;
+    description?: string;
+    scope?: string;
+  }>;
+  prompts?: Array<{ name: string; title?: string; description?: string }>;
 }
 
 async function unwrap<T>(
@@ -300,6 +342,14 @@ export function listMcpAuditLogs(limit = 50): Promise<{ entries: McpAuditEntry[]
 export function getMcpOAuthClient(clientId: string): Promise<{ client: McpOAuthClientInfo }> {
   return unwrap<{ client: McpOAuthClientInfo }>(
     `/api/mcp/oauth/client?client_id=${encodeURIComponent(clientId)}`,
+  );
+}
+
+export function getMcpServerCard(): Promise<McpServerCardResponse> {
+  return unwrap<McpServerCardResponse>(
+    '/.well-known/mcp/server-card.json',
+    undefined,
+    'Could not load MCP server card.',
   );
 }
 

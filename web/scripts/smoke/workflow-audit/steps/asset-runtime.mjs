@@ -1,4 +1,4 @@
-import { CATALOG_IMAGE_SAMPLE } from '../../../../../scripts/catalog-runtime.mjs';
+import { CATALOG_IMAGE_SAMPLE } from '../../../../../scripts/assets/catalog-runtime.mjs';
 
 export const step = {
   id: 'asset-runtime',

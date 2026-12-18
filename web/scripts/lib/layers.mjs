@@ -755,6 +755,7 @@ export const SHELL_SLICE_EDGES = [
   'routing -> learn/studio',
   'routing -> learn/tech',
   'routing -> legal',
+  'routing -> mcp',
   'routing -> pages',
   'routing -> profile',
   'routing -> rooms-studio',

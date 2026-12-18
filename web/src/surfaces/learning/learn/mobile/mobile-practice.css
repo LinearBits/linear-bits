@@ -1,0 +1,707 @@
+/* quiz explanation reveal */
+@keyframes mobileExplainIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.mobile-explain {
+  animation: mobileExplainIn 220ms ease-out;
+}
+
+/* correct-answer confetti */
+.mobile-confetti {
+  position: absolute;
+  top: -14px;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: mobileConfetti;
+  animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  animation-fill-mode: forwards;
+  animation-iteration-count: 1;
+}
+@keyframes mobileConfetti {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(460px) rotate(440deg);
+    opacity: 0;
+  }
+}
+
+/* the reassemble pane fills the card and stretches to the viewport bottom */
+.mobile-reassemble-card {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mobile-reassemble,
+.piece-drag-ghost {
+  /* Classic VS Code editor cell tokens (Light+) */
+  --vscode-cell-bg: #ffffff;
+  --vscode-cell-border: #cecece;
+  --vscode-gutter-bg: #ffffff;
+  --vscode-gutter-fg: #237893;
+  --vscode-cell-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+  --vscode-hl-keyword: #0000ff;
+  --vscode-hl-string: #a31515;
+  --vscode-hl-comment: #008000;
+  --vscode-hl-number: #098658;
+  --vscode-hl-punct: #000000;
+  --vscode-hl-text: #000000;
+  --vscode-hl-func: #795e26;
+  --vscode-hl-type: #267f99;
+  --vscode-hl-entry: #0e639c;
+}
+
+.mobile-reassemble {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:root.dark .mobile-reassemble,
+:root.dark .piece-drag-ghost {
+  /* Dark+ */
+  --vscode-cell-bg: #1e1e1e;
+  --vscode-cell-border: #3c3c3c;
+  --vscode-gutter-bg: #1e1e1e;
+  --vscode-gutter-fg: #858585;
+  --vscode-hl-keyword: #569cd6;
+  --vscode-hl-string: #ce9178;
+  --vscode-hl-comment: #6a9955;
+  --vscode-hl-number: #b5cea8;
+  --vscode-hl-punct: #d4d4d4;
+  --vscode-hl-text: #d4d4d4;
+  --vscode-hl-func: #dcdcaa;
+  --vscode-hl-type: #4ec9b0;
+  --vscode-hl-entry: #4fc1ff;
+}
+
+.mobile-reassemble .code-studio-reassemble {
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
+.mobile-reassemble .reassemble-bar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 4;
+  background: var(--bg);
+}
+.mobile-reassemble .reassemble-bar-btn {
+  touch-action: manipulation;
+}
+
+.mobile-reassemble .reassemble-body--scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.mobile-reassemble .code-studio-reassemble .assembled {
+  flex: 0 0 auto;
+  min-height: 48px;
+  max-height: none;
+  overflow: visible;
+  padding: 6px;
+  margin-bottom: 0;
+  background: color-mix(in srgb, var(--vscode-cell-bg) 72%, var(--surface-2));
+  border: 1px dashed var(--vscode-cell-border);
+  border-radius: 4px;
+  gap: 6px;
+}
+.mobile-reassemble .reassemble-tray-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+.mobile-reassemble
+  .code-studio-reassemble:has(.code-blueprint-panel--inline)
+  .reassemble-tray-wrap {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
+/* Inline blueprint panel — fits inside the mobile reassemble card */
+.mobile-reassemble .code-blueprint-panel--inline {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  box-shadow: none;
+  border: 0.5px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-header {
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-2);
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-title {
+  font-size: 12px;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-title-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-close {
+  width: 24px;
+  height: 24px;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-blueprint-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-2);
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-overview-section {
+  grid-template-columns: minmax(0, 1fr) 4.25rem;
+  padding: var(--space-1);
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-overview-glyph {
+  font-size: 1.5rem;
+}
+.mobile-reassemble .code-blueprint-panel--inline .code-overview-caption {
+  font-size: 8px;
+  line-height: 1.3;
+  -webkit-line-clamp: 3;
+}
+.mobile-reassemble .code-blueprint-panel--inline .piece-code {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+/* Full-screen blueprint overlay (mobile + desktop portal) */
+.code-blueprint-overlay {
+  padding: var(--space-2);
+}
+.code-blueprint-overlay .code-blueprint-panel {
+  max-width: 100%;
+}
+.code-blueprint-overlay .code-blueprint-panel .code-overview-section {
+  grid-template-columns: minmax(0, 1fr) 4.5rem;
+}
+.code-blueprint-overlay .code-blueprint-panel .code-overview-glyph {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+}
+@media (max-width: 480px) {
+  .code-blueprint-overlay .code-blueprint-panel .code-overview-section .piece-code {
+    font-size: 13px;
+  }
+}
+
+.mobile-reassemble .piece.placed {
+  min-width: 0;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0;
+  overflow: visible;
+  font-family: var(--vscode-cell-mono);
+  font-size: 12px;
+  line-height: 18px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.mobile-reassemble .next-slot {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--vscode-cell-border);
+  border-radius: var(--radius);
+  opacity: 0.6;
+}
+.mobile-reassemble .next-slot-text {
+  font-family: var(--vscode-cell-mono);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-3);
+  font-style: italic;
+  padding: 0;
+}
+
+/* Syntax token colors — shared editor palette */
+/* Soft-wrap long lines: the tray deals two fixed columns on phones, and
+   `pre` clipped every tail past ~22 characters into unreadable code. */
+.mobile-reassemble .piece-code-line {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+.mobile-reassemble .piece-code .hl-keyword {
+  color: var(--vscode-hl-keyword);
+}
+.mobile-reassemble .piece-code .hl-string {
+  color: var(--vscode-hl-string);
+}
+.mobile-reassemble .piece-code .hl-comment {
+  color: var(--vscode-hl-comment);
+  font-style: italic;
+}
+.mobile-reassemble .piece-code .hl-number {
+  color: var(--vscode-hl-number);
+}
+.mobile-reassemble .piece-code .hl-punct {
+  color: var(--vscode-hl-punct);
+}
+.mobile-reassemble .piece-code .hl-sig-kw {
+  color: var(--vscode-hl-keyword);
+  font-weight: 400;
+}
+.mobile-reassemble .piece-code .hl-sig-name {
+  color: var(--vscode-hl-entry);
+  font-weight: 400;
+}
+.mobile-reassemble .piece-code .hl-sig-name-func {
+  color: var(--vscode-hl-func);
+  font-weight: 400;
+}
+.mobile-reassemble .piece-code-line.hl-line-entry {
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+.mobile-reassemble .piece-code-line.hl-line-func {
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+.mobile-reassemble .assembled-empty {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  text-align: center;
+  padding: var(--space-2);
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.mobile-reassemble .hint-line {
+  flex-shrink: 0;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.mobile-reassemble .tray-piece {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  font-family: var(--vscode-cell-mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--vscode-hl-text);
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  transition: opacity 0.12s ease;
+}
+.mobile-reassemble .tray-piece .blk-face {
+  background: var(--vscode-cell-bg);
+}
+.mobile-reassemble .tray-piece .piece-code {
+  flex: none;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  min-height: auto;
+  overflow: visible;
+  white-space: normal;
+  color: var(--vscode-hl-text);
+}
+.mobile-reassemble .piece.placed .piece-code {
+  overflow: visible;
+  white-space: normal;
+  color: var(--vscode-hl-text);
+}
+.mobile-reassemble .code-studio-reassemble .assembled.blk-board {
+  align-items: stretch;
+  background: var(--vscode-cell-bg);
+  gap: 0;
+  padding: calc(6px + var(--blk-d, 12px)) 10px calc(6px + var(--blk-d, 12px));
+}
+.mobile-reassemble .assembled.blk-board .piece.placed {
+  width: 100%;
+  max-width: 100%;
+}
+.mobile-reassemble .assembled.blk-board .next-slot {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.mobile-reassemble .code-studio-reassemble .assembled:not(.blk-board) {
+  gap: 6px;
+}
+.mobile-reassemble .assembled.assembled-drag-over {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+  background: color-mix(in srgb, var(--accent) 4%, var(--surface-2));
+}
+.mobile-reassemble .tray {
+  flex: 0 0 auto;
+  overflow: visible;
+  display: block;
+  padding-bottom: 4px;
+}
+
+.mobile-reassemble .code-studio-reassemble .blk-face {
+  padding: calc(var(--blk-d, 12px) + 10px) 12px calc(var(--blk-d, 12px) + 10px);
+}
+.mobile-reassemble .code-studio-reassemble .piece-code-line {
+  min-height: 1.6em;
+}
+
+.mobile-reassemble .tray-grid-balanced {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 5px;
+  align-items: flex-start;
+  min-height: 0;
+}
+
+.mobile-reassemble .tray-column {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+
+.mobile-reassemble .tray-column .tray-piece {
+  width: fit-content;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.mobile-reassemble .tray-grid:not(.tray-grid-balanced) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: flex-start;
+  align-content: flex-start;
+  width: 100%;
+}
+.mobile-reassemble .tray-grid:not(.tray-grid-balanced) .tray-piece {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: calc(50% - 3px);
+}
+
+.mobile-reassemble .tray-piece:active {
+  transform: scale(0.98);
+}
+.mobile-reassemble .tray-piece-dragging {
+  opacity: 0.45;
+}
+.mobile-reassemble .assembled.assembled-has-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 48px;
+}
+
+/* Portaled drag ghost — inherits vscode tokens from shared block above */
+.piece-drag-ghost {
+  position: fixed;
+  z-index: var(--z-drag);
+  pointer-events: none;
+  opacity: 0.96;
+  font-family: var(--vscode-cell-mono, var(--mono));
+  font-size: 12px;
+  line-height: 18px;
+}
+.piece-drag-ghost .blk-face {
+  background: var(--vscode-cell-bg);
+}
+.piece-drag-ghost .piece-code {
+  color: var(--vscode-hl-text);
+}
+.piece-drag-ghost .hl-keyword {
+  color: var(--vscode-hl-keyword);
+}
+.piece-drag-ghost .hl-string {
+  color: var(--vscode-hl-string);
+}
+.piece-drag-ghost .hl-comment {
+  color: var(--vscode-hl-comment);
+  font-style: italic;
+}
+.piece-drag-ghost .hl-number {
+  color: var(--vscode-hl-number);
+}
+.piece-drag-ghost .hl-punct {
+  color: var(--vscode-hl-punct);
+}
+.piece-drag-ghost .hl-sig-kw {
+  color: var(--vscode-hl-keyword);
+}
+.piece-drag-ghost .hl-sig-name {
+  color: var(--vscode-hl-entry);
+}
+.piece-drag-ghost .hl-sig-name-func {
+  color: var(--vscode-hl-func);
+}
+
+/* problem context strip (gist + quiz + reassemble cards) */
+
+/* enlarged explain box on wrong answer */
+
+@keyframes mobileExplainWrong {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* reassemble hint strip */
+
+/* read card — recall-first Go Course: concept text + colored code. Tabs on a
+   narrow phone, two side-by-side columns once the card is wide enough. */
+.mobile-read-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
+}
+.mobile-read-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 13px;
+  border-radius: 999px;
+  font-size: var(--fs-tight);
+  font-weight: 600;
+  color: var(--text-3);
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+.mobile-read-tab[data-on='true'] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.mobile-read-split {
+  container-type: inline-size;
+}
+.mobile-read-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+.mobile-read-pane {
+  display: none;
+  min-width: 0;
+  min-height: 0;
+}
+.mobile-read-pane[data-active='true'] {
+  display: block;
+  overflow: auto;
+}
+.mobile-read-codepane[data-active='true'] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mobile-read-codeframe {
+  font-size: var(--fs-2xs);
+  line-height: 1.55;
+}
+.mobile-read-codeframe .highlighted-code.piece-code {
+  font-size: var(--fs-2xs);
+  line-height: 1.55;
+}
+/* Keep tokens intact — scroll the frame horizontally rather than wrap mid-word. */
+.mobile-read-codeframe .highlighted-code .piece-code-line {
+  white-space: pre;
+  word-break: normal;
+  gap: 0.55rem;
+}
+.mobile-read-codeframe .highlighted-code .piece-code-text {
+  flex: none;
+}
+/* Two columns once the card is wide enough — drop the tabs, show both panes.
+   The mobile deck caps card width near 470px, so the threshold sits just under
+   that: narrow phones keep the Concept/Code tabs, roomier ones split. */
+@container (min-width: 420px) {
+  .mobile-read-tabs {
+    display: none;
+  }
+  .mobile-read-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .mobile-read-pane {
+    display: block;
+    overflow: auto;
+  }
+  .mobile-read-codepane {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+/* Design-course viz card — board + transport (design diagrams/animations only) */
+.mobile-viz-board {
+  min-height: 180px;
+  padding: 4px;
+}
+/* Compact / board-only animations: keep VizFitBox's center alignment so short
+   boards sit in the middle of the slot instead of pinning to the top-left. */
+.mobile-viz-board > .relative,
+.mobile-viz-board > .viz-fit-box {
+  justify-content: center;
+  align-items: center;
+}
+/* Staged rail boards: stretch to fill so the rail can pin flush right. */
+.mobile-viz-board > .viz-fit-box:has(.viz-stage:not(.viz-stage--compact)),
+.mobile-viz-board > .relative:has(.viz-stage:not(.viz-stage--compact)) {
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.mobile-viz-board .viz-fit-box__content > .flip-frame {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+/* Mobile rail: compact column pinned to the right edge of the board. */
+.mobile-viz-board .viz-stage {
+  --viz-rail-w: clamp(96px, 26%, 120px);
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+/* Compact stages hug their content; the fit box centers the unit. */
+.mobile-viz-board .viz-stage.viz-stage--compact {
+  width: max-content;
+  max-width: 100%;
+  height: max-content;
+  align-items: flex-start;
+}
+.mobile-viz-board .viz-fit-box__content:has(.viz-stage--compact) > .flip-frame {
+  height: max-content;
+}
+.mobile-viz-board .viz-stage.viz-stage--compact > .viz-stage-main,
+.mobile-viz-board .viz-stage.viz-stage--compact > .viz-rail {
+  align-self: flex-start;
+}
+.mobile-viz-board .viz-stage:has(.viz-statstrip) {
+  --viz-rail-w: clamp(88px, 24%, 108px);
+  gap: 6px;
+}
+.mobile-viz-board .viz-stage-main {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+}
+.mobile-viz-board .viz-rail {
+  flex: 0 0 var(--viz-rail-w);
+  width: var(--viz-rail-w);
+  margin-left: auto;
+  min-width: 0;
+  align-self: stretch;
+}
+.mobile-viz-board .viz-rail-scroll {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding: 2px 2px 2px 6px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Slightly tighter stat typography on small screens. */
+.mobile-viz-board .viz-statstrip {
+  padding-top: 6px;
+}
+.mobile-viz-board .viz-statstrip-group {
+  gap: 7px;
+  padding: 0 6px;
+}
+.mobile-viz-board .viz-statstrip-item .viz-rail-stat-k {
+  font-size: var(--node-fs-2xs, 9px);
+}
+.mobile-viz-board .viz-statstrip-item .viz-rail-stat-v {
+  font-size: 11px;
+  line-height: 1.28;
+}
+@keyframes mobile-caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-card-enter-next,
+  .mobile-card-enter-prev,
+  .mobile-memorize-plate--loading,
+  .mobile-progress-step-wrap.animate::after,
+  .mobile-progress-step--active,
+  .mobile-choice-correct,
+  .mobile-choice-wrong,
+  .mobile-explain,
+  .mobile-confetti,
+  .mobile-reassemble .tray-piece:active {
+    animation: none;
+    transform: none;
+  }
+  .mobile-confetti {
+    display: none;
+  }
+  .mobile-reassemble .tray-piece {
+    transition: none;
+  }
+}

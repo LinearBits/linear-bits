@@ -1,10 +1,12 @@
 import { getInterviewCompany } from '@/content/companyInterviews';
+import { flagshipSheetById } from '@/content/flagshipSheets';
 import type { Difficulty, Item, ItemKind } from '@/content/types';
 import type { LibraryGameStage } from './libraryGames';
-import { libraryCompanyIds } from './libraryPreview';
+import { libraryCompanyIds, libraryPatternLabel } from './libraryPreview';
 
 export type GalleryStatusFacet = 'all' | 'todo' | 'attempted' | 'solved';
 export type GalleryKindFacet = 'all' | ItemKind;
+type GalleryAccessFacet = 'all' | 'free' | 'pro';
 type GalleryGameFacet = 'all' | LibraryGameStage;
 
 export interface GalleryFacets {
@@ -16,6 +18,16 @@ export interface GalleryFacets {
   game: GalleryGameFacet;
   /** Interview company id, e.g. `google`. */
   company: string | null;
+  /** Optional Free vs Pro filter. */
+  access?: GalleryAccessFacet;
+  /** Optional algorithm pattern label from plugin metadata. */
+  pattern?: string | null;
+  /** Optional flagship sheet id (`free-practice` | `linearbits-75` | `linearbits-150`). */
+  sheet?: string | null;
+  /** Optional custom study list id. */
+  listId?: string | null;
+  /** Optional learner custom #tag filter. */
+  tag?: string | null;
 }
 
 export const EMPTY_GALLERY_FACETS: GalleryFacets = {
@@ -33,6 +45,12 @@ export interface GalleryFacetMarks {
   savedIds: ReadonlySet<string>;
   /** Game stage by item id; an item missing here has no game. */
   gameStages?: ReadonlyMap<string, LibraryGameStage>;
+  /** Set of item ids playable on the Free tier (not Pro-locked). */
+  freeIds?: ReadonlySet<string>;
+  /** Set of item ids belonging to the active custom study list (if `facets.listId` set). */
+  listItemIds?: ReadonlySet<string>;
+  /** Set of item ids matching the active learner tag (if `facets.tag` set). */
+  tagItemIds?: ReadonlySet<string>;
 }
 
 const EMPTY_GALLERY_MARKS: GalleryFacetMarks = {
@@ -72,7 +90,12 @@ export function galleryFacetsActive(facets: GalleryFacets): boolean {
     facets.saved ||
     facets.kind !== 'all' ||
     facets.game !== 'all' ||
-    facets.company !== null
+    facets.company !== null ||
+    (facets.access !== undefined && facets.access !== 'all') ||
+    Boolean(facets.pattern) ||
+    Boolean(facets.sheet) ||
+    Boolean(facets.listId) ||
+    Boolean(facets.tag)
   );
 }
 
@@ -91,6 +114,11 @@ export function libraryActiveFilterCount(
     facets.kind !== EMPTY_GALLERY_FACETS.kind,
     facets.game !== 'all',
     facets.company !== null,
+    facets.access !== undefined && facets.access !== 'all',
+    Boolean(facets.pattern),
+    Boolean(facets.sheet),
+    Boolean(facets.listId),
+    Boolean(facets.tag),
   ].filter(Boolean).length;
 }
 
@@ -104,6 +132,18 @@ export function matchesGalleryItem(
   if (facets.difficulty && item.difficulty !== facets.difficulty) return false;
   if (facets.game !== 'all' && marks.gameStages?.get(item.id) !== facets.game) return false;
   if (facets.company && !libraryCompanyIds(item).includes(facets.company)) return false;
+  if (facets.pattern) {
+    const p = libraryPatternLabel(item);
+    if (!p || p.toLocaleLowerCase() !== facets.pattern.toLocaleLowerCase()) return false;
+  }
+  if (facets.sheet) {
+    const sheet = flagshipSheetById(facets.sheet);
+    if (sheet && !sheet.itemIds.includes(item.id)) return false;
+  }
+  if (facets.listId && marks.listItemIds && !marks.listItemIds.has(item.id)) return false;
+  if (facets.tag && marks.tagItemIds && !marks.tagItemIds.has(item.id)) return false;
+  if (facets.access === 'free' && marks.freeIds && !marks.freeIds.has(item.id)) return false;
+  if (facets.access === 'pro' && marks.freeIds && marks.freeIds.has(item.id)) return false;
   const solved = marks.solvedIds.has(item.id);
   const attempted = marks.attemptedIds.has(item.id);
   if (facets.status === 'todo' && (attempted || solved)) return false;
@@ -153,6 +193,11 @@ function facetLabel(facets: GalleryFacets): string {
   if (facets.difficulty) parts.push(facets.difficulty);
   if (facets.game !== 'all') parts.push(`Game ${galleryGameLabel(facets.game).toLowerCase()}`);
   if (facets.company) parts.push(galleryCompanyLabel(facets.company));
+  if (facets.pattern) parts.push(facets.pattern);
+  if (facets.sheet) parts.push(flagshipSheetById(facets.sheet)?.label ?? facets.sheet);
+  if (facets.access === 'free') parts.push('Free');
+  if (facets.access === 'pro') parts.push('Pro');
+  if (facets.tag) parts.push(`#${facets.tag}`);
   if (facets.saved) parts.push('Saved');
   // The default kind (and "All") is not a choice the learner made, so naming
   // it read "Nothing matches “Problem”" when a search alone came up empty.

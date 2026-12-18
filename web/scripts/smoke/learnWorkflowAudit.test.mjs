@@ -97,7 +97,7 @@ test('fast workflow uses the development browser while release retains the offli
   assert.match(scripts['check:workflow'], /check:pwa-offline && npm run check:workflow:browser/);
 
   const launcher = readFileSync(
-    new URL('../../../scripts/learn-functional-audit.sh', import.meta.url),
+    new URL('../../../scripts/qa/learn-functional-audit.sh', import.meta.url),
     'utf8',
   );
   const browserWorkflow = launcher.match(/\nrun_browser_workflow\(\) \{([\s\S]*?)\n\}/)?.[1] ?? '';

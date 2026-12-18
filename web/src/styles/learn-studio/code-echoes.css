@@ -1,0 +1,1120 @@
+/* ── Code Echoes ─────────────────────────────────────────────────────────────
+   Cross-problem code-block recognition: a clickable radar on each section band,
+   a wider popover, the matches panel, and per-concept block simulations. */
+.tal-sec__echo {
+  position: absolute;
+  top: 0.1rem;
+  right: 0.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--ink3);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+/* No echoes for this block (the common case) — shed the outer wrapper chrome so
+   the description card stands alone instead of nesting card-in-a-card. */
+.tal-guide:not(:has(.tal-guide__echoes)) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Top half — what this block IS. Shrinks + scrolls before it starves echoes.
+   The left rail + tint follow --sec-accent (set per section kind by the global
+   [data-kind] rules) so guard/loop/return blocks stay colour-coded. */
+.tal-guide__desc {
+  --sec-accent: var(--accent);
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--edge);
+  border-left: 2px solid var(--sec-accent);
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--sec-accent) 6%, var(--panel));
+}
+
+/* The line-detail strip lives inside this already-scrolling region, so neutralise
+   its code-surface-tuned caps to avoid a nested scrollbar / clipped explanation. */
+.tal-guide__desc .tal-xp {
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+/* Bottom half — where it echoes. Grows to fill the rest of the column. Rendered
+   only when the block has echoes (see TypeAlongEchoesSection). */
+.tal-guide__echoes {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 8rem;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.echo-panel__badge {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+  border-radius: 0.4rem;
+  color: var(--accent-text);
+  background: var(--accent-bg);
+}
+
+.echo-panel__headline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.echo-panel__title {
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+
+.echo-panel__sub {
+  font-size: var(--fs-2xs);
+  color: var(--ink3);
+}
+
+.echo-panel__note {
+  padding: 0.5rem;
+  font-size: var(--fs-xs);
+  color: var(--ink3);
+}
+
+.echo-panel__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.echo-group {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--panel2) 45%, transparent);
+}
+
+.echo-group__head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.echo-group__title {
+  font-weight: 700;
+  font-size: var(--fs-xs);
+  color: var(--ink);
+}
+
+.echo-group__count {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+  color: var(--ink3);
+  white-space: nowrap;
+}
+
+.echo-group__blurb {
+  margin: 0.35rem 0 0;
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+  color: var(--ink2);
+}
+
+.echo-group__list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.echo-member__link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.echo-member__link:hover {
+  color: var(--accent-text);
+}
+
+.echo-member__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.echo-member__snippet {
+  margin: 0.15rem 0 0;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.35rem;
+  background: var(--panel);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  line-height: 1.35;
+  color: var(--ink2);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.echo-group__more {
+  margin-top: 0.4rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.echo-diff {
+  display: grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  border-radius: 0.25rem;
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
+.echo-diff--easy {
+  color: var(--good-text);
+  background: var(--good-bg);
+}
+
+.echo-diff--med {
+  color: var(--warn-text);
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+}
+
+.echo-diff--hard {
+  color: var(--bad-text);
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+}
+
+/* Block simulations — small, looping, per-concept illustrations. */
+.echo-sim {
+  margin: 0.4rem 0 0.1rem;
+  padding: 0.4rem;
+  border: 1px dashed var(--edge);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--panel) 65%, transparent);
+}
+
+.echo-sim__stage {
+  position: relative;
+  width: 10.25rem;
+  height: 2.4rem;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.echo-sim__row {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.echo-sim__cell {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.3rem;
+  background: var(--panel2);
+  font:
+    700 0.7rem ui-monospace,
+    monospace;
+  color: var(--ink2);
+}
+
+.echo-sim__cell--hot {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  animation: echo-pulse 1.6s ease-in-out infinite;
+}
+
+/* Swap — two chips arc past each other. */
+.echo-sim__chip {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.3rem;
+  background: var(--accent);
+  /* Was #fff. The accent is themeable and light in several palettes, where
+     white-on-accent fails contrast outright; --accent-contrast is the token
+     that tracks it. */
+  color: var(--accent-contrast);
+  font:
+    800 0.72rem ui-monospace,
+    monospace;
+}
+
+.echo-sim__chip--a {
+  animation: echo-swap-a 2.6s ease-in-out infinite;
+}
+
+.echo-sim__chip--b {
+  background: color-mix(in srgb, var(--good) 92%, black 0%);
+  animation: echo-swap-b 2.6s ease-in-out infinite;
+}
+
+@keyframes echo-swap-a {
+  0%,
+  12% {
+    transform: translate(-3rem, -50%);
+  }
+  44%,
+  56% {
+    transform: translate(3rem, -50%);
+  }
+  88%,
+  100% {
+    transform: translate(-3rem, -50%);
+  }
+}
+
+@keyframes echo-swap-b {
+  0%,
+  12% {
+    transform: translate(3rem, -50%);
+  }
+  28%,
+  40% {
+    transform: translate(3rem, -170%);
+  }
+  44%,
+  56% {
+    transform: translate(-3rem, -50%);
+  }
+  72%,
+  84% {
+    transform: translate(-3rem, -170%);
+  }
+  88%,
+  100% {
+    transform: translate(3rem, -50%);
+  }
+}
+
+/* Two pointers — arrows converge under the row. */
+.echo-sim__ptr {
+  position: absolute;
+  bottom: 0.1rem;
+  color: var(--accent-text);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.echo-sim__ptr--l {
+  left: 0.5rem;
+  animation: echo-ptr-l 3s ease-in-out infinite;
+}
+
+.echo-sim__ptr--r {
+  left: 9rem;
+  animation: echo-ptr-r 3s ease-in-out infinite;
+}
+
+/* These sweeps animate `transform`, never `left`: each stage mounts one of
+   these sims and they run `infinite`, so animating a layout property meant a
+   layout + paint on every frame, forever, for as long as the panel was open.
+   The `left` on each element is now a fixed anchor and the keyframes move it. */
+@keyframes echo-ptr-l {
+  0% {
+    transform: translateX(0);
+  }
+  50%,
+  60% {
+    transform: translateX(3.5rem);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes echo-ptr-r {
+  0% {
+    transform: translateX(0);
+  }
+  50%,
+  60% {
+    transform: translateX(-3.5rem);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Binary search — a midpoint marker halving the space. */
+.echo-sim__mid {
+  position: absolute;
+  top: 0.2rem;
+  width: 1.5rem;
+  height: 1.9rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.35rem;
+  left: 4.35rem;
+  animation: echo-mid 3s steps(1, end) infinite;
+}
+
+@keyframes echo-mid {
+  0% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  33% {
+    transform: translateX(1.75rem);
+  }
+  66% {
+    transform: translateX(2.65rem);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Queue — tokens flow along a conveyor. */
+.echo-sim__stage--queue::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--edge);
+}
+
+.echo-sim__tok {
+  position: absolute;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.5rem;
+  border-radius: 0.25rem;
+  background: var(--accent);
+  /* Anchor for `echo-flow`, which translates from here to the far edge. */
+  left: 9.5rem;
+}
+
+.echo-sim__tok--0 {
+  animation: echo-flow 3s linear infinite;
+}
+
+.echo-sim__tok--1 {
+  animation: echo-flow 3s linear infinite;
+  animation-delay: 0.75s;
+}
+
+.echo-sim__tok--2 {
+  animation: echo-flow 3s linear infinite;
+  animation-delay: 1.5s;
+}
+
+.echo-sim__tok--3 {
+  animation: echo-flow 3s linear infinite;
+  animation-delay: 2.25s;
+}
+
+@keyframes echo-flow {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-10rem);
+    opacity: 0;
+  }
+}
+
+/* Generic scan — a highlight sweeps the row. */
+.echo-sim__scan {
+  position: absolute;
+  top: 0.2rem;
+  width: 1.5rem;
+  height: 1.9rem;
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  left: 0.1rem;
+  animation: echo-scan 2.6s ease-in-out infinite;
+}
+
+@keyframes echo-scan {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(8.55rem);
+  }
+}
+
+@keyframes echo-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-sim * {
+    animation: none !important;
+  }
+  .echo-sim__chip--a {
+    transform: translate(-3rem, -50%);
+  }
+  .echo-sim__chip--b {
+    transform: translate(3rem, -50%);
+  }
+  /* The resting positions now live on the base rules; only the scan parks
+     somewhere other than its own start. */
+  .echo-sim__scan {
+    left: 4.35rem;
+  }
+}
+
+/* Code Echoes — discovered-connections gamification. */
+.echo-group__new {
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good-text);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  animation: echo-new-pop 1.4s ease;
+}
+
+@keyframes echo-new-pop {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.echo-panel__foot {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--edge);
+  font-size: var(--fs-2xs);
+  color: var(--ink3);
+}
+
+.echo-panel__bar {
+  flex: 1;
+  height: 4px;
+  min-width: 3rem;
+  border-radius: 999px;
+  background: var(--panel2);
+  overflow: hidden;
+}
+
+.echo-panel__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-group__new {
+    animation: none;
+  }
+  .echo-panel__bar-fill {
+    transition: none;
+  }
+}
+
+/* Code Echoes — the "connect them" constellation. */
+.echo-const {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+  margin: 0.4rem auto 0.1rem;
+}
+
+.echo-const__edge {
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 1.2;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: echo-const-draw 0.6s ease forwards;
+}
+
+@keyframes echo-const-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.echo-const__node {
+  cursor: pointer;
+}
+
+.echo-const__node circle {
+  fill: var(--panel);
+  stroke-width: 2;
+  transition:
+    r 0.15s ease,
+    fill 0.15s ease;
+}
+
+.echo-const__node:hover circle {
+  fill: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  r: 9.5;
+}
+
+.echo-const__glyph {
+  fill: var(--ink2);
+  font-size: 8px;
+  font-weight: 800;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.echo-const__hub rect {
+  fill: var(--accent-bg);
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+  stroke-width: 1;
+}
+
+.echo-const__hub-label {
+  fill: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.echo-const__more {
+  fill: var(--ink3);
+  font-size: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-const__edge {
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  .echo-const__node circle {
+    transition: none;
+  }
+}
+
+/* Code Echoes — standalone block-sim canvas node body. */
+.echo-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.5rem;
+}
+
+.echo-node__label {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--accent-text);
+  text-align: center;
+}
+
+.echo-node__hint {
+  font-size: var(--fs-2xs);
+  color: var(--ink3);
+}
+
+/* Code Echoes — sort & grid sims + swap chip contrast. */
+.echo-sim__chip--b {
+  background: var(--warn);
+}
+
+.echo-sim__stage--sort {
+  align-items: flex-end;
+  gap: 0.28rem;
+  height: 2.4rem;
+}
+
+.echo-sim__bar {
+  width: 0.8rem;
+  border-radius: 0.15rem 0.15rem 0 0;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: echo-bar 2.4s ease-in-out infinite;
+}
+
+@keyframes echo-bar {
+  0%,
+  100% {
+    transform: scaleY(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1.35);
+    opacity: 1;
+  }
+}
+
+.echo-sim__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.echo-sim__gcell {
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  background: var(--panel2);
+  animation: echo-gcell 3s ease-in-out infinite;
+}
+
+@keyframes echo-gcell {
+  0%,
+  100% {
+    background: var(--panel2);
+  }
+  50% {
+    background: var(--accent-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .echo-sim__bar,
+  .echo-sim__gcell {
+    animation: none;
+  }
+}
+
+/* Code Echoes — section reach badge (radar + count). Only renders when the block
+   echoes, so it's visible at rest (not hover-only) and keyboard-focusable. */
+.tal-sec__echo {
+  width: auto;
+  height: 1.3rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0.35rem;
+  opacity: 0.6;
+}
+
+/* Code Echoes — global Pattern library browser. */
+.echo-lib {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.echo-lib__head {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.echo-lib__prog {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--fs-2xs);
+  color: var(--ink3);
+  white-space: nowrap;
+}
+
+.echo-lib__prog .echo-panel__bar {
+  min-width: 4rem;
+}
+
+.echo-lib__search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--panel2);
+}
+
+.echo-lib__search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: var(--fs-xs);
+  color: var(--ink);
+}
+
+/* Run stage — headerless; toolbar is the top chrome. */
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='run'] .panel-node__body {
+  padding: 0;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='run'] .panel-node-body {
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+}
+
+/* Portalled so neither the launch group's overflow nor the bar's own
+   horizontal scroll can clip it. Sized in `em` off the density type scale: a
+   fixed 268px panel wrapped every hint onto three lines at spacious density. */
+.tal-run__menu {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  width: max-content;
+  min-width: 21em;
+  max-width: min(28em, calc(100vw - 1.25rem));
+  flex-direction: column;
+  gap: 0.14em;
+  overflow-y: auto;
+  padding: 0.3em;
+  border: 1px solid color-mix(in srgb, var(--edge) 62%, var(--accent) 16%);
+  border-radius: 0.75em;
+  background: var(--panel);
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--ink) 22%, transparent);
+  font-size: var(--fs-xs, 0.75rem);
+  overscroll-behavior: contain;
+  scrollbar-color: color-mix(in srgb, var(--ink3) 45%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+/* A drill belongs to the workspace above it; the rule marks the nesting without
+   spending a submenu on three items. Drawn as a pseudo-element in the gutter so
+   it runs unbroken through the row gaps instead of restarting on every row. */
+.tal-run__menu-item[data-indent='true'] {
+  margin-inline-start: 1em;
+}
+
+.tal-run__menu-item[data-indent='true']::before {
+  content: '';
+  position: absolute;
+  top: -0.1em;
+  bottom: -0.1em;
+  inset-inline-start: -0.5em;
+  width: 1px;
+  background: color-mix(in srgb, var(--ink3) 30%, transparent);
+}
+
+.tal-run__menu-item[data-indent='true']:last-child::before {
+  bottom: 0.3em;
+}
+
+.tal-run__menu-item[data-indent='true'][data-checked='true']::before {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* One rail per row: the indent gutter already marks the selected drill. */
+.tal-run__menu-item[data-indent='true'][data-checked='true']::after {
+  display: none;
+}
+
+/* Editor tools, a full-height workspace column beside code + testcases.
+   Switches stay on screen; expanding the rail widens the same column. */
+/* Test cases sit flush to the page edge — no tree-rail indent. */
+.overview-book-spread .problem-tree-node--examples > .problem-tree-row {
+  padding-inline: 0;
+  margin-inline: 0;
+}
+
+.overview-book-spread .problem-tree-node--examples > .problem-tree-row .problem-tree-rail {
+  display: none;
+}
+
+.problem-tree-node--examples > .problem-tree-leaf,
+.overview-book-spread .problem-tree-node--examples > .problem-tree-leaf,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-tree-node--examples
+  > .problem-tree-leaf {
+  margin: 0.1rem 0 0.22rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.problem-tree-example-detail {
+  padding: 0.1rem 0 0.15rem;
+}
+
+.problem-tree-example-detail .problem-io {
+  border: 0;
+  background: transparent;
+}
+
+/* ── Plan art — hand-drawn SVG hero scenes for the plans hub ──────────────── */
+/* Every scene colors exclusively through these derived vars (via style/class —
+   var() inside SVG presentation attributes silently fails), so one accent var
+   re-themes the whole illustration per card and per preset. */
+.plan-art {
+  --plan-art-accent: var(--accent);
+  --plan-art-bg-hi: color-mix(in srgb, var(--plan-art-accent) 34%, var(--surface-2));
+  --plan-art-bg-lo: color-mix(in srgb, var(--plan-art-accent) 12%, var(--surface));
+  --plan-art-shape: color-mix(in srgb, var(--plan-art-accent) 62%, var(--text));
+  --plan-art-paper: color-mix(in srgb, var(--surface) 88%, var(--plan-art-accent));
+  --plan-art-line: color-mix(in srgb, var(--text) 42%, transparent);
+  --plan-art-spark: color-mix(in srgb, var(--plan-art-accent) 55%, var(--text));
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes plan-art-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes plan-art-float-slow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(2deg);
+  }
+}
+
+@keyframes plan-art-twinkle {
+  0% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes plan-art-drop {
+  0% {
+    transform: translateY(-38px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.plan-art-float {
+  animation: plan-art-float 4s ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.plan-art-float-slow {
+  animation: plan-art-float-slow 6s ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.plan-art-twinkle {
+  animation: plan-art-twinkle 2.8s ease-in-out;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.plan-art-drop {
+  animation: plan-art-drop 3.2s cubic-bezier(0.4, 0, 0.5, 1);
+  transform-box: fill-box;
+}
+
+/* The collapsed mobile tray pill (PlanTray) docks over the bottom edge of
+   whatever scrolls behind it — the Practice hub, the plan detail. Publish its
+   height here rather than in theme.css, which is deferred and not on every
+   route, so those scrollers and the feedback launcher can stand clear of it.
+   Hub layout lives in plans/plans-hub.css. */
+body:has(.plan-tray-mobile) {
+  --plan-tray-dock: 3.25rem;
+}
+
+body:has(.plan-tray-mobile) .shell-workspace__stage {
+  padding-bottom: calc(var(--plan-tray-dock) + env(safe-area-inset-bottom));
+}
+
+body:has(.plan-tray-mobile[data-plan-tray-layout='tablet']) {
+  --plan-tray-dock: 4.5rem;
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .plan-tray-mobile[data-plan-tray-layout='tablet'] {
+    inset-inline-start: auto;
+    inset-inline-end: 1rem;
+    bottom: 1rem;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    border: 1px solid var(--edge);
+    border-radius: 1rem;
+  }
+}
+
+/* Plan detail: the last row is Start run / Delete plan. Clear the docked pill
+   and the launcher that now floats above it (its 40px bubble + 18px inset). */
+@media (max-width: 767px) {
+  .plan-detail__body {
+    padding-bottom: calc(0.75rem + var(--plan-tray-dock, 0px) + 4.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-art-float,
+  .plan-art-float-slow,
+  .plan-art-twinkle,
+  .plan-art-drop {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Run studio redesign: debug trace drawer, study popovers (outline / history /
+   notes / case lab), reference diff lens, output mismatch, shortcuts overlay.
+   --------------------------------------------------------------------------- */
+
+/* Reference peek: tabbed head (Reference | Diff) */
+.tal-run__reference-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+@keyframes tal-run-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tal-run__popover-panel {
+    animation: none;
+  }
+}
+
+/* The trace renders inside the console's Debug tab, so it fills its tab panel
+   rather than sizing itself as a drawer. */
+.tal-run__debug--embedded {
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  border-top: 0;
+}
+
+/* The head was laid out for a full workspace column. In a ~29rem console it has
+   to wrap — but between controls, never mid-phrase ("Not recorded / yet"). */
+.tal-run__debug--embedded .tal-run__debug-head {
+  flex-wrap: wrap;
+  row-gap: 0.3rem;
+}
+
+@keyframes tal-run-var-flash {
+  from {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tal-run__debug-vars tr[data-changed='true'] td code {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .tal-run__debug-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tal-run__debug-steps {
+    border-right: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--edge) 68%, transparent);
+  }
+}
+
+/* Submission history rows: verdict + meta trigger, expandable source, restore. */
+/* Grid, not `display: contents` — several browsers drop a contents-styled button
+   out of the accessibility tree, which would strip the row's name and role. */
+.tal-run__sub-row {
+  display: grid;
+  width: 100%;
+  align-items: center;
+  gap: 0.12rem 0.4rem;
+  grid-column: 1 / -1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  text-align: left;
+  cursor: pointer;
+}

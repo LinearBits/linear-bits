@@ -11,7 +11,7 @@ function PeerInitials({ name }: { name: string }) {
   return <>{(initials || '?').toUpperCase()}</>;
 }
 
-export interface CollabCapsuleViewSummary {
+interface CollabCapsuleViewSummary {
   isCollaborating: boolean;
   isConnecting: boolean;
   room: string | null;

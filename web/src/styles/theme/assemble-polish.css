@@ -1,0 +1,1160 @@
+/* Bare snippet inside Assemble cards — color only, no nested chrome. */
+.assemble-mode .highlighted-code.assemble-code,
+.assemble-puzzle-block .highlighted-code.assemble-code {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  color: var(--vscode-hl-text);
+  font-size: var(--node-fs-tight, 11px);
+  line-height: 1.4;
+  tab-size: 2;
+  letter-spacing: 0;
+}
+
+.assemble-mode .assemble-code .piece-code-line,
+.assemble-puzzle-block .assemble-code .piece-code-line {
+  gap: 0;
+  min-height: 1.4em;
+}
+
+.assemble-mode .assemble-code .piece-code-line.hl-line-entry,
+.assemble-mode .assemble-code .piece-code-line.hl-line-func,
+.assemble-puzzle-block .assemble-code .piece-code-line.hl-line-entry,
+.assemble-puzzle-block .assemble-code .piece-code-line.hl-line-func {
+  border-left: 0;
+  padding-left: 0;
+  margin-left: 0;
+}
+
+.assemble-solved-banner {
+  border-color: color-mix(in srgb, var(--good) 42%, var(--border)) !important;
+  border-radius: 14px !important;
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--good) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.assemble-step-btn {
+  border: 1px solid transparent;
+  border-radius: 999px !important;
+}
+
+.assemble-step-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+.assemble-order-list,
+.assemble-block-board,
+.assemble-blanks-skeleton,
+.assemble-blanks-tray {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 46%, transparent);
+  background-size: 24px 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.assemble-order-row,
+.assemble-blank-slot,
+.assemble-tray-code-block {
+  border-radius: 14px !important;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.assemble-order-row--idle:hover,
+.assemble-tray-code-block:hover,
+.assemble-blank-slot--empty:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent-bg) 24%, var(--panel)) !important;
+}
+
+.assemble-order-row--correct,
+.assemble-blank-slot--filled {
+  border-color: color-mix(in srgb, var(--good) 44%, var(--border)) !important;
+  background: color-mix(in srgb, var(--good-bg) 36%, var(--panel)) !important;
+}
+
+.assemble-blank-slot--selected {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.assemble-blank-slot--wrong {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 18%, transparent);
+}
+
+.assemble-order-grip {
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent) 18%) !important;
+  background: color-mix(in srgb, var(--surface) 48%, transparent);
+}
+
+.assemble-order-status {
+  border-left: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+}
+
+.assemble-puzzle-block .blk-face {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.assemble-puzzle-block__head {
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--blk-stroke, var(--border)) 28%, transparent);
+}
+
+.assemble-solved-banner {
+  border-color: color-mix(in srgb, var(--good) 42%, var(--border)) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--good) 12%, var(--surface)),
+    var(--surface)
+  ) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.assemble-mode-footer {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface) 55%, transparent),
+    color-mix(in srgb, var(--surface-2) 40%, transparent)
+  );
+}
+
+.assemble-mode--rush .game-hud,
+.assemble-mode--rush [class*='game-hud'] {
+  border-radius: 16px;
+}
+
+.assemble-mode--blocks-rush {
+  align-items: stretch;
+  min-height: 0;
+  height: 100%;
+}
+
+.assemble-blocks-rush-col > :first-child {
+  flex-shrink: 0;
+}
+
+/* Puzzle nodes track the Blocks/Rush column width (resized via the split handle). */
+.assemble-blocks-rush-col .assemble-mode--blocks,
+.assemble-blocks-rush-col .assemble-mode--rush {
+  align-items: stretch;
+}
+
+.assemble-mode--blocks .assemble-block-board.blk-board,
+.assemble-mode--blocks .assemble-block-board .blk-row,
+.assemble-mode--blocks .assemble-block-board .blk,
+.assemble-mode--blocks .assemble-mode-footer,
+.assemble-mode--rush .assemble-order-list,
+.assemble-mode--rush .assemble-mode-footer,
+.assemble-mode--rush .game-hud,
+.assemble-mode--rush [class*='game-hud'] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* Long snippets stay readable when the Blocks column is narrowed. */
+.assemble-mode .assemble-code-wrap,
+.assemble-puzzle-block .assemble-code-wrap {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.studio-content-panel--assemble,
+.studio-content-panel--assemble .studio-assemble-stage-body,
+.studio-content-panel--assemble .study-assemble-shell,
+.studio-content-panel--assemble .assemble-mode-workspace {
+  min-height: 0;
+  height: 100%;
+}
+
+@media (min-width: 1024px) {
+  .assemble-mode--blocks-rush.resizable-panels--horizontal .assemble-blocks-rush-col--blocks {
+    padding-right: var(--space-2);
+  }
+
+  .assemble-mode--blocks-rush.resizable-panels--horizontal .assemble-blocks-rush-col--rush {
+    padding-left: var(--space-2);
+  }
+}
+
+/* Assemble registry game polish: HUD, timer, cards, win sheet, magnifier. */
+.game-hud {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 36%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.hud-chip {
+  border: 1px solid color-mix(in srgb, currentColor 24%, var(--border));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  letter-spacing: 0.04em;
+}
+
+.hud-chip--accent {
+  background: color-mix(in srgb, var(--accent-bg) 72%, var(--surface)) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.hud-chip--good {
+  background: color-mix(in srgb, var(--good-bg) 72%, var(--surface)) !important;
+}
+
+.hud-chip--bad {
+  background: color-mix(in srgb, var(--bad-bg) 72%, var(--surface)) !important;
+}
+
+/* Shared interaction primitive polish: resizable splits and category selectors. */
+.resizable-panels {
+  position: relative;
+}
+
+.resizable-panel {
+  min-width: 0;
+}
+
+.resize-handle {
+  position: relative;
+  z-index: 2;
+  touch-action: none;
+  user-select: none;
+}
+
+.resize-handle::before {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    background 0.16s ease;
+}
+
+.resize-handle--horizontal::before {
+  inset: 8px 1px;
+}
+
+.resize-handle--vertical::before {
+  inset: 1px 8px;
+}
+
+.resize-handle:hover::before,
+.resize-handle:focus-within::before {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent-bg) 54%, var(--surface));
+}
+
+.resize-handle .split-handle {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, var(--accent) 30%) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--panel) 38%, transparent);
+}
+
+.resize-handle:hover .split-handle,
+.resize-handle:focus-within .split-handle {
+  background: var(--accent) !important;
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent),
+    0 0 16px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.category-select {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%) !important;
+  border-radius: 14px !important;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--surface) 60%, transparent) !important;
+  background-size: 24px 100% !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.category-select:focus {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Shared selector and quiz label polish. */
+.feature-selector__trigger {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.feature-selector-panel {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent) 0,
+      transparent 38%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, var(--accent) 6%), var(--panel)) !important;
+  box-shadow:
+    0 24px 70px color-mix(in srgb, var(--bg) 72%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  overflow: hidden;
+  backdrop-filter: blur(18px);
+}
+
+.feature-selector-panel__header,
+.feature-selector-panel__detail {
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent) 28%) !important;
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent-bg)) !important;
+}
+
+.feature-selector-group {
+  min-width: 0;
+}
+
+.feature-selector-card {
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.feature-selector-card--selected {
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--accent) 14%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+
+.feature-selector-card__icon,
+.feature-selector-detail__icon {
+  border-radius: 12px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.feature-selector-card__check {
+  filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 36%, transparent));
+}
+
+.feature-selector-detail__badge {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 58%, transparent) !important;
+}
+
+.quiz-choice-label {
+  min-width: 0;
+}
+
+.quiz-choice-headline:is(.font-mono),
+.quiz-choice-detail {
+  text-shadow: 0 0 10px color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.quiz-choice-headline[class*='bg-panel2'] {
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent) 22%);
+  background: color-mix(in srgb, var(--surface) 62%, transparent) !important;
+}
+
+/* Panel routing/icon polish. */
+.panel-kind-icon {
+  color: currentColor;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 18%, transparent));
+}
+
+.panel-kind-icon--fallback {
+  color: color-mix(in srgb, var(--text-3) 74%, var(--accent) 26%);
+}
+
+/* Input builder polish: pad grid, arpeggiator, rhythm, beat machine, custom JSON. */
+.input-builder {
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--surface) 56%, transparent);
+  box-shadow:
+    0 14px 34px color-mix(in srgb, var(--bg) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.input-builder-grid-shell,
+.input-builder-preset-row,
+.input-builder-range-row,
+.input-builder-layer-row,
+.input-builder-track-row {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent) 20%);
+  border-radius: 14px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 44%, transparent);
+  background-size: 22px 100%;
+}
+
+.input-builder-pad-cell,
+.input-builder-mod-select,
+.input-builder-number,
+.input-builder-select,
+.input-builder-preset,
+.input-builder-json {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 20%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.input-builder-pad-cell {
+  border-radius: 8px !important;
+}
+
+.input-builder-pad-cell--active {
+  background: color-mix(in srgb, var(--accent-bg) 68%, var(--surface)) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.input-builder-pad-cell--grouped {
+  outline: 1px solid color-mix(in srgb, var(--accent) 64%, transparent);
+  outline-offset: 1px;
+}
+
+.input-builder-pad-cell--playhead {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--good) 24%, transparent),
+    0 0 14px color-mix(in srgb, var(--good) 20%, transparent);
+}
+
+.input-builder-mod-select,
+.input-builder-number,
+.input-builder-select,
+.input-builder-json {
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--surface) 62%, transparent) !important;
+}
+
+.input-builder-preset {
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.input-builder-preset:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent-bg) 28%, var(--panel)) !important;
+}
+
+.input-builder-layer-label,
+.input-builder-track-label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.input-builder-error {
+  width: fit-content;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--bad) 34%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bad-bg) 58%, transparent);
+}
+
+/* Effects control polish: shared grid toggle cells. */
+.grid-toggle-button {
+  border-radius: 8px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.12s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.grid-toggle-button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border)) !important;
+}
+
+.grid-toggle-button--active {
+  background: color-mix(in srgb, var(--accent-bg) 68%, var(--surface)) !important;
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--accent) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.grid-toggle-button--idle {
+  background: color-mix(in srgb, var(--panel) 48%, transparent) !important;
+}
+
+/* Effect control polish: generic, mask, range controls. */
+.effect-controls {
+  min-width: 0;
+}
+
+.effect-controls--generic,
+.effect-controls--mask,
+.effect-controls--range,
+.effect-preset-row,
+.effect-toggle-row {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 24%);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 44%, transparent);
+  background-size: 22px 100%;
+}
+
+.effect-value-pill {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-bg) 52%, var(--surface));
+  padding: 1px var(--space-2);
+  color: var(--accent-text);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.effect-range {
+  accent-color: var(--accent);
+}
+
+.effect-number {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 22%) !important;
+  border-radius: 12px !important;
+  background: color-mix(in srgb, var(--surface) 62%, transparent) !important;
+}
+
+.effect-preset {
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.effect-preset:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent-bg) 28%, var(--panel)) !important;
+}
+
+/* Project share/save polish. */
+.project-action-btn {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 54%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.project-action-btn:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent-bg) 28%, var(--surface));
+}
+
+.project-popover,
+.project-dialog {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%) !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent) 0,
+      transparent 38%
+    ),
+    var(--panel) !important;
+  box-shadow:
+    0 24px 70px color-mix(in srgb, var(--bg) 46%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+
+.project-share__meta,
+.project-dialog__title {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.project-share__input,
+.project-dialog__input {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 24%) !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--surface) 60%, transparent) !important;
+  background-size: 24px 100% !important;
+}
+
+.project-share__copy,
+.project-dialog__cancel,
+.project-dialog__primary {
+  border-radius: 999px !important;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.project-share__copy:hover,
+.project-dialog__cancel:hover,
+.project-dialog__primary:hover {
+  transform: translateY(-1px);
+}
+
+.project-dialog-backdrop {
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0,
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--bg) 70%, transparent) !important;
+  backdrop-filter: blur(10px);
+}
+
+.project-dialog__primary {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* Panel header actions — one variant system: ghost / toggle / primary / danger.
+   Rest/hover colours are Tailwind on the component; active states sit at (0,1,0)
+   so the console/studio skins earlier in this file (0,2,0+) still win. */
+.panel-header-action {
+  border: 1px solid transparent;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.panel-header-action:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.panel-header-action--active {
+  background: var(--muted);
+  color: var(--ink);
+}
+
+:where(.panel-header-action--toggle).panel-header-action--active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text);
+}
+
+:where(.panel-header-action--primary).panel-header-action--active {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.panel-header-action--danger:hover {
+  background: color-mix(in srgb, var(--bad) 12%, transparent);
+  color: var(--bad-text);
+}
+
+.panel-header-action__label {
+  letter-spacing: 0.01em;
+}
+
+.panel-header-menu-anchor {
+  display: inline-grid;
+  place-items: center;
+}
+
+.panel-header-menu {
+  padding: 4px;
+  background: var(--panel);
+  box-shadow: var(--shadow-lg);
+}
+
+.panel-header-menu__item {
+  min-height: 2rem;
+  border-radius: 6px;
+}
+
+.panel-header-menu__item:hover .panel-header-menu__icon {
+  color: currentColor;
+}
+
+.layout-slot-menu {
+  background:
+    radial-gradient(
+      circle at 20% 0%,
+      color-mix(in srgb, var(--accent, #d7ff5f) 14%, transparent),
+      transparent 46%
+    ),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--panel2, #1c2027) 72%, transparent),
+      transparent 68%
+    ),
+    var(--panel, #12151b);
+  box-shadow:
+    0 22px 58px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.layout-slot-menu__hint {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.layout-slot-menu__cell {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.layout-slot-menu__cell--filled {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent, #d7ff5f) 12%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.layout-slot-menu__cell--drop {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--accent, #d7ff5f) 16%, transparent);
+}
+
+.layout-slot-menu__cell--idle {
+  cursor: default;
+}
+
+/* Canvas shared chrome token polish */
+.panel-header-pad {
+  align-items: center;
+  min-width: 0;
+}
+
+.panel-header-icon {
+  position: relative;
+  isolation: isolate;
+  color: color-mix(in srgb, var(--ink3, #9aa3ad) 86%, var(--accent, #d7ff5f));
+}
+
+.panel-header-icon::before {
+  content: none;
+}
+
+.panel-header-title {
+  min-width: 0;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.panel-header-title--ultra {
+  letter-spacing: -0.015em;
+}
+
+.panel-body-pad {
+  min-width: 0;
+}
+
+.panel-body-pad--narrow {
+  container-type: inline-size;
+}
+
+/* Strudel BaseHandle — flat secondary disc, muted border on connect (no accent glow) */
+.canvas-handle-dot {
+  box-shadow: none;
+  cursor: crosshair;
+}
+
+.canvas-handle-dot:hover,
+.react-flow__handle-connecting.canvas-handle-dot,
+.react-flow__handle-valid.canvas-handle-dot {
+  border-color: var(--muted-foreground) !important;
+  background: var(--secondary) !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+/* Design leaf semantic token polish */
+.node-text {
+  font-variant-ligatures: contextual common-ligatures;
+  text-rendering: geometricPrecision;
+}
+
+.node-text--title {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.node-text--label {
+  color: color-mix(in srgb, var(--ink3, #9aa3ad) 82%, var(--accent, #d7ff5f));
+}
+
+.node-text-wrap {
+  hyphens: auto;
+}
+
+.node-icon-glyph {
+  stroke-width: 1.85;
+  vector-effect: non-scaling-stroke;
+}
+
+.radius-ctrl {
+  overflow: clip;
+}
+
+/* `overflow: clip` is what keeps a control's content inside its rounded corner,
+   but on a textarea it also removes the scroll port: text past the visible rows
+   becomes unreachable by keyboard, wheel, or caret. Inputs are unaffected (they
+   scroll horizontally under `clip`), so restore it for textareas only. */
+textarea.radius-ctrl {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-3) 38%, transparent) transparent;
+}
+
+.radius-shell {
+  overflow: clip;
+  background-clip: padding-box;
+}
+
+/* Visualization typography token polish */
+.viz-text {
+  font-variant-ligatures: contextual common-ligatures;
+  text-rendering: geometricPrecision;
+}
+
+.viz-text--display,
+.viz-text--expr {
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.viz-text--cell {
+  letter-spacing: -0.01em;
+}
+
+.viz-text-mono {
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: -0.015em;
+}
+
+.viz-pad {
+  min-width: 0;
+}
+
+/* Shared design primitive polish */
+.tone-chip,
+.tone-banner {
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.tone-chip--accent,
+.tone-banner--accent {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent, #d7ff5f) 16%, transparent);
+}
+
+.tone-chip--good,
+.tone-banner--good {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--good, #77e89d) 16%, transparent);
+}
+
+.tone-chip--bad,
+.tone-banner--bad {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bad, #ff6b6b) 16%, transparent);
+}
+
+.design-chip,
+.design-pill {
+  letter-spacing: 0.01em;
+}
+
+.design-chip--mono,
+.design-pill {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.design-chip__glyph {
+  width: calc(var(--node-fs-xs, 0.75rem) * 1.08);
+  height: calc(var(--node-fs-xs, 0.75rem) * 1.08);
+}
+
+/* Accent/good/bad tones inherit their colored text; give neutral tones a colored glyph too. */
+.design-chip--default .design-chip__icon {
+  color: var(--accent-text);
+}
+
+.design-chip--muted .design-chip__icon {
+  color: color-mix(in srgb, var(--accent) 60%, var(--text-3));
+}
+
+.design-meter {
+  background: var(--studio-selected);
+}
+
+.chrome-label {
+  text-wrap: balance;
+}
+
+.chrome-label--mono {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Shared form and viz primitive polish */
+.viz-fit-box[data-layout='hug'] {
+  align-self: center;
+}
+
+.viz-fit-box__stage {
+  border-radius: inherit;
+}
+
+.mini-tabs {
+  border: 1px solid var(--border);
+  border-radius: var(--studio-card);
+  background: var(--studio-rail);
+}
+
+.mini-tabs__button {
+  position: relative;
+}
+
+.mini-tabs__button--active {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.chrome-text {
+  font-variant-ligatures: contextual common-ligatures;
+  text-rendering: geometricPrecision;
+}
+
+.chrome-text--title {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.chrome-text--tight,
+.chrome-text--2xs {
+  letter-spacing: 0.015em;
+}
+
+/* Canvas node UI primitive polish */
+.node-section--bordered {
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--edge, #2b3340) 88%, transparent),
+      transparent
+    )
+    1;
+}
+
+.node-section__trigger:focus-visible,
+.node-controls-accordion__trigger:focus-visible {
+  outline: none;
+  color: var(--ink, #f5f7fb);
+}
+
+.node-section__body,
+.node-controls-accordion__body {
+  min-width: 0;
+}
+
+.node-rule {
+  background: linear-gradient(90deg, transparent, var(--edge, #2b3340), transparent);
+}
+
+.node-search-input__field::-webkit-search-cancel-button {
+  opacity: 0.65;
+}
+
+.node-option {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.node-option[data-state='correct'] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good, #77e89d) 12%, transparent);
+}
+
+.node-option[data-state='wrong'] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad, #ff6b6b) 12%, transparent);
+}
+
+.node-row {
+  min-width: 0;
+}
+
+.node-row--active {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent, #d7ff5f) 55%, transparent);
+}
+
+.node-check-row[data-checked='true'] {
+  background: color-mix(in srgb, var(--panel2, #1c2027) 64%, transparent);
+}
+
+.node-tag-chip[data-tag-kind] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.node-banner {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.node-code {
+  background: var(--surface-2, #10141a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.node-code__pre {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink3, #9aa3ad) 34%, transparent) transparent;
+}
+
+.node-spark {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.16));
+}
+
+.node-stat__value {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.node-streak-pips__pip[data-active='true'] {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--good, #77e89d) 45%, transparent);
+}
+
+/* Content tag chip polish */
+.node-tag-chip {
+  position: relative;
+  isolation: isolate;
+}
+
+.node-tag-chip::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, currentColor 8%, transparent),
+    transparent 70%
+  );
+}
+
+.node-tag-chip[data-tag-kind='pattern'] {
+  color: color-mix(in srgb, var(--accent, #d7ff5f) 82%, var(--ink2, #c8d0da));
+}
+
+.node-tag-chip[data-tag-kind='structure'] {
+  color: color-mix(in srgb, var(--good, #77e89d) 78%, var(--ink2, #c8d0da));
+}
+
+.node-tag-chip[data-tag-kind='skill'] {
+  color: color-mix(in srgb, var(--team2-stroke, #7db7ff) 78%, var(--ink2, #c8d0da));
+}
+
+.node-tag-chip[data-tag-kind='meta'] {
+  color: var(--ink3, #9aa3ad);
+}
+
+/* ---------------------------------------------------------------- Skeleton */
+.design-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--surface-2, #eee);
+}
+.design-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--surface) 70%, transparent),
+    transparent
+  );
+  animation: designSkeletonShimmer 1.4s ease-in-out infinite;
+}
+@keyframes designSkeletonShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Tooltip styles moved to design/components/tooltip.css (bundled with the
+   component) so non-Workspace routes like Scenes/Map get them too. */
+
+/* -------------------------------------------------------- Forced Colors (High Contrast) */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+  .ui-button {
+    border: 1px solid ButtonText !important;
+  }
+  .design-skeleton {
+    border: 1px solid GrayText !important;
+    background: transparent !important;
+  }
+  .design-skeleton::after {
+    display: none !important;
+  }
+  .command-palette,
+  .shortcuts-overlay__card,
+  [role='dialog'] {
+    border: 2px solid CanvasText !important;
+  }
+}

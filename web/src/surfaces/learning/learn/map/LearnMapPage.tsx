@@ -51,6 +51,9 @@ import {
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { ArrowLeft } from 'lucide-react';
 import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
+import { LearnMapViewSwitcher, readMapRootView, type MapRootView } from './LearnMapViewSwitcher';
+import { SkillRoadmapView } from './SkillRoadmapView';
+import { PatternFlowchartView } from './PatternFlowchartView';
 
 void ensureLearnStudioCssLoaded();
 
@@ -136,7 +139,7 @@ export function LearnMapPage() {
   const auth = useAuthOptional();
   const guest = Boolean(!auth?.profile || auth.isAnonymous);
   useCourseCompletionLatch(catalog.courses, inputs.isComplete, source === 'api');
-  const { enterLearn, enterBrowse, enterExperiments, openProblemFromMap } =
+  const { enterLearn, enterBrowse, enterExperiments, openProblem, openProblemFromMap } =
     useWorkspaceNavigation();
   const lockHold = useLockHold();
   const priceSheet = useTokenPriceSheet();
@@ -148,6 +151,7 @@ export function LearnMapPage() {
         : courseMapAccessLine(priceSheet);
   const [courseId, setCourseId] = useState<string | null | undefined>(readMapCourseId);
   const [chapterId, setChapterId] = useState(readMapChapterId);
+  const [rootView, setRootView] = useState<MapRootView>(readMapRootView);
   const tracks = useContentTracks();
   const { categories } = useLiveTaxonomy();
   const labs = useDevAtlasLabs(courseId === null && isExperimentsEnabled());
@@ -246,6 +250,7 @@ export function LearnMapPage() {
       returningToAtlas.current = false;
       setCourseId(readMapCourseId());
       setChapterId(readMapChapterId());
+      setRootView(readMapRootView());
     };
     window.addEventListener('popstate', sync);
     const unsubscribe = subscribeAppUrl(sync);
@@ -424,6 +429,14 @@ export function LearnMapPage() {
     </span>
   ) : null;
 
+  const selectRootView = useCallback((next: MapRootView) => {
+    setRootView(next);
+    const url = new URL(location.href);
+    if (next === 'courses') url.searchParams.delete('view');
+    else url.searchParams.set('view', next);
+    replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
+  }, []);
+
   if (missingCourse) {
     return <NotFoundPanel message="This course map does not exist." />;
   }
@@ -472,27 +485,43 @@ export function LearnMapPage() {
   if (!course) {
     return (
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
-        <LearnClusterBar cluster="courses" activeTab="map" />
+        <LearnClusterBar
+          cluster="courses"
+          activeTab="map"
+          actions={<LearnMapViewSwitcher value={rootView} onChange={selectRootView} />}
+        />
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <CoursesDashboard
-            courses={catalog.courses}
-            inputs={inputs}
-            accessLine={atlasSubtitle}
-            labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
-            onOpenCourse={(id) => navigate(id)}
-            onOpenItem={onOpenItem}
-            onOpenLab={enterExperiments}
-            leading={
-              <button
-                type="button"
-                className="courses-link"
-                onClick={() => (guest ? enterBrowse() : enterLearn())}
-              >
-                <ArrowLeft size={14} aria-hidden="true" />
-                {guest ? 'Library' : 'My Learning'}
-              </button>
-            }
-          />
+          {rootView === 'roadmap' ? (
+            <SkillRoadmapView
+              onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}
+              onOpenCourse={(id) => navigate(id)}
+            />
+          ) : rootView === 'flowchart' ? (
+            <PatternFlowchartView
+              onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}
+              onJumpToRoadmapTopic={() => selectRootView('roadmap')}
+            />
+          ) : (
+            <CoursesDashboard
+              courses={catalog.courses}
+              inputs={inputs}
+              accessLine={atlasSubtitle}
+              labs={import.meta.env.DEV && isExperimentsEnabled() ? labs : NO_LABS}
+              onOpenCourse={(id) => navigate(id)}
+              onOpenItem={onOpenItem}
+              onOpenLab={enterExperiments}
+              leading={
+                <button
+                  type="button"
+                  className="courses-link"
+                  onClick={() => (guest ? enterBrowse() : enterLearn())}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  {guest ? 'Library' : 'My Learning'}
+                </button>
+              }
+            />
+          )}
         </div>
       </div>
     );

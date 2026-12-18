@@ -29,6 +29,7 @@ export type RouteSeoKey =
   | 'learn-problems'
   | 'learn-scenes'
   | 'learn-tech'
+  | 'mcp'
   | 'pricing'
   | 'privacy'
   | 'showcase'
@@ -315,6 +316,18 @@ export const ROUTE_SEO_ROWS = [
     priority: 0.7,
     section: 'learn',
     flags: ['learn', 'scenes'],
+  },
+  {
+    key: 'mcp',
+    path: '/mcp',
+    title: 'MCP server · LinearBits',
+    description:
+      'Connect LinearBits to Claude, ChatGPT, Cursor, VS Code, Codex, Gemini CLI, Windsurf, Zed, and Cline via OAuth 2.1 Streamable HTTP MCP.',
+    summary:
+      'Install the official LinearBits MCP server (com.linearbits/linearbits) across AI assistants and IDEs over OAuth 2.1 or Personal Access Tokens.',
+    changefreq: 'monthly',
+    priority: 0.7,
+    section: 'product',
   },
   {
     key: 'streak-badge',

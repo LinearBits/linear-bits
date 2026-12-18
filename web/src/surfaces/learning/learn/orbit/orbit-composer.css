@@ -1,0 +1,748 @@
+/* ------------------------------------------------------------------- atom */
+
+.orb-atom {
+  position: relative;
+  z-index: 0;
+  flex: 0 0 auto;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: visible;
+}
+
+.orb-atom__atmosphere {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 46%,
+    color-mix(in srgb, var(--accent, #b85c23) 12%, transparent),
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
+/* Solid track (the shell) with a dashed ring that drifts on top. */
+.orb-atom__shell {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--orb-tone) 20%, var(--edge, #d8d2c6));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition:
+    width 620ms cubic-bezier(0.22, 1.45, 0.36, 1),
+    height 620ms cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+
+.orb-atom__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in srgb, var(--orb-tone) 58%, var(--edge, #d8d2c6));
+  animation: orb-drift var(--orb-spin, 70s) linear infinite;
+}
+
+.orb-atom__ring--empty {
+  opacity: 0.32;
+  animation: none;
+}
+
+@keyframes orb-drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.orb-atom__nucleus {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--accent, #b85c23) 32%, var(--edge, #d8d2c6));
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 28%,
+    color-mix(in srgb, var(--panel, #f4efe6) 90%, #fff),
+    color-mix(in srgb, var(--accent, #b85c23) 16%, var(--panel2, #efe9dd))
+  );
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent, #b85c23) 10%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 32%, transparent);
+  color: var(--accent, #b85c23);
+  transform: translate(-50%, -50%);
+}
+
+.orb-atom__nucleus > svg {
+  width: 62%;
+  height: 62%;
+}
+
+.orb-atom__carousel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  width: 0;
+  height: 0;
+  animation: orb-spin var(--orb-spin, 70s) linear infinite;
+}
+
+.orb-atom__slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--orb-angle)) translateX(var(--orb-radius));
+}
+
+.orb-atom__spin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  animation: orb-unspin var(--orb-spin, 70s) linear infinite;
+}
+
+@keyframes orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orb-unspin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+
+  to {
+    transform: translate(-50%, -50%) rotate(-360deg);
+  }
+}
+
+.orb-atom__electron {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--orb-tone) 78%, var(--panel, #f4efe6));
+  border-radius: 50%;
+  background: var(--panel, #f4efe6);
+  box-shadow: 0 3px 10px -4px color-mix(in srgb, var(--ink, #2c2621) 30%, transparent);
+  animation: orb-settle 720ms cubic-bezier(0.18, 1.55, 0.32, 1) backwards;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 140ms ease;
+}
+
+@keyframes orb-settle {
+  0% {
+    transform: scale(0.55);
+  }
+
+  62% {
+    transform: scale(1.14);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.orb-atom__electron:hover,
+.orb-atom__electron:focus-visible {
+  outline: none;
+  transform: scale(1.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orb-tone) 34%, transparent);
+}
+
+.orb-atom__electron--mine {
+  border-color: var(--orb-tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--orb-tone) 28%, transparent);
+}
+
+.orb-atom__more {
+  position: absolute;
+  z-index: 3;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.1rem;
+  padding-inline: 0.3rem;
+  border: 1px dashed color-mix(in srgb, var(--orb-tone) 55%, var(--edge, #d8d2c6));
+  border-radius: 999px;
+  background: var(--panel, #f4efe6);
+  color: var(--ink3, #8a8375);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.orb-atom__key-slot {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+}
+
+.orb-atom__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.1rem 0.34rem 0.1rem 0.22rem;
+  border: 1px solid color-mix(in srgb, var(--orb-tone) 40%, var(--edge, #d8d2c6));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel, #f4efe6) 94%, transparent);
+  color: color-mix(in srgb, var(--orb-tone) 72%, var(--ink, #2c2621));
+  font-size: 0.6rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px -2px color-mix(in srgb, var(--ink, #2c2621) 18%, transparent);
+  transition:
+    border-color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.orb-atom__key > svg {
+  width: 0.65rem;
+  height: 0.65rem;
+  color: var(--orb-tone);
+}
+
+.orb-atom__key b {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.orb-atom__key:hover,
+.orb-atom__key:focus-visible {
+  outline: none;
+  border-color: var(--orb-tone);
+  background: color-mix(in srgb, var(--orb-tone) 12%, var(--panel, #f4efe6));
+}
+
+.orb-atom__key[aria-pressed='true'] {
+  border-color: var(--orb-tone);
+  background: color-mix(in srgb, var(--orb-tone) 16%, var(--panel, #f4efe6));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orb-tone) 45%, transparent);
+}
+
+.orb-atom__key:disabled {
+  opacity: 0.6;
+}
+
+/* Signed-out: the key is a count, not a control. */
+.orb-atom__key--readonly,
+.orb-atom__key--readonly:hover {
+  cursor: default;
+  user-select: none;
+  border-color: color-mix(in srgb, var(--orb-tone) 40%, var(--edge));
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+}
+
+.orb-atom[data-focus] :is(.orb-atom__shell, .orb-atom__carousel, .orb-atom__more, .orb-atom__key) {
+  opacity: 0.2;
+}
+
+.orb-atom[data-focus='locks-in']
+  :is(
+    .orb-atom__shell,
+    .orb-atom__carousel,
+    .orb-atom__more,
+    .orb-atom__key
+  )[data-shell='locks-in'],
+.orb-atom[data-focus='over-the-top']
+  :is(
+    .orb-atom__shell,
+    .orb-atom__carousel,
+    .orb-atom__more,
+    .orb-atom__key
+  )[data-shell='over-the-top'],
+.orb-atom[data-focus='hard-to-picture']
+  :is(
+    .orb-atom__shell,
+    .orb-atom__carousel,
+    .orb-atom__more,
+    .orb-atom__key
+  )[data-shell='hard-to-picture'] {
+  opacity: 1;
+}
+
+.orb-atom:hover .orb-atom__ring,
+.orb-atom:hover .orb-atom__carousel,
+.orb-atom:hover .orb-atom__spin,
+.orb-atom[data-focus] .orb-atom__ring,
+.orb-atom[data-focus] .orb-atom__carousel,
+.orb-atom[data-focus] .orb-atom__spin {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-atom__ring,
+  .orb-atom__carousel,
+  .orb-atom__spin,
+  .orb-pop,
+  .orb-scrim,
+  .orb-tool > svg,
+  .orb-tool:not(.orb-tool--chip)::before,
+  .orb-tool:not(.orb-tool--chip)::after {
+    animation: none;
+  }
+
+  .orb-tool:hover,
+  .orb-tool:focus-visible,
+  .orb-tool--label,
+  .orb-tool--label:hover,
+  .orb-tool--label:focus-visible,
+  .orb-tool--label:active,
+  .orb-atom__electron:hover,
+  .orb-atom__electron:focus-visible {
+    transform: none;
+  }
+
+  .orb-atom__shell,
+  .orb-atom__electron {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------- composer */
+
+.orb-compose {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  flex: 0 0 auto;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 60%, transparent);
+}
+
+.orb-compose__avatar,
+.orb-comment__avatar {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--panel2, #efe9dd);
+  color: var(--ink3, #8a8375);
+}
+
+.orb-compose__avatar > svg,
+.orb-comment__avatar > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.orb-compose__box {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 95%, transparent);
+  border-radius: 0.75rem;
+  background: var(--panel, #f4efe6);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.orb-compose__box:focus-within {
+  border-color: color-mix(in srgb, var(--accent, #b85c23) 55%, var(--edge, #d8d2c6));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #b85c23) 14%, transparent);
+}
+
+.orb-compose__box--over,
+.orb-compose__box--over:focus-within {
+  border-color: color-mix(in srgb, var(--bad, #c53030) 60%, var(--edge, #d8d2c6));
+}
+
+.orb-compose__input {
+  display: block;
+  width: 100%;
+  min-height: 2.35rem;
+  resize: none;
+  border: 0;
+  padding: 0.55rem 0.7rem 0.2rem;
+  background: transparent;
+  color: var(--ink, #2c2621);
+  font: inherit;
+  font-size: var(--fs-sm, 0.8125rem);
+  line-height: 1.45;
+  outline: none;
+}
+
+/* Read-only, not disabled, while a post or edit is sending: the box keeps the
+   keyboard focus and dims the way a disabled one would. */
+.orb-compose__input[aria-busy='true'],
+.orb-comment__edit textarea[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.orb-compose__input::placeholder {
+  color: var(--ink3, #8a8375);
+}
+
+.orb-compose__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.3rem 0.3rem 0.7rem;
+}
+
+.orb-compose__hint {
+  color: color-mix(in srgb, var(--ink3, #8a8375) 80%, transparent);
+  font-size: var(--fs-2xs, 0.6875rem);
+}
+
+.orb-compose__count {
+  margin-left: auto;
+  color: var(--ink3, #8a8375);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.orb-compose__count--over {
+  color: var(--bad, #c53030);
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.orb-compose__send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent, #b85c23);
+  color: var(--accent-contrast, #fff);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.orb-compose__count:empty + .orb-compose__send {
+  margin-left: auto;
+}
+
+.orb-compose__send > svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.orb-compose__send:hover:not(:disabled):not([aria-disabled='true']),
+.orb-compose__send:focus-visible {
+  background: color-mix(in srgb, var(--accent, #b85c23) 88%, var(--ink, #2c2621));
+  outline: none;
+}
+
+.orb-compose__send:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b85c23) 45%, transparent);
+}
+
+.orb-compose__send:disabled,
+.orb-compose__send[aria-disabled='true'] {
+  background: color-mix(in srgb, var(--ink3, #8a8375) 22%, var(--panel, #f4efe6));
+  color: var(--ink3, #8a8375);
+  cursor: default;
+}
+
+@media (hover: none) {
+  .orb-compose__hint {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------- comments */
+
+.orb-comments {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 0.35rem 0 0.6rem;
+}
+
+.orb-panel[data-variant='popover'] .orb-comments {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.orb-comments__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orb-comment {
+  position: relative;
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  transition: background 600ms ease;
+}
+
+.orb-comment + .orb-comment {
+  border-top: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 45%, transparent);
+}
+
+.orb-comment[data-highlight='true'] {
+  background: color-mix(in srgb, var(--accent, #b85c23) 9%, transparent);
+  transition: none;
+}
+
+.orb-comment__main {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.orb-comment__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+  min-width: 0;
+  font-size: var(--fs-xs, 0.75rem);
+  line-height: 1.3;
+}
+
+.orb-comment__name {
+  overflow: hidden;
+  max-width: 14rem;
+  color: var(--ink, #2c2621);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orb-comment__you {
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #b85c23) 13%, transparent);
+  color: color-mix(in srgb, var(--accent, #b85c23) 80%, var(--ink, #2c2621));
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.orb-comment__vote {
+  --reaction-color: var(--accent, #b85c23);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.05rem 0.4rem 0.05rem 0.28rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--reaction-color) 11%, transparent);
+  color: var(--ink2, #55503f);
+  font-size: 0.62rem;
+  font-weight: 650;
+}
+
+.orb-comment__vote[data-reaction='locks-in'] {
+  --reaction-color: #10b981;
+}
+
+.orb-comment__vote[data-reaction='over-the-top'] {
+  --reaction-color: #f97316;
+}
+
+.orb-comment__vote[data-reaction='hard-to-picture'] {
+  --reaction-color: #8b5cf6;
+}
+
+.orb-comment__vote > svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  color: var(--reaction-color);
+}
+
+.orb-comment__time {
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-2xs, 0.6875rem);
+  white-space: nowrap;
+}
+
+.orb-comment__body {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink2, #55503f);
+  font-size: var(--fs-sm, 0.8125rem);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* A floating toolbar on hover or focus, so a row reserves no blank line for
+   controls most readers never see. Touch screens get it in the flow. */
+.orb-comment__actions {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.6rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.12rem;
+  border: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 85%, transparent);
+  border-radius: 0.5rem;
+  background: var(--panel, #f4efe6);
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--ink, #2c2621) 28%, transparent);
+  font-size: var(--fs-2xs, 0.6875rem);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.orb-comment:hover .orb-comment__actions,
+.orb-comment:focus-within .orb-comment__actions,
+.orb-comment__actions[data-armed='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .orb-comment__actions {
+    position: static;
+    justify-self: start;
+    margin-left: -0.35rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.orb-comment__confirm {
+  padding-left: 0.35rem;
+  color: var(--ink2, #55503f);
+  font-weight: 600;
+}
+
+.orb-comment__action {
+  padding: 0.2rem 0.35rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: none;
+  color: var(--ink3, #8a8375);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.orb-comment__action:hover,
+.orb-comment__action:focus-visible {
+  background: var(--panel2, #efe9dd);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.orb-comment__action--danger:hover,
+.orb-comment__action--danger:focus-visible {
+  background: color-mix(in srgb, var(--bad, #c53030) 10%, transparent);
+  color: var(--bad, #c53030);
+}
+
+.orb-comment__edit {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.15rem;
+}
+
+.orb-comment__edit textarea {
+  min-height: 3.2rem;
+  resize: vertical;
+}
+
+.orb-comment__edit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.orb-comment__edit-foot .orb-compose__count {
+  margin-left: 0;
+}
+
+.orb-comment__edit-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.orb-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 1.4rem 1.2rem 1.2rem;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-xs, 0.75rem);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.orb-empty > svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-bottom: 0.2rem;
+  color: color-mix(in srgb, var(--accent, #b85c23) 60%, var(--ink3, #8a8375));
+}
+
+.orb-empty > strong {
+  color: var(--ink2, #55503f);
+  font-size: var(--fs-sm, 0.8125rem);
+}
+
+.orb-empty--quiet {
+  padding: 1rem 0.9rem;
+}
+
+.orb-more {
+  align-self: center;
+  margin-top: 0.35rem;
+}
+
+/* ------------------------------------------------------------------ inline */
+
+/* An article's closing section: same parts, no card, grows with the page. */
+.orb-inline {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 85%, transparent);
+  border-radius: 1rem;
+  background: var(--panel, #f4efe6);
+}
+
+.orb-inline .orb-head {
+  padding-inline: 1rem;
+}
+
+.orb-inline .orb-compose,
+.orb-inline .orb-comment,
+.orb-inline .orb-join {
+  padding-inline: 1rem;
+}

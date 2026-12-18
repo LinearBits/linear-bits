@@ -1,8 +1,8 @@
-import { Archive, BookMarked, Loader2, Play, Search } from 'lucide-react';
+import { Archive, BookMarked, Compass, Loader2, Play, Search } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCatalog } from '@/content/catalogLive';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { replaceAppUrl } from '@/lib/navigation/appRoute';
+import { navigateToAppUrl, replaceAppUrl } from '@/lib/navigation/appRoute';
 import { useAppSearch } from '@/lib/navigation/useAppLocation';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -18,6 +18,8 @@ import { planItemsAccessFor, type PlanItemsAccess } from './planState/usePlanIte
 import { PlanCard } from './cards/PlanCard';
 import { PlanTemplateCard } from './cards/PlanTemplateCard';
 import { SessionBuilder } from './session/SessionBuilder';
+import { MultiWeekScheduleBuilder } from './session/MultiWeekScheduleBuilder';
+import { CustomListsShelf } from './CustomListsShelf';
 import { countLabel } from '@/lib/utils/plural';
 import { FreePracticeHero } from './FreePracticeHero';
 import { PlansHubMasthead } from './PlansHubMasthead';
@@ -183,6 +185,12 @@ export function PlansHub({
           aria-label="Your practice"
         >
           <SessionBuilder onPlanCreated={onSessionPlanCreated} onStartRun={onSessionStartRun} />
+          <MultiWeekScheduleBuilder
+            onPlanCreated={onSessionPlanCreated}
+            onStartRun={onSessionStartRun}
+            verdictFor={verdictFor}
+          />
+          <CustomListsShelf />
 
           <section
             className="plans-hub__queue studio-surface-card"
@@ -435,11 +443,21 @@ export function PlansHub({
               title="Default sets"
               titleId="default-sets-title"
               aside={
-                gridTemplates.length > 0 ? (
-                  <span className={cn('font-mono tabular-nums text-ink3', chromeText.xs)}>
-                    {countLabel(gridTemplates.length, 'set')}
-                  </span>
-                ) : null
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigateToAppUrl('/learn/map?view=roadmap')}
+                    className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent/8 px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-accent/15"
+                  >
+                    <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                    Skill Roadmap
+                  </button>
+                  {gridTemplates.length > 0 ? (
+                    <span className={cn('font-mono tabular-nums text-ink3', chromeText.xs)}>
+                      {countLabel(gridTemplates.length, 'set')}
+                    </span>
+                  ) : null}
+                </div>
               }
             />
             <div className="plan-art-grid">

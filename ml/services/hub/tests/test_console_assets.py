@@ -28,11 +28,21 @@ class ConsoleHTMLParser(HTMLParser):
         self.handle_starttag(tag, attrs)
 
 
+def _read_css_bundle(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    return re.sub(
+        r"""^\s*@import\s+['"](\./[^'"]+)['"];\s*$""",
+        lambda match: _read_css_bundle(path.parent / match.group(1)),
+        text,
+        flags=re.MULTILINE,
+    )
+
+
 class ConsoleAssetContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        cls.css = (STATIC_DIR / "app.css").read_text(encoding="utf-8")
+        cls.css = _read_css_bundle(STATIC_DIR / "app.css")
         cls.js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
         cls.parser = ConsoleHTMLParser()
         cls.parser.feed(cls.html)

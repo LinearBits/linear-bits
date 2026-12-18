@@ -3,25 +3,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const lessonCss = readFileSync(new URL('./notebook-skin.css', import.meta.url), 'utf8');
-const problemCss = readFileSync(new URL('./problem/notebook-problem.css', import.meta.url), 'utf8');
-const runCss = readFileSync(
-  new URL('../../../../../styles/typealong.css', import.meta.url),
-  'utf8',
-);
-const criticalCss = readFileSync(
+function readCssBundle(url: URL): string {
+  return readFileSync(url, 'utf8').replace(
+    /^\s*@import\s+['"](\.\/[^'"]+)['"];\s*$/gm,
+    (_m, rel: string) => (rel === './tokens.css' ? '' : readCssBundle(new URL(rel, url))),
+  );
+}
+
+const lessonCss = readCssBundle(new URL('./notebook-skin.css', import.meta.url));
+const problemCss = readCssBundle(new URL('./problem/notebook-problem.css', import.meta.url));
+const runCss = readCssBundle(new URL('../../../../../styles/typealong.css', import.meta.url));
+const criticalCss = readCssBundle(
   new URL('../../../../../styles/learn-dashboard-critical.css', import.meta.url),
-  'utf8',
 );
-const memoryWidgetCss = readFileSync(
+const memoryWidgetCss = readCssBundle(
   new URL('../../../panels/problem/aside-widgets/ProblemMemoryWidgets.css', import.meta.url),
-  'utf8',
 );
-const themeCss = readFileSync(new URL('../../../../../styles/theme.css', import.meta.url), 'utf8');
-const studioCss = readFileSync(
-  new URL('../../../../../styles/learn-studio.css', import.meta.url),
-  'utf8',
-);
+const themeCss = readCssBundle(new URL('../../../../../styles/theme.css', import.meta.url));
+const studioCss = readCssBundle(new URL('../../../../../styles/learn-studio.css', import.meta.url));
 
 describe('notebook readability contract', () => {
   it('keeps masthead and chip labels at 12px or larger', () => {

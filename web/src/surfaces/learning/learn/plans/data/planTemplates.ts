@@ -1,3 +1,4 @@
+import { CORE_75_ITEM_IDS, INTERVIEW_150_ITEM_IDS } from '@/content/flagshipSheets';
 import { FREE_PRACTICE_ITEM_IDS } from '@/content/freePracticePlan';
 import { COMPANY_PLAN_TEMPLATES } from './companyPlanTemplates';
 
@@ -104,6 +105,24 @@ export const PLAN_TEMPLATES: readonly PlanTemplate[] = [
       'prep-streams-io-find-median-in-stream',
       'prep-design-sequentially-ordinal-rank-tracker',
     ],
+  },
+  {
+    id: 'linearbits-75',
+    title: 'Core 75',
+    tagline:
+      '75 high-signal problems across 19 topics covering every essential coding interview pattern.',
+    icon: 'Compass',
+    targetMinutes: 2250,
+    itemIds: CORE_75_ITEM_IDS,
+  },
+  {
+    id: 'linearbits-150',
+    title: 'Interview 150',
+    tagline:
+      '150-problem complete interview roadmap extending Core 75 into deep graphs, DP, trees, and design.',
+    icon: 'Layers',
+    targetMinutes: 4800,
+    itemIds: INTERVIEW_150_ITEM_IDS,
   },
   {
     id: 'crack-code-signal',

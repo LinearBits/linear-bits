@@ -292,7 +292,7 @@ export assertions always remain in the web audit scope.
 `make backend-check` covers every backend module whose tests are hermetic. It first runs
 `make backend-sqlc-diff`, which fails when the generated code in `backend/internal/platform/database/postgres/`
 is stale against `backend/db/queries/`. `backend/sqlc.yaml` lists the baseline migrations and a
-timestamped migration pattern. `scripts/check-backend-sqlc.py` requires those inputs to cover
+timestamped migration pattern. `scripts/db/check-backend-sqlc.py` requires those inputs to cover
 every canonical migration exactly once, in version order, including ERP migrations. It rejects
 missing, extra, duplicate, or out-of-order inputs, then expands the validated paths into a temporary
 configuration for sqlc. The ERP generates its separate `dbgen` package from its own queries and

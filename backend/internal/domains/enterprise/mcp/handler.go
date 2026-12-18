@@ -28,6 +28,7 @@ type Deps struct {
 	CanAccess     ConnectorAccessChecker
 	AppURL        string
 	APIPublicURL  string
+	RegistryAuth  string
 	AllowLoopback bool
 	CIMDClient    *http.Client
 	ExternalHTTP  *http.Client
@@ -99,6 +100,7 @@ func New(deps Deps) *Handler {
 		allowLoopback: deps.AllowLoopback,
 		appURL:        strings.TrimRight(strings.TrimSpace(deps.AppURL), "/"),
 		apiPublicURL:  strings.TrimRight(strings.TrimSpace(deps.APIPublicURL), "/"),
+		registryAuth:  strings.TrimSpace(deps.RegistryAuth),
 	}
 	return &Handler{
 		svc:          svc,
@@ -119,10 +121,15 @@ func (h *Handler) Register(mux httproute.Router) {
 	routes := httproute.With(mux, httproute.Free())
 	fixedTimeout := httproute.With(mux, httproute.Free(), httproute.Timeout(30*time.Second))
 
-	// Public OAuth discovery & token lifecycle
+	// Public OAuth discovery, MCP Server Card, Registry Auth & token lifecycle
 	routes.HandleFunc("GET /.well-known/oauth-protected-resource", h.handleProtectedResourceMetadata)
 	routes.HandleFunc("GET /.well-known/oauth-protected-resource/api/mcp", h.handleProtectedResourceMetadata)
 	routes.HandleFunc("GET /.well-known/oauth-authorization-server", h.handleAuthorizationServerMetadata)
+	routes.HandleFunc("GET /.well-known/oauth-authorization-server/api/mcp", h.handleAuthorizationServerMetadata)
+	routes.HandleFunc("GET /.well-known/openid-configuration", h.handleAuthorizationServerMetadata)
+	routes.HandleFunc("GET /.well-known/mcp/server-card.json", h.handleServerCard)
+	routes.HandleFunc("GET /.well-known/mcp.json", h.handleServerCard)
+	routes.HandleFunc("GET /.well-known/mcp-registry-auth", h.handleRegistryAuth)
 	routes.HandleFunc("POST /api/oauth/register", h.handleOAuthRegister)
 	routes.HandleFunc("POST /api/oauth/token", h.handleOAuthToken)
 	routes.HandleFunc("POST /api/oauth/revoke", h.handleOAuthRevoke)
@@ -258,17 +265,43 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) bearerGrant(w http.ResponseWriter, r *http.Request) (*TokenGrant, bool) {
-	unauthorized := func(desc string) {
-		w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="`+h.apiBaseURL(r)+`/.well-known/oauth-protected-resource", error="invalid_token", error_description="`+desc+`"`)
+	metadataURL := h.apiBaseURL(r) + "/.well-known/oauth-protected-resource/api/mcp"
+	scopes := ""
+	if h.svc != nil {
+		scopes = strings.Join(h.svc.memberScopes(r.Context(), nil), " ")
+	}
+	challenge := func(withError bool, desc string) {
+		var b strings.Builder
+		b.WriteString(`Bearer resource_metadata="`)
+		b.WriteString(metadataURL)
+		b.WriteString(`"`)
+		if scopes != "" {
+			b.WriteString(`, scope="`)
+			b.WriteString(scopes)
+			b.WriteString(`"`)
+		}
+		if withError {
+			b.WriteString(`, error="invalid_token", error_description="`)
+			b.WriteString(desc)
+			b.WriteString(`"`)
+		}
+		w.Header().Set("WWW-Authenticate", b.String())
 		httputil.WriteErr(w, http.StatusUnauthorized, desc)
 	}
 	if h.svc == nil || h.svc.store == nil {
-		unauthorized("connected apps are not available")
+		challenge(false, "connected apps are not available")
 		return nil, false
 	}
-	parts := strings.Fields(r.Header.Get("Authorization"))
+	rawAuth := strings.TrimSpace(r.Header.Get("Authorization"))
+	if rawAuth == "" {
+		// RFC 6750 §3.1: omit error="invalid_token" when no credentials were sent
+		// so OAuth-capable MCP clients cleanly enter discovery/authorization.
+		challenge(false, "sign in to connect LinearBits")
+		return nil, false
+	}
+	parts := strings.Fields(rawAuth)
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
-		unauthorized("sign in to connect LinearBits")
+		challenge(true, "sign in to connect LinearBits")
 		return nil, false
 	}
 	tok := parts[1]
@@ -280,7 +313,7 @@ func (h *Handler) bearerGrant(w http.ResponseWriter, r *http.Request) (*TokenGra
 	case strings.HasPrefix(tok, mcpTokenPrefix):
 		grant, err = h.svc.store.LookupAccessToken(r.Context(), hashSecret(tok))
 	default:
-		unauthorized("sign in to connect LinearBits")
+		challenge(true, "sign in to connect LinearBits")
 		return nil, false
 	}
 	if err != nil {
@@ -288,7 +321,7 @@ func (h *Handler) bearerGrant(w http.ResponseWriter, r *http.Request) (*TokenGra
 		return nil, false
 	}
 	if grant == nil {
-		unauthorized("the token is expired or revoked")
+		challenge(true, "the token is expired or revoked")
 		return nil, false
 	}
 	return grant, true

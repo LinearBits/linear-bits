@@ -1,0 +1,1173 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: var(--fs, 14px);
+  line-height: var(--lh, 1.4);
+}
+
+h1,
+h2 {
+  font-weight: 500;
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.badge {
+  font-size: var(--node-fs-tight, 11px);
+  border-radius: 10px;
+  padding: 1px var(--space-2);
+}
+.app-hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at var(--hero-glow-accent-pos, 16% 0%),
+      color-mix(in srgb, var(--accent) 24%, transparent),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at var(--hero-glow-gold-pos, 88% 12%),
+      var(--glow-gold, rgba(248, 214, 121, 0.12)),
+      transparent 26rem
+    );
+}
+.app-hero-glow--faint {
+  opacity: 0.66;
+}
+.app-hero-glow--mobile {
+  --hero-glow-accent-pos: 50% 0%;
+  --hero-glow-gold-pos: 90% 86%;
+}
+
+.verdict {
+  flex: none;
+  font-size: var(--fs-xs, 12px);
+  font-weight: 500;
+  border-radius: 999px;
+  padding: 4px 14px;
+  white-space: nowrap;
+}
+.verdict.ok {
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+.verdict.bad {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+
+.board-area {
+  --viz-cell-size: 36px;
+  --viz-arow-cell: 34px;
+  --viz-graph-w: 300px;
+  --viz-graph-h: 220px;
+  --viz-tree-gap-x: 46px;
+  --viz-tree-gap-y: 62px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.board-area svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+
+/* Design-flow diagrams: chrome + self-filling SVG + pinned tab strip. The diagram
+   measures its own area and lays out to fill both dimensions, so the SVG stretches
+   to 100% width AND height rather than being aspect-locked. */
+.board-area.design-flow {
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.design-flow__chrome,
+.design-flow__footer {
+  flex-shrink: 0;
+}
+.design-flow__diagram {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+.design-flow__tabs {
+  flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * Staged board — stable main animation + subtle right-hand state rail.
+ * The rail holds the values that mutate frame-to-frame so they no longer
+ * live below the animation and change its measured height every step.
+ * ------------------------------------------------------------------ */
+.viz-stage {
+  --viz-rail-w: 150px;
+  --viz-stage-minh: 132px;
+  --viz-cell-size: 36px;
+  --viz-arow-cell: 34px;
+  --viz-graph-w: 300px;
+  --viz-graph-h: 220px;
+  --viz-tree-gap-x: 46px;
+  --viz-tree-gap-y: 62px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 10px;
+  min-height: var(--viz-stage-minh);
+}
+.viz-stage-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: center;
+}
+/* The rail spans the row height but never contributes to it: the scroll
+   layer is absolutely positioned, so a growing stack cannot push the
+   board's natural size and trigger a fit-rescale. */
+.viz-rail {
+  position: relative;
+  flex: 0 0 var(--viz-rail-w);
+  width: var(--viz-rail-w);
+  align-self: stretch;
+  border-left: 1px solid color-mix(in srgb, var(--edge) 65%, transparent);
+}
+.viz-rail-scroll {
+  position: absolute;
+  inset: 1px 2px 1px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: visible;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--edge) 70%, transparent) transparent;
+}
+.viz-rail-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.viz-rail-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--edge) 70%, transparent);
+}
+.viz-rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+/* Section body: indented under the label with a guide line (treeview). */
+.viz-rail-section > .viz-rail-steps,
+.viz-rail-section > .viz-rail-group,
+.viz-rail-section > .viz-rail-stack,
+.viz-rail-section > .viz-tree,
+.viz-rail-section > .viz-subsection,
+.viz-rail-section > .viz-rail-result {
+  margin-left: 3px;
+  padding-left: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+}
+.viz-rail-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.viz-rail-label-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.viz-rail-label-leading {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+/* Root section icons only — child tree rows never get these. */
+.viz-rail-root-icon {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  color: var(--accent-text);
+}
+.viz-rail-root-icon--accent {
+  color: var(--accent-text);
+}
+.viz-rail-root-icon--good {
+  color: var(--good-text);
+}
+.viz-rail-root-icon--warn {
+  color: var(--warn, var(--accent));
+}
+.viz-rail-root-icon--bad {
+  color: var(--bad-text);
+}
+.viz-rail-root-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.viz-rail-hint {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-3);
+  opacity: 0.8;
+}
+.viz-rail-edge {
+  color: var(--accent-text);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+.viz-rail-edge--bottom {
+  color: var(--text-3);
+}
+
+/* stack / queue column */
+.viz-rail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.viz-rail-empty {
+  color: var(--text-3);
+  padding: 2px 0;
+}
+.viz-rail-chip {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: calc(var(--radius) - 3px);
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel-2, var(--surface-2)) 70%, transparent);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease,
+    color 0.25s ease;
+  animation: viz-rail-pop 0.24s var(--viz-ease);
+}
+.viz-rail-chip--accent {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+}
+.viz-rail-chip--good {
+  border-color: var(--good);
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+.viz-rail-chip--bad {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.viz-rail-chip--warn {
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 60%, var(--edge));
+  color: var(--warn, var(--accent));
+}
+@keyframes viz-rail-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* phase steps — top-down roadmap of algorithm stages */
+.viz-rail-steps {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+/* One continuous guide through all steps — survives wrapped labels. */
+.viz-rail-steps::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: color-mix(in srgb, var(--edge) 60%, transparent);
+  pointer-events: none;
+}
+.viz-rail-step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 0 3px 1px;
+  min-width: 0;
+  color: var(--text-3);
+  opacity: 0.75;
+  transition:
+    color 0.25s ease,
+    opacity 0.25s ease;
+}
+.viz-rail-step-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.viz-rail-step-icon {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  margin-top: 1px;
+  position: relative;
+  z-index: 1;
+  background: var(--panel, var(--surface));
+}
+/* Icon wrappers cap their svg — bare svgs inherit width:100% from `.board-area svg`. */
+.viz-rail-step-icon > svg,
+.viz-stat-icon > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.viz-rail-step-core {
+  fill: transparent;
+  stroke: var(--edge);
+  stroke-width: 1.2;
+  transition:
+    fill 0.25s ease,
+    stroke 0.25s ease;
+}
+.viz-rail-step--done {
+  opacity: 0.9;
+  color: var(--text-2);
+}
+.viz-rail-step--done .viz-rail-step-core {
+  stroke: color-mix(in srgb, var(--good) 60%, var(--edge));
+  fill: color-mix(in srgb, var(--good) 20%, transparent);
+}
+.viz-rail-step-check {
+  fill: none;
+  stroke: var(--good);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 7;
+  animation: viz-step-check 0.35s ease-out backwards;
+}
+@keyframes viz-step-check {
+  from {
+    stroke-dashoffset: 7;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.viz-rail-step--current {
+  opacity: 1;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.viz-rail-step--current .viz-rail-step-core {
+  stroke: var(--accent);
+  fill: var(--accent);
+}
+.viz-rail-step-ping {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: viz-step-ping 1.8s ease-out infinite;
+}
+@keyframes viz-step-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.8;
+  }
+  70%,
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viz-rail-step-ping {
+    animation: none;
+    opacity: 0;
+  }
+  .viz-rail-step-check {
+    animation: none;
+  }
+}
+
+/* compact stats */
+.viz-rail-group {
+  display: flex;
+  flex-direction: column;
+}
+.viz-rail-stat {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 0;
+  min-width: 0;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
+}
+.viz-rail-group > .viz-rail-stat:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+.viz-rail-stat-k {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.viz-rail-stat .viz-rail-stat-k {
+  flex: 0 0 auto;
+}
+.viz-rail-stat-v {
+  color: var(--text);
+  transition: color 0.25s ease;
+}
+.viz-rail-stat .viz-rail-stat-v {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.viz-rail-stat-v--accent {
+  color: var(--accent-text);
+}
+.viz-rail-stat-v--good {
+  color: var(--good-text);
+}
+.viz-rail-stat-v--bad {
+  color: var(--bad-text);
+}
+.viz-rail-stat-v--warn {
+  color: var(--warn, var(--accent));
+}
+
+/* Wrapped stat variant: for values too structured to ellipsize (maps, paths,
+   running answers). Continuation lines get a hanging indent so they read as
+   "part of" the first line rather than starting a new thought. */
+.viz-rail-stat--wrap .viz-rail-stat-v,
+.viz-rail-stat--wrap .viz-tree-v {
+  display: block;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  padding-left: 10px;
+  text-indent: -10px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* ------------------------------------------------------------------ *
+ * Indented value tree — nested key/value rows for structured state
+ * (maps, seen-sets, path stacks) that need more than one flat line to
+ * read intuitively. Depth is expressed with left padding + a faint
+ * guide line, same visual language as `.viz-rail-step` connectors.
+ * ------------------------------------------------------------------ */
+.viz-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.viz-tree-row {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-left: calc(var(--vt-depth, 0) * 12px + 2px);
+  min-width: 0;
+}
+.viz-tree-row::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--vt-depth, 0) * 12px - 7px);
+  top: 0;
+  bottom: 50%;
+  width: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+  border-bottom-left-radius: 3px;
+}
+.viz-tree-row--root::before {
+  display: none;
+}
+.viz-tree-row--root {
+  gap: 4px;
+}
+.viz-tree-hint {
+  position: relative;
+  padding-left: calc(var(--vt-depth, 1) * 12px + 2px);
+  min-width: 0;
+}
+.viz-tree-hint::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--vt-depth, 1) * 12px - 7px);
+  top: 0;
+  bottom: 50%;
+  width: 7px;
+  border-left: 1px dashed color-mix(in srgb, var(--edge) 45%, transparent);
+  border-bottom: 1px dashed color-mix(in srgb, var(--edge) 45%, transparent);
+  border-bottom-left-radius: 3px;
+}
+.viz-tree-k {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  color: var(--text-3);
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.viz-rail-section .viz-tree-row:has(.viz-tree-k) {
+  justify-content: space-between;
+  gap: 6px;
+}
+.viz-rail-section .viz-tree-row:has(.viz-tree-k) .viz-tree-v {
+  flex: 1 1 auto;
+  text-align: right;
+}
+.viz-tree-v {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  color: var(--text);
+  line-height: 1.35;
+}
+/* Value-only tree rows (queue/stack items) still get a full-width value column. */
+.viz-tree-row:has(.viz-tree-v:only-child) .viz-tree-v {
+  flex: 1 1 auto;
+}
+.viz-rail-section .viz-tree > .viz-tree-row {
+  animation: viz-rail-pop 0.24s var(--viz-ease);
+}
+
+/* Nested child group under a RailSection — indented + guided like the tree
+   rows above, for grouping related stats (e.g. "window" -> lo/hi/sum). */
+.viz-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px dashed color-mix(in srgb, var(--edge) 55%, transparent);
+}
+
+/* Per-frame value-change cue: a brief flash so the eye catches exactly which
+   value just updated, without relying on re-reading the whole rail. */
+@keyframes viz-value-flash {
+  0% {
+    background: var(--accent-bg);
+    color: var(--accent-text);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.viz-value-flash {
+  display: inline-block;
+  border-radius: 4px;
+  animation: viz-value-flash 0.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viz-value-flash {
+    animation: none;
+  }
+}
+
+/* horizontal stat strip under the main animation */
+.viz-statstrip {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  gap: 0;
+  padding: 8px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
+}
+/* Columns size to their content: equal zero-basis columns ellipsized a long
+   value ("6 · 0b110") in a narrow group while its neighbours sat half empty. */
+.viz-statstrip-group {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px;
+  overflow: visible;
+}
+.viz-statstrip-group:first-child {
+  padding-left: 0;
+}
+.viz-statstrip-group:last-child {
+  padding-right: 0;
+}
+.viz-statstrip-group:nth-child(1) {
+  flex: 1.12 1 auto;
+}
+.viz-statstrip-group:nth-child(2) {
+  flex: 1 1 auto;
+}
+.viz-statstrip-group:nth-child(3) {
+  flex: 0.95 1 auto;
+}
+.viz-statstrip-group + .viz-statstrip-group {
+  border-left: 1px solid color-mix(in srgb, var(--edge) 45%, transparent);
+}
+.viz-statstrip-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.viz-statstrip-item .viz-rail-stat-k {
+  flex: 0 0 auto;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.viz-statstrip-item .viz-rail-stat-v {
+  padding-left: 13px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: var(--node-fs-xs, 12px);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Reserve widths must not blow out narrow strip columns. */
+.viz-statstrip-item .viz-stat-reserve {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Staged boards with a stat strip under the animation. */
+.viz-stage:has(.viz-statstrip) {
+  --viz-rail-w: 118px;
+  gap: 10px;
+  width: 100%;
+}
+.viz-stage-main:has(.viz-statstrip) {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.viz-stage-main:has(.viz-statstrip) > :not(.viz-statstrip) {
+  flex: 0 0 auto;
+}
+.viz-stage-main:has(.viz-statstrip) > .viz-statstrip {
+  flex: 0 0 auto;
+  align-self: stretch;
+}
+
+/* tiny glyph before a stat label (rail or strip) */
+.viz-stat-icon {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 3px;
+  vertical-align: -1.5px;
+  opacity: 0.85;
+  transition: color 0.25s ease;
+}
+
+/* invisible widest-value sizer (StatKV reserve) — width only, no height */
+.viz-stat-reserve {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  visibility: hidden;
+}
+
+/* running / final answer */
+.viz-rail-result {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--good);
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+.viz-rail-result-row {
+  padding: 4px 6px;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--good);
+  background: var(--good-bg);
+}
+.viz-rail-result-row--accent {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.viz-rail-result-row--good {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+.viz-rail-result-row--bad {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.viz-rail-result-row--warn {
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 60%, var(--edge));
+}
+.viz-rail-result--accent {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+}
+.viz-rail-result--bad {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.viz-rail-result--warn {
+  border-color: color-mix(in srgb, var(--warn, var(--accent)) 60%, var(--edge));
+  color: var(--warn, var(--accent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viz-rail-chip {
+    animation: none;
+  }
+  .viz-rail-section .viz-tree > .viz-tree-row {
+    animation: none;
+  }
+}
+
+/* Narrow surfaces: shrink the fixed rail so the main animation keeps room. */
+@media (max-width: 520px) {
+  .viz-stage {
+    --viz-rail-w: 120px;
+    gap: 8px;
+  }
+  .viz-stage:has(.viz-statstrip) {
+    --viz-rail-w: 128px;
+    gap: 8px;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Fit-box motion: VizFitBox resizes/rescales the board when its measured
+ * size changes between frames. Ease those changes so the board glides to
+ * its new footprint instead of popping. Size and scale share one curve so
+ * the outer box and inner transform stay in lockstep. (Reduced-motion is
+ * neutralized globally in index.css.)
+ * ------------------------------------------------------------------ */
+.viz-fit-anim-size {
+  transition:
+    width 0.22s var(--viz-ease),
+    height 0.22s var(--viz-ease);
+}
+.viz-fit-anim-scale {
+  transition: transform 0.22s var(--viz-ease);
+}
+/* Viz board column: the board renders at its natural size inside a fit wrapper;
+   VizFitBox scales it to fit the column. Keep inner boards intrinsically sized
+   so FitBox measures the correct natural dimensions. */
+.viz-board-col--fit {
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+.viz-board-col--fit .board-area {
+  width: max-content;
+  height: max-content;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.viz-board-col--fit .arow {
+  width: max-content;
+}
+/* `align-self` too: the board is a stretching flex column, so a board svg
+   narrower than its caption would otherwise be stretched to the caption's width,
+   and its auto height with it (an empty tree drew 1,100px tall). */
+.viz-board-col--fit .board-area svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  align-self: center;
+}
+.viz-board-col--fit .grid-board svg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.viz-board-col--fit .bars,
+.viz-board-col--fit .grid-board {
+  width: max-content;
+}
+.viz-board-col--fit .queue-tape {
+  width: max-content;
+}
+.viz-board-col--fit .board-area > .flex {
+  width: max-content;
+}
+.viz-board-col--fit .board-area--text {
+  min-width: min(320px, 100%);
+}
+/* Staged board: measure the whole row (main + rail) at natural size so the
+   fit box scales them together. The rail keeps a fixed width; the main
+   region sizes to its content. `> .flex` reset above must NOT apply here. */
+.viz-board-col--fit .viz-stage {
+  width: max-content;
+  height: 100%;
+  min-height: 0;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+/* Staged fill: VizFitBox sizes the content to the full panel height, so the
+   flip layer must pass that height through to the stage row — the rail's
+   stretched column then reaches the bottom instead of hugging the animation. */
+.viz-board-col--fit
+  .viz-fit-box__content:has(> .flip-frame > .viz-stage:not(.viz-stage--compact))
+  > .flip-frame {
+  height: 100%;
+  min-height: 0;
+}
+.viz-board-col--fit .viz-stage-main {
+  width: max-content;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+.viz-board-col--fit .viz-stage > .viz-stage-main,
+.viz-board-col--fit .viz-stage > .viz-rail {
+  align-self: stretch;
+}
+.viz-board-col--fit .viz-stage > .viz-rail {
+  flex: 0 0 auto;
+}
+
+/* Compact staged boards hug content height — no hollow frame under a short main.
+   Keep the rail in normal flow (like canvas mode) so hug measurement includes
+   the column width/height instead of clipping it with overflow:hidden. */
+.viz-board-col--fit .viz-stage.viz-stage--compact,
+.viz-board-col--canvas .viz-stage.viz-stage--compact,
+.viz-board-col--hug .viz-stage.viz-stage--compact {
+  height: max-content;
+  align-items: flex-start;
+}
+.viz-board-col--fit .viz-fit-box__content:has(.viz-stage--compact) > .flip-frame,
+.viz-board-col--canvas .viz-fit-box__content:has(.viz-stage--compact) > .flip-frame,
+.viz-board-col--hug .viz-fit-box__content:has(.viz-stage--compact) > .flip-frame {
+  height: max-content;
+}
+.viz-board-col--fit .viz-stage.viz-stage--compact > .viz-stage-main,
+.viz-board-col--fit .viz-stage.viz-stage--compact > .viz-rail,
+.viz-board-col--canvas .viz-stage.viz-stage--compact > .viz-stage-main,
+.viz-board-col--canvas .viz-stage.viz-stage--compact > .viz-rail,
+.viz-board-col--hug .viz-stage.viz-stage--compact > .viz-stage-main,
+.viz-board-col--hug .viz-stage.viz-stage--compact > .viz-rail {
+  align-self: flex-start;
+}
+.viz-board-col--fit .viz-stage.viz-stage--compact .viz-rail-scroll,
+.viz-board-col--canvas .viz-stage.viz-stage--compact .viz-rail-scroll,
+.viz-board-col--hug .viz-stage.viz-stage--compact .viz-rail-scroll {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding: 1px 2px 1px 8px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Auto-compact short mains (array / path) — hug content like .viz-stage--compact.
+   Tall boards (grid, bars, svg graphs/trees) stay on the stretched stage path. */
+:is(.viz-board-col--fit, .viz-board-col--canvas, .viz-board-col--hug)
+  .viz-stage:has(.arow, .path-display):not(:has(.grid-board, .bars, svg[role='img'])) {
+  height: max-content;
+  align-items: flex-start;
+}
+:is(.viz-board-col--fit, .viz-board-col--canvas, .viz-board-col--hug)
+  .viz-fit-box__content:has(
+    .viz-stage:has(.arow, .path-display):not(:has(.grid-board, .bars, svg[role='img']))
+  )
+  > .flip-frame {
+  height: max-content;
+}
+:is(.viz-board-col--fit, .viz-board-col--canvas, .viz-board-col--hug)
+  .viz-stage:has(.arow, .path-display):not(:has(.grid-board, .bars, svg[role='img']))
+  > :is(.viz-stage-main, .viz-rail) {
+  align-self: flex-start;
+}
+:is(.viz-board-col--fit, .viz-board-col--canvas, .viz-board-col--hug)
+  .viz-stage:has(.arow, .path-display):not(:has(.grid-board, .bars, svg[role='img']))
+  .viz-rail-scroll {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding: 1px 2px 1px 8px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* Visualize-mode canvas viz: fill the node width — no max-width clamps on the board. */
+.viz-board-col--canvas {
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+.viz-board-col--canvas .board-area {
+  width: max-content;
+  height: max-content;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+}
+.viz-board-col--canvas .arow {
+  width: max-content;
+}
+.viz-board-col--canvas .board-area svg {
+  width: auto;
+  height: auto;
+  align-self: center;
+}
+.viz-board-col--canvas .grid-board svg {
+  height: auto;
+  object-fit: contain;
+}
+.viz-board-col--canvas .bars,
+.viz-board-col--canvas .grid-board {
+  width: max-content;
+}
+.viz-board-col--canvas .queue-tape {
+  width: max-content;
+}
+.viz-board-col--canvas .board-area > .flex {
+  width: max-content;
+}
+.viz-board-col--canvas .board-area--text {
+  min-width: 320px;
+}
+.viz-board-col--canvas .viz-stage {
+  width: max-content;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.viz-board-col--canvas .viz-stage-main {
+  width: max-content;
+  flex: 0 0 auto;
+  min-width: max-content;
+}
+.viz-board-col--canvas .viz-stage > .viz-stage-main {
+  align-self: stretch;
+}
+/* The rail sizes to its own content (not stretched to the board) so its full
+   column contributes to the measured height and stays visible. */
+.viz-board-col--canvas .viz-stage > .viz-rail {
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+/* On the canvas the node hugs its content, so the rail is laid out in-flow
+   (not absolutely positioned) — its full column is measured and stays visible
+   instead of being clipped/faded. The board stays top-anchored so it doesn't
+   shift as the rail grows. */
+.viz-board-col--canvas .viz-stage {
+  align-items: flex-start;
+}
+.viz-board-col--canvas .viz-stage-main {
+  justify-content: flex-start;
+}
+.viz-board-col--canvas .viz-rail-scroll {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  padding: 1px 2px 1px 8px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+/* Hug layout: shrink-wrap to scaled board; parent flex slot centers the box. */
+.viz-board-col--hug {
+  height: auto;
+  flex: 0 0 auto;
+}
+.viz-board-col .board-area svg {
+  width: auto;
+  height: auto;
+  align-self: center;
+}
+
+.flip-frame {
+  position: relative;
+  min-width: 0;
+}
+
+.viz-panel-stage {
+  position: relative;
+  min-height: 0;
+  padding: var(--space-2);
+  border-radius: 22px;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 42%
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 58%, transparent), transparent);
+}
+
+.viz-panel-card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  border-radius: 18px !important;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 74%, transparent) !important;
+  background-size: 28px 100% !important;
+  box-shadow:
+    0 16px 38px color-mix(in srgb, var(--bg) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.viz-panel-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 100% 0%,
+    color-mix(in srgb, var(--accent) 8%, transparent) 0,
+    transparent 34%
+  );
+}
+
+.viz-delta-strip {
+  position: relative;
+  z-index: 1;
+}
+
+.viz-delta-chip {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent-bg) 68%, var(--surface)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.viz-analytics-panel {
+  gap: var(--space-2);
+}
+
+.viz-analytics-list {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--surface) 62%, transparent);
+  background-size: 24px 100%;
+}
+
+.viz-analytics-row {
+  padding: var(--space-1) var(--space-2);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
+}
+
+.viz-whiteboard-panel {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 62%, transparent);
+  background-size: 28px 100%;
+  box-shadow: none;
+}
+
+.viz-whiteboard-live {
+  border: 1px solid color-mix(in srgb, var(--good) 34%, transparent);
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--good-bg) 78%, var(--surface)) !important;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--good) 18%, transparent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.whiteboard-canvas-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: inherit;
+  background: transparent;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}

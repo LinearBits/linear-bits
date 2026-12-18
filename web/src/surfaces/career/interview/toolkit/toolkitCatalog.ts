@@ -229,10 +229,6 @@ export const TOOLKIT_ICONS = {
   results: ArrowRightFromLine,
 } as const satisfies Record<string, LucideIcon>;
 
-export function joinSessionLabel(code: string): string {
-  return `Join session ${code}`;
-}
-
 const BY_ID = new Map<string, ToolkitToolConfig>(TOOLKIT_CATALOG.map((tool) => [tool.id, tool]));
 
 export function toolkitTool(id: unknown): ToolkitToolConfig | undefined {

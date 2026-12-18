@@ -1,0 +1,1048 @@
+/* Keep board pan inside the card — no nested page scroll. */
+.panel-node--flush-canvas .panel-node__body,
+.panel-node--flush-canvas .panel-node-body,
+.panel-node--flush-canvas .viz-whiteboard-panel {
+  overflow: hidden !important;
+}
+
+.whiteboard-loading-state {
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 42%
+    ),
+    color-mix(in srgb, var(--surface) 66%, transparent);
+}
+
+.node-label {
+  fill: var(--text);
+  font: 600 var(--node-fs-sm, 13px) var(--sans);
+}
+.node-label--edge {
+  font-size: var(--node-fs-2xs, 9px);
+  font-weight: 500;
+}
+/* Tree and graph node fills. @linear-anim's boards write `team-0`…`team-4` on
+   each node's <g>; without these rules every node paints as a black disc. */
+.team-0 circle {
+  fill: color-mix(in srgb, var(--panel, #1e222b) 85%, var(--text) 15%);
+  stroke: var(--edge, #4b5563);
+}
+.team-1 circle {
+  fill: var(--accent);
+  stroke: var(--accent);
+  filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent));
+}
+.team-1 .node-label {
+  fill: var(--team1-node-label, #ffffff);
+  font-weight: 700;
+}
+.team-2 circle {
+  fill: color-mix(in srgb, var(--team2-node-tint, var(--good, #10b981)) 85%, var(--panel, #1e222b));
+  stroke: var(--good, #10b981);
+  filter: drop-shadow(0 2px 6px color-mix(in srgb, var(--good) 30%, transparent));
+}
+.team-2 .node-label {
+  fill: var(--team2-node-label, var(--good-contrast, #ffffff));
+  font-weight: 700;
+}
+.team-3 circle {
+  fill: color-mix(in srgb, var(--warn, #f59e0b) 85%, var(--panel, #1e222b));
+  stroke: var(--warn, #f59e0b);
+}
+.team-3 .node-label {
+  fill: var(--team3-node-label, var(--warn-contrast, #ffffff));
+  font-weight: 700;
+}
+.team-4 circle {
+  fill: color-mix(in srgb, var(--edge-clash, #f43f5e) 85%, var(--panel, #1e222b));
+  stroke: var(--edge-clash, #f43f5e);
+  filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--edge-clash) 40%, transparent));
+}
+.team-4 .node-label {
+  fill: var(--team4-node-label, var(--bad-contrast, #ffffff));
+  font-weight: 700;
+}
+circle {
+  stroke-width: 1.5;
+}
+
+.queue-tape {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.queue-label {
+  font-size: var(--fs-xs, 12px);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.queue-empty {
+  font-family: var(--mono);
+  font-size: var(--fs-sm, 13px);
+  color: var(--text-3);
+}
+.queue-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.queue-cell {
+  min-width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: var(--fs-xs, 12px);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.18s ease;
+}
+
+.transport-panel {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.transport-primary-row,
+.transport-status-row,
+.transport-loop-row {
+  min-width: 0;
+}
+
+.transport-icon-btn,
+.transport-loop-btn,
+.transport-speed-select {
+  border-color: color-mix(in srgb, var(--border) 76%, transparent);
+  background: color-mix(in srgb, var(--panel) 46%, transparent);
+}
+
+.transport-icon-btn:hover,
+.transport-loop-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+.transport-play-btn {
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--accent) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.transport-frame-count,
+.transport-badge {
+  letter-spacing: 0.08em;
+}
+
+.transport-badge {
+  border-color: color-mix(in srgb, currentColor 28%, var(--border));
+  background-color: color-mix(in srgb, var(--surface) 58%, transparent);
+}
+
+.frame-tone-chip {
+  border-width: 1px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.frame-tone-chip--good {
+  background: color-mix(in srgb, var(--good-bg) 72%, var(--surface)) !important;
+}
+
+.frame-tone-chip--bad {
+  background: color-mix(in srgb, var(--bad-bg) 72%, var(--surface)) !important;
+}
+
+.frame-tone-chip--neutral {
+  background: color-mix(in srgb, var(--panel2) 72%, transparent) !important;
+}
+
+.transport-scrubber {
+  height: 10px !important;
+  padding: 3px 0;
+  background: transparent !important;
+}
+
+.transport-scrubber::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+}
+
+.transport-scrubber::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  appearance: none;
+  border: 2px solid color-mix(in srgb, var(--surface) 72%, white);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.transport-scrubber::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+}
+
+.transport-scrubber::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid color-mix(in srgb, var(--surface) 72%, white);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.move-log {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.viz-replay-content .move-log {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+}
+.move-log--columns {
+  gap: 0;
+}
+.log-line-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  border-radius: 10px;
+}
+.log-line-wrap--current {
+  background: color-mix(in srgb, var(--accent-bg) 38%, transparent);
+}
+.log-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: var(--fs-sm, 13px);
+  color: var(--text-2);
+}
+.log-line-wrap .log-line {
+  flex: 1;
+  min-width: 0;
+}
+.log-line:hover {
+  background: color-mix(in srgb, var(--surface-2) 76%, var(--accent-bg) 24%);
+}
+.bp-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.1s ease,
+    border-color 0.1s ease,
+    transform 0.1s ease;
+}
+.bp-dot:hover {
+  border-color: var(--bad);
+  transform: scale(1.2);
+}
+.log-line .ln {
+  min-width: 16px;
+  text-align: right;
+  color: var(--text-3);
+}
+.log-line .nt {
+  color: var(--text);
+  white-space: nowrap;
+}
+.log-line.cur {
+  background: color-mix(in srgb, var(--accent-bg) 76%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.log-line.has-breakpoint {
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+.log-line.cur.has-breakpoint {
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 6px 0 0 color-mix(in srgb, var(--bad) 72%, transparent);
+}
+.log-line.cur .nt {
+  color: var(--accent-text);
+}
+.log-line.bad .nt {
+  color: var(--bad-text);
+}
+.log-line.bad.cur {
+  background: var(--bad-bg);
+}
+.log-line.good .nt {
+  color: var(--good-text);
+}
+
+.chip {
+  font-size: var(--node-fs-xs, 12px);
+  padding: 0 var(--space-2);
+  border-radius: 10px;
+  font-family: var(--sans);
+}
+.team-chip-1 {
+  background: var(--team1-bg);
+  color: var(--team1-text);
+}
+.team-chip-2 {
+  background: var(--team2-bg);
+  color: var(--team2-text);
+}
+
+.caption {
+  margin-top: var(--space-4);
+  font-size: var(--node-fs, var(--fs, 14px));
+  line-height: 1.5;
+  color: var(--text-2);
+  border-left: 3px solid var(--border);
+  border-radius: 0;
+  padding-left: var(--space-3);
+  min-height: 44px;
+}
+.viz-caption {
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-left: 4px solid var(--accent);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent) 0,
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--surface) 64%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.caption.good {
+  border-color: var(--good);
+  color: var(--good-text);
+}
+.caption.bad {
+  border-color: var(--bad);
+  color: var(--bad-text);
+}
+
+.cm-host {
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Code Recall editor — twin CodeMirror panes (reference | your attempt). */
+.recall-split-editor {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface) 94%, transparent),
+      color-mix(in srgb, var(--surface-2) 28%, transparent)
+    ),
+    var(--surface);
+}
+.recall-split-header {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface-2) 88%, transparent),
+      color-mix(in srgb, var(--surface) 72%, transparent)
+    ),
+    var(--surface-2);
+}
+.recall-pane-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.recall-pane-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-3) 70%, transparent);
+}
+.recall-pane-label--attempt {
+  color: var(--text-2);
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.recall-pane-label--attempt::before {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.recall-run-bar--header {
+  min-width: 0;
+  overflow: hidden;
+}
+.recall-run-bar--header .studio-recall-toolbar {
+  min-width: 0;
+}
+.recall-run-output-host:empty {
+  display: none;
+}
+.cm-recall-host {
+  overflow: hidden;
+}
+.cm-recall-host .cm-editor {
+  height: 100%;
+  min-height: 0;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.cm-recall-host .cm-scroller {
+  min-height: 0;
+  overflow: auto;
+}
+.cm-recall-host .cm-content {
+  min-height: unset;
+}
+/* Uniform line rhythm — status-washed lines must not grow taller than neighbors. */
+.cm-recall-host .cm-scroller,
+.cm-recall-host .cm-content,
+.cm-recall-host .cm-line {
+  line-height: var(--recall-line-height, 1.5);
+}
+.cm-recall-host .cm-line {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.cm-recall-compact-chrome {
+  border-radius: calc(var(--radius) - 2px);
+}
+.cm-recall-compact .cm-content {
+  padding: 2px 0;
+}
+.cm-recall-compact .cm-gutters {
+  padding-left: 2px;
+}
+/* Reference pane is read-only — no cursor, selection, or click-to-focus. */
+.recall-twin-pane--reference .cm-editor,
+.recall-twin-pane--reference .cm-scroller {
+  cursor: default;
+}
+.recall-twin-pane--reference .cm-content,
+.recall-twin-pane--reference .cm-gutters,
+.recall-twin-pane--reference .cm-line {
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.recall-twin-pane--reference .cm-cursor,
+.recall-twin-pane--reference .cm-dropCursor {
+  display: none !important;
+}
+.recall-twin-pane--reference .cm-selectionBackground,
+.recall-twin-pane--reference .cm-selectionMatch {
+  background: transparent !important;
+}
+.recall-twin-pane--reference .cm-foldGutter span {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Line status feedback — mismatch/extra on your attempt, done/target on the reference. */
+.cm-recall-line--mismatch {
+  background-color: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.cm-recall-line--extra {
+  background-color: color-mix(in srgb, var(--text-3) 10%, transparent);
+}
+.cm-recall-line--done {
+  background-color: color-mix(in srgb, var(--good) 7%, transparent);
+}
+/* Current-line merge-diff bands. Attempt pane, colored by agreement with the reference line —
+   placed AFTER the status washes above so, on equal specificity, the current line's color wins
+   over a stale wash. Each band carries an inset bar on the edge FACING the divider, so the current
+   line and its reference counterpart read as one linked hunk across the split. */
+.cm-recall-line--writing {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.cm-recall-line--ontrack {
+  background-color: color-mix(in srgb, var(--good) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--good);
+}
+.cm-recall-line--diverge {
+  background-color: color-mix(in srgb, var(--warn) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--warn);
+}
+
+/* Reference pane current-line band — the counterpart of the line you are writing (bar on the right
+   edge, facing the divider). `is-diverged` flips it to "here is the correct line" when yours differs. */
+.cm-recall-line--cursor {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+.cm-recall-line--cursor.is-diverged {
+  background-color: color-mix(in srgb, var(--good) 10%, transparent);
+  box-shadow: inset -2px 0 0 var(--good);
+}
+.cm-recall-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin: 0 -1px;
+  vertical-align: text-bottom;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 65%, transparent);
+  animation: cm-recall-cursor-blink 1.1s steps(1, end) infinite;
+  pointer-events: none;
+}
+@keyframes cm-recall-cursor-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-recall-cursor {
+    animation: none;
+  }
+}
+
+/* Collapsible recall chrome — the footer (canvas/workbench) or top toolbar (Problem Studio) folds
+   into this accordion, toggled only by the button in the "Your attempt" header. grid-template-rows
+   0fr→1fr animates height without measuring, and clips its own overflow while collapsed. */
+
+/* Status gutter dots. */
+.cm-recall-status-gutter {
+  width: 10px;
+}
+.cm-recall-status-gutter .cm-gutterElement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cm-recall-mark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.cm-recall-mark--match,
+.cm-recall-mark--done {
+  background: color-mix(in srgb, var(--good) 75%, transparent);
+}
+.cm-recall-mark--mismatch {
+  background: color-mix(in srgb, var(--warn) 85%, transparent);
+}
+.cm-recall-mark--extra {
+  background: color-mix(in srgb, var(--text-3) 70%, transparent);
+}
+
+/* Hint ghost — the next reference line, faded, under the cursor line. */
+.cm-recall-hint {
+  color: var(--text-3);
+  font-style: italic;
+  opacity: 0.85;
+  padding: 0 2px 0 6px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  white-space: pre;
+}
+
+/* Run studio solution ghost — inline Copilot-style preview at the caret. */
+.cm-solution-ghost {
+  color: color-mix(in srgb, var(--text-3) 88%, var(--accent));
+  opacity: 0.72;
+  font-style: italic;
+  pointer-events: none;
+  white-space: pre;
+}
+
+/* CodeMirror autocomplete tooltip — studio chrome. */
+.cm-tooltip.cm-tooltip-autocomplete,
+.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-autocomplete--studio {
+  z-index: 9999;
+  min-width: 15.5rem;
+  max-width: min(26rem, calc(100vw - 1.5rem));
+  border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 90%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--panel, var(--surface)) 98%, var(--panel2, var(--surface-2)));
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.24),
+    0 2px 8px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-2xs, 11.5px);
+  max-height: 236px;
+  padding: 0.22rem;
+  scrollbar-width: thin;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.26rem 0.5rem;
+  border-radius: 0.34rem;
+  color: var(--ink2, var(--text-2));
+  line-height: 1.3;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel2, var(--surface-2)));
+  color: var(--ink, var(--text));
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon {
+  flex-shrink: 0;
+  width: 1.05rem;
+  padding-right: 0;
+  font-weight: 600;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-function,
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-method {
+  color: var(--accent-text);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-keyword {
+  color: var(--warn-text);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-type,
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-class,
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionIcon-namespace {
+  color: var(--good-text);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionLabel {
+  color: inherit;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionDetail {
+  margin-left: auto;
+  padding-left: 0.65rem;
+  color: var(--text-2);
+  font-size: 0.68rem;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete li[aria-selected='true'] .cm-completionDetail {
+  color: var(--text);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete .cm-completionMatchedText {
+  color: var(--accent-text);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.cm-tooltip.cm-completionInfo {
+  z-index: 9999;
+  border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 88%, transparent);
+  border-radius: 0.5rem;
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink2, var(--text-2));
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-2xs, 11px);
+  padding: 0.4rem 0.55rem;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+/* Run output drawer under the panes (portaled from header run bar). */
+.recall-run-output {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+.recall-run-output-host {
+  background: color-mix(in srgb, var(--surface-2) 40%, transparent);
+}
+.ret {
+  flex: none;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs, 9px);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.ret.ok {
+  background: var(--good-bg);
+  color: var(--good-text);
+}
+.ret.bad {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.case-a {
+  margin: 4px 0;
+  font-size: var(--fs-xs, 12px);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.qa {
+  display: inline-block;
+  width: 16px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.practice .primary {
+  background: var(--surface);
+  border: 0.5px solid var(--accent);
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: var(--fs-sm, 13px);
+  color: var(--accent-text);
+}
+.practice .ghost {
+  background: transparent;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: var(--fs-xs, 12px);
+  color: var(--text-2);
+}
+
+.panel-tab-body {
+  min-width: 0;
+}
+
+.panel-tab-body--practice,
+.panel-tab-body--learn {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+}
+
+.practice .primary {
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-bg) 62%, var(--surface));
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--accent) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.practice .ghost {
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--border-strong) 74%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 40%, transparent);
+}
+
+.language-tabs {
+  /* Explore-style chip lane — no pill chrome; chips carry their own borders. */
+  min-width: 0;
+}
+
+.cheat-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 32%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 95%, var(--accent) 5%), var(--panel));
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.cheat-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--border) 84%, var(--accent) 16%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel2) 82%, transparent);
+}
+
+.cheat-panel__head span {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.cheat-panel__head strong {
+  color: var(--text);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 720;
+}
+
+.cheat-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--accent) 18%);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel2) 90%, transparent), var(--panel)),
+    var(--panel);
+}
+
+.cheat-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cheat-card__header h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+}
+
+.cheat-card__idea,
+.cheat-card__signal p {
+  margin: 0;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+
+.cheat-card__signal {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 84%, var(--accent) 16%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+
+.cheat-card__signal span {
+  color: var(--accent-text);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mistake-log-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--bad) 18%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--bad) 9%, transparent) 0,
+      transparent 33%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 96%, var(--bad) 4%), var(--panel));
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.mistake-log-panel--empty {
+  min-height: 220px;
+  justify-content: center;
+}
+
+.mistake-card__answers {
+  display: flex;
+  align-items: center;
+}
+
+.mistake-card__label,
+.mistake-answer span {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.mistake-log-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mistake-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--bad) 20%);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel2) 90%, transparent), var(--panel)),
+    var(--panel);
+}
+
+.mistake-card__label {
+  color: var(--bad-text);
+}
+
+.mistake-card__prompt {
+  color: var(--text);
+}
+
+.mistake-card__answers {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mistake-answer {
+  flex: 1 1 150px;
+  display: grid;
+  gap: 3px;
+  padding: var(--space-2);
+  border-radius: 12px;
+}
+
+.mistake-answer strong {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 700;
+}
+
+.mistake-answer--bad {
+  border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--border));
+  background: color-mix(in srgb, var(--bad-bg) 48%, transparent);
+}
+
+.mistake-answer--good {
+  border: 1px solid color-mix(in srgb, var(--good) 30%, var(--border));
+  background: color-mix(in srgb, var(--good-bg) 48%, transparent);
+}
+
+.badges-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--ring, var(--accent)) 10%, transparent) 0,
+      transparent 34%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 95%, var(--accent) 5%), var(--panel));
+  box-shadow:
+    0 18px 42px rgba(0, 0, 0, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.badge-course-card {
+  display: flex;
+  align-items: center;
+}
+
+.badges-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.badge-course-card {
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--border) 84%, var(--accent) 16%);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--panel2) 90%, transparent), var(--panel)),
+    var(--panel);
+}
+
+.badge-course-card.is-complete {
+  border-color: color-mix(in srgb, var(--good) 40%, var(--border));
+  background:
+    radial-gradient(
+      circle at 0% 50%,
+      color-mix(in srgb, var(--good) 10%, transparent) 0,
+      transparent 38%
+    ),
+    var(--panel);
+}
+
+.badge-course-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel2) 86%, transparent);
+  color: var(--text-3);
+}
+
+.badge-course-card.is-complete .badge-course-card__icon {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  color: var(--good-text);
+  background: color-mix(in srgb, var(--good-bg) 60%, transparent);
+}
+
+.badge-course-card__body {
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.badge-course-card__title {
+  font-size: var(--fs-sm, 13px);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}

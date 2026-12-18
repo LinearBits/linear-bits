@@ -30,8 +30,8 @@ import { createRateLimiter } from './shared.mjs';
 
 export { padApiUpstreamOrigin, padApiUpstreamRejection } from './config.mjs';
 
-// pad answers exactly these well-known paths: the credential JWKS and the
-// OAuth discovery documents MCP clients fetch to connect LinearBits Jobs.
+// pad answers exactly these well-known paths: the credential JWKS, OAuth
+// discovery documents, MCP Server Card, and Official MCP Registry HTTP proof.
 // Everything else under /.well-known is Learn's own and ships in dist/
 // (security.txt), so a blanket prefix would hand those files to pad's JSON 404
 // ahead of the static server.
@@ -40,6 +40,11 @@ const PAD_API_WELL_KNOWN_PATHS = new Set([
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-protected-resource/api/mcp',
   '/.well-known/oauth-authorization-server',
+  '/.well-known/oauth-authorization-server/api/mcp',
+  '/.well-known/openid-configuration',
+  '/.well-known/mcp/server-card.json',
+  '/.well-known/mcp.json',
+  '/.well-known/mcp-registry-auth',
 ]);
 
 export function isPadApiProxyPath(pathname) {

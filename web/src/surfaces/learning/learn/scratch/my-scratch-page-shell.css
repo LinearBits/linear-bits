@@ -1,0 +1,642 @@
+/**
+ * My Scratch — the learner's personal scratch pad (`/learn/scratch`).
+ *
+ * Conventions (same contract as memory-rooms-page.css):
+ * - No `@layer` — the codebase has none; scope under the page root instead.
+ * - Local tokens alias base theme tokens WITH fallbacks: `--panel`/`--ink`
+ *   aliases live in deferred theme.css and this page can paint first.
+ * - `--accent` is a fill, not an ink — accent-colored text goes through
+ *   `--scr-accent-ink` (50% mix with text) for contrast.
+ * - Dark mode is free: everything derives from base tokens via color-mix.
+ */
+
+/* Quick Scratch renders the same note panels, so it carries the same tokens. */
+.my-scratch-page,
+.quick-scratch-drawer-panel {
+  --scr-ink: var(--text);
+  --scr-ink2: var(--text-2);
+  --scr-ink3: var(--text-3);
+  --scr-surface: var(--surface-100, var(--surface));
+  --scr-surface2: var(--surface-200, var(--surface-2));
+  --scr-edge: var(--border-default, var(--border));
+  --scr-accent: var(--accent);
+  --scr-accent-ink: color-mix(in oklab, var(--accent) 50%, var(--text));
+  --scr-accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --scr-bad: var(--bad);
+  --scr-radius: var(--radius, 0.375rem);
+  --scr-shadow: var(--shadow-sm);
+  /* Pane identity: the navigator's badges and each pane's head share them. */
+  --scr-pane-1: var(--accent);
+  --scr-pane-2: var(--warn);
+  --scr-pane-3: var(--dojo-skin-cyan, var(--secondary-default));
+}
+
+.my-scratch-page {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--studio, var(--bg));
+  color: var(--scr-ink);
+  scrollbar-gutter: stable;
+}
+
+.scratch-page__inner {
+  margin-inline: auto;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  max-width: 96rem;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.35rem clamp(0.75rem, 1.6vw, 1.25rem) clamp(0.75rem, 1.6vw, 1.25rem);
+}
+
+.scratch-page__inner--focus {
+  max-width: none;
+  padding-top: clamp(0.5rem, 1vw, 0.75rem);
+}
+
+/* ── Header bar ─────────────────────────────────────────────────────────── */
+
+.scratch-page__bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.6rem 1.75rem;
+  padding: 0.25rem 0.1rem 0;
+}
+
+.scratch-page__mast {
+  min-width: min(100%, 28rem);
+}
+
+.scratch-page__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-weight: 560;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--scr-accent-ink);
+}
+
+.scratch-page__eyebrow svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.scratch-page__bar h1 {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.scratch-page__lede {
+  margin: 0.3rem 0 0;
+  max-width: 46rem;
+  color: var(--scr-ink2);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.scratch-page__stats {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: 1px solid var(--border-default, var(--scr-edge));
+  border-radius: var(--radius, 0.375rem);
+  background: var(--surface-100, var(--scr-surface));
+  box-shadow: none;
+}
+
+.scratch-page__stat {
+  display: flex;
+  min-width: 4.8rem;
+  /* dt (label) precedes dd (value) in the DOM for assistive tech; the value
+     still paints on top. */
+  flex-direction: column-reverse;
+  gap: 0.15rem;
+  padding: 0.45rem 0.85rem 0.45rem;
+}
+
+.scratch-page__stat + .scratch-page__stat {
+  border-left: 1px solid var(--scr-edge);
+}
+
+.scratch-page__stat dd {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 640;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.scratch-page__stat dt {
+  color: var(--scr-ink3);
+  font-size: 0.68rem;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ── Panels ─────────────────────────────────────────────────────────────── */
+
+.scratch-page__panel {
+  border: 1px solid var(--scr-edge);
+  border-radius: var(--scr-radius);
+  background: color-mix(in srgb, var(--scr-surface) 94%, transparent);
+  box-shadow: var(--scr-shadow);
+}
+
+.scratch-page__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  border-bottom: 1px solid var(--scr-edge);
+  padding: 0.8rem 1rem 0.75rem;
+}
+
+.scratch-page__panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  font-weight: 620;
+  letter-spacing: -0.015em;
+}
+
+.scratch-page__panel-title svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--scr-accent-ink);
+}
+
+.scratch-page__panel-hint {
+  color: var(--scr-ink3);
+  font-size: 0.72rem;
+}
+
+.scratch-page__panel-body {
+  padding: 0.85rem 0.85rem 0.95rem;
+}
+
+.scratch-page__panel-body > .scratch-page__panel-hint {
+  margin: 0.7rem 0.15rem 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid color-mix(in srgb, var(--scr-edge) 70%, transparent);
+}
+
+/* ── Scratch note editor ────────────────────────────────────────────────── */
+
+.scratch-note__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+  color: var(--scr-ink3);
+  font-size: 0.72rem;
+}
+
+.scratch-note__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.scratch-note__count {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.scratch-note__actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.scratch-note__actions button {
+  border: 1px solid var(--scr-edge);
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--scr-ink2);
+  cursor: pointer;
+  font-size: 0.72rem;
+  padding: 0.25rem 0.6rem;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.scratch-note__actions button:hover {
+  background: var(--scr-surface2);
+  color: var(--scr-ink);
+}
+
+.scratch-note__actions button.scratch-note__danger {
+  border-color: color-mix(in srgb, var(--scr-bad) 45%, transparent);
+  color: color-mix(in oklab, var(--scr-bad) 70%, var(--scr-ink));
+}
+
+/* ── Bookmarks and tags inside the pad ─────────────────────────────────── */
+
+.scratch-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.scratch-page__search-field {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 10rem;
+  color: var(--scr-ink3);
+}
+
+.scratch-page__search-field svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+
+.scratch-page__search {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--scr-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 0.35rem 0;
+}
+
+.scratch-page__kbd {
+  flex: none;
+  border: 1px solid var(--scr-edge);
+  border-radius: 0.4rem;
+  background: var(--scr-surface2);
+  color: var(--scr-ink3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  line-height: 1;
+  padding: 0.22rem 0.38rem;
+}
+
+@media (max-width: 40rem) {
+  .scratch-page__stats {
+    width: 100%;
+  }
+
+  .scratch-page__stat {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .scratch-page__kbd {
+    display: none;
+  }
+}
+
+.scratch-page__search::placeholder {
+  color: var(--scr-ink3);
+}
+
+.scratch-page__search:focus-visible {
+  outline: none;
+}
+
+.scratch-page__search-field:focus-within {
+  color: var(--scr-ink);
+}
+
+.scratch-page__toolbar:has(.scratch-page__search:focus-visible) .scratch-page__search-field {
+  color: var(--scr-ink);
+}
+
+.scratch-page__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.scratch-page__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--scr-edge);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--scr-ink2);
+  cursor: pointer;
+  font-size: 0.74rem;
+  padding: 0.22rem 0.65rem;
+  transition:
+    color 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.scratch-page__filter small {
+  color: var(--scr-ink3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scratch-page__filter:hover {
+  color: var(--scr-ink);
+}
+
+.scratch-page__filter:focus-visible,
+.scratch-page__row-open:focus-visible,
+.scratch-page__row-note:focus-visible,
+.scratch-page__empty-cta:focus-visible,
+.scratch-page__room:focus-visible,
+.scratch-page__comment-where:focus-visible {
+  outline: 2px solid var(--ring, var(--scr-accent));
+  outline-offset: 2px;
+}
+
+.scratch-page__filter[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--scr-accent) 55%, transparent);
+  background: var(--scr-accent-soft);
+  color: var(--scr-accent-ink);
+}
+
+.scratch-page__filter[aria-pressed='true'] small {
+  color: var(--scr-accent-ink);
+}
+
+.scratch-page__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scratch-page__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--scr-surface2) 55%, transparent);
+  padding: 0.7rem 0.75rem 0.65rem;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.scratch-page__row:hover {
+  border-color: color-mix(in srgb, var(--scr-accent) 35%, var(--scr-edge));
+  background: color-mix(in srgb, var(--scr-accent) 7%, var(--scr-surface));
+}
+
+.scratch-page__row-open {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+  border: 0;
+  background: none;
+  color: var(--scr-ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+}
+
+.scratch-page__row-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.scratch-page__row-open:hover .scratch-page__row-title {
+  color: var(--scr-accent-ink);
+}
+
+.scratch-page__row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.45rem;
+  color: var(--scr-ink3);
+}
+
+.scratch-page__row-topic {
+  display: block;
+  color: var(--scr-ink3);
+  font-size: 0.74rem;
+  font-weight: 450;
+}
+
+.scratch-page__row-diff {
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding: 0.12rem 0.45rem;
+  text-transform: capitalize;
+}
+
+.scratch-page__row-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--scr-ink3);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0;
+}
+
+.scratch-page__row-note:hover {
+  color: var(--scr-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.scratch-page__row-note svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.scratch-page__sort {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.scratch-page__rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scratch-page__room {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  border: 1px solid var(--scr-edge);
+  border-radius: 0.6rem;
+  background: var(--scr-surface2);
+  color: var(--scr-ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 0.35rem;
+  text-align: left;
+}
+
+.scratch-page__room:hover {
+  border-color: color-mix(in srgb, var(--scr-accent) 45%, transparent);
+}
+
+.scratch-page__room img,
+.scratch-page__room-blank {
+  display: block;
+  width: 4.5rem;
+  aspect-ratio: 3 / 2;
+  border-radius: 0.4rem;
+  background: var(--scr-surface);
+  object-fit: cover;
+}
+
+.scratch-page__room-text {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.scratch-page__room-text strong,
+.scratch-page__room-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scratch-page__room-text strong {
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+
+.scratch-page__room-text span {
+  color: var(--scr-ink3);
+  font-size: 0.74rem;
+}
+
+.scratch-page__comments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scratch-page__comments-note {
+  margin: 0 0 0.6rem;
+  color: var(--scr-ink3);
+  font-size: 0.74rem;
+}
+
+.scratch-page__comment {
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--scr-surface2) 55%, transparent);
+  padding: 0.7rem 0.75rem;
+}
+
+.scratch-page__comment-body {
+  margin: 0;
+  color: var(--scr-ink);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.scratch-page__comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  margin: 0.25rem 0 0;
+  color: var(--scr-ink3);
+  font-size: 0.74rem;
+}
+
+.scratch-page__comment-where {
+  border: 0;
+  background: none;
+  color: var(--scr-accent-ink);
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.scratch-page__comment-where:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.scratch-page__empty {
+  margin: 0.35rem 0 0.15rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--scr-surface2) 45%, transparent);
+  color: var(--scr-ink3);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  padding: 0.95rem 0.95rem;
+}
+
+.scratch-page__empty svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-right: 0.25rem;
+  vertical-align: -0.12rem;
+}
+
+.scratch-page__empty p {
+  margin: 0;
+}
+
+.scratch-page__empty-cta {
+  display: inline-flex;
+  margin-top: 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--scr-accent) 45%, transparent);
+  border-radius: 0.65rem;
+  background: var(--scr-accent-soft);
+  color: var(--scr-accent-ink);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.4rem 0.85rem;
+  transition: background-color 120ms ease;
+}
+
+.scratch-page__empty-cta:hover {
+  background: color-mix(in srgb, var(--scr-accent, #5ee09a) 20%, transparent);
+}

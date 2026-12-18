@@ -176,19 +176,15 @@ describe('route-specific SEO shell', () => {
     const paths = Object.keys(routes).filter((path) => !routes[path].robots);
     const problemPaths = paths.filter((path) => path.startsWith('/learn/problems/'));
     const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory-language/'));
-    // The three indexable guides are prerendered too, so a crawler reads the
-    // guide rather than an empty app shell.
-    const guidePaths = ['/why-you-forget', '/spaced-repetition', '/anki-vs-memory-room'];
-
     // 391 authored problems less the 18 retired twins (src/lib/content/catalogTwins.ts),
     // whose URLs answer 301 to their primary and get no shell of their own.
-    // Includes /home, Learn's landing (the site root is the platform).
-    assert.equal(paths.length, 473);
+    // Includes /home, Learn's landing (the site root is the platform), and /mcp.
+    assert.equal(paths.length, 469);
     assert.equal(problemPaths.length, 373);
     assert.equal(chapterPaths.length, 15);
+    assert.ok(paths.includes('/mcp'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
     assert.ok(paths.every((path) => !path.startsWith('/learn/articles')));
-    for (const path of guidePaths) assert.ok(paths.includes(path), path);
     assert.ok(chapterPaths.includes('/learn/memory-language/read-between-the-clues'));
     for (const path of paths) {
       assert.equal(new URL(routes[path].canonical).pathname, path, path);
@@ -2215,7 +2211,7 @@ describe('same-origin pad API proxy', () => {
     );
   });
 
-  it('forwards only the credential key set and OAuth discovery from /.well-known', () => {
+  it('forwards only the credential key set, OAuth, and MCP discovery paths from /.well-known', () => {
     // pad answers exactly these well-known paths. The rest of /.well-known is
     // Learn's own: public/.well-known/security.txt ships in dist, and a blanket
     // prefix sent it to pad's JSON 404.
@@ -2226,7 +2222,12 @@ describe('same-origin pad API proxy', () => {
     assert.equal(isPadApiProxyPath('/.well-known/oauth-protected-resource'), true);
     assert.equal(isPadApiProxyPath('/.well-known/oauth-protected-resource/api/mcp'), true);
     assert.equal(isPadApiProxyPath('/.well-known/oauth-authorization-server'), true);
-    assert.equal(isPadApiProxyPath('/.well-known/openid-configuration'), false);
+    assert.equal(isPadApiProxyPath('/.well-known/oauth-authorization-server/api/mcp'), true);
+    assert.equal(isPadApiProxyPath('/.well-known/openid-configuration'), true);
+    assert.equal(isPadApiProxyPath('/.well-known/mcp/server-card.json'), true);
+    assert.equal(isPadApiProxyPath('/.well-known/mcp.json'), true);
+    assert.equal(isPadApiProxyPath('/.well-known/mcp-registry-auth'), true);
+    assert.equal(isPadApiProxyPath('/.well-known/apple-app-site-association'), false);
     // Lesson media uploaded through the admin is served by pad, not dist/.
     assert.equal(isPadApiProxyPath('/uploads/public/3f2c.mp4'), true);
     assert.equal(isPadApiProxyPath('/uploads'), false);

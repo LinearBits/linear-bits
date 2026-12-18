@@ -13,7 +13,7 @@ import { createJudgeHandler } from '../web/scripts/judgeServer.mjs';
 import { createPublicRequestHandler } from '../web/scripts/productionServer.mjs';
 import { judgeArtifacts } from '../web/test-fixtures/judgeArtifacts.mjs';
 
-const script = fileURLToPath(new URL('./generate-runner-keys.mjs', import.meta.url));
+const script = fileURLToPath(new URL('./release/generate-runner-keys.mjs', import.meta.url));
 
 function publicKeyFromSeed(seed) {
   const raw = Buffer.from(seed, 'base64');

@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType } from 'react';
 import { create } from 'zustand';
 import type { InterviewLaunchConfig } from '@/lib/interview/interviewLaunch';
 import { parsePageFromPathname } from '@/lib/navigation/appRoute';
@@ -7,7 +7,7 @@ import type { BoardPurpose, SessionKind, SessionRole, TimerState } from '@/lib/s
 
 export type CollabHubTab = 'room' | 'people' | 'chat' | 'comments' | 'tools';
 
-export type CollabSurfaceKind =
+type CollabSurfaceKind =
   | 'home'
   | 'problem'
   | 'canvas'
@@ -66,20 +66,11 @@ export interface CollabRuntimeSummary {
   messageCount: number;
 }
 
-export interface CollabToolkitToolSummary {
-  id: string;
-  title: string;
-  summary: string;
-  category: string;
-  shared: string;
-  accent: string;
-}
-
 export interface CollabToolkitPanelProps {
   onCloseHub: () => void;
 }
 
-export interface CollabLiveActions {
+interface CollabLiveActions {
   startSession: (name?: string) => Promise<string | null>;
   startInterviewSession: (
     problemId: string,
@@ -457,6 +448,3 @@ export function selectUnreadChatCount(state: CollabBridgeState): number {
   if (state.hubOpen && state.hubTab === 'chat') return 0;
   return Math.max(0, state.summary.messageCount - state.readMessageCount);
 }
-
-/** Optional JSX slot helper used only by adapter callers. */
-export type { ReactNode };

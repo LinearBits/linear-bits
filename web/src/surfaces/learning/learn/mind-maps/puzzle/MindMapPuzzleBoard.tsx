@@ -1,5 +1,19 @@
-import { useEffect, useId, useRef, useState, type ComponentType, type CSSProperties } from 'react';
-import { Brain, Check } from 'lucide-react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+} from 'react';
+import { ArrowUpRight, Brain, Check, CheckCircle2 } from 'lucide-react';
+import { useLiveCatalog } from '@/content/catalogStore';
+import type { Item } from '@/content/types';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { buildWorkspaceEntryUrl } from '@/store/navigation/shareState';
+import { useLearningStateResolver } from '@/store/study';
+import { useOptionalWorkspaceNavigation } from '@/store/workspace';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import type { MindMapAtlasBranch, MindMapAtlasTab } from '../mindMapAtlasData';
 import { MindMapMemorySceneButton } from '../memory/MindMapMemorySceneButton';
@@ -29,6 +43,10 @@ function jointState(recallMode: boolean, hidden: boolean, revealed: boolean): Pu
   return revealed ? 'hot' : 'locked';
 }
 
+function normalizeExampleKey(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
 function BranchContent({
   branch,
   tabId,
@@ -37,6 +55,9 @@ function BranchContent({
   recallMode,
   bodyId,
   BranchVisual,
+  catalogLookup,
+  isSolved,
+  onOpenExample,
 }: {
   branch: MindMapAtlasBranch;
   tabId: MindMapAtlasTab['id'];
@@ -45,6 +66,9 @@ function BranchContent({
   recallMode: boolean;
   bodyId?: string | undefined;
   BranchVisual: ComponentType<BranchVisualProps>;
+  catalogLookup: ReadonlyMap<string, Item>;
+  isSolved: (item: Item) => boolean;
+  onOpenExample: (itemId: string) => void;
 }) {
   return (
     <>
@@ -80,9 +104,36 @@ function BranchContent({
             <span>{branch.move}</span>
           </span>
           <span className="mind-map-puzzle__examples">
-            {branch.examples.map((example) => (
-              <span key={example}>{example}</span>
-            ))}
+            {branch.examples.map((example) => {
+              const matched = catalogLookup.get(normalizeExampleKey(example));
+              if (!matched || recallMode) {
+                return <span key={example}>{example}</span>;
+              }
+              const solved = isSolved(matched);
+              return (
+                <button
+                  key={example}
+                  type="button"
+                  data-testid={`mind-map-example-link-${matched.id}`}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onOpenExample(matched.id);
+                  }}
+                  title={`Open ${matched.title} in Studio`}
+                  className="mind-map-puzzle__example-link"
+                >
+                  {solved ? (
+                    <CheckCircle2
+                      size={11}
+                      className="shrink-0 text-emerald-500"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span>{example}</span>
+                  <ArrowUpRight size={10} className="shrink-0 opacity-70" aria-hidden="true" />
+                </button>
+              );
+            })}
           </span>
           <BranchVisual tabId={tabId} branchId={branch.id} />
         </span>
@@ -107,6 +158,26 @@ export function MindMapPuzzleBoard({
   BranchVisual: ComponentType<BranchVisualProps>;
 }) {
   const boardRef = useRef<HTMLDivElement>(null);
+  const catalog = useLiveCatalog();
+  const learningStateFor = useLearningStateResolver();
+  const workspaceNav = useOptionalWorkspaceNavigation();
+  const openExample = (id: string) => {
+    if (workspaceNav) workspaceNav.openProblem(id);
+    else navigateToAppUrl(buildWorkspaceEntryUrl({ itemId: id }));
+  };
+  const catalogLookup = useMemo(() => {
+    const map = new Map<string, Item>();
+    for (const item of catalog.items) {
+      if (item.kind !== 'problem') continue;
+      const key = normalizeExampleKey(item.title);
+      if (key && !map.has(key)) map.set(key, item);
+    }
+    return map;
+  }, [catalog.items]);
+  const isSolved = (item: Item) => {
+    const st = learningStateFor(item);
+    return st.completed || st.mastered;
+  };
   const pieceRefs = useRef(new Map<number, HTMLDivElement>());
   // One callback ref per slot for the board's life: a fresh closure per render
   // would have React detach and re-attach every piece on each render.
@@ -274,6 +345,9 @@ export function MindMapPuzzleBoard({
             recallMode={recallMode}
             bodyId={recallMode ? bodyId : undefined}
             BranchVisual={BranchVisual}
+            catalogLookup={catalogLookup}
+            isSolved={isSolved}
+            onOpenExample={openExample}
           />
         );
         return (

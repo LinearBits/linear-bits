@@ -27,7 +27,7 @@ git clone --filter=blob:none "$REPOSITORY_URL" linear-bits
 cd linear-bits
 ```
 
-The local stack uses catalog fixtures. Before installing packages, `make community-dev` and `make install` fetch the courses and encyclopedia repositories into `../linear-courses` and `../linear-encyclopedia`. For a manual `npm ci`, run `node scripts/prepare-courses.mjs` first. Set `LINEARBITS_COURSES_REMOTE` and `LINEARBITS_ENCYCLOPEDIA_REMOTE` to use fork URLs. Existing checkouts stay in place.
+The local stack uses catalog fixtures. Before installing packages, `make community-dev` and `make install` fetch the courses and encyclopedia repositories into `../linear-courses` and `../linear-encyclopedia`. For a manual `npm ci`, run `node scripts/release/prepare-courses.mjs` first. Set `LINEARBITS_COURSES_REMOTE` and `LINEARBITS_ENCYCLOPEDIA_REMOTE` to use fork URLs. Existing checkouts stay in place.
 
 From a fresh checkout, activate the Node version in `.nvmrc`, start Docker with Compose v2, and install Go (see `backend/go.mod`), `openssl`, `curl`, and `lsof`. Then run:
 

@@ -117,10 +117,6 @@ export function toggleToolPanel(tool: ToolkitToolId): void {
   openStore.set(openStore.get() === tool ? null : tool);
 }
 
-export function useSessionPanelOpen(): boolean {
-  return sessionPanelStore.use();
-}
-
 export function setSessionPanelOpen(open: boolean): void {
   sessionPanelStore.set(open);
 }

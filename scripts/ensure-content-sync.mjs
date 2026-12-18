@@ -151,9 +151,12 @@ function resolvesTo(linkPath, targetDir) {
 function linkNodeModulePackage(linkPath, targetDir) {
   if (!existsSync(join(targetDir, 'package.json'))) return;
   mkdirSync(dirname(linkPath), { recursive: true });
-  const desired = targetDir.startsWith('/') && dirname(linkPath).startsWith('/app') && !targetDir.startsWith('/app')
-    ? targetDir
-    : relative(dirname(linkPath), targetDir);
+  const desired =
+    targetDir.startsWith('/') &&
+    dirname(linkPath).startsWith('/app') &&
+    !targetDir.startsWith('/app')
+      ? targetDir
+      : relative(dirname(linkPath), targetDir);
   let stat = null;
   try {
     stat = lstatSync(linkPath);
@@ -173,7 +176,10 @@ function linkNodeModulePackage(linkPath, targetDir) {
 function ensureWorkspacePackageLinks(root) {
   const nodeModules = join(root, 'node_modules');
   if (!existsSync(nodeModules)) return;
-  linkNodeModulePackage(join(nodeModules, '@linearbits/runtime'), join(root, 'packages/anim-runtime'));
+  linkNodeModulePackage(
+    join(nodeModules, '@linearbits/runtime'),
+    join(root, 'packages/anim-runtime'),
+  );
 
   for (const course of discoverSiblingCoursePacks(root)) {
     linkNodeModulePackage(join(nodeModules, course.packageName), course.dir);
@@ -201,7 +207,7 @@ export function ensureContentSync({ force = false } = {}) {
       !encyclopediaDir ? '../linear-encyclopedia' : null,
     ].filter(Boolean);
     throw new Error(
-      `Missing sibling checkout(s): ${missing.join(', ')}. Clone them beside linear-bits or run: node scripts/prepare-courses.mjs`,
+      `Missing sibling checkout(s): ${missing.join(', ')}. Clone them beside linear-bits or run: node scripts/release/prepare-courses.mjs`,
     );
   }
 
@@ -270,8 +276,7 @@ export function ensureContentSync({ force = false } = {}) {
   return true;
 }
 
-const isMain =
-  process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isMain) {
   ensureContentSync({ force: process.argv.includes('--force') });

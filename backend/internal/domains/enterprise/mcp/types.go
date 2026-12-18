@@ -35,13 +35,13 @@ func ScopeCatalog() []ScopeInfo {
 		{
 			Scope:    ScopeLearnRead,
 			Label:    "Read Learn",
-			Detail:   "Search and read courses, lessons, problems, articles, study plans, daily challenges, learning progress, and earned credentials.",
+			Detail:   "Search and read courses, lessons, problems, articles, study plans, learning progress, skill mastery, and earned credentials.",
 			Category: "Learn",
 		},
 		{
 			Scope:       ScopeLearnWrite,
 			Label:       "Write Learn",
-			Detail:      "Create and update study plans, bookmark problems, and save scratch notes.",
+			Detail:      "Create study plans and bookmark or unbookmark problems.",
 			Category:    "Learn",
 			IsWrite:     true,
 			ImpliesRead: ScopeLearnRead,
@@ -55,7 +55,7 @@ func ScopeCatalog() []ScopeInfo {
 		{
 			Scope:       ScopeWorkspaceWrite,
 			Label:       "Write Workspace",
-			Detail:      "Create and append notes to study canvases and file feedback tickets.",
+			Detail:      "Create study canvases and append notes to canvases.",
 			Category:    "Workspace",
 			IsWrite:     true,
 			ImpliesRead: ScopeWorkspaceRead,
@@ -100,15 +100,17 @@ type ConnectorAccessChecker func(ctx context.Context, p *identitykit.Profile) bo
 
 // OAuthClient is a dynamically registered (DCR) or metadata-discovered (CIMD) OAuth client.
 type OAuthClient struct {
-	ClientID        string     `json:"client_id"`
-	ClientName      string     `json:"client_name"`
-	RedirectURIs    []string   `json:"redirect_uris"`
-	ClientKind      string     `json:"client_kind,omitempty"`
-	MetadataURL     string     `json:"metadata_url,omitempty"`
-	LogoURI         string     `json:"logo_uri,omitempty"`
-	ClientURI       string     `json:"client_uri,omitempty"`
-	RefreshedAt     *time.Time `json:"-"`
-	ScopesSupported []string   `json:"scopes_supported,omitempty"`
+	ClientID                string     `json:"client_id"`
+	ClientName              string     `json:"client_name"`
+	RedirectURIs            []string   `json:"redirect_uris"`
+	ClientKind              string     `json:"client_kind,omitempty"`
+	TokenEndpointAuthMethod string     `json:"token_endpoint_auth_method,omitempty"`
+	ClientSecretHash        string     `json:"-"`
+	MetadataURL             string     `json:"metadata_url,omitempty"`
+	LogoURI                 string     `json:"logo_uri,omitempty"`
+	ClientURI               string     `json:"client_uri,omitempty"`
+	RefreshedAt             *time.Time `json:"-"`
+	ScopesSupported         []string   `json:"scopes_supported,omitempty"`
 }
 
 // ConnectedApp is an active OAuth grant held by a member.

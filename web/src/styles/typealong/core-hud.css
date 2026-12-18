@@ -1,0 +1,1124 @@
+/**
+ * TypeAlong (guided-typing tutor) surface styles — split out of learn-studio.css
+ * so the dashboard route (which never renders a TypeAlong session) doesn't load
+ * them. Loaded lazily via ensureTypeAlongCssLoaded() in ensureWorkspaceCss.ts.
+ */
+
+/* ── Type-along — the keyboard-typing tutor stage ──────────────────────────
+ * Dense, editor-grade code surface: tight leading, soft focus on the active
+ * line, typed lines recede. Token vars only; motion no-ops under reduced-motion.
+ * Code pins to the top of the surface (never vertically centered). */
+.tal-surface {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  /* Subtle depth so the typing plane feels inset, not flat. */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ink) 2.5%, var(--panel)) 0%,
+    var(--panel) 2.5rem
+  );
+}
+
+.tal-surface .tal-lines {
+  margin-block-start: 0;
+}
+
+.tal-surface__top-meta {
+  position: sticky;
+  top: 0;
+  z-index: 16;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0.15rem 0 0.4rem;
+  pointer-events: none;
+}
+
+.tal-complexity {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0.15rem 0 0.4rem;
+  pointer-events: none;
+}
+
+.tal-surface__top-meta .tal-complexity {
+  position: static;
+  padding: 0;
+}
+
+.tal-copy-code-anchor {
+  position: sticky;
+  top: 0.25rem;
+  z-index: 16;
+  height: 0;
+  overflow: visible;
+  display: flex;
+  justify-content: flex-end;
+  align-self: stretch;
+  pointer-events: none;
+}
+
+.tal-surface__top-meta .tal-copy-code-anchor {
+  position: static;
+  height: auto;
+}
+
+.tal-copy-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 1.45rem;
+  padding: 0 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
+  border-radius: 0.38rem;
+  background: color-mix(in srgb, var(--panel2) 92%, var(--panel));
+  backdrop-filter: blur(6px);
+  color: var(--ink2);
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition:
+    opacity 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    background-color 120ms ease,
+    transform 120ms ease;
+}
+
+.tal-surface:hover .tal-copy-code,
+.tal-surface:focus-within .tal-copy-code,
+.tal-copy-code:focus-visible,
+.tal-copy-code[data-copied] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tal-copy-code:hover,
+.tal-copy-code:focus-visible {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  outline: none;
+}
+
+.tal-copy-code[data-copied] {
+  color: var(--good-text);
+  border-color: color-mix(in srgb, var(--good) 55%, transparent);
+  background: color-mix(in srgb, var(--good) 12%, var(--panel));
+}
+
+@media (hover: none) {
+  .tal-copy-code {
+    opacity: 0.88;
+    pointer-events: auto;
+  }
+}
+
+.tal-complexity__badge {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.35rem;
+  background: var(--panel);
+  color: var(--ink2);
+  font-size: 0.65rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+.tal-complexity__badge strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Visible keyboard-focus ring (the element sets outline-none via Tailwind). */
+.tal-surface:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tal-root {
+  --tal-code-fs: 0.8rem;
+  --tal-code-lh: 1.42;
+  --tal-gutter-w: 2.75ch;
+  --tal-gutter-gap: 0.65rem;
+}
+
+/* Mirror the CodeMirror editor's VS Code Dark+/Light+ palette. These tokens
+   live with the lazy Type-along stylesheet so embeds never depend on Studio CSS. */
+:root {
+  --tal-fg: #d4d4d4;
+  --tal-kw: #569cd6;
+  --tal-ctrl: #c586c0;
+  --tal-type: #4ec9b0;
+  --tal-fn: #dcdcaa;
+  --tal-var: #9cdcfe;
+  --tal-str: #ce9178;
+  --tal-comment: #6a9955;
+  --tal-num: #b5cea8;
+}
+
+:root:not(.dark) {
+  --tal-fg: #000000;
+  --tal-kw: #0000ff;
+  --tal-ctrl: #af00db;
+  --tal-type: #267f99;
+  --tal-fn: #795e26;
+  --tal-var: #001080;
+  --tal-str: #a31515;
+  --tal-comment: #008000;
+  --tal-num: #098658;
+}
+
+.tal-root[data-contrast='1'] {
+  --tal-fg: #f4f4f4;
+  --tal-kw: #7cc4ff;
+  --tal-ctrl: #e59be0;
+  --tal-type: #74e6cc;
+  --tal-fn: #f2e9a8;
+  --tal-var: #b9e4ff;
+  --tal-str: #ffb38a;
+  --tal-comment: #9fd08a;
+  --tal-num: #cfe8b4;
+}
+
+:root:not(.dark) .tal-root[data-contrast='1'] {
+  --tal-fg: #0a0a0a;
+  --tal-kw: #0000cc;
+  --tal-ctrl: #8000a0;
+  --tal-type: #005f6b;
+  --tal-fn: #5a4300;
+  --tal-var: #00107a;
+  --tal-str: #8a0f0f;
+  --tal-comment: #006400;
+  --tal-num: #05663f;
+}
+
+.overview-book-shell .overview-book-spread[data-book-theme='paper'] .tal-root[data-contrast='1'],
+.overview-book-shell .overview-book-spread[data-book-theme='white'] .tal-root[data-contrast='1'],
+.overview-book-shell .overview-book-spread[data-book-theme='gray'] .tal-root[data-contrast='1'] {
+  --tal-fg: #0a0a0a;
+  --tal-kw: #0000cc;
+  --tal-ctrl: #8000a0;
+  --tal-type: #005f6b;
+  --tal-fn: #5a4300;
+  --tal-var: #00107a;
+  --tal-str: #8a0f0f;
+  --tal-comment: #006400;
+  --tal-num: #05663f;
+}
+
+.overview-book-shell .overview-book-spread[data-book-theme='night'] .tal-root[data-contrast='1'] {
+  --tal-fg: #f4f4f4;
+  --tal-kw: #7cc4ff;
+  --tal-ctrl: #e59be0;
+  --tal-type: #74e6cc;
+  --tal-fn: #f2e9a8;
+  --tal-var: #b9e4ff;
+  --tal-str: #ffb38a;
+  --tal-comment: #9fd08a;
+  --tal-num: #cfe8b4;
+}
+
+/* Compact snippet embed — densified shell that matches static code frames. */
+.tal-root--embed {
+  border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
+  border-radius: 0.5rem;
+  background: var(--panel2, var(--panel));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--panel) 55%, transparent);
+  overflow: hidden;
+}
+
+.tal-root--embed .tal-surface {
+  background: transparent;
+  max-height: min(22rem, 55vh);
+}
+
+.tal-root--embed .tal-meter--embed {
+  flex: 0 0 auto;
+}
+
+.tal-root--embed .tal-sec__echo {
+  display: none;
+}
+
+.tal-snippet {
+  --tal-snippet-bar: color-mix(in srgb, var(--panel) 82%, var(--panel2, var(--panel)));
+  --tal-snippet-rule: color-mix(in srgb, var(--edge) 62%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--edge) 82%, transparent);
+  border-radius: 0.6rem;
+  /* Clip, not hidden: rounds the header and footer bars without becoming a
+     scroll container, so the sticky footer still tracks the page scrollport. */
+  overflow: clip;
+  background: color-mix(in srgb, var(--panel) 62%, var(--panel2, var(--panel)));
+  /* The header answers to the snippet's own width, not the viewport's: the
+     same embed sits in wide pages and narrow asides. */
+  container: talsnippet / inline-size;
+}
+
+/* Inside a host that already draws the frame (aside slot, source frame, the
+   Reference leaf, the phone read card, the pattern lesson), the snippet is the
+   frame's content, not a second box. */
+:is(
+    .aside-widget-deck__slot,
+    .source-code-frame,
+    .problem-reference-code,
+    .mobile-read-codeframe,
+    .pattern-focus__code-frame
+  )
+  .tal-snippet:not(.tal-snippet--enlarged) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Under a height cap (a tree leaf's max-height) the code scrolls and the
+   header and footer keep their size. */
+.tal-snippet__body {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tal-snippet__body > *,
+.tal-snippet .tal-root--embed .tal-surface {
+  min-height: 0;
+}
+
+.tal-snippet .tal-root--embed {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.tal-snippet--fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.tal-snippet--fill .tal-snippet__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tal-snippet--fill .tal-root--embed {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.tal-snippet--fill .tal-root--embed .tal-surface {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.tal-snippet .tal-root--embed .tal-surface {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.tal-snippet .tal-lines {
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Footer dock — caller controls (method pager) lead, the run launcher ends
+   the row. Sticky: when the code runs past the scrollport the bar pins to its
+   bottom edge and the code scrolls under it, never under loose chips. */
+.tal-snippet__run-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.35rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.5rem;
+  border-top: 1px solid var(--tal-snippet-rule);
+  background: var(--tal-snippet-bar);
+}
+
+.tal-snippet__run-dock:empty {
+  display: none;
+}
+
+.tal-snippet__run-dock .snippet-analyze-slot,
+.tal-snippet__run-dock .snippet-analyze-trigger,
+.tal-snippet__run-dock .snippet-run-float {
+  position: relative !important;
+  inset: auto !important;
+  z-index: auto;
+  margin-left: auto;
+}
+
+.tal-snippet__run-dock .snippet-analyze-slot > .snippet-analyze-trigger,
+.tal-snippet__run-dock .snippet-analyze-slot + .snippet-run-float,
+.tal-snippet__run-dock .snippet-analyze-trigger + .snippet-run-float {
+  margin-left: 0;
+}
+
+/* Launcher alone (lesson snippets): its support check resolves after paint,
+   so it floats over the code's corner instead of growing a bar later. */
+.tal-snippet__run-dock--float {
+  position: relative;
+  z-index: 20;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  height: 0;
+  min-height: 0;
+  padding: 0 0.5rem;
+  border: 0;
+  overflow: visible;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+}
+
+.tal-snippet__run-dock--float .snippet-analyze-slot,
+.tal-snippet__run-dock--float .snippet-analyze-trigger,
+.tal-snippet__run-dock--float .snippet-run-float {
+  position: relative !important;
+  inset: auto auto 0.5rem auto !important;
+  margin: 0 !important;
+  pointer-events: auto;
+}
+
+.tal-snippet__run-dock--float .snippet-analyze-slot > .snippet-analyze-trigger {
+  inset: auto !important;
+}
+
+/* Phones: in the bar the launcher's compact control has room. */
+@media (max-width: 767px) {
+  .tal-snippet__run-dock:not(.tal-snippet__run-dock--float) .snippet-run-float--compact {
+    display: inline-flex !important;
+  }
+}
+
+/* Options strip — brand + language | Notes / Explain / # / Restart | Enlarge. */
+.tal-snippet__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+  border-bottom: 1px solid var(--tal-snippet-rule);
+  background: var(--tal-snippet-bar);
+}
+
+@container talsnippet (max-width: 28rem) {
+  .tal-snippet__head,
+  .tal-snippet__run-dock:not(.tal-snippet__run-dock--float) {
+    flex-wrap: wrap;
+  }
+
+  .tal-snippet__brand {
+    flex-basis: 100%;
+  }
+}
+
+.tal-snippet__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink3);
+}
+
+.tal-snippet__brand > span:nth-child(2) {
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+/* Narrow snippet: toggles drop their words, the brand truncates. */
+@container talsnippet (max-width: 32rem) {
+  .tal-snippet__tog > span {
+    display: none;
+  }
+
+  .tal-snippet__tog {
+    padding: 0 0.3rem;
+  }
+
+  .tal-snippet__brand {
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .tal-snippet__brand > span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.tal-lang-dock {
+  position: absolute;
+  left: 0.45rem;
+  bottom: 0.45rem;
+  z-index: 7;
+  pointer-events: none;
+}
+
+.tal-lang-dock > * {
+  pointer-events: auto;
+}
+
+.tal-code-stage .tal-surface,
+.tal-canvas__code .tal-surface {
+  padding-bottom: 2.6rem;
+}
+
+.tal-snippet__head .tal-snippet__lang-dock .code-lang-dock__langs {
+  padding: 0.08rem;
+  box-shadow: none;
+}
+
+.tal-snippet__head .tal-snippet__lang-dock .code-lang-dock__langs button {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.tal-snippet__head .tal-snippet__lang-dock .code-lang-dock__langs button svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.tal-snippet__lang {
+  padding: 0.05rem 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+}
+
+.tal-snippet__togs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.tal-snippet__tog,
+.tal-snippet__head .enlarge-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: auto;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: 0.4rem;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink3);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color 0.12s ease,
+    background 0.12s ease;
+}
+
+.tal-snippet__tog:hover,
+.tal-snippet__head .enlarge-toggle:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.tal-snippet__tog:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tal-snippet__tog--on,
+.tal-snippet__tog--on:hover {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.tal-snippet__tog svg,
+.tal-snippet__head .enlarge-toggle svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.tal-snippet__sep {
+  width: 1px;
+  height: 0.95rem;
+  margin: 0 0.15rem;
+  background: var(--tal-snippet-rule);
+}
+
+/* Enlarged — the dialog is the frame; the code gets room and a larger face. */
+.tal-snippet--enlarged {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.tal-snippet--enlarged .tal-root {
+  --tal-code-fs: 0.9rem;
+  --tal-code-lh: 1.5;
+}
+
+.tal-snippet--enlarged .tal-snippet__head {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.5rem 0.35rem 1rem;
+}
+
+.tal-snippet--enlarged .tal-snippet__brand {
+  font-size: 0.74rem;
+}
+
+.tal-snippet--enlarged .tal-root--embed .tal-surface {
+  padding: 1rem 1.25rem 1.5rem;
+}
+
+.tal-snippet--enlarged .tal-snippet__run-dock {
+  min-height: 2.9rem;
+  padding: 0.45rem 0.6rem 0.45rem 1rem;
+}
+
+/* Embeds never pin a section, so the band stays a rule, not a filled box. */
+.tal-root--embed .tal-sec,
+.tal-root--embed .tal-sec__note {
+  cursor: text;
+}
+
+.tal-root--embed .tal-sec--active {
+  background: color-mix(in srgb, var(--sec-accent) 3%, transparent);
+}
+
+/* One-line live explanation under the progress meter (Explain toggle). */
+.tal-embed-explain {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.2rem 0.55rem 0.25rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+  font-size: 0.65rem;
+  line-height: 1.3;
+  color: var(--ink2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.tal-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.02rem;
+}
+
+.tal-line {
+  display: grid;
+  /* Fixed gutter column so every line's code starts on the same x. */
+  grid-template-columns: var(--tal-gutter-w) minmax(0, 1fr);
+  column-gap: var(--tal-gutter-gap);
+  align-items: start;
+  padding: 0.05rem 0.2rem 0.05rem 0.15rem;
+  border-radius: 0.2rem;
+  /* Upcoming lines stay clearly readable — you need to see the code to type it. */
+  opacity: 0.78;
+  transition:
+    opacity 0.14s ease,
+    background 0.14s ease;
+}
+
+.tal-line--no-gutter {
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0;
+}
+
+.tal-line--active {
+  opacity: 1;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  scroll-margin-block: 4.5rem;
+  scroll-margin-inline: 3ch;
+}
+
+/* Inside a section band the band already marks the block — keep the line soft. */
+.tal-lines--sectioned .tal-line--active {
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+  box-shadow: none;
+}
+
+.tal-line--typed {
+  opacity: 0.42;
+}
+
+.tal-gutter {
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: 0.12em; /* optically center vs code glyphs */
+  font-size: calc(var(--tal-code-fs) * 0.78);
+  line-height: var(--tal-code-lh);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  text-align: right;
+  opacity: 0.7;
+  user-select: none;
+}
+
+.tal-line--active .tal-gutter {
+  opacity: 1;
+  color: var(--accent-text);
+}
+
+.tal-code {
+  display: block;
+  min-width: 0;
+  font-size: var(--tal-code-fs);
+  line-height: var(--tal-code-lh);
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'calt' 0;
+  tab-size: 4;
+  -moz-tab-size: 4;
+  white-space: pre;
+  color: var(--tal-fg);
+}
+
+/* Per-character spans stay monospace-width; never pad in a way that shifts columns. */
+.tal-code > span {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  letter-spacing: 0;
+}
+
+/* Keep columns locked — focus the active line with color, never a size jump. */
+.tal-line--active .tal-code {
+  font-size: var(--tal-code-fs);
+  line-height: var(--tal-code-lh);
+}
+
+/* Full (maximized) Type-along — code column + control rail.
+ * Container queries target `.tal-full-layout` / `.tal-rail` (descendants), not the
+ * root itself — the root only establishes the containment context. */
+.tal-root--full {
+  container-type: inline-size;
+}
+
+.tal-full-layout {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: row;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.tal-root--full .tal-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tal-rail {
+  position: relative;
+  display: flex;
+  width: var(--tal-rail-w, 360px);
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel2) 45%, transparent);
+}
+
+.tal-rail__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tal-rail__section + .tal-rail__section {
+  border-top: 1px solid var(--edge);
+  padding-top: 0.65rem;
+}
+
+.tal-rail__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tal-rail__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.tal-rail__stat-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.tal-rail__stat-label {
+  font-size: 0.65rem;
+  color: var(--ink3);
+}
+
+/* Type-along HUD used by Run's optional guided workspace. */
+.tal-hud-rail {
+  --tal-hud-pct: 0;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 1;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 1.7rem;
+  padding: 0.12rem 0.18rem 0.12rem 0.22rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, var(--ink) 8%);
+  border-radius: 0.62rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 88%, var(--panel2)) 0%,
+    color-mix(in srgb, var(--panel2) 55%, var(--panel)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 30%, transparent),
+    0 1px 0 color-mix(in srgb, var(--edge) 35%, transparent);
+  overflow: visible;
+}
+
+.tal-hud-rail__meter {
+  position: absolute;
+  left: 0.45rem;
+  right: 0.45rem;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--edge) 48%, transparent);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tal-hud-rail__meter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  transform: scaleX(calc(var(--tal-hud-pct) / 100));
+  transform-origin: left center;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 72%, white) 0%,
+    var(--accent) 100%
+  );
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 38%, transparent);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tal-hud-rail__pulse {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.tal-hud-rail__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 1.45rem;
+  padding: 0.1rem 0.38rem 0.1rem 0.32rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.tal-hud-rail__toggle:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  border-color: color-mix(in srgb, var(--edge) 70%, transparent);
+}
+
+.tal-hud-rail__toggle:focus-visible {
+  color: var(--ink);
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.tal-hud-rail__toggle:active {
+  transform: scale(0.97);
+}
+
+.tal-hud-rail__toggle--on {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 18%, transparent);
+}
+
+.tal-hud-rail__toggle-label {
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.tal-hud-rail__toggle-chevron {
+  opacity: 0.72;
+  transition: transform 0.18s ease;
+}
+
+.tal-hud-rail__toggle-chevron--open {
+  transform: rotate(180deg);
+}
+
+.tal-hud-rail__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex-shrink: 0;
+}
+
+.tal-hud-rail__ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.tal-hud-rail__ring-track,
+.tal-hud-rail__ring-fill {
+  fill: none;
+  stroke-width: 2.1;
+}
+
+.tal-hud-rail__ring-track {
+  stroke: color-mix(in srgb, var(--edge) 80%, transparent);
+}
+
+.tal-hud-rail__ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tal-hud-rail__ring-value {
+  position: relative;
+  z-index: 1;
+  font-size: 0.52rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.tal-hud-rail__dock {
+  display: flex;
+  align-items: center;
+  margin-inline-start: 0.05rem;
+  padding: 0.08rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 68%, transparent);
+  border-radius: 0.48rem;
+  background: color-mix(in srgb, var(--panel) 78%, var(--panel2));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
+}
+
+.tal-hud-rail__actions {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.08rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tal-hud-rail__actions .tal-header-actions__group {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.04rem;
+}
+
+.tal-hud-rail__actions .tal-header-actions__sep {
+  width: 1px;
+  height: 0.85rem;
+  margin: 0 0.12rem;
+  background: color-mix(in srgb, var(--edge) 75%, transparent);
+}
+
+.tal-hud-rail__actions .tal-ctl--icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 0.38rem;
+}
+
+/* More menu — opens under the header control dock. */
+.tal-hud-more {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tal-hud-more__pop {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  left: auto;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 8.5rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--panel) 94%, var(--panel2));
+  box-shadow:
+    var(--elev-rim, inset 0 1px 0 color-mix(in srgb, white 28%, transparent)),
+    var(--elevation-2, var(--shadow-md));
+}
+
+.tal-hud-more__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.tal-hud-more__label {
+  font-size: 0.58rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+
+.tal-hud-more__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.tal-hud-more__row .tal-ctl--icon {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+/* Live stats — icon-led HUD (header legacy + floating canvas overlay). */
+.tal-header-stats {
+  gap: 0.1rem 0.85rem;
+}
+
+.tal-header-stats__stat {
+  min-width: 1.55rem;
+  gap: 0.15rem;
+}
+
+.tal-header-stats__value {
+  font-size: 0.95rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+
+.tal-header-stats__icon {
+  width: 0.65rem;
+  height: 0.65rem;
+  opacity: 0.68;
+}
+
+.tal-header-stats__delta {
+  line-height: 1;
+}
+
+/* Live WPM sparkline (liveGraph). */
+.tal-header-stats__spark {
+  display: block;
+  overflow: visible;
+}
+
+.tal-header-stats__spark-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tal-header-stats__spark-best {
+  stroke: var(--good);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.7;
+}

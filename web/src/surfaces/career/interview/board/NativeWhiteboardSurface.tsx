@@ -1,11 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 import type { WhiteboardPayload } from '@/lib/session/subdocProtocol';
 import {
@@ -15,90 +8,45 @@ import {
   decodeStrokesReusing,
   encodeStroke,
   sameStrokeList,
-  scaleStrokeToBox,
   singleStrokeBounds,
   sketchViewHeight,
   strokePath,
-  strokeSelectHit,
-  strokesHitAlong,
-  strokesInBox,
-  translateStroke,
   migrateLegacyWhiteboardPayload,
   type SketchMode,
-  type SketchPoint,
   type SketchStroke,
 } from './ideaSketchStrokes';
-import { safeSetPointerCapture, safeReleasePointerCapture } from './safePointerCapture';
 import {
-  createSystemElement,
   encodeSystemElements,
   hasSystemNodeAnnotations,
-  isSystemPrimitiveType,
   SystemElementsLayer,
   SystemPanel,
-  SYSTEM_TEXT_NOTE_ID_PREFIX,
   MAX_LABEL_LENGTH,
-  MAX_SYSTEM_VERSIONS,
-  type ConnectionPort,
-  type ResizeHandle,
   type SystemCanvasVersionSnapshot,
   type SystemDesignElement,
-  type SystemPrimitiveType,
 } from './ideaSystemPrimitives';
-import {
-  instantiateSystemDesignTemplate,
-  type SystemDesignTemplateVersionId,
-} from './ideaSystemTemplates';
-import type { SystemNodeNotePatch } from './SystemNodeNotePopover';
-import type { PinnedCapacityCardSpec } from './CapacityEstimatorPanel';
+import type { SystemDesignTemplateVersionId } from './ideaSystemTemplates';
 import {
   analyzeSystemArchitecture,
-  applyArchitectureLintFix,
-  autoLayoutSystemElements,
   SystemArchitectureLinterPopover,
   SystemDeepThoughtsDrawer,
   SystemQuickInsertPalette,
   SystemStudioTopBar,
   type SketchGridMode,
-  type SystemArchitectureLintFinding,
 } from './SystemDesignStudioTools';
 import { EMPTY_SET, StrokeLayer, StrokeShape } from './whiteboard/WhiteboardChrome';
 import {
-  CLEAR_CONFIRM_MS,
   DEFAULT_PREFS,
-  ERASER_RADIUS,
-  MIN_STEP,
   SKETCH_HIGHLIGHT_COLORS,
   SKETCH_PEN_COLORS,
-  SKETCH_SIZES,
-  computeElementDragSnap,
-  computeElementResizeBox,
-  computeStrokeResizeBounds,
-  pointFrom,
-  portCoordinates,
   type PenPrefs,
-  type SizeIndex,
 } from './whiteboard/whiteboardPrefs';
-import {
-  TOOL_KEY_SHORTCUTS,
-  applyLiveElementTransform,
-  applySystemNodeNotePatch,
-  buildToolStrokePoints,
-  computeDroppedElementPosition,
-  createCenteredElement,
-  createPinnedCapacityElement,
-  cycleElementReplicas,
-  toggleElementLock,
-} from './whiteboard/whiteboardSystemActions';
+import { applyLiveElementTransform } from './whiteboard/whiteboardSystemActions';
 import {
   UNDO_COALESCE_MS,
-  isSurfaceKeyTarget,
   mergePendingWhiteboard,
-  undoWhiteboardStep,
   whiteboardPayload,
   whiteboardUndoStep,
   type CollaboratorPointer,
-  type NativeGesture as Gesture,
   type WhiteboardLists,
   type WhiteboardUndoStep,
 } from './whiteboard/nativeWhiteboardModel';
@@ -110,6 +58,10 @@ import {
   NativeSelectionHud,
   StrokeSelectionOverlay,
 } from './whiteboard/NativeWhiteboardOverlays';
+import { useNativeWhiteboardStudioActions } from './whiteboard/useNativeWhiteboardStudioActions';
+import { useNativeWhiteboardPointer } from './whiteboard/useNativeWhiteboardPointer';
+import { useNativeWhiteboardDrawing } from './whiteboard/useNativeWhiteboardDrawing';
+import { useNativeWhiteboardKeyboard } from './whiteboard/useNativeWhiteboardKeyboard';
 import './idea-node-sketch.css';
 
 export interface NativeWhiteboardSurfaceProps {
@@ -172,32 +124,6 @@ export function NativeWhiteboardSurface({
   } | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState('');
-  const [liveMoving, setLiveMoving] = useState<{ id: string; x: number; y: number } | null>(null);
-  const [liveResizing, setLiveResizing] = useState<{
-    id: string;
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  } | null>(null);
-  const [liveConnecting, setLiveConnecting] = useState<{
-    from: SketchPoint;
-    to: SketchPoint;
-  } | null>(null);
-  const [snapGuides, setSnapGuides] = useState<{
-    vertical: number[];
-    horizontal: number[];
-  } | null>(null);
-  const [selectBox, setSelectBox] = useState<{
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  } | null>(null);
-
-  const [live, setLive] = useState<SketchStroke | null>(null);
-  const [erasing, setErasing] = useState<ReadonlySet<number>>(EMPTY_SET);
-  const [confirmingClear, setConfirmingClear] = useState(false);
   const [activeNoteElementId, setActiveNoteElementId] = useState<string | null>(null);
   const [hoveredElementId, setHoveredElementId] = useState<string | null>(null);
   const [notesOverviewOpen, setNotesOverviewOpen] = useState(false);
@@ -373,6 +299,124 @@ export function NativeWhiteboardSurface({
     [selectedStrokeIdx],
   );
 
+  const {
+    liveMoving,
+    liveResizing,
+    liveConnecting,
+    snapGuides,
+    handleElementPointerDown,
+    handleResizePointerDown,
+    handleConnectPointerDown,
+    handleStrokeResizePointerDown,
+    handleCanvasWrapPointerMove,
+    handleCanvasWrapPointerUp,
+    handleCanvasWrapPointerCancel,
+  } = useNativeWhiteboardPointer({
+    readOnly,
+    drawing,
+    viewHeight,
+    canvasWrapRef,
+    sysElements,
+    rawStrokes,
+    strokes,
+    selectedStrokeIdx,
+    prefs,
+    setSysElements,
+    setRawStrokes,
+    setSelectedStrokeIdx,
+    setLiveStrokeOverride,
+    emitChange,
+  });
+
+  const {
+    handleSaveVersionSnapshot,
+    handleRestoreVersionSnapshot,
+    handleApplyLintFix,
+    handleApplyAllLintFixes,
+    handleAutoLayout,
+    handleInjectFault,
+    handleStepSelectedReplicas,
+    handleToggleSelectedLock,
+    handleCycleGridMode,
+    handleAddPrimitive,
+    handlePinCapacityCard,
+    handleApplyTemplate,
+    handleDragOver,
+    handleDrop,
+    handleUpdateElementNote,
+  } = useNativeWhiteboardStudioActions({
+    readOnly,
+    viewHeight,
+    canvasWrapRef,
+    sysElements,
+    rawStrokes,
+    savedVersions,
+    activeSavedVersionId,
+    selectedElementId,
+    setSysElements,
+    setRawStrokes,
+    setSavedVersions,
+    setActiveSavedVersionId,
+    setActiveTemplateId,
+    setActiveTemplateVersion,
+    setChaosFaultIds,
+    setLinterOpen,
+    setGridMode,
+    setSelectedElementId,
+    setSelectedStrokeIdx,
+    setPrefsState,
+    emitChange,
+  });
+
+  const { selectBox, live, erasing, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } =
+    useNativeWhiteboardDrawing({
+      readOnly,
+      viewHeight,
+      prefs,
+      sysElements,
+      rawStrokes,
+      strokes,
+      setPrefsState,
+      setSysElements,
+      setRawStrokes,
+      setSelectedElementId,
+      setSelectedStrokeIdx,
+      setEditingId,
+      setEditingLabel,
+      setLiveStrokeOverride,
+      onPointerUpdate,
+      emitChange,
+    });
+
+  const {
+    confirmingClear,
+    handleDuplicateSelection,
+    handleDeleteSelection,
+    handleUndo,
+    handleClear,
+  } = useNativeWhiteboardKeyboard({
+    readOnly,
+    drawing,
+    viewHeight,
+    rootRef,
+    sysElements,
+    rawStrokes,
+    strokes,
+    undoStack,
+    selectedElementId,
+    selectedStrokeIdx,
+    activeNoteElementId,
+    setPrefsState,
+    setSysElements,
+    setRawStrokes,
+    setUndoStack,
+    setSelectedElementId,
+    setSelectedStrokeIdx,
+    setActiveNoteElementId,
+    setQuickInsertOpen,
+    emitChange,
+  });
+
   // Display elements combining committed elements and live transform
   const transformedElements = useMemo(
     () => applyLiveElementTransform(sysElements, liveMoving, liveResizing),
@@ -403,771 +447,6 @@ export function NativeWhiteboardSurface({
     [analysedElements],
   );
 
-  // Snapshot numbers only grow: the list is capped, so its length repeats.
-  const snapshotSeqRef = useRef(0);
-
-  const handleSaveVersionSnapshot = useCallback(() => {
-    if (readOnly) return;
-    const nextIdx = ++snapshotSeqRef.current;
-    const snapshot: SystemCanvasVersionSnapshot = {
-      id: `snap-v${nextIdx}-${Date.now().toString(36).slice(-4)}`,
-      label: `v${nextIdx} Snapshot`,
-      elements: sysElements,
-      strokes: [...rawStrokes],
-      createdAt: Date.now(),
-    };
-    setSavedVersions((prev) => [...prev, snapshot].slice(-MAX_SYSTEM_VERSIONS));
-    setActiveSavedVersionId(snapshot.id);
-  }, [readOnly, sysElements, rawStrokes]);
-
-  /**
-   * Before a template or version replaces the canvas: the diagram on it goes
-   * into the saved versions (unless it is the saved version it was opened from,
-   * unchanged), so it can be brought back after later edits.
-   */
-  const keepDiagramAsVersion = useCallback(() => {
-    if (!sysElements.length && !rawStrokes.length) return;
-    const open = savedVersions.find((version) => version.id === activeSavedVersionId);
-    if (
-      open &&
-      sameStrokeList(open.strokes, rawStrokes) &&
-      encodeSystemElements(open.elements) === encodeSystemElements(sysElements)
-    )
-      return;
-    const nextIdx = ++snapshotSeqRef.current;
-    const snapshot: SystemCanvasVersionSnapshot = {
-      id: `snap-v${nextIdx}-${Date.now().toString(36).slice(-4)}`,
-      label: `v${nextIdx} Snapshot`,
-      elements: sysElements,
-      strokes: [...rawStrokes],
-      createdAt: Date.now(),
-    };
-    setSavedVersions((prev) => [...prev, snapshot].slice(-MAX_SYSTEM_VERSIONS));
-  }, [sysElements, rawStrokes, savedVersions, activeSavedVersionId]);
-
-  const handleRestoreVersionSnapshot = useCallback(
-    (snapshot: SystemCanvasVersionSnapshot) => {
-      if (readOnly) return;
-      keepDiagramAsVersion();
-      setActiveSavedVersionId(snapshot.id);
-      setSysElements([...snapshot.elements]);
-      setRawStrokes([...snapshot.strokes]);
-      emitChange([...snapshot.strokes], [...snapshot.elements]);
-    },
-    [readOnly, keepDiagramAsVersion, emitChange],
-  );
-
-  const handleApplyLintFix = useCallback(
-    (finding: SystemArchitectureLintFinding) => {
-      if (readOnly) return;
-      const next = applyArchitectureLintFix(sysElements, finding);
-      setSysElements(next);
-      setChaosFaultIds(new Set());
-      emitChange(rawStrokes, next);
-    },
-    [readOnly, sysElements, rawStrokes, emitChange],
-  );
-
-  const handleApplyAllLintFixes = useCallback(
-    (findings: readonly SystemArchitectureLintFinding[]) => {
-      if (readOnly) return;
-      let next = [...sysElements];
-      for (const f of findings) {
-        next = applyArchitectureLintFix(next, f);
-      }
-      setSysElements(next);
-      setChaosFaultIds(new Set());
-      emitChange(rawStrokes, next);
-    },
-    [readOnly, sysElements, rawStrokes, emitChange],
-  );
-
-  const handleAutoLayout = useCallback(() => {
-    if (readOnly || sysElements.length === 0) return;
-    const next = autoLayoutSystemElements(sysElements, viewHeight);
-    setSysElements(next);
-    emitChange(rawStrokes, next);
-  }, [readOnly, sysElements, viewHeight, rawStrokes, emitChange]);
-
-  const handleInjectFault = useCallback(
-    (componentQuery: string, elementIds?: readonly string[]) => {
-      if (readOnly || sysElements.length === 0) return;
-      const nodes = sysElements.filter((el) => el.type !== 'zone-box');
-      const q = componentQuery.toLowerCase();
-      const byId = elementIds?.length ? nodes.filter((el) => elementIds.includes(el.id)) : [];
-      const targets = byId.length
-        ? byId
-        : nodes
-            .filter(
-              (el) =>
-                el.label.length > 0 &&
-                (el.label.toLowerCase().includes(q) || q.includes(el.label.toLowerCase())),
-            )
-            .slice(0, 1);
-      if (!targets.length) return;
-      setChaosFaultIds((prev) => new Set([...prev, ...targets.map((el) => el.id)]));
-      setLinterOpen(true);
-    },
-    [readOnly, sysElements],
-  );
-
-  const handleStepSelectedReplicas = useCallback(() => {
-    if (readOnly || !selectedElementId) return;
-    const next = cycleElementReplicas(sysElements, selectedElementId);
-    setSysElements(next);
-    emitChange(rawStrokes, next);
-  }, [readOnly, selectedElementId, sysElements, rawStrokes, emitChange]);
-
-  const handleToggleSelectedLock = useCallback(() => {
-    if (readOnly || !selectedElementId) return;
-    const next = toggleElementLock(sysElements, selectedElementId);
-    setSysElements(next);
-    emitChange(rawStrokes, next);
-  }, [readOnly, selectedElementId, sysElements, rawStrokes, emitChange]);
-
-  const handleCycleGridMode = useCallback(() => {
-    const order: SketchGridMode[] = ['dots', 'blueprint', 'iso', 'plain'];
-    setGridMode((prev) => order[(order.indexOf(prev) + 1) % order.length]!);
-  }, []);
-
-  // Add primitive via left panel click
-  const handleAddPrimitive = useCallback(
-    (type: SystemPrimitiveType) => {
-      if (readOnly) return;
-      const newElem = createCenteredElement(type, sysElements.length, viewHeight);
-      const next = [...sysElements, newElem];
-      setSysElements(next);
-      setSelectedElementId(newElem.id);
-      setSelectedStrokeIdx(null);
-      setPrefsState((p) => ({ ...p, tool: 'select' }));
-      emitChange(rawStrokes, next);
-    },
-    [readOnly, sysElements, viewHeight, rawStrokes, emitChange],
-  );
-
-  const handlePinCapacityCard = useCallback(
-    (card: PinnedCapacityCardSpec) => {
-      if (readOnly) return;
-      const nextElem = createPinnedCapacityElement(card, viewHeight);
-      const next = [...sysElements, nextElem];
-      setSysElements(next);
-      setSelectedElementId(nextElem.id);
-      setSelectedStrokeIdx(null);
-      emitChange(rawStrokes, next);
-    },
-    [readOnly, sysElements, viewHeight, rawStrokes, emitChange],
-  );
-
-  const handleApplyTemplate = useCallback(
-    (templateId: string, versionId?: SystemDesignTemplateVersionId) => {
-      if (readOnly) return;
-      const instantiated = instantiateSystemDesignTemplate(templateId, versionId);
-      if (!instantiated) return;
-      keepDiagramAsVersion();
-      const snapshot: SystemCanvasVersionSnapshot = {
-        id: `${templateId}-${instantiated.versionId}`,
-        label: `${instantiated.template.name} (${instantiated.versionId.toUpperCase()})`,
-        elements: instantiated.elements,
-        strokes: instantiated.strokes,
-        createdAt: Date.now(),
-      };
-      setSavedVersions((prev) =>
-        [...prev.filter((v) => v.id !== snapshot.id), snapshot].slice(-MAX_SYSTEM_VERSIONS),
-      );
-      setActiveSavedVersionId(snapshot.id);
-      setActiveTemplateId(templateId);
-      setActiveTemplateVersion(instantiated.versionId);
-      setChaosFaultIds(new Set());
-      setSysElements(instantiated.elements);
-      setRawStrokes(instantiated.strokes);
-      setSelectedElementId(null);
-      setSelectedStrokeIdx(null);
-      setPrefsState((p) => ({ ...p, tool: 'select' }));
-      emitChange(instantiated.strokes, instantiated.elements);
-    },
-    [readOnly, keepDiagramAsVersion, emitChange],
-  );
-
-  // Drag and drop primitives from left panel
-  const handleDragOver = useCallback(
-    (e: React.DragEvent) => {
-      if (readOnly) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'copy';
-    },
-    [readOnly],
-  );
-
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      if (readOnly) return;
-      e.preventDefault();
-      const type = e.dataTransfer.getData('application/x-idea-primitive') as SystemPrimitiveType;
-      if (!isSystemPrimitiveType(type)) return;
-
-      const svgElem = canvasWrapRef.current?.querySelector('svg');
-      const rect =
-        svgElem?.getBoundingClientRect() ?? canvasWrapRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
-
-      const pos = computeDroppedElementPosition(e.clientX, e.clientY, rect, type, viewHeight);
-      const newElem = createSystemElement(type, pos.x, pos.y);
-      const next = [...sysElements, newElem];
-      setSysElements(next);
-      setSelectedElementId(newElem.id);
-      setPrefsState((p) => ({ ...p, tool: 'select' }));
-      emitChange(rawStrokes, next);
-    },
-    [readOnly, sysElements, viewHeight, rawStrokes, emitChange],
-  );
-
-  // Drag element movement & 4-corner resizing refs
-  const elemDragRef = useRef<{
-    id: string;
-    pointerId: number;
-    startX: number;
-    startY: number;
-    elemX: number;
-    elemY: number;
-    currentX: number;
-    currentY: number;
-    moved: boolean;
-  } | null>(null);
-
-  const elemResizeRef = useRef<{
-    id: string;
-    handle: ResizeHandle;
-    pointerId: number;
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-    origWidth: number;
-    origHeight: number;
-    currentX: number;
-    currentY: number;
-    currentWidth: number;
-    currentHeight: number;
-    moved: boolean;
-  } | null>(null);
-
-  const connectDragRef = useRef<{
-    pointerId: number;
-    from: SketchPoint;
-    to: SketchPoint;
-    moved: boolean;
-  } | null>(null);
-
-  const strokeResizeRef = useRef<{
-    strokeIndex: number;
-    origRaw: string;
-    handle: ResizeHandle;
-    pointerId: number;
-    startX: number;
-    startY: number;
-    origStroke: SketchStroke;
-    origBox: { x: number; y: number; width: number; height: number };
-    currentStroke: SketchStroke;
-    moved: boolean;
-  } | null>(null);
-
-  const handleElementPointerDown = useCallback(
-    (e: React.PointerEvent, element: SystemDesignElement) => {
-      if (readOnly || drawing) return;
-      setSelectedStrokeIdx(null);
-      if (element.locked) return;
-      safeSetPointerCapture(e.currentTarget, e.pointerId);
-      elemDragRef.current = {
-        id: element.id,
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        elemX: element.x,
-        elemY: element.y,
-        currentX: element.x,
-        currentY: element.y,
-        moved: false,
-      };
-    },
-    [readOnly, drawing],
-  );
-
-  const handleResizePointerDown = useCallback(
-    (e: React.PointerEvent, handle: ResizeHandle, element: SystemDesignElement) => {
-      if (readOnly || drawing || element.locked) return;
-      safeSetPointerCapture(e.currentTarget, e.pointerId);
-      elemResizeRef.current = {
-        id: element.id,
-        handle,
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        origX: element.x,
-        origY: element.y,
-        origWidth: element.width,
-        origHeight: element.height,
-        currentX: element.x,
-        currentY: element.y,
-        currentWidth: element.width,
-        currentHeight: element.height,
-        moved: false,
-      };
-    },
-    [readOnly, drawing],
-  );
-
-  const handleConnectPointerDown = useCallback(
-    (e: React.PointerEvent, port: ConnectionPort, element: SystemDesignElement) => {
-      if (readOnly || drawing) return;
-      safeSetPointerCapture(e.currentTarget, e.pointerId);
-      const from = portCoordinates(element, port);
-      connectDragRef.current = {
-        pointerId: e.pointerId,
-        from,
-        to: from,
-        moved: false,
-      };
-      setLiveConnecting({ from, to: from });
-    },
-    [readOnly, drawing],
-  );
-
-  const handleStrokeResizePointerDown = useCallback(
-    (e: React.PointerEvent, handle: ResizeHandle) => {
-      if (readOnly || drawing || selectedStrokeIdx === null) return;
-      const origStroke = strokes[selectedStrokeIdx];
-      const origRaw = rawStrokes[selectedStrokeIdx];
-      if (!origStroke || origRaw === undefined) return;
-      const origBox = singleStrokeBounds(origStroke);
-      e.preventDefault();
-      e.stopPropagation();
-      safeSetPointerCapture(e.currentTarget, e.pointerId);
-      strokeResizeRef.current = {
-        strokeIndex: selectedStrokeIdx,
-        origRaw,
-        handle,
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        origStroke,
-        origBox,
-        currentStroke: origStroke,
-        moved: false,
-      };
-    },
-    [readOnly, drawing, selectedStrokeIdx, strokes, rawStrokes],
-  );
-
-  const handleCanvasWrapPointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      const connect = connectDragRef.current;
-      if (connect && connect.pointerId === e.pointerId) {
-        const svgElem = canvasWrapRef.current?.querySelector('svg');
-        const rect =
-          svgElem?.getBoundingClientRect() ?? canvasWrapRef.current?.getBoundingClientRect();
-        if (!rect || rect.width <= 0) return;
-        const scale = SKETCH_WIDTH / rect.width;
-        let toX = Math.max(0, Math.min(SKETCH_WIDTH, Math.round((e.clientX - rect.left) * scale)));
-        let toY = Math.max(0, Math.min(viewHeight, Math.round((e.clientY - rect.top) * scale)));
-
-        for (const el of sysElements) {
-          if (el.type === 'zone-box') continue;
-          if (
-            toX >= el.x - 16 &&
-            toX <= el.x + el.width + 16 &&
-            toY >= el.y - 16 &&
-            toY <= el.y + el.height + 16
-          ) {
-            const ports: SketchPoint[] = [
-              [Math.round(el.x + el.width / 2), el.y],
-              [el.x + el.width, Math.round(el.y + el.height / 2)],
-              [Math.round(el.x + el.width / 2), el.y + el.height],
-              [el.x, Math.round(el.y + el.height / 2)],
-            ];
-            let bestPort = ports[0]!;
-            let bestDist = Infinity;
-            for (const p of ports) {
-              const d = Math.hypot(p[0] - toX, p[1] - toY);
-              if (d < bestDist) {
-                bestDist = d;
-                bestPort = p;
-              }
-            }
-            toX = bestPort[0];
-            toY = bestPort[1];
-            break;
-          }
-        }
-
-        const to: SketchPoint = [toX, toY];
-        if (Math.hypot(to[0] - connect.from[0], to[1] - connect.from[1]) > 8) {
-          connect.moved = true;
-        }
-        connect.to = to;
-        setLiveConnecting({ from: connect.from, to });
-        return;
-      }
-
-      const strokeResize = strokeResizeRef.current;
-      if (strokeResize && strokeResize.pointerId === e.pointerId) {
-        const svgElem = canvasWrapRef.current?.querySelector('svg');
-        const rect =
-          svgElem?.getBoundingClientRect() ?? canvasWrapRef.current?.getBoundingClientRect();
-        if (!rect || rect.width <= 0) return;
-
-        const scale = SKETCH_WIDTH / rect.width;
-        const dx = Math.round((e.clientX - strokeResize.startX) * scale);
-        const dy = Math.round((e.clientY - strokeResize.startY) * scale);
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) strokeResize.moved = true;
-
-        const nextBox = computeStrokeResizeBounds(
-          strokeResize.origBox,
-          strokeResize.handle,
-          dx,
-          dy,
-        );
-        const scaled = scaleStrokeToBox(strokeResize.origStroke, strokeResize.origBox, nextBox);
-        strokeResize.currentStroke = scaled;
-        setLiveStrokeOverride({ index: strokeResize.strokeIndex, stroke: scaled });
-        return;
-      }
-
-      const resize = elemResizeRef.current;
-      if (resize && resize.pointerId === e.pointerId) {
-        const svgElem = canvasWrapRef.current?.querySelector('svg');
-        const rect =
-          svgElem?.getBoundingClientRect() ?? canvasWrapRef.current?.getBoundingClientRect();
-        if (!rect || rect.width <= 0) return;
-
-        const scale = SKETCH_WIDTH / rect.width;
-        const dx = Math.round((e.clientX - resize.startX) * scale);
-        const dy = Math.round((e.clientY - resize.startY) * scale);
-
-        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) resize.moved = true;
-
-        const box = computeElementResizeBox(
-          { x: resize.origX, y: resize.origY, width: resize.origWidth, height: resize.origHeight },
-          resize.handle,
-          dx,
-          dy,
-          viewHeight,
-        );
-        resize.currentX = box.x;
-        resize.currentY = box.y;
-        resize.currentWidth = box.width;
-        resize.currentHeight = box.height;
-        setLiveResizing({
-          id: resize.id,
-          x: box.x,
-          y: box.y,
-          width: box.width,
-          height: box.height,
-        });
-        return;
-      }
-
-      const drag = elemDragRef.current;
-      if (!drag || drag.pointerId !== e.pointerId) return;
-      const svgElem = canvasWrapRef.current?.querySelector('svg');
-      const rect =
-        svgElem?.getBoundingClientRect() ?? canvasWrapRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
-
-      const scale = SKETCH_WIDTH / rect.width;
-      const dx = Math.round((e.clientX - drag.startX) * scale);
-      const dy = Math.round((e.clientY - drag.startY) * scale);
-
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) drag.moved = true;
-
-      const elem = sysElements.find((el) => el.id === drag.id);
-      const width = elem?.width ?? 100;
-      const height = elem?.height ?? 80;
-
-      const rawX = Math.max(0, Math.min(SKETCH_WIDTH - width, drag.elemX + dx));
-      const rawY = Math.max(0, Math.min(viewHeight - height, drag.elemY + dy));
-      const snapped = computeElementDragSnap(sysElements, drag.id, rawX, rawY, width, height, {
-        tolerance: 6,
-        matchTrailingEdges: true,
-      });
-      setSnapGuides(
-        snapped.vertical.length || snapped.horizontal.length
-          ? { vertical: snapped.vertical, horizontal: snapped.horizontal }
-          : null,
-      );
-
-      drag.currentX = snapped.x;
-      drag.currentY = snapped.y;
-      setLiveMoving({ id: drag.id, x: snapped.x, y: snapped.y });
-    },
-    [sysElements, viewHeight],
-  );
-
-  const handleCanvasWrapPointerUp = useCallback(
-    (e: React.PointerEvent) => {
-      const connect = connectDragRef.current;
-      if (connect && connect.pointerId === e.pointerId) {
-        connectDragRef.current = null;
-        setLiveConnecting(null);
-        if (connect.moved) {
-          const arrowPts = buildArrowPoints(connect.from, connect.to, false);
-          const encoded = encodeStroke({
-            color: prefs.pen,
-            size: SKETCH_SIZES.pen[0],
-            mode: 'pen',
-            points: arrowPts,
-          });
-          if (encoded) {
-            const next = [...rawStrokes, encoded];
-            setRawStrokes(next);
-            emitChange(next, sysElements);
-          }
-        }
-        return;
-      }
-
-      const strokeResize = strokeResizeRef.current;
-      if (strokeResize && strokeResize.pointerId === e.pointerId) {
-        strokeResizeRef.current = null;
-        setLiveStrokeOverride(null);
-        if (strokeResize.moved) {
-          const encoded = encodeStroke(strokeResize.currentStroke);
-          // Found by value: a peer's edit may have shifted the list since the grab.
-          const at = resolveStrokeIndexes(rawStrokes, [
-            { index: strokeResize.strokeIndex, value: strokeResize.origRaw },
-          ])[0];
-          if (encoded && at !== undefined) {
-            const next = rawStrokes.map((raw, idx) => (idx === at ? encoded : raw));
-            setRawStrokes(next);
-            emitChange(next, sysElements);
-          }
-        }
-        return;
-      }
-
-      const resize = elemResizeRef.current;
-      if (resize && resize.pointerId === e.pointerId) {
-        if (resize.moved) {
-          const next = sysElements.map((el) =>
-            el.id === resize.id
-              ? {
-                  ...el,
-                  x: resize.currentX,
-                  y: resize.currentY,
-                  width: resize.currentWidth,
-                  height: resize.currentHeight,
-                }
-              : el,
-          );
-          setSysElements(next);
-          emitChange(rawStrokes, next);
-        }
-        elemResizeRef.current = null;
-        setLiveResizing(null);
-        return;
-      }
-
-      const drag = elemDragRef.current;
-      if (drag && drag.pointerId === e.pointerId) {
-        if (drag.moved) {
-          const next = sysElements.map((el) =>
-            el.id === drag.id ? { ...el, x: drag.currentX, y: drag.currentY } : el,
-          );
-          setSysElements(next);
-          emitChange(rawStrokes, next);
-        }
-        elemDragRef.current = null;
-        setLiveMoving(null);
-        setSnapGuides(null);
-      }
-    },
-    [sysElements, rawStrokes, prefs.pen, emitChange],
-  );
-
-  // A cancelled touch drag or resize reverts instead of committing.
-  const handleCanvasWrapPointerCancel = useCallback((e: React.PointerEvent) => {
-    if (connectDragRef.current?.pointerId === e.pointerId) {
-      connectDragRef.current = null;
-      setLiveConnecting(null);
-    }
-    if (strokeResizeRef.current?.pointerId === e.pointerId) {
-      strokeResizeRef.current = null;
-      setLiveStrokeOverride(null);
-    }
-    if (elemResizeRef.current?.pointerId === e.pointerId) {
-      elemResizeRef.current = null;
-      setLiveResizing(null);
-    }
-    if (elemDragRef.current?.pointerId === e.pointerId) {
-      elemDragRef.current = null;
-      setLiveMoving(null);
-      setSnapGuides(null);
-    }
-  }, []);
-
-  const handleDuplicateSelection = useCallback(() => {
-    if (readOnly) return;
-    if (selectedElementId !== null) {
-      const target = sysElements.find((el) => el.id === selectedElementId);
-      if (!target) return;
-      const cloned = createSystemElement(
-        target.type,
-        Math.min(SKETCH_WIDTH - target.width, target.x + 24),
-        Math.min(viewHeight - target.height, target.y + 24),
-        target.label,
-      );
-      // The copy keeps the node's spec (notes, telemetry, protocol); the
-      // comment thread and lock belong to the original.
-      const { comments: _comments, locked: _locked, ...spec } = target;
-      const copy: SystemDesignElement = { ...spec, id: cloned.id, x: cloned.x, y: cloned.y };
-      const next = [...sysElements, copy];
-      setSysElements(next);
-      setSelectedElementId(copy.id);
-      emitChange(rawStrokes, next);
-      return;
-    }
-    if (selectedStrokeIdx !== null) {
-      const target = strokes[selectedStrokeIdx];
-      if (!target) return;
-      const shifted = translateStroke(target, 24, 24);
-      const encoded = encodeStroke(shifted);
-      if (!encoded) return;
-      const next = [...rawStrokes, encoded];
-      setRawStrokes(next);
-      setSelectedStrokeIdx(next.length - 1);
-      emitChange(next, sysElements);
-    }
-  }, [
-    readOnly,
-    selectedElementId,
-    selectedStrokeIdx,
-    sysElements,
-    viewHeight,
-    rawStrokes,
-    strokes,
-    emitChange,
-  ]);
-
-  const handleDeleteSelection = useCallback(() => {
-    if (readOnly) return;
-    if (selectedElementId !== null) {
-      const targetElem = sysElements.find((el) => el.id === selectedElementId);
-      if (targetElem?.locked) return;
-      const next = sysElements.filter((el) => el.id !== selectedElementId);
-      setSysElements(next);
-      if (activeNoteElementId === selectedElementId) setActiveNoteElementId(null);
-      setSelectedElementId(null);
-      emitChange(rawStrokes, next);
-    } else if (selectedStrokeIdx !== null) {
-      const next = rawStrokes.filter((_, i) => i !== selectedStrokeIdx);
-      setRawStrokes(next);
-      setSelectedStrokeIdx(null);
-      emitChange(next, sysElements);
-    }
-  }, [
-    readOnly,
-    selectedElementId,
-    activeNoteElementId,
-    selectedStrokeIdx,
-    sysElements,
-    rawStrokes,
-    emitChange,
-  ]);
-
-  const handleUpdateElementNote = useCallback(
-    (elementId: string, patch: SystemNodeNotePatch) => {
-      if (readOnly) return;
-      const next = applySystemNodeNotePatch(sysElements, elementId, patch);
-      setSysElements(next);
-      emitChange(rawStrokes, next, `note:${elementId}`);
-    },
-    [readOnly, sysElements, rawStrokes, emitChange],
-  );
-
-  // Scoped Delete/Backspace, Cmd/Ctrl+D duplicate, N for node notes, and arrow-key nudge
-  useEffect(() => {
-    if ((selectedElementId === null && selectedStrokeIdx === null) || readOnly || drawing) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!isSurfaceKeyTarget(rootRef.current, e.target)) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleDuplicateSelection();
-        return;
-      }
-      if (
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        e.key.toLowerCase() === 'n' &&
-        selectedElementId !== null
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-        setActiveNoteElementId((prev) => (prev === selectedElementId ? null : selectedElementId));
-        return;
-      }
-      if (e.key === 'Backspace' || e.key === 'Delete') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleDeleteSelection();
-      } else if (
-        e.key === 'ArrowUp' ||
-        e.key === 'ArrowDown' ||
-        e.key === 'ArrowLeft' ||
-        e.key === 'ArrowRight'
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-        const step = e.shiftKey ? 10 : 2;
-        const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
-        const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-        if (selectedElementId !== null) {
-          const next = sysElements.map((el) =>
-            el.id === selectedElementId
-              ? {
-                  ...el,
-                  x: Math.max(0, Math.min(SKETCH_WIDTH - el.width, el.x + dx)),
-                  y: Math.max(0, Math.min(viewHeight - el.height, el.y + dy)),
-                }
-              : el,
-          );
-          setSysElements(next);
-          emitChange(rawStrokes, next);
-        } else if (selectedStrokeIdx !== null) {
-          const target = strokes[selectedStrokeIdx];
-          if (target) {
-            const encoded = encodeStroke(translateStroke(target, dx, dy));
-            if (encoded) {
-              const next = rawStrokes.map((raw, idx) =>
-                idx === selectedStrokeIdx ? encoded : raw,
-              );
-              setRawStrokes(next);
-              emitChange(next, sysElements);
-            }
-          }
-        }
-      } else if (e.key === 'Escape') {
-        setActiveNoteElementId(null);
-        setSelectedElementId(null);
-        setSelectedStrokeIdx(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    selectedElementId,
-    selectedStrokeIdx,
-    sysElements,
-    rawStrokes,
-    strokes,
-    viewHeight,
-    readOnly,
-    drawing,
-    emitChange,
-    handleDuplicateSelection,
-    handleDeleteSelection,
-  ]);
-
   // Double click label edit commit
   const handleLabelCommit = useCallback(() => {
     if (!editingId) return;
@@ -1183,330 +462,6 @@ export function NativeWhiteboardSurface({
     setEditingId(null);
     setEditingLabel('');
   }, []);
-
-  // Drawing gesture state
-  const gesture = useRef<Gesture | null>(null);
-
-  const eraseAlong = (current: Extract<Gesture, { kind: 'erase' }>, to: SketchPoint) => {
-    const hits = strokesHitAlong(strokes, current.last, to, ERASER_RADIUS);
-    current.last = to;
-    let changed = false;
-    for (const index of hits) {
-      const value = rawStrokes[index];
-      if (value !== undefined && !current.hits.has(index)) {
-        current.hits.set(index, value);
-        changed = true;
-      }
-    }
-    if (changed) setErasing(new Set(current.hits.keys()));
-  };
-
-  const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (event.button !== 0 || readOnly) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const point = pointFrom(rect, event);
-
-    if (prefs.tool === 'select') {
-      let hitIdx = -1;
-      for (let i = strokes.length - 1; i >= 0; i--) {
-        const s = strokes[i];
-        if (s && strokeSelectHit(s, point, 14)) {
-          hitIdx = i;
-          break;
-        }
-      }
-      if (hitIdx >= 0) {
-        const hitStroke = strokes[hitIdx];
-        const hitRaw = rawStrokes[hitIdx];
-        if (hitStroke && hitRaw !== undefined) {
-          event.preventDefault();
-          event.stopPropagation();
-          safeSetPointerCapture(event.currentTarget, event.pointerId);
-          setSelectedElementId(null);
-          setSelectedStrokeIdx(hitIdx);
-          gesture.current = {
-            kind: 'move-stroke',
-            pointerId: event.pointerId,
-            strokeIndex: hitIdx,
-            origRaw: hitRaw,
-            startPoint: point,
-            origStroke: hitStroke,
-            latest: null,
-            moved: false,
-          };
-          return;
-        }
-      }
-      setSelectedElementId(null);
-      setSelectedStrokeIdx(null);
-      event.preventDefault();
-      event.stopPropagation();
-      safeSetPointerCapture(event.currentTarget, event.pointerId);
-      gesture.current = {
-        kind: 'select-box',
-        pointerId: event.pointerId,
-        start: point,
-        current: point,
-      };
-      setSelectBox({ x: point[0], y: point[1], width: 0, height: 0 });
-      return;
-    }
-
-    if (prefs.tool === 'text') {
-      event.preventDefault();
-      event.stopPropagation();
-      const newElem: SystemDesignElement = {
-        ...createSystemElement(
-          'zone-box',
-          Math.max(0, Math.min(SKETCH_WIDTH - 140, point[0] - 70)),
-          Math.max(0, Math.min(viewHeight - 44, point[1] - 22)),
-          'Text note',
-        ),
-        id: `${SYSTEM_TEXT_NOTE_ID_PREFIX}${Math.random().toString(36).slice(2, 9)}`,
-        width: 140,
-        height: 44,
-      };
-      const next = [...sysElements, newElem];
-      setSysElements(next);
-      setSelectedElementId(newElem.id);
-      setSelectedStrokeIdx(null);
-      setEditingId(newElem.id);
-      setEditingLabel(newElem.label);
-      setPrefsState((p) => ({ ...p, tool: 'select' }));
-      emitChange(rawStrokes, next);
-      return;
-    }
-
-    event.preventDefault();
-    event.stopPropagation();
-    safeSetPointerCapture(event.currentTarget, event.pointerId);
-    onPointerUpdate?.({ pointer: { x: point[0], y: point[1] }, button: 'down' });
-
-    if (prefs.tool === 'eraser') {
-      const next: Gesture = {
-        kind: 'erase',
-        pointerId: event.pointerId,
-        last: point,
-        hits: new Map(),
-      };
-      gesture.current = next;
-      eraseAlong(next, point);
-      return;
-    }
-    const mode: SketchMode = prefs.tool === 'highlight' ? 'highlight' : 'pen';
-    const style = {
-      color: mode === 'highlight' ? prefs.highlight : prefs.pen,
-      size: SKETCH_SIZES[mode][prefs.size],
-      mode,
-    };
-    gesture.current = {
-      kind: 'draw',
-      pointerId: event.pointerId,
-      start: point,
-      points: [point],
-      style,
-    };
-    setLive({ ...style, points: [point] });
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const point = pointFrom(rect, event);
-    onPointerUpdate?.({ pointer: { x: point[0], y: point[1] }, button: 'up' });
-
-    const current = gesture.current;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-
-    if (current.kind === 'select-box') {
-      current.current = point;
-      const minX = Math.min(current.start[0], point[0]);
-      const minY = Math.min(current.start[1], point[1]);
-      const width = Math.abs(point[0] - current.start[0]);
-      const height = Math.abs(point[1] - current.start[1]);
-      setSelectBox({ x: minX, y: minY, width, height });
-      return;
-    }
-
-    if (current.kind === 'move-stroke') {
-      const dx = point[0] - current.startPoint[0];
-      const dy = point[1] - current.startPoint[1];
-      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-        current.moved = true;
-      }
-      current.latest = translateStroke(current.origStroke, dx, dy);
-      setLiveStrokeOverride({ index: current.strokeIndex, stroke: current.latest });
-      return;
-    }
-
-    if (current.kind === 'erase') {
-      eraseAlong(current, point);
-      return;
-    }
-    const shapePoints = buildToolStrokePoints(prefs.tool, current.start, point, event.shiftKey);
-    if (shapePoints) {
-      current.points = shapePoints;
-    } else {
-      const native = event.nativeEvent as PointerEvent;
-      const samples =
-        typeof native.getCoalescedEvents === 'function' ? native.getCoalescedEvents() : [];
-      for (const sample of samples.length ? samples : [event]) {
-        const next = pointFrom(rect, sample);
-        const last = current.points[current.points.length - 1]!;
-        if (Math.hypot(next[0] - last[0], next[1] - last[1]) >= MIN_STEP) current.points.push(next);
-      }
-    }
-    setLive({ ...current.style, points: current.points.slice() });
-  };
-
-  const finish = (event: ReactPointerEvent<SVGSVGElement>, cancelled: boolean) => {
-    const current = gesture.current;
-    if (!current || current.pointerId !== event.pointerId) return;
-    event.stopPropagation();
-    safeReleasePointerCapture(event.currentTarget, event.pointerId);
-    gesture.current = null;
-    if (current.kind === 'select-box') {
-      const minX = Math.min(current.start[0], current.current[0]);
-      const minY = Math.min(current.start[1], current.current[1]);
-      const maxX = Math.max(current.start[0], current.current[0]);
-      const maxY = Math.max(current.start[1], current.current[1]);
-      setSelectBox(null);
-      if (cancelled || (maxX - minX < 6 && maxY - minY < 6)) return;
-
-      const hitElem = sysElements.find(
-        (el) => el.x < maxX && el.x + el.width > minX && el.y < maxY && el.y + el.height > minY,
-      );
-      if (hitElem) {
-        setSelectedElementId(hitElem.id);
-        setSelectedStrokeIdx(null);
-        return;
-      }
-      const hitStrokes = strokesInBox(strokes, {
-        x: minX,
-        y: minY,
-        width: maxX - minX,
-        height: maxY - minY,
-      });
-      if (hitStrokes.length > 0) {
-        setSelectedStrokeIdx(hitStrokes[hitStrokes.length - 1]!);
-        setSelectedElementId(null);
-      }
-      return;
-    }
-
-    if (current.kind === 'move-stroke') {
-      setLiveStrokeOverride(null);
-      if (cancelled || !current.moved || !current.latest) return;
-      const encoded = encodeStroke(current.latest);
-      // Found by value: a peer's edit may have shifted the list since the grab.
-      const at = resolveStrokeIndexes(rawStrokes, [
-        { index: current.strokeIndex, value: current.origRaw },
-      ])[0];
-      if (!encoded || at === undefined) return;
-      const next = rawStrokes.map((raw, idx) => (idx === at ? encoded : raw));
-      setRawStrokes(next);
-      emitChange(next, sysElements);
-      return;
-    }
-    if (current.kind === 'erase') {
-      setErasing(EMPTY_SET);
-      if (cancelled || !current.hits.size) return;
-      // Indexes were recorded during the gesture; a remote update may have
-      // shifted them since, so each hit is re-found by value.
-      const removed = new Set(
-        resolveStrokeIndexes(
-          rawStrokes,
-          [...current.hits].map(([index, value]) => ({ index, value })),
-        ),
-      );
-      const next = rawStrokes.filter((_, i) => !removed.has(i));
-      setRawStrokes(next);
-      emitChange(next, sysElements);
-      return;
-    }
-    setLive(null);
-    if (cancelled || current.points.length < 2) return;
-    const encoded = encodeStroke({
-      color: current.style.color,
-      size: current.style.size,
-      mode: current.style.mode,
-      points: current.points,
-    });
-    if (!encoded) return;
-    const next = [...rawStrokes, encoded];
-    setRawStrokes(next);
-    emitChange(next, sysElements);
-  };
-
-  const onPointerUp = (e: ReactPointerEvent<SVGSVGElement>) => finish(e, false);
-  const onPointerCancel = (e: ReactPointerEvent<SVGSVGElement>) => finish(e, true);
-
-  const handleUndo = useCallback(() => {
-    const step = undoStack[undoStack.length - 1];
-    if (!step) return;
-    setUndoStack((u) => u.slice(0, -1));
-    const next = undoWhiteboardStep({ strokes: rawStrokes, sysElements }, step);
-    setRawStrokes(next.strokes);
-    setSysElements(next.sysElements);
-    setSelectedStrokeIdx(null);
-    setSelectedElementId((id) => (id && next.sysElements.some((el) => el.id === id) ? id : null));
-    emitChange(next.strokes, next.sysElements, false);
-  }, [undoStack, rawStrokes, sysElements, emitChange]);
-
-  const handleClear = useCallback(() => {
-    if (!confirmingClear) {
-      setConfirmingClear(true);
-      return;
-    }
-    setConfirmingClear(false);
-    setRawStrokes([]);
-    setSysElements([]);
-    setSelectedElementId(null);
-    setSelectedStrokeIdx(null);
-    setActiveNoteElementId(null);
-    emitChange([], []);
-  }, [confirmingClear, emitChange]);
-
-  useEffect(() => {
-    if (!confirmingClear) return;
-    const timer = window.setTimeout(() => setConfirmingClear(false), CLEAR_CONFIRM_MS);
-    return () => window.clearTimeout(timer);
-  }, [confirmingClear]);
-
-  // Keys typed with nothing focused are this surface's only when it was the
-  // last thing pressed: beside another board they belong to that board.
-  const lastPressedRef = useRef(false);
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      lastPressedRef.current =
-        event.target instanceof Node && !!rootRef.current?.contains(event.target);
-    };
-    window.addEventListener('pointerdown', onPointerDown, true);
-    return () => window.removeEventListener('pointerdown', onPointerDown, true);
-  }, []);
-
-  // Keyboard shortcut routing
-  useEffect(() => {
-    if (readOnly) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      // Cmd+C / Cmd+V / Cmd+A belong to the browser, and another surface or
-      // the page owns keys typed outside this one.
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (!isSurfaceKeyTarget(rootRef.current, e.target, lastPressedRef.current)) return;
-      const k = e.key.toLowerCase();
-      const shortcutTool = TOOL_KEY_SHORTCUTS[k];
-      if (k === '/') {
-        e.preventDefault();
-        setQuickInsertOpen((open) => !open);
-      } else if (shortcutTool) {
-        setPrefsState((p) => ({ ...p, tool: shortcutTool }));
-      } else if (k === '1' || k === '2' || k === '3')
-        setPrefsState((p) => ({ ...p, size: (Number(k) - 1) as SizeIndex }));
-      else if (e.key === 'Escape') setPrefsState((p) => ({ ...p, tool: 'select' }));
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [readOnly]);
 
   const inkMode: SketchMode | null =
     prefs.tool === 'select' || prefs.tool === 'eraser' || prefs.tool === 'text'

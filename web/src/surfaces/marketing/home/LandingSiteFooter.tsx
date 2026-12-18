@@ -407,6 +407,11 @@ export function LandingSiteFooter({
             </FooterGuideLink>
           </li>
           <li>
+            <FooterGuideLink href={pagePath('mcp')} onNavigate={onNavigate}>
+              MCP Server
+            </FooterGuideLink>
+          </li>
+          <li>
             <FooterGuideLink href={pagePath('showcase')} onNavigate={onNavigate}>
               Sample Memory House profiles
             </FooterGuideLink>

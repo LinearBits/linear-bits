@@ -1,0 +1,840 @@
+/* Big Fat Notebook skin for the PROBLEM book (on for all problems; opt-outs
+   live in notebookProblemSkin.ts). Every rule is scoped under
+   .overview-book-shell.nb-problem-skin so nothing leaks into unskinned
+   surfaces; it ships with the problem book (NotebookProblemMasthead and
+   NotebookAsideComments import it).
+   Rules that must outrank the learn-studio.css book chrome (scope prefix
+   .learning-studio-canvas__flow .panel-node--studio[data-panel-kind='overview'])
+   repeat that prefix so they win on specificity, not import order. */
+
+/* Excalifont — vendored from @excalidraw/excalidraw dist (SIL OFL 1.1); same
+   subsets as notebook-skin.css (browsers dedupe the identical registration). */
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7e, U+a0-a3, U+a5-a6, U+a8-ab, U+ad-b1, U+b4, U+b6-b8, U+ba-ff, U+131, U+152-153, U+2bc,
+    U+2c6, U+2da, U+2dc, U+304, U+308, U+2013-2014, U+2018-201a, U+201c-201e, U+2020, U+2022,
+    U+2024-2026, U+2030, U+2039-203a, U+20ac, U+2122, U+2212;
+}
+
+@font-face {
+  font-family: 'Excalifont';
+  src: url('/assets/fonts/excalifont/excalifont-latin-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+100-130, U+132-137, U+139-149, U+14c-151, U+154-17e, U+192, U+1fc-1ff, U+218-21b, U+237,
+    U+1e80-1e85, U+1ef2-1ef3, U+2113;
+}
+
+.overview-book-shell.nb-problem-skin {
+  --notebook-hand: 'Excalifont', 'Comic Sans MS', 'Segoe Print', cursive;
+  --nb-rule: color-mix(in srgb, #74a8d8 32%, transparent);
+  --nb-tab: #ffd94a;
+  --nb-tab-ink: #4a3a05;
+  --nb-graph: color-mix(in srgb, #74a8d8 18%, transparent);
+  --nb-tape: color-mix(in srgb, #efe6c8 72%, transparent);
+  --nb-pink: #d34f8d;
+  --nb-blue: #3d7dc4;
+  --nb-orange: #e08a1e;
+  --nb-green: #5d9c3f;
+  --nb-purple: #8a63b8;
+  --nb-teal: #1a8a84;
+
+  /* Ribbon fills: deep variants keep #fff label text at >=4.5:1 (WCAG AA). */
+  --nb-pink-deep: #b93a75;
+  --nb-blue-deep: #2f639c;
+  --nb-orange-deep: #a05e0c;
+  --nb-green-deep: #4a7d30;
+  --nb-purple-deep: #7a52a8;
+  --nb-teal-deep: #0e6a66;
+  --nb-on-deep: #fff;
+}
+
+/* Re-resolve themed vars on the spread itself: custom props capture var()
+   values at the declaring element, and data-book-theme + --book-type-scale
+   live on the spread (see notebook-skin.css for the original gotcha). */
+.overview-book-shell.nb-problem-skin .overview-book-spread {
+  --nb-ink: var(--ink);
+  --nb-paper: var(--book-paper, var(--panel));
+  --nb-rule-pitch: calc(1.7em * var(--book-type-scale, 1));
+  /* One pixel above the shared book scale, on this problem page only. */
+  --fs: calc(0.875rem * var(--book-type-scale) + 1px);
+  --fs-sm: calc(0.8125rem * var(--book-type-scale) + 1px);
+  --fs-xs: calc(0.75rem * var(--book-type-scale) + 1px);
+  --fs-2xs: calc(0.625rem * var(--book-type-scale) + 1px);
+  --fs-tight: calc(0.6875rem * var(--book-type-scale) + 1px);
+  --fs-title: calc(1.05rem * var(--book-type-scale) + 1px);
+  --nb-wobble: 0.9rem 0.5rem 1.05rem 0.45rem / 0.5rem 1rem 0.45rem 0.9rem;
+
+  /* Tone hues used as TEXT get ink-mixed so they pass 4.5:1 on light papers;
+     on dark papers --nb-ink flips to near-white and the mix lightens with it. */
+  --nb-blue-text: color-mix(in srgb, var(--nb-blue) 60%, var(--nb-ink));
+  --nb-green-text: color-mix(in srgb, var(--nb-green) 55%, var(--nb-ink));
+}
+
+/* Dim the stationery hues only when the spread paper is actually dark: the
+   night book theme, or app dark mode with the paper/unset theme (white/gray
+   paper stays light under :root.dark). */
+.nb-problem-skin .overview-book-spread[data-book-theme='night'],
+:root.dark .nb-problem-skin .overview-book-spread[data-book-theme='paper'],
+:root.dark .nb-problem-skin .overview-book-spread:not([data-book-theme]) {
+  --nb-rule: color-mix(in srgb, #74a8d8 16%, transparent);
+  --nb-tab: #b8912a;
+  --nb-tab-ink: #241b02;
+  --nb-graph: color-mix(in srgb, #74a8d8 10%, transparent);
+  --nb-tape: color-mix(in srgb, #6b6250 45%, transparent);
+}
+
+/* ---- ruled paper (base single sheet) ---- */
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .overview-book-spread__pages {
+  background:
+    linear-gradient(
+      180deg,
+      rgb(var(--hl) / 0.1) 0%,
+      transparent 13%,
+      transparent 87%,
+      rgb(var(--sh) / 0.05) 100%
+    ),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent calc(var(--nb-rule-pitch) - 1px),
+      var(--nb-rule) calc(var(--nb-rule-pitch) - 1px),
+      var(--nb-rule) var(--nb-rule-pitch)
+    ),
+    var(--book-paper);
+}
+
+/* Facing pages need enough room for the notebook and its code widgets. */
+@container problem-book (min-width: 1800px) {
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .overview-book-spread__pages {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(var(--hl) / 0.12) 0%,
+        transparent 13%,
+        transparent 87%,
+        rgb(var(--sh) / 0.055) 100%
+      ),
+      repeating-linear-gradient(
+        180deg,
+        transparent 0,
+        transparent calc(var(--nb-rule-pitch) - 1px),
+        var(--nb-rule) calc(var(--nb-rule-pitch) - 1px),
+        var(--nb-rule) var(--nb-rule-pitch)
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--book-paper) 85%, rgb(var(--sh))) 0%,
+        var(--book-paper-lit) 17%,
+        var(--book-paper) 41%,
+        color-mix(in srgb, var(--book-paper-dim) 84%, rgb(var(--sh))) 49.6%,
+        color-mix(in srgb, var(--book-paper-dim) 84%, rgb(var(--sh))) 50.4%,
+        var(--book-paper) 59%,
+        var(--book-paper-lit) 83%,
+        color-mix(in srgb, var(--book-paper) 85%, rgb(var(--sh))) 100%
+      );
+  }
+}
+
+/* The Understand book stays mounted on the studio stage, outside React Flow.
+   The canvas/panel classes only reattach the book styles that key off an
+   overview node. This stage is not a canvas card. */
+.problem-studio-book.learning-studio-canvas__flow {
+  background: transparent;
+}
+
+.problem-studio-book.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='overview'] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.problem-studio-book.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']:hover,
+.problem-studio-book.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview'].selected {
+  box-shadow: none;
+}
+
+/* The stage book sits on the window, not inside a canvas node. The slim desk
+   pad left the crumb, the chapter mark, and "Reported at" on the edge. */
+.problem-studio-book.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .overview-book-shell {
+  padding: 0.35rem 0.75rem 0.4rem;
+}
+
+/* Facing leaves: brief and test cases share one page scroll. Extra case tabs
+   lengthen the block downward; the brief does not shrink to keep tests pinned
+   to the bottom of the leaf. A stacked sheet keeps its own page scroll. */
+@container problem-book (min-width: 761px) {
+  .problem-studio-book .problem-panel__brief-scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .problem-studio-book .problem-panel__brief-scroll > .problem-tree {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    height: auto;
+    min-height: min-content;
+    overflow: visible;
+  }
+
+  .problem-studio-book .problem-panel__brief-scroll > .problem-tree > .problem-tree-node,
+  .problem-studio-book .problem-panel__brief-scroll > .problem-tree > [data-examples-canvas] {
+    flex: 0 0 auto;
+    min-height: min-content;
+    overflow: visible;
+  }
+}
+
+/* ---- masthead: chapter header ---- */
+
+.nb-problem-skin .problem-book-masthead__leaf--brief {
+  gap: 0.06rem;
+  min-width: 0;
+}
+
+.nb-problem-skin .problem-book-masthead__companies.company-interview-tags {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 0.28rem;
+  gap: 0.28rem;
+}
+
+/* The verified seal leads the "Reported at" line rather than squeezing the title. */
+.nb-problem-skin .nb-masthead__provenance {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin-top: 0.28rem;
+}
+
+.nb-problem-skin .nb-masthead__provenance:empty {
+  display: none;
+}
+
+.nb-problem-skin .nb-masthead__provenance .problem-book-masthead__companies.company-interview-tags {
+  width: auto;
+  flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.nb-problem-skin .nb-masthead__staff {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.nb-problem-skin .problem-book-masthead__companies.company-interview-tags .company-avatar {
+  width: 16px;
+  height: 16px;
+  padding: 2px;
+  border-radius: 4px;
+}
+
+.nb-problem-skin
+  .problem-book-masthead__companies.company-interview-tags
+  .company-interview-tags__overflow {
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0 0.35rem;
+  border-radius: 0.42rem 0.5rem 0.38rem 0.48rem / 0.5rem 0.38rem 0.48rem 0.42rem;
+  font-size: max(0.75rem, calc(0.75rem * var(--book-type-scale, 1)));
+}
+
+.nb-problem-skin
+  .problem-book-masthead__companies.company-interview-tags
+  .company-interview-tags__sources {
+  width: 1.35rem;
+  min-height: 1.35rem;
+  padding: 0;
+}
+
+.nb-problem-skin .overview-book-crumb.studio-item-crumb {
+  font-size: max(0.75rem, calc(0.75rem * var(--book-type-scale, 1)));
+  line-height: 1.15;
+}
+
+.nb-problem-skin .overview-book-crumb-bar__tools {
+  gap: 0.28rem;
+}
+
+.nb-problem-skin .overview-book-crumb-bar__guide .problem-brief-guided__toggle,
+.nb-problem-skin .overview-book-crumb-bar__canvas,
+.nb-problem-skin .overview-book-crumb-bar__scratch,
+.nb-problem-skin .overview-book-crumb-bar__appearance {
+  font-size: max(0.75rem, calc(0.75rem * var(--book-type-scale, 1)));
+}
+
+.nb-problem-skin .nb-masthead__language {
+  width: auto;
+  min-width: 3.6rem;
+  max-width: 4.5rem;
+  height: 1.25rem;
+  padding-block: 0;
+  padding-inline: 0.4em;
+  background: transparent;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nb-problem-skin .nb-masthead__headline {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.nb-problem-skin .nb-masthead__headline-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.04rem;
+}
+
+.nb-problem-skin .nb-masthead__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.04rem;
+}
+
+.nb-problem-skin .nb-masthead__title-flow {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-wrap: balance;
+}
+
+.nb-problem-skin .nb-masthead__title {
+  display: inline;
+  margin: 0 0.45rem 0 0;
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: calc(var(--fs-title) * 0.98);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.nb-problem-skin .nb-masthead__title-flow > .nb-masthead__title-marks {
+  vertical-align: middle;
+}
+
+.nb-problem-skin .nb-masthead__title-marks {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  align-self: center;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.nb-problem-skin .nb-masthead__title-marks .nb-masthead__title-action {
+  margin-inline-end: 0;
+  gap: 0;
+  padding: 0.08rem;
+}
+
+.nb-problem-skin .nb-masthead__title-marks--end .nb-masthead__title-action {
+  gap: 0.16rem;
+  padding: 0.06rem 0.2rem 0.06rem 0.06rem;
+}
+
+.nb-problem-skin .nb-masthead__title-marks--end .nb-masthead__title-action-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
+}
+
+.nb-problem-skin .nb-masthead__title-marks .nb-masthead__title-action:empty {
+  display: none;
+}
+
+.nb-problem-skin .nb-masthead__title-marks--end {
+  margin-inline-start: auto;
+}
+
+/* Tag and bookmark sit beside the problem name. Similar and doodles take
+   the trailing edge of the same row. Same icon footprint as the animation /
+   memory / recall chips. */
+.nb-problem-skin .nb-masthead__title-marks .pmk-tool,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: 0.42rem 0.5rem 0.45rem 0.55rem / 0.55rem 0.45rem 0.5rem 0.42rem;
+  background: color-mix(in srgb, var(--nb-ink) 8%, var(--nb-paper, var(--panel)));
+  color: var(--nb-ink);
+  box-shadow: none;
+}
+
+.nb-problem-skin .nb-masthead__title-marks .pmk-tool > svg,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__save {
+  color: var(--nb-orange-deep);
+  background: color-mix(in srgb, var(--nb-orange) 22%, var(--nb-paper, var(--panel)));
+  transform: rotate(-1.2deg);
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__tags {
+  color: var(--nb-blue-deep);
+  background: color-mix(in srgb, var(--nb-blue) 22%, var(--nb-paper, var(--panel)));
+  transform: rotate(1.2deg);
+}
+
+.nb-problem-skin .nb-masthead__title-marks .pmk-tool:hover,
+.nb-problem-skin .nb-masthead__title-marks .pmk-tool:focus-visible,
+.nb-problem-skin .nb-masthead__title-marks .pmk-tool--on {
+  border: none;
+  color: var(--nb-ink);
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__save:hover,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__save:focus-visible,
+.nb-problem-skin
+  .nb-masthead__title-marks
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__save,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__save.pmk-tool--on {
+  color: var(--nb-orange-deep);
+  background: color-mix(in srgb, var(--nb-orange) 34%, var(--nb-paper, var(--panel)));
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__tags:hover,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__tags:focus-visible,
+.nb-problem-skin
+  .nb-masthead__title-marks
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__tags,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__tags.pmk-tool--on {
+  color: var(--nb-blue-deep);
+  background: color-mix(in srgb, var(--nb-blue) 34%, var(--nb-paper, var(--panel)));
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--nb-teal);
+  background: color-mix(in srgb, var(--nb-teal) 18%, var(--nb-paper, var(--panel)));
+  transform: rotate(-0.8deg);
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar:hover,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar:focus-visible,
+.nb-problem-skin
+  .nb-masthead__title-marks
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__similar,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar.orb-tool--on {
+  color: var(--nb-teal);
+  background: color-mix(in srgb, var(--nb-teal) 30%, var(--nb-paper, var(--panel)));
+}
+
+/* Doodle explainer: Similar's icon footprint, in the pink pencil. */
+.nb-problem-skin .nb-masthead__title-marks .sx-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.42rem 0.5rem 0.45rem 0.55rem / 0.55rem 0.45rem 0.5rem 0.42rem;
+  background: color-mix(in srgb, var(--nb-pink) 18%, var(--nb-paper, var(--panel)));
+  color: var(--nb-pink-deep);
+  cursor: pointer;
+  transform: rotate(0.9deg);
+}
+
+.nb-problem-skin .nb-masthead__title-marks .sx-trigger > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.nb-problem-skin .nb-masthead__title-marks .sx-trigger:hover,
+.nb-problem-skin .nb-masthead__title-marks .sx-trigger:focus-visible,
+.nb-problem-skin .nb-masthead__title-marks .nb-masthead__title-action:hover .sx-trigger,
+.nb-problem-skin .nb-masthead__title-marks .sx-trigger--on {
+  background: color-mix(in srgb, var(--nb-pink) 32%, var(--nb-paper, var(--panel)));
+}
+
+.nb-problem-skin .nb-masthead__title-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: 0.22rem;
+  margin-inline: 0;
+  flex-shrink: 0;
+}
+
+.nb-problem-skin .nb-masthead__title-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  margin-inline-end: 0.08rem;
+  padding: 0.16rem 0.32rem 0.16rem 0.1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.nb-problem-skin .nb-masthead__title-action:hover,
+.nb-problem-skin .nb-masthead__title-action:has(:focus-visible) {
+  background: color-mix(in srgb, var(--nb-ink) 7%, transparent);
+}
+
+@media (pointer: coarse) {
+  .nb-problem-skin .nb-masthead__title-actions > .nb-masthead__title-action {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+}
+
+.nb-problem-skin .nb-masthead__title-action:has(button:disabled, a:disabled) {
+  cursor: default;
+}
+
+.nb-problem-skin .nb-masthead__title-action:not(:has(button, a)) {
+  display: none;
+}
+
+.nb-problem-skin .nb-masthead__title-action-label {
+  font-size: calc(0.72rem + 1px);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--nb-ink) 72%, transparent);
+}
+
+.nb-problem-skin .nb-masthead__title-action:hover .nb-masthead__title-action-label {
+  color: var(--nb-ink);
+}
+
+.nb-problem-skin .nb-squiggle {
+  display: block;
+  width: min(9rem, 48%);
+  height: 0.32rem;
+  margin-top: 0.02rem;
+}
+
+/* Masthead + .problem-panel both sit at z-index: 2 in learn-studio.css; the
+   panel comes later in the DOM, so the margin critter (below the folio tools)
+   was painting underneath the pink memory-scene widget. Lift the notebook
+   masthead so the handwritten face peeks in front. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .problem-book-masthead {
+  z-index: 4;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-problem-masthead__leaf--aside {
+  /* Positioned so summary/critter hang just under the folio tools — the
+     facing-leaf grid (below) lets the pink widget share that same top edge. */
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.1rem;
+  overflow: visible;
+}
+
+.nb-problem-skin .nb-masthead__folio {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Keep problem masthead tools compact beside the title. */
+.nb-problem-skin .problem-book-masthead__tools {
+  gap: 0.28rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+/* Comments label: paper sheen + orange lip on the compact folio row. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .problem-book-masthead__labeled-tool.orb-tool--label {
+  height: 1.125rem;
+  border-color: color-mix(in srgb, var(--nb-ink) 18%, var(--nb-orange));
+  background:
+    linear-gradient(
+      180deg,
+      rgb(var(--hl) / 0.5) 0%,
+      transparent 46%,
+      color-mix(in srgb, var(--nb-orange) 10%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--nb-paper, var(--panel)) 88%, var(--nb-orange));
+  color: color-mix(in srgb, var(--nb-orange-deep) 42%, var(--nb-ink));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--hl) / 0.58),
+    inset 0 -1px 0 rgb(var(--sh) / 0.08),
+    0 1px 0 color-mix(in srgb, var(--nb-orange-deep) 22%, transparent),
+    0 3px 0 color-mix(in srgb, var(--nb-orange-deep) 28%, var(--nb-orange)),
+    0 5px 9px -4px rgb(var(--sh) / 0.3);
+  font-family: var(--sans, var(--font-sans, inherit));
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .problem-book-masthead__labeled-tool.orb-tool--label:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .problem-book-masthead__labeled-tool.orb-tool--label:focus-visible {
+  border-color: color-mix(in srgb, var(--nb-orange) 62%, var(--nb-ink));
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .problem-book-masthead__labeled-tool.orb-tool--label.orb-tool--on {
+  border-color: color-mix(in srgb, var(--nb-orange) 70%, var(--nb-ink));
+  color: var(--nb-orange-deep);
+  background:
+    linear-gradient(
+      180deg,
+      rgb(var(--hl) / 0.45) 0%,
+      transparent 48%,
+      color-mix(in srgb, var(--nb-orange) 14%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--nb-orange) 16%, var(--nb-paper, var(--panel)));
+}
+
+/* Catalog pager: centered on the desk crumb row above the spread. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager.studio-command__pager {
+  flex-shrink: 0;
+  gap: 0.1rem;
+  padding: 0.16rem 0.28rem 0.14rem;
+  border: 1px solid color-mix(in srgb, var(--nb-ink) 20%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--book-paper, var(--panel)) 94%, #fff) 0%,
+    color-mix(in srgb, var(--book-paper, var(--panel)) 78%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent),
+    0 0.5px 0 color-mix(in srgb, var(--nb-ink) 8%, transparent);
+  transform: none;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .hub-spine-bar__btn {
+  width: 1.875rem;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--nb-ink) 72%, transparent);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .hub-spine-bar__btn--jump {
+  width: 1.875rem;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  height: 1.875rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .hub-spine-bar__btn:hover:not([aria-disabled='true']) {
+  color: var(--nb-ink);
+  background: color-mix(in srgb, var(--nb-tab) 38%, transparent);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .hub-spine-bar__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 1.75;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .hub-spine-bar__btn--jump
+  .hub-spine-bar__icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-folio {
+  min-width: 3.1rem;
+  padding: 0.02rem 0.32rem 0.08rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-label {
+  min-width: 0;
+  gap: 0.3em;
+  padding: 0;
+  color: var(--nb-ink);
+  font-family: var(--notebook-hand);
+  font-size: max(0.75rem, var(--fs-xs));
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-index {
+  font-weight: 700;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-sep {
+  color: color-mix(in srgb, var(--nb-ink) 52%, transparent);
+  font-family: var(--notebook-hand);
+  font-size: 0.64em;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-total {
+  color: color-mix(in srgb, var(--nb-ink) 78%, transparent);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-rail {
+  height: 2px;
+  background: color-mix(in srgb, var(--nb-ink) 12%, transparent);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__pager
+  .studio-command__pager-rail-fill {
+  background: var(--nb-tab);
+}
+
+.nb-problem-skin:has(> .overview-book-spread[data-book-theme='night'])
+  .nb-masthead__pager.studio-command__pager,
+:root.dark
+  .nb-problem-skin:has(> .overview-book-spread[data-book-theme='paper'])
+  .nb-masthead__pager.studio-command__pager,
+:root.dark
+  .nb-problem-skin:has(> .overview-book-spread:not([data-book-theme]))
+  .nb-masthead__pager.studio-command__pager {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--book-paper, var(--panel)) 88%, #fff 8%) 0%,
+    color-mix(in srgb, var(--book-paper, var(--panel)) 70%, transparent) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent),
+    0 0.5px 0 color-mix(in srgb, var(--nb-ink) 18%, transparent);
+}
+
+/* Hide the masthead caption when the memory scene is present so it doesn't
+   hang over the Scene Book. */
+.nb-problem-skin .overview-book-spread__pages:has(.two-sum-memory-scene) .nb-masthead__summary {
+  display: none;
+}
+
+/* Fallback: hang the summary over the aside when no memory scene is loaded. */
+.nb-problem-skin .nb-masthead__summary {
+  position: absolute;
+  /* folio leaf + aside padding-top (~3.6rem) + controls bar (~2rem) */
+  top: calc(100% + 3.6rem + 2rem);
+  right: 0.15rem;
+  z-index: 5;
+  margin: 0;
+  max-width: min(34ch, 92%);
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.35rem 0.55rem 0.4rem 0.5rem / 0.5rem 0.35rem 0.55rem 0.4rem;
+  background: color-mix(in srgb, var(--book-paper, var(--panel)) 88%, transparent);
+  color: var(--ink2);
+  font-family: var(--notebook-hand);
+  font-size: var(--fs-sm);
+  line-height: 1.35;
+  text-align: right;
+  transform: rotate(0.4deg);
+  pointer-events: none;
+}
+
+/* A drawn depiction (course-pack practice) puts its stdin/stdout cards where the
+   hanging summary lands; hang it in the scene frame's top margin instead. */
+.nb-problem-skin .overview-book-spread__pages:has(.problem-depiction) .nb-masthead__summary {
+  top: calc(100% + 2.1rem);
+}

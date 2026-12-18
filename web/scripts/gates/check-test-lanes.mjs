@@ -17,7 +17,7 @@
  * The obvious cheap check — "does any npm script or shell file mention this
  * test?" — is the wrong question, and asking it is exactly how the rot hid.
  * longSessionGate.test.mjs and lib/catalogNetworkPolicy.test.mjs are both named,
- * loudly, in scripts/learn-functional-audit.sh; test:audit:vitest-parser names
+ * loudly, in scripts/qa/learn-functional-audit.sh; test:audit:vitest-parser names
  * vitestAuditResults.test.mjs; test:memory-language-inference-assets names
  * build-memory-language-inference-assets.test.mts. Every one of them would have
  * passed a "named somewhere" check while never executing in CI, because none of

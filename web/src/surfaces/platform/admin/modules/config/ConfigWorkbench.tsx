@@ -1,61 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  Loader2,
-  MoreHorizontal,
-  RefreshCw,
-  RotateCcw,
-  Save,
-} from 'lucide-react';
-import { publicAppUrl } from '@linearbits/shared/api/config';
+import { Loader2, MoreHorizontal, RefreshCw, RotateCcw, Save } from 'lucide-react';
 import {
   getAdminSiteConfig,
   listAdminPages,
   putAdminSiteConfig,
 } from '@linearbits/shared/api/adminUsersApi';
-import { AdminConsoleCanvas, consoleChrome } from '@admin/shell/console';
+import { AdminConsoleCanvas } from '@admin/shell/console';
 import {
   btnCls,
-  dangerCls,
-  Field,
-  inputCls,
   primaryBtnCls,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
   ErrorRetry,
   LoadingLine,
 } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
-import { GuardedLink } from '@admin/shell/navigationGuard';
-import { ConfirmDialog, Dialog, Popover } from '@admin/shell/overlays';
+import { ConfirmDialog, Popover } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import {
   fetchAdminFeatureFlags,
-  flagStoreHealth,
-  overrideChangedAt,
   type AdminFeatureFlagSnapshot,
-  hasOverride,
 } from '@admin/modules/flags/featureFlagsApi';
 import { DailyReportSettingsPanel } from './DailyReportSettingsPanel';
 import { ConfigSectionNavigation } from './ConfigSectionNavigation';
-import { countLabel } from '@/lib/utils/plural';
 import {
-  BANNER_ID_MAX,
-  BANNER_MESSAGE_MAX,
-  BANNER_TONES,
   CHANNELS,
   DEFAULT_FREE_LANGUAGES,
   HERO_SLUG_KEY,
-  LEGAL_VERSION_MAX,
-  MAINTENANCE_FALLBACK_MESSAGE,
-  MAINTENANCE_MESSAGE_MAX,
   PRESETS,
-  SOLUTION_LANGUAGES,
   SOLUTION_LANGUAGES_KEY,
-  URL_MAX,
   announcementBannerError,
   bannerIdFor,
   buildSiteConfigPatch,
@@ -63,21 +37,28 @@ import {
   hydrateConfig,
   isBannerKey,
   isLegalKey,
-  languageList,
   legalTermsError,
   menuItemCls,
-  parseBannerTone,
   type AnnouncementBannerTone,
   type ConfigFormState,
   type ConsoleSiteConfig,
   type SaveConflict,
   type VersionedSiteConfig,
 } from './configWorkbenchModel';
+import { SaveConflictBanner } from './ConfigWorkbenchPanels';
 import {
-  AnnouncementBannerPreview,
-  PendingChangesTable,
-  SaveConflictBanner,
-} from './ConfigWorkbenchPanels';
+  AnnouncementBannerConfigPanel,
+  LayoutConfigPanel,
+  LegalTermsConfigPanel,
+  MaintenanceConfigPanel,
+} from './ConfigCoreFormPanels';
+import {
+  ConfigPreviewPanel,
+  ConfigPublishDialog,
+  FlagsSummaryPanel,
+  JobsSettingsPanel,
+  SolutionLanguagesPanel,
+} from './ConfigFeatureAndPreviewPanels';
 
 export function ConfigWorkbench() {
   const { toast } = useToast();
@@ -481,548 +462,118 @@ export function ConfigWorkbench() {
       switch (kind) {
         case 'reports':
           return <DailyReportSettingsPanel />;
-        case 'flags': {
-          if (!canViewFlags)
-            return (
-              <p className="text-xs text-ink3">
-                The flag summary needs view access to Feature Flags.
-              </p>
-            );
-          const flags = flagSnapshot?.flags ?? [];
-          const on = flags.filter((flag) => flag.effective).length;
-          const overrides = flags.filter(hasOverride);
-          const recent = [...overrides]
-            .sort((a, b) => (overrideChangedAt(b) ?? '').localeCompare(overrideChangedAt(a) ?? ''))
-            .slice(0, 3);
+        case 'flags':
           return (
-            <div className="space-y-2">
-              <p className="text-[11px] text-ink3">
-                Read-only summary — flag changes live in Feature Flags.
-              </p>
-              {flagsLoading && !flagSnapshot ? (
-                <LoadingLine>Loading flag summary…</LoadingLine>
-              ) : null}
-              {flagLoadError ? (
-                <div className="space-y-2">
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-[color:color-mix(in_srgb,var(--bad)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] px-2.5 py-1.5 text-xs text-bad"
-                  >
-                    {flagLoadError}
-                  </p>
-                  <button type="button" className={btnCls} onClick={() => void loadFlags()}>
-                    <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry flag summary
-                  </button>
-                </div>
-              ) : null}
-              {flagSnapshot ? (
-                <div className="rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-3 text-xs text-ink3">
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                    <div>
-                      <dt className={consoleChrome.metaLabel}>Effective on</dt>
-                      <dd className="mt-0.5 text-sm font-semibold text-ink">
-                        {on}/{flags.length}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className={consoleChrome.metaLabel}>Stored overrides</dt>
-                      <dd className="mt-0.5 text-sm font-semibold text-ink">{overrides.length}</dd>
-                    </div>
-                  </dl>
-                  {flagSnapshot && flagStoreHealth(flagSnapshot) === 'unavailable' ? (
-                    <p className="mt-2 text-warn">Flag storage is unavailable.</p>
-                  ) : null}
-                  {flagSnapshot && flagStoreHealth(flagSnapshot) === 'degraded' ? (
-                    <p className="mt-2 text-warn">
-                      Flag storage is degraded — these are last-known values and may be stale.
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-              {flagsLoading && flagSnapshot ? (
-                <LoadingLine>Refreshing flag summary…</LoadingLine>
-              ) : null}
-              {recent.length > 0 ? (
-                <div className="space-y-1">
-                  <p className={consoleChrome.metaLabel}>Recently changed</p>
-                  <ul className="space-y-0.5 text-[11px] text-ink3">
-                    {recent.map((flag) => (
-                      <li key={flag.key}>
-                        <GuardedLink
-                          to={`/admin/flags?${new URLSearchParams({ flag: flag.key })}`}
-                          className="font-medium text-accent hover:underline"
-                        >
-                          {flag.label}
-                        </GuardedLink>{' '}
-                        — {flag.enabled ? 'on' : 'off'}
-                        {flag.reason ? ` · “${flag.reason}”` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <GuardedLink to="/admin/flags" className={btnCls}>
-                Open Feature Flags <ArrowRight className="h-3 w-3" aria-hidden="true" />
-              </GuardedLink>
-            </div>
+            <FlagsSummaryPanel
+              canViewFlags={canViewFlags}
+              flagSnapshot={flagSnapshot}
+              flagsLoading={flagsLoading}
+              flagLoadError={flagLoadError}
+              onRetry={() => void loadFlags()}
+            />
           );
-        }
         case 'layout':
           return (
-            <form
-              aria-label="Layout configuration"
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                requestSave();
-              }}
-            >
-              <Field
-                label="Home hero page slug"
-                {...(slugValid
-                  ? slugsChecked
-                    ? {}
-                    : {
-                        hint: pagesError
-                          ? `Page list unavailable (${pagesError}) — the slug cannot be verified.`
-                          : 'Checking published pages…',
-                      }
-                  : { error: `No published/admin page with slug “${heroSlug}”.` })}
-              >
-                <input
-                  className={inputCls}
-                  name="homeHeroPageSlug"
-                  value={heroSlug}
-                  onChange={(e) => setHeroSlug(e.target.value)}
-                  disabled={saving || readOnly}
-                  placeholder="help"
-                  list="admin-page-slugs"
-                />
-                <datalist id="admin-page-slugs">
-                  {pageSlugs.map((s) => (
-                    <option key={s} value={s} />
-                  ))}
-                </datalist>
-              </Field>
-              {pagesError ? (
-                <button
-                  type="button"
-                  className={btnCls}
-                  disabled={pagesLoading}
-                  onClick={() => void loadPages()}
-                >
-                  <RefreshCw className="h-3 w-3" aria-hidden="true" /> Retry page list
-                </button>
-              ) : null}
-              {slugValid ? null : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    className={btnCls}
-                    disabled={saving || readOnly}
-                    onClick={() => setHeroSlug('')}
-                  >
-                    Clear hero slug
-                  </button>
-                  <p className="text-[11px] text-ink3">Left out of the save until it resolves.</p>
-                </div>
-              )}
-              <button type="submit" className="sr-only" disabled={!canSave}>
-                Submit layout configuration
-              </button>
-            </form>
+            <LayoutConfigPanel
+              heroSlug={heroSlug}
+              pageSlugs={pageSlugs}
+              slugValid={slugValid}
+              slugsChecked={slugsChecked}
+              pagesLoading={pagesLoading}
+              pagesError={pagesError}
+              saving={saving}
+              readOnly={readOnly}
+              canSave={canSave}
+              onHeroSlugChange={setHeroSlug}
+              onRetryPages={() => void loadPages()}
+              onSubmit={requestSave}
+            />
           );
         case 'maintenance':
           return (
-            <form
-              aria-label="Maintenance configuration"
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                requestSave();
-              }}
-            >
-              <fieldset className="space-y-2" disabled={saving || readOnly}>
-                <legend className="sr-only">Maintenance banner controls</legend>
-                <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
-                  <span>
-                    <span className="block text-xs font-semibold text-ink">
-                      Show maintenance banner
-                    </span>
-                    <span id="maintenance-toggle-help" className="block text-[11px] text-ink3">
-                      Displays a site-wide notice to every learner.
-                    </span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label="Show maintenance banner"
-                    aria-describedby="maintenance-toggle-help maintenance-toggle-state"
-                    checked={maintenanceEnabled}
-                    onChange={(e) => setMaintenanceEnabled(e.target.checked)}
-                    disabled={saving || readOnly}
-                  />
-                </label>
-                <p id="maintenance-toggle-state" className="sr-only" aria-live="polite">
-                  Maintenance banner {maintenanceEnabled ? 'enabled' : 'disabled'}.
-                </p>
-                <Field
-                  label="Message"
-                  hint={`${maintenanceMessage.length}/${MAINTENANCE_MESSAGE_MAX}`}
-                >
-                  <textarea
-                    className={inputCls}
-                    name="maintenanceMessage"
-                    rows={3}
-                    maxLength={MAINTENANCE_MESSAGE_MAX}
-                    value={maintenanceMessage}
-                    onChange={(e) => setMaintenanceMessage(e.target.value)}
-                    disabled={saving || readOnly}
-                    placeholder="We are performing scheduled maintenance…"
-                  />
-                </Field>
-              </fieldset>
-              {maintenanceEnabled ? (
-                <div className="space-y-1">
-                  <p className={consoleChrome.metaLabel}>Learner banner</p>
-                  {/* Same shape as MaintenanceNotice: centered single line with the
-                      warning glyph, so a long or multi-line message previews truthfully. */}
-                  <div className="flex items-center justify-center gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-3 py-1.5 text-center text-xs text-warn">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="whitespace-pre-line">
-                      {maintenanceMessage.trim() || MAINTENANCE_FALLBACK_MESSAGE}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-              <button type="submit" className="sr-only" disabled={!canSave}>
-                Submit maintenance configuration
-              </button>
-            </form>
+            <MaintenanceConfigPanel
+              maintenanceEnabled={maintenanceEnabled}
+              maintenanceMessage={maintenanceMessage}
+              saving={saving}
+              readOnly={readOnly}
+              canSave={canSave}
+              onEnabledChange={setMaintenanceEnabled}
+              onMessageChange={setMaintenanceMessage}
+              onSubmit={requestSave}
+            />
           );
         case 'legal':
           return (
-            <form
-              aria-label="Legal terms configuration"
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                requestSave();
-              }}
-            >
-              <p className="text-[11px] text-ink3">
-                A new version re-prompts every member to accept the terms. Keep it in step with the
-                published document.
-              </p>
-              <fieldset className="space-y-2" disabled={saving || readOnly}>
-                <legend className="sr-only">Legal terms controls</legend>
-                <Field label="Version" required {...(legalError ? { error: legalError } : {})}>
-                  <input
-                    className={inputCls}
-                    name="legalTermsVersion"
-                    value={legalVersion}
-                    maxLength={LEGAL_VERSION_MAX}
-                    onChange={(e) => setLegalVersion(e.target.value)}
-                    disabled={saving || readOnly}
-                    placeholder="2026-10"
-                  />
-                </Field>
-                <Field label="Terms URL">
-                  <input
-                    className={inputCls}
-                    name="legalTermsUrl"
-                    type="text"
-                    inputMode="url"
-                    value={legalUrl}
-                    maxLength={URL_MAX}
-                    onChange={(e) => setLegalUrl(e.target.value)}
-                    disabled={saving || readOnly}
-                    placeholder="https://example.com/terms or /terms"
-                  />
-                </Field>
-                <Field label="Effective at" hint="Saved in UTC (RFC 3339).">
-                  <input
-                    className={inputCls}
-                    name="legalTermsEffectiveAt"
-                    type="datetime-local"
-                    value={legalEffectiveAt}
-                    onChange={(e) => setLegalEffectiveAt(e.target.value)}
-                    disabled={saving || readOnly}
-                  />
-                </Field>
-              </fieldset>
-              <button type="submit" className="sr-only" disabled={!canSave}>
-                Submit legal terms configuration
-              </button>
-            </form>
+            <LegalTermsConfigPanel
+              legalVersion={legalVersion}
+              legalUrl={legalUrl}
+              legalEffectiveAt={legalEffectiveAt}
+              legalError={legalError}
+              saving={saving}
+              readOnly={readOnly}
+              canSave={canSave}
+              onVersionChange={setLegalVersion}
+              onUrlChange={setLegalUrl}
+              onEffectiveAtChange={setLegalEffectiveAt}
+              onSubmit={requestSave}
+            />
           );
         case 'banner':
           return (
-            <form
-              aria-label="Announcement banner configuration"
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                requestSave();
+            <AnnouncementBannerConfigPanel
+              bannerEnabled={bannerEnabled}
+              bannerId={bannerId}
+              bannerMessage={bannerMessage}
+              bannerHref={bannerHref}
+              bannerTone={bannerTone}
+              bannerDismissible={bannerDismissible}
+              bannerError={bannerError}
+              saving={saving}
+              readOnly={readOnly}
+              canSave={canSave}
+              onEnabledChange={setBannerEnabled}
+              onMessageChange={changeBannerMessage}
+              onIdChange={(value) => {
+                setBannerIdTouched(true);
+                setBannerId(value);
               }}
-            >
-              <fieldset className="space-y-2" disabled={saving || readOnly}>
-                <legend className="sr-only">Announcement banner controls</legend>
-                <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
-                  <span>
-                    <span className="block text-xs font-semibold text-ink">
-                      Show announcement banner
-                    </span>
-                    <span id="banner-toggle-help" className="block text-[11px] text-ink3">
-                      A site-wide note every learner sees until they dismiss it.
-                    </span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label="Show announcement banner"
-                    aria-describedby="banner-toggle-help"
-                    checked={bannerEnabled}
-                    onChange={(e) => setBannerEnabled(e.target.checked)}
-                    disabled={saving || readOnly}
-                  />
-                </label>
-                <Field
-                  label="Banner message"
-                  required={bannerEnabled}
-                  hint={`${bannerMessage.length}/${BANNER_MESSAGE_MAX}`}
-                  {...(bannerError ? { error: bannerError } : {})}
-                >
-                  <textarea
-                    className={inputCls}
-                    name="announcementMessage"
-                    rows={3}
-                    value={bannerMessage}
-                    maxLength={BANNER_MESSAGE_MAX}
-                    onChange={(e) => changeBannerMessage(e.target.value)}
-                    disabled={saving || readOnly}
-                    placeholder="New: the Graphs course is live."
-                  />
-                </Field>
-                <Field
-                  label="Banner id"
-                  hint="Generated from the message; a new id shows the banner again to learners who dismissed the old one."
-                >
-                  <input
-                    className={inputCls}
-                    name="announcementId"
-                    value={bannerId}
-                    maxLength={BANNER_ID_MAX}
-                    onChange={(e) => {
-                      setBannerIdTouched(true);
-                      setBannerId(e.target.value);
-                    }}
-                    disabled={saving || readOnly}
-                    placeholder="graphs-course-live-20261022-0900"
-                  />
-                </Field>
-                <Field label="Link (optional)">
-                  <input
-                    className={inputCls}
-                    name="announcementHref"
-                    value={bannerHref}
-                    maxLength={URL_MAX}
-                    onChange={(e) => setBannerHref(e.target.value)}
-                    disabled={saving || readOnly}
-                    placeholder="/learn/courses/graphs"
-                  />
-                </Field>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
-                  <Field label="Tone">
-                    <select
-                      className={inputCls}
-                      name="announcementTone"
-                      value={bannerTone}
-                      onChange={(e) => setBannerTone(parseBannerTone(e.target.value))}
-                      disabled={saving || readOnly}
-                    >
-                      {BANNER_TONES.map((tone) => (
-                        <option key={tone} value={tone}>
-                          {tone}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                  <label className="flex min-h-8 items-center gap-2 pb-1.5 text-xs text-ink2">
-                    <input
-                      type="checkbox"
-                      checked={bannerDismissible}
-                      onChange={(e) => setBannerDismissible(e.target.checked)}
-                      disabled={saving || readOnly}
-                    />
-                    Dismissible
-                  </label>
-                </div>
-              </fieldset>
-              <AnnouncementBannerPreview
-                message={bannerMessage}
-                href={bannerHref}
-                tone={bannerTone}
-                dismissible={bannerDismissible}
-                enabled={bannerEnabled}
-              />
-              <button type="submit" className="sr-only" disabled={!canSave}>
-                Submit announcement banner configuration
-              </button>
-            </form>
+              onHrefChange={setBannerHref}
+              onToneChange={setBannerTone}
+              onDismissibleChange={setBannerDismissible}
+              onSubmit={requestSave}
+            />
           );
         case 'languages':
           return (
-            <form
-              aria-label="Solution languages configuration"
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                requestSave();
-              }}
-            >
-              <fieldset className="space-y-2" disabled={saving || readOnly}>
-                <legend className="text-[11px] text-ink3">
-                  Every viewer reads official solutions in these languages. The others are part of
-                  the Extra solutions feature, which Billing Catalog → Pro features assigns to
-                  plans.
-                </legend>
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    ...SOLUTION_LANGUAGES,
-                    // A language stored outside the built-in list stays visible
-                    // so it can still be taken off.
-                    ...freeSolutionLanguages
-                      .filter((id) => !SOLUTION_LANGUAGES.some((l) => l.id === id))
-                      .map((id) => ({ id, label: id })),
-                  ].map((lang) => {
-                    const checked = freeSolutionLanguages.includes(lang.id);
-                    const last = checked && freeSolutionLanguages.length === 1;
-                    return (
-                      <label
-                        key={lang.id}
-                        title={last ? 'Keep at least one free language.' : undefined}
-                        className={cn(
-                          'inline-flex min-h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition',
-                          checked
-                            ? 'border-[color:color-mix(in_srgb,var(--good)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--good)_10%,transparent)] text-ink'
-                            : 'border-edge text-ink3',
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          aria-label={`${lang.label} solutions are free`}
-                          checked={checked}
-                          disabled={saving || readOnly || last}
-                          onChange={() =>
-                            setFreeSolutionLanguages((prev) =>
-                              prev.includes(lang.id)
-                                ? prev.filter((id) => id !== lang.id)
-                                : [...prev, lang.id],
-                            )
-                          }
-                        />
-                        {lang.label}
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="text-[11px] text-ink3">
-                  Free: {languageList(freeSolutionLanguages)} · With Extra solutions:{' '}
-                  {languageList(
-                    SOLUTION_LANGUAGES.map((l) => l.id).filter(
-                      (id) => !freeSolutionLanguages.includes(id),
-                    ),
-                  )}
-                </p>
-              </fieldset>
-              <button type="submit" className="sr-only" disabled={!canSave}>
-                Submit solution languages configuration
-              </button>
-            </form>
+            <SolutionLanguagesPanel
+              freeSolutionLanguages={freeSolutionLanguages}
+              saving={saving}
+              readOnly={readOnly}
+              canSave={canSave}
+              onToggleLanguage={(langId) =>
+                setFreeSolutionLanguages((prev) =>
+                  prev.includes(langId) ? prev.filter((id) => id !== langId) : [...prev, langId],
+                )
+              }
+              onSubmit={requestSave}
+            />
           );
         case 'jobs':
-          return (
-            <div className="space-y-2">
-              <p className="text-[11px] text-ink3">
-                The Job Companion store links and the board's default view, sort and featured roles
-                are edited in Jobs → Settings.
-              </p>
-              {readOnly ? (
-                <p className="text-xs text-ink3">
-                  Jobs settings require Site Config manage access.
-                </p>
-              ) : (
-                <GuardedLink to="/admin/jobs?tab=settings" className={btnCls}>
-                  Open Jobs settings <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                </GuardedLink>
-              )}
-            </div>
-          );
+          return <JobsSettingsPanel readOnly={readOnly} />;
         case 'preview':
           return (
-            <div className="space-y-2 text-xs text-ink3">
-              <p className={consoleChrome.metaLabel}>Draft config snapshot</p>
-              <div className="space-y-0.5 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
-                <p>
-                  Hero slug: <strong className="break-words text-ink">{heroSlug || '—'}</strong>
-                </p>
-                <p>
-                  Maintenance notice:{' '}
-                  <strong className="text-ink">{maintenanceEnabled ? 'on' : 'off'}</strong>
-                </p>
-                <p>
-                  Terms version:{' '}
-                  <strong className="break-words text-ink">{legalVersion || '—'}</strong>
-                </p>
-                <p>
-                  Announcement banner:{' '}
-                  <strong className="text-ink">{bannerEnabled ? 'on' : 'off'}</strong>
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className={consoleChrome.metaLabel}>Pending changes</p>
-                {pendingChanges.length === 0 ? (
-                  <p>Nothing to publish — this editor matches the stored config.</p>
-                ) : (
-                  <PendingChangesTable changes={pendingChanges} />
-                )}
-                {slugValid ? null : (
-                  <p className="text-warn">Hero slug is invalid — it stays out of the save.</p>
-                )}
-                {legalError ? (
-                  <p className="text-warn">Legal terms are invalid — they stay out of the save.</p>
-                ) : null}
-                {bannerError ? (
-                  <p className="text-warn">
-                    The announcement banner is invalid — it stays out of the save.
-                  </p>
-                ) : null}
-              </div>
-              <p className="text-[11px]">
-                Draft values. {dirty ? 'Save to publish.' : 'They match the published config.'}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                <a className={btnCls} href={publicAppUrl()} target="_blank" rel="noreferrer">
-                  Open public app
-                </a>
-                {heroSlug ? (
-                  <a
-                    className={btnCls}
-                    href={`${publicAppUrl()}/pages/${heroSlug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Open hero page
-                  </a>
-                ) : null}
-              </div>
-              {saveNote ? (
-                <p role="status" aria-live="polite">
-                  {saveNote}
-                </p>
-              ) : null}
-            </div>
+            <ConfigPreviewPanel
+              heroSlug={heroSlug}
+              maintenanceEnabled={maintenanceEnabled}
+              legalVersion={legalVersion}
+              bannerEnabled={bannerEnabled}
+              pendingChanges={pendingChanges}
+              slugValid={slugValid}
+              legalError={legalError}
+              bannerError={bannerError}
+              dirty={dirty}
+              saveNote={saveNote}
+            />
           );
         default:
           return null;
@@ -1043,24 +594,24 @@ export function ConfigWorkbench() {
       flagLoadError,
       flagSnapshot,
       flagsLoading,
+      freeSolutionLanguages,
       heroSlug,
       legalEffectiveAt,
       legalError,
       legalUrl,
       legalVersion,
+      loadError,
       loadFlags,
       loadPages,
-      pagesLoading,
-      reloadAll,
-      loadError,
       loading,
       maintenanceEnabled,
       maintenanceMessage,
       pageSlugs,
       pagesError,
+      pagesLoading,
       pendingChanges,
-      freeSolutionLanguages,
       readOnly,
+      reloadAll,
       requestSave,
       saveNote,
       saving,
@@ -1172,74 +723,14 @@ export function ConfigWorkbench() {
         />
       ) : null}
 
-      <Dialog
+      <ConfigPublishDialog
         open={confirmOpen}
-        onClose={saving ? () => undefined : () => setConfirmOpen(false)}
-        icon={AlertTriangle}
-        title="Publish these config changes?"
-        description={`${countLabel(pendingChanges.length, 'change')} take effect for users`}
-        footer={
-          <>
-            <button
-              type="button"
-              className={btnCls}
-              disabled={saving}
-              onClick={() => setConfirmOpen(false)}
-            >
-              Cancel
-            </button>
-            <button type="button" className={dangerCls} disabled={saving} onClick={save}>
-              {saving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="h-3.5 w-3.5" />
-              )}
-              Publish
-            </button>
-          </>
-        }
-      >
-        <div className="overflow-x-auto rounded-lg border border-edge">
-          <table className="w-full min-w-[22rem] border-collapse text-left text-xs">
-            <caption className="sr-only">Configuration changes to publish</caption>
-            <thead className="bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] text-ink3">
-              <tr>
-                <th scope="col" className="px-2 py-1.5 font-semibold">
-                  Setting
-                </th>
-                <th scope="col" className="px-2 py-1.5 font-semibold">
-                  Current
-                </th>
-                <th scope="col" className="px-2 py-1.5 font-semibold">
-                  New value
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pendingChanges.map((change) => (
-                <tr
-                  key={change.key}
-                  className="border-t border-[color:color-mix(in_srgb,var(--border)_60%,transparent)]"
-                >
-                  <th scope="row" className="px-2 py-1.5 font-medium text-ink">
-                    {change.label}
-                  </th>
-                  <td className="px-2 py-1.5 text-ink3">{change.from}</td>
-                  <td className="px-2 py-1.5 font-semibold text-ink">{change.to}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {/* Beside the change list, not only in the Preview panel: Preview is a
-            channel the operator can unplug, and it is not where they were
-            looking when they pressed Publish. */}
-        {saveNote && saveNote !== 'Saved' ? (
-          <p role="alert" className="mt-2 text-xs text-bad">
-            {saveNote}
-          </p>
-        ) : null}
-      </Dialog>
+        saving={saving}
+        pendingChanges={pendingChanges}
+        saveNote={saveNote}
+        onClose={() => setConfirmOpen(false)}
+        onPublish={save}
+      />
 
       <ConfirmDialog
         open={discardConfirmOpen}

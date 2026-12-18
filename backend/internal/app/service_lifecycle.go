@@ -1,0 +1,28 @@
+package app
+
+import (
+	"context"
+	"net/http"
+
+	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
+)
+
+// MountERPHTTP mounts the embedded Linear ERP chi router (/api/v1/*,
+// /api/platform/*, /openapi.json, /docs, /workerz, /startupz) directly on the
+// outer HTTP mux so ERP WebSocket upgrades and CORS/auth stay native. Without
+// a runtime the ERP API prefixes answer 503 erp_not_mounted.
+func (s *Service) MountERPHTTP(outer *http.ServeMux) {
+	if s == nil || s.erp == nil {
+		return
+	}
+	s.erp.MountERPHTTP(outer)
+}
+
+// InspectERP returns live ERP subsystem diagnostics when mounted (nil otherwise).
+func (s *Service) InspectERP(ctx context.Context) *erp.RuntimeStatus {
+	if s == nil || !s.erp.Mounted() {
+		return nil
+	}
+	st := s.erp.Status(ctx)
+	return &st
+}

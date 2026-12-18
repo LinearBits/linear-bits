@@ -10,7 +10,7 @@ import {
   FREE_PRACTICE_ITEM_IDS,
   MEMORY_ROOM_ROW_COUNT,
   REQUIRED_MIGRATION,
-} from './backend-release-readiness.mjs';
+} from './release/backend-release-readiness.mjs';
 
 import {
   completionMode,
@@ -24,7 +24,7 @@ import {
   validatePadMLReadiness,
   validatePadReadiness,
   validateSandboxReadiness,
-} from './learn-doctor.mjs';
+} from './qa/learn-doctor.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const learnRequire = createRequire(path.join(ROOT, 'web/package.json'));

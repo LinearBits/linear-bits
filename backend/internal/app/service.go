@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"sync"
 	"time"
 
@@ -52,7 +51,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
-	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -300,6 +298,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
 	hostMCP := platformMCP{
+		appURL:        cfg.AppURL,
 		flags:         flagService,
 		search:        search.NewRepository(db),
 		learning:      learnBundle.learningRepo,
@@ -323,6 +322,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		Catalog:      hostMCP.catalog,
 		AppURL:       cfg.AppURL,
 		APIPublicURL: cfg.Origins.APIPublicURL,
+		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
 	defer func() {
@@ -574,24 +574,4 @@ func (s *Service) Close() {
 	if s.db != nil {
 		s.db.Close()
 	}
-}
-
-// MountERPHTTP mounts the embedded Linear ERP chi router (/api/v1/*,
-// /api/platform/*, /openapi.json, /docs, /workerz, /startupz) directly on the
-// outer HTTP mux so ERP WebSocket upgrades and CORS/auth stay native. Without
-// a runtime the ERP API prefixes answer 503 erp_not_mounted.
-func (s *Service) MountERPHTTP(outer *http.ServeMux) {
-	if s == nil || s.erp == nil {
-		return
-	}
-	s.erp.MountERPHTTP(outer)
-}
-
-// InspectERP returns live ERP subsystem diagnostics when mounted (nil otherwise).
-func (s *Service) InspectERP(ctx context.Context) *erp.RuntimeStatus {
-	if s == nil || !s.erp.Mounted() {
-		return nil
-	}
-	st := s.erp.Status(ctx)
-	return &st
 }

@@ -1,12 +1,43 @@
 #!/usr/bin/env node
 
-import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { memoryLanguagePath } from '../web/scripts/lib/memoryLanguage.mjs';
 
+import {
+  activeVisualCueReview,
+  assertRetiredRoomSourcesAbsent,
+  buildPublishedRoomMetadata,
+  buildReviewedVisualCueMetadata,
+  isGoogleRoomApproved,
+  isVisualCuePublicationApproved,
+  normalizePublishedRoomMetadata,
+  retiredRoomIds,
+  sha256,
+  validateMetadataAssetIndex,
+  workstationRelativePath,
+} from './assets/designed-room-metadata.mjs';
+import {
+  assertGeneratedVisualCuePublicationPolicy,
+  buildRuntimeSelectionIndex,
+  writableRoomAssets,
+} from './assets/designed-room-policy.mjs';
+export {
+  activeVisualCueReview,
+  assertGeneratedVisualCuePublicationPolicy,
+  assertRetiredRoomSourcesAbsent,
+  buildPublishedRoomMetadata,
+  buildReviewedVisualCueMetadata,
+  buildRuntimeSelectionIndex,
+  isGoogleRoomApproved,
+  isVisualCuePublicationApproved,
+  normalizePublishedRoomMetadata,
+  retiredRoomIds,
+  validateMetadataAssetIndex,
+  writableRoomAssets,
+};
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..');
 const workstation = process.env.MEMORY_ROOM_WORKSTATION
@@ -27,8 +58,14 @@ const selectionsPath = process.env.MEMORY_ROOM_SELECTIONS_PATH
   : path.join(repoRoot, 'node_modules/@linearbits/shared/dist/assets/problem-room-selections.json');
 const runtimeSelectionsPath = process.env.MEMORY_ROOM_RUNTIME_SELECTIONS_PATH
   ? path.resolve(process.env.MEMORY_ROOM_RUNTIME_SELECTIONS_PATH)
-  : path.join(repoRoot, 'node_modules/@linearbits/shared/dist/assets/problem-room-runtime-selections.json');
-const catalogManifestPath = path.join(repoRoot, 'node_modules/@linearbits/shared/dist/assets/catalog-manifest.json');
+  : path.join(
+      repoRoot,
+      'node_modules/@linearbits/shared/dist/assets/problem-room-runtime-selections.json',
+    );
+const catalogManifestPath = path.join(
+  repoRoot,
+  'node_modules/@linearbits/shared/dist/assets/catalog-manifest.json',
+);
 const alternateMethodsPath = path.join(repoRoot, 'web/src/content/memoryRoomAlternateMethods.json');
 const check = process.argv.includes('--check');
 const progress = process.argv.includes('--progress');
@@ -50,7 +87,12 @@ const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 const twoSumProblemId = 'prep-arrays-two-sum';
 const sceneTexturePromotions = existsSync(sceneTexturePromotionsPath)
-  ? new Map(JSON.parse(readFileSync(sceneTexturePromotionsPath, 'utf8')).rooms.map((room) => [room.itemId, room]))
+  ? new Map(
+      JSON.parse(readFileSync(sceneTexturePromotionsPath, 'utf8')).rooms.map((room) => [
+        room.itemId,
+        room,
+      ]),
+    )
   : new Map();
 const alternateMethods = JSON.parse(readFileSync(alternateMethodsPath, 'utf8'));
 
@@ -65,102 +107,8 @@ function alternateRoomMetadata(metadata, method) {
   };
 }
 
-export function retiredRoomIds(manifest) {
-  if (manifest?.schemaVersion !== 1 || !Array.isArray(manifest.rooms)) {
-    throw new Error('Retired room image manifest must contain a rooms array.');
-  }
-  const ids = new Set();
-  for (const { itemId, roomId, sourceImagePath } of manifest.rooms) {
-    if (!/^[a-z0-9-]+$/.test(itemId) || !/^problem(?:-[a-z0-9-]+)?$/.test(roomId)) {
-      throw new Error(`Invalid retired room image: ${itemId}/${roomId}`);
-    }
-    if (typeof sourceImagePath !== 'string' ||
-      !/^problems\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\/(?:variants\/)?[a-z0-9.-]+\.png$/.test(sourceImagePath) ||
-      sourceImagePath.split('/')[3] !== itemId) {
-      throw new Error(`Invalid retired room source: ${itemId}/${roomId}`);
-    }
-    const id = `${itemId}/${roomId}`;
-    if (ids.has(id)) throw new Error(`Duplicate retired room image: ${id}`);
-    ids.add(id);
-  }
-  return ids;
-}
-
-export function assertRetiredRoomSourcesAbsent(manifest, sourceRoot) {
-  retiredRoomIds(manifest);
-  for (const { itemId, roomId, sourceImagePath } of manifest.rooms) {
-    if (existsSync(path.join(sourceRoot, sourceImagePath))) {
-      throw new Error(`Retired room source was restored: ${itemId}/${roomId}`);
-    }
-  }
-}
-
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'));
-}
-
-function sha256(bytes) {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
-function workstationRelativePath(sourceRoot, sourcePath) {
-  return path.relative(sourceRoot, sourcePath).split(path.sep).join('/');
-}
-
-function reviewedVisualCueFields(review) {
-  const metadata = review?.metadata;
-  const keys = metadata && typeof metadata === 'object' && !Array.isArray(metadata)
-    ? Object.keys(metadata).sort().join(',')
-    : '';
-  if (!metadata || Array.isArray(metadata) || typeof metadata !== 'object'
-    || !['enrichment,mnemonic', 'characters,enrichment,mnemonic'].includes(keys)
-    || (Object.hasOwn(metadata, 'characters') && !Array.isArray(metadata.characters))) return null;
-  const mnemonic = typeof metadata.mnemonic === 'string' ? metadata.mnemonic.trim() : '';
-  const enrichment = typeof metadata.enrichment === 'string' ? metadata.enrichment.trim() : '';
-  return mnemonic && enrichment
-    ? { mnemonic, enrichment, ...(metadata.characters ? { characters: metadata.characters } : {}) }
-    : null;
-}
-
-export function buildReviewedVisualCueMetadata(extensionMetadata, review) {
-  const fields = reviewedVisualCueFields(review);
-  if (!fields) throw new Error('Approved visual cue requires reviewed mnemonic and enrichment metadata.');
-  return normalizePublishedRoomMetadata({ ...extensionMetadata, ...fields }, 'extension');
-}
-
-export function activeVisualCueReview(reviewManifest, problemId) {
-  const review = reviewManifest?.reviews?.[problemId];
-  return review?.replacement ?? review;
-}
-
-export function isVisualCuePublicationApproved(
-  problemId,
-  imageSource,
-  promptSource,
-  sourceRoot,
-  reviewManifest,
-) {
-  const review = activeVisualCueReview(reviewManifest, problemId);
-  const publishableState = reviewManifest?.contract?.publishableState;
-  if (
-    reviewManifest?.schemaVersion !== 1 ||
-    reviewManifest?.contract?.defaultPublicationState !== 'excluded' ||
-    publishableState !== 'approved' ||
-    review?.state !== publishableState ||
-    review?.roomId !== problemId ||
-    !['v2.2', 'v2.6', 'v2.15', 'v2.17', 'v3.1'].includes(review?.grammarVersion) ||
-    !reviewedVisualCueFields(review) ||
-    review?.imagePath !== workstationRelativePath(sourceRoot, imageSource) ||
-    review?.promptPath !== workstationRelativePath(sourceRoot, promptSource) ||
-    !existsSync(imageSource) ||
-    !existsSync(promptSource)
-  ) {
-    return false;
-  }
-  return (
-    review.imageSha256 === sha256(readFileSync(imageSource)) &&
-    review.promptSha256 === sha256(readFileSync(promptSource))
-  );
 }
 
 function catalogEntry(logicalPath, bytes) {
@@ -209,7 +157,10 @@ function safeHero(problem) {
 
 async function convertRoomSource(source, allowResize = false) {
   const sourceMeta = await sharp(source).metadata();
-  if (sourceMeta.format !== 'png' || (!allowResize && (sourceMeta.width !== 1376 || sourceMeta.height !== 768))) {
+  if (
+    sourceMeta.format !== 'png' ||
+    (!allowResize && (sourceMeta.width !== 1376 || sourceMeta.height !== 768))
+  ) {
     throw new Error(
       `Room must be a 1376x768 PNG: ${source} (${sourceMeta.format} ${sourceMeta.width}x${sourceMeta.height})`,
     );
@@ -249,9 +200,16 @@ export function alternateRoomDescriptors(roomRoot, hero, outputRoot, excludedSou
         logicalPath,
         target: path.join(outputRoot, hero, 'alternate', `${name}.webp`),
         allowResize: true,
-        ...(metadata ? { metadata: method
-          ? alternateRoomMetadata(metadata, method)
-          : { ...metadata, enrichment: `Alternate ${name.replace(/[-.]/g, ' ')} painting for this problem.` } } : {}),
+        ...(metadata
+          ? {
+              metadata: method
+                ? alternateRoomMetadata(metadata, method)
+                : {
+                    ...metadata,
+                    enrichment: `Alternate ${name.replace(/[-.]/g, ' ')} painting for this problem.`,
+                  },
+            }
+          : {}),
       };
     });
 }
@@ -291,7 +249,9 @@ export async function buildProblemRoomAssets(problem, room, options = {}) {
   const roomRoot = path.join(sourceRoot, 'problems', room.setting, room.kit, problem.id);
   const promotion = sceneTexturePromotions.get(problem.id);
   const promotedSource = promotion ? path.join(sourceRoot, promotion.sourceImagePath) : null;
-  const replacedSource = promotion ? path.join(sourceRoot, promotion.replacedSourceImagePath) : null;
+  const replacedSource = promotion
+    ? path.join(sourceRoot, promotion.replacedSourceImagePath)
+    : null;
   const parentMetadata = options.assetIndex
     ? buildPublishedRoomMetadata(
         problem,
@@ -305,11 +265,18 @@ export async function buildProblemRoomAssets(problem, room, options = {}) {
   const parentDescriptor = {
     role: 'parent',
     roomId: 'problem',
-    source: promotion?.roomId === 'problem' ? promotedSource :
-      path.join(roomRoot, problem.id === twoSumProblemId ? 'variants/room-destiny.png' : 'room.png'),
+    source:
+      promotion?.roomId === 'problem'
+        ? promotedSource
+        : path.join(
+            roomRoot,
+            problem.id === twoSumProblemId ? 'variants/room-destiny.png' : 'room.png',
+          ),
     logicalPath: `memory-scenes/problems/${hero}.webp`,
     target: path.join(outputRoot, `${hero}.webp`),
-    ...(problem.id === twoSumProblemId || promotion?.roomId === 'problem' ? { allowResize: true } : {}),
+    ...(problem.id === twoSumProblemId || promotion?.roomId === 'problem'
+      ? { allowResize: true }
+      : {}),
     ...(parentMetadata ? { metadata: parentMetadata } : {}),
   };
   const extensionMetadata = options.assetIndex
@@ -325,24 +292,36 @@ export async function buildProblemRoomAssets(problem, room, options = {}) {
   const extendedDescriptor = {
     role: 'extension',
     roomId: 'problem-extended',
-    source: promotion?.roomId === 'problem-extended' ? promotedSource :
-      path.join(roomRoot, 'variants/room-extended.png'),
+    source:
+      promotion?.roomId === 'problem-extended'
+        ? promotedSource
+        : path.join(roomRoot, 'variants/room-extended.png'),
     logicalPath: `memory-scenes/problems/${hero}/extended.webp`,
     target: path.join(outputRoot, hero, 'extended.webp'),
-    ...(promotion?.roomId === 'problem-extended' || options.roomExtension?.extended?.allowResize === true
-      ? { allowResize: true } : {}),
+    ...(promotion?.roomId === 'problem-extended' ||
+    options.roomExtension?.extended?.allowResize === true
+      ? { allowResize: true }
+      : {}),
     ...(extensionMetadata ? { metadata: extensionMetadata } : {}),
   };
   const activeReview = activeVisualCueReview(options.visualCueReviewManifest, problem.id);
   const visualCueDescriptor = {
     role: 'extension',
     roomId: 'problem-visual-cue',
-    source: path.join(roomRoot, 'variants', path.basename(activeReview?.imagePath || 'room-visual-cue.png')),
+    source: path.join(
+      roomRoot,
+      'variants',
+      path.basename(activeReview?.imagePath || 'room-visual-cue.png'),
+    ),
     logicalPath: `memory-scenes/problems/${hero}/visual-cue.webp`,
     target: path.join(outputRoot, hero, 'visual-cue.webp'),
     allowResize: true,
   };
-  const visualCuePromptSource = path.join(roomRoot, 'variants', path.basename(activeReview?.promptPath || 'prompt-visual-cue.md'));
+  const visualCuePromptSource = path.join(
+    roomRoot,
+    'variants',
+    path.basename(activeReview?.promptPath || 'prompt-visual-cue.md'),
+  );
   const includeVisualCue = isVisualCuePublicationApproved(
     problem.id,
     visualCueDescriptor.source,
@@ -367,37 +346,54 @@ export async function buildProblemRoomAssets(problem, room, options = {}) {
     target: path.join(outputRoot, hero, 'google-enhanced.webp'),
     allowResize: true,
     ...(extensionMetadata
-      ? { metadata: { ...extensionMetadata, enrichment: 'The same invariant unfolds across a deeper scene with action, changing state, and result.' } }
+      ? {
+          metadata: {
+            ...extensionMetadata,
+            enrichment:
+              'The same invariant unfolds across a deeper scene with action, changing state, and result.',
+          },
+        }
       : {}),
   };
   const googleRecord = path.join(roomRoot, 'variants/google-enhanced.json');
   const googlePrompt = path.join(roomRoot, 'variants/prompt-google-enhanced.md');
-  const includeGoogle = existsSync(googleRecord) && isGoogleRoomApproved(
-    problem.id,
-    parentDescriptor.source,
-    googleDescriptor.source,
-    googlePrompt,
-    googleRecord,
-  );
+  const includeGoogle =
+    existsSync(googleRecord) &&
+    isGoogleRoomApproved(
+      problem.id,
+      parentDescriptor.source,
+      googleDescriptor.source,
+      googlePrompt,
+      googleRecord,
+    );
   const canonicalSources = new Set([
     parentDescriptor.source,
     extendedDescriptor.source,
     ...(includeVisualCue ? [visualCueDescriptor.source] : []),
     ...(includeGoogle ? [googleDescriptor.source] : []),
     ...(replacedSource ? [replacedSource] : []),
-    ...(promotion ? readdirSync(path.join(roomRoot, 'variants')).filter((name) =>
-      /^room-audit-scene-texture-v\d+\.png$/.test(name)).map((name) =>
-      path.join(roomRoot, 'variants', name)) : []),
-    ...(problem.id === twoSumProblemId ? readdirSync(path.join(roomRoot, 'variants'))
-      .filter((name) => name.startsWith('room-visual-cue-') && name.endsWith('.png'))
-      .map((name) => path.join(roomRoot, 'variants', name)) : []),
+    ...(promotion
+      ? readdirSync(path.join(roomRoot, 'variants'))
+          .filter((name) => /^room-audit-scene-texture-v\d+\.png$/.test(name))
+          .map((name) => path.join(roomRoot, 'variants', name))
+      : []),
+    ...(problem.id === twoSumProblemId
+      ? readdirSync(path.join(roomRoot, 'variants'))
+          .filter((name) => name.startsWith('room-visual-cue-') && name.endsWith('.png'))
+          .map((name) => path.join(roomRoot, 'variants', name))
+      : []),
   ]);
   const discoveredAlternates = alternateRoomDescriptors(
-    roomRoot, hero, outputRoot, canonicalSources, extensionMetadata,
+    roomRoot,
+    hero,
+    outputRoot,
+    canonicalSources,
+    extensionMetadata,
   ).filter(({ roomId }) => !isRetired(roomId));
-  const { approved: alternateDescriptors, drafts: draftAlternates } = options.approvedAlternateSources
-    ? selectApprovedAlternates(discoveredAlternates, options.approvedAlternateSources)
-    : { approved: discoveredAlternates, drafts: [] };
+  const { approved: alternateDescriptors, drafts: draftAlternates } =
+    options.approvedAlternateSources
+      ? selectApprovedAlternates(discoveredAlternates, options.approvedAlternateSources)
+      : { approved: discoveredAlternates, drafts: [] };
   if (promotion?.roomId.startsWith('problem-alternate-')) {
     alternateDescriptors.push({
       role: 'extension',
@@ -411,295 +407,90 @@ export async function buildProblemRoomAssets(problem, room, options = {}) {
     alternateDescriptors.sort((a, b) => a.roomId.localeCompare(b.roomId));
   }
   if (promotion) {
-    const selectedDescriptor = [parentDescriptor, extendedDescriptor, visualCueDescriptor,
-      ...alternateDescriptors].find((descriptor) => descriptor.roomId === promotion.roomId);
+    const selectedDescriptor = [
+      parentDescriptor,
+      extendedDescriptor,
+      visualCueDescriptor,
+      ...alternateDescriptors,
+    ].find((descriptor) => descriptor.roomId === promotion.roomId);
     if (!selectedDescriptor || selectedDescriptor.logicalPath !== promotion.logicalPath) {
       throw new Error(`Reviewed scene texture has no matching room descriptor: ${problem.id}`);
     }
     selectedDescriptor.metadata = {
       ...selectedDescriptor.metadata,
       mnemonic: promotion.mnemonic,
-      ...(selectedDescriptor.role === 'extension' ? {
-        enrichment: selectedDescriptor.roomId === 'problem-visual-cue'
-          ? activeReview?.metadata?.enrichment : room.oddity,
-      } : {}),
+      ...(selectedDescriptor.role === 'extension'
+        ? {
+            enrichment:
+              selectedDescriptor.roomId === 'problem-visual-cue'
+                ? activeReview?.metadata?.enrichment
+                : room.oddity,
+          }
+        : {}),
     };
   }
-  if (problem.id === twoSumProblemId &&
-    (existsSync(extendedDescriptor.source) || includeVisualCue || includeGoogle ||
-      alternateDescriptors.length !== 0)) {
+  if (
+    problem.id === twoSumProblemId &&
+    (existsSync(extendedDescriptor.source) ||
+      includeVisualCue ||
+      includeGoogle ||
+      alternateDescriptors.length !== 0)
+  ) {
     throw new Error('Two Sum publishes only its selected key-cabinet room.');
   }
   const alternates = await Promise.all(alternateDescriptors.map(buildAsset));
   if (options.additiveVisualCues === true) {
     const refresh = options.refreshRoomIds?.has(problem.id) === true;
-    const parent = isRetired('problem') ? null :
-      refresh ? await buildAsset(parentDescriptor) : await buildPreservedTargetAsset(parentDescriptor);
-    const extension = problem.id === twoSumProblemId || isRetired('problem-extended')
+    const parent = isRetired('problem')
       ? null
-      : refresh ? await buildAsset(extendedDescriptor) : await buildPreservedTargetAsset(extendedDescriptor);
-    const visualCue = includeVisualCue && !isRetired('problem-visual-cue') ? await buildAsset(visualCueDescriptor) : null;
+      : refresh
+        ? await buildAsset(parentDescriptor)
+        : await buildPreservedTargetAsset(parentDescriptor);
+    const extension =
+      problem.id === twoSumProblemId || isRetired('problem-extended')
+        ? null
+        : refresh
+          ? await buildAsset(extendedDescriptor)
+          : await buildPreservedTargetAsset(extendedDescriptor);
+    const visualCue =
+      includeVisualCue && !isRetired('problem-visual-cue')
+        ? await buildAsset(visualCueDescriptor)
+        : null;
     const google = includeGoogle ? await buildAsset(googleDescriptor) : null;
-    return { problem, canonicalLogicalPath: parentDescriptor.logicalPath, parent, extension, visualCue, google, alternates, draftAlternates };
+    return {
+      problem,
+      canonicalLogicalPath: parentDescriptor.logicalPath,
+      parent,
+      extension,
+      visualCue,
+      google,
+      alternates,
+      draftAlternates,
+    };
   }
   if (!isRetired('problem') && !existsSync(parentDescriptor.source)) {
     throw new Error(`Missing room image: ${parentDescriptor.source}`);
   }
   const parent = isRetired('problem') ? null : await buildAsset(parentDescriptor);
-  const extension = !isRetired('problem-extended') && existsSync(extendedDescriptor.source)
-    ? await buildAsset(extendedDescriptor)
-    : null;
-  const visualCue = includeVisualCue && !isRetired('problem-visual-cue') ? await buildAsset(visualCueDescriptor) : null;
+  const extension =
+    !isRetired('problem-extended') && existsSync(extendedDescriptor.source)
+      ? await buildAsset(extendedDescriptor)
+      : null;
+  const visualCue =
+    includeVisualCue && !isRetired('problem-visual-cue')
+      ? await buildAsset(visualCueDescriptor)
+      : null;
   const google = includeGoogle ? await buildAsset(googleDescriptor) : null;
-  return { problem, canonicalLogicalPath: parentDescriptor.logicalPath, parent, extension, visualCue, google, alternates, draftAlternates };
-}
-
-export function isGoogleRoomApproved(roomId, original, image, prompt, recordPath) {
-  if (![original, image, prompt, recordPath].every(existsSync)) return false;
-  const record = readJson(recordPath);
-  const prefix = '# Google enhanced Memory Room\n\n';
-  const promptText = readFileSync(prompt, 'utf8');
-  return record.publication === 'approved' && record.itemId === roomId &&
-    typeof record.project === 'string' && record.project.length > 0 &&
-    record.referenceSha256 === sha256(readFileSync(original)) &&
-    record.imageSha256 === sha256(readFileSync(image)) &&
-    promptText.startsWith(prefix) &&
-    record.promptSha256 === sha256(Buffer.from(promptText.slice(prefix.length).trimEnd()));
-}
-
-function requiredMetadataString(metadata, field) {
-  const value = metadata?.[field];
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`Published room metadata requires non-empty ${field}.`);
-  }
-  return value.trim();
-}
-
-function requiredMetadataRecord(value, field) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`Published room metadata requires ${field} to be an object.`);
-  }
-  return value;
-}
-
-function normalizedStringList(values, field) {
-  if (!Array.isArray(values) || values.some((value) => typeof value !== 'string')) {
-    throw new Error(`Published room metadata requires ${field} to be a string array.`);
-  }
-  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
-}
-
-function normalizedIdMeaningList(values, field) {
-  if (!Array.isArray(values)) {
-    throw new Error(`Published room metadata requires ${field} to be an array.`);
-  }
-  const seen = new Set();
-  return values.map((raw, index) => {
-    const value = requiredMetadataRecord(raw, `${field}[${index}]`);
-    const id = requiredMetadataString(value, 'id');
-    if (seen.has(id)) throw new Error(`Published room metadata has duplicate ${field} id: ${id}.`);
-    seen.add(id);
-    return { id, meaning: requiredMetadataString(value, 'meaning') };
-  });
-}
-
-function normalizedCharacters(values) {
-  if (!Array.isArray(values)) {
-    throw new Error('Published room metadata requires characters to be an array.');
-  }
-  const seen = new Set();
-  return values.map((raw, index) => {
-    const value = requiredMetadataRecord(raw, `characters[${index}]`);
-    const id = requiredMetadataString(value, 'id');
-    if (seen.has(id)) throw new Error(`Published room metadata has duplicate character id: ${id}.`);
-    seen.add(id);
-    return { id, roles: normalizedStringList(value.roles, `characters[${index}].roles`) };
-  });
-}
-
-export function normalizePublishedRoomMetadata(metadata, role) {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
-    throw new Error('Published room metadata must be an object.');
-  }
-  if (role !== 'parent' && role !== 'extension') {
-    throw new Error('Published room metadata requires a parent or extension role.');
-  }
-  const setting = requiredMetadataRecord(metadata.setting, 'setting');
-  const techniques = requiredMetadataRecord(metadata.techniques, 'techniques');
-  const channels = requiredMetadataRecord(metadata.channels, 'channels');
-  const trap = channels.trap;
-  if (trap !== undefined && typeof trap !== 'string') {
-    throw new Error('Published room metadata requires channels.trap to be a string when set.');
-  }
-  const enrichment = metadata.enrichment;
-  if (enrichment !== undefined && typeof enrichment !== 'string') {
-    throw new Error('Published room metadata requires enrichment to be a string when set.');
-  }
-  if (role === 'parent' && enrichment !== undefined) {
-    throw new Error('Published room metadata allows enrichment only on extensions.');
-  }
-
   return {
-    setting: {
-      id: requiredMetadataString(setting, 'id'),
-      structure: requiredMetadataString(setting, 'structure'),
-    },
-    techniques: {
-      pattern: requiredMetadataString(techniques, 'pattern'),
-      beacons: normalizedIdMeaningList(techniques.beacons, 'techniques.beacons'),
-      modifiers: normalizedStringList(techniques.modifiers, 'techniques.modifiers'),
-    },
-    characters: normalizedCharacters(metadata.characters),
-    props: normalizedIdMeaningList(metadata.props, 'props'),
-    channels: {
-      difficulty: requiredMetadataString(channels, 'difficulty'),
-      complexity: requiredMetadataString(channels, 'complexity'),
-      ...(typeof trap === 'string' && trap.trim() ? { trap: trap.trim() } : {}),
-    },
-    mnemonic: requiredMetadataString(metadata, 'mnemonic'),
-    solutionCue: requiredMetadataString(metadata, 'solutionCue'),
-    ...(role === 'extension' && typeof enrichment === 'string' && enrichment.trim()
-      ? { enrichment: enrichment.trim() }
-      : {}),
+    problem,
+    canonicalLogicalPath: parentDescriptor.logicalPath,
+    parent,
+    extension,
+    visualCue,
+    google,
+    alternates,
+    draftAlternates,
   };
-}
-
-function indexedById(values, field) {
-  if (!Array.isArray(values)) throw new Error(`Asset index ${field} must be an array.`);
-  const index = new Map();
-  for (const value of values) {
-    if (!value || typeof value.id !== 'string' || !value.id.trim() || index.has(value.id)) {
-      throw new Error(`Asset index ${field} ids must be present and unique.`);
-    }
-    index.set(value.id, value);
-  }
-  return index;
-}
-
-export function validateMetadataAssetIndex(assetIndex) {
-  if (!assetIndex || typeof assetIndex !== 'object' || Array.isArray(assetIndex)) {
-    throw new Error('Memory-room asset index must be an object.');
-  }
-  const settings = indexedById(assetIndex.settings, 'settings');
-  const beacons = indexedById(assetIndex.beacons, 'beacons');
-  const characters = indexedById(assetIndex.characters, 'characters');
-  const props = indexedById(assetIndex.props, 'props');
-  for (const setting of settings.values()) requiredMetadataString(setting, 'structure');
-  for (const beacon of beacons.values()) requiredMetadataString(beacon, 'meaning');
-  for (const prop of props.values()) requiredMetadataString(prop, 'idea');
-  return { settings, beacons, characters, props };
-}
-
-function splitCharacterIds(value) {
-  if (typeof value !== 'string') return [];
-  return value
-    .split(/\s*(?:,|\+)\s*/)
-    .map((id) => id.trim().toLowerCase())
-    .filter(Boolean)
-    .map((id) => {
-      if (id === 'null') return 'mr-null';
-      if (id === 'quest') return 'prof-quest';
-      return id;
-    });
-}
-
-function characterMetadata(room, characters, strictMetadata) {
-  const ordered = new Map();
-  const add = (raw, role) => {
-    for (const id of splitCharacterIds(raw)) {
-      if (!characters.has(id)) {
-        if (strictMetadata) throw new Error(`Unknown character ${id} in room ${room.id}.`);
-        continue;
-      }
-      const roles = ordered.get(id) ?? [];
-      if (!roles.includes(role)) roles.push(role);
-      ordered.set(id, roles);
-    }
-  };
-  add(room.anchor?.owner, 'owner');
-  add(room.anchor?.performer, 'performer');
-  for (const support of room.support ?? []) {
-    add(support.owner, 'support');
-    add(support.performer, 'support');
-  }
-  for (const cast of room.cast ?? []) add(cast, 'cast');
-  add(room.witness?.human, 'witness');
-  if (room.null_marker) add('mr-null', 'null-marker');
-  return [...ordered].map(([id, roles]) => ({ id, roles }));
-}
-
-function reviewedNote(roomExtension, section, strictMetadata, roomId) {
-  const review = roomExtension?.review;
-  const value = review?.[section];
-  const approved = review?.state === 'approved' && value?.status === 'pass';
-  const notes = typeof value?.notes === 'string' ? value.notes.trim() : '';
-  if (strictMetadata && (!approved || !notes)) {
-    throw new Error(`Room ${roomId} requires an approved ${section} review with notes.`);
-  }
-  return notes;
-}
-
-export function buildPublishedRoomMetadata(
-  problem,
-  room,
-  assetIndex,
-  roomExtension,
-  role,
-  options = {},
-) {
-  const strictMetadata = options.strict === true;
-  const index = validateMetadataAssetIndex(assetIndex);
-  const setting = index.settings.get(room.setting);
-  if (!setting) throw new Error(`Unknown setting ${room.setting} in room ${room.id}.`);
-
-  const beaconIds = [];
-  const addBeacon = (id) => {
-    if (typeof id !== 'string' || !index.beacons.has(id) || beaconIds.includes(id)) return;
-    beaconIds.push(id);
-  };
-  addBeacon(room.anchor?.beacon);
-  if (!beaconIds.length) addBeacon(room.kit);
-  for (const support of room.support ?? []) addBeacon(support.beacon);
-
-  const props = (room.props ?? []).map(({ id }) => {
-    const prop = index.props.get(id);
-    if (!prop) throw new Error(`Unknown prop ${id} in room ${room.id}.`);
-    return { id, meaning: prop.idea };
-  });
-  const mnemonic = reviewedNote(roomExtension, 'mnemonic', strictMetadata, room.id);
-  const enrichment = reviewedNote(
-    roomExtension,
-    'enrichment',
-    strictMetadata && role === 'extension',
-    room.id,
-  );
-  const pattern = problem.pattern ?? problem.summary;
-  const solutionCue = room.probe?.means;
-  if (strictMetadata && (typeof solutionCue !== 'string' || !solutionCue.trim())) {
-    throw new Error(`Room ${room.id} requires a solution cue from probe.means.`);
-  }
-
-  return normalizePublishedRoomMetadata(
-    {
-      setting: { id: room.setting, structure: setting.structure },
-      techniques: {
-        pattern,
-        beacons: beaconIds.map((id) => ({ id, meaning: index.beacons.get(id).meaning })),
-        modifiers: (room.modifiers ?? []).map(({ name }) => name),
-      },
-      characters: characterMetadata(room, index.characters, strictMetadata),
-      props,
-      channels: {
-        difficulty: problem.difficulty,
-        complexity: room.danger?.complexity ?? room.climb?.complexity,
-        ...(typeof room.trap === 'string' && room.trap.trim() ? { trap: room.trap } : {}),
-      },
-      mnemonic: mnemonic || room.turn,
-      solutionCue,
-      ...(role === 'extension' && enrichment ? { enrichment } : {}),
-    },
-    role,
-  );
 }
 
 function publishedRoom(asset) {
@@ -714,7 +505,9 @@ function publishedRoom(asset) {
       height: asset.entry.height,
     },
     metadata: normalizePublishedRoomMetadata(asset.metadata, asset.role),
-    ...(asset.source ? { sourceImagePath: workstationRelativePath(workstation, asset.source) } : {}),
+    ...(asset.source
+      ? { sourceImagePath: workstationRelativePath(workstation, asset.source) }
+      : {}),
   };
 }
 
@@ -729,9 +522,10 @@ export function buildSelection(roomAssets) {
   ].map(publishedRoom);
   const promotion = sceneTexturePromotions.get(problem.id);
   const selected = promotion
-    ? [visualCue, parent, extension, google, ...alternates].find((asset) =>
-        asset?.roomId === promotion.roomId)
-    : visualCue ?? extension ?? parent ?? google ?? alternates[0];
+    ? [visualCue, parent, extension, google, ...alternates].find(
+        (asset) => asset?.roomId === promotion.roomId,
+      )
+    : (visualCue ?? extension ?? parent ?? google ?? alternates[0]);
   if (!selected && publishedRooms.length) {
     throw new Error(`Problem ${problem.id} has no selected memory room.`);
   }
@@ -741,8 +535,17 @@ export function buildSelection(roomAssets) {
     courseId: problem.course.id,
     canonicalLogicalPath: roomAssets.canonicalLogicalPath ?? parent?.logicalPath,
     selectedRoomId: selected?.roomId ?? null,
-    selectedVariant: !selected ? null : selected === visualCue ? 'visual-cue' : selected === extension ? 'extended' :
-      selected === parent ? null : selected === google ? 'google-enhanced' : 'alternate',
+    selectedVariant: !selected
+      ? null
+      : selected === visualCue
+        ? 'visual-cue'
+        : selected === extension
+          ? 'extended'
+          : selected === parent
+            ? null
+            : selected === google
+              ? 'google-enhanced'
+              : 'alternate',
     selectedLogicalPath: selected?.logicalPath ?? null,
     selectedAssetKey: selected?.entry.key ?? null,
     selectedCatalogEntry: selected?.entry ?? null,
@@ -770,17 +573,27 @@ export function assertFinalRoomSet(roomAssetSets, retiredIds = new Set()) {
       `Final Designed-Asset sync requires 381 problems; found ${roomAssetSets.length}.`,
     );
   }
-  const missing = roomAssetSets.flatMap(({ problem, parent, extension, visualCue, google, alternates = [] }) => {
-    const problems = [];
-    if (!parent && !retiredIds.has(`${problem.id}/problem`)) problems.push(`${problem.id}/problem`);
-    if (!extension && problem.id !== twoSumProblemId && !retiredIds.has(`${problem.id}/problem-extended`))
-      problems.push(`${problem.id}/problem-extended`);
-    if (![parent, extension, visualCue, google, ...alternates].some(Boolean) &&
-      (!retiredIds.has(`${problem.id}/problem`) || !retiredIds.has(`${problem.id}/problem-extended`))) {
-      problems.push(`${problem.id}/roomless`);
-    }
-    return problems;
-  });
+  const missing = roomAssetSets.flatMap(
+    ({ problem, parent, extension, visualCue, google, alternates = [] }) => {
+      const problems = [];
+      if (!parent && !retiredIds.has(`${problem.id}/problem`))
+        problems.push(`${problem.id}/problem`);
+      if (
+        !extension &&
+        problem.id !== twoSumProblemId &&
+        !retiredIds.has(`${problem.id}/problem-extended`)
+      )
+        problems.push(`${problem.id}/problem-extended`);
+      if (
+        ![parent, extension, visualCue, google, ...alternates].some(Boolean) &&
+        (!retiredIds.has(`${problem.id}/problem`) ||
+          !retiredIds.has(`${problem.id}/problem-extended`))
+      ) {
+        problems.push(`${problem.id}/roomless`);
+      }
+      return problems;
+    },
+  );
   if (missing.length) {
     const preview = missing.slice(0, 10).join(', ');
     const suffix = missing.length > 10 ? `, ... +${missing.length - 10} more` : '';
@@ -790,9 +603,19 @@ export function assertFinalRoomSet(roomAssetSets, retiredIds = new Set()) {
   }
 }
 
-export function assertSourceImageCoverage(roomAssetSets, sourceRoot, scanRoots = [path.join(sourceRoot, 'problems')], excludedSources = new Set()) {
-  const published = new Set(roomAssetSets.flatMap(({ parent, extension, visualCue, google, alternates = [] }) =>
-    [parent, extension, visualCue, google, ...alternates].filter(Boolean).map((asset) => asset.source)));
+export function assertSourceImageCoverage(
+  roomAssetSets,
+  sourceRoot,
+  scanRoots = [path.join(sourceRoot, 'problems')],
+  excludedSources = new Set(),
+) {
+  const published = new Set(
+    roomAssetSets.flatMap(({ parent, extension, visualCue, google, alternates = [] }) =>
+      [parent, extension, visualCue, google, ...alternates]
+        .filter(Boolean)
+        .map((asset) => asset.source),
+    ),
+  );
   const found = new Set();
   const visit = (directory) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -800,8 +623,7 @@ export function assertSourceImageCoverage(roomAssetSets, sourceRoot, scanRoots =
       if (entry.isDirectory()) {
         if (entry.name === 'video') continue;
         visit(source);
-      }
-      else if (/\.(?:png|jpe?g|webp)$/i.test(entry.name)) found.add(source);
+      } else if (/\.(?:png|jpe?g|webp)$/i.test(entry.name)) found.add(source);
     }
   };
   for (const root of scanRoots) visit(root);
@@ -809,20 +631,28 @@ export function assertSourceImageCoverage(roomAssetSets, sourceRoot, scanRoots =
   const missing = [...activeFound].filter((source) => !published.has(source));
   const unexpected = [...published].filter((source) => !found.has(source));
   if (missing.length || unexpected.length || published.size !== activeFound.size) {
-    throw new Error(`Problem room source inventory has ${missing.length} unpublished and ${unexpected.length} missing images: ${missing.slice(0, 5).map((source) => workstationRelativePath(sourceRoot, source)).join(', ')}`);
+    throw new Error(
+      `Problem room source inventory has ${missing.length} unpublished and ${unexpected.length} missing images: ${missing
+        .slice(0, 5)
+        .map((source) => workstationRelativePath(sourceRoot, source))
+        .join(', ')}`,
+    );
   }
   return activeFound.size;
 }
 
 export function buildSelectionPolicy(roomAssetSets, currentPolicy = {}) {
   const selections = roomAssetSets.map(buildSelection);
-  const intentionallyRetiredExtended = currentPolicy.retiredRoomIds instanceof Set
-    ? currentPolicy.retiredRoomIds : new Set();
+  const intentionallyRetiredExtended =
+    currentPolicy.retiredRoomIds instanceof Set ? currentPolicy.retiredRoomIds : new Set();
   const parentRoomsPublished = roomAssetSets.filter(({ parent }) => parent).length;
   const extendedRoomsPublished = roomAssetSets.filter(({ extension }) => extension).length;
   const visualCueRoomsPublished = roomAssetSets.filter(({ visualCue }) => visualCue).length;
   const googleRoomsPublished = roomAssetSets.filter(({ google }) => google).length;
-  const alternateRoomsPublished = roomAssetSets.reduce((count, { alternates = [] }) => count + alternates.length, 0);
+  const alternateRoomsPublished = roomAssetSets.reduce(
+    (count, { alternates = [] }) => count + alternates.length,
+    0,
+  );
   const problemsWithTwoPublishedRooms = selections.filter(
     ({ publishedRooms }) => publishedRooms.length === 2,
   ).length;
@@ -836,183 +666,42 @@ export function buildSelectionPolicy(roomAssetSets, currentPolicy = {}) {
     schemaVersion: 2,
     reviewedAt: currentPolicy.reviewedAt || new Date().toISOString().slice(0, 10),
     sourceInventoryGeneratedAt: currentPolicy.sourceInventoryGeneratedAt,
-    policy: 'Every approved Designed-Asset problem image is published as a room. Approved visual cues remain the default where present; otherwise the extended, parent, or first alternate room is selected. Explicitly retired room images are excluded from source, catalog, and runtime inventories.',
+    policy:
+      'Every approved Designed-Asset problem image is published as a room. Approved visual cues remain the default where present; otherwise the extended, parent, or first alternate room is selected. Explicitly retired room images are excluded from source, catalog, and runtime inventories.',
     scope: {
       problemsAssigned: selections.length,
       parentRoomsPublished,
       extendedRoomsPublished,
       visualCueRoomsPublished,
-      roomsPublished: selections.reduce((count, selection) => count + selection.publishedRooms.length, 0),
+      roomsPublished: selections.reduce(
+        (count, selection) => count + selection.publishedRooms.length,
+        0,
+      ),
       alternateRoomsPublished,
       problemsWithTwoPublishedRooms,
       problemsWithThreePublishedRooms,
       ...(googleRoomsPublished || currentPolicy.scope?.googleRoomsPublished
         ? { googleRoomsPublished, problemsWithFourPublishedRooms }
         : {}),
-      problemsPendingExtendedRoom: selections.filter(({ itemId, publishedRooms }) =>
-        itemId !== twoSumProblemId &&
-        !publishedRooms.some(({ roomId }) => roomId === 'problem-extended') &&
-        !intentionallyRetiredExtended.has(`${itemId}/problem-extended`)).length,
-      roomlessProblems: selections.filter(({ publishedRooms }) => publishedRooms.length === 0).length,
+      problemsPendingExtendedRoom: selections.filter(
+        ({ itemId, publishedRooms }) =>
+          itemId !== twoSumProblemId &&
+          !publishedRooms.some(({ roomId }) => roomId === 'problem-extended') &&
+          !intentionallyRetiredExtended.has(`${itemId}/problem-extended`),
+      ).length,
+      roomlessProblems: selections.filter(({ publishedRooms }) => publishedRooms.length === 0)
+        .length,
       finalComplete: selections.every(({ itemId, publishedRooms }) =>
         publishedRooms.length === 0
           ? intentionallyRetiredExtended.has(`${itemId}/problem`) &&
             intentionallyRetiredExtended.has(`${itemId}/problem-extended`)
-          : (itemId === twoSumProblemId ||
-        publishedRooms.some(({ roomId }) => roomId === 'problem-extended') ||
-        intentionallyRetiredExtended.has(`${itemId}/problem-extended`))),
+          : itemId === twoSumProblemId ||
+            publishedRooms.some(({ roomId }) => roomId === 'problem-extended') ||
+            intentionallyRetiredExtended.has(`${itemId}/problem-extended`),
+      ),
     },
     selections,
   };
-}
-
-export function buildRuntimeSelectionIndex(selectionPolicy) {
-  return {
-    schemaVersion: 1,
-    selections: selectionPolicy.selections.map((selection) => [
-      selection.itemId,
-      selection.selectedRoomId,
-      selection.publishedRooms.map((room) => [room.role, room.roomId, room.logicalPath]),
-    ]),
-  };
-}
-
-export function assertGeneratedVisualCuePublicationPolicy(
-  reviewManifest,
-  selectionPolicy,
-  runtimeSelectionIndex,
-  catalogManifest,
-) {
-  if (
-    reviewManifest?.schemaVersion !== 1 ||
-    reviewManifest?.contract?.defaultPublicationState !== 'excluded' ||
-    reviewManifest?.contract?.publishableState !== 'approved'
-  ) {
-    throw new Error('Visual-cue review manifest does not enforce the approved-only policy.');
-  }
-  const reviews = reviewManifest.reviews;
-  if (!reviews || Array.isArray(reviews) || typeof reviews !== 'object') {
-    throw new Error('Visual-cue reviews must be keyed by room id.');
-  }
-  const reviewEntries = Object.entries(reviews);
-  const candidateCount = reviewEntries.length
-    + reviewEntries.filter(([, review]) => review?.replacement).length;
-  if (reviewManifest.contract.expectedSources !== candidateCount) {
-    throw new Error('Visual-cue review count does not match expectedSources.');
-  }
-  const approvedIds = new Set();
-  for (const [roomId, review] of reviewEntries) {
-    if (review?.roomId !== roomId || !['approved', 'rejected'].includes(review?.state)) {
-      throw new Error(`Invalid visual-cue review for ${roomId}.`);
-    }
-    if (review.replacement && review.state !== 'rejected') {
-      throw new Error(`Visual-cue replacement requires a rejected original: ${roomId}.`);
-    }
-    const activeReview = activeVisualCueReview(reviewManifest, roomId);
-    if (activeReview?.roomId !== roomId || !['approved', 'rejected'].includes(activeReview?.state)) {
-      throw new Error(`Invalid active visual-cue review for ${roomId}.`);
-    }
-    if (activeReview.state === reviewManifest.contract.publishableState) {
-      if (!reviewedVisualCueFields(activeReview)) {
-        throw new Error(`Approved visual cue has no reviewed metadata: ${roomId}.`);
-      }
-      approvedIds.add(roomId);
-    }
-  }
-
-  const selections = selectionPolicy?.selections;
-  if (!Array.isArray(selections) || selections.length !== 381) {
-    throw new Error(`Expected 381 generated room selections, found ${selections?.length ?? 0}.`);
-  }
-  const catalogAssets = catalogManifest?.assets;
-  if (!catalogAssets || Array.isArray(catalogAssets) || typeof catalogAssets !== 'object') {
-    throw new Error('Generated catalog manifest must contain an assets object.');
-  }
-  const selectionIds = new Set();
-  const publishedCuePaths = new Set();
-  let parentCount = 0;
-  let extensionCount = 0;
-  for (const selection of selections) {
-    if (!selection?.itemId || selectionIds.has(selection.itemId)) {
-      throw new Error(`Generated room selection has a missing or duplicate item id: ${selection?.itemId}.`);
-    }
-    selectionIds.add(selection.itemId);
-    const publishedRooms = Array.isArray(selection.publishedRooms) ? selection.publishedRooms : [];
-    const parents = publishedRooms.filter(({ roomId }) => roomId === 'problem');
-    const extensions = publishedRooms.filter(({ roomId }) => roomId === 'problem-extended');
-    const visualCues = publishedRooms.filter(({ roomId }) => roomId === 'problem-visual-cue');
-    if (parents.length > 1 || extensions.length > 1 ||
-      (!publishedRooms.length && selection.selectedRoomId !== null)) {
-      throw new Error(`Generated room selection ${selection.itemId} has an invalid parent or extension count.`);
-    }
-    parentCount += parents.length;
-    extensionCount += extensions.length;
-    const approved = approvedIds.has(selection.itemId);
-    if (approved) {
-      const fields = reviewedVisualCueFields(activeVisualCueReview(reviewManifest, selection.itemId));
-      if (visualCues[0]?.metadata?.mnemonic !== fields.mnemonic
-        || visualCues[0]?.metadata?.enrichment !== fields.enrichment
-        || (fields.characters && JSON.stringify(visualCues[0]?.metadata?.characters)
-          !== JSON.stringify(fields.characters))) {
-        throw new Error(`Generated visual-cue metadata disagrees with review for ${selection.itemId}.`);
-      }
-    }
-    if (
-      (approved &&
-        (visualCues.length !== 1 ||
-          selection.selectedRoomId !== 'problem-visual-cue' ||
-          selection.selectedVariant !== 'visual-cue')) ||
-      (!approved &&
-        (visualCues.length !== 0 ||
-          selection.selectedRoomId === 'problem-visual-cue' ||
-          selection.selectedVariant === 'visual-cue'))
-    ) {
-      throw new Error(`Generated visual-cue publication disagrees with review state for ${selection.itemId}.`);
-    }
-    for (const room of publishedRooms) {
-      const entry = catalogAssets[room.logicalPath];
-      if (!entry || entry.key !== room.assetKey || entry.sha256 !== room.sha256) {
-        throw new Error(`Generated catalog entry disagrees with ${room.logicalPath}.`);
-      }
-    }
-    for (const room of visualCues) publishedCuePaths.add(room.logicalPath);
-  }
-  for (const roomId of approvedIds) {
-    if (!selectionIds.has(roomId)) throw new Error(`Approved visual cue has no room selection: ${roomId}.`);
-  }
-  const catalogCuePaths = Object.keys(catalogAssets).filter((logicalPath) =>
-    logicalPath.endsWith('/visual-cue.webp') && !logicalPath.includes('/alternate/'),
-  );
-  if (
-    catalogCuePaths.length !== publishedCuePaths.size ||
-    catalogCuePaths.some((logicalPath) => !publishedCuePaths.has(logicalPath))
-  ) {
-    throw new Error('Generated catalog contains visual cues outside the approved selections.');
-  }
-  if (
-    parentCount !== selectionPolicy.scope?.parentRoomsPublished ||
-    extensionCount !== selectionPolicy.scope?.extendedRoomsPublished ||
-    selectionPolicy.scope?.visualCueRoomsPublished !== approvedIds.size
-  ) {
-    throw new Error('Generated room publication counts disagree with the strict review policy.');
-  }
-  if (JSON.stringify(runtimeSelectionIndex) !== JSON.stringify(buildRuntimeSelectionIndex(selectionPolicy))) {
-    throw new Error('Generated runtime room selections are stale.');
-  }
-  return { selections: selections.length, approved: approvedIds.size, excluded: 381 - approvedIds.size };
-}
-
-export function writableRoomAssets(roomAssetSets, options = {}) {
-  return roomAssetSets.flatMap(({ problem, parent, extension, visualCue, google, alternates = [] }) =>
-    options.additiveVisualCues === true
-      ? [
-          ...(options.refreshRoomIds?.has(problem.id) ? [parent, extension].filter(Boolean) : []),
-          ...(visualCue ? [visualCue] : []),
-          ...(google ? [google] : []),
-          ...alternates,
-        ]
-      : [parent, extension, visualCue, google, ...alternates].filter(Boolean),
-  );
 }
 
 async function mapLimit(values, limit, mapper) {
@@ -1076,25 +765,38 @@ export async function main() {
       })),
     };
     if (matched !== Object.keys(alternateMethods).length) {
-      throw new Error(`Expected ${Object.keys(alternateMethods).length} alternate methods, found ${matched}.`);
+      throw new Error(
+        `Expected ${Object.keys(alternateMethods).length} alternate methods, found ${matched}.`,
+      );
     }
     const policyBytes = `${JSON.stringify(nextPolicy, null, 2)}\n`;
     const runtimeBytes = `${JSON.stringify(buildRuntimeSelectionIndex(nextPolicy), null, 2)}\n`;
-    const stale = readFileSync(selectionsPath, 'utf8') !== policyBytes ||
+    const stale =
+      readFileSync(selectionsPath, 'utf8') !== policyBytes ||
       readFileSync(runtimeSelectionsPath, 'utf8') !== runtimeBytes;
     if (check && stale) throw new Error('Alternate method metadata is stale.');
     if (!check && stale) {
       writeFileSync(selectionsPath, policyBytes);
       writeFileSync(runtimeSelectionsPath, runtimeBytes);
     }
-    console.log(`${matched} alternate method records ${stale ? check ? 'stale' : 'updated' : 'current'}.`);
+    console.log(
+      `${matched} alternate method records ${stale ? (check ? 'stale' : 'updated') : 'current'}.`,
+    );
     return;
   }
-  const approvedAlternateSources = new Set(currentPolicy.selections.flatMap((selection) =>
-    selection.publishedRooms.filter(({ roomId }) => roomId.startsWith('problem-alternate-'))
-      .map(({ sourceImagePath }) => path.join(workstation, sourceImagePath))));
+  const approvedAlternateSources = new Set(
+    currentPolicy.selections.flatMap((selection) =>
+      selection.publishedRooms
+        .filter(({ roomId }) => roomId.startsWith('problem-alternate-'))
+        .map(({ sourceImagePath }) => path.join(workstation, sourceImagePath)),
+    ),
+  );
   for (const sourceImagePath of approveAlternateArgs) {
-    if (!/^problems\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\/variants\/[a-z0-9][a-z0-9.-]*\.png$/.test(sourceImagePath)) {
+    if (
+      !/^problems\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+\/variants\/[a-z0-9][a-z0-9.-]*\.png$/.test(
+        sourceImagePath,
+      )
+    ) {
       throw new Error(`Invalid alternate source path: ${sourceImagePath}`);
     }
     const source = path.join(workstation, sourceImagePath);
@@ -1120,9 +822,12 @@ export async function main() {
       approvedAlternateSources,
     }),
   );
-  const unmatchedApprovals = approveAlternateArgs.filter((sourceImagePath) =>
-    !roomAssetSets.some(({ alternates }) => alternates.some(({ source }) =>
-      source === path.join(workstation, sourceImagePath))));
+  const unmatchedApprovals = approveAlternateArgs.filter(
+    (sourceImagePath) =>
+      !roomAssetSets.some(({ alternates }) =>
+        alternates.some(({ source }) => source === path.join(workstation, sourceImagePath)),
+      ),
+  );
   if (unmatchedApprovals.length) {
     throw new Error(`Alternate approval did not match a room: ${unmatchedApprovals.join(', ')}`);
   }
@@ -1133,22 +838,30 @@ export async function main() {
         return path.join(workstation, 'problems', room.setting, room.kit, problem.id);
       })
     : undefined;
-  const excludedSources = new Set([...sceneTexturePromotions.values()].map((promotion) =>
-    path.join(workstation, promotion.replacedSourceImagePath)));
+  const excludedSources = new Set(
+    [...sceneTexturePromotions.values()].map((promotion) =>
+      path.join(workstation, promotion.replacedSourceImagePath),
+    ),
+  );
   const draftAlternateSources = roomAssetSets.flatMap(({ draftAlternates }) =>
-    draftAlternates.map(({ source }) => source));
+    draftAlternates.map(({ source }) => source),
+  );
   for (const source of draftAlternateSources) excludedSources.add(source);
   for (const promotion of sceneTexturePromotions.values()) {
     const variants = path.dirname(path.join(workstation, promotion.sourceImagePath));
     for (const name of readdirSync(variants)) {
-      if (/^room-audit-scene-texture-v\d+\.png$/.test(name) &&
-          name !== path.basename(promotion.sourceImagePath)) {
+      if (
+        /^room-audit-scene-texture-v\d+\.png$/.test(name) &&
+        name !== path.basename(promotion.sourceImagePath)
+      ) {
         excludedSources.add(path.join(variants, name));
       }
     }
   }
-  const twoSumReviewVariants = path.join(workstation,
-    'problems/key-cabinet/magnifying-glass/prep-arrays-two-sum/variants');
+  const twoSumReviewVariants = path.join(
+    workstation,
+    'problems/key-cabinet/magnifying-glass/prep-arrays-two-sum/variants',
+  );
   for (const name of readdirSync(twoSumReviewVariants)) {
     if (name.startsWith('room-visual-cue-') && name.endsWith('.png')) {
       excludedSources.add(path.join(twoSumReviewVariants, name));
@@ -1159,39 +872,57 @@ export async function main() {
     console.log(`Excluded ${draftAlternateSources.length} unapproved local alternate images.`);
   }
 
-  const assets = roomAssetSets.flatMap(({ parent, extension, visualCue, google, alternates = [] }) => [
-    ...(parent ? [parent] : []),
-    ...(extension ? [extension] : []),
-    ...(visualCue ? [visualCue] : []),
-    ...(google ? [google] : []),
-    ...alternates,
-  ]);
+  const assets = roomAssetSets.flatMap(
+    ({ parent, extension, visualCue, google, alternates = [] }) => [
+      ...(parent ? [parent] : []),
+      ...(extension ? [extension] : []),
+      ...(visualCue ? [visualCue] : []),
+      ...(google ? [google] : []),
+      ...alternates,
+    ],
+  );
   const writableAssets = writableRoomAssets(roomAssetSets, { additiveVisualCues, refreshRoomIds });
   let nextPolicy;
   if (refreshRoomIds) {
-    if (!Array.isArray(currentPolicy.selections) || currentPolicy.selections.length !== problems.length) {
+    if (
+      !Array.isArray(currentPolicy.selections) ||
+      currentPolicy.selections.length !== problems.length
+    ) {
       throw new Error('Targeted room refresh requires the current complete selection policy.');
     }
-    const replacements = new Map(roomAssetSets.map((assets) => [assets.problem.id, buildSelection(assets)]));
+    const replacements = new Map(
+      roomAssetSets.map((assets) => [assets.problem.id, buildSelection(assets)]),
+    );
     nextPolicy = {
       ...currentPolicy,
       selections: currentPolicy.selections.map((selection) => {
         const replacement = replacements.get(selection.itemId);
         if (!replacement) return refreshPreservedRoomHashes(selection);
         const roomIds = (rooms) => rooms.map((room) => room.roomId).join(',');
-        if (selection.selectedRoomId !== replacement.selectedRoomId ||
-          roomIds(selection.publishedRooms) !== roomIds(replacement.publishedRooms)) {
-          throw new Error(`Targeted refresh cannot change published rooms for ${selection.itemId}.`);
+        if (
+          selection.selectedRoomId !== replacement.selectedRoomId ||
+          roomIds(selection.publishedRooms) !== roomIds(replacement.publishedRooms)
+        ) {
+          throw new Error(
+            `Targeted refresh cannot change published rooms for ${selection.itemId}.`,
+          );
         }
         return replacement;
       }),
     };
-    if (roomAssetSets.some((assets) => !currentPolicy.selections.some((selection) =>
-      selection.itemId === assets.problem.id))) {
+    if (
+      roomAssetSets.some(
+        (assets) =>
+          !currentPolicy.selections.some((selection) => selection.itemId === assets.problem.id),
+      )
+    ) {
       throw new Error('Targeted room refresh cannot add a problem to the selection policy.');
     }
   } else {
-    nextPolicy = buildSelectionPolicy(roomAssetSets, { ...currentPolicy, retiredRoomIds: retiredIds });
+    nextPolicy = buildSelectionPolicy(roomAssetSets, {
+      ...currentPolicy,
+      retiredRoomIds: retiredIds,
+    });
   }
   const policyBytes = `${JSON.stringify(nextPolicy, null, 2)}\n`;
   const runtimeSelectionBytes = `${JSON.stringify(buildRuntimeSelectionIndex(nextPolicy), null, 2)}\n`;
@@ -1227,15 +958,29 @@ export async function main() {
         for (const target of stale) console.error(`  ${path.relative(repoRoot, target)}`);
       }
       if (policyStale) {
-        console.error(`Stale problem-room selection policy: ${path.relative(repoRoot, selectionsPath)}`);
-        const previousSelections = new Map(currentPolicy.selections.map((selection) => [selection.itemId, selection]));
-        const changed = nextPolicy.selections.filter((selection) =>
-          JSON.stringify(selection) !== JSON.stringify(previousSelections.get(selection.itemId)));
+        console.error(
+          `Stale problem-room selection policy: ${path.relative(repoRoot, selectionsPath)}`,
+        );
+        const previousSelections = new Map(
+          currentPolicy.selections.map((selection) => [selection.itemId, selection]),
+        );
+        const changed = nextPolicy.selections.filter(
+          (selection) =>
+            JSON.stringify(selection) !== JSON.stringify(previousSelections.get(selection.itemId)),
+        );
         if (changed.length) {
-          console.error(`  Changed problems (${changed.length}): ${changed.slice(0, 20).map(({ itemId }) => itemId).join(', ')}`);
+          console.error(
+            `  Changed problems (${changed.length}): ${changed
+              .slice(0, 20)
+              .map(({ itemId }) => itemId)
+              .join(', ')}`,
+          );
         }
       }
-      if (runtimeSelectionStale) console.error(`Stale problem-room runtime selection index: ${path.relative(repoRoot, runtimeSelectionsPath)}`);
+      if (runtimeSelectionStale)
+        console.error(
+          `Stale problem-room runtime selection index: ${path.relative(repoRoot, runtimeSelectionsPath)}`,
+        );
       process.exitCode = 1;
     } else {
       console.log(

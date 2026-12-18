@@ -19,12 +19,7 @@ import { fileURLToPath } from 'node:url';
 const scriptsDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = dirname(scriptsDir);
 const script = join(scriptsDir, 'migrate-db.sh');
-const mutableSeeds = [
-  'achievements',
-  'jobtrace_companies',
-  'content',
-  'content_enrichment',
-];
+const mutableSeeds = ['achievements', 'jobtrace_companies', 'content', 'content_enrichment'];
 const seedFiles = {
   achievements: 'achievement_seed.sql',
   jobtrace_companies: 'jobtrace_seed.sql',
@@ -35,7 +30,9 @@ const seedFiles = {
 const seedChecksums = Object.fromEntries(
   Object.entries(seedFiles).map(([name, file]) => [
     name,
-    createHash('sha256').update(readFileSync(join(repoRoot, 'backend', 'db', 'seeds', file))).digest('hex'),
+    createHash('sha256')
+      .update(readFileSync(join(repoRoot, 'backend', 'db', 'seeds', file)))
+      .digest('hex'),
   ]),
 );
 
@@ -325,7 +322,9 @@ test('administrative statement timeout is disabled before every seed lock wait',
       const statementTimeout = sql.indexOf('set local statement_timeout = 0;');
       const lockTimeout = sql.indexOf("set local lock_timeout = '90s';");
       const advisoryLock = sql.indexOf('select pg_advisory_xact_lock');
-      assert.ok(statementTimeout >= 0 && statementTimeout < lockTimeout && lockTimeout < advisoryLock);
+      assert.ok(
+        statementTimeout >= 0 && statementTimeout < lockTimeout && lockTimeout < advisoryLock,
+      );
     }
   } finally {
     run.cleanup();
@@ -429,7 +428,7 @@ test('migrations and seeds must reach the same database', () => {
   }
 });
 
-const resyncScript = join(scriptsDir, 'resync-migration-checksums.sh');
+const resyncScript = join(scriptsDir, 'db/resync-migration-checksums.sh');
 
 /** Runs the checksum resync against a psql stub that records whether anything connected. */
 function runResync(databaseUrl, env = {}) {

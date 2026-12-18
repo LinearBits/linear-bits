@@ -23,6 +23,8 @@ function counts(companies: readonly string[]): LibraryFacetCounts {
     kindInScope: { problem: 6, reading: 0, quiz: 0 },
     game: { unplayed: 0, playing: 0, cleared: 0 },
     companies: companies.map((id, index) => ({ id, name: id, count: 10 - index })),
+    patterns: [],
+    access: { free: 6, pro: 0 },
   };
 }
 

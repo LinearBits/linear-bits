@@ -1,14 +1,11 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  parseStudioGalleryProblemId,
-  subscribeStudioGalleryHash,
-  writeStudioGalleryHash,
-} from '@/lib/navigation/studioGalleryRoute';
+import { writeStudioGalleryHash } from '@/lib/navigation/studioGalleryRoute';
 import { browseBreadcrumbForItem } from '@/content/browse';
 import { useCatalog } from '@/content/catalogLive';
-import { getCategoryById, getTrackById, useContentTracks, type TrackId } from '@/content/taxonomy';
+import { useContentTracks, type TrackId } from '@/content/taxonomy';
 import type { Difficulty, Item } from '@/content/types';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { pageTitle } from '@/lib/seo';
 import { cn } from '@/lib/utils/cn';
 import { useIsMobile } from '@/lib/utils/useMediaQuery';
@@ -21,12 +18,21 @@ import { useProblemTags } from '@/store/persistence/problemTags';
 import { useLearningStateResolver } from '@/store/study';
 import { LibraryProgressStrip } from './LibraryProgressStrip';
 import { LibraryToolbar } from './LibraryToolbar';
+import { StudioLibraryDiscoveryHeader } from './StudioLibraryDiscoveryHeader';
+import { StudioLibraryGroupedView } from './StudioLibraryGroupedView';
+import {
+  buildLibraryActiveChips,
+  buildLibraryMarks,
+  readInitialLibraryBlindMode,
+  readInitialLibraryViewMode,
+  restoreLibraryViewWithUrl,
+  useLibraryUrlSync,
+  useStudioGalleryProblemId,
+} from './libraryDiscoveryHelpers';
 import {
   libraryGameFor,
   libraryGameShare,
-  libraryGameStage,
   type LibraryGameProgress,
-  type LibraryGameStage,
 } from '@/store/study/libraryGames';
 import {
   StudioGalleryChrome,
@@ -36,26 +42,20 @@ import {
 import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { StudioLibraryFilterRail } from './StudioLibraryFilterRail';
 import { StudioLibraryTable } from './StudioLibraryTable';
-import {
-  EMPTY_GALLERY_FACETS,
-  GALLERY_KIND_FACETS,
-  GALLERY_STATUS_FACETS,
-  galleryCompanyLabel,
-  galleryGameLabel,
-  type GalleryFacets,
-} from '@/store/study/studioGalleryFacets';
+import { EMPTY_GALLERY_FACETS, type GalleryFacets } from '@/store/study/studioGalleryFacets';
 import {
   DEFAULT_LIBRARY_SORT,
   libraryScopeKey,
-  libraryViewForScope,
   readGalleryDensity,
   readGalleryRailCollapsed,
-  readLibraryViewState,
   rememberGalleryQuery,
+  writeGalleryBlindMode,
   writeGalleryDensity,
   writeGalleryRailCollapsed,
+  writeGalleryViewMode,
   writeLibraryViewState,
   type GalleryDensity,
+  type GalleryViewMode,
   type LibrarySort,
   type LibraryViewState,
 } from '@/store/study/studioGalleryPrefs';
@@ -101,16 +101,6 @@ const ROW_NOUN: Readonly<Record<string, readonly [one: string, many: string]>> =
   all: ['item', 'items'],
 };
 
-function useStudioGalleryProblemId(): string | undefined {
-  const [problemId, setProblemId] = useState(() =>
-    typeof location === 'undefined'
-      ? undefined
-      : parseStudioGalleryProblemId(location.hash, location.pathname),
-  );
-  useEffect(() => subscribeStudioGalleryHash(setProblemId), []);
-  return problemId;
-}
-
 /**
  * Learning Studio library: compact filters over a paginated problem table.
  * The view (filters, sort, page, search) survives a trip into a problem for
@@ -120,18 +110,17 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
   useDocumentTitle(pageTitle('Library · Studio'));
   const { activeTrackId, activeCategoryId, enterBrowse, openProblem } = useWorkspaceNavigation();
   const scope = libraryScopeKey(activeTrackId, activeCategoryId);
-  const [restored] = useState(() => {
-    const saved = readLibraryViewState();
-    const view = libraryViewForScope(saved, scope);
-    return { view, returning: view === saved };
-  });
+  const [restored] = useState(() => restoreLibraryViewWithUrl(scope));
   const [localQuery, setLocalQuery] = useState(restored.view.query);
   const [facets, setFacets] = useState<GalleryFacets>(restored.view.facets);
   const [sort, setSort] = useState<LibrarySort>(restored.view.sort);
   const [page, setPage] = useState(restored.view.page);
   const [lastOpenedId, setLastOpenedId] = useState(restored.view.lastOpenedId);
   const [density, setDensity] = useState<GalleryDensity>(readGalleryDensity);
+  const [viewMode, setViewMode] = useState<GalleryViewMode>(readInitialLibraryViewMode);
+  const [blindMode, setBlindMode] = useState<boolean>(readInitialLibraryBlindMode);
   const [railCollapsed, setRailCollapsed] = useState(() => readGalleryRailCollapsed());
+  const { lists: studyLists } = useSyncedStudyLists();
   const toggleRailCollapsed = useCallback(() => {
     setRailCollapsed((prev) => {
       const next = !prev;
@@ -238,6 +227,20 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
     setDensity(next);
     writeGalleryDensity(next);
   }, []);
+  const changeViewMode = useCallback((next: GalleryViewMode) => {
+    setViewMode(next);
+    writeGalleryViewMode(next);
+  }, []);
+  const changeBlindMode = useCallback((next: boolean) => {
+    setBlindMode(next);
+    writeGalleryBlindMode(next);
+  }, []);
+  const selectCompany = useCallback((companyId: string) => {
+    setFacets((current) => ({
+      ...current,
+      company: current.company === companyId ? null : companyId,
+    }));
+  }, []);
   const toggleDifficulty = useCallback((difficulty: Difficulty) => {
     setFacets((current) => ({
       ...current,
@@ -252,19 +255,32 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
   }, [catalog, tracks]);
   const gameProgress = useLibraryGameProgress();
   const gameProgressFor = dojoEnabled ? gameProgress : NO_GAME;
-  const marks = useMemo(() => {
-    const attemptedIds = new Set<string>();
-    const solvedIds = new Set<string>();
-    const gameStages = new Map<string, LibraryGameStage>();
-    for (const item of allItems) {
-      const state = learningStateFor(item);
-      if (state.completed || state.mastered) solvedIds.add(item.id);
-      else if (state.attempted || state.status === 'in-progress') attemptedIds.add(item.id);
-      const progress = gameProgressFor(item);
-      if (progress && progress.total > 0) gameStages.set(item.id, libraryGameStage(progress));
-    }
-    return { attemptedIds, solvedIds, savedIds: new Set(savedIds), gameStages };
-  }, [allItems, gameProgressFor, learningStateFor, savedIds]);
+  const learnerTags = useProblemTags();
+  const activeStudyList = useMemo(
+    () => (facets.listId ? (studyLists.find((l) => l.id === facets.listId) ?? null) : null),
+    [facets.listId, studyLists],
+  );
+  const marks = useMemo(
+    () =>
+      buildLibraryMarks({
+        allItems,
+        learningStateFor,
+        gameProgressFor,
+        savedIds,
+        activeStudyList,
+        activeTag: facets.tag,
+        learnerTagsByItem: learnerTags.items,
+      }),
+    [
+      activeStudyList,
+      allItems,
+      facets.tag,
+      gameProgressFor,
+      learnerTags.items,
+      learningStateFor,
+      savedIds,
+    ],
+  );
 
   // A remembered Game filter the viewer can no longer change — the dojo is off —
   // must not blank the table. Saved stays on: bookmarks are free.
@@ -279,7 +295,6 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
       setFacets((current) => (dojoEnabled ? next : { ...next, game: current.game })),
     [dojoEnabled],
   );
-  const learnerTags = useProblemTags();
   const taggedIds = useMemo(
     () =>
       deferredQuery.trim()
@@ -334,82 +349,32 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
     [gameProgressFor, marks, summaryItems],
   );
 
-  const activeChips = useMemo(() => {
-    const chips: LibraryActiveChip[] = [];
-    if (facets.status !== 'all') {
-      chips.push({
-        id: 'status',
-        label:
-          GALLERY_STATUS_FACETS.find((entry) => entry.id === facets.status)?.label ?? facets.status,
-        onClear: () => setFacets((current) => ({ ...current, status: 'all' })),
-      });
-    }
-    if (facets.difficulty) {
-      chips.push({
-        id: 'difficulty',
-        label: facets.difficulty,
-        onClear: () => setFacets((current) => ({ ...current, difficulty: null })),
-      });
-    }
-    if (activeFacets.game !== 'all') {
-      chips.push({
-        id: 'game',
-        label: `Game: ${galleryGameLabel(activeFacets.game)}`,
-        onClear: () => setFacets((current) => ({ ...current, game: 'all' })),
-      });
-    }
-    if (facets.company) {
-      chips.push({
-        id: 'company',
-        label: galleryCompanyLabel(facets.company),
-        onClear: () => setFacets((current) => ({ ...current, company: null })),
-      });
-    }
-    if (facets.kind !== 'problem') {
-      chips.push({
-        id: 'kind',
-        label:
-          facets.kind === 'all'
-            ? 'All types'
-            : (GALLERY_KIND_FACETS.find((entry) => entry.id === facets.kind)?.label ?? facets.kind),
-        onClear: () => setFacets((current) => ({ ...current, kind: 'problem' })),
-      });
-    }
-    if (activeFacets.saved) {
-      chips.push({
-        id: 'saved',
-        label: 'Saved',
-        onClear: () => setFacets((current) => ({ ...current, saved: false })),
-      });
-    }
-    if (query.trim()) {
-      chips.push({ id: 'query', label: `“${query.trim()}”`, onClear: () => setQuery('') });
-    }
-    if (activeTrackId) {
-      chips.push({
-        id: 'course',
-        label: getTrackById(activeTrackId)?.title ?? activeTrackId,
-        onClear: () => enterBrowse(),
-      });
-    }
-    if (activeCategoryId) {
-      chips.push({
-        id: 'topic',
-        label: getCategoryById(activeCategoryId)?.title ?? activeCategoryId,
-        onClear: () => enterBrowse(activeTrackId, null),
-      });
-    }
-    return chips;
-  }, [
-    activeCategoryId,
-    activeFacets.game,
-    activeFacets.saved,
-    activeTrackId,
-    enterBrowse,
-    facets,
-    query,
-    setQuery,
-  ]);
+  const activeChips = useMemo(
+    () =>
+      buildLibraryActiveChips({
+        facets,
+        activeFacets,
+        activeStudyList,
+        query,
+        activeTrackId,
+        activeCategoryId,
+        setFacets,
+        setQuery,
+        enterBrowse,
+      }),
+    [
+      activeCategoryId,
+      activeFacets,
+      activeStudyList,
+      activeTrackId,
+      enterBrowse,
+      facets,
+      query,
+      setQuery,
+    ],
+  );
+
+  useLibraryUrlSync(facets, viewMode, blindMode, deferredQuery);
 
   // Each config refresh builds a new array; key on the ids so a poll that
   // changes nothing does not re-sort the table.
@@ -531,6 +496,18 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
           onToggleCollapsed={toggleRailCollapsed}
         />
         <div className="studio-gallery-main">
+          <StudioLibraryDiscoveryHeader
+            facets={facets}
+            solvedIds={marks.solvedIds}
+            studyLists={studyLists}
+            isPracticeBlocked={isPracticeBlocked}
+            onOpenProblem={openRow}
+            onSelectSheet={(sheetId) =>
+              setFacets((cur) => ({ ...cur, sheet: sheetId, listId: null }))
+            }
+            onSelectList={(listId) => setFacets((cur) => ({ ...cur, listId, sheet: null }))}
+          />
+
           <StudioGalleryChrome
             query={query}
             onQueryChange={setQuery}
@@ -540,7 +517,11 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
             onPickTopic={pickTopic}
             chips={activeChips}
             onClearAllChips={clearFilters}
-            countLabel={libraryCountLabel(paged.start, paged.end, sorted.length)}
+            countLabel={
+              viewMode === 'grouped'
+                ? `${sorted.length} ${rowsNoun}`
+                : libraryCountLabel(paged.start, paged.end, sorted.length)
+            }
             trailing={
               <LibraryToolbar
                 canPick={sorted.length > 0}
@@ -548,6 +529,10 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
                 pickNoun={rowNoun}
                 density={density}
                 onDensityChange={changeDensity}
+                viewMode={viewMode}
+                onViewModeChange={changeViewMode}
+                blindMode={blindMode}
+                onBlindModeChange={changeBlindMode}
                 compact={isMobile}
                 activeCategoryId={activeCategoryId}
                 sort={activeSort}
@@ -568,6 +553,15 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
               <div className="studio-library-loading" role="status">
                 Loading library…
               </div>
+            ) : viewMode === 'grouped' ? (
+              <StudioLibraryGroupedView
+                items={sorted}
+                blindMode={blindMode}
+                learningStateFor={learningStateFor}
+                onOpen={openRow}
+                onSelectCompany={selectCompany}
+                onPickTopic={pickTopic}
+              />
             ) : (
               <StudioLibraryTable
                 items={paged.items}
@@ -581,6 +575,7 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
                 sortDir={activeSort.dir}
                 facets={activeFacets}
                 density={density}
+                blindMode={blindMode}
                 showGames={showGames}
                 gameProgressFor={gameProgressFor}
                 lastOpenedId={lastOpenedId}
@@ -590,6 +585,7 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
                 onPage={setPage}
                 onSort={changeSort}
                 onPickTopic={pickTopic}
+                onSelectCompany={selectCompany}
                 onClearFilters={clearFilters}
                 onPickRandom={pickRandom}
               />

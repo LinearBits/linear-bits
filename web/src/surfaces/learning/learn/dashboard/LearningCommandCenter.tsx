@@ -34,6 +34,7 @@ import {
   useLearnProfile,
 } from '@/store/persistence/learnProfile';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
+import { DailyChallengeStrip } from '@/surfaces/learning/learn/marks/DailyChallengeStrip';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanAccess';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
@@ -497,6 +498,12 @@ export function LearningCommandCenter({
               </div>
               <p>Curated missions, algorithm drills, and today’s personalized study queue.</p>
             </header>
+
+            <DailyChallengeStrip
+              onOpenProblem={(id) => onOpenProblem(id)}
+              isPracticeBlocked={isPracticeBlocked}
+              className="mb-3"
+            />
 
             <LearnWidget
               id="today"

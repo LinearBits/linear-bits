@@ -1,0 +1,1150 @@
+/* Structure — solution beside the tray. The card chrome belongs to the canvas
+   assemble panel; inside Run it is the same instrument as the other drills. */
+.tal-run__puzzle .code-studio-reassemble.tal-run__parsons {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tal-run__puzzle .code-studio-reassemble.tal-run__parsons::before {
+  content: none;
+}
+
+.tal-run__puzzle .tal-run__parsons .reassemble-bar {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  height: var(--run-band);
+  min-height: var(--run-band);
+  margin: 0;
+  padding: 0 0.4rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--panel2) 16%, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.tal-run__puzzle .tal-run__parsons .reassemble-progress-track {
+  height: 4px;
+}
+
+.tal-run__puzzle .tal-run__parsons .reassemble-bar-btn {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.3rem;
+  box-shadow: none;
+}
+
+.tal-run__puzzle .reassemble-body--columns {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+}
+
+.tal-run__puzzle .reassemble-body--columns:not(:has(.reassemble-col--tray)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tal-run__puzzle .reassemble-col {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tal-run__puzzle .reassemble-col--solution {
+  border-right: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+}
+
+.tal-run__puzzle .reassemble-col--tray {
+  background: color-mix(in srgb, var(--panel2) 18%, transparent);
+}
+
+.tal-run__puzzle .reassemble-col-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: var(--run-band);
+  padding: 0 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 55%, transparent);
+  color: var(--ink2);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: max(0.75rem, var(--fs-2xs));
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tal-run__puzzle .reassemble-col .assembled,
+.tal-run__puzzle .reassemble-col .reassemble-tray-wrap {
+  display: flex;
+  min-height: 0;
+  max-height: none;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tal-run__puzzle .reassemble-col .assembled {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.35rem 0.4rem;
+  scrollbar-width: thin;
+}
+
+.tal-run__puzzle .assembled-has-empty {
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.tal-run__puzzle .reassemble-col .reassemble-tray-wrap {
+  padding: 0;
+}
+
+.tal-run__puzzle .reassemble-col .tray {
+  height: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0.3rem 0.4rem 0.4rem;
+  scrollbar-width: thin;
+}
+
+.tal-run__puzzle .reassemble-col--tray .tray-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(0.35rem * var(--puzzle-fit, 1));
+}
+
+@container puzzle-pane (max-width: 40rem) {
+  .tal-run__puzzle-hint {
+    display: none;
+  }
+
+  .tal-run__puzzle-split,
+  .tal-run__puzzle .assemble-mode--blanks,
+  .tal-run__puzzle .reassemble-body--columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tal-run__puzzle-body {
+    overflow: auto;
+  }
+
+  .tal-run__puzzle-pane + .tal-run__puzzle-pane,
+  .tal-run__puzzle .assemble-blanks-tray,
+  .tal-run__puzzle .reassemble-col--solution {
+    border-left: 0;
+    border-right: 0;
+    border-top: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  }
+
+  .tal-run__puzzle-pane,
+  .tal-run__puzzle .assemble-blanks-skeleton,
+  .tal-run__puzzle .assemble-blanks-tray,
+  .tal-run__puzzle .reassemble-col {
+    min-height: 16rem;
+  }
+}
+
+/* ── Run console dock (shortcuts + stage nav) ─────────────────────────────── */
+
+.tal-run__io-dock {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-height: 2.15rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  background: var(--panel);
+}
+
+.tal-run__io--collapsed .tal-run__io-dock {
+  min-height: 2.45rem;
+  padding: 0.22rem 0.6rem 0.22rem 0.35rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+}
+
+.tal-run__io-dock-lead {
+  display: inline-flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.tal-run__dock-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  margin-inline-start: 0.15rem;
+}
+
+.tal-run__io-dock-lead .tal-run__io-verdict {
+  max-width: 18rem;
+}
+
+.tal-run__io-dock-lead .tal-run__io-verdict > em {
+  display: none;
+}
+
+.tal-run__io-dock .tal-run__footer-nav {
+  width: auto;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.tal-run__io-dock .studio-stage-footer-nav__btn {
+  min-height: 1.45rem;
+  padding: 0.14rem 0.52rem;
+  font-size: 0.7rem;
+}
+
+.tal-run__result-grid {
+  display: grid;
+  align-content: start;
+  gap: 0.32rem;
+}
+
+.tal-run__suite-results {
+  display: grid;
+  gap: 0.32rem;
+}
+
+.tal-run__suite-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
+  border-radius: 0.48rem;
+  padding: 0.42rem 0.5rem;
+  background: var(--panel);
+}
+
+.tal-run__suite-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  color: var(--ink2);
+  font-size: var(--fs-xs);
+  font-weight: 680;
+}
+
+.tal-run__suite-summary > strong {
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+}
+
+.tal-run__suite-summary[data-result='ok'] {
+  border-color: color-mix(in srgb, var(--good) 40%, var(--edge));
+  background: color-mix(in srgb, var(--good) 6%, var(--panel));
+}
+
+.tal-run__suite-summary[data-result='ok'] > span {
+  color: var(--good-text);
+}
+
+.tal-run__suite-summary[data-result='bad'] {
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--edge));
+  background: color-mix(in srgb, var(--bad) 5%, var(--panel));
+}
+
+.tal-run__suite-summary[data-result='bad'] > span {
+  color: var(--bad-text);
+}
+
+.tal-run__suite-results ol {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tal-run__suite-results li {
+  display: grid;
+  gap: 0.5rem;
+  border-radius: 0.38rem;
+  padding: 0.25rem 0.4rem;
+  background: color-mix(in srgb, var(--panel2) 45%, transparent);
+  color: var(--ink3);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-2xs);
+}
+
+.tal-run__suite-case-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tal-run__suite-case-row > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  color: var(--ink2);
+  font-family: var(--font-sans, ui-sans-serif, sans-serif);
+  font-weight: 620;
+}
+
+.tal-run__suite-results li[data-result='ok'] .tal-run__suite-case-row > span:first-child {
+  color: var(--good-text);
+}
+
+.tal-run__suite-results li[data-result='bad'] .tal-run__suite-case-row > span:first-child {
+  color: var(--bad-text);
+}
+
+.tal-run__suite-failure {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.tal-run__suite-failure > span {
+  display: grid;
+  gap: 0.16rem;
+  color: var(--ink3);
+  font-family: var(--font-sans, ui-sans-serif, sans-serif);
+  font-size: 0.56rem;
+  font-weight: 680;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tal-run__suite-failure code {
+  max-height: 3.2rem;
+  overflow: auto;
+  border-radius: 0.3rem;
+  padding: 0.28rem 0.35rem;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-2xs);
+  font-weight: 520;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: pre-wrap;
+}
+
+.tal-run__suite-perf {
+  margin: 0.15rem 0 0;
+  color: var(--ink3);
+  font-family: var(--font-sans, ui-sans-serif, sans-serif);
+  font-size: var(--fs-2xs);
+  line-height: 1.35;
+}
+
+.tal-run__suite-perf[data-level='near-limit'] {
+  color: var(--warn, var(--bad));
+}
+
+.tal-run__result-card {
+  display: grid;
+  gap: 0.28rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 78%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+}
+
+.tal-run__result-card[data-result='ok'] {
+  border-color: color-mix(in srgb, var(--good) 42%, var(--edge));
+  background: color-mix(in srgb, var(--good) 5%, var(--panel));
+}
+
+.tal-run__result-card[data-result='bad'] {
+  border-color: color-mix(in srgb, var(--bad) 42%, var(--edge));
+}
+
+.tal-run__result-label {
+  color: var(--ink3);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tal-run__result-value {
+  max-height: 5.2rem;
+  overflow: auto;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tal-run__message {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.36rem 0.5rem;
+  color: var(--ink3);
+  font-size: var(--fs-xs);
+}
+
+.tal-run__message--warn {
+  border-color: color-mix(in srgb, var(--warn) 48%, var(--edge));
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+  color: var(--warn-text);
+}
+
+.tal-run__workspace[data-runner-open='false'] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.tal-run--focus .tal-run__workspace,
+.tal-run--guide .tal-run__workspace {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.tal-run--guide .tal-run__workspace:has(> .tal-run__problem-info) {
+  grid-template-columns: minmax(18rem, 0.48fr) minmax(0, 1fr);
+}
+
+.tal-run--guide .tal-run__workspace:has(> .tal-run__problem-info[data-collapsed='true']) {
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+}
+
+.tal-run__workspace[data-layout='stacked'] {
+  grid-template-rows: minmax(20rem, 1fr) minmax(22rem, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(8.5rem, auto) minmax(20rem, 1fr) minmax(22rem, 1fr);
+}
+
+.tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info[data-collapsed='true']) {
+  grid-template-rows: 2.4rem minmax(20rem, 1fr) minmax(22rem, 1fr);
+}
+
+.tal-run__workspace[data-layout='stacked'][data-runner-open='false'] {
+  grid-template-rows: minmax(20rem, 1fr) auto;
+}
+
+.tal-run__workspace[data-layout='stacked'][data-runner-open='false']:has(> .tal-run__problem-info) {
+  grid-template-rows: minmax(8.5rem, auto) minmax(20rem, 1fr) auto;
+}
+
+.tal-run__workspace[data-layout='stacked'][data-runner-open='false']:has(
+    > .tal-run__problem-info[data-collapsed='true']
+  ) {
+  grid-template-rows: 2.4rem minmax(20rem, 1fr) auto;
+}
+
+.tal-run__workspace[data-layout='stacked'] > .tal-run__problem-info {
+  grid-column: 1;
+  grid-row: 1;
+  max-height: 14rem;
+  border-right: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 78%, var(--accent) 8%);
+}
+
+.tal-run__workspace[data-layout='stacked'] > .tal-run__problem-info--rail {
+  width: auto;
+  min-width: 0;
+  max-height: none;
+}
+
+.tal-run__workspace[data-layout='stacked']
+  > .tal-run__problem-info--rail
+  .tal-run__problem-info-rail-btn {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  padding: 0.35rem 0.7rem;
+}
+
+.tal-run__workspace[data-layout='stacked']
+  > .tal-run__problem-info--rail
+  .tal-run__problem-info-rail-title {
+  writing-mode: horizontal-tb;
+  transform: none;
+}
+
+.tal-run__workspace[data-layout='stacked']
+  > .tal-run__problem-info--rail
+  .tal-run__problem-info-rail-chevron {
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+
+.tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info) > .tal-run__code-column {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info) > .tal-run__io--sidebar,
+.tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info) > .tal-run__debug {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.tal-run__workspace[data-layout='stacked'] .tal-run__code-column {
+  min-height: 20rem;
+  border-right: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 82%, var(--accent) 10%);
+  box-shadow: 0 1px 0 color-mix(in srgb, white 18%, transparent);
+}
+
+.tal-run__workspace[data-layout='stacked'] > .tal-run__io--sidebar,
+.tal-run__workspace[data-layout='stacked'] > .tal-run__debug {
+  min-height: 22rem;
+  flex: none;
+}
+
+.tal-run__workspace[data-layout='stacked'][data-runner-open='false'] > .tal-run__io--sidebar {
+  min-height: 0;
+}
+
+.tal-run--focus .tal-run__workspace[data-layout='stacked'],
+.tal-run--guide .tal-run__workspace[data-layout='stacked'] {
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.tal-run--guide .tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(8.5rem, auto) minmax(0, 1fr);
+}
+
+.tal-run--guide
+  .tal-run__workspace[data-layout='stacked']:has(> .tal-run__problem-info[data-collapsed='true']) {
+  grid-template-rows: 2.4rem minmax(0, 1fr);
+}
+
+.tal-run--focus .tal-run__workspace[data-layout='stacked'] .tal-run__code-column,
+.tal-run--guide .tal-run__workspace[data-layout='stacked'] .tal-run__code-column {
+  min-height: 0;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+.tal-run__reference-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  border-radius: 0.3rem;
+  padding: 0.12rem 0.34rem;
+  color: var(--ink3);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.tal-run__reference-tabs > button:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__reference-tabs > .tal-run__reference-tab--active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+
+.tal-run__reference-options {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 74%, transparent);
+  padding: 0.18rem 0.45rem;
+}
+
+.tal-run__reference-toggle {
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.36rem;
+  color: var(--ink3);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tal-run__reference-toggle:hover {
+  background: var(--panel2);
+  color: var(--ink);
+}
+
+.tal-run__reference-toggle[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+
+.tal-run__reference-counts {
+  display: inline-flex;
+  margin-inline-start: auto;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  text-transform: none;
+}
+
+.tal-run__reference-counts > em[data-kind='added'] {
+  color: var(--good-text);
+  font-style: normal;
+}
+
+.tal-run__reference-counts > em[data-kind='removed'] {
+  color: var(--bad-text);
+  font-style: normal;
+}
+
+.tal-run__reference-same {
+  padding: 0.5rem 0.6rem;
+  color: var(--ink3);
+  font-size: 0.72rem;
+}
+
+.tal-run__reference-diff {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.3rem 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  tab-size: 2;
+  -moz-tab-size: 2;
+}
+
+.tal-run__reference-diff > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.32rem;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 0.45rem;
+  white-space: pre;
+}
+
+.tal-run__reference-diff > li > span {
+  width: 0.7rem;
+  flex-shrink: 0;
+  color: var(--ink3);
+  text-align: center;
+}
+
+.tal-run__reference-diff > li[data-mark='added'] {
+  background: color-mix(in srgb, var(--good) 10%, transparent);
+}
+
+.tal-run__reference-diff > li[data-mark='added'] > span {
+  color: var(--good-text);
+}
+
+.tal-run__reference-diff > li[data-mark='removed'] {
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+.tal-run__reference-diff > li[data-mark='removed'] > span {
+  color: var(--bad-text);
+}
+
+.tal-run__reference-diff code {
+  white-space: pre;
+}
+
+/* Editor spotlight for the active debug step */
+.tal-run__editor .cm-run-debug-line {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  box-shadow: inset 2.5px 0 0 var(--accent);
+}
+
+/* Study cluster + popover primitive */
+.tal-run__study-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+}
+
+.tal-run__popover-trigger {
+  position: relative;
+  display: inline-grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 0.36rem;
+  color: var(--ink3);
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+
+.tal-run__popover-trigger > svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.tal-run__popover-trigger:hover,
+.tal-run__popover-trigger:focus-visible {
+  background: var(--panel2);
+  color: var(--ink);
+  outline: none;
+}
+
+.tal-run__popover-trigger--active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel2));
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+
+.tal-run__popover-badge {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.24rem;
+  display: grid;
+  min-width: 0.85rem;
+  height: 0.85rem;
+  place-items: center;
+  border-radius: 999px;
+  padding-inline: 0.14rem;
+  background: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  color: var(--panel);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tal-run__popover-panel {
+  /* Position, top/left, and width come inline from the portal anchor math. */
+  z-index: 60;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 88%, transparent);
+  border-radius: 0.55rem;
+  background: var(--panel);
+  box-shadow: var(--shadow-theme-lg, 0 14px 36px color-mix(in srgb, var(--ink) 15%, transparent));
+  animation: tal-run-popover-in 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Outline popover */
+.tal-run__outline {
+  display: grid;
+  max-height: 19rem;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.tal-run__outline-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  padding: 0.42rem 0.55rem;
+  color: var(--ink3);
+  font-size: var(--fs-2xs);
+}
+
+.tal-run__outline-stats strong {
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 700;
+}
+
+.tal-run__outline-empty {
+  padding: 0.6rem;
+  color: var(--ink3);
+  font-size: var(--fs-2xs);
+}
+
+.tal-run__outline-list {
+  overflow: auto;
+  padding: 0.25rem;
+}
+
+.tal-run__outline-list button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 0.4rem;
+  padding: 0.26rem 0.38rem;
+  color: var(--ink2);
+  font-size: var(--fs-xs);
+  text-align: left;
+}
+
+.tal-run__outline-list button:hover {
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel2));
+  color: var(--ink);
+}
+
+.tal-run__outline-list button > svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+  color: var(--ink3);
+}
+
+.tal-run__outline-list button > span {
+  overflow: hidden;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tal-run__outline-list button > em {
+  color: var(--ink3);
+  font-size: var(--fs-2xs);
+  font-style: normal;
+}
+
+.tal-run__outline-list button > code {
+  margin-inline-start: auto;
+  color: var(--ink3);
+  font-size: var(--fs-2xs);
+}
+
+/* Run history popover */
+.tal-run__hist {
+  display: grid;
+  max-height: 19rem;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.tal-run__hist-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 72%, transparent);
+  padding: 0.42rem 0.55rem;
+  color: var(--ink2);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+
+.tal-run__hist-spark {
+  height: 1.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.tal-run__hist-spark rect {
+  fill: color-mix(in srgb, var(--accent) 55%, var(--panel2));
+}
+
+.tal-run__hist-spark rect[data-status='passed'] {
+  fill: color-mix(in srgb, var(--good) 72%, var(--panel2));
+}
+
+.tal-run__hist-spark rect[data-status='failed'],
+.tal-run__hist-spark rect[data-status='error'] {
+  fill: color-mix(in srgb, var(--bad) 66%, var(--panel2));
+}
+
+.tal-run__hist-clear {
+  display: inline-grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.3rem;
+  color: var(--ink3);
+}
+
+.tal-run__hist-clear:hover {
+  background: var(--panel2);
+  color: var(--bad-text);
+}
+
+.tal-run__hist-clear > svg {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+.tal-run__hist-empty {
+  padding: 0.6rem;
+  color: var(--ink3);
+  font-size: var(--fs-2xs);
+}
+
+.tal-run__hist-signin {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tal-run__hist-list {
+  overflow: auto;
+  padding: 0.25rem;
+}
+
+.tal-run__hist-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.12rem 0.4rem;
+  border-radius: 0.4rem;
+  padding: 0.26rem 0.38rem;
+  font-size: var(--fs-2xs);
+}
+
+.tal-run__hist-list > li:hover {
+  background: color-mix(in srgb, var(--panel2) 70%, transparent);
+}
+
+.tal-run__hist-icon {
+  display: inline-grid;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
+  border-radius: 0.26rem;
+  background: var(--panel2);
+  color: var(--ink3);
+}
+
+.tal-run__hist-icon > svg {
+  width: 0.62rem;
+  height: 0.62rem;
+}
+
+.tal-run__hist-icon--passed {
+  background: color-mix(in srgb, var(--good) 14%, var(--panel2));
+  color: var(--good-text);
+}
+
+.tal-run__hist-icon--failed,
+.tal-run__hist-icon--error {
+  background: color-mix(in srgb, var(--bad) 12%, var(--panel2));
+  color: var(--bad-text);
+}
+
+.tal-run__hist-case {
+  overflow: hidden;
+  color: var(--ink2);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tal-run__hist-list code {
+  grid-column: 2;
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: 0.56rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tal-run__hist-meta {
+  grid-row: 1;
+  grid-column: 3;
+  color: var(--ink3);
+  font-family: var(--mono, ui-monospace, monospace);
+  white-space: nowrap;
+}
+
+/* Study notes popover */
+.tal-run__notes {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem;
+}
+
+.tal-run__notes-label {
+  color: var(--ink2);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tal-run__notes textarea {
+  min-height: 8.5rem;
+  resize: vertical;
+  border: 1px solid color-mix(in srgb, var(--edge) 82%, transparent);
+  border-radius: 0.45rem;
+  padding: 0.45rem 0.5rem;
+  background: color-mix(in srgb, var(--panel2) 40%, transparent);
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  outline: none;
+}
+
+.tal-run__notes textarea:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+}
+
+.tal-run__notes-hint {
+  color: var(--ink3);
+  font-size: 0.56rem;
+}
+
+/* Case lab popover */
+.tal-run__lab {
+  display: grid;
+  gap: 0.32rem;
+  padding: 0.5rem;
+}
+
+.tal-run__lab-label,
+.tal-run__lab-sublabel {
+  color: var(--ink2);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tal-run__lab-sublabel {
+  margin-top: 0.15rem;
+  color: var(--ink3);
+}
+
+.tal-run__lab-fuzz {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--edge));
+  border-radius: 0.45rem;
+  padding: 0.32rem 0.5rem;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  color: color-mix(in srgb, var(--accent) 76%, var(--ink));
+  font-size: var(--fs-xs);
+  font-weight: 680;
+}
+
+.tal-run__lab-fuzz:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--panel));
+}
+
+.tal-run__lab-fuzz:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.tal-run__lab-fuzz > svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.tal-run__lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.22rem;
+}
+
+.tal-run__lab-grid button {
+  flex: 1;
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  border-radius: 0.4rem;
+  padding: 0.26rem 0.3rem;
+  background: color-mix(in srgb, var(--panel2) 32%, transparent);
+  color: var(--ink2);
+  font-size: var(--fs-2xs);
+  font-weight: 640;
+}
+
+.tal-run__lab-grid button:hover {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--edge));
+  color: var(--ink);
+}
+
+.tal-run__lab-hint {
+  color: var(--ink3);
+  font-size: 0.56rem;
+}
+
+/* Output mismatch pinpoint */
+.tal-run__mismatch {
+  display: grid;
+  gap: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--bad) 32%, var(--edge));
+  border-radius: 0.5rem;
+  padding: 0.42rem 0.5rem;
+  background: color-mix(in srgb, var(--bad) 5%, var(--panel));
+}
+
+.tal-run__mismatch-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--bad-text);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+}
+
+.tal-run__mismatch-rows {
+  display: grid;
+  gap: 0.24rem;
+}
+
+.tal-run__mismatch-rows > div {
+  display: grid;
+  grid-template-columns: 3.6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.tal-run__mismatch-rows span {
+  color: var(--ink3);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tal-run__mismatch-rows code {
+  overflow-x: auto;
+  font-size: var(--fs-2xs);
+  white-space: pre;
+}
+
+.tal-run__mismatch-rows mark {
+  border-radius: 0.16rem;
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+  color: var(--bad-text);
+  font-weight: 700;
+}

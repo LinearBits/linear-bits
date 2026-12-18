@@ -334,7 +334,7 @@ A public caller (Railway's health check, monitors, the hub's `/api/readyz`)
 gets only `{"status","ok"}` under the same 200/503; the release, migration,
 seed and free-practice detail goes to a loopback caller with no proxy headers
 (local runs, a shell in the container) or to a signed-in admin's session
-cookie. The release gate (`scripts/backend-release-readiness.mjs`) sends that
+cookie. The release gate (`scripts/release/backend-release-readiness.mjs`) sends that
 cookie from `LINEAR_PAD_ADMIN_SESSION`; never print or commit its value.
 Because the public answer carries no reason, the API logs one
 `readyz: not ready` line with a `reason` each time the verdict changes — for
@@ -849,12 +849,12 @@ scripts exclude any stray `railway.toml` so Config as Code stays clear.
 
 ### Prebuilt memory-room image sizes
 
-`node scripts/build-catalog-image-variants.mjs` creates 320/800/1280px and full-width WebP copies of
+`node scripts/assets/build-catalog-image-variants.mjs` creates 320/800/1280px and full-width WebP copies of
 SHA-verified selected depth-room PNGs under ignored `../linear-memory-language/catalog/generated/image-variants/`
 and writes the compact runtime index. Originals remain unchanged and immersive zoom
 requests the original. Generation requires the pinned workspace dependencies and local
 selected source PNGs; it performs no uploads or live transformations.
-Run `node scripts/build-catalog-image-variants.mjs --check` to verify dimensions and
+Run `node scripts/assets/build-catalog-image-variants.mjs --check` to verify dimensions and
 hashes, then `node scripts/assets-publish.mjs --manifest-only` and review the manifest.
 After deployment authorization, publish with
 `node scripts/assets-publish.mjs --only-prefix=image-variants/` and require its remote

@@ -1,0 +1,1090 @@
+/* PREV: mirror of NEXT. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .overview-book-flip--prev
+  .overview-book-flip__face--front {
+  border-radius: 4px 0 0 4px;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .overview-book-flip--prev
+  .overview-book-flip__face--front:not(.overview-book-flip__face--snap) {
+  background:
+    linear-gradient(270deg, transparent 76%, rgb(var(--sh) / 0.16) 90%, transparent 99%),
+    linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--book-paper) 80%, rgb(var(--sh))) 0%,
+      var(--book-paper) 26%,
+      var(--book-paper-lit) 84%,
+      color-mix(in srgb, var(--book-paper-lit) 72%, #fff) 100%
+    );
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .overview-book-flip--prev
+  .overview-book-flip__face--back {
+  border-radius: 0 4px 4px 0;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .overview-book-flip--prev
+  .overview-book-flip__face--back:not(.overview-book-flip__face--snap) {
+  background: linear-gradient(
+    270deg,
+    var(--book-paper-lit) 0%,
+    var(--book-paper) 42%,
+    color-mix(in srgb, var(--book-paper-dim) 84%, rgb(var(--sh))) 100%
+  );
+}
+
+@keyframes bookLeafNext {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(-179.9deg);
+  }
+}
+
+@keyframes bookLeafPrev {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(179.9deg);
+  }
+}
+
+@keyframes bookFlipShadow {
+  0% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learning-studio-canvas__flow .panel-node--studio[data-panel-kind='overview'] .overview-book-flip,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .overview-book-freeze {
+    display: none;
+  }
+}
+
+/* Self-fit boards fill the design-board cell; React Flow fitView sizes the graph. */
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .flip-frame,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .flip-frame > *,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .board-area.design-flow,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .board-area.design-hybrid,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .design-hybrid-body,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .design-flow__diagram,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .floyd-jump-board,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .dup-miss-board,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .majority-board,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .jump-game-board,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .array-canvas {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .design-flow__chrome,
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .design-flow__footer {
+  flex: 0 0 auto;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .algorithm-canvas[data-react-canvas='true'],
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .floyd-jump-board[data-react-canvas='true'],
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .dup-miss-board[data-react-canvas='true'],
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .majority-board[data-react-canvas='true'],
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .jump-game-board[data-react-canvas='true'],
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .array-canvas[data-react-canvas='true'],
+.learning-studio-canvas__flow .panel-node--studio .viz-algorithm-host .floyd-jump-board__flow,
+.learning-studio-canvas__flow
+  .panel-node--studio
+  .viz-algorithm-host
+  .floyd-jump-board__flow
+  .react-flow {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  flex: 1 1 auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Collapsed mosaic panel — icon rail fills the node shell edge-to-edge. */
+.learning-studio-canvas__flow .panel-node--studio .studio-panel-icon-rail {
+  min-height: 0;
+  border-radius: inherit;
+  /* Collapsed panels keep their per-kind identity via the inherited
+     --panel-accent, so a rail of collapsed tiles is still colour-scannable. */
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--panel-accent, var(--accent)) 13%, transparent) 0,
+      transparent 44%
+    ),
+    color-mix(in srgb, var(--surface) 56%, transparent);
+}
+
+.learning-studio-canvas__flow .panel-node--studio .studio-panel-icon-rail__button {
+  color: color-mix(in srgb, var(--panel-accent, var(--accent)) 60%, var(--ink3));
+  border-color: color-mix(in srgb, var(--panel-accent, var(--accent)) 22%, transparent);
+  background: color-mix(in srgb, var(--panel-accent, var(--accent)) 9%, transparent);
+}
+
+.learning-studio-canvas__flow .panel-node--studio .studio-panel-icon-rail__button:hover {
+  color: var(--panel-accent, var(--accent));
+  border-color: color-mix(in srgb, var(--panel-accent, var(--accent)) 42%, var(--edge));
+  background: color-mix(in srgb, var(--panel-accent, var(--accent)) 16%, transparent);
+}
+
+.learning-studio-canvas__flow .panel-node--studio .panel-node__body:has(.studio-panel-icon-rail) {
+  padding: 0;
+}
+
+/* Mosaic tiles: panel-node already owns the shell — strip nested card chrome so
+ * every cell reads as one piece and can scroll inside the rect. */
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='notes'] .notes-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='hints'] .reference-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='path'] .reference-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='path'] .learning-path-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='mistakes'] .practice-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='mistakes'] .mistake-log-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='mastery'] .practice-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='mastery'] .badges-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='viz'] .viz-panel-card,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='viz'] .viz-trace-panel,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='quiz'] .studio-content-card {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='quiz']
+  .studio-content-card::before,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='viz'] .viz-panel-card::before {
+  content: none;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='notes'] .notes-panel__editor {
+  background: transparent;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__editor
+  textarea {
+  min-height: 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  line-height: 1.45;
+  background: color-mix(in srgb, var(--surface) 54%, transparent);
+}
+
+/* Mistakes tab lives inside Notes — strip the outer card chrome. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .mistake-log-panel--embedded {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 6px 8px !important;
+  border-radius: 0 !important;
+  min-height: 0;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .mistake-log-panel--embedded
+  .mistake-card {
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='notes'] .notes-panel__preview {
+  border-radius: 12px;
+  margin: 0 6px 4px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  background: color-mix(in srgb, var(--surface) 54%, transparent);
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='notes'] .notes-panel__preview h1,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='notes'] .notes-panel__preview h2,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__preview
+  h3 {
+  margin: 0 0 0.4em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__preview
+  h1 {
+  font-size: 1.15em;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__preview
+  h2 {
+  font-size: 1.05em;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__preview
+  h3 {
+  font-size: 1em;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='notes'] .notes-panel__preview p {
+  margin: 0 0 0.55em;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__preview
+  ul {
+  margin: 0 0 0.55em;
+  padding-left: 1.2em;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='notes']
+  .notes-panel__preview
+  code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='hints'] .node-banner {
+  border-radius: 12px;
+}
+
+.learning-studio-canvas__flow .react-flow__pane {
+  cursor: default;
+}
+
+/* Problem node — compact brief: tight masthead, prose, sectioned outline. */
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-panel {
+  --pp-fs-title: 0.9375rem;
+  --pp-fs-section: 0.6875rem;
+  --pp-fs-body: 0.75rem;
+  --pp-fs-code: 0.6875rem;
+  --pp-fs-meta: 0.625rem;
+  --pp-fs-chip: 0.625rem;
+  --pp-lh-body: 1.35;
+  --pp-track-title: -0.02em;
+  gap: 0.25rem;
+  padding: 0.05rem 0.2rem 0.1rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-pattern-action {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--edge));
+  background: color-mix(in srgb, var(--accent-bg) 34%, transparent);
+  color: var(--accent-text);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-pattern-action:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-pattern-action[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--edge));
+  background: color-mix(in srgb, var(--accent-bg) 72%, transparent);
+  color: var(--accent-text);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='pattern-lesson']
+  .panel-node__body,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='pattern-lesson']
+  .panel-node-body {
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-diff-chip,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-tag-chip,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='overview'] .problem-diff-chip,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='overview'] .problem-tag-chip {
+  min-height: 1.1rem !important;
+  padding-block: 0.05rem !important;
+  padding-inline: 0.35rem !important;
+  font-size: var(--pp-fs-chip, 0.625rem) !important;
+  line-height: 1.1 !important;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-tree-icon {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-tree-title {
+  font-size: var(--pp-fs-title, 0.9375rem) !important;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-brief-lead,
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-brief-insight,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-tree-meta__summary {
+  font-size: var(--pp-fs-body, 0.75rem) !important;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-tree-node--masthead
+  > .problem-tree-leaf {
+  margin: 0.05rem 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-tree
+  > .problem-tree-node:not(.problem-tree-node--masthead) {
+  margin-top: 0.05rem;
+}
+
+.learning-studio-canvas__flow {
+  --node-handle-offset: 4px;
+}
+
+.learning-studio-canvas__flow .react-flow__node-panel {
+  transition:
+    filter 150ms ease,
+    opacity 150ms ease;
+}
+
+/* Puzzle knobs bleed past the node box — never clip the seated lock. */
+.learning-studio-canvas__flow .react-flow__node-panel:has(.panel-node--puzzle) {
+  overflow: visible;
+}
+
+.learning-studio-canvas__flow .panel-node--studio {
+  border: 0;
+  border-radius: var(--radius-md, 12px);
+  background: linear-gradient(180deg, var(--accent-sheen-soft), transparent 26%), var(--panel);
+  /* Studio panels are prominent surfaces — rest one rung above the base skin. */
+  box-shadow: var(--elev-rim), var(--elevation-2);
+  transition: box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.learning-studio-canvas__flow .panel-node--studio:hover {
+  box-shadow: var(--elev-rim), var(--elevation-3);
+}
+
+.learning-studio-canvas__flow .panel-node--studio.selected {
+  box-shadow: var(--elev-rim), var(--elevation-3);
+}
+
+/* Mosaic tiles stay neutral — no kind-tinted rails, top bars, or green
+   selection rings (Notes/Mistakes used to read warn/bad; Quiz used accent).
+   `.panel-node--mosaic-neutral` covers every learn snapFill cell (even before
+   puzzle chrome mounts). Docked puzzle strokes are hidden; joint rims remain. */
+.learning-studio-canvas__flow .panel-node--studio.panel-node--mosaic-neutral,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle {
+  --panel-accent: var(--edge);
+  border: 0;
+  background: var(--panel);
+  /* Full-bleed mosaic: no stroke/rim so the main canvas blends into the stage */
+  box-shadow: none;
+}
+
+.learning-studio-canvas__flow .panel-node--studio.panel-node--mosaic-neutral:hover,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--mosaic-neutral.selected,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle:hover,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle.selected {
+  box-shadow: none;
+}
+
+.learning-studio-canvas__flow .panel-node--studio.panel-node--mosaic-neutral::before,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle::before {
+  display: none;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--mosaic-neutral
+  .panel-node-header::before,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle .panel-node-header::before {
+  background: var(--edge);
+  opacity: 0.45;
+}
+
+/* Docked mosaic tiles: hide silhouette stroke (reads as a node border).
+   Parted pieces keep a neutral outline so the jigsaw shape stays readable. */
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--puzzle
+  .puzzle-node-chrome.is-docked
+  .puzzle-node-chrome__stroke,
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--puzzle.selected
+  .puzzle-node-chrome.is-docked
+  .puzzle-node-chrome__stroke {
+  stroke: none;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--puzzle
+  .puzzle-node-chrome:not(.is-docked)
+  .puzzle-node-chrome__stroke,
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--puzzle.selected
+  .puzzle-node-chrome:not(.is-docked)
+  .puzzle-node-chrome__stroke {
+  stroke: var(--edge);
+}
+
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle .puzzle-node-chrome__rim,
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--puzzle
+  .puzzle-node-chrome__rim.is-locked,
+.learning-studio-canvas__flow
+  .panel-node--studio.panel-node--puzzle
+  .puzzle-node-chrome__rim.is-open {
+  stroke: var(--edge);
+  animation: none;
+}
+
+.studio-command {
+  position: relative;
+  border: 0;
+  border-radius: 12px;
+  padding: 4px 8px;
+  background: var(--panel);
+  box-shadow:
+    0 10px 24px color-mix(in srgb, var(--bg) 52%, transparent),
+    inset 0 1px color-mix(in srgb, white 4%, transparent);
+}
+
+.studio-command__identity {
+  min-width: 0;
+  max-width: min(28rem, 48%);
+}
+
+.studio-command__brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  padding: 0.1rem 0.3rem;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.studio-command__brand:hover {
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+}
+
+.studio-command__brand-mark {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--edge);
+  background: var(--panel2);
+  color: var(--accent-text);
+}
+
+.studio-command__brand-mark > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.studio-command__title {
+  min-width: 0;
+}
+
+.studio-command__pager {
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.08rem;
+  padding: 0.12rem 0.16rem;
+  border-color: color-mix(in srgb, var(--edge) 58%, var(--accent) 10%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 88%, #fff 12%) 0%,
+    color-mix(in srgb, var(--panel2) 70%, var(--panel)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(var(--hl) / 0.22),
+    0 0.5px 0 color-mix(in srgb, var(--edge) 35%, transparent);
+}
+
+.studio-command__pager .hub-spine-bar__btn {
+  min-height: 28px;
+  padding: 0.1rem 0.38rem;
+  border-radius: 999px;
+}
+
+.studio-command__pager .hub-spine-bar__btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 1px;
+}
+
+.studio-command__pager .hub-spine-bar__icon {
+  width: 0.8rem;
+  height: 0.8rem;
+  stroke-width: 1.85;
+}
+
+.studio-command__pager .hub-spine-bar__btn--jump {
+  color: color-mix(in srgb, var(--ink3) 88%, transparent);
+}
+
+.studio-command__pager .hub-spine-bar__btn--step:not([aria-disabled='true']) {
+  color: var(--ink2);
+}
+
+/* Compact catalog pager — binding / masthead folio. */
+.studio-command__pager--compact {
+  gap: 0.06rem;
+  padding: 0.1rem 0.14rem 0.1rem 0.1rem;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgb(var(--hl) / 0.18),
+    0 0.5px 0 color-mix(in srgb, var(--edge) 28%, transparent);
+}
+
+.studio-command__pager--compact .hub-spine-bar__btn {
+  width: 1.875rem;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  gap: 0;
+  border-radius: 999px;
+}
+
+.studio-command__pager--compact .hub-spine-bar__btn--jump {
+  width: 1.875rem;
+  min-width: 1.875rem;
+  min-height: 1.875rem;
+  height: 1.875rem;
+  opacity: 0.8;
+}
+
+.studio-command__pager--compact:hover .hub-spine-bar__btn--jump:not([aria-disabled='true']),
+.studio-command__pager--compact:focus-within .hub-spine-bar__btn--jump:not([aria-disabled='true']) {
+  opacity: 0.92;
+}
+
+.studio-command__pager--compact .hub-spine-bar__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.studio-command__pager--compact .hub-spine-bar__btn--jump .hub-spine-bar__icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.studio-command__pager--compact .studio-command__pager-folio {
+  min-width: 2.75rem;
+  padding: 0.02rem 0.28rem 0.08rem;
+}
+
+.studio-command__pager--compact .studio-command__pager-label {
+  min-width: 0;
+  gap: 0.28em;
+  padding: 0;
+  font-size: var(--fs-xs, 12px);
+  font-weight: 560;
+}
+
+/* aria-disabled, not disabled: the pager keeps keyboard focus at either end. */
+.studio-command__pager .hub-spine-bar__btn[aria-disabled='true'] {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.studio-command__pager .hub-spine-bar__btn[aria-disabled='true']:hover {
+  color: var(--ink3);
+  background: transparent;
+}
+
+.studio-command__pager-folio {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  min-width: 3.4rem;
+  padding: 0.04rem 0.38rem 0.12rem;
+}
+
+.studio-command__pager-folio.is-gallery {
+  min-width: 5.6rem;
+}
+
+.studio-command__pager--compact .studio-command__pager-folio.is-gallery {
+  min-width: 4.8rem;
+}
+
+.studio-command__pager-label {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.32em;
+  min-width: 3rem;
+  padding: 0;
+  color: var(--ink2);
+  font-size: var(--fs-xs, 12px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.studio-command__pager-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.25rem;
+  padding: 0.05rem 0.32rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--accent-text);
+  font-size: 0.65em;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.studio-command__pager-badge.is-practice {
+  gap: 0.2rem;
+  background: color-mix(in srgb, var(--good, var(--accent)) 14%, transparent);
+  border-color: color-mix(in srgb, var(--good, var(--accent)) 30%, transparent);
+  color: var(--good, var(--accent));
+}
+
+.studio-command__pager-badge-icon {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* The practice folio opens the set's jump list, so it is a button. */
+button.studio-command__pager-folio {
+  appearance: none;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+button.studio-command__pager-folio:hover,
+button.studio-command__pager-folio[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+button.studio-command__pager-folio:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.studio-command__pager .studio-command__pager-done {
+  margin-left: 0.15rem;
+}
+
+.studio-command__pager .studio-command__pager-done.is-done {
+  color: var(--good, var(--accent));
+}
+
+.studio-command__pager-index {
+  color: var(--ink);
+  font-weight: 680;
+}
+
+.studio-command__pager-sep {
+  color: color-mix(in srgb, var(--ink3) 92%, transparent);
+  font-size: 0.68em;
+  font-weight: 560;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.studio-command__pager-total {
+  color: var(--ink2);
+  font-weight: 520;
+}
+
+.studio-command__pager-rail {
+  display: block;
+  width: 100%;
+  height: 1.5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--edge) 62%, transparent);
+}
+
+.studio-command__pager-rail-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent) 78%, var(--ink) 22%);
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-command__pager-rail-fill {
+    transition: width 180ms ease;
+  }
+
+  .studio-command__pager .hub-spine-bar__btn:not([aria-disabled='true']):hover {
+    transform: translateY(-0.5px);
+  }
+}
+
+.studio-command__btn {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink3);
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease,
+    transform 140ms ease;
+}
+
+.studio-command__btn:hover:not(:disabled) {
+  border-color: var(--edge);
+  background: var(--panel2);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.studio-command__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.studio-command__btn--active {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--edge));
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--accent-text);
+}
+
+.studio-command__btn > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.studio-command__tools .studio-top-bar__icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.studio-flow-edge .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--edge) 76%, var(--accent) 24%);
+  stroke-width: 1.4;
+  stroke-dasharray: 6 7;
+  stroke-linecap: round;
+}
+
+.studio-flow-edge--primary .react-flow__edge-path {
+  stroke: color-mix(in srgb, var(--accent) 58%, var(--edge));
+}
+
+.studio-flow-edge .react-flow__edge-path:hover {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.studio-flow-port,
+.learning-studio-canvas__flow .panel-node--studio .react-flow__handle {
+  width: 10px !important;
+  height: 10px !important;
+  border: 2px solid var(--panel) !important;
+  background: color-mix(in srgb, var(--accent) 76%, white 24%) !important;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 48%, var(--edge)),
+    0 0 12px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.learning-studio-canvas__flow .panel-node--studio.panel-node--mosaic-neutral .react-flow__handle,
+.learning-studio-canvas__flow .panel-node--studio.panel-node--puzzle .react-flow__handle {
+  background: color-mix(in srgb, var(--edge) 70%, var(--ink3) 30%) !important;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+/* Docked mosaic anchors stay invisible — mint studio handle paint must not win. */
+.learning-studio-canvas__flow .panel-node--studio .react-flow__handle.puzzle-anchor {
+  background: transparent !important;
+  opacity: 0 !important;
+  box-shadow: none !important;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .panel-node__body {
+  padding: 0.1rem 0.25rem 0.15rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-tree-row
+  .problem-tree-label:has(.problem-tree-title) {
+  letter-spacing: var(--pp-track-title, -0.02em);
+  text-transform: none;
+}
+
+/* Brief / Examples / Reference — small caps section headers (not the title). */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='problem']
+  .problem-tree-node
+  > .problem-tree-row
+  .problem-tree-label:not(:has(.problem-tree-title)) {
+  font-size: 0.625rem !important;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink3);
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='problem'] .problem-tree-leaf {
+  margin: 2px 0.15rem 0.35rem calc(var(--pt-depth, 0) * var(--pt-indent) + 16px);
+  padding: 0.35rem 0.5rem;
+}
+
+.learning-studio-canvas__flow .panel-node--studio[data-panel-kind='viz'] .panel-node__body {
+  padding: 0;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='design-mermaid']
+  .panel-node__body,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='static-illustration']
+  .panel-node__body {
+  padding: 0;
+}
+
+.learning-studio-canvas__flow .panel-node--studio .studio-content-panel__inner {
+  padding: 0 !important;
+}
+
+/* Design board — paper tabs that sit in a tray and pop the active sheet. */
+.design-board-tabs {
+  min-height: 2.125rem;
+}
+
+.panel-inline-toolbar--design-board {
+  gap: 0.2rem;
+  padding: 0.125rem 0.125rem 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.panel-inline-toolbar--design-board .design-board-tab {
+  position: relative;
+  z-index: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.65rem 0.4rem;
+  border-style: solid;
+  border-width: 1px 1px 0;
+  border-color: color-mix(in srgb, var(--border) 86%, var(--ink) 14%);
+  border-radius: 0.625rem 0.625rem 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface) 88%, var(--surface-2) 12%) 0%,
+    color-mix(in srgb, var(--surface-2) 72%, var(--surface) 28%) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 42%, transparent),
+    0 1px 0 color-mix(in srgb, var(--border) 55%, transparent);
+  color: var(--ink2);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease,
+    background 0.18s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    z-index 0s;
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--idle {
+  transform: translateY(0.2rem);
+  opacity: 0.78;
+  color: var(--ink3);
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--idle:hover {
+  z-index: 1;
+  transform: translateY(0.1rem);
+  opacity: 0.94;
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--border) 70%, var(--panel-accent, var(--accent)) 30%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface) 94%, white 6%) 0%,
+    color-mix(in srgb, var(--surface-2) 55%, var(--surface) 45%) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 55%, transparent),
+    var(--elevation-1);
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--active {
+  z-index: 2;
+  transform: translateY(0);
+  opacity: 1;
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--border) 62%, var(--panel-accent, var(--accent)) 38%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 96%, white 4%) 0%,
+    var(--panel) 100%
+  );
+  box-shadow:
+    var(--elev-rim),
+    var(--elevation-2),
+    inset 0 -1px 0 var(--panel);
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--active > span.absolute {
+  inset-inline: 0.55rem;
+  top: 0;
+  height: 2px;
+  border-radius: 999px;
+  opacity: 0.95;
+}
+
+.panel-inline-toolbar--design-board .design-board-tab svg {
+  width: 0.8125rem;
+  height: 0.8125rem;
+  margin-top: 0;
+  filter: drop-shadow(0 0.5px 0 color-mix(in srgb, white 35%, transparent));
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--active svg {
+  transform: scale(1.05);
+}
+
+.panel-inline-toolbar--design-board .design-board-tab > span.min-w-0 > span:first-child {
+  letter-spacing: -0.01em;
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--active > span.min-w-0 > span:first-child {
+  color: var(--ink);
+}
+
+.panel-inline-toolbar--design-board .design-board-tab--active > span.min-w-0 > span:last-child {
+  color: color-mix(in srgb, var(--ink2) 88%, var(--panel-accent, var(--accent)) 12%);
+}
+
+.panel-inline-toolbar--design-board .design-board-tab:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--panel-accent, var(--accent)) 55%, transparent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-inline-toolbar--design-board .design-board-tab {
+    transition: none;
+  }
+}
+
+.dark .panel-inline-toolbar--design-board .design-board-tab,
+:root.dark .panel-inline-toolbar--design-board .design-board-tab {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
+    0 1px 0 color-mix(in srgb, black 35%, transparent);
+}
+
+.dark .panel-inline-toolbar--design-board .design-board-tab--active,
+:root.dark .panel-inline-toolbar--design-board .design-board-tab--active {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--panel) 88%, white 6%) 0%,
+    var(--panel) 100%
+  );
+  box-shadow:
+    var(--elev-rim),
+    var(--elevation-2),
+    inset 0 -1px 0 var(--panel);
+}

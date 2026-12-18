@@ -189,13 +189,15 @@ describe('useRunStudioDraft server sync', () => {
     expect(sideEffects.invalidateSuiteEvidence).toHaveBeenCalledTimes(invalidations);
   });
 
-  it('keeps an independent attempt eligible when another writer publishes its unchanged draft', () => {
+  it('keeps an independent attempt eligible when another writer publishes its unchanged draft', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
     );
     const { result } = renderDraft('two-sum');
-    act(() => result.current.startIndependentAttempt());
+    await act(async () => {
+      await result.current.startIndependentAttempt();
+    });
     expect(result.current.independentMode).toBe(true);
     pushDraftKey('two-sum', JSON.stringify(result.current.draft));
     expect(result.current.independentMode).toBe(true);
@@ -367,7 +369,7 @@ describe('useRunStudioDraft server sync', () => {
     expect(codeDraftsSnapshot().drafts['two-sum:go']).toBeUndefined();
   });
 
-  it('records a cleared buffer as a stub row so the clear survives a pull', () => {
+  it('records a cleared buffer as a stub row so the clear survives a pull', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
@@ -376,8 +378,8 @@ describe('useRunStudioDraft server sync', () => {
     act(() => {
       result.current.onCodeChange('draft');
     });
-    act(() => {
-      result.current.startIndependentAttempt();
+    await act(async () => {
+      await result.current.startIndependentAttempt();
     });
 
     // The clear is durable — the pulled draft cannot resurrect the abandoned one —
@@ -395,14 +397,14 @@ describe('useRunStudioDraft server sync', () => {
     expect(sideEffects.debugInvalidate).toHaveBeenCalled();
   });
 
-  it('leaves a mid-attempt blank buffer blank when the cleared row removes the key', () => {
+  it('leaves a mid-attempt blank buffer blank when the cleared row removes the key', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
     );
     const { result } = renderDraft('two-sum');
-    act(() => {
-      result.current.startIndependentAttempt();
+    await act(async () => {
+      await result.current.startIndependentAttempt();
     });
     // The sync engine represents a cleared draft by deleting the key; answering
     // that with the reference would hand the learner the solution mid-attempt.
@@ -412,14 +414,14 @@ describe('useRunStudioDraft server sync', () => {
     expect(result.current.draft).not.toContain('return 0');
   });
 
-  it('starts an independent attempt from the signature stub, never an empty buffer', () => {
+  it('starts an independent attempt from the signature stub, never an empty buffer', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
     );
     const { result } = renderDraft('two-sum');
-    act(() => {
-      result.current.startIndependentAttempt();
+    await act(async () => {
+      await result.current.startIndependentAttempt();
     });
 
     // The harness finds its entrypoint by scanning the learner's own source, so an
@@ -428,7 +430,7 @@ describe('useRunStudioDraft server sync', () => {
     expect(result.current.draft).not.toContain('return 0');
   });
 
-  it('invalidates a revealed recall attempt until it is reset to the starter', () => {
+  it('invalidates a revealed recall attempt until it is reset to the starter', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
@@ -436,7 +438,9 @@ describe('useRunStudioDraft server sync', () => {
     const { result, sideEffects } = renderDraft('two-sum');
     expect(result.current.independentMode).toBe(false);
 
-    act(() => result.current.startRecallAttempt());
+    await act(async () => {
+      await result.current.startRecallAttempt();
+    });
     expect(result.current.independentMode).toBe(true);
 
     act(() => result.current.markReferenceRevealed());
@@ -452,7 +456,7 @@ describe('useRunStudioDraft server sync', () => {
     expect(result.current.draft).toBe(STUB);
   });
 
-  it('closes answer-bearing assists whenever a fresh attempt becomes eligible', () => {
+  it('closes answer-bearing assists whenever a fresh attempt becomes eligible', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
@@ -483,7 +487,9 @@ describe('useRunStudioDraft server sync', () => {
     );
     expect(onFreshAttempt).not.toHaveBeenCalled();
 
-    act(() => result.current.startRecallAttempt());
+    await act(async () => {
+      await result.current.startRecallAttempt();
+    });
     expect(result.current.independentMode).toBe(true);
     expect(onFreshAttempt).toHaveBeenCalledTimes(1);
 
@@ -493,13 +499,15 @@ describe('useRunStudioDraft server sync', () => {
     expect(onFreshAttempt).toHaveBeenCalledTimes(2);
   });
 
-  it('does not regain eligibility after same-owner unmount and relogin restore', () => {
+  it('does not regain eligibility after same-owner unmount and relogin restore', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
     );
     const first = renderDraft('two-sum');
-    act(() => first.result.current.startRecallAttempt());
+    await act(async () => {
+      await first.result.current.startRecallAttempt();
+    });
     act(() => first.result.current.markReferenceRevealed());
     first.unmount();
 
@@ -533,13 +541,15 @@ describe('useRunStudioDraft server sync', () => {
     expect(result.current.independentMode).toBe(false);
   });
 
-  it('invalidates only the active item+variant from alternate answer surfaces', () => {
+  it('invalidates only the active item+variant from alternate answer surfaces', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
     );
     const { result } = renderDraft('two-sum');
-    act(() => result.current.startRecallAttempt());
+    await act(async () => {
+      await result.current.startRecallAttempt();
+    });
     expect(result.current.independentMode).toBe(true);
 
     act(() => invalidateRunRecallAttempt('two-sum', 'python', 'copy-panel'));
@@ -549,14 +559,14 @@ describe('useRunStudioDraft server sync', () => {
     expect(result.current.independentMode).toBe(false);
   });
 
-  it('shows starter unavailable without falling back to the answer', () => {
+  it('shows starter unavailable without falling back to the answer', async () => {
     vi.stubGlobal(
       'confirm',
       vi.fn(() => true),
     );
     const { result } = renderDraft('two-sum-py', 'python');
-    act(() => {
-      result.current.startIndependentAttempt();
+    await act(async () => {
+      await result.current.startIndependentAttempt();
     });
 
     expect(result.current.draft).toBe('');

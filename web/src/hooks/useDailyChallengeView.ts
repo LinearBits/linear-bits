@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useAuth } from '@/platform/session/authContext';
-import { useEntitlements } from './useEntitlements';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useProgressStats } from '@/store/persistence/progress';
 import { speculateProgressionReads } from '@/platform/api/progression';
 import { canSpeculateSignedInSession } from '@/store/auth/signedInHint';
@@ -47,8 +47,15 @@ export function useAccountAudience(): {
   key: string;
   localFallbackAllowed: boolean;
 } {
-  const { userId, isAnonymous, loading, identityEpoch, authUnavailable } = useAuth();
-  const canSave = useEntitlements().can('personalization');
+  const auth = useAuthOptional();
+  const userId = auth?.userId ?? null;
+  const isAnonymous = auth?.isAnonymous ?? true;
+  const loading = auth?.loading ?? false;
+  const identityEpoch = auth?.identityEpoch ?? 0;
+  const authUnavailable = auth?.authUnavailable ?? false;
+  const entitlements = useOptionalEntitlements();
+  const canSave =
+    typeof entitlements?.can === 'function' ? entitlements.can('personalization') : false;
   const speculate = canSave && canSpeculateSignedInSession({ loading, authUnavailable });
   useEffect(() => {
     if (speculate) speculateProgressionReads();

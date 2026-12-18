@@ -156,6 +156,13 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/scenes" />
   </url>
   <url>
+    <loc>https://linearbits.com/mcp</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/mcp" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/mcp" />
+  </url>
+  <url>
     <loc>https://linearbits.com/streak-badge</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

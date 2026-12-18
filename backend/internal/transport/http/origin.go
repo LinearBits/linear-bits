@@ -69,21 +69,53 @@ func wsOriginAllowed(origin string, allowed []string) bool {
 	return originAllowed(origin, allowed)
 }
 
-// MCP clients on a server omit Origin. When a browser sends one, require
-// a single HTTP origin and the API allowlist, including on preflights.
-func mcpOriginAllowed(r *http.Request, allowed []string) bool {
+// MCP clients on a server or CLI omit Origin. Browser-based MCP clients (such
+// as MCP Inspector, Claude.ai, ChatGPT, Smithery, and web IDEs) send a browser
+// Origin header. Because /api/mcp, /api/oauth/*, and /.well-known/* MCP
+// discovery endpoints never use cookie authentication or Allow-Credentials,
+// any single well-formed HTTP(S) origin is permitted while opaque ("null"),
+// empty, multi-valued, or malformed origins are rejected.
+func mcpOriginAllowed(r *http.Request) bool {
 	origins := r.Header.Values("Origin")
 	if len(origins) == 0 {
 		return true
 	}
-	if len(origins) != 1 || len(allowed) == 0 {
+	if len(origins) != 1 {
 		return false
 	}
 	origin := origins[0]
+	if origin == "" || strings.EqualFold(origin, "null") {
+		return false
+	}
 	u, err := url.Parse(origin)
 	return err == nil && (u.Scheme == "https" || u.Scheme == "http") &&
-		u.Hostname() != "" && !strings.HasSuffix(u.Host, ":") &&
-		strings.EqualFold(origin, u.Scheme+"://"+u.Host) && originAllowed(origin, allowed)
+		u.User == nil && u.Hostname() != "" && !strings.HasSuffix(u.Host, ":") &&
+		strings.EqualFold(origin, u.Scheme+"://"+u.Host)
+}
+
+func isMCPDiscoveryPath(path string) bool {
+	switch path {
+	case "/.well-known/oauth-protected-resource",
+		"/.well-known/oauth-protected-resource/api/mcp",
+		"/.well-known/oauth-authorization-server",
+		"/.well-known/oauth-authorization-server/api/mcp",
+		"/.well-known/openid-configuration",
+		"/.well-known/mcp/server-card.json",
+		"/.well-known/mcp.json",
+		"/.well-known/mcp-registry-auth":
+		return true
+	default:
+		return false
+	}
+}
+
+func isMCPOAuthPublicPath(path string) bool {
+	switch path {
+	case "/api/oauth/token", "/api/oauth/register", "/api/oauth/revoke":
+		return true
+	default:
+		return false
+	}
 }
 
 // skipsBrowserOrigin is the server-to-server POSTs that authenticate with a

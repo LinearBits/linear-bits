@@ -3,7 +3,6 @@ import {
   PageBreadcrumbs,
   PageBreadcrumbsItem,
   PageBreadcrumbsSeparator,
-  PageContainer,
   PageNav,
   PageNavItem,
   type PageContainerSize,
@@ -11,9 +10,9 @@ import {
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
 
-export type LearnClusterId = 'today' | 'courses' | 'visualize' | 'practice' | 'mastery';
+type LearnClusterId = 'today' | 'courses' | 'visualize' | 'practice' | 'mastery';
 
-export interface LearnClusterTab {
+interface LearnClusterTab {
   readonly id: string;
   readonly label: string;
   readonly href: string;
@@ -76,7 +75,7 @@ function handleSpaClick(href: string, event: MouseEvent<HTMLElement>) {
   navigateToAppUrl(href);
 }
 
-export interface LearnCrumb {
+interface LearnCrumb {
   readonly label: ReactNode;
   readonly href?: string | undefined;
   readonly onClick?: (() => void) | undefined;
@@ -183,62 +182,5 @@ export function LearnClusterBar({
         </PageNav>
       ) : null}
     </div>
-  );
-}
-
-export interface LearnStudioPageHeaderProps {
-  readonly title: ReactNode;
-  readonly description?: ReactNode;
-  readonly eyebrow?: ReactNode;
-  readonly actions?: ReactNode;
-  readonly size?: PageContainerSize | undefined;
-  readonly titleId?: string | undefined;
-  readonly className?: string | undefined;
-}
-
-/**
- * Dense Supabase-Studio page header block (`border-b border-edge bg-panel/40`),
- * keeping persistent vertical chrome compact and aligned with `PageContainer`.
- */
-export function LearnStudioPageHeader({
-  title,
-  description,
-  eyebrow,
-  actions,
-  size = 'large',
-  titleId,
-  className,
-}: LearnStudioPageHeaderProps) {
-  return (
-    <header
-      data-slot="learn-studio-page-header"
-      className={cn('w-full shrink-0 border-b border-edge bg-studio py-4 sm:py-5', className)}
-    >
-      <PageContainer size={size}>
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1 space-y-1">
-            {eyebrow ? (
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-                {eyebrow}
-              </div>
-            ) : null}
-            <h1
-              id={titleId}
-              className="m-0 text-lg font-semibold leading-tight tracking-tight text-ink sm:text-xl"
-            >
-              {title}
-            </h1>
-            {description ? (
-              <p className="m-0 max-w-3xl text-xs leading-relaxed text-ink3 sm:text-[13px]">
-                {description}
-              </p>
-            ) : null}
-          </div>
-          {actions ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
-          ) : null}
-        </div>
-      </PageContainer>
-    </header>
   );
 }

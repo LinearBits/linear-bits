@@ -1,0 +1,728 @@
+/* ── Main Scroll Stage & Build Toolbar ──────────────────────────────────── */
+
+.mas-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  padding-bottom: 16px;
+}
+.mas-library-tools {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-start;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin-bottom: 2px;
+  padding: 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--ma-edge);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ma-surface) 90%, var(--bg, #f6f7f4));
+  box-shadow:
+    var(--node-shadow),
+    0 8px 20px -14px rgb(0 0 0 / 0.16);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+.mas-library-tools::-webkit-scrollbar {
+  display: none;
+}
+.mas-board-modes {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: color-mix(in srgb, var(--ma-surface2) 92%, var(--bg));
+  border: 1px solid var(--ma-edge-soft);
+}
+.mas-board-modes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--ma-ink2);
+  border-radius: 7px;
+  min-height: 28px;
+  padding: 3px 8px;
+  font-size: 11.5px !important;
+  font-weight: 650;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+.mas-board-modes button:hover:not([aria-checked='true']) {
+  color: var(--ma-ink);
+}
+.mas-board-modes button svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+.mas-board-modes button[aria-checked='true'] {
+  background: var(--ma-surface);
+  color: var(--ma-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 1px 3px rgb(16 22 20 / 0.14);
+}
+.mas-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--ma-edge);
+  background: color-mix(in srgb, var(--ma-surface2) 52%, var(--ma-surface));
+  border-radius: 9px;
+  padding: 3px 10px;
+  flex: 1 1 13rem;
+  max-width: 19rem;
+  min-width: 11.5rem;
+  min-height: 32px;
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+.mas-search svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ma-ink3);
+  flex-shrink: 0;
+}
+.mas-search input {
+  background: transparent;
+  border: 0;
+  color: var(--ma-ink);
+  font-size: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+.mas-search:focus-within {
+  background: var(--ma-surface);
+  border-color: var(--ma-accent-ink);
+  box-shadow: 0 0 0 3px var(--ma-accent-soft);
+  outline: none;
+}
+.mas-search input:focus-visible {
+  outline: none;
+}
+.mas-filters {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  flex-wrap: nowrap;
+  padding: 2px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ma-surface2) 92%, var(--bg));
+  border: 1px solid var(--ma-edge-soft);
+}
+.mas-filters button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ma-ink2);
+  padding: 3px 8px;
+  min-height: 28px;
+  font-size: 11.5px !important;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+.mas-filters button:hover:not([aria-pressed='true']) {
+  color: var(--ma-ink);
+}
+.mas-filters button[aria-pressed='true'] {
+  color: var(--ma-ink);
+  background: var(--ma-surface);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 1px 3px rgb(16 22 20 / 0.12);
+}
+.mas-filters button > span {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--ma-accent-soft);
+  color: var(--ma-accent-ink);
+}
+.mas-connection-filter,
+.mas-caption-toggle {
+  min-height: 32px;
+  padding: 3px 8px;
+  border: 1px solid var(--ma-edge);
+  border-radius: 9px;
+  background: var(--ma-surface);
+  color: var(--ma-ink);
+  font-size: 11.5px !important;
+  font-weight: 600;
+}
+.mas-connection-filter {
+  margin-inline-start: auto;
+  max-width: 148px;
+}
+.mas-caption-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mas-caption-toggle[aria-pressed='true'] {
+  border-color: var(--ma-accent-ink);
+}
+.mas-picture-size {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--ma-edge-soft);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ma-surface2) 65%, transparent);
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--ma-ink2);
+}
+.mas-picture-size input {
+  width: 68px;
+  accent-color: var(--ma-accent-ink);
+  cursor: pointer;
+}
+
+/* ── Atlas Sections & Collectible Peg Cards ─────────────────────────────── */
+
+.mas-stages {
+  display: grid;
+  gap: 14px;
+}
+.mas-symbol-section {
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--ma-edge-soft);
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ma-surface) 84%, transparent),
+    color-mix(in srgb, var(--ma-surface) 64%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 6px 20px -14px rgb(0 0 0 / 0.12);
+}
+.mas-symbol-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  min-width: 0;
+  padding-inline: 2px;
+}
+.mas-symbol-heading h2 {
+  font-size: 15px;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0;
+  color: var(--ma-ink);
+}
+.mas-section-count {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ma-surface2) 88%, transparent);
+  border: 1px solid var(--ma-edge-soft);
+  color: var(--ma-ink2);
+  white-space: nowrap;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.mas-section-count strong {
+  color: var(--ma-accent-ink);
+  font-weight: 800;
+}
+.mas-symbol-heading .mas-text-button {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--ma-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--ma-accent) 30%, transparent);
+}
+.mas-symbol-heading .mas-text-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ma-accent) 22%, transparent);
+  border-color: var(--ma-accent-ink);
+}
+
+.mas-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--mas-art-size, 136px) + 22px)), 1fr)
+  );
+  gap: 10px;
+}
+.mas-grid[data-density='atlas'] {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--mas-art-size, 136px) + 22px)), 1fr)
+  );
+}
+.mas-symbol-section[data-kind='number'] .mas-grid[data-density='atlas'] {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, calc(var(--mas-art-size, 136px) + 56px)), 1fr)
+  );
+}
+.mas-grid[data-density='chart'] {
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 8px;
+}
+
+.mas-card {
+  scroll-margin-block: 80px 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 6px 8px;
+  border: 1px solid var(--ma-edge);
+  border-radius: 14px;
+  background: var(--ma-surface);
+  color: var(--ma-ink);
+  text-align: start;
+  box-shadow: var(--node-shadow);
+  transition:
+    border-color 180ms ease,
+    background 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+.mas-card:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ma-accent-ink) 68%, var(--ma-edge));
+  transform: translateY(-2px);
+  box-shadow: var(--node-shadow-hover);
+}
+.mas-card[data-chosen] {
+  border-color: color-mix(in srgb, var(--ma-accent-ink) 52%, var(--ma-edge));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ma-accent) 8%, var(--ma-surface)),
+    var(--ma-surface) 65%
+  );
+}
+.mas-card[aria-expanded='true'] {
+  border-color: var(--ma-accent-ink);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ma-accent) 34%, transparent),
+    var(--node-shadow-selected);
+  background: color-mix(in srgb, var(--ma-accent) 8%, var(--ma-surface));
+}
+.mas-card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 43 / 24;
+  border-radius: 10px;
+  background: var(--ma-surface2);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.mas-card-art > .peg-plate {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  aspect-ratio: 43 / 24;
+  border-radius: 10px;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mas-card:hover:not(:disabled) .mas-card-art > .peg-plate {
+  transform: scale(1.035);
+}
+.mas-card-symbol {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.55rem;
+  block-size: 1.55rem;
+  padding-inline: 0.32rem;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--ma-surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    inset 0 0 0 1px var(--ma-edge);
+  color: var(--ma-ink);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.mas-card[data-chosen] .mas-card-symbol {
+  background: var(--ma-accent);
+  color: var(--accent-contrast, #10251c);
+  box-shadow:
+    0 2px 8px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.mas-card-mark {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  z-index: 2;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ma-accent);
+  color: var(--accent-contrast, #10251c);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.28),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.mas-card-name {
+  overflow: hidden;
+  margin-block-start: 6px;
+  padding-inline: 4px;
+  font-size: 12.5px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: start;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ma-ink);
+}
+.mas-card:not([data-chosen]) .mas-card-name {
+  color: var(--ma-ink2);
+}
+
+/* Recall board mode: conceal name until hover/focus */
+.mas-grid[data-hide-names] .mas-card-name {
+  position: absolute;
+  inset-inline: 6px;
+  inset-block-end: 6px;
+  z-index: 3;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ma-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--node-shadow);
+  visibility: hidden;
+}
+.mas-grid[data-hide-names] .mas-card:is(:hover, :focus-visible) .mas-card-name {
+  visibility: visible;
+}
+
+/* Chart board mode: compact index rows */
+.mas-grid[data-density='chart'] .mas-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 12px;
+}
+.mas-grid[data-density='chart'] .mas-card-art {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  aspect-ratio: auto;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 8px;
+}
+.mas-grid[data-density='chart'] .mas-card-art > .peg-plate {
+  width: 56px;
+  height: 32px;
+  flex: 0 0 56px;
+  aspect-ratio: 43 / 24;
+  border-radius: 7px;
+}
+.mas-grid[data-density='chart'] .mas-card-symbol {
+  position: static;
+  order: -1;
+  min-inline-size: 1.65rem;
+  block-size: 1.65rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.42rem;
+  background: var(--ma-surface2);
+  box-shadow: inset 0 0 0 1px var(--ma-edge-soft);
+  font-size: 0.82rem;
+}
+.mas-grid[data-density='chart'] .mas-card[data-chosen] .mas-card-symbol {
+  background: var(--ma-accent);
+  color: var(--accent-contrast, #10251c);
+}
+.mas-grid[data-density='chart'] .mas-card-mark {
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 15px;
+  height: 15px;
+}
+.mas-grid[data-density='chart'] .mas-card-name {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* ── Library Footer & Empty State ───────────────────────────────────────── */
+
+.mas-library-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 0;
+  color: var(--ma-ink2);
+  font-size: 12px;
+}
+.mas-library-footer button {
+  font-size: 12px;
+}
+.mas-library-footer > button:last-child {
+  color: var(--ma-ink3);
+}
+.mas-empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding: 48px 20px;
+  border: 1px dashed var(--ma-edge);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ma-surface) 60%, transparent);
+  color: var(--ma-ink2);
+}
+.mas-empty svg {
+  width: 24px;
+  height: 24px;
+  color: var(--ma-ink3);
+}
+.mas-empty p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.mas-reset,
+.mas-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--ma-edge);
+  background: var(--ma-surface);
+  padding: 12px 16px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  box-shadow: var(--node-shadow);
+}
+.mas-reset > div {
+  flex: 1;
+}
+.mas-reset p {
+  margin: 3px 0 0;
+  color: var(--ma-ink2);
+  font-size: 12px;
+}
+.mas-error {
+  border-color: var(--ma-bad);
+}
+.mas-error span {
+  flex: 1;
+}
+
+/* ── Tool Panels (Try a word, Practice, How it works) ───────────────────── */
+
+.mas-tool-panel {
+  max-width: 960px;
+  margin-inline: auto;
+  border: 1px solid var(--ma-edge);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ma-surface) 96%, white 2%),
+    var(--ma-surface)
+  );
+  border-radius: 20px;
+  padding: clamp(16px, 2.2vw, 24px);
+  box-shadow: var(--node-shadow);
+}
+#alphabet-panel-drill:has(.peg-drill__choices) .mas-tool-intro,
+#alphabet-panel-spell:has(.peg-rehearsal) .mas-tool-intro {
+  display: none;
+}
+.mas-tool-intro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  max-width: 780px;
+  margin: 0 auto 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ma-edge-soft);
+  text-align: start;
+}
+.mas-tool-intro > svg {
+  grid-row: 1 / span 2;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--ma-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--ma-accent) 28%, transparent);
+  color: var(--ma-accent-ink);
+  align-self: center;
+}
+.mas-tool-intro h2 {
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 780;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0;
+  color: var(--ma-ink);
+}
+.mas-tool-intro p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ma-ink2);
+  margin: 0;
+}
+.mas-tool-panel .peg-speller,
+.mas-tool-panel .peg-drill,
+.mas-tool-panel .peg-rules {
+  max-width: 780px;
+  margin-inline: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+.mas-tool-panel .peg-speller {
+  gap: 10px;
+}
+.mas-tool-panel .peg-speller__input {
+  padding: 16px 20px;
+  min-height: 64px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  border-radius: 14px;
+  border: 1.5px solid var(--ma-edge);
+  background: color-mix(in srgb, var(--ma-surface2) 70%, var(--ma-surface));
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.05);
+  transition:
+    border-color 150ms ease,
+    background 150ms ease,
+    box-shadow 150ms ease;
+}
+.mas-tool-panel .peg-speller__input:focus-visible {
+  background: var(--ma-surface);
+  border-color: var(--ma-accent-ink);
+  box-shadow: 0 0 0 3px var(--ma-accent-soft);
+  outline: none;
+}
+.mas-tool-panel .peg-speller__strip {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 0 10px;
+}
+.mas-tool-panel .peg-speller__slot {
+  flex: 0 1 184px;
+  min-width: 0;
+  gap: 6px;
+  padding: 8px 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--ma-edge);
+  background: var(--ma-surface2);
+  box-shadow: var(--node-shadow);
+}
+.mas-tool-panel .peg-speller__plate {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 43 / 24;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.mas-tool-panel .peg-speller__plate .peg-plate {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 43 / 24;
+  border-radius: 10px;
+}
+.mas-tool-panel .peg-speller__gap,
+.mas-tool-panel .peg-speller__blank {
+  width: 100%;
+  aspect-ratio: 43 / 24;
+  border-radius: 10px;
+  font-size: 20px;
+}
+@container (width >= 860px) {
+  .mas-tool-panel .peg-speller:has(.peg-rehearsal) {
+    max-width: 920px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 410px);
+    column-gap: 24px;
+    row-gap: 10px;
+    align-items: start;
+  }
+  .mas-tool-panel .peg-speller:has(.peg-rehearsal) > :not(.peg-rehearsal) {
+    grid-column: 1;
+  }
+  .mas-tool-panel .peg-speller:has(.peg-rehearsal) .peg-speller__strip {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 8px 0 4px;
+  }
+  .mas-tool-panel .peg-speller:has(.peg-rehearsal) .peg-speller__slot {
+    flex: 0 1 118px;
+    padding: 6px 6px 8px;
+    border-radius: 11px;
+  }
+  .mas-tool-panel .peg-speller:has(.peg-rehearsal) .peg-rehearsal {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    margin-top: 0;
+    padding-top: 0;
+    padding-inline-start: 22px;
+    border-top: 0;
+    border-inline-start: 1px solid var(--ma-edge-soft);
+  }
+}
+.mas-tool-panel .peg-drill {
+  max-width: 840px;
+}
+.mas-tool-panel .peg-drill__stage {
+  max-width: 400px;
+  margin-inline: auto;
+}
+.mas-tool-panel .peg-drill__choice .peg-plate {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 43 / 24;
+}

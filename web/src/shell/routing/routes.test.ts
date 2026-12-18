@@ -147,6 +147,7 @@ describe('route catalog hydration', () => {
     'learn',
     'plans',
     'course',
+    'mind-maps',
     'dojo',
     'workspace',
     'interviews',
@@ -164,6 +165,7 @@ describe('route catalog hydration', () => {
   it.each([
     'home',
     'about',
+    'mcp',
     'terms',
     'privacy',
     'pattern-verse',

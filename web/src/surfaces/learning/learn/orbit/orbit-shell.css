@@ -1,0 +1,776 @@
+/*
+ * Orbit — the discussion card: who reacted how (Clicks, Over the Top, Fuzzy),
+ * the composer and the comment thread, plus the atom that draws every reactor
+ * on the shell they chose. Shared by the studio header, the lesson guide, the
+ * memory-room toolbar, the plan header and an article's closing section.
+ *
+ * Token-only colours with base fallbacks (chrome hosts paint before theme.css
+ * aliases resolve). BEM `orb-` namespace. No `@layer` — this codebase has none.
+ */
+
+/* ------------------------------------------------------------- shell tones */
+
+.orb-tone-good {
+  --orb-tone: var(--good, #2f855a);
+}
+
+.orb-tone-accent {
+  --orb-tone: var(--accent, #b85c23);
+}
+
+.orb-tone-warn {
+  --orb-tone: var(--warn, #b7791f);
+}
+
+.orb-tone-bad {
+  --orb-tone: var(--bad, #c53030);
+}
+
+/* ---------------------------------------------------------------- trigger */
+
+.orb-tool {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  overflow: visible;
+  border: 1px solid var(--edge, #d8d2c6);
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--ink3, #8a8375);
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.orb-tool > svg {
+  position: relative;
+  z-index: 1;
+  width: 1.05rem;
+  height: 1.05rem;
+  animation: orb-tool-breathe 2.8s ease-in-out infinite;
+}
+
+/* Electron shells around the atom — the trigger reads as an orbit, not a static icon. */
+.orb-tool:not(.orb-tool--chip)::before,
+.orb-tool:not(.orb-tool--chip)::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1.25px dashed color-mix(in srgb, currentColor 72%, transparent);
+  pointer-events: none;
+}
+
+.orb-tool:not(.orb-tool--chip)::before {
+  inset: 0.16rem;
+  opacity: 0.58;
+  animation: orb-tool-spin 9s linear infinite;
+}
+
+.orb-tool:not(.orb-tool--chip)::after {
+  inset: 0.36rem;
+  opacity: 0.4;
+  animation: orb-tool-spin 5.5s linear infinite reverse;
+}
+
+.orb-tool:hover:not(.orb-tool--label),
+.orb-tool:focus-visible:not(.orb-tool--label) {
+  background: var(--panel2, #efe9dd);
+  color: var(--ink, #2c2621);
+  outline: none;
+  transform: scale(1.08);
+}
+
+.orb-tool:hover:not(.orb-tool--chip)::before,
+.orb-tool:focus-visible:not(.orb-tool--chip)::before {
+  animation-duration: 3.6s;
+}
+
+.orb-tool:hover:not(.orb-tool--chip)::after,
+.orb-tool:focus-visible:not(.orb-tool--chip)::after {
+  animation-duration: 2.4s;
+}
+
+.orb-tool:hover:not(.orb-tool--chip) > svg,
+.orb-tool:focus-visible:not(.orb-tool--chip) > svg {
+  animation-duration: 1.4s;
+}
+
+.orb-tool--on:not(.orb-tool--label) {
+  color: color-mix(in srgb, var(--accent, #b85c23) 82%, var(--ink, #2c2621));
+  border-color: color-mix(in srgb, var(--accent, #b85c23) 45%, var(--edge, #d8d2c6));
+  background: color-mix(in srgb, var(--accent, #b85c23) 10%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #b85c23) 16%, transparent);
+}
+
+.orb-tool--on:not(.orb-tool--chip)::before {
+  animation-duration: 6s;
+}
+
+@keyframes orb-tool-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orb-tool-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.14);
+  }
+}
+
+/* Chip: count beside the icon (lesson guide). Caption hosts add --label. */
+.orb-tool--chip {
+  width: auto;
+  gap: 0.3rem;
+  grid-auto-flow: column;
+  padding-inline: 0.5rem 0.55rem;
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 600;
+}
+
+/* Word label: a raised plate. Keep it on the tool row — bigger than the
+   26px chip, not a second masthead. */
+.orb-tool--label {
+  height: 2.2rem;
+  gap: 0.42rem;
+  padding: 0 0.88rem 0 0.72rem;
+  border: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 78%, var(--ink, #2c2621));
+  border-radius: 0.72rem;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel, #f4efe6) 55%, #fff) 0%,
+      transparent 46%,
+      color-mix(in srgb, var(--ink, #2c2621) 8%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--panel, #f4efe6) 88%, var(--panel2, #efe9dd));
+  color: var(--ink, #2c2621);
+  font-size: 0.875rem;
+  font-weight: 750;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--panel, #f4efe6) 70%, #fff);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel, #f4efe6) 80%, #fff),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink, #2c2621) 8%, transparent),
+    0 1px 0 color-mix(in srgb, var(--ink, #2c2621) 10%, var(--edge, #d8d2c6)),
+    0 3px 0 color-mix(in srgb, var(--ink, #2c2621) 16%, var(--edge, #d8d2c6)),
+    0 10px 18px -8px color-mix(in srgb, var(--ink, #2c2621) 34%, transparent);
+  transform: translateY(-1px);
+}
+
+.orb-tool--label > svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  animation: none;
+}
+
+.orb-tool--label:hover,
+.orb-tool--label:focus-visible {
+  outline: none;
+  color: var(--ink, #2c2621);
+  border-color: color-mix(in srgb, var(--edge, #d8d2c6) 62%, var(--ink, #2c2621));
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel, #f4efe6) 40%, #fff) 0%,
+      transparent 44%,
+      color-mix(in srgb, var(--ink, #2c2621) 6%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--panel, #f4efe6) 80%, var(--panel2, #efe9dd));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel, #f4efe6) 70%, #fff),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink, #2c2621) 7%, transparent),
+    0 1px 0 color-mix(in srgb, var(--ink, #2c2621) 10%, var(--edge, #d8d2c6)),
+    0 4px 0 color-mix(in srgb, var(--ink, #2c2621) 16%, var(--edge, #d8d2c6)),
+    0 14px 22px -10px color-mix(in srgb, var(--ink, #2c2621) 36%, transparent);
+  transform: translateY(-2px);
+}
+
+.orb-tool--label:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel, #f4efe6) 55%, #fff),
+    inset 0 2px 4px color-mix(in srgb, var(--ink, #2c2621) 10%, transparent),
+    0 1px 0 color-mix(in srgb, var(--ink, #2c2621) 12%, var(--edge, #d8d2c6));
+}
+
+.orb-tool--label.orb-tool--on {
+  border-color: color-mix(in srgb, var(--accent, #b85c23) 42%, var(--edge, #d8d2c6));
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--panel, #f4efe6) 50%, #fff) 0%,
+      transparent 48%,
+      color-mix(in srgb, var(--accent, #b85c23) 12%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--accent, #b85c23) 12%, var(--panel, #f4efe6));
+  color: color-mix(in srgb, var(--accent, #b85c23) 48%, var(--ink, #2c2621));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--panel, #f4efe6) 75%, #fff),
+    inset 0 -1px 0 color-mix(in srgb, var(--accent, #b85c23) 14%, transparent),
+    0 1px 0 color-mix(in srgb, var(--accent, #b85c23) 22%, var(--edge, #d8d2c6)),
+    0 3px 0 color-mix(in srgb, var(--accent, #b85c23) 28%, var(--edge, #d8d2c6)),
+    0 10px 18px -8px color-mix(in srgb, var(--accent, #b85c23) 28%, transparent);
+}
+
+.orb-tool__caption {
+  position: relative;
+  z-index: 1;
+  line-height: 1;
+}
+
+.orb-tool__badge {
+  position: absolute;
+  top: -0.26rem;
+  right: -0.28rem;
+  display: grid;
+  min-width: 0.85rem;
+  height: 0.85rem;
+  place-items: center;
+  border-radius: 999px;
+  padding-inline: 0.14rem;
+  background: color-mix(in srgb, var(--accent, #b85c23) 85%, var(--ink, #2c2621));
+  color: var(--panel, #f4efe6);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.orb-tool--chip .orb-tool__badge {
+  position: static;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.orb-tool--label .orb-tool__badge {
+  min-width: 1.2em;
+  height: 1.2em;
+  padding: 0 0.32em;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink, #2c2621) 9%, transparent);
+  box-shadow: inset 0 1px 1px color-mix(in srgb, var(--ink, #2c2621) 10%, transparent);
+  color: inherit;
+  font-size: 0.72em;
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------- popover */
+
+.orb-pop {
+  /* Position, top/left/bottom, width and max-height come inline from the
+     portal anchor math; the card itself is as tall as its content. */
+  z-index: var(--z-escape);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 85%, transparent);
+  border-radius: 0.95rem;
+  background: var(--panel, #f4efe6);
+  color: var(--ink, #2c2621);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink, #2c2621) 4%, transparent),
+    0 24px 48px -18px color-mix(in srgb, var(--ink, #2c2621) 30%, transparent),
+    0 6px 14px -8px color-mix(in srgb, var(--ink, #2c2621) 16%, transparent);
+  transform-origin: 88% top;
+  animation: orb-pop-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.orb-pop:focus {
+  outline: none;
+}
+
+.orb-pop[data-placement='above'] {
+  transform-origin: 88% bottom;
+  animation-name: orb-pop-in-above;
+}
+
+/* Phones: a bottom sheet at full width, under a scrim. */
+.orb-pop[data-placement='sheet'] {
+  border-bottom: 0;
+  border-radius: 1.1rem 1.1rem 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  transform-origin: 50% bottom;
+  animation-name: orb-sheet-in;
+}
+
+.orb-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-escape);
+  background: color-mix(in srgb, var(--ink, #2c2621) 32%, transparent);
+  animation: orb-fade-in 160ms ease both;
+}
+
+@keyframes orb-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes orb-pop-in-above {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes orb-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes orb-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.orb-pop__loading {
+  margin: 0;
+  padding: 1.25rem 0.85rem;
+  text-align: center;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-xs, 0.75rem);
+}
+
+/* ------------------------------------------------------------------- head */
+
+.orb-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 0 0 auto;
+  padding: 0.75rem 0.75rem 0.7rem 0.9rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 70%, transparent);
+}
+
+.orb-head__icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--accent, #b85c23) 13%, var(--panel, #f4efe6));
+  color: color-mix(in srgb, var(--accent, #b85c23) 82%, var(--ink, #2c2621));
+}
+
+.orb-head__icon > svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.orb-head__text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.orb-head__title {
+  margin: 0;
+  color: var(--ink, #2c2621);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.orb-head__meta {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-xs, 0.75rem);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orb-head__close {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  touch-action: manipulation;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--ink3, #8a8375);
+  cursor: pointer;
+}
+
+.orb-head__close:hover,
+.orb-head__close:focus-visible {
+  background: var(--panel2, #efe9dd);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.orb-head__close:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b85c23) 55%, transparent);
+}
+
+.orb-head__close > svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ------------------------------------------------------------------ panel */
+
+.orb-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.orb-panel[data-variant='popover'] {
+  overflow: hidden;
+}
+
+.orb-panel__loading {
+  padding: 1rem 0.9rem;
+}
+
+.orb-panel > .orb-notice {
+  margin: 0.75rem 0.9rem;
+}
+
+.orb-panel__error {
+  flex: 0 0 auto;
+}
+
+.orb-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.55rem;
+  background: var(--panel2, #efe9dd);
+  color: var(--ink2, #55503f);
+  font-size: var(--fs-xs, 0.75rem);
+  line-height: 1.4;
+}
+
+.orb-notice--bad {
+  border: 1px solid color-mix(in srgb, var(--bad, #c53030) 40%, var(--edge, #d8d2c6));
+  background: color-mix(in srgb, var(--bad, #c53030) 8%, transparent);
+}
+
+.orb-notice__action {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- reactions */
+
+.orb-react {
+  display: grid;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  padding: 0.7rem 0.9rem 0.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 60%, transparent);
+  background: color-mix(in srgb, var(--panel2, #efe9dd) 45%, var(--panel, #f4efe6));
+}
+
+.orb-react__prompt {
+  margin: 0;
+  color: var(--ink2, #55503f);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.orb-react__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.6rem;
+}
+
+.orb-react__chips .content-reaction-bar__chips {
+  gap: 0.35rem;
+}
+
+.orb-react__chips .content-reaction-bar__chip {
+  height: 1.85rem;
+  padding: 0 0.55rem 0 0.45rem;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+}
+
+.orb-react__chips .content-reaction-bar__chip svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.orb-react__chips .content-reaction-bar__count {
+  min-width: 1.15rem;
+  height: 1.15rem;
+  font-size: 0.62rem;
+}
+
+.orb-react__people {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.85rem;
+  padding: 0 0.5rem 0 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink3, #8a8375);
+  font-size: var(--fs-2xs, 0.6875rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orb-react__people:hover,
+.orb-react__people:focus-visible,
+.orb-react__people[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--edge, #d8d2c6) 90%, transparent);
+  background: var(--panel, #f4efe6);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.orb-faces {
+  display: inline-flex;
+}
+
+.orb-faces__face {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  overflow: hidden;
+  border: 2px solid var(--panel, #f4efe6);
+  border-radius: 999px;
+  background: var(--panel2, #efe9dd);
+}
+
+.orb-faces__face + .orb-faces__face {
+  margin-left: -0.45rem;
+}
+
+/* ------------------------------------------------------------------ people */
+
+.orb-people {
+  display: grid;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.6rem 0.9rem 0.9rem;
+  scrollbar-width: thin;
+}
+
+.orb-people__back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--ink2, #55503f);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.orb-people__back:hover,
+.orb-people__back:focus-visible {
+  background: var(--panel2, #efe9dd);
+  color: var(--ink, #2c2621);
+  outline: none;
+}
+
+.orb-people__back > svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.orb-people__stage {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0.25rem 0;
+  border-radius: 0.8rem;
+  background: radial-gradient(
+    ellipse 70% 70% at 50% 50%,
+    color-mix(in srgb, var(--accent, #b85c23) 10%, transparent),
+    transparent 72%
+  );
+}
+
+.orb-people__list {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orb-people__row {
+  --reaction-color: var(--accent, #b85c23);
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: var(--fs-xs, 0.75rem);
+  line-height: 1.4;
+}
+
+.orb-people__row[data-reaction='locks-in'] {
+  --reaction-color: #10b981;
+}
+
+.orb-people__row[data-reaction='over-the-top'] {
+  --reaction-color: #f97316;
+}
+
+.orb-people__row[data-reaction='hard-to-picture'] {
+  --reaction-color: #8b5cf6;
+}
+
+.orb-people__vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  color: var(--ink, #2c2621);
+  font-weight: 650;
+}
+
+.orb-people__vote > svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--reaction-color);
+}
+
+.orb-people__names {
+  min-width: 0;
+  color: var(--ink2, #55503f);
+}
+
+/* -------------------------------------------------------------------- join */
+
+.orb-join {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid color-mix(in srgb, var(--edge, #d8d2c6) 70%, transparent);
+  background: color-mix(in srgb, var(--accent, #b85c23) 6%, var(--panel, #f4efe6));
+}
+
+.orb-join__icon {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #b85c23) 14%, var(--panel, #f4efe6));
+  color: color-mix(in srgb, var(--accent, #b85c23) 85%, var(--ink, #2c2621));
+}
+
+.orb-join__icon > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.orb-join__text {
+  display: grid;
+  gap: 0.05rem;
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--fs-xs, 0.75rem);
+  line-height: 1.35;
+}
+
+.orb-join__text > strong {
+  color: var(--ink, #2c2621);
+  font-size: 0.8rem;
+}
+
+.orb-join__text > span {
+  color: var(--ink3, #8a8375);
+}
+
+.orb-join__action {
+  flex: 0 0 auto;
+  height: 2rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent, #b85c23);
+  color: var(--accent-contrast, #fff);
+  font-size: var(--fs-xs, 0.75rem);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.orb-join__action:hover,
+.orb-join__action:focus-visible {
+  background: color-mix(in srgb, var(--accent, #b85c23) 88%, var(--ink, #2c2621));
+  outline: none;
+}
+
+.orb-join__action:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #b85c23) 45%, transparent);
+}
