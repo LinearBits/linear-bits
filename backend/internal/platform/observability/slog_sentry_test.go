@@ -439,3 +439,27 @@ func TestWarnThrottleKeepsDistinctTelemetryFailuresApart(t *testing.T) {
 		t.Fatalf("second capture event = %q", got)
 	}
 }
+
+func TestRecordNeedsRedactionFastPathAndKeyLookup(t *testing.T) {
+	clean := slog.NewRecord(time.Now(), slog.LevelInfo, "http request", 0)
+	clean.AddAttrs(slog.String("method", "GET"), slog.Int("status", 200), slog.Group("http", slog.String("path", "/ok")))
+	if recordNeedsRedaction(clean, "") {
+		t.Fatal("clean lowercase record should take zero-allocation fast path")
+	}
+
+	dirty := slog.NewRecord(time.Now(), slog.LevelInfo, "auth", 0)
+	dirty.AddAttrs(slog.String("Email", "a@example.com"))
+	if !recordNeedsRedaction(dirty, "") {
+		t.Fatal("mixed-case sensitive key must require redaction")
+	}
+
+	nested := slog.NewRecord(time.Now(), slog.LevelInfo, "auth", 0)
+	nested.AddAttrs(slog.Group("user", slog.String("token", "secret")))
+	if !recordNeedsRedaction(nested, "") {
+		t.Fatal("nested sensitive key must require redaction")
+	}
+
+	if !isLowerASCII("method_name.sub") || isLowerASCII("Method") || isLowerASCII("café") {
+		t.Fatal("isLowerASCII returned unexpected classification")
+	}
+}

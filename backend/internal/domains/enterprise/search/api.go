@@ -241,7 +241,17 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	// The core store also returns "jobs" hits (interview sessions).
 	if scope == "" || scope == "all" || scope == "learn" || scope == "collab" || scope == "knowledge" || scope == "support" || scope == "bookings" || scope == "jobs" {
 		eg.Go(func() error {
-			coreHits, err := h.repo.Search(ctx, p.ID, q, limit)
+			var (
+				coreHits []Hit
+				err      error
+			)
+			if scoped, ok := h.repo.(interface {
+				SearchScoped(ctx context.Context, ownerID, query string, limit int, scope string) ([]Hit, error)
+			}); ok {
+				coreHits, err = scoped.SearchScoped(ctx, p.ID, q, limit, scope)
+			} else {
+				coreHits, err = h.repo.Search(ctx, p.ID, q, limit)
+			}
 			if err != nil {
 				coreErr = err
 				return nil

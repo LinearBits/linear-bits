@@ -12,6 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -35,22 +36,14 @@ type dashCounts struct {
 
 const dashCountsQuery = `
 select
-  (select count(*) from public.profiles where is_anonymous=false and not is_test) as users_total,
-  (select count(*) from public.profiles where is_anonymous=false and not is_test and created_at > now()-interval '7 days') as users_new7d,
-  (select count(*) from public.profiles where is_anonymous=false and not is_test and created_at > now()-interval '14 days' and created_at <= now()-interval '7 days') as users_prev7d,
-  (select count(*) from public.profiles where is_admin=true or admin_role='admin') as admins,
-  (select count(*) from public.profiles where plan_id='starter' and subscription_status in ('active','trialing','comp')
-    and (subscription_status <> 'comp' or (current_period_end is null or current_period_end > now())) and not is_test) as starter,
-  (select count(*) from public.profiles where plan_id='pro' and subscription_status in ('active','trialing','comp')
-    and (subscription_status <> 'comp' or (current_period_end is null or current_period_end > now())) and not is_test) as pro,
+  pc.users_total, pc.users_new7d, pc.users_prev7d, pc.admins, pc.starter, pc.pro,
   (select count(*) from public.courses where archived_at is null) as courses,
   (select count(*) from public.problems where archived_at is null) as problems,
   (select count(*) from public.items where archived_at is null) as items,
   0::int as companies,
   0::int as active_jobs,
   0::int as applications,
-  (select count(*) from public.pages) as pages_total,
-  (select count(*) from public.pages where published=true) as pages_published,
+  pg.pages_total, pg.pages_published,
   -- Estimated, not counted. admin_audit_log is append-only and grows forever
   -- (every admin action, every refund, every config change), so an exact
   -- count(*) here is a sequential scan of the largest write-only table in the
@@ -69,7 +62,21 @@ select
    end from pg_class c where c.oid = 'kernel.audit_logs'::regclass) as audit_rows,
   (select count(*) from public.achievements) as achievements,
   null::float8 as poll_stale_minutes,
-  (select extract(epoch from (now()-max(processed_at))) from billing.stripe_webhook_events) as webhook_lag_seconds`
+  (select extract(epoch from (now()-max(processed_at))) from billing.stripe_webhook_events) as webhook_lag_seconds
+from (select
+    count(*) filter (where is_anonymous=false and not is_test) as users_total,
+    count(*) filter (where is_anonymous=false and not is_test and created_at > now()-interval '7 days') as users_new7d,
+    count(*) filter (where is_anonymous=false and not is_test and created_at > now()-interval '14 days' and created_at <= now()-interval '7 days') as users_prev7d,
+    count(*) filter (where is_admin=true or admin_role='admin') as admins,
+    count(*) filter (where plan_id='starter' and subscription_status in ('active','trialing','comp')
+      and (subscription_status <> 'comp' or (current_period_end is null or current_period_end > now())) and not is_test) as starter,
+    count(*) filter (where plan_id='pro' and subscription_status in ('active','trialing','comp')
+      and (subscription_status <> 'comp' or (current_period_end is null or current_period_end > now())) and not is_test) as pro
+  from public.profiles) pc
+cross join (select
+    count(*) as pages_total,
+    count(*) filter (where published=true) as pages_published
+  from public.pages) pg`
 
 // signupSeriesQuery is the 14-day signup sparkline. It counts the same
 // population as users_new7d (members, not anonymous or seeded is_test
@@ -126,54 +133,122 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "metrics unavailable")
 		return
 	}
-	if overlay, ok := h.cachedJobsDashboardMetrics(ctx); ok {
-		overlay.apply(&counts)
-	}
-
-	// Signup sparkline: one point per day for the last 14 days.
-	signups := make([]map[string]any, 0, 14)
-	rows, sparkErr := h.db.Pool().Query(ctx, signupSeriesQuery)
-	signupsAvailable := sparkErr == nil
-	if sparkErr != nil {
-		slog.Warn("admin: signup sparkline query failed", "error", sparkErr)
-	} else {
-		for rows.Next() {
-			var day string
-			var c int
-			if err := rows.Scan(&day, &c); err != nil {
-				slog.Warn("admin: signup sparkline scan failed", "error", err)
-				signupsAvailable = false
-				break
+	// Run independent dashboard blocks concurrently and memoize the previously
+	// uncached signup series, migration status, and seed status queries.
+	var (
+		overlay          jobsDashboardOverlay
+		overlayOK        bool
+		signups          = []map[string]any{}
+		signupsAvailable bool
+		dbLatencyMs      *int64
+		migrationStatus  database.MigrationStatus
+		migrationErr     error
+		seedStates       map[string]database.SeedState
+		seedErr          error
+		ops              *opsSnapshot
+		opsErr           error
+		acquisition      *acquisitionMetrics
+		acquisitionErr   error
+		wallet           *walletMetrics
+		walletErr        error
+		runQuota         *runQuotaMetrics
+		runQuotaErr      error
+		funnel           *funnelMetrics
+		funnelErr        error
+		costs            costMetrics
+	)
+	var eg errgroup.Group
+	eg.SetLimit(6)
+	eg.Go(func() error {
+		overlay, overlayOK = h.cachedJobsDashboardMetrics(ctx)
+		return nil
+	})
+	eg.Go(func() error {
+		loaded, sparkErr := h.extraCaches.signupSeries.get("", dashboardCountsTTL, func() ([]map[string]any, error) {
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			rows, err := h.db.Pool().Query(loadCtx, signupSeriesQuery)
+			if err != nil {
+				return nil, err
 			}
-			signups = append(signups, map[string]any{"date": day, "count": c})
+			defer rows.Close()
+			series := make([]map[string]any, 0, 14)
+			for rows.Next() {
+				var day string
+				var c int
+				if err := rows.Scan(&day, &c); err != nil {
+					return nil, err
+				}
+				series = append(series, map[string]any{"date": day, "count": c})
+			}
+			if err := rows.Err(); err != nil {
+				return nil, err
+			}
+			return series, nil
+		})
+		if sparkErr != nil {
+			slog.Warn("admin: signup sparkline query failed", "error", sparkErr)
+			return nil
 		}
-		if err := rows.Err(); err != nil {
-			slog.Warn("admin: signup sparkline truncated", "error", err)
-			signupsAvailable = false
+		signups = loaded
+		signupsAvailable = true
+		return nil
+	})
+	eg.Go(func() error {
+		t0 := time.Now()
+		if _, err := h.db.Pool().Exec(ctx, `select 1`); err != nil {
+			slog.Warn("admin: metrics db latency probe failed", "error", err)
+			return nil
 		}
-		rows.Close()
-	}
-	if !signupsAvailable {
-		signups = signups[:0]
-	}
-
-	// DB latency probe. A failed probe is unavailable, not a latency: the
-	// counts above can be served from cache while the database is down, and the
-	// time it took to fail used to render as a healthy "3ms".
-	var dbLatencyMs *int64
-	t0 := time.Now()
-	if _, err := h.db.Pool().Exec(ctx, `select 1`); err != nil {
-		slog.Warn("admin: metrics db latency probe failed", "error", err)
-	} else {
 		elapsed := time.Since(t0).Milliseconds()
 		dbLatencyMs = &elapsed
+		return nil
+	})
+	eg.Go(func() error {
+		migrationStatus, migrationErr = h.extraCaches.migrationStatus.get("", analyticsMetricsTTL, func() (database.MigrationStatus, error) {
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			return database.InspectMigrations(loadCtx, h.db.Pool())
+		})
+		if migrationErr != nil {
+			migrationStatus.LatestVersion = database.LatestMigration()
+		}
+		return nil
+	})
+	eg.Go(func() error {
+		seedStates, seedErr = h.extraCaches.seedStates.get("", analyticsMetricsTTL, func() (map[string]database.SeedState, error) {
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			return database.InspectSeeds(loadCtx, h.db.Pool())
+		})
+		return nil
+	})
+	eg.Go(func() error {
+		ops, opsErr = h.opsMetrics(ctx)
+		// The cost side of MRR — see cost_metrics.go.
+		costs = h.costMetrics(ctx, ops)
+		return nil
+	})
+	eg.Go(func() error {
+		acquisition, acquisitionErr = h.acquisitionMetrics(ctx)
+		return nil
+	})
+	eg.Go(func() error {
+		wallet, walletErr = h.walletMetrics(ctx)
+		return nil
+	})
+	eg.Go(func() error {
+		runQuota, runQuotaErr = h.runQuotaMetrics(ctx)
+		return nil
+	})
+	eg.Go(func() error {
+		funnel, funnelErr = h.funnelMetrics(ctx)
+		return nil
+	})
+	_ = eg.Wait()
+	if overlayOK {
+		overlay.apply(&counts)
 	}
-
-	migrationStatus, migrationErr := database.InspectMigrations(ctx, h.db.Pool())
-	if migrationErr != nil {
-		migrationStatus.LatestVersion = database.LatestMigration()
-	}
-	seedStates, seedErr := database.InspectSeeds(ctx, h.db.Pool())
 	seedState := func(name string) map[string]any {
 		state := seedStates[name]
 		var lastRunAt any
@@ -187,13 +262,6 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 			"lastRunAt":       lastRunAt,
 		}
 	}
-	ops, opsErr := h.opsMetrics(ctx)
-	acquisition, acquisitionErr := h.acquisitionMetrics(ctx)
-	wallet, walletErr := h.walletMetrics(ctx)
-	runQuota, runQuotaErr := h.runQuotaMetrics(ctx)
-	funnel, funnelErr := h.funnelMetrics(ctx)
-	// The cost side of MRR — see cost_metrics.go.
-	costs := h.costMetrics(ctx, ops)
 	payload := map[string]any{
 		"generatedAt": time.Now().UTC(),
 		"users": map[string]any{

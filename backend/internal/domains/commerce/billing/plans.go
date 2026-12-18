@@ -61,6 +61,8 @@ const (
 	FeatureTimedAssessments = "timed_assessments"
 	FeaturePersonalization  = "personalization"
 	FeatureCodeExecution    = "code_execution"
+	FeatureCompanyLoops     = "company_loops"
+	FeatureDepthRooms       = "depth_rooms"
 )
 
 // Plan copy for the DB-outage catalog, kept as constants for parity checks.
@@ -177,6 +179,8 @@ func defaultCatalog() []Plan {
 				FeatureTimedAssessments,
 				FeaturePersonalization,
 				FeatureCodeExecution,
+				FeatureCompanyLoops,
+				FeatureDepthRooms,
 			},
 			Highlight: true,
 		},

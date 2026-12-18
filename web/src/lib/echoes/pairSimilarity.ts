@@ -80,18 +80,7 @@ const MAX_SECTIONIZE_LINE = 400;
 
 const CONCEPT_LABEL = new Map(CONCEPTS.map((concept) => [concept.id, concept.label]));
 
-const KIND_LABEL: Readonly<Record<SectionKind, string>> = {
-  signature: 'Signature',
-  guard: 'Edge-case guard',
-  setup: 'Setup',
-  build: 'Build',
-  loop: 'Loop',
-  traverse: 'Traversal',
-  branch: 'Branch',
-  return: 'Return',
-  update: 'Update',
-  block: 'Block',
-};
+import { kindLabelForLines } from './pairLineKind';
 
 interface Line {
   /** Index into `text.split('\n')`. */
@@ -100,6 +89,7 @@ interface Line {
   tokens: number;
   weight: number;
   bigrams: Map<string, number>;
+  bigramTotal: number;
   raw: string;
 }
 
@@ -217,12 +207,14 @@ function readSide(side: CodeSide): Side {
     const key = shapeString(source, side.lang);
     const tokens = key ? key.split(' ') : [];
     if (tokens.length < MIN_LINE_TOKENS) return;
+    const bigrams = bigramsOf(tokens);
     lines.push({
       at,
       key,
       tokens: tokens.length,
       weight: Math.min(tokens.length, MAX_LINE_WEIGHT),
-      bigrams: bigramsOf(tokens),
+      bigrams,
+      bigramTotal: tokens.length + 1,
       raw: source,
     });
   });
@@ -247,15 +239,23 @@ function readSide(side: CodeSide): Side {
 
 function lineSimilarity(a: Line, b: Line): number {
   if (a.key === b.key) return 1;
-  if (Math.min(a.tokens, b.tokens) < 4) return 0;
-  if (Math.min(a.tokens, b.tokens) / Math.max(a.tokens, b.tokens) < 0.6) return 0;
+  const minTokens = Math.min(a.tokens, b.tokens);
+  if (minTokens < 4) return 0;
+  const maxTokens = Math.max(a.tokens, b.tokens);
+  if (minTokens / maxTokens < 0.6) return 0;
+  const total = a.bigramTotal + b.bigramTotal;
+  const [small, large] =
+    a.bigrams.size <= b.bigrams.size ? [a.bigrams, b.bigrams] : [b.bigrams, a.bigrams];
+  const minShared = (CLOSE_SIMILARITY * total) / 2;
   let shared = 0;
-  let total = 0;
-  for (const [gram, count] of a.bigrams) {
-    total += count;
-    shared += Math.min(count, b.bigrams.get(gram) ?? 0);
+  let remaining = a.bigrams.size <= b.bigrams.size ? a.bigramTotal : b.bigramTotal;
+  for (const [gram, count] of small) {
+    const other = large.get(gram);
+    if (other !== undefined) shared += count < other ? count : other;
+    remaining -= count;
+    // Upper bound cannot cross CLOSE_SIMILARITY even if every remaining gram matches.
+    if (shared + remaining < minShared) return 0;
   }
-  for (const count of b.bigrams.values()) total += count;
   const dice = (2 * shared) / total;
   // Equal pair counts can hide a different order (`a + b - c` / `a - b + c`):
   // only an identical shape is a perfect match.
@@ -490,12 +490,14 @@ function realign(run: Run, a: Side, b: Side, sim: Float32Array): Run {
     if (here === score[at(r - 1, c)]) r--;
     else if (here === score[at(r, c - 1)]) c--;
     else {
-      pairs.unshift([i0 + r - 1, j0 + c - 1]);
-      sims.unshift(sim[(i0 + r - 1) * m + j0 + c - 1]!);
+      pairs.push([i0 + r - 1, j0 + c - 1]);
+      sims.push(sim[(i0 + r - 1) * m + j0 + c - 1]!);
       r--;
       c--;
     }
   }
+  pairs.reverse();
+  sims.reverse();
   return pairs.length ? { pairs, sims } : run;
 }
 
@@ -508,70 +510,8 @@ function sharedConcept(a: string, b: string): string | undefined {
   return matchConcepts(a).find((id) => right.has(id));
 }
 
-/**
- * What one line is, from its own head. Sections are too coarse for a short
- * span — a loop header sitting under a function's opening section would read
- * as "Signature" — so the section kind is only the fallback.
- */
-function lineKind(raw: string): SectionKind | undefined {
-  const t = raw.trim();
-  if (/^(for|while|do|loop)\b/.test(t)) return 'loop';
-  if (/^(}\s*)?(if|else|elif|switch|case|default|match)\b/.test(t)) return 'branch';
-  if (/^return\b/.test(t)) return 'return';
-  if (/^(func|def|fn|fun)\b/.test(t)) return 'signature';
-  return isMethodHead(t) ? 'signature' : undefined;
-}
-
-/** Statements that read like `Word name(args)` but call, not declare. */
-const STATEMENT_HEAD =
-  /^(raise|throw|go|defer|await|yield|new|delete|del|assert|print|echo|else|case|import|using|package)\b/;
-
-/**
- * A Java/C-style method head: `[modifiers] Type name(params) [throws X] {`.
- * Checked piecewise rather than with one regex — a single pattern with
- * overlapping whitespace classes backtracks badly on long runs of spaces.
- */
-function isMethodHead(t: string): boolean {
-  if (!t.endsWith('{') || STATEMENT_HEAD.test(t)) return false;
-  const paren = t.indexOf('(');
-  if (paren < 0) return false;
-  const head = t.slice(0, paren).trim();
-  if (!/^[\w<>[\],.? ]+$/.test(head)) return false;
-  const words = head.split(/\s+/);
-  return words.length >= 2 && /^\w+$/.test(words[words.length - 1]!);
-}
-
-/** Which kinds name a part first: the algorithm before its scaffolding. */
-const KIND_PRIORITY: readonly SectionKind[] = [
-  'loop',
-  'traverse',
-  'branch',
-  'build',
-  'update',
-  'guard',
-  'setup',
-  'return',
-  'signature',
-];
-
 function kindLabel(side: Side, span: LineSpan): string {
-  const lines = side.lines.filter((line) => line.at >= span.start && line.at <= span.end);
-  const heads = new Set(lines.flatMap((line) => lineKind(line.raw) ?? []));
-  if (heads.has('signature') && heads.has('return')) return 'Whole function';
-  // Lines without a telling head borrow their section's kind, but only when no
-  // line in the part has one — a loop's body should not add "+ setup".
-  const kinds = heads.size
-    ? heads
-    : new Set(
-        lines.flatMap((line) => {
-          const kind = side.kinds[line.at];
-          return kind && kind !== 'block' && kind !== 'signature' ? [kind] : [];
-        }),
-      );
-  if (!kinds.size) return span.start === span.end ? 'Statement' : 'Block';
-  const [first, second] = KIND_PRIORITY.filter((kind) => kinds.has(kind));
-  const named = KIND_LABEL[first!];
-  return second ? `${named} + ${KIND_LABEL[second].toLowerCase()}` : named;
+  return kindLabelForLines(side.lines, side.kinds, span);
 }
 
 function label(
@@ -604,7 +544,8 @@ function ideaLinks(
   covered: Set<string>,
 ): { link: Omit<CodeLink, 'id'>; credit: number }[] {
   const out: { link: Omit<CodeLink, 'id'>; credit: number }[] = [];
-  const lineAt = (side: Side, at: number) => side.lines.find((line) => line.at === at);
+  const linesA = new Map(a.lines.map((line) => [line.at, line]));
+  const linesB = new Map(b.lines.map((line) => [line.at, line]));
   const free = (taken: Set<number>, span: LineSpan) => {
     for (let i = span.start; i <= span.end; i++) if (taken.has(i)) return false;
     return true;
@@ -612,29 +553,36 @@ function ideaLinks(
   const take = (taken: Set<number>, span: LineSpan) => {
     for (let i = span.start; i <= span.end; i++) taken.add(i);
   };
-  const candidates = (side: Side): { span: LineSpan; concepts: string[] }[] => [
-    ...side.lines.map((line) => ({
-      span: { start: line.at, end: line.at },
-      concepts: matchConcepts(line.raw.trim()),
-    })),
-    ...side.sections.map((section) => ({
-      span: { start: section.startLine, end: section.endLine },
-      concepts: matchConcepts(spanText(side, { start: section.startLine, end: section.endLine })),
-    })),
-  ];
-  const left = candidates(a);
-  const right = candidates(b);
-  for (const concept of CONCEPTS.map((entry) => entry.id)) {
+  const candidates = (side: Side, taken: Set<number>): { span: LineSpan; concepts: string[] }[] => {
+    const items: { span: LineSpan; concepts: string[] }[] = [];
+    for (const line of side.lines) {
+      if (taken.has(line.at)) continue;
+      const concepts = matchConcepts(line.raw.trim());
+      if (concepts.length) items.push({ span: { start: line.at, end: line.at }, concepts });
+    }
+    for (const section of side.sections) {
+      const span = { start: section.startLine, end: section.endLine };
+      if (!free(taken, span)) continue;
+      const concepts = matchConcepts(spanText(side, span));
+      if (concepts.length) items.push({ span, concepts });
+    }
+    return items;
+  };
+  const left = candidates(a, takenA);
+  const right = candidates(b, takenB);
+  if (!left.length || !right.length) return out;
+  for (const concept of CONCEPT_LABEL.keys()) {
     if (covered.has(concept)) continue;
     const l = left.find((c) => c.concepts.includes(concept) && free(takenA, c.span));
+    if (!l) continue;
     const r = right.find((c) => c.concepts.includes(concept) && free(takenB, c.span));
-    if (!l || !r) continue;
+    if (!r) continue;
     take(takenA, l.span);
     take(takenB, r.span);
     covered.add(concept);
     const single = l.span.start === l.span.end && r.span.start === r.span.end;
-    const lineA = single ? lineAt(a, l.span.start) : undefined;
-    const lineB = single ? lineAt(b, r.span.start) : undefined;
+    const lineA = single ? linesA.get(l.span.start) : undefined;
+    const lineB = single ? linesB.get(r.span.start) : undefined;
     const shape = lineA && lineB ? lineSimilarity(lineA, lineB) : 0;
     out.push({
       link: {
@@ -687,10 +635,14 @@ export function compareCode(leftSide: CodeSide, rightSide: CodeSide): CodeSimila
     });
     // A merged run can hold a comparable line on either side that matched
     // nothing — the "small edit" inside an otherwise shared block.
-    const pairedA = new Set(pairs.map(([i]) => i));
-    const pairedB = new Set(pairs.map(([, j]) => j));
-    pairedA.forEach((line) => matchedA.add(line));
-    pairedB.forEach((line) => matchedB.add(line));
+    const pairedA = new Set<number>();
+    const pairedB = new Set<number>();
+    for (const [li, ri] of pairs) {
+      pairedA.add(li);
+      pairedB.add(ri);
+      matchedA.add(li);
+      matchedB.add(ri);
+    }
     const unpaired = (side: Side, span: LineSpan, paired: Set<number>) =>
       side.lines
         .filter((line) => line.at > span.start && line.at < span.end && !paired.has(line.at))

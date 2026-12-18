@@ -15,13 +15,13 @@ import (
 
 func depthRoomsMux(auth memoryRoomBookAuth, rooms bool) *http.ServeMux {
 	defs := map[string]entitlement.EntitlementDef{
-		entitlementkit.FlagProblemScenes:  {Key: entitlementkit.FlagProblemScenes, Kind: "flag"},
-		entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag"},
+		entitlementkit.FlagProblemScenes: {Key: entitlementkit.FlagProblemScenes, Kind: "flag"},
+		entitlementkit.FlagDepthRooms:    {Key: entitlementkit.FlagDepthRooms, Kind: "flag"},
 	}
 	engine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagProblemScenes},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagProblemScenes},
-		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagDepthRooms},
 	}, defs)
 	h := NewHandler(nil, auth)
 	h.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: rooms})
@@ -109,26 +109,29 @@ func (g stubDepthRoomItemGate) ItemsLockedForProfileIDs(_ context.Context, _ *id
 	return out
 }
 
-func TestDepthRoomsOpenForFreeAccountsWithPremiumContentAndGuestOpenItems(t *testing.T) {
+func TestDepthRoomsStayProEvenWithOpenLibraryAndOpenItemGate(t *testing.T) {
 	defs := map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagProblemScenes:  {Key: entitlementkit.FlagProblemScenes, Kind: "flag"},
 		entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag"},
+		entitlementkit.FlagDepthRooms:     {Key: entitlementkit.FlagDepthRooms, Kind: "flag"},
 	}
 	engine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagProblemScenes},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagPremiumContent},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagProblemScenes},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagDepthRooms},
 	}, defs)
 
 	free := memoryRoomBookAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: "free"}}
 	hFree := NewHandler(nil, free)
 	hFree.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: true})
 	hFree.SetEntitlementEngine(engine)
+	hFree.SetMemoryRoomItemGate(stubDepthRoomItemGate{openID: "binary-search"})
 	mFree := http.NewServeMux()
 	hFree.Register(mFree)
-	if rec := requestDepthRooms(mFree, "binary-search"); rec.Code != http.StatusOK {
-		t.Fatalf("signed-in Free account depth room status=%d body=%s", rec.Code, rec.Body.String())
+	if rec := requestDepthRooms(mFree, "binary-search"); rec.Code != http.StatusPaymentRequired {
+		t.Fatalf("signed-in Free account depth room status=%d want 402 body=%s", rec.Code, rec.Body.String())
 	}
 
 	guest := memoryRoomBookAuth{code: http.StatusUnauthorized, message: "sign in required"}
@@ -138,8 +141,8 @@ func TestDepthRoomsOpenForFreeAccountsWithPremiumContentAndGuestOpenItems(t *tes
 	hGuest.SetMemoryRoomItemGate(stubDepthRoomItemGate{openID: "binary-search"})
 	mGuest := http.NewServeMux()
 	hGuest.Register(mGuest)
-	if rec := requestDepthRooms(mGuest, "binary-search"); rec.Code != http.StatusOK {
-		t.Fatalf("guest open item depth room status=%d body=%s", rec.Code, rec.Body.String())
+	if rec := requestDepthRooms(mGuest, "binary-search"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("guest open item depth room status=%d, want 401", rec.Code)
 	}
 	if rec := requestDepthRooms(mGuest, "edit-distance"); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("guest locked item depth room status=%d, want 401", rec.Code)

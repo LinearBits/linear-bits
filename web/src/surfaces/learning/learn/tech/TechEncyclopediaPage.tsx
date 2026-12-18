@@ -209,7 +209,12 @@ export function TechEncyclopediaPage() {
                 robots: 'noindex,nofollow' as const,
               }
             : hydrating && skills.length === 0
-              ? { title: 'Tech Encyclopedia · LinearBits', robots: 'noindex,nofollow' as const }
+              ? {
+                  // Keep any server-rendered metadata intact during initial hydration.
+                  enabled: false,
+                  title: 'Tech Encyclopedia · LinearBits',
+                  robots: 'noindex,nofollow' as const,
+                }
               : buildTechSeo({
                   origin: publicAppUrl(),
                   route: seoRoute('learn-tech'),

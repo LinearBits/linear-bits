@@ -12,7 +12,16 @@
  * when any one placement is. Edits stay drafts until "Review & save" sends the
  * changed ids, with a reason, as one audited request.
  */
-import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   BookOpen,
   ChevronRight,
@@ -49,9 +58,14 @@ import { InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import { useToast } from '@admin/shell/ToastProvider';
 import { cn } from '@admin/lib/cn';
+import {
+  filterContentAccessGroups,
+  type ContentAccessDerived as Derived,
+  type ContentAccessDrafts as Drafts,
+  type ContentAccessProblemState as ProblemState,
+  type ContentAccessTier as Tier,
+} from './contentAccessFilter';
 
-type Tier = 'all' | 'free' | 'pro' | 'changed';
-type Drafts = Record<string, boolean>;
 const MAX_REASON = 500;
 
 const TIER_LABELS: Record<Tier, string> = {
@@ -59,24 +73,6 @@ const TIER_LABELS: Record<Tier, string> = {
   free: 'Free',
   pro: 'Pro',
   changed: 'Changed',
-};
-
-/** Why a problem is Pro beyond its own switch, after drafts. */
-type ProblemState = {
-  ownPro: boolean;
-  /** Courses whose paywall locks one of its placements. */
-  viaCourses: string[];
-  /** A legacy item row sits on a placement: it walls guests only. */
-  viaOther: boolean;
-  effectivePro: boolean;
-  changed: boolean;
-};
-
-type Derived = {
-  courseIsPro: (course: AdminContentAccessCourse) => boolean;
-  problems: Map<string, ProblemState>;
-  courseCounts: Map<string, { total: number; pro: number }>;
-  totals: { problems: number; free: number; pro: number };
 };
 
 /** Only an entitlement wall reaches a signed-in member; offer rows are purchases. */
@@ -271,14 +267,14 @@ function AccessSwitch({
   );
 }
 
-function ProblemRow({
+const ProblemRow = memo(function ProblemRow({
   problem,
   courseId,
   state,
   courseTitles,
   canManage,
   draftChanged,
-  onToggle,
+  onProblem,
 }: {
   problem: AdminContentAccessProblem;
   courseId: string;
@@ -286,8 +282,9 @@ function ProblemRow({
   courseTitles: Map<string, string>;
   canManage: boolean;
   draftChanged: boolean;
-  onToggle: (isPro: boolean) => void;
+  onProblem: (problem: AdminContentAccessProblem, isPro: boolean) => void;
 }) {
+  const onToggle = useCallback((next: boolean) => onProblem(problem, next), [onProblem, problem]);
   const here = problem.placements.find((p) => p.courseId === courseId);
   const elsewhere = [
     ...new Set(problem.placements.filter((p) => p.courseId !== courseId).map((p) => p.courseTitle)),
@@ -347,9 +344,9 @@ function ProblemRow({
       </div>
     </li>
   );
-}
+});
 
-function CourseGroup({
+const CourseGroup = memo(function CourseGroup({
   course,
   problems,
   derived,
@@ -371,15 +368,20 @@ function CourseGroup({
   canManage: boolean;
   courseDrafts: Drafts;
   problemDrafts: Drafts;
-  onToggleOpen: () => void;
-  onCourse: (isPro: boolean) => void;
+  onToggleOpen: (courseId: string, currentlyOpen: boolean) => void;
+  onCourse: (course: AdminContentAccessCourse, isPro: boolean) => void;
   onProblem: (problem: AdminContentAccessProblem, isPro: boolean) => void;
-  onQuick: (action: 'easy-free' | 'all-pro' | 'all-free') => void;
+  onQuick: (course: AdminContentAccessCourse, action: 'easy-free' | 'all-pro' | 'all-free') => void;
 }) {
   const bodyId = useId();
   const counts = derived.courseCounts.get(course.id) ?? { total: 0, pro: 0 };
   const isPro = derived.courseIsPro(course);
   const changed = course.id in courseDrafts;
+  const handleToggleOpen = useCallback(
+    () => onToggleOpen(course.id, open),
+    [onToggleOpen, course.id, open],
+  );
+  const handleCourse = useCallback((next: boolean) => onCourse(course, next), [onCourse, course]);
   return (
     <li
       className={cn(
@@ -394,7 +396,7 @@ function CourseGroup({
           className="flex min-w-0 flex-[1_1_14rem] items-center gap-1.5 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
-          onClick={onToggleOpen}
+          onClick={handleToggleOpen}
         >
           <ChevronRight
             className={cn('h-3.5 w-3.5 shrink-0 text-ink3 transition', open && 'rotate-90')}
@@ -418,7 +420,7 @@ function CourseGroup({
             isPro={isPro}
             disabled={!canManage}
             changed={changed}
-            onChange={onCourse}
+            onChange={handleCourse}
           />
         )}
       </div>
@@ -433,21 +435,21 @@ function CourseGroup({
               <button
                 type="button"
                 className={cn(btnCls, 'min-h-7 py-0.5 text-[11px]')}
-                onClick={() => onQuick('easy-free')}
+                onClick={() => onQuick(course, 'easy-free')}
               >
                 Make Easy problems free
               </button>
               <button
                 type="button"
                 className={cn(btnCls, 'min-h-7 py-0.5 text-[11px]')}
-                onClick={() => onQuick('all-pro')}
+                onClick={() => onQuick(course, 'all-pro')}
               >
                 All problems Pro
               </button>
               <button
                 type="button"
                 className={cn(btnCls, 'min-h-7 py-0.5 text-[11px]')}
-                onClick={() => onQuick('all-free')}
+                onClick={() => onQuick(course, 'all-free')}
               >
                 All Free
               </button>
@@ -464,7 +466,7 @@ function CourseGroup({
                   courseTitles={courseTitles}
                   canManage={canManage}
                   draftChanged={problem.id in problemDrafts}
-                  onToggle={(next) => onProblem(problem, next)}
+                  onProblem={onProblem}
                 />
               ))}
             </ul>
@@ -475,7 +477,7 @@ function CourseGroup({
       ) : null}
     </li>
   );
-}
+});
 
 type ChangeLine = {
   key: string;
@@ -551,46 +553,58 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
     return map;
   }, [data]);
 
-  const setCourse = (course: AdminContentAccessCourse, isPro: boolean) =>
-    setCourseDrafts((d) => withDraft(d, course.id, isPro, course.isPro));
-  const setProblem = (problem: AdminContentAccessProblem, isPro: boolean) =>
-    setProblemDrafts((d) => withDraft(d, problem.id, isPro, problem.isPro));
+  const setCourse = useCallback(
+    (course: AdminContentAccessCourse, isPro: boolean) =>
+      setCourseDrafts((d) => withDraft(d, course.id, isPro, course.isPro)),
+    [],
+  );
+  const setProblem = useCallback(
+    (problem: AdminContentAccessProblem, isPro: boolean) =>
+      setProblemDrafts((d) => withDraft(d, problem.id, isPro, problem.isPro)),
+    [],
+  );
+  const toggleOpen = useCallback(
+    (courseId: string, currentlyOpen: boolean) =>
+      setOpenState((s) => ({ ...s, [courseId]: !currentlyOpen })),
+    [],
+  );
 
-  const quickAction = (
-    course: AdminContentAccessCourse,
-    action: 'easy-free' | 'all-pro' | 'all-free',
-  ) => {
-    if (!derived) return;
-    const editable = (problemsByCourse.get(course.id) ?? []).filter((p) => !p.requirement);
-    const isEasy = (p: AdminContentAccessProblem) => p.difficulty.trim().toLowerCase() === 'easy';
-    let nextProblems = problemDrafts;
-    let nextCourses = courseDrafts;
-    const put = (p: AdminContentAccessProblem, isPro: boolean) => {
-      nextProblems = withDraft(nextProblems, p.id, isPro, p.isPro);
-    };
-    if (action === 'all-pro') {
-      for (const p of editable) put(p, true);
-    } else if (action === 'all-free') {
-      if (!course.requirement) nextCourses = withDraft(nextCourses, course.id, false, course.isPro);
-      for (const p of editable) put(p, false);
-    } else {
-      // Easy problems cannot be free inside a Pro course, so the course
-      // switch moves to Free and the rest keep Pro on their own switch.
-      const coursePro = !course.requirement && (courseDrafts[course.id] ?? course.isPro);
-      if (coursePro) nextCourses = withDraft(nextCourses, course.id, false, course.isPro);
-      for (const p of editable) {
-        if (isEasy(p)) put(p, false);
-        // Keep Pro only what this course was locking: a free-set placement
-        // stays open in a Pro course, so walling it on its own switch would
-        // turn a free problem Pro.
-        else if (coursePro && derived.problems.get(p.id)?.viaCourses.includes(course.id)) {
-          put(p, true);
+  const quickAction = useCallback(
+    (course: AdminContentAccessCourse, action: 'easy-free' | 'all-pro' | 'all-free') => {
+      if (!derived) return;
+      const editable = (problemsByCourse.get(course.id) ?? []).filter((p) => !p.requirement);
+      const isEasy = (p: AdminContentAccessProblem) => p.difficulty.trim().toLowerCase() === 'easy';
+      let nextProblems = problemDrafts;
+      let nextCourses = courseDrafts;
+      const put = (p: AdminContentAccessProblem, isPro: boolean) => {
+        nextProblems = withDraft(nextProblems, p.id, isPro, p.isPro);
+      };
+      if (action === 'all-pro') {
+        for (const p of editable) put(p, true);
+      } else if (action === 'all-free') {
+        if (!course.requirement)
+          nextCourses = withDraft(nextCourses, course.id, false, course.isPro);
+        for (const p of editable) put(p, false);
+      } else {
+        // Easy problems cannot be free inside a Pro course, so the course
+        // switch moves to Free and the rest keep Pro on their own switch.
+        const coursePro = !course.requirement && (courseDrafts[course.id] ?? course.isPro);
+        if (coursePro) nextCourses = withDraft(nextCourses, course.id, false, course.isPro);
+        for (const p of editable) {
+          if (isEasy(p)) put(p, false);
+          // Keep Pro only what this course was locking: a free-set placement
+          // stays open in a Pro course, so walling it on its own switch would
+          // turn a free problem Pro.
+          else if (coursePro && derived.problems.get(p.id)?.viaCourses.includes(course.id)) {
+            put(p, true);
+          }
         }
       }
-    }
-    setCourseDrafts(nextCourses);
-    setProblemDrafts(nextProblems);
-  };
+      setCourseDrafts(nextCourses);
+      setProblemDrafts(nextProblems);
+    },
+    [courseDrafts, derived, problemDrafts, problemsByCourse],
+  );
 
   const discard = () => {
     setCourseDrafts({});
@@ -685,46 +699,43 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
     await load();
   };
 
+  const deferredQuery = useDeferredValue(query);
+  const needle = deferredQuery.trim().toLowerCase();
+  const proCourseCount = useMemo(
+    () =>
+      data && derived ? data.courses.filter((course) => derived.courseIsPro(course)).length : 0,
+    [data, derived],
+  );
+  const groups = useMemo(
+    () =>
+      filterContentAccessGroups({
+        derived,
+        sortedCourses,
+        problemsByCourse,
+        courseFilter,
+        needle,
+        tier,
+        courseDrafts,
+        problemDrafts,
+      }),
+    [
+      derived,
+      sortedCourses,
+      problemsByCourse,
+      courseFilter,
+      needle,
+      tier,
+      courseDrafts,
+      problemDrafts,
+    ],
+  );
+
   if (loading && !data) return <LoadingLine>Loading content access…</LoadingLine>;
   if (!data || !derived) {
     return (
       <ErrorRetry message={error || 'Content access unavailable.'} onRetry={() => void load()} />
     );
   }
-
-  const proCourseCount = data.courses.filter((course) => derived.courseIsPro(course)).length;
-  const needle = query.trim().toLowerCase();
-  const filtersActive = needle !== '' || tier !== 'all';
-  const matchesTier = (problem: AdminContentAccessProblem) => {
-    if (problem.id in problemDrafts) return true;
-    const state = derived.problems.get(problem.id)!;
-    if (tier === 'free') return !state.effectivePro;
-    if (tier === 'pro') return state.effectivePro;
-    if (tier === 'changed') return state.changed;
-    return true;
-  };
-  const groups = sortedCourses
-    .filter((course) => !courseFilter || course.id === courseFilter)
-    .map((course) => {
-      const courseHit = needle !== '' && course.title.toLowerCase().includes(needle);
-      const problems = (problemsByCourse.get(course.id) ?? []).filter((problem) => {
-        if (!matchesTier(problem)) return false;
-        if (!needle || courseHit) return true;
-        const topic = problem.placements.find((p) => p.courseId === course.id)?.topicTitle ?? '';
-        return (
-          problem.title.toLowerCase().includes(needle) ||
-          problem.id.toLowerCase().includes(needle) ||
-          topic.toLowerCase().includes(needle)
-        );
-      });
-      const keep =
-        !filtersActive ||
-        problems.length > 0 ||
-        course.id in courseDrafts ||
-        (courseHit && tier === 'all');
-      return { course, problems, keep };
-    })
-    .filter((group) => group.keep);
 
   const isOpen = (courseId: string) =>
     openState[courseId] ?? (needle !== '' || tier === 'changed' || courseFilter === courseId);
@@ -947,10 +958,10 @@ export function ContentAccessPanel({ onSaved }: { onSaved?: () => void } = {}) {
               canManage={canManage}
               courseDrafts={courseDrafts}
               problemDrafts={problemDrafts}
-              onToggleOpen={() => setOpenState((s) => ({ ...s, [course.id]: !isOpen(course.id) }))}
-              onCourse={(isPro) => setCourse(course, isPro)}
+              onToggleOpen={toggleOpen}
+              onCourse={setCourse}
               onProblem={setProblem}
-              onQuick={(action) => quickAction(course, action)}
+              onQuick={quickAction}
             />
           ))}
         </ul>

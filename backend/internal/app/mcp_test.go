@@ -12,6 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/canvas"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
+	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
@@ -419,5 +420,52 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	lockedFetch := callTool(lapsedConnector, `{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:two-sum"}}}`)
 	if !strings.Contains(lockedFetch, "active plan upgrade") {
 		t.Fatalf("connector fetch must enforce content gate: %s", lockedFetch)
+	}
+
+	// Credentials resource filters revoked/foreign credentials and omits internal signing fields.
+	credHost := platformMCP{flags: featureflags.StaticGate{featureflags.Learn: true, featureflags.Credentials: true}, learning: &mcpSources{}, credentials: &mcpSources{}}
+	credCat := credHost.catalog(ctx, pro)
+	credServer := mcp.Server{Scopes: []string{learnRead}, Resources: credCat.Resources}
+	credOut := callTool(credServer, `{"jsonrpc":"2.0","id":12,"method":"resources/read","params":{"uri":"linearbits://learn/credentials"}}`)
+	if !strings.Contains(credOut, "earned") || strings.Contains(credOut, "private") {
+		t.Fatalf("credentials resource leaked revoked/foreign/signing fields: %s", credOut)
+	}
+
+	// create_canvas omits empty note entry; append_canvas_note rejects non-array notes.
+	ext.canvasDoc = nil
+	callTool(mcp.Server{Scopes: []string{workspaceWrite}, Tools: host.catalog(ctx, &identitykit.Profile{ID: "caller"}).Tools},
+		`{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"create_canvas","arguments":{"title":"Empty Notes"}}}`)
+	if string(ext.canvasDoc) != `{"notes":[]}` {
+		t.Fatalf("expected create_canvas without note to store empty notes array, got %s", string(ext.canvasDoc))
+	}
+	ext.canvasDoc = json.RawMessage(`{"notes":"not-an-array"}`)
+	badNotesOut := callTool(mcp.Server{Scopes: []string{workspaceWrite}, Tools: host.catalog(ctx, &identitykit.Profile{ID: "caller"}).Tools},
+		`{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"append_canvas_note","arguments":{"canvasId":"c1","note":"Hello"}}}`)
+	if !strings.Contains(badNotesOut, "does not support appending notes") || string(ext.canvasDoc) != `{"notes":"not-an-array"}` {
+		t.Fatalf("expected non-array notes preservation, got %s (doc=%s)", badNotesOut, string(ext.canvasDoc))
+	}
+
+	// dedupeCatalog drops duplicate tool/resource/template/prompt entries (first wins).
+	deduped := dedupeCatalog(hostmcp.Catalog{
+		Tools: []mcp.Tool{
+			{Name: "get_problem", Description: "host"},
+			{Name: "get_problem", Description: "dup"},
+			{Name: "search_jobs", Description: "jobs"},
+		},
+		Resources: []mcp.Resource{
+			{URI: "linearbits://learn/progress"},
+			{URI: "linearbits://learn/progress"},
+		},
+		ResourceTemplates: []mcp.ResourceTemplate{
+			{URITemplate: "linearbits://learn/plan/{id}"},
+			{URITemplate: "linearbits://learn/plan/{id}"},
+		},
+		Prompts: []mcp.Prompt{
+			{Name: "continue_learning"},
+			{Name: "continue_learning"},
+		},
+	})
+	if len(deduped.Tools) != 2 || deduped.Tools[0].Description != "host" || len(deduped.Resources) != 1 || len(deduped.ResourceTemplates) != 1 || len(deduped.Prompts) != 1 {
+		t.Fatalf("dedupeCatalog failed: %+v", deduped)
 	}
 }

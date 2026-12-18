@@ -17,9 +17,9 @@ module.exports = {
       startServerReadyPattern: 'Lighthouse preview ready',
       url: [
         `${appOrigin}/`,
-        `${appOrigin}/learn`,
-        `${appOrigin}/learn/problems`,
-        `${appOrigin}/learn/memory-language/search-and-order`,
+        `${appOrigin}/home`,
+        `${appOrigin}/learn/memory`,
+        `${appOrigin}/learn/memory/grammar/search-and-order`,
       ],
       numberOfRuns: 3,
       settings: {
@@ -63,20 +63,10 @@ module.exports = {
         // lab responsiveness gate; production RUM must enforce the 200 ms INP SLO.
         'total-blocking-time': ['error', { maxNumericValue: 200, aggregationMethod: 'median' }],
         'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
-        // Off on purpose, and not replaced by an assertMatrix: `/learn` is the
-        // learner dashboard, which src/lib/seo/routes.ts deliberately lists as
-        // disallowed ("per-account state"), so Lighthouse scores it
-        // `is-crawlable: 0` and a shared SEO gate would demand the opposite of
-        // the robots policy the product ships. Per-URL scoping is not worth it
-        // here because `assertMatrix` and `assertions` are mutually exclusive
-        // in lhci autorun — a config carrying only `assertMatrix` skips the
-        // assert step altogether and the whole gate silently passes.
-        //
-        // Indexability keeps a stricter gate elsewhere: `npm run
-        // check-seo-assets` regenerates robots.txt / sitemap.xml / llms.txt
-        // from the single-source route table and fails on any drift, which
-        // checks the actual policy rather than one page's score.
-        'categories:seo': 'off',
+        // Every collected URL above is a canonical, indexable public route so
+        // Lighthouse verifies rendered metadata, crawlability, and status codes
+        // alongside the static `npm run check-seo-assets` gate.
+        'categories:seo': ['error', { minScore: 0.95, aggregationMethod: 'median' }],
       },
     },
     upload: {

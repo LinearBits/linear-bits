@@ -49,13 +49,15 @@ import { pushRowsInChunksOrPending, utf8Bytes } from './sync/requestBudget';
  * learner's existing pads would be replaced by the account's empty set on the
  * first load after this shipped.
  */
-interface SyncedRecord {
-  readonly v: unknown;
-  /** Epoch ms of this record's last change, at least 1. */
-  readonly t: number;
-}
-
-type SyncedRecordSet = Readonly<Record<string, SyncedRecord>>;
+import {
+  mergeTimedLists,
+  patchSyncedRecordMap,
+  recordSingleStorageWrite,
+  type SyncedRecordEntry as SyncedRecord,
+  type SyncedRecordMap as SyncedRecordSet,
+  type SyncedRecordPatch,
+} from './syncedRecordsPatch';
+export { mergeTimedLists };
 
 /** Mirrors the server's per-record and per-key caps (synced_records.go). */
 const MAX_RECORD_BYTES = 512 << 10;
@@ -64,11 +66,6 @@ const MAX_PUSH_REQUESTS = 16;
 
 /** Reset's value. Compared by identity: only a sign-out passes this object. */
 const EMPTY: SyncedRecordSet = Object.freeze({});
-
-interface SyncedRecordPatch {
-  readonly key: string;
-  readonly record: SyncedRecord | null;
-}
 
 interface SyncedRecordSource {
   /** This browser's records for the signed-in account. */
@@ -328,19 +325,10 @@ function createRecordCollectionSync(
     (patch) => {
       if (writing) return;
       try {
-        let next: SyncedRecordSet;
+        let next: SyncedRecordSet | null;
         if (patch && sourceHydrated) {
-          const current = store.get();
-          const hasKey = Object.hasOwn(current, patch.key);
-          if (patch.record === null) {
-            if (!hasKey) return;
-            const copy = { ...current };
-            delete copy[patch.key];
-            next = copy;
-          } else {
-            if (hasKey && current[patch.key]!.t === patch.record.t) return;
-            next = { ...current, [patch.key]: patch.record };
-          }
+          next = patchSyncedRecordMap(store.get(), patch);
+          if (!next) return;
         } else {
           const full = source.read();
           sourceHydrated = true;
@@ -372,21 +360,6 @@ function createRecordCollectionSync(
 
 /* ---------------------------------------------------------------- merge helpers */
 
-interface Timed {
-  at: number;
-  id?: unknown;
-}
-
-function isTimedList(value: unknown): value is Timed[] {
-  return (
-    Array.isArray(value) && value.every((entry) => isRecord(entry) && typeof entry.at === 'number')
-  );
-}
-
-function timedIdentity(entry: Timed): string {
-  return typeof entry.id === 'string' ? `id:${entry.id}` : `at:${entry.at}`;
-}
-
 /**
  * Each ring's own cap, as its writer applies it. Pinned to the writers'
  * constants by syncedRecords.test.ts.
@@ -397,22 +370,6 @@ export const SYNCED_RING_LIMITS = {
   lessonRunSnapshots: 3, // lessonRunnerModel.ts SNAPSHOT_LIMIT
   typeAlongHistory: 12, // typeAlongStats.ts HISTORY_LIMIT
 } as const;
-
-/**
- * Union two rings of `{ at }` entries (run history, snapshots, type-along runs),
- * keeping the newer side's copy of a shared entry, its order (newest first or
- * last), and at most `cap` entries.
- */
-export function mergeTimedLists(newer: unknown, older: unknown, cap: number): unknown {
-  if (!isTimedList(newer) || !isTimedList(older)) return newer;
-  const byId = new Map<string, Timed>();
-  for (const entry of older) byId.set(timedIdentity(entry), entry);
-  for (const entry of newer) byId.set(timedIdentity(entry), entry);
-  const sample = newer.length >= 2 ? newer : older;
-  const newestFirst = sample.length >= 2 && sample[0]!.at > sample[sample.length - 1]!.at;
-  const all = [...byId.values()].sort((a, b) => a.at - b.at);
-  return newestFirst ? all.reverse().slice(0, cap) : all.slice(-cap);
-}
 
 /* ------------------------------------------------------- storage-backed sources */
 
@@ -510,34 +467,19 @@ function createStorageCollectionSource(spec: StorageCollectionSpec): SyncedRecor
 
   const watch = (onLocal: (patch?: SyncedRecordPatch) => void, onLoaded: () => void): void => {
     onStorageKeyWrite((storageKey) => {
-      if (applying || storageKey === timesKey) return;
+      if (applying || storageKey === timesKey || !learningEventQueueIsAccountScope()) return;
       const recordKey = spec.recordKeyFor(storageKey);
       if (!recordKey) return;
-      if (!learningEventQueueIsAccountScope()) return;
-      const storage = safeLocalStorage();
-      let raw: string | null = null;
-      try {
-        raw = storage?.getItem(storageKey) ?? null;
-      } catch {
-        return;
-      }
-      if (lastRaw.has(storageKey) && lastRaw.get(storageKey) === raw) return;
-      lastRaw.set(storageKey, raw);
-      const times = readTimes();
-      const now = Date.now();
-      if (raw === null) delete times[storageKey];
-      else times[storageKey] = now;
-      writeTimes(times);
-      if (raw === null) {
-        onLocal({ key: recordKey, record: null });
-        return;
-      }
-      try {
-        const value = JSON.parse(raw) as unknown;
-        onLocal({ key: recordKey, record: { v: value, t: stampOf(now) } });
-      } catch {
-        onLocal({ key: recordKey, record: null });
-      }
+      const patch = recordSingleStorageWrite({
+        storage: safeLocalStorage(),
+        storageKey,
+        recordKey,
+        lastRaw,
+        readTimes,
+        writeTimes,
+        stampOf,
+      });
+      if (patch) onLocal(patch);
     });
     if (typeof window === 'undefined') return;
     window.addEventListener('storage', (event) => {

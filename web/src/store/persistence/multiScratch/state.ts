@@ -1,10 +1,11 @@
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 import {
-  removeStorageValue,
-  tryWriteStorageText,
-  writeStorageText,
-} from '@/store/persistence/storage';
+  persistMultiScratchLayout,
+  snapshotMultiScratchLayout,
+  type PersistedMultiScratchLayout,
+} from './layoutPersistence';
+import { tryWriteStorageText, writeStorageText } from '@/store/persistence/storage';
 import {
   clearItemNote,
   getItemNote,
@@ -38,6 +39,7 @@ export interface MultiScratchRuntime {
   scratchSyncListeners: Set<(origin: ScratchChangeOrigin) => void>;
   scratchChangeOrigin: ScratchChangeOrigin;
   announcedScratches: readonly ScratchItem[];
+  persistedLayout: PersistedMultiScratchLayout | null;
   persistTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -182,6 +184,7 @@ export const multiScratchRuntime: MultiScratchRuntime = {
   scratchSyncListeners: new Set<(origin: ScratchChangeOrigin) => void>(),
   scratchChangeOrigin: 'local',
   announcedScratches: initialLoad.state.scratches,
+  persistedLayout: null,
   persistTimer: null,
 };
 
@@ -208,16 +211,13 @@ function persistStateImmediate(): void {
     clearTimeout(multiScratchRuntime.persistTimer);
     multiScratchRuntime.persistTimer = null;
   }
-  const { state } = multiScratchRuntime;
-  writeStorageText(scopedKey('active'), state.activeId);
-  if (state.splitId) {
-    writeStorageText(scopedKey('split'), state.splitId);
-  } else {
-    removeStorageValue(scopedKey('split'));
-  }
-  writeStorageText(scopedKey('columns'), JSON.stringify(state.columns));
-  writeStorageText(scopedKey('column-widths'), JSON.stringify(state.columnWidths));
-  writeStorageText(scopedKey('studio-focus'), state.studioFocus ? 'true' : 'false');
+  const { state, scratchScope } = multiScratchRuntime;
+  multiScratchRuntime.persistedLayout = persistMultiScratchLayout(
+    scratchScope,
+    state,
+    multiScratchRuntime.persistedLayout,
+    scopedKey,
+  );
   const { scratches } = state;
   if (multiScratchRuntime.migratedOnLoad || scratches !== multiScratchRuntime.persistedScratches) {
     if (tryWriteStorageText(scopedKey('store'), JSON.stringify(scratches))) {
@@ -296,18 +296,36 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', flushMultiScratchPersistence);
   window.addEventListener('pagehide', flushMultiScratchPersistence);
   window.addEventListener('storage', (event) => {
+    const storeKey = scopedKey('store');
+    const activeKey = scopedKey('active');
+    const splitKey = scopedKey('split');
+    const colsKey = scopedKey('columns');
+    const widthsKey = scopedKey('column-widths');
+    const focusKey = scopedKey('studio-focus');
     if (
       event.key !== null &&
-      event.key !== scopedKey('store') &&
-      event.key !== scopedKey('active') &&
-      event.key !== scopedKey('split') &&
-      event.key !== scopedKey('columns') &&
-      event.key !== scopedKey('column-widths') &&
-      event.key !== scopedKey('studio-focus')
+      event.key !== storeKey &&
+      event.key !== activeKey &&
+      event.key !== splitKey &&
+      event.key !== colsKey &&
+      event.key !== widthsKey &&
+      event.key !== focusKey
     ) {
       return;
     }
     if (reloadedThisTask) return;
+    // Single focus-toggle key update: avoid re-reading and parsing the full scratch store.
+    if (event.key === focusKey) {
+      const studioFocus = event.newValue === 'true';
+      if (multiScratchRuntime.state.studioFocus === studioFocus) return;
+      multiScratchRuntime.state = { ...multiScratchRuntime.state, studioFocus };
+      multiScratchRuntime.persistedLayout = snapshotMultiScratchLayout(
+        multiScratchRuntime.scratchScope,
+        multiScratchRuntime.state,
+      );
+      emitLoaded();
+      return;
+    }
     reloadedThisTask = true;
     queueMicrotask(() => {
       reloadedThisTask = false;
@@ -321,6 +339,10 @@ if (typeof window !== 'undefined') {
       : remoteLoad.state;
     multiScratchRuntime.migratedOnLoad = remoteLoad.migratedOnLoad;
     multiScratchRuntime.persistedScratches = remoteLoad.state.scratches;
+    multiScratchRuntime.persistedLayout = snapshotMultiScratchLayout(
+      multiScratchRuntime.scratchScope,
+      remoteLoad.state,
+    );
     persistMigratedLoad();
     emitLoaded();
   });

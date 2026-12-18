@@ -282,8 +282,16 @@ export async function highlightSnippetShiki(
   }
   const theme = 'github-dark';
 
-  const renderLines = (activeHighlighter: typeof highlighter) =>
-    lines.map((line, li) => {
+  const renderLines = (activeHighlighter: typeof highlighter) => {
+    const tokenized =
+      code.length > 0
+        ? activeHighlighter.codeToTokens(code, {
+            lang: shikiLang as never,
+            theme,
+            includeExplanation: 'scopeName',
+          })
+        : null;
+    return lines.map((line, li) => {
       const tone = funcLineTone(line.trim(), safeLang);
       const lineClass = `piece-code-line${tone ? ` ${tone}` : ''}`;
 
@@ -291,12 +299,7 @@ export async function highlightSnippetShiki(
       if (line.length === 0) {
         body = plainLine('');
       } else {
-        const result = activeHighlighter.codeToTokens(line, {
-          lang: shikiLang as never,
-          theme,
-          includeExplanation: 'scopeName',
-        });
-        const spans = tokensToSpans((result.tokens[0] ?? []) as ShikiToken[]);
+        const spans = tokensToSpans((tokenized?.tokens[li] ?? []) as ShikiToken[]);
         body = tone ? renderSignatureLine(line, tone, spans) : spans;
       }
 
@@ -311,6 +314,7 @@ export async function highlightSnippetShiki(
         </div>
       );
     });
+  };
 
   try {
     return rememberSnippet(cacheKey, renderLines(highlighter));

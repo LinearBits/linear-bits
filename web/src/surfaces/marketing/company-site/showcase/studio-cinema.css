@@ -425,8 +425,7 @@
 }
 
 .lb-reel-card__tag {
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background-color: rgba(12, 16, 23, 0.84);
   gap: 0.25rem;
 }
 

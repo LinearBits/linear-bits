@@ -18,7 +18,7 @@ var billingFeatureKeys = []string{
 	FeaturePremiumContent, FeatureProblemScenes, FeatureDebugTrace,
 	FeatureMemorization, FeatureExtraSolutions, FeatureScheduling,
 	FeaturePrintablePacks, FeatureTimedAssessments, FeaturePersonalization,
-	FeatureCodeExecution,
+	FeatureCodeExecution, FeatureCompanyLoops, FeatureDepthRooms,
 }
 
 // TestFeatureKeysMatchEntitlementFlags is the drift guard for the bug where

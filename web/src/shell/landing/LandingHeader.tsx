@@ -86,7 +86,6 @@ function suiteEntriesFor(pillar: LandingPillar): readonly HeaderNavEntry[] {
 function navEntriesFor(
   pillar: LandingPillar,
   viewer: LandingViewerState,
-  sectionBase: string,
 ): readonly HeaderNavEntry[] {
   if (pillar === 'jobs') {
     return [
@@ -132,7 +131,7 @@ function navEntriesFor(
     {
       id: 'curriculum',
       label: 'Courses',
-      href: `${sectionBase}#curriculum`,
+      href: '/learn/map',
       icon: BookOpen,
       visible: viewer.canOpenLearn,
     },
@@ -196,13 +195,7 @@ export function LandingHeader({
   }, [menuOpen]);
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
-  const sectionBase =
-    pillar === 'learn'
-      ? '/home'
-      : cleanPath === '/company' || cleanPath.startsWith('/company/')
-        ? '/company'
-        : '/';
-  const navEntries = navEntriesFor(pillar, viewer, sectionBase);
+  const navEntries = navEntriesFor(pillar, viewer);
   const suiteEntries = suiteEntriesFor(pillar);
   const rootHref = landingHref('/');
   const workspaceAction = primaryWorkspaceAction(pillar);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Brain,
@@ -47,6 +47,11 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
   const [autoPlay, setAutoPlay] = useState(() => !prefersReducedMotion());
   const [recallMode, setRecallMode] = useState(false);
   const [pickedCode, setPickedCode] = useState<string | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [pageVisible, setPageVisible] = useState(
+    () => typeof document === 'undefined' || document.visibilityState === 'visible',
+  );
+  const [inView, setInView] = useState(true);
   const spot = useSpotlightGlow();
   const tilt = useTiltPlate<HTMLDivElement>(2.6);
 
@@ -57,12 +62,31 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
   const pickedOption = langCode.options.find((opt) => opt.code === pickedCode) ?? null;
 
   useEffect(() => {
-    if (!autoPlay || recallMode) return;
+    if (typeof document === 'undefined') return;
+    const onVisibility = () => setPageVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)), {
+      threshold: 0.05,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const isAutoPlaying = autoPlay && !recallMode && pageVisible && inView;
+
+  useEffect(() => {
+    if (!isAutoPlaying) return;
     const id = window.setInterval(() => {
       setFrameIdx((prev) => (prev + 1) % pattern.frames.length);
     }, 2900);
     return () => window.clearInterval(id);
-  }, [autoPlay, recallMode, pattern.frames.length]);
+  }, [isAutoPlaying, pattern.frames.length]);
 
   const selectPattern = (next: TriptychPatternId) => {
     setPatternId(next);
@@ -83,7 +107,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
         : pattern.studioHref;
 
   return (
-    <div className="lb-hero-backdrop-glow">
+    <div ref={stageRef} className="lb-hero-backdrop-glow">
       <div
         className="lb-stage lb-spotlight-card"
         data-testid="studio-memory-workbench"
@@ -94,8 +118,8 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
         {/* Live Auto-Play Progress Rail */}
         <div className="lb-progress-rail relative z-[1]" aria-hidden="true">
           <div
-            key={`${patternId}-${frameIdx}-${autoPlay && !recallMode ? 'run' : 'stop'}`}
-            className={cn('lb-progress-rail__fill', autoPlay && !recallMode && 'is-running')}
+            key={`${patternId}-${frameIdx}-${isAutoPlaying ? 'run' : 'stop'}`}
+            className={cn('lb-progress-rail__fill', isAutoPlaying && 'is-running')}
           />
         </div>
         {/* Top Window Chrome */}

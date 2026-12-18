@@ -213,3 +213,22 @@ func TestFromReadsOnlyTheProxyAppendedHop(t *testing.T) {
 		}
 	}
 }
+
+func TestResolverUsesSnapshottedConfig(t *testing.T) {
+	t.Setenv("TRUST_PROXY_HEADERS", "false")
+	t.Setenv("APP_ENV", "development")
+	t.Setenv("EDGE_PROXY_SECRET", "other-secret")
+
+	res := NewResolver(true, true, "edge-secret")
+	req := request("10.0.0.9:5555", "203.0.113.10")
+	req.Header.Set("X-LinearBits-Edge-Secret", "edge-secret")
+	req.Header.Set("CF-Connecting-IP", "198.51.100.42")
+	if got := res.From(req); got != "198.51.100.42" {
+		t.Fatalf("snapshotted Resolver.From = %q, want 198.51.100.42", got)
+	}
+	// Untrusted prod request with edge secret configured ignores X-Forwarded-For.
+	untrusted := request("10.0.0.9:5555", "203.0.113.10")
+	if got := res.From(untrusted); got != "10.0.0.9" {
+		t.Fatalf("untrusted prod Resolver.From = %q, want 10.0.0.9", got)
+	}
+}

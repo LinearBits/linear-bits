@@ -12,6 +12,90 @@ import (
 	"github.com/LinearBits/linear-bits/shared/config"
 )
 
+// Resolver evaluates client IP rules against a snapshotted deployment config
+// so hot HTTP middleware avoids repeated os.Getenv lookups (and syscall.envLock
+// contention) on every request.
+type Resolver struct {
+	trustProxyHeaders bool
+	isProduction      bool
+	edgeProxySecret   string
+}
+
+// NewResolver constructs an immutable Resolver from resolved config values.
+func NewResolver(trustProxyHeaders, isProduction bool, edgeProxySecret string) Resolver {
+	return Resolver{
+		trustProxyHeaders: trustProxyHeaders,
+		isProduction:      isProduction,
+		edgeProxySecret:   strings.TrimSpace(edgeProxySecret),
+	}
+}
+
+// ResolverFromEnv snapshots the current process environment into a Resolver.
+func ResolverFromEnv() Resolver {
+	return NewResolver(
+		config.Enabled("TRUST_PROXY_HEADERS"),
+		config.IsProduction(),
+		edgeProxySecret(),
+	)
+}
+
+func (res Resolver) trustedEdgeProxy(r *http.Request) bool {
+	actual := strings.TrimSpace(r.Header.Get("X-LinearBits-Edge-Secret"))
+	if actual == "" || res.edgeProxySecret == "" || len(res.edgeProxySecret) != len(actual) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(res.edgeProxySecret), []byte(actual)) == 1
+}
+
+// From returns the client IP for r using the snapshotted configuration.
+func (res Resolver) From(r *http.Request) string {
+	if res.trustProxyHeaders {
+		trusted := res.trustedEdgeProxy(r)
+		if trusted {
+			if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" && net.ParseIP(cf) != nil {
+				return cf
+			}
+		}
+		if !res.isProduction || trusted || res.edgeProxySecret == "" {
+			if hop := rightmostForwardedHop(r.Header); hop != "" {
+				return hop
+			}
+		}
+	}
+	return remoteAddrIP(r.RemoteAddr)
+}
+
+// LimitKey returns From(r) normalized as a rate-limit key (IPv6 /64 prefix).
+func (res Resolver) LimitKey(r *http.Request) string {
+	return limitKeyForIP(res.From(r))
+}
+
+func remoteAddrIP(remoteAddr string) string {
+	if host, _, err := net.SplitHostPort(remoteAddr); err == nil {
+		return host
+	}
+	if bare := strings.Trim(remoteAddr, "[]"); net.ParseIP(bare) != nil {
+		return bare
+	}
+	return remoteAddr
+}
+
+func limitKeyForIP(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	prefix, err := addr.WithZone("").Prefix(64)
+	if err != nil {
+		return ip
+	}
+	return prefix.String()
+}
+
 // From returns the client IP for r. Production actually chains TWO appending
 // proxies — a Cloudflare Worker's own outbound fetch, then Railway's own
 // ingress in front of the container — so the rightmost X-Forwarded-For hop
@@ -23,26 +107,7 @@ import (
 // Worker also supplies EDGE_PROXY_SECRET. Otherwise the safe rightmost
 // X-Forwarded-For hop (single-proxy deployments) or socket peer wins.
 func From(r *http.Request) string {
-	if config.Enabled("TRUST_PROXY_HEADERS") {
-		trusted := trustedEdgeProxy(r)
-		if trusted {
-			if cf := strings.TrimSpace(r.Header.Get("CF-Connecting-IP")); cf != "" && net.ParseIP(cf) != nil {
-				return cf
-			}
-		}
-		if !config.IsProduction() || trusted || !edgeSecretConfigured() {
-			if hop := rightmostForwardedHop(r.Header); hop != "" {
-				return hop
-			}
-		}
-	}
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		return host
-	}
-	if bare := strings.Trim(r.RemoteAddr, "[]"); net.ParseIP(bare) != nil {
-		return bare
-	}
-	return r.RemoteAddr
+	return ResolverFromEnv().From(r)
 }
 
 // rightmostForwardedHop is the one X-Forwarded-For entry the trusted proxy
@@ -74,20 +139,7 @@ func rightmostForwardedHop(h http.Header) string {
 // so keying per address gave one host an unlimited number of budgets. IPv6 is
 // keyed by its /64; IPv4, including IPv4-mapped IPv6, stays per address.
 func LimitKey(r *http.Request) string {
-	ip := From(r)
-	addr, err := netip.ParseAddr(ip)
-	if err != nil {
-		return ip
-	}
-	addr = addr.Unmap()
-	if addr.Is4() {
-		return addr.String()
-	}
-	prefix, err := addr.WithZone("").Prefix(64)
-	if err != nil {
-		return ip
-	}
-	return prefix.String()
+	return limitKeyForIP(From(r))
 }
 
 // TrustedCountry returns the normalized country forwarded by the trusted edge.
@@ -135,18 +187,6 @@ func edgeProxySecret() string {
 	return strings.TrimSpace(os.Getenv("EDGE_PROXY_SECRET"))
 }
 
-func edgeSecretConfigured() bool {
-	return edgeProxySecret() != ""
-}
-
 func trustedEdgeProxy(r *http.Request) bool {
-	actual := strings.TrimSpace(r.Header.Get("X-LinearBits-Edge-Secret"))
-	if actual == "" {
-		return false
-	}
-	expected := edgeProxySecret()
-	if expected == "" || len(expected) != len(actual) {
-		return false
-	}
-	return subtle.ConstantTimeCompare([]byte(expected), []byte(actual)) == 1
+	return Resolver{edgeProxySecret: edgeProxySecret()}.trustedEdgeProxy(r)
 }

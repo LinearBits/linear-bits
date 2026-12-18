@@ -3,6 +3,7 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -396,8 +397,11 @@ export function AppFrame() {
   const showHeader = cmsSlug ? true : entry?.chrome !== 'none' && !ownChrome;
   const mobile = useIsMobile();
   const { menuOpen, setMenuOpen } = useWorkspaceChrome();
+  const menuOpenRef = useRef(menuOpen);
+  menuOpenRef.current = menuOpen;
   const sidebarViewer = useSidebarViewer();
-  const fallbackSidebarProps = { fallbackBehavior: useAppSidebarBehavior() };
+  const fallbackBehavior = useAppSidebarBehavior();
+  const fallbackSidebarProps = useMemo(() => ({ fallbackBehavior }), [fallbackBehavior]);
   // Route eligibility × viewer: marketing/standalone routes never carry the
   // rail; on the routes that do, every visitor gets it.
   const sidebarRoute =
@@ -463,11 +467,11 @@ export function AppFrame() {
         }
       }
       event.preventDefault();
-      setMenuOpen(!menuOpen);
+      setMenuOpen(!menuOpenRef.current);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen, mobile, setMenuOpen, sidebarHidden]);
+  }, [mobile, setMenuOpen, sidebarHidden]);
   // Layout effects: Jobs and the account menu read these on their first paint.
   useLayoutEffect(() => setUnifiedRailVisible(unifiedRailVisible), [unifiedRailVisible]);
   useLayoutEffect(() => setHeaderNavHidden(headerNavHidden), [headerNavHidden]);

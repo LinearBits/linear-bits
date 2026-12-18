@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import { Compartment, Prec } from '@codemirror/state';
+import { Prec } from '@codemirror/state';
+import { createRecallCompartments, type RecallCompartments } from './recallCompartments';
 import { EditorView, keymap } from '@codemirror/view';
 import {
   alignRecallLines,
@@ -25,6 +26,7 @@ import {
   isProgrammaticDraftSync,
   languageExtension,
   loadLanguageExtension,
+  syncLazyVim,
   lineNumberExtensions,
   recallLineBaseExtensions,
   recallLineHighlight,
@@ -221,21 +223,8 @@ export function CodeRecallEditor({
   const strictRecallRef = useRef(strictRecall);
   strictRecallRef.current = strictRecall;
 
-  const readOnlyComp = useRef(new Compartment());
-  const vimComp = useRef(new Compartment());
-  const wrapComp = useRef(new Compartment());
-  const closeBracketsComp = useRef(new Compartment());
-  const themeCompA = useRef(new Compartment());
-  const themeCompB = useRef(new Compartment());
-  const fontCompA = useRef(new Compartment());
-  const fontCompB = useRef(new Compartment());
-  const lineNumCompA = useRef(new Compartment());
-  const lineNumCompB = useRef(new Compartment());
-  const highlightCompA = useRef(new Compartment());
-  const highlightCompB = useRef(new Compartment());
-  const gutterCompA = useRef(new Compartment());
-  const gutterCompB = useRef(new Compartment());
-  const langComp = useRef(new Compartment());
+  const compartmentsRef = useRef<RecallCompartments | null>(null);
+  const getCompartments = () => (compartmentsRef.current ??= createRecallCompartments());
 
   const onDraftChangeRef = useRef(onDraftChange);
   onDraftChangeRef.current = onDraftChange;
@@ -418,26 +407,27 @@ export function CodeRecallEditor({
     const leftHost = leftHostRef.current;
     const rightHost = rightHostRef.current;
     if (!leftHost || !rightHost) return;
+    const comps = getCompartments();
     const isDark = darkRef.current ?? document.documentElement.classList.contains('dark');
     const langExt = languageExtension(lang);
-    const langOf = langComp.current.of(langExt ?? []);
+    const langOf = comps.lang.of(langExt ?? []);
     const coreOptions = lang ? { lineNumbers: false, lang } : { lineNumbers: false };
 
     const refView = new EditorView({
       parent: leftHost,
       doc: referenceRef.current,
       extensions: [
-        readOnlyComp.current.of(referencePaneReadOnly),
+        comps.readOnly.of(referencePaneReadOnly),
         // Line numbers before the fold gutter (matches the plain Studio editor's column
         // order — @codemirror/view lays out gutters in extension-priority order).
-        lineNumCompA.current.of(lineNumberExtensions(showLineNumbersRef.current)),
+        comps.lineNumA.of(lineNumberExtensions(showLineNumbersRef.current)),
         ...referencePaneExtensions(langOf, coreOptions),
         ...recallLineBaseExtensions(),
-        highlightCompA.current.of(highlightChangesRef.current ? recallLineHighlight() : []),
-        gutterCompA.current.of(lineStatusGutterRef.current ? recallStatusGutter() : []),
+        comps.highlightA.of(highlightChangesRef.current ? recallLineHighlight() : []),
+        comps.gutterA.of(lineStatusGutterRef.current ? recallStatusGutter() : []),
         recallPaneChrome,
-        themeCompA.current.of(buildEditorTheme(isDark)),
-        fontCompA.current.of(buildRecallFontTheme(fontSizeRef.current, lineHeightRef.current)),
+        comps.themeA.of(buildEditorTheme(isDark)),
+        comps.fontA.of(buildRecallFontTheme(fontSizeRef.current, lineHeightRef.current)),
       ],
     });
 
@@ -445,7 +435,7 @@ export function CodeRecallEditor({
       parent: rightHost,
       doc: draftRef.current,
       extensions: [
-        vimComp.current.of(vimExtensions(vimRef.current ?? false)),
+        comps.vim.of(vimExtensions(vimRef.current ?? false)),
         // Holding ⌘⏎ must run once, not once per auto-repeat.
         ignoreHeldRunChord,
         Prec.high(
@@ -468,18 +458,18 @@ export function CodeRecallEditor({
         ),
         // The attempt pane is intentionally numberless (a clean writing surface); its status-dot
         // gutter is the position map. Only the reference keeps a numeric gutter (see effect below).
-        lineNumCompB.current.of([]),
+        comps.lineNumB.of([]),
         ...coreEditorExtensions(langOf, { ...coreOptions, closeBrackets: false }),
-        closeBracketsComp.current.of(closeBracketsExtensions(!strictRecallRef.current)),
-        wrapComp.current.of(wrapExtensions(wrapRef.current ?? false)),
+        comps.closeBrackets.of(closeBracketsExtensions(!strictRecallRef.current)),
+        comps.wrap.of(wrapExtensions(wrapRef.current ?? false)),
         // The attempt pane only: the reference stays uncopyable, or recall is a paste.
         copyCodeButton(),
         ...recallLineBaseExtensions(),
-        highlightCompB.current.of(highlightChangesRef.current ? recallLineHighlight() : []),
-        gutterCompB.current.of(lineStatusGutterRef.current ? recallStatusGutter() : []),
+        comps.highlightB.of(highlightChangesRef.current ? recallLineHighlight() : []),
+        comps.gutterB.of(lineStatusGutterRef.current ? recallStatusGutter() : []),
         recallPaneChrome,
-        themeCompB.current.of(buildEditorTheme(isDark)),
-        fontCompB.current.of(buildRecallFontTheme(fontSizeRef.current, lineHeightRef.current)),
+        comps.themeB.of(buildEditorTheme(isDark)),
+        comps.fontB.of(buildRecallFontTheme(fontSizeRef.current, lineHeightRef.current)),
         // Prec.high so this wins over codeFormatKeymap's Mod-Shift-f (bound inside
         // coreEditorExtensions) — otherwise the draft-only formatDocument runs first and
         // "Format both panes" never touches the reference pane or re-aligns.
@@ -525,7 +515,7 @@ export function CodeRecallEditor({
 
     formatBothFnRef.current = () => {
       formatTwinViews(refView, editView, {
-        referenceReadOnlyComp: readOnlyComp.current,
+        referenceReadOnlyComp: comps.readOnly,
         ...(langRef.current ? { lang: langRef.current } : {}),
       });
       flushAlign();
@@ -560,8 +550,8 @@ export function CodeRecallEditor({
       .then((loaded) => {
         if (!loaded) return;
         if (refViewRef.current !== refView || editViewRef.current !== editView) return;
-        refView.dispatch({ effects: langComp.current.reconfigure(loaded) });
-        editView.dispatch({ effects: langComp.current.reconfigure(loaded) });
+        refView.dispatch({ effects: comps.lang.reconfigure(loaded) });
+        editView.dispatch({ effects: comps.lang.reconfigure(loaded) });
       })
       .catch(() => {
         // Grammar chunk failed to load; both panes stay usable as plain text.
@@ -640,28 +630,34 @@ export function CodeRecallEditor({
     const editView = editViewRef.current;
     if (!refView || !editView) return;
     const isDark = dark ?? document.documentElement.classList.contains('dark');
+    const comps = getCompartments();
     const theme = buildEditorTheme(isDark);
-    refView.dispatch({ effects: themeCompA.current.reconfigure(theme) });
-    editView.dispatch({ effects: themeCompB.current.reconfigure(theme) });
+    refView.dispatch({ effects: comps.themeA.reconfigure(theme) });
+    editView.dispatch({ effects: comps.themeB.reconfigure(theme) });
   }, [dark, themeKey]);
 
-  useEffect(() => {
-    const view = editViewRef.current;
-    if (!view) return;
-    view.dispatch({ effects: vimComp.current.reconfigure(vimExtensions(vim ?? false)) });
-  }, [vim]);
+  useEffect(
+    () =>
+      syncLazyVim(
+        editViewRef.current,
+        getCompartments().vim,
+        vim ?? false,
+        () => editViewRef.current !== null,
+      ),
+    [vim],
+  );
 
   useEffect(() => {
     const view = editViewRef.current;
     if (!view) return;
-    view.dispatch({ effects: wrapComp.current.reconfigure(wrapExtensions(wrap ?? false)) });
+    view.dispatch({ effects: getCompartments().wrap.reconfigure(wrapExtensions(wrap ?? false)) });
   }, [wrap]);
 
   useEffect(() => {
     const view = editViewRef.current;
     if (!view) return;
     view.dispatch({
-      effects: closeBracketsComp.current.reconfigure(closeBracketsExtensions(!strictRecall)),
+      effects: getCompartments().closeBrackets.reconfigure(closeBracketsExtensions(!strictRecall)),
     });
   }, [strictRecall]);
 
@@ -669,9 +665,10 @@ export function CodeRecallEditor({
     const refView = refViewRef.current;
     const editView = editViewRef.current;
     if (!refView || !editView) return;
+    const comps = getCompartments();
     const fontTheme = buildRecallFontTheme(fontSize, lineHeight);
-    refView.dispatch({ effects: fontCompA.current.reconfigure(fontTheme) });
-    editView.dispatch({ effects: fontCompB.current.reconfigure(fontTheme) });
+    refView.dispatch({ effects: comps.fontA.reconfigure(fontTheme) });
+    editView.dispatch({ effects: comps.fontB.reconfigure(fontTheme) });
   }, [fontSize, lineHeight]);
 
   useEffect(() => {
@@ -679,7 +676,7 @@ export function CodeRecallEditor({
     if (!refView) return;
     // The pref governs the reference gutter only; the attempt pane stays numberless.
     refView.dispatch({
-      effects: lineNumCompA.current.reconfigure(lineNumberExtensions(showLineNumbers)),
+      effects: getCompartments().lineNumA.reconfigure(lineNumberExtensions(showLineNumbers)),
     });
   }, [showLineNumbers]);
 
@@ -687,18 +684,20 @@ export function CodeRecallEditor({
     const refView = refViewRef.current;
     const editView = editViewRef.current;
     if (!refView || !editView) return;
+    const comps = getCompartments();
     const ext = highlightChanges ? recallLineHighlight() : [];
-    refView.dispatch({ effects: highlightCompA.current.reconfigure(ext) });
-    editView.dispatch({ effects: highlightCompB.current.reconfigure(ext) });
+    refView.dispatch({ effects: comps.highlightA.reconfigure(ext) });
+    editView.dispatch({ effects: comps.highlightB.reconfigure(ext) });
   }, [highlightChanges]);
 
   useEffect(() => {
     const refView = refViewRef.current;
     const editView = editViewRef.current;
     if (!refView || !editView) return;
+    const comps = getCompartments();
     const ext = lineStatusGutter ? recallStatusGutter() : [];
-    refView.dispatch({ effects: gutterCompA.current.reconfigure(ext) });
-    editView.dispatch({ effects: gutterCompB.current.reconfigure(ext) });
+    refView.dispatch({ effects: comps.gutterA.reconfigure(ext) });
+    editView.dispatch({ effects: comps.gutterB.reconfigure(ext) });
   }, [lineStatusGutter]);
 
   useEffect(() => {

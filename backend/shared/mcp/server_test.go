@@ -319,3 +319,24 @@ func TestResourcesPromptsCompletionsPaginationAndSSE(t *testing.T) {
 		t.Fatal("expected audit events to be recorded")
 	}
 }
+
+func TestPrettyPrintedJSONRPCParamsAndID(t *testing.T) {
+	s := Server{
+		Scopes: []string{"learn:read"},
+		Tools: []Tool{
+			{
+				Name: "echo", Scope: "learn:read", Annotations: ReadOnly(),
+				InputSchema: Input(Fields{"q": Text("q", 50)}, "q"),
+				Run: func(_ context.Context, args map[string]any) (any, error) {
+					return map[string]any{"echo": args["q"]}, nil
+				},
+			},
+		},
+	}
+	// Leading spaces/newlines before id and params values must be accepted.
+	body := "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": \n    \"pretty-1\",\n  \"method\": \"tools/call\",\n  \"params\": \n    { \"name\": \"echo\", \"arguments\": { \"q\": \"ok\" } }\n}"
+	w := send(t, s, body, nil)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"echo":"ok"`) {
+		t.Fatalf("pretty-printed JSON-RPC failed: %d %s", w.Code, w.Body.String())
+	}
+}

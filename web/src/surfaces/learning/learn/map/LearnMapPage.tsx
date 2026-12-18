@@ -226,6 +226,8 @@ export function LearnMapPage() {
       () =>
         missingCourse || unresolvedCourse
           ? {
+              // Keep the server-rendered course shell intact while the catalog loads.
+              enabled: !waitingForCourse,
               title: missingCourse ? 'Page not found · LinearBits' : 'Course map · LinearBits',
               robots: 'noindex,nofollow' as const,
             }
@@ -236,7 +238,16 @@ export function LearnMapPage() {
               course: course ?? (track ? trackAsCourse(track, trackTopics) : undefined),
               ...(seoParent ? { parent: seoParent } : {}),
             }),
-      [atlasCourses, course, track, trackTopics, seoParent, missingCourse, unresolvedCourse],
+      [
+        atlasCourses,
+        course,
+        track,
+        trackTopics,
+        seoParent,
+        missingCourse,
+        unresolvedCourse,
+        waitingForCourse,
+      ],
     ),
   );
   // Tab strip reads this — course name when drilled in, otherwise the map itself.

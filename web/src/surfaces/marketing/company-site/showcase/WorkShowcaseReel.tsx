@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Play, Sparkles } from 'lucide-react';
 import { BIGO_CITY_CAST_SUMMARY } from '@/lib/memory/bigOCityCastSummary';
 import { cn } from '@/lib/utils/cn';
@@ -222,7 +222,30 @@ function ReelCard({
 export function WorkShowcaseReel({ viewer }: { readonly viewer: LandingViewerState }) {
   const { ref, revealed } = useRevealOnScroll<HTMLElement>(0.05);
   const [paused, setPaused] = useState(() => readReducedMotion());
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(
+    () => typeof document === 'undefined' || document.visibilityState === 'visible',
+  );
   const castHref = viewer.canOpenMemoryLanguage ? '/learn/memory' : '/learn/map/algorithms';
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVisibility = () => setPageVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)), {
+      threshold: 0.01,
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+
+  const effectivelyPaused = paused || !inView || !pageVisible;
 
   return (
     <section
@@ -269,24 +292,26 @@ export function WorkShowcaseReel({ viewer }: { readonly viewer: LandingViewerSta
         </div>
       </div>
 
-      <div className={cn('lb-marquee', paused && 'is-paused')}>
+      <div className={cn('lb-marquee', effectivelyPaused && 'is-paused')}>
         <div className="lb-marquee__track">
           {REEL_PLATES.map((plate) => (
-            <ReelCard key={plate.id} plate={plate} viewer={viewer} paused={paused} />
+            <ReelCard key={plate.id} plate={plate} viewer={viewer} paused={effectivelyPaused} />
           ))}
           {REEL_PLATES.map((plate) => (
             <ReelCard
               key={`${plate.id}-dup`}
               plate={plate}
               viewer={viewer}
-              paused={paused}
+              paused={effectivelyPaused}
               duplicate
             />
           ))}
         </div>
       </div>
 
-      <div className={cn('lb-marquee lb-marquee--reverse mt-3.5', paused && 'is-paused')}>
+      <div
+        className={cn('lb-marquee lb-marquee--reverse mt-3.5', effectivelyPaused && 'is-paused')}
+      >
         <div className="lb-marquee__track lb-marquee__track--slow">
           {BIGO_CITY_CAST_SUMMARY.map((guide) => (
             <LandingLink key={guide.id} href={castHref} className="lb-cast-chip">

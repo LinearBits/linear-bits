@@ -358,7 +358,15 @@ describe('buildPricingModel', () => {
     expect(
       buildPricingModel(null, { freeSetEnabled: true }).plans.find((p) => p.id === 'pro')
         ?.cardFeatures,
-    ).toEqual(['personalization', 'code_execution', 'ai_coach', 'post_solve_tools', 'auto_apply']);
+    ).toEqual([
+      'personalization',
+      'code_execution',
+      'ai_coach',
+      'post_solve_tools',
+      'company_loops',
+      'depth_rooms',
+      'auto_apply',
+    ]);
     expect(model.plans.find((p) => p.id === 'pro')?.cardFeatures).toContain('auto_apply');
     // AI Coach is sold from the `ai_requests` allowance, so it reaches /pricing
     // with the live number and never on a plan whose allowance is zero.
@@ -393,6 +401,8 @@ describe('buildPricingModel', () => {
       'code_execution',
       'ai_coach',
       'post_solve_tools',
+      'company_loops',
+      'depth_rooms',
       'auto_apply',
     ]);
     // Saving learning to the account is Pro; Free keeps it in the browser.
@@ -521,10 +531,12 @@ describe('buildPricingModel', () => {
     expect(pro.cycleTrialDays).toEqual({ week: 0, month: 0, year: 0 });
   });
 
-  it('opens every pricing surface on weekly, falling back to monthly', () => {
-    expect(defaultCycle(['week', 'month', 'year'])).toBe('week');
-    expect(defaultCycle(['month', 'year'])).toBe('month');
+  it('opens every pricing surface on yearly, falling back to monthly then weekly', () => {
+    expect(defaultCycle(['week', 'month', 'year'])).toBe('year');
+    expect(defaultCycle(['week', 'month'])).toBe('month');
+    expect(defaultCycle(['month', 'year'])).toBe('year');
     expect(defaultCycle(['year'])).toBe('year');
+    expect(defaultCycle(['week'])).toBe('week');
     expect(defaultCycle([])).toBe('month');
   });
 
@@ -533,7 +545,7 @@ describe('buildPricingModel', () => {
     // No monthly price: yearly, still a cycle promos cover — never weekly.
     expect(defaultCycle(['week', 'year'], { promoParked: true })).toBe('year');
     expect(defaultCycle(['week'], { promoParked: true })).toBe('week');
-    expect(defaultCycle(['week', 'month', 'year'], { promoParked: false })).toBe('week');
+    expect(defaultCycle(['week', 'month', 'year'], { promoParked: false })).toBe('year');
   });
 
   it('offers no yearly cycle when the catalog sells no annual price', () => {

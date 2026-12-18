@@ -7,7 +7,7 @@ import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
 import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
 import type { CompanyInterviewPlaybook, CompanyLoopLevel } from '@/platform/api/companyLoopsApi';
 import { PremiumFeatureUpsell } from '@/surfaces/learning/learn/premium/PremiumFeatureUpsell';
-import { PREMIUM_CONTENT } from '@/surfaces/learning/learn/premium/premiumFeatures';
+import { COMPANY_LOOPS } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import type { PlanTemplateView } from '../data/planTemplatesApi';
 import { CompanyLoopRoundCard } from './CompanyLoopRoundCard';
 import { getCompanyPrepPatterns } from './companyPrepPatterns';
@@ -159,7 +159,9 @@ export function CompanyLoopPlaybookView({
           containerSize="large"
           onBack={onBack}
           backLabel="Practice Plans"
-          icon={<CompanyAvatar company={company} size="lg" />}
+          icon={
+            <CompanyAvatar company={company} size="sm" className="border-0 bg-transparent p-0.5" />
+          }
           title={`${company.name} Hiring Playbook`}
           subtitle={playbook.headline}
           meta={playbook.typicalTimeline}
@@ -282,7 +284,7 @@ export function CompanyLoopPlaybookView({
 
         {levelLocked ? (
           <PremiumFeatureUpsell
-            feature={PREMIUM_CONTENT}
+            feature={COMPANY_LOOPS}
             title={`Unlock ${company.name} ${initialLevel === 'senior' ? 'Senior & Staff (L5+)' : 'Mid-Level (L4)'} Loop Playbooks`}
             lede="See exact evaluation rubrics, why candidates get down-leveled on high-cut rounds, curated candidate tips, Tech Encyclopedia bridges, and cloud-synced round tracking."
           />

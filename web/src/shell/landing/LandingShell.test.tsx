@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authMock = vi.hoisted(() => ({
@@ -119,7 +119,7 @@ describe('LandingShell session & 3-level behavior', () => {
     expect(screen.queryByTestId('auth-user-menu')).toBeNull();
   });
 
-  it('scrolls in-page section links and routes learner links to canonical non-404 destinations', () => {
+  it('routes Courses and other learner links to canonical non-404 destinations', () => {
     window.history.replaceState(null, '', '/');
     render(
       <LandingShell level={1} pillar="platform">
@@ -127,18 +127,8 @@ describe('LandingShell session & 3-level behavior', () => {
       </LandingShell>,
     );
 
-    const curriculumEl = document.getElementById('curriculum')!;
-    const scrollSpy = vi.fn();
-    curriculumEl.scrollIntoView = scrollSpy;
-
     const coursesLink = screen.getByRole('link', { name: 'Courses' });
-    expect(coursesLink.getAttribute('href')).toBe('/#curriculum');
-    fireEvent.click(coursesLink);
-    expect(scrollSpy).toHaveBeenCalledTimes(1);
-
-    // Clicking the same section link again after scrolling away still scrolls
-    fireEvent.click(coursesLink);
-    expect(scrollSpy).toHaveBeenCalledTimes(2);
+    expect(coursesLink.getAttribute('href')).toBe('/learn/map');
 
     // Header keeps Learn and Suite groups cleanly separated without Technique or Pricing
     expect(screen.getByRole('group', { name: 'Learn' })).toBeTruthy();

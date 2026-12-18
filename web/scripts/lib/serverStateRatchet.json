@@ -61,7 +61,6 @@
     "lib/content/itemAliases.ts": 1,
     "lib/content/notebookProblemSkin.ts": 2,
     "lib/content/notebookSkin.ts": 2,
-    "lib/editor/editorSetup.ts": 1,
     "lib/editor/editorTheme.ts": 2,
     "lib/editor/languageExtension.ts": 2,
     "lib/editor/recallEditorTheme.ts": 1,

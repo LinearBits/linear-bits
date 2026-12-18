@@ -135,11 +135,15 @@ func techPrepMux(store Store, auth memoryRoomBookAuth) *http.ServeMux {
 	defs := map[string]entitlement.EntitlementDef{
 		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag"},
 		entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag"},
+		entitlementkit.FlagCompanyLoops:    {Key: entitlementkit.FlagCompanyLoops, Kind: "flag"},
 	}
 	engine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagPremiumContent},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "starter", EntitlementKey: entitlementkit.FlagPersonalization},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "starter", EntitlementKey: entitlementkit.FlagPremiumContent},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPersonalization},
 		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagCompanyLoops},
 	}, defs)
 	h := NewHandler(store, auth)
 	h.SetEntitlementEngine(engine)

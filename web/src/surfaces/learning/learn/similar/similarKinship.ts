@@ -130,6 +130,54 @@ export function roomAvailability(
   return houseDoor(itemId) ? 'locked' : 'none';
 }
 
+function tagMatchScore(
+  item: TaggedItem,
+  own: ReadonlySet<string>,
+): { score: number; relation: SimilarRelation } | null {
+  const skipCourse = item.courseId;
+  const skipTopic = item.topicId;
+  let sharedCount = 0;
+  let specific = 0;
+  let hasBroad = false;
+  const seen = new Set<string>();
+
+  const visit = (raw: string, skipScope: boolean) => {
+    if (skipScope && (raw === skipCourse || raw === skipTopic)) return;
+    const key = raw.trim().toLowerCase();
+    if (!key || seen.has(key) || !own.has(key)) return;
+    seen.add(key);
+    sharedCount += 1;
+    if (SPECIFIC_PATTERN_TAGS.has(key)) specific += 1;
+    else if (BROAD_TECHNIQUE_TAGS.has(key)) hasBroad = true;
+  };
+
+  for (const tag of item.tags) visit(tag, false);
+  if (item.skillIds) {
+    for (const id of item.skillIds) visit(id, true);
+  }
+  const score = specific * 3 + (hasBroad && sharedCount >= 2 ? 2 + sharedCount : 0);
+  if (!score) return null;
+  return { score, relation: specific ? 'pattern' : 'technique' };
+}
+
+/**
+ * Fast existence check used by every problem page mount to decide whether to
+ * render the Similar trigger. Exits on the first qualifying neighbour instead
+ * of scoring and sorting the whole catalog.
+ */
+export function hasTagMatch(
+  items: readonly Item[],
+  source: Pick<Item, 'id' | 'difficulty'> & TaggedItem,
+): boolean {
+  const own = new Set(kinTags(source).map((tag) => tag.trim().toLowerCase()));
+  if (!own.size) return false;
+  for (const item of items) {
+    if (item.kind !== 'problem' || !item.pluginId || item.id === source.id) continue;
+    if (tagMatchScore(item, own)) return true;
+  }
+  return false;
+}
+
 /**
  * Tops the generated neighbour list up from the catalog when it runs short.
  * The generated index keeps a few strong links per problem, and many problems
@@ -150,22 +198,16 @@ export function fillByTags(
   if (existing.length >= limit) return [...existing];
   const taken = new Set([source.id, ...existing.map((n) => n.itemId)]);
   const own = new Set(kinTags(source).map((tag) => tag.trim().toLowerCase()));
+  if (!own.size) return [...existing];
   const rank = DIFFICULTY_RANK[source.difficulty ?? ''] ?? 1;
   const scored: Array<{ item: Item; score: number; gap: number; relation: SimilarRelation }> = [];
   for (const item of items) {
     if (item.kind !== 'problem' || !item.pluginId || taken.has(item.id)) continue;
-    const shared = new Set(
-      kinTags(item)
-        .map((tag) => tag.trim().toLowerCase())
-        .filter((tag) => own.has(tag)),
-    );
-    const specific = [...shared].filter((tag) => SPECIFIC_PATTERN_TAGS.has(tag)).length;
-    const broad = [...shared].filter((tag) => BROAD_TECHNIQUE_TAGS.has(tag)).length;
-    const relation: SimilarRelation = specific ? 'pattern' : 'technique';
-    const score = specific * 3 + (broad && shared.size >= 2 ? 2 + shared.size : 0);
-    if (!score) continue;
+    const match = tagMatchScore(item, own);
+    if (!match) continue;
+    if (allowedRelations && !allowedRelations.includes(match.relation)) continue;
     const gap = Math.abs((DIFFICULTY_RANK[item.difficulty ?? ''] ?? 1) - rank);
-    scored.push({ item, score, gap, relation });
+    scored.push({ item, score: match.score, gap, relation: match.relation });
   }
   scored.sort(
     (a, b) => b.score - a.score || a.gap - b.gap || a.item.title.localeCompare(b.item.title),
@@ -174,7 +216,6 @@ export function fillByTags(
   for (const { item, relation } of scored) {
     if (out.length >= limit) break;
     if (taken.has(item.id)) continue;
-    if (allowedRelations && !allowedRelations.includes(relation)) continue;
     taken.add(item.id);
     out.push({
       itemId: item.id,

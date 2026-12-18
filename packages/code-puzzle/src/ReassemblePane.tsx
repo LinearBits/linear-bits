@@ -134,6 +134,7 @@ export function ReassemblePane({
 
   const {
     pointerGhost,
+    ghostElRef,
     onTrayPointerDown,
     onTrayPointerMove,
     finishTrayPointer,
@@ -414,12 +415,13 @@ export function ReassemblePane({
       {pointerGhost &&
         createPortal(
           <div
+            ref={ghostElRef}
             className="piece piece-drag-ghost"
             style={{
-              left: pointerGhost.x,
-              top: pointerGhost.y,
+              left: 0,
+              top: 0,
               width: pointerGhost.width,
-              transform: 'translate(-50%, -50%) scale(1.03)',
+              transform: `translate3d(${pointerGhost.initialX}px, ${pointerGhost.initialY}px, 0) translate(-50%, -50%) scale(1.03)`,
             }}
             aria-hidden
           >

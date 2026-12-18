@@ -92,7 +92,7 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn') {
   });
 }
 
-let warmedStudioItemId: string | null = null;
+let warmedDeepLinkKey: string | null = null;
 
 /**
  * A pasted studio link names its item before the hub can render it. Warm that
@@ -102,13 +102,29 @@ let warmedStudioItemId: string | null = null;
 function warmStudioDeepLinkItem(): void {
   if (typeof location === 'undefined') return;
   const params = new URLSearchParams(location.search);
-  const itemId = params.get('item')?.trim();
-  if (!itemId || itemId === warmedStudioItemId) return;
-  warmedStudioItemId = itemId;
-  const knownProblem = params.get('focus') === 'problem';
-  void import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces')
-    .then((surfaces) => surfaces.prefetchStudioDeepLinkItem(itemId, knownProblem))
-    .catch(() => undefined);
+  const itemId = params.get('item')?.trim() || '';
+  const similarId = params.get('similar')?.trim() || '';
+  if (!itemId && !similarId) return;
+  const nextKey = `${itemId}\0${similarId}`;
+  if (nextKey === warmedDeepLinkKey) return;
+  const [prevItem = '', prevSimilar = ''] = (warmedDeepLinkKey ?? '').split('\0');
+  warmedDeepLinkKey = nextKey;
+  if (itemId && itemId !== prevItem) {
+    const knownProblem = params.get('focus') === 'problem';
+    void import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces')
+      .then((surfaces) => surfaces.prefetchStudioDeepLinkItem(itemId, knownProblem))
+      .catch(() => undefined);
+  }
+  if (similarId && similarId !== prevSimilar) {
+    // Dynamic imports keep the dialog and 128 KB index off non-similar boots;
+    // evaluating the dialog module also kicks off its default CodeSplit chunk.
+    void import('@/shell/memoryLanguageChunks')
+      .then((chunks) => chunks.loadProblemSimilarDialog())
+      .catch(() => undefined);
+    void import('@/content/similarProblems')
+      .then((similar) => similar.ensureSimilarProblemsIndex())
+      .catch(() => undefined);
+  }
 }
 
 function scheduleIdleLearnChrome(task: () => void): void {

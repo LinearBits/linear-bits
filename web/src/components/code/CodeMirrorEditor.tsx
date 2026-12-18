@@ -7,6 +7,7 @@ import {
   lineNumberExtensions,
   languageExtension,
   loadLanguageExtension,
+  syncLazyVim,
   runAutocompleteExtensions,
   vimExtensions,
   wrapExtensions,
@@ -336,11 +337,10 @@ export function CodeMirrorEditor({
     v.dispatch({ effects: themeComp.current.reconfigure(buildEditorTheme(isDark)) });
   }, [dark, themeKey]);
 
-  useEffect(() => {
-    const v = viewRef.current;
-    if (!v) return;
-    v.dispatch({ effects: vimComp.current.reconfigure(vimExtensions(vim)) });
-  }, [vim]);
+  useEffect(
+    () => syncLazyVim(viewRef.current, vimComp.current, vim, () => viewRef.current !== null),
+    [vim],
+  );
 
   useEffect(() => {
     const v = viewRef.current;

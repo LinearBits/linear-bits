@@ -324,7 +324,6 @@
     0 24px 70px color-mix(in srgb, var(--bg) 72%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
   overflow: hidden;
-  backdrop-filter: blur(18px);
 }
 
 .feature-selector-panel__header,

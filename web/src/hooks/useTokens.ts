@@ -17,6 +17,7 @@ import {
   spendTokensFor,
   tokenCostOf,
   useTokensStore,
+  useTokensUnlimitedStore,
   type TokenSpendOutcome,
 } from '@/store/billing/tokensStore';
 
@@ -62,9 +63,8 @@ export interface TokensApi {
  * grant — and is the same map the server's paywall consults. Asking only the
  * first would re-charge for access the viewer already holds.
  */
-export function useTokens(): TokensApi {
+function useTokensAccountState() {
   const auth = useAuthOptional();
-  const profileId = auth?.profile?.id;
   const entitlements = useOptionalEntitlements();
   const identityResolved = !auth || (!auth.loading && !auth.authUnavailable);
   const signedIn =
@@ -101,6 +101,37 @@ export function useTokens(): TokensApi {
         entitlements?.isAdmin,
       ])
     : null;
+  return {
+    auth,
+    entitlements,
+    identityResolved,
+    signedIn,
+    planUnconfirmed,
+    planStillUnread,
+    accountKey,
+  };
+}
+
+/** Narrow subscription returning only whether the current wallet has unlimited tokens. */
+export function useTokensUnlimited(): boolean {
+  const { accountKey } = useTokensAccountState();
+  useEffect(() => {
+    ensureTokens(accountKey);
+  }, [accountKey]);
+  return useTokensUnlimitedStore(accountKey);
+}
+
+export function useTokens(): TokensApi {
+  const {
+    auth,
+    entitlements,
+    identityResolved,
+    signedIn,
+    planUnconfirmed,
+    planStillUnread,
+    accountKey,
+  } = useTokensAccountState();
+  const profileId = auth?.profile?.id;
   const { status, state } = useTokensStore(accountKey);
 
   useEffect(() => {

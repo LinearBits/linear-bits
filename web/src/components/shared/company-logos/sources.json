@@ -84,9 +84,9 @@
       "source": "https://github.com/simple-icons/simple-icons/blob/0af835e2949a9222965522780e5e0810d3c53382/icons/uber.svg",
       "license": "CC0-1.0",
       "sourceSha256": "8e580232236d43c715637618ce31621f2afc802a22af9b12706dc153c6a52002",
-      "sha256": "1451ea2588a6f0d931830ada473d942ccc837b9b74633d775f8632862dc9893a",
+      "sha256": "e993753f72f06a7f44c6660a75bfc5eb538d20af52adf35d4e46d20b6214bed2",
       "modifications": [
-        "Removed editor metadata, fixed pixel dimensions, and redundant title/role; geometry and colors unchanged."
+        "Retained the U-symbol contour centered in a square viewBox for small-badge legibility; remaining wordmark omitted."
       ]
     },
     {

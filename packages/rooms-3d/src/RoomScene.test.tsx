@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentType } from 'react';
 import type { KitRoomPreviewProps } from './kitRooms';
 import {
@@ -134,5 +134,37 @@ describe('RoomScene when the WebGL renderer fails', () => {
     render(scene3d(first));
     expect(screen.getByTestId('canvas')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('RoomScene when a room fails to load', () => {
+  it('remounts the room load boundary when clicking Try again', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failRoom = true;
+    const FlakyKit: ComponentType<KitRoomPreviewProps> = () => {
+      if (failRoom) throw new Error('chunk failed');
+      return null;
+    };
+    const flakyRooms: RoomSceneRooms = {
+      kits: new Proxy({}, { get: () => FlakyKit }) as RoomSceneRooms['kits'],
+    };
+    const onReady = vi.fn();
+    render(
+      <RoomScene
+        room={first!}
+        palace={city}
+        rooms={flakyRooms}
+        active
+        classNames={CLASSES}
+        onReady={onReady}
+      />,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('This room could not be loaded.');
+    expect(onReady).not.toHaveBeenCalled();
+
+    failRoom = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onReady).toHaveBeenCalledWith(`${city.id}:${first!.id}`);
   });
 });

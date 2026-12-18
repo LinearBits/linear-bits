@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -20,10 +22,11 @@ const (
 	// struggling database is not queried again by every telemetry event and
 	// every public config request.
 	analyticsConfigFailureTTL = 5 * time.Second
-	maxAnalyticsAlertRules    = 200
-	telemetryLogRetentionDays = 90
-	telemetryPruneInterval    = time.Hour
-	telemetryLogPruneBatch    = 1000
+	maxAnalyticsAlertRules      = 200
+	telemetryLogRetentionDays   = 90
+	telemetryPruneInterval      = time.Hour
+	telemetryLogPruneBatch      = 1000
+	maxTelemetryLogPruneBatches = 20
 	referenceGTMContainer     = "GTM-TLLQ6NR3"
 	referenceGA4Property      = "G-64QKHT19SV"
 )
@@ -161,10 +164,7 @@ func (h *Handler) loadCachedIntegrations(ctx context.Context) map[string]analyti
 	now := time.Now().UTC()
 	integrationCacheMu.RLock()
 	if integrationCacheRows != nil && now.Before(integrationCacheExpires) {
-		snap := make(map[string]analyticsIntegrationConfig, len(integrationCacheRows))
-		for k, v := range integrationCacheRows {
-			snap[k] = v
-		}
+		snap := cloneIntegrationConfigs(integrationCacheRows)
 		integrationCacheMu.RUnlock()
 		return snap
 	}
@@ -174,40 +174,56 @@ func (h *Handler) loadCachedIntegrations(ctx context.Context) map[string]analyti
 	if h == nil || h.db == nil || h.db.Pool() == nil {
 		return defaults
 	}
-	rows, err := h.db.Pool().Query(ctx, `
+	raw, _, _ := h.extraCaches.integrationLoad.Do("integrations", func() (any, error) {
+		checkNow := time.Now().UTC()
+		integrationCacheMu.RLock()
+		if integrationCacheRows != nil && checkNow.Before(integrationCacheExpires) {
+			snap := cloneIntegrationConfigs(integrationCacheRows)
+			integrationCacheMu.RUnlock()
+			return snap, nil
+		}
+		integrationCacheMu.RUnlock()
+
+		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		rows, err := h.db.Pool().Query(loadCtx, `
 select provider, display_name, enabled, public_identifier, sample_rate::float8,
        consent_required, debug_mode, notes,
        to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
 from public.analytics_integration_configs`)
-	if err != nil {
-		if ctx.Err() != nil {
-			return defaults
+		if err != nil {
+			return cacheIntegrationFallback(checkNow, defaults), nil
 		}
-		return cacheIntegrationFallback(now, defaults)
-	}
-	defer rows.Close()
-	loaded := defaultAnalyticsProviderMap()
-	for rows.Next() {
-		var row analyticsIntegrationConfig
-		if scanErr := rows.Scan(&row.Provider, &row.DisplayName, &row.Enabled, &row.PublicIdentifier,
-			&row.SampleRate, &row.ConsentRequired, &row.DebugMode, &row.Notes, &row.UpdatedAt); scanErr == nil {
-			loaded[row.Provider] = analyticsIntegrationForDeployment(row)
+		defer rows.Close()
+		loaded := defaultAnalyticsProviderMap()
+		for rows.Next() {
+			var row analyticsIntegrationConfig
+			if scanErr := rows.Scan(&row.Provider, &row.DisplayName, &row.Enabled, &row.PublicIdentifier,
+				&row.SampleRate, &row.ConsentRequired, &row.DebugMode, &row.Notes, &row.UpdatedAt); scanErr == nil {
+				loaded[row.Provider] = analyticsIntegrationForDeployment(row)
+			}
 		}
-	}
-	if rows.Err() != nil {
-		if ctx.Err() != nil {
-			return defaults
+		if rows.Err() != nil {
+			return cacheIntegrationFallback(checkNow, defaults), nil
 		}
-		return cacheIntegrationFallback(now, defaults)
+		integrationCacheMu.Lock()
+		integrationCacheRows = loaded
+		integrationCacheExpires = checkNow.Add(analyticsConfigCacheTTL)
+		snap := cloneIntegrationConfigs(loaded)
+		integrationCacheMu.Unlock()
+		return snap, nil
+	})
+	if snap, ok := raw.(map[string]analyticsIntegrationConfig); ok {
+		return snap
 	}
-	integrationCacheMu.Lock()
-	integrationCacheRows = loaded
-	integrationCacheExpires = now.Add(analyticsConfigCacheTTL)
-	snap := make(map[string]analyticsIntegrationConfig, len(loaded))
-	for k, v := range loaded {
+	return defaults
+}
+
+func cloneIntegrationConfigs(src map[string]analyticsIntegrationConfig) map[string]analyticsIntegrationConfig {
+	snap := make(map[string]analyticsIntegrationConfig, len(src))
+	for k, v := range src {
 		snap[k] = v
 	}
-	integrationCacheMu.Unlock()
 	return snap
 }
 
@@ -257,62 +273,197 @@ func evaluateAlertRule(comparator string, threshold, current float64) bool {
 	}
 }
 
-func (h *Handler) measureAlertMetric(ctx context.Context, metricKey string, windowHours int) float64 {
-	if h.db == nil || h.db.Pool() == nil {
-		return 0
-	}
+type alertMetricKey struct {
+	metricKey   string
+	windowHours int
+}
+
+func clampAlertWindowHours(windowHours int) int {
 	if windowHours < 1 {
-		windowHours = 24
+		return 24
 	}
 	if windowHours > 720 {
-		windowHours = 720
+		return 720
 	}
-	switch metricKey {
-	case "checkout_to_purchase_rate":
-		var starts, purchases float64
-		err := h.db.Pool().QueryRow(ctx, `
-select
-  count(*) filter (where name = 'checkout_start')::float8,
-  count(*) filter (where name = 'purchase')::float8
-from public.product_engagement_events
-where created_at >= now() - ($1::int * interval '1 hour')`, windowHours).Scan(&starts, &purchases)
-		if err != nil || starts == 0 {
-			return 1
+	return windowHours
+}
+
+// measureAlertRules evaluates all enabled alert rules with at most one scan of
+// product_engagement_events and one scan of analytics_telemetry_logs,
+// deduplicating identical (metric_key, window_hours) pairs.
+func (h *Handler) measureAlertRules(ctx context.Context, rules []analyticsAlertRule) {
+	if h.db == nil || h.db.Pool() == nil || len(rules) == 0 {
+		return
+	}
+	values := make(map[alertMetricKey]float64, len(rules))
+	var (
+		engKeys      []alertMetricKey
+		engSeen      = make(map[alertMetricKey]struct{})
+		engMaxWindow int
+		telKeys      []alertMetricKey
+		telSeen      = make(map[alertMetricKey]struct{})
+		telMaxWindow int
+	)
+	for i := range rules {
+		rule := &rules[i]
+		if !rule.Enabled {
+			continue
 		}
-		return purchases / starts
-	case "run_quota_exhausted_count":
-		var count float64
-		_ = h.db.Pool().QueryRow(ctx, `
-select count(*)::float8
-from public.product_engagement_events
-where name = 'run_quota_exhausted'
-  and created_at >= now() - ($1::int * interval '1 hour')`, windowHours).Scan(&count)
-		return count
-	case "ingest_failure_count":
-		var count float64
-		_ = h.db.Pool().QueryRow(ctx, `
-select count(*)::float8
-from public.analytics_telemetry_logs
-where outcome = 'failure'
-  and created_at >= now() - ($1::int * interval '1 hour')`, windowHours).Scan(&count)
-		return count
-	case "entitlement_denied_count":
-		var count float64
-		_ = h.db.Pool().QueryRow(ctx, `
-select count(*)::float8
-from public.analytics_telemetry_logs
-where outcome = 'denied'
-  and category in ('entitlement', 'quota')
-  and created_at >= now() - ($1::int * interval '1 hour')`, windowHours).Scan(&count)
-		return count
-	default:
-		var count float64
-		_ = h.db.Pool().QueryRow(ctx, `
-select count(*)::float8
-from public.product_engagement_events
-where name = $1
-  and created_at >= now() - ($2::int * interval '1 hour')`, metricKey, windowHours).Scan(&count)
-		return count
+		mk := alertMetricKey{
+			metricKey:   rule.MetricKey,
+			windowHours: clampAlertWindowHours(rule.WindowHours),
+		}
+		switch mk.metricKey {
+		case "ingest_failure_count", "entitlement_denied_count":
+			if _, ok := telSeen[mk]; !ok {
+				telSeen[mk] = struct{}{}
+				telKeys = append(telKeys, mk)
+				if mk.windowHours > telMaxWindow {
+					telMaxWindow = mk.windowHours
+				}
+			}
+		default:
+			if _, ok := engSeen[mk]; !ok {
+				engSeen[mk] = struct{}{}
+				engKeys = append(engKeys, mk)
+				if mk.windowHours > engMaxWindow {
+					engMaxWindow = mk.windowHours
+				}
+			}
+		}
+	}
+	if len(engKeys) > 0 {
+		h.queryCoalescedEngagementAlerts(ctx, engKeys, engMaxWindow, values)
+	}
+	if len(telKeys) > 0 {
+		h.queryCoalescedTelemetryAlerts(ctx, telKeys, telMaxWindow, values)
+	}
+	for i := range rules {
+		rule := &rules[i]
+		if !rule.Enabled {
+			continue
+		}
+		mk := alertMetricKey{
+			metricKey:   rule.MetricKey,
+			windowHours: clampAlertWindowHours(rule.WindowHours),
+		}
+		rule.CurrentValue = values[mk]
+		rule.Triggered = evaluateAlertRule(rule.Comparator, rule.Threshold, rule.CurrentValue)
+	}
+}
+
+func (h *Handler) queryCoalescedEngagementAlerts(
+	ctx context.Context,
+	keys []alertMetricKey,
+	maxWindow int,
+	out map[alertMetricKey]float64,
+) {
+	exprs := make([]pgkit.SafeFragment, 0, len(keys)*2)
+	args := make([]any, 1, 1+len(keys)*2)
+	args[0] = maxWindow
+	dest := make([]float64, 0, len(keys)*2)
+	type slot struct {
+		key       alertMetricKey
+		rateIdx   int
+		secondIdx int
+	}
+	slots := make([]slot, len(keys))
+	for i, mk := range keys {
+		args = append(args, mk.windowHours)
+		winIdx := len(args)
+		switch mk.metricKey {
+		case "checkout_to_purchase_rate":
+			startIdx := len(dest)
+			dest = append(dest, 0, 0)
+			exprs = append(exprs,
+				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = 'checkout_start' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx)),
+				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = 'purchase' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx)),
+			)
+			slots[i] = slot{key: mk, rateIdx: startIdx, secondIdx: startIdx + 1}
+		case "run_quota_exhausted_count":
+			idx := len(dest)
+			dest = append(dest, 0)
+			exprs = append(exprs,
+				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = 'run_quota_exhausted' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx)),
+			)
+			slots[i] = slot{key: mk, rateIdx: idx, secondIdx: -1}
+		default:
+			args = append(args, mk.metricKey)
+			nameIdx := len(args)
+			idx := len(dest)
+			dest = append(dest, 0)
+			exprs = append(exprs,
+				pgkit.LiteralSQL(fmt.Sprintf("count(*) filter (where name = $%d and created_at >= now() - ($%d::int * interval '1 hour'))::float8", nameIdx, winIdx)),
+			)
+			slots[i] = slot{key: mk, rateIdx: idx, secondIdx: -1}
+		}
+	}
+	sqlText := pgkit.JoinFragments([]pgkit.SafeFragment{
+		pgkit.LiteralSQL("select "),
+		pgkit.JoinFragments(exprs, ", "),
+		pgkit.LiteralSQL(" from public.product_engagement_events where created_at >= now() - ($1::int * interval '1 hour')"),
+	}, "").SQL()
+	ptrs := make([]any, len(dest))
+	for i := range dest {
+		ptrs[i] = &dest[i]
+	}
+	if err := h.db.Pool().QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
+		for _, mk := range keys {
+			if mk.metricKey == "checkout_to_purchase_rate" {
+				out[mk] = 1
+			}
+		}
+		return
+	}
+	for _, s := range slots {
+		if s.secondIdx >= 0 {
+			starts, purchases := dest[s.rateIdx], dest[s.secondIdx]
+			if starts == 0 {
+				out[s.key] = 1
+			} else {
+				out[s.key] = purchases / starts
+			}
+			continue
+		}
+		out[s.key] = dest[s.rateIdx]
+	}
+}
+
+func (h *Handler) queryCoalescedTelemetryAlerts(
+	ctx context.Context,
+	keys []alertMetricKey,
+	maxWindow int,
+	out map[alertMetricKey]float64,
+) {
+	exprs := make([]pgkit.SafeFragment, 0, len(keys))
+	args := make([]any, 1, 1+len(keys))
+	args[0] = maxWindow
+	dest := make([]float64, len(keys))
+	ptrs := make([]any, len(keys))
+	for i, mk := range keys {
+		args = append(args, mk.windowHours)
+		winIdx := len(args)
+		ptrs[i] = &dest[i]
+		if mk.metricKey == "ingest_failure_count" {
+			exprs = append(exprs, pgkit.LiteralSQL(fmt.Sprintf(
+				"count(*) filter (where outcome = 'failure' and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx,
+			)))
+		} else {
+			exprs = append(exprs, pgkit.LiteralSQL(fmt.Sprintf(
+				"count(*) filter (where outcome = 'denied' and category in ('entitlement', 'quota') and created_at >= now() - ($%d::int * interval '1 hour'))::float8", winIdx,
+			)))
+		}
+	}
+	sqlText := pgkit.JoinFragments([]pgkit.SafeFragment{
+		pgkit.LiteralSQL("select "),
+		pgkit.JoinFragments(exprs, ", "),
+		pgkit.LiteralSQL(" from public.analytics_telemetry_logs where created_at >= now() - ($1::int * interval '1 hour')"),
+	}, "").SQL()
+	if err := h.db.Pool().QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
+		return
+	}
+	for i, mk := range keys {
+		out[mk] = dest[i]
 	}
 }
 
@@ -355,7 +506,14 @@ func (h *Handler) insertTelemetryLogs(ctx context.Context, rows []telemetryLogRo
 	if h.db == nil || h.db.Pool() == nil {
 		return nil
 	}
-	var category, eventName, outcome, planID, featureKey, meterKey, metadata []string
+	n := len(rows)
+	category := make([]string, 0, n)
+	eventName := make([]string, 0, n)
+	outcome := make([]string, 0, n)
+	planID := make([]string, 0, n)
+	featureKey := make([]string, 0, n)
+	meterKey := make([]string, 0, n)
+	metadata := make([]string, 0, n)
 	for _, row := range rows {
 		category = append(category, row.Category)
 		eventName = append(eventName, row.EventName)
@@ -380,7 +538,7 @@ func (h *Handler) pruneTelemetryLogs(ctx context.Context) error {
 	if h.db == nil || h.db.Pool() == nil {
 		return nil
 	}
-	for batches := 0; ; batches++ {
+	for batches := 0; batches < maxTelemetryLogPruneBatches; batches++ {
 		tag, err := h.db.Pool().Exec(ctx, `
 delete from public.analytics_telemetry_logs
 where id in (
@@ -398,4 +556,5 @@ where id in (
 			return nil
 		}
 	}
+	return nil
 }

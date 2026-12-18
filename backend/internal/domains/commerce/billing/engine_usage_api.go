@@ -37,6 +37,7 @@ var standingCountMeters = map[string]bool{
 	entitlementkit.MeterInterviewBoards: true,
 	entitlementkit.MeterBookingLinks:    true,
 	entitlementkit.MeterBoardGuests:     true,
+	entitlementkit.MeterStreakFreezes:   true,
 }
 
 // periodMeterBalance is what is left of key for the current period, its

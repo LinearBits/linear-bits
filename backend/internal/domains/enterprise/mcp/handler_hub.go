@@ -1,14 +1,17 @@
 package mcp
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mcp"
+	"golang.org/x/sync/errgroup"
 )
 
 type personalTokensResponse struct {
@@ -136,24 +139,45 @@ func (h *Handler) handleOverview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	apps, err := h.svc.store.ListConnectedApps(ctx, p.ID)
-	if err != nil {
+	var (
+		apps             []ConnectedApp
+		tokens           []PersonalToken
+		servers          []ExternalServer
+		recentAuditCount int
+	)
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		apps, err = h.svc.store.ListConnectedApps(gCtx, p.ID)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		tokens, err = h.svc.store.ListPersonalTokens(gCtx, p.ID)
+		return err
+	})
+	g.Go(func() error {
+		var err error
+		servers, err = h.svc.store.ListExternalServers(gCtx, p.ID)
+		return err
+	})
+	g.Go(func() error {
+		if counter, ok := h.svc.store.(interface {
+			CountRecentAuditLogs(ctx context.Context, profileID string, limit int) (int, error)
+		}); ok {
+			if n, err := counter.CountRecentAuditLogs(gCtx, p.ID, 50); err == nil {
+				recentAuditCount = n
+			}
+			return nil
+		}
+		if audits, err := h.svc.store.ListAuditLogs(gCtx, p.ID, 50); err == nil {
+			recentAuditCount = len(audits)
+		}
+		return nil
+	})
+	if err := g.Wait(); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
-	}
-	tokens, err := h.svc.store.ListPersonalTokens(ctx, p.ID)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	servers, err := h.svc.store.ListExternalServers(ctx, p.ID)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
-		return
-	}
-	audits, err := h.svc.store.ListAuditLogs(ctx, p.ID, 50)
-	if err != nil {
-		audits = nil
 	}
 	supported := h.svc.memberScopes(ctx, p)
 	catalog := make([]ScopeInfo, 0, len(supported))
@@ -169,7 +193,7 @@ func (h *Handler) handleOverview(w http.ResponseWriter, r *http.Request) {
 		ConnectedApps:    apps,
 		PersonalTokens:   tokens,
 		ExternalServers:  servers,
-		RecentAuditCount: len(audits),
+		RecentAuditCount: recentAuditCount,
 	})
 }
 
@@ -265,7 +289,7 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 	var secretEnc []byte
 	var secretHint *string
 	clearSecret := false
-	if body.AuthType != nil || body.Secret != nil {
+	if body.AuthType != nil || body.Secret != nil || body.EndpointURL != nil {
 		existing, err := h.svc.store.GetExternalServer(r.Context(), p.ID, serverID)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
@@ -284,6 +308,14 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 			}
 			body.AuthType = &normalized
 			nextAuth = normalized
+		}
+		if body.EndpointURL != nil && nextAuth != "none" && body.Secret == nil {
+			oldU, oldErr := url.Parse(existing.EndpointURL)
+			newU, newErr := url.Parse(*body.EndpointURL)
+			if oldErr != nil || newErr != nil || !strings.EqualFold(oldU.Scheme, newU.Scheme) || !strings.EqualFold(oldU.Host, newU.Host) {
+				httputil.WriteErr(w, http.StatusBadRequest, "re-enter or clear credentials when changing endpoint host")
+				return
+			}
 		}
 		if nextAuth == "none" {
 			if body.Secret != nil && strings.TrimSpace(*body.Secret) != "" {

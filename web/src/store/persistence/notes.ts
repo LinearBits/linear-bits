@@ -137,20 +137,16 @@ const itemWrites = createKeyedWriteQueue(ITEM_WRITE_INTERVAL_MS);
  */
 function applyToLegacyKeys(data: NotesData): void {
   const keep = new Set<string>();
-  for (const [itemId, entry] of Object.entries(data.notes)) {
-    const key = STORAGE_KEYS.NOTES(itemId);
+  const syncKey = (key: string, body: string) => {
     keep.add(key);
     itemWrites.cancel(key);
-    writeStorageText(key, entry.body);
-    announceStorageKey(key, entry.body);
-  }
-  for (const [itemId, entry] of Object.entries(data.edgeCases)) {
-    const key = STORAGE_KEYS.EDGE_CASES(itemId);
-    keep.add(key);
-    itemWrites.cancel(key);
-    writeStorageText(key, entry.body);
-    announceStorageKey(key, entry.body);
-  }
+    if (readStorageText(key) === body) return;
+    writeStorageText(key, body);
+    announceStorageKey(key, body);
+  };
+  for (const [id, entry] of Object.entries(data.notes)) syncKey(STORAGE_KEYS.NOTES(id), entry.body);
+  for (const [id, entry] of Object.entries(data.edgeCases))
+    syncKey(STORAGE_KEYS.EDGE_CASES(id), entry.body);
   for (const key of itemWrites.keys()) {
     if (!keep.has(key)) itemWrites.cancel(key);
   }
@@ -605,8 +601,11 @@ function applyPendingDeletes(data: NotesData): NotesData {
  * The ack never reads `archived_at` back (the upsert does not touch it), so an
  * acked row without a stamp keeps the one this device already holds.
  */
-function applyNotePushAck(current: NotesData, rows: NoteRow[]): NotesData {
-  const acked = rowsToData(rows);
+function applyNotePushAck(
+  current: NotesData,
+  rows: NoteRow[],
+  acked = rowsToData(rows),
+): NotesData {
   const deleted = rowTombstones(rows);
   const notes = { ...current.notes };
   const edgeCases = { ...current.edgeCases };
@@ -713,10 +712,10 @@ const notesSync = createServerSync<NotesData>({
   fromPushValue: (raw) => {
     if (!Array.isArray(raw)) return null;
     const current = store.get();
-    const data = applyNotePushAck(current, raw as NoteRow[]);
+    const acked = rowsToData(raw as NoteRow[]);
+    const data = applyNotePushAck(current, raw as NoteRow[], acked);
     // The ack's own copy of a row (a restamp, an archive carried over) is what
     // the server holds now, so it must not go back up on the next push.
-    const acked = rowsToData(raw as NoteRow[]);
     for (const id of Object.keys(acked.notes)) if (data.notes[id]) serverHeld.add(data.notes[id]);
     for (const id of Object.keys(acked.edgeCases)) {
       if (data.edgeCases[id]) serverHeld.add(data.edgeCases[id]);

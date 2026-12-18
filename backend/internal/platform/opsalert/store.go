@@ -68,6 +68,20 @@ func (m *MemoryStore) MarkFired(_ context.Context, key string, at time.Time, _ s
 	return nil
 }
 
+// MarkFiredMany implements batchMarker.
+func (m *MemoryStore) MarkFiredMany(_ context.Context, keys []string, at time.Time, _ string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.pruneExpiredLocked(at.Add(-24 * time.Hour))
+	for _, key := range keys {
+		m.fired[key] = at
+	}
+	return nil
+}
+
 // Claim implements Store.
 func (m *MemoryStore) Claim(_ context.Context, key string, at, notBefore time.Time, _ string) (bool, time.Time, error) {
 	m.mu.Lock()
@@ -186,6 +200,27 @@ on conflict (key) do update
       last_message = excluded.last_message,
       fire_count = public.ops_alert_events.fire_count + excluded.fire_count,
       updated_at = now()`, key, at.UTC(), message, recoveredMark)
+	return err
+}
+
+// MarkFiredMany implements batchMarker in one round trip.
+func (s *PostgresStore) MarkFiredMany(ctx context.Context, keys []string, at time.Time, message string) error {
+	if s == nil || s.pool == nil {
+		return errNoPool
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	message = truncateMessage(message, maxStoredMessage)
+	_, err := s.pool.Exec(ctx, `
+insert into public.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
+select distinct k, $2::timestamptz, $3, case when $2::timestamptz > $4::timestamptz then 1 else 0 end, now()
+from unnest($1::text[]) as k
+on conflict (key) do update
+  set last_fired_at = excluded.last_fired_at,
+      last_message = excluded.last_message,
+      fire_count = public.ops_alert_events.fire_count + excluded.fire_count,
+      updated_at = now()`, keys, at.UTC(), message, recoveredMark)
 	return err
 }
 

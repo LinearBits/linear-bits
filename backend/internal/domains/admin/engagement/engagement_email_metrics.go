@@ -29,16 +29,6 @@ func (h *Handler) queryEngagementEmailMetrics(ctx context.Context, w engagementW
 	}}
 	pool := h.db.Pool()
 	err := pool.QueryRow(ctx, `
-select count(*)::int from public.profiles p
-where not p.is_anonymous and not p.is_test and nullif(btrim(p.email),'') is not null
-  and (p.email_verified_at is not null or exists (
-    select 1 from public.auth_identities i where i.profile_id=p.id
-      and i.email_verified and lower(btrim(i.email))=lower(btrim(p.email))
-  ))`).Scan(&out.EligibleAccounts)
-	if err != nil {
-		return out, fmt.Errorf("email eligible accounts: %w", err)
-	}
-	err = pool.QueryRow(ctx, `
 with eligible as (
   select p.id from public.profiles p
   where not p.is_anonymous and not p.is_test and nullif(btrim(p.email),'') is not null
@@ -48,13 +38,15 @@ with eligible as (
     ))
 )
 select
+  (select count(*)::int from eligible),
   (select count(*)::int from public.learning_engagement_email_preferences pref join eligible e on e.id=pref.profile_id where pref.product_updates),
   (select count(*)::int from public.learning_engagement_email_preferences pref join eligible e on e.id=pref.profile_id where pref.progress_summary),
   (select count(*)::int from public.learning_reminder_preferences pref join eligible e on e.id=pref.profile_id where pref.opted_in)`).Scan(
+		&out.EligibleAccounts,
 		&out.Categories[0].Subscribers, &out.Categories[1].Subscribers, &out.Categories[2].Subscribers,
 	)
 	if err != nil {
-		return out, fmt.Errorf("email subscribers: %w", err)
+		return out, fmt.Errorf("email eligible accounts and subscribers: %w", err)
 	}
 	rows, err := pool.Query(ctx, `
 select c.category,

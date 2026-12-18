@@ -127,7 +127,7 @@ where not p.is_anonymous and p.account_status = 'active'
     where m.profile_id = p.id and m.kind = 'winback' and m.sent_at >= a.last_active_at
   )
   ` + verifiedRecipientSQL + notOptedOutSQL + notPaidSQL + notMailedTodaySQL + `
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
 order by a.last_day
 limit $2`
 
@@ -182,7 +182,7 @@ where b.balance <= 0
   and not p.is_anonymous and p.account_status = 'active'
   and nullif(btrim(p.email), '') is not null
   `+verifiedRecipientSQL+notOptedOutSQL+notPaidSQL+notMailedTodaySQL+`
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
 order by b.updated_at
 limit $2`, now, w.limit(), w.failures.held(stepQuota, now))
 	if err != nil {
@@ -237,7 +237,7 @@ where last.plan_id = 'pro'
   and nullif(btrim(p.email), '') is not null
   and not exists (select 1 from public.learning_winback_offer o where o.profile_id = p.id)
   ` + verifiedRecipientSQL + notOptedOutSQL + notPaidSQL + notMailedTodaySQL + `
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
 order by last.created_at
 limit $2`
 

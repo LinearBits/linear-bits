@@ -22,6 +22,8 @@ export const EXTRA_SOLUTIONS = 'extra_solutions' satisfies FeatureKey;
 export const PRINTABLE_PACKS = 'printable_packs' satisfies FeatureKey;
 export const TIMED_ASSESSMENTS = 'timed_assessments' satisfies FeatureKey;
 export const PERSONALIZATION = 'personalization' satisfies FeatureKey;
+export const COMPANY_LOOPS = 'company_loops' satisfies FeatureKey;
+export const DEPTH_ROOMS = 'depth_rooms' satisfies FeatureKey;
 
 export interface PremiumFeatureState {
   /**

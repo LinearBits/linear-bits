@@ -133,6 +133,8 @@ export function CustomListsShelf() {
       <div className="studio-surface-card__body space-y-3">
         <form onSubmit={(e) => void handleCreate(e)} className="space-y-2">
           <input
+            id="custom-list-title"
+            name="custom-list-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -176,10 +178,13 @@ export function CustomListsShelf() {
             className="space-y-2 rounded-lg border border-edge bg-panel2/60 p-2.5"
           >
             <textarea
+              id="custom-list-import-json"
+              name="custom-list-import-json"
               rows={3}
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder='Paste exported study list JSON: {"title":"...","itemIds":["prep-arrays-two-sum"]}'
+              aria-label="Import study list JSON"
               className="w-full rounded-md border border-edge bg-panel p-2 font-mono text-xs text-ink outline-none focus:border-accent"
             />
             {importError ? <p className="m-0 text-xs text-bad">{importError}</p> : null}

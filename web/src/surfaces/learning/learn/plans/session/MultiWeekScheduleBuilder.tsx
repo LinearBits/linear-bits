@@ -297,8 +297,13 @@ export function MultiWeekScheduleBuilder({
             ))}
           </div>
 
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink2">
+          <label
+            htmlFor="mw-skip-solved"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink2"
+          >
             <input
+              id="mw-skip-solved"
+              name="mw-skip-solved"
               type="checkbox"
               checked={skipSolved}
               onChange={(e) => setSkipSolved(e.target.checked)}
@@ -306,8 +311,13 @@ export function MultiWeekScheduleBuilder({
             />
             Skip solved
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink2">
+          <label
+            htmlFor="mw-only-unlocked"
+            className="inline-flex cursor-pointer items-center gap-1.5 text-ink2"
+          >
             <input
+              id="mw-only-unlocked"
+              name="mw-only-unlocked"
               type="checkbox"
               checked={onlyUnlocked}
               onChange={(e) => setOnlyUnlocked(e.target.checked)}

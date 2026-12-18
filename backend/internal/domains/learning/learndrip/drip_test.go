@@ -281,3 +281,27 @@ func TestLifecycleQueriesAvoidLateralAndRedundantSubqueries(t *testing.T) {
 		t.Errorf("cancelOfferQuerySQL missing DISTINCT ON (e.profile_id):\n%s", cancelOfferQuerySQL)
 	}
 }
+
+func TestFailureBookPartitionsAndBoundsEntries(t *testing.T) {
+	t.Parallel()
+	var book failureBook
+	now := time.Unix(1_700_000_000, 0)
+	book.failed("recall", "u1", now)
+	book.failed("winback", "u2", now)
+	if got := book.held("recall", now); len(got) != 1 || got[0] != "u1" {
+		t.Fatalf("recall held = %v, want [u1]", got)
+	}
+	book.delivered("recall", "u1")
+	if got := book.held("recall", now); len(got) != 0 {
+		t.Fatalf("recall held after delivered = %v, want empty", got)
+	}
+	if book.total != 1 {
+		t.Fatalf("total = %d, want 1", book.total)
+	}
+	for i := range maxFailureBookEntries + 5 {
+		book.failed("recall", strings.Repeat("a", 1)+string(rune('0'+i%10))+"-"+time.Duration(i).String(), now.Add(time.Duration(i)*time.Second))
+	}
+	if book.total > maxFailureBookEntries {
+		t.Fatalf("failureBook grew past cap: total=%d max=%d", book.total, maxFailureBookEntries)
+	}
+}

@@ -1669,12 +1669,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
                         return `codemirror-lang-${lang}`;
                       }
                     }
-                    if (
-                      has('/@codemirror/') ||
-                      has('/codemirror/') ||
-                      has('/@lezer/') ||
-                      has('/@replit/codemirror-vim/')
-                    )
+                    if (has('/@replit/codemirror-vim/')) return 'codemirror-vim';
+                    if (has('/@codemirror/') || has('/codemirror/') || has('/@lezer/'))
                       return 'codemirror';
                     return null;
                   }

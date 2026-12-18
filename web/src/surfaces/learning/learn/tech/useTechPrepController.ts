@@ -126,7 +126,7 @@ export function useTechPrepController(): TechPrepController {
   const viewerKey = accountId ? `account:${accountId}` : 'guest';
   const viewerScope = `${viewerKey}:${auth?.identityEpoch ?? 0}`;
   const canSyncCloud = signedIn && can('personalization');
-  const canProDrills = signedIn && can('premium_content');
+  const canProDrills = signedIn && can('company_loops');
   const canPrintPack = can('printable_packs');
 
   const query = useMemo(() => (canSyncCloud ? techPrepStateQuery() : null), [canSyncCloud]);

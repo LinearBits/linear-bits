@@ -35,7 +35,7 @@ import {
   type UnlockTarget,
 } from '@/surfaces/learning/learn/premium/unlockOutcome';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
-import { useTokens } from '@/hooks/useTokens';
+import { refreshTokens } from '@/store/billing/tokensStore';
 import './PlanProblemAccessDialog.css';
 
 type PlanProblemAccessReason = 'sign-in' | 'token' | 'plan' | 'unread' | 'plan-hold';
@@ -92,6 +92,7 @@ function proBenefits(
     'Your learning saved to your account on every device',
     capitalize(limits),
     'AI coaching and solution review',
+    'Mid & Senior company loops, Depth Rooms & Mistake Journal',
     'More live boards and guest seats',
   ];
 }
@@ -163,7 +164,6 @@ function PlanHold({ problem, titleId }: { problem: string; titleId: string }) {
 }
 
 function UnreadBalance({ problem, titleId }: { problem: string; titleId: string }) {
-  const reloadWallet = useTokens().refresh;
   return (
     <>
       <p className="plan-problem-access-dialog__eyebrow">Learn tokens</p>
@@ -174,7 +174,7 @@ function UnreadBalance({ problem, titleId }: { problem: string; titleId: string 
       <button
         type="button"
         className="plan-problem-access-dialog__primary"
-        onClick={() => void reloadWallet()}
+        onClick={() => void refreshTokens()}
       >
         Try again
       </button>

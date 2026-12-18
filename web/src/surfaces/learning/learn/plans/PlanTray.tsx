@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   CheckCircle2,
@@ -36,7 +36,7 @@ import { usePracticeProblemOpener } from './practicePagerScope';
 type RowVerdict = ReturnType<ReturnType<typeof useCatalogItemVerdict>>;
 type RowLock = ReturnType<typeof catalogLockPresentation>;
 
-function ItemRow({
+const ItemRow = memo(function ItemRow({
   itemId,
   item,
   unavailable,
@@ -45,8 +45,8 @@ function ItemRow({
   lock,
   index,
   completed,
-  onToggle,
-  onOpen,
+  onToggleItem,
+  onOpenItem,
 }: {
   itemId: string;
   /** Resolved by the tray body, which already holds the catalog, verdict and
@@ -59,9 +59,11 @@ function ItemRow({
   lock: RowLock | null;
   index: number;
   completed: boolean;
-  onToggle: () => void;
-  onOpen: () => void;
+  onToggleItem: (itemId: string) => void;
+  onOpenItem: (itemId: string) => void;
 }) {
+  const onToggle = useCallback(() => onToggleItem(itemId), [onToggleItem, itemId]);
+  const onOpen = useCallback(() => onOpenItem(itemId), [onOpenItem, itemId]);
   const label = item?.title ?? planItemFallbackTitle(itemId);
 
   return (
@@ -157,7 +159,7 @@ function ItemRow({
       </button>
     </div>
   );
-}
+});
 
 function TrayPillCount() {
   const { itemIds } = usePlan();
@@ -312,7 +314,7 @@ function TrayBody({
                 lock={
                   item && !unavailable
                     ? catalogLockPresentation(
-                        { ...item, kind: item.kind ?? 'problem' },
+                        item.kind ? item : { ...item, kind: 'problem' },
                         verdict,
                         lockHold,
                       )
@@ -320,8 +322,8 @@ function TrayBody({
                 }
                 index={i}
                 completed={completed.has(id)}
-                onToggle={() => toggleComplete(id)}
-                onOpen={() => onOpenItem(id)}
+                onToggleItem={toggleComplete}
+                onOpenItem={onOpenItem}
               />
             );
           })

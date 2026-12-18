@@ -111,6 +111,33 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 			Scope:        scope,
 		})
 	case "refresh_token":
+		if h.profiles == nil {
+			httputil.WriteErr(w, http.StatusServiceUnavailable, "token service unavailable")
+			return
+		}
+		refreshHash := hashSecret(r.PostForm.Get("refresh_token"))
+		// Check account status BEFORE rotating so transient profile-lookup failures
+		// return 503 without consuming the client's refresh token.
+		ownerID, _, ownerFound, err := h.svc.store.LookupRefreshToken(ctx, refreshHash, clientID)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			return
+		}
+		if ownerFound {
+			member, err := h.profiles.ProfileByID(ctx, ownerID)
+			if err != nil {
+				httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+				return
+			}
+			if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
+				if _, revokeErr := h.svc.store.RevokeConnectedApp(ctx, ownerID, clientID); revokeErr != nil {
+					httputil.LogAndWriteErr(w, revokeErr, http.StatusInternalServerError, "token revocation failed")
+					return
+				}
+				writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
+				return
+			}
+		}
 		access, err := randomToken(mcpTokenPrefix)
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
@@ -121,30 +148,13 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
 			return
 		}
-		if h.profiles == nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "token service unavailable")
-			return
-		}
-		profileID, scope, rotated, _, err := h.svc.store.RotateRefreshToken(ctx, hashSecret(r.PostForm.Get("refresh_token")), clientID, hashSecret(access), hashSecret(refresh), now.Add(accessTokenTTL), now.Add(refreshTokenTTL))
+		_, scope, rotated, _, err := h.svc.store.RotateRefreshToken(ctx, refreshHash, clientID, hashSecret(access), hashSecret(refresh), now.Add(accessTokenTTL), now.Add(refreshTokenTTL))
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		if !rotated {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "the refresh token is unknown, used, expired, or revoked; reconnect LinearBits in your assistant settings")
-			return
-		}
-		member, err := h.profiles.ProfileByID(ctx, profileID)
-		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
-			return
-		}
-		if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
-			if _, revokeErr := h.svc.store.RevokeConnectedApp(ctx, profileID, clientID); revokeErr != nil {
-				httputil.LogAndWriteErr(w, revokeErr, http.StatusInternalServerError, "token revocation failed")
-				return
-			}
-			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -161,23 +171,70 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	now := time.Now()
 	if !h.oauthLimiter.allow("revoke_ip|"+clientip.LimitKey(r), 240, time.Minute, now) {
 		writeOAuthError(w, http.StatusTooManyRequests, "invalid_request", "too many revocation requests; try later")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 16*1024)
-	if r.ParseForm() == nil {
-		clientID, _, _ := extractClientCredentials(r)
-		if !h.oauthLimiter.allow("revoke|"+clientRateKey(r, clientID), 60, time.Minute, now) {
-			writeOAuthError(w, http.StatusTooManyRequests, "invalid_request", "too many revocation requests; try later")
+	if r.ParseForm() != nil {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	clientID, clientSecret, credConflict := extractClientCredentials(r)
+	if credConflict {
+		writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "invalid client credentials")
+		return
+	}
+	if !h.oauthLimiter.allow("revoke|"+clientRateKey(r, clientID), 60, time.Minute, now) {
+		writeOAuthError(w, http.StatusTooManyRequests, "invalid_request", "too many revocation requests; try later")
+		return
+	}
+	if clientID != "" {
+		client, err := h.svc.resolveOAuthClient(ctx, clientID)
+		if err != nil || client == nil {
+			w.WriteHeader(http.StatusOK)
 			return
 		}
-		token := r.PostForm.Get("token")
-		if grant, err := h.svc.store.LookupAccessToken(r.Context(), hashSecret(token)); err == nil && grant != nil {
-			_, _ = h.svc.store.RevokeConnectedApp(r.Context(), grant.ProfileID, grant.ClientID)
-		} else {
-			_ = h.svc.store.RevokeByRefresh(r.Context(), hashSecret(token))
+		if isConfidentialAuthMethod(client.TokenEndpointAuthMethod) {
+			if clientSecret == "" || client.ClientSecretHash == "" || subtle.ConstantTimeCompare([]byte(hashSecret(clientSecret)), []byte(client.ClientSecretHash)) != 1 {
+				w.Header().Set("WWW-Authenticate", `Basic realm="LinearBits OAuth"`)
+				writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "invalid client secret")
+				return
+			}
+		}
+	}
+	token := strings.TrimSpace(r.PostForm.Get("token"))
+	if token == "" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	tokHash := hashSecret(token)
+	if grant, err := h.svc.store.LookupAccessToken(ctx, tokHash); err == nil && grant != nil {
+		if clientID != "" && grant.ClientID != clientID {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		if clientID == "" {
+			if owner, oErr := h.svc.resolveOAuthClient(ctx, grant.ClientID); oErr != nil || (owner != nil && isConfidentialAuthMethod(owner.TokenEndpointAuthMethod)) {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+		}
+		_, _ = h.svc.store.RevokeConnectedApp(ctx, grant.ProfileID, grant.ClientID)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	if clientID != "" {
+		_ = h.svc.store.RevokeByRefresh(ctx, tokHash, clientID)
+	} else {
+		// Without client authentication, only allow revoking refresh tokens belonging
+		// to public clients so unauthenticated callers cannot revoke confidential clients.
+		if _, ownerClientID, found, err := h.svc.store.LookupRefreshToken(ctx, tokHash, ""); err == nil && found {
+			if owner, oErr := h.svc.resolveOAuthClient(ctx, ownerClientID); oErr == nil && (owner == nil || !isConfidentialAuthMethod(owner.TokenEndpointAuthMethod)) {
+				_ = h.svc.store.RevokeByRefresh(ctx, tokHash, ownerClientID)
+			}
 		}
 	}
 	w.WriteHeader(http.StatusOK)

@@ -38,6 +38,9 @@ const (
 	// MeterCertificateClaims counts certificates claimed per period for
 	// accounts without Personalization (migration 301).
 	MeterCertificateClaims = "certificate_claims"
+	// MeterStreakFreezes counts monthly streak-freeze shields in the learner's
+	// local calendar month (public.learning_streak_freezes).
+	MeterStreakFreezes = "streak_freezes"
 )
 
 // AllMeters is every meter entitlement this service knows about, and the list
@@ -49,7 +52,7 @@ var AllMeters = []string{
 	MeterJobApplies, MeterAIRequests, MeterResumeSlots, MeterResumeExports, MeterHostedResumeDrafts,
 	MeterSemanticMatches, MeterSavedSearches, MeterLearnTokens, MeterSandboxRuns,
 	MeterDebugTraces, MeterPrintablePacks, MeterTimedAssessments, MeterInterviewBoards,
-	MeterBookingLinks, MeterBoardGuests, MeterCertificateClaims,
+	MeterBookingLinks, MeterBoardGuests, MeterCertificateClaims, MeterStreakFreezes,
 }
 
 // Feature flag keys (match billing.Feature* strings).
@@ -77,6 +80,8 @@ const (
 	FlagTimedAssessments = "timed_assessments"
 	FlagPersonalization  = "personalization"
 	FlagCodeExecution    = "code_execution"
+	FlagCompanyLoops     = "company_loops"
+	FlagDepthRooms       = "depth_rooms"
 )
 
 // AllFlags is every flag entitlement this service knows about, and the list
@@ -93,7 +98,7 @@ var AllFlags = []string{
 	FlagPrioritySupport, FlagNewFeatures, FlagPremiumContent, FlagProblemScenes,
 	FlagDebugTrace, FlagMemorization, FlagExtraSolutions, FlagScheduling,
 	FlagPrintablePacks, FlagTimedAssessments, FlagPersonalization,
-	FlagCodeExecution,
+	FlagCodeExecution, FlagCompanyLoops, FlagDepthRooms,
 }
 
 // Token action keys seeded in billing.token_prices (migration 240).

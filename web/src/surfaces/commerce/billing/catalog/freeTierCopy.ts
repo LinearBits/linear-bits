@@ -80,7 +80,7 @@ export function buildFreeTierCopy(
     ? `${phrase}, verified submissions`
     : 'hosted code execution and verified submissions';
   const proProblemUnlock = full ? '' : 'opens every Medium and Hard problem, ';
-  const proBlurb = `Pro ${proProblemUnlock}saves your progress, notes, and plans to your account on every device. You also get ${hosted}, AI coaching and solution review, more live Canvas boards, and AI Apply in Linear Jobs.`;
+  const proBlurb = `Pro ${proProblemUnlock}saves your progress, notes, and plans to your account on every device. You also get ${hosted}, AI coaching and solution review, Mid & Senior company loops, Depth Rooms, more live Canvas boards, and AI Apply in Linear Jobs.`;
   const keepsLine = freeTierKeepsLine();
   return {
     readLead: lead,

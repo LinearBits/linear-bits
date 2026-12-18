@@ -175,7 +175,10 @@ const FEATURE_ORDER: string[] = [
   'code_execution',
   'ai_coach',
   'post_solve_tools',
+  'company_loops',
+  'depth_rooms',
   'auto_apply',
+  'video_creatives',
   'extra_solutions',
   'problem_scenes',
   'timed_assessments',
@@ -254,7 +257,10 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
   // Replaced by the selling plan's `ai_requests` allowance when the catalog names one.
   ai_coach: 'AI Coach',
   post_solve_tools: 'Go further: twists, Performance Lab & AI review',
+  company_loops: 'Mid & Senior company loops & drills',
+  depth_rooms: 'Depth Rooms',
   auto_apply: 'Managed AI Apply',
+  video_creatives: 'Video Creatives',
   personalization: 'Progress, notes & plans saved to your account',
   memorization: 'Spaced review practice',
   extra_solutions: 'Reference solutions in available languages',
@@ -286,7 +292,15 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
  */
 const LEARN_CARD_FEATURES: Record<string, string[]> = {
   free: ['premium_content', 'extra_solutions', 'problem_scenes', 'timed_assessments', 'learn'],
-  pro: ['personalization', 'code_execution', AI_COACH_KEY, POST_SOLVE_KEY, 'auto_apply'],
+  pro: [
+    'personalization',
+    'code_execution',
+    AI_COACH_KEY,
+    POST_SOLVE_KEY,
+    'company_loops',
+    'depth_rooms',
+    'auto_apply',
+  ],
 };
 
 /**
@@ -304,7 +318,13 @@ const LEGACY_PUBLIC_GRANTS = [
   'printable_packs',
   'extra_solutions',
 ];
-const LEGACY_PAID_GRANTS = ['personalization', 'code_execution', 'auto_apply'];
+const LEGACY_PAID_GRANTS = [
+  'personalization',
+  'code_execution',
+  'company_loops',
+  'depth_rooms',
+  'auto_apply',
+];
 
 function legacyGrantsFor(planId: string): string[] {
   return planId === 'pro' ? [...LEGACY_PUBLIC_GRANTS, ...LEGACY_PAID_GRANTS] : LEGACY_PUBLIC_GRANTS;
@@ -380,9 +400,14 @@ const LEARN_FEATURE_DESCRIPTIONS: Record<string, string> = {
   ai_coach: 'Ask the AI Coach for a hint or an explanation while you practice.',
   post_solve_tools:
     'After a solve: interviewer follow-ups with Check my twist, Performance Lab to measure growth, and an AI review of your solution.',
+  company_loops:
+    'Mid and Senior company interview loop playbooks (rubrics, high-cut rationales, candidate tips), exact frequency/recency analytics, and Tech Prep timed drills & incidents. Junior loops and basic counts stay free.',
+  depth_rooms:
+    'The deep interactive half of Memory House with layered code overlays, facts, causal probes, and standalone comparison solutions. Regular Memory Rooms stay free.',
+  video_creatives: 'Script, rehearse, and prepare video creatives on the collaboration board.',
   auto_apply: 'Use the managed Jobs matching and application tools. The manual Apply Kit is free.',
   personalization:
-    'Progress, notes, drafts, plans, and review history sync to every device, or stay on one if you prefer. On Free they save in this browser.',
+    'Progress, notes, drafts, plans, review history, Mistake Journal, mastery calibration, and ML insights sync to every device (or stay on one if you prefer). On Free they save in this browser.',
   premium_content:
     'Practice every Easy, Medium, and Hard problem with reference solutions, Doodles, Code Insights, Similarity, and Memory Rooms — free with an account.',
   extra_solutions: 'Read reference and alternate solutions in every available language.',
@@ -681,16 +706,17 @@ export interface PricingCardSlot {
 }
 
 /**
- * The cycle every pricing surface opens on: weekly when the catalog sells it.
+ * The cycle every pricing surface opens on: yearly when the catalog sells it.
  *
  * One rule for the pricing page, the landing band, profile billing and every
- * paywall dialog: lead with the lowest commitment (one week of Pro). Monthly
- * and yearly stay one click away on the toggle, carrying their savings badges.
- * A catalog without a weekly price falls back to monthly, then whatever it sells.
+ * paywall dialog: anchor on the best value cycle (yearly, carrying the 7-day
+ * free trial and biggest savings vs. monthly). Monthly and weekly stay one
+ * click away on the toggle. A catalog without a yearly price falls back to
+ * monthly, then weekly.
  *
  * `promoParked`: a `?promo=` code is waiting for this visit. Promo codes cover
  * monthly and yearly by default (migration 336) and the API refuses them on
- * weekly, so opening on weekly would quietly sell the full price instead.
+ * weekly, so keep promo arrivals on monthly first (else yearly).
  */
 export function defaultCycle(
   cycles: BillingInterval[],
@@ -699,8 +725,9 @@ export function defaultCycle(
   if (promoParked) {
     if (cycles.includes('month')) return 'month';
     if (cycles.includes('year')) return 'year';
+    return cycles[0] ?? 'month';
   }
-  if (cycles.includes('week')) return 'week';
+  if (cycles.includes('year')) return 'year';
   if (cycles.includes('month')) return 'month';
   return cycles[0] ?? 'month';
 }

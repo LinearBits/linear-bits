@@ -162,6 +162,17 @@ describe('McpHubSection', () => {
     fireEvent.change(screen.getByPlaceholderText(/Token name/i), {
       target: { value: 'Cursor laptop' },
     });
+    // Checking learn:write implies learn:read; unchecking learn:read clears learn:write.
+    const learnRead = screen.getByRole('checkbox', { name: /learn:read/i }) as HTMLInputElement;
+    const learnWrite = screen.getByRole('checkbox', { name: /learn:write/i }) as HTMLInputElement;
+    fireEvent.click(learnRead);
+    expect(learnRead.checked).toBe(false);
+    fireEvent.click(learnWrite);
+    expect(learnWrite.checked).toBe(true);
+    expect(learnRead.checked).toBe(true);
+    fireEvent.click(learnRead);
+    expect(learnWrite.checked).toBe(false);
+    fireEvent.click(learnRead);
     fireEvent.click(screen.getByRole('button', { name: /Create token/i }));
 
     await screen.findByText('lb_pat_secret_once_999');

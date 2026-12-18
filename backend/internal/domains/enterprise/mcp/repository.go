@@ -143,6 +143,39 @@ func shouldGraceConcurrentRefresh(revoked, refreshExpires *time.Time, hasUnusedA
 	return elapsed >= 0 && elapsed <= refreshReuseGrace
 }
 
+// LookupRefreshToken resolves the owning profileID and clientID of an unrevoked, unexpired
+// refresh token without rotating it, allowing profile/status and client ownership checks
+// before consuming or revoking the token.
+func (r *Repository) LookupRefreshToken(ctx context.Context, refreshHash, clientID string) (string, string, bool, error) {
+	var profileID, tokenClientID string
+	var err error
+	if clientID != "" {
+		err = r.db.Pool().QueryRow(ctx, `
+			SELECT profile_id::text, client_id
+			FROM public.mcp_oauth_tokens
+			WHERE refresh_hash = $1
+			  AND client_id = $2
+			  AND revoked_at IS NULL
+			  AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, refreshHash, clientID).
+			Scan(&profileID, &tokenClientID)
+	} else {
+		err = r.db.Pool().QueryRow(ctx, `
+			SELECT profile_id::text, client_id
+			FROM public.mcp_oauth_tokens
+			WHERE refresh_hash = $1
+			  AND revoked_at IS NULL
+			  AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, refreshHash).
+			Scan(&profileID, &tokenClientID)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	return profileID, tokenClientID, true, nil
+}
+
 // RotateRefreshToken rotates a refresh token with reuse-detection revocation and a
 // 20-second concurrent-refresh grace window when an unused active sibling exists.
 func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, clientID, accessHash, newRefreshHash string, accessExp, refreshExp time.Time) (string, string, bool, bool, error) {
@@ -205,18 +238,28 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 	return profileID, scope, true, false, tx.Commit(ctx)
 }
 
-// LookupAccessToken resolves an active OAuth access token hash and stamps last_used_at.
+// LookupAccessToken resolves an active OAuth access token hash and refreshes
+// last_used_at at most once per minute to avoid per-request row-lock contention
+// and WAL churn under concurrent MCP traffic.
 func (r *Repository) LookupAccessToken(ctx context.Context, accessHash string) (*TokenGrant, error) {
 	var id, profileID, clientID, clientName, scope string
 	err := r.db.Pool().QueryRow(ctx, `
-		UPDATE public.mcp_oauth_tokens t
-		SET last_used_at = now()
-		FROM public.mcp_oauth_clients c
-		WHERE t.access_hash = $1
-		  AND t.client_id = c.client_id
-		  AND t.revoked_at IS NULL
-		  AND t.access_expires_at > now()
-		RETURNING t.id::text, t.profile_id::text, t.client_id, c.client_name, t.scope`, accessHash).
+		WITH tok AS (
+			SELECT t.id, t.profile_id, t.client_id, c.client_name, t.scope, t.last_used_at
+			FROM public.mcp_oauth_tokens t
+			JOIN public.mcp_oauth_clients c ON c.client_id = t.client_id
+			WHERE t.access_hash = $1
+			  AND t.revoked_at IS NULL
+			  AND t.access_expires_at > now()
+		),
+		touched AS (
+			UPDATE public.mcp_oauth_tokens t
+			SET last_used_at = now()
+			FROM tok
+			WHERE t.id = tok.id
+			  AND (tok.last_used_at IS NULL OR tok.last_used_at < now() - interval '1 minute')
+		)
+		SELECT id::text, profile_id::text, client_id, client_name, scope FROM tok`, accessHash).
 		Scan(&id, &profileID, &clientID, &clientName, &scope)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -295,12 +338,22 @@ func (r *Repository) RevokeConnectedApp(ctx context.Context, profileID, clientID
 	return affected > 0, nil
 }
 
-// RevokeByRefresh revokes the token family matching refreshHash.
-func (r *Repository) RevokeByRefresh(ctx context.Context, refreshHash string) error {
+// RevokeByRefresh revokes the token family matching refreshHash (optionally scoped to clientID).
+func (r *Repository) RevokeByRefresh(ctx context.Context, refreshHash, clientID string) error {
+	if clientID != "" {
+		_, err := r.db.Pool().Exec(ctx, `
+			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+			WHERE (profile_id, client_id) IN (
+				SELECT profile_id, client_id FROM public.mcp_oauth_tokens
+				WHERE refresh_hash = $1 AND client_id = $2
+			) AND revoked_at IS NULL`, refreshHash, clientID)
+		return err
+	}
 	_, err := r.db.Pool().Exec(ctx, `
 		UPDATE public.mcp_oauth_tokens SET revoked_at = now()
 		WHERE (profile_id, client_id) IN (
-			SELECT profile_id, client_id FROM public.mcp_oauth_tokens WHERE refresh_hash = $1
+			SELECT profile_id, client_id FROM public.mcp_oauth_tokens
+			WHERE refresh_hash = $1
 		) AND revoked_at IS NULL`, refreshHash)
 	return err
 }
@@ -369,17 +422,27 @@ func (r *Repository) RevokePersonalToken(ctx context.Context, profileID, tokenID
 	return tag.RowsAffected() > 0, nil
 }
 
-// LookupPersonalToken resolves an active, unexpired PAT hash and updates last_used_at.
+// LookupPersonalToken resolves an active, unexpired PAT hash and refreshes
+// last_used_at at most once per minute to avoid per-request row-lock contention.
 func (r *Repository) LookupPersonalToken(ctx context.Context, tokenHash string) (*TokenGrant, error) {
 	var id, profileID, name string
 	var scopes []string
 	err := r.db.Pool().QueryRow(ctx, `
-		UPDATE public.mcp_personal_tokens
-		SET last_used_at = now()
-		WHERE token_hash = $1
-		  AND revoked_at IS NULL
-		  AND (expires_at IS NULL OR expires_at > now())
-		RETURNING id::text, profile_id::text, name, scopes`, tokenHash).
+		WITH tok AS (
+			SELECT id, profile_id, name, scopes, last_used_at
+			FROM public.mcp_personal_tokens
+			WHERE token_hash = $1
+			  AND revoked_at IS NULL
+			  AND (expires_at IS NULL OR expires_at > now())
+		),
+		touched AS (
+			UPDATE public.mcp_personal_tokens t
+			SET last_used_at = now()
+			FROM tok
+			WHERE t.id = tok.id
+			  AND (tok.last_used_at IS NULL OR tok.last_used_at < now() - interval '1 minute')
+		)
+		SELECT id::text, profile_id::text, name, scopes FROM tok`, tokenHash).
 		Scan(&id, &profileID, &name, &scopes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil

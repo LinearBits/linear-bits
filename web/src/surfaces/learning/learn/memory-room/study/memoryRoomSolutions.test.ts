@@ -21,6 +21,7 @@ import { clearMemoryRoomCache, setMemoryRoomCacheAudience } from '@/platform/api
 import {
   comparableSolutionVariants,
   loadMemoryRoomSolution,
+  peekMemoryRoomSolution,
   pickComparableVariant,
   useMemoryRoomSolution,
 } from '@/surfaces/learning/learn/memory-room/study/memoryRoomSolutions';
@@ -131,6 +132,23 @@ describe('Memory Room solution cache audience', () => {
     expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
   });
 
+  it('serves a resolved cache hit synchronously without flashing null', async () => {
+    pullProblemSolutions.mockResolvedValueOnce(problem('package cached'));
+    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toBeUndefined();
+
+    await loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
+    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toMatchObject({
+      variants: [{ text: 'package cached' }],
+    });
+
+    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }));
+    expect(result.current.solution).toMatchObject({
+      itemId: 'two-sum-sorted',
+      variants: [{ text: 'package cached' }],
+    });
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
+  });
+
   it('cannot let an old owner in-flight response replace the new owner cache', async () => {
     let resolveOwnerA: ((value: ReturnType<typeof problem>) => void) | undefined;
     const ownerA = new Promise<ReturnType<typeof problem>>((resolve) => {
@@ -156,6 +174,23 @@ describe('Memory Room solution cache audience', () => {
       },
     );
     expect(pullProblemSolutions).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves a resolved cache hit synchronously without flashing null', async () => {
+    pullProblemSolutions.mockResolvedValueOnce(problem('package cached'));
+    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toBeUndefined();
+
+    await loadMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted');
+    expect(peekMemoryRoomSolution('two-sum-sorted', 'two-sum-sorted')).toMatchObject({
+      variants: [{ text: 'package cached' }],
+    });
+
+    const { result } = renderHook(() => useMemoryRoomSolution({ itemId: 'two-sum-sorted' }));
+    expect(result.current.solution).toMatchObject({
+      itemId: 'two-sum-sorted',
+      variants: [{ text: 'package cached' }],
+    });
+    expect(pullProblemSolutions).toHaveBeenCalledTimes(1);
   });
 
   it('releases older solution variants after the recent-item limit', async () => {

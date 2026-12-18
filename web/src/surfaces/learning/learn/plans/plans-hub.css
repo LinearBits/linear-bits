@@ -1,10 +1,15 @@
 .plans-hub {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  overflow: hidden;
+  background: var(--studio, var(--bg));
+}
+
+.plans-hub__scroll {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--border-default, var(--border)) 82%, transparent)
     transparent;
-  background: var(--studio, var(--bg));
 }
 
 .plans-hub__frame {
@@ -15,9 +20,22 @@
   margin-inline: auto;
   flex-direction: column;
   gap: 1.25rem;
-  /* When a plan is open its tray pill docks over the bottom edge, so the frame
-     pads past it. `--plan-tray-dock` is published from learn-studio.css. */
-  padding: 1.25rem 1rem calc(2.5rem + var(--plan-tray-dock, 0px));
+  /* When a plan is open its tray pill docks over the bottom edge, and when
+     cookie consent is visible it docks over the bottom center, so pad past both. */
+  padding: 1.5rem 1rem
+    calc(2.5rem + var(--plan-tray-dock, 0px) + var(--plans-consent-clearance, 0px));
+}
+
+html[data-consent-due]:not([data-consent-visible='false'])
+  body:has(.cookie-consent-shell)
+  .plans-hub {
+  --plans-consent-clearance: 4.5rem;
+}
+
+@media (width < 40rem) {
+  body:has(.learn-feedback-host > .lb-fb-launcher) .plans-hub {
+    --plans-consent-clearance: 4.5rem;
+  }
 }
 
 @media (min-width: 640px) {
@@ -27,6 +45,24 @@
 }
 
 /* ── Masthead ─────────────────────────────────────────────────────────────── */
+
+.plans-hub__masthead-bar {
+  padding-inline: 0;
+  background: var(--surface-100, var(--panel));
+}
+
+.plans-hub__masthead-inner {
+  width: 100%;
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .plans-hub__masthead-inner {
+    padding-inline: 1.5rem;
+  }
+}
 
 .plans-hub__frame > [hidden] {
   display: none;
@@ -50,55 +86,83 @@
 
 .plans-hub__views {
   display: flex;
-  gap: 0.2rem;
+  gap: 0.125rem;
   border: 1px solid var(--border-default, var(--edge));
-  border-radius: var(--radius, 0.375rem);
-  background: var(--surface-75, var(--panel2));
-  padding: 0.2rem;
+  border-radius: 0.55rem;
+  background: var(--surface-2, var(--panel2));
+  padding: 0.1875rem;
 }
 
 .plans-hub__views button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
-  min-height: 2rem;
-  padding-inline: 0.85rem;
+  gap: 0.35rem;
+  min-height: 1.875rem;
+  padding-inline: 0.8rem;
   color: var(--ink2);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 550;
-  border-radius: 0.45rem;
+  border-radius: 0.4rem;
+  transition:
+    color 140ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out),
+    transform 120ms var(--ease-out);
 }
 
 .plans-hub__views button:hover {
   color: var(--ink);
 }
 
+.plans-hub__views button:active {
+  transform: scale(0.97);
+}
+
 .plans-hub__views button[aria-pressed='true'] {
   background: var(--surface-100, var(--panel));
-  box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.08));
-  color: var(--accent);
+  box-shadow:
+    0 1px 2px hsl(0 0% 0% / 0.06),
+    0 0 0 1px color-mix(in srgb, var(--border-default, var(--edge)) 55%, transparent);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .plans-hub__views button:focus-visible {
   outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .plans-hub__views button span {
+  display: inline-grid;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-inline: 0.3rem;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 
-@container plans-hub (max-width: 34rem) {
+@media (max-width: 639px) {
+  .plans-hub__masthead-inner > .ms-auto {
+    margin-inline-start: 0;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   .plans-hub__views {
     flex: 1 1 100%;
     width: 100%;
   }
+
   .plans-hub__views button {
     flex: 1 0 auto;
-    padding-inline: 0.25rem;
-    min-height: 2.375rem;
+    padding-inline: 0.4rem;
+    min-height: 2.25rem;
   }
 }
 

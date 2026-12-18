@@ -79,7 +79,7 @@ export const ROUTE_LIST: readonly SeoRoute[] = [
       key: 'refunds',
       path: '/pages/refunds',
       title: pageTitle('Refund and cancellation policy'),
-      description: 'How refunds and subscription cancellations work.',
+      description: 'How LinearBits subscription refunds, billing periods, and cancellations work.',
       summary: 'Refund and cancellation policy.',
       changefreq: 'yearly',
       priority: 0.3,

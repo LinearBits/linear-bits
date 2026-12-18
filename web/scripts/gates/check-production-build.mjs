@@ -153,6 +153,12 @@ if (chunkCycles.length > 0) {
 for (const relative of [
   '.well-known/security.txt',
   'favicon.ico',
+  'robots.txt',
+  'sitemap.xml',
+  'llms.txt',
+  'llms-full.txt',
+  'seo-route-shells.json',
+  'seo-redirects.json',
   'software-licenses.txt',
   'dependency-licenses.txt',
 ]) {

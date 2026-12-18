@@ -274,17 +274,38 @@ func (r *Repository) Stats(ctx context.Context) (Stats, error) {
 		Daily:      []DailyCount{},
 	}
 
-	// One pass over four grouping dimensions beats four round trips.
+	// Single pass over crm_ops.tickets via GROUPING SETS instead of five UNION ALL scans.
 	rows, err := r.db.Pool().Query(ctx, `
-select 'status' as dim, status as bucket, count(*) from crm_ops.tickets where ticket_origin = 'product_feedback' group by status
-union all
-select 'kind', kind, count(*) from crm_ops.tickets where ticket_origin = 'product_feedback' group by kind
-union all
-select 'app', app, count(*) from crm_ops.tickets where ticket_origin = 'product_feedback' group by app
-union all
-select 'priority', coalesce(priority, 'normal'), count(*) from crm_ops.tickets where ticket_origin = 'product_feedback' group by coalesce(priority, 'normal')
-union all
-select 'internal', 'internal', count(*) from crm_ops.tickets where ticket_origin = 'product_feedback' and is_internal`)
+select
+  case
+    when grouping(status) = 0 then 'status'
+    when grouping(kind) = 0 then 'kind'
+    when grouping(app) = 0 then 'app'
+    when grouping(coalesce(priority, 'normal')) = 0 then 'priority'
+    else 'internal'
+  end as dim,
+  case
+    when grouping(status) = 0 then status
+    when grouping(kind) = 0 then kind
+    when grouping(app) = 0 then app
+    when grouping(coalesce(priority, 'normal')) = 0 then coalesce(priority, 'normal')
+    else 'internal'
+  end as bucket,
+  case
+    when grouping(status) = 1 and grouping(kind) = 1 and grouping(app) = 1
+         and grouping(coalesce(priority, 'normal')) = 1
+      then count(*) filter (where is_internal)
+    else count(*)
+  end as cnt
+from crm_ops.tickets
+where ticket_origin = 'product_feedback'
+group by grouping sets (
+  (status),
+  (kind),
+  (app),
+  (coalesce(priority, 'normal')),
+  ()
+)`)
 	if err != nil {
 		return out, err
 	}

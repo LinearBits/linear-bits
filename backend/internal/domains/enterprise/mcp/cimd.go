@@ -120,14 +120,15 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 	}
 	now := time.Now().UTC()
 	return &OAuthClient{
-		ClientID:     clientID,
-		ClientName:   sanitizeClientText(doc.ClientName, fallbackName, 120),
-		RedirectURIs: doc.RedirectURIs,
-		ClientKind:   "cimd",
-		MetadataURL:  clientID,
-		ClientURI:    optionalHTTPSURL(doc.ClientURI),
-		LogoURI:      optionalHTTPSURL(doc.LogoURI),
-		RefreshedAt:  &now,
+		ClientID:                clientID,
+		ClientName:              sanitizeClientText(doc.ClientName, fallbackName, 120),
+		RedirectURIs:            doc.RedirectURIs,
+		ClientKind:              "cimd",
+		TokenEndpointAuthMethod: "none",
+		MetadataURL:             clientID,
+		ClientURI:               optionalHTTPSURL(doc.ClientURI),
+		LogoURI:                 optionalHTTPSURL(doc.LogoURI),
+		RefreshedAt:             &now,
 	}, nil
 }
 

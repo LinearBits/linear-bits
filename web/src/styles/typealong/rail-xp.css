@@ -593,10 +593,10 @@
 @keyframes talCaretPulse {
   0%,
   100% {
-    filter: brightness(1);
+    opacity: 1;
   }
   55% {
-    filter: brightness(0.92);
+    opacity: 0.78;
   }
 }
 

@@ -20,7 +20,8 @@ export type MeterKey =
   | 'board_guests'
   | 'saved_searches'
   | 'booking_links'
-  | 'certificate_claims';
+  | 'certificate_claims'
+  | 'streak_freezes';
 
 const UNLIMITED_ALLOWANCE = -1;
 
@@ -55,6 +56,7 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
     board_guests: { limit: 1, period: 'never' },
     saved_searches: { limit: 10, period: 'never' },
     booking_links: { limit: 1, period: 'never' },
+    streak_freezes: { limit: 1, period: 'month' },
   },
   pro: {
     sandbox_runs: { limit: 100, period: 'day' },
@@ -67,6 +69,7 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
     saved_searches: { limit: 50, period: 'never' },
     booking_links: { limit: 25, period: 'never' },
     certificate_claims: { limit: UNLIMITED_ALLOWANCE, period: 'never' },
+    streak_freezes: { limit: 4, period: 'month' },
   },
 };
 

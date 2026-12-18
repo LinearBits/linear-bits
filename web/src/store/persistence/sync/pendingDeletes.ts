@@ -251,11 +251,13 @@ export function createPendingDeletes(options: PendingDeletesOptions): PendingDel
   return {
     track(id) {
       ensureScope();
-      const stamps = readStamps();
-      if (!ids.has(id)) {
-        bumpIdGeneration(id);
-        stamps[id] = new Date().toISOString();
+      if (ids.has(id)) {
+        if (!running.has(id)) send(id, 0);
+        return;
       }
+      const stamps = readStamps();
+      bumpIdGeneration(id);
+      stamps[id] = new Date().toISOString();
       ids.add(id);
       persist(stamps);
       if (!running.has(id)) send(id, 0);

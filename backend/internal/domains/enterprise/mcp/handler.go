@@ -284,11 +284,13 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) bearerGrant(w http.ResponseWriter, r *http.Request) (*TokenGrant, bool) {
 	metadataURL := h.apiBaseURL(r) + "/.well-known/oauth-protected-resource/api/mcp"
-	scopes := ""
-	if h.svc != nil {
-		scopes = strings.Join(h.svc.memberScopes(r.Context(), nil), " ")
-	}
 	challenge := func(withError bool, desc string) {
+		// Compute supported scopes lazily: only needed on 401 challenge headers,
+		// avoiding a duplicate full MCP catalog build on every authenticated request.
+		scopes := ""
+		if h.svc != nil {
+			scopes = strings.Join(h.svc.memberScopes(r.Context(), nil), " ")
+		}
 		var b strings.Builder
 		b.WriteString(`Bearer resource_metadata="`)
 		b.WriteString(metadataURL)

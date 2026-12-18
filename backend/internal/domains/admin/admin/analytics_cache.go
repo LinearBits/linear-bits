@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -83,6 +84,13 @@ func (c *metricsCache[T]) reset() {
 	c.gen++
 	c.ok = false
 	c.mu.Unlock()
+}
+
+type dashboardExtraCaches struct {
+	signupSeries    metricsCache[[]map[string]any]
+	migrationStatus metricsCache[database.MigrationStatus]
+	seedStates      metricsCache[map[string]database.SeedState]
+	integrationLoad singleflight.Group
 }
 
 var (

@@ -17,12 +17,20 @@ const mockPlans = vi.hoisted(() => [
     id: 'pro',
     name: 'Pro',
     price_cents: 1900,
-    features: ['premium_content', 'problem_scenes', 'extra_solutions', 'debug_trace'],
+    features: [
+      'premium_content',
+      'problem_scenes',
+      'extra_solutions',
+      'debug_trace',
+      'company_loops',
+      'depth_rooms',
+    ],
     allowances: {
       sandbox_runs: { limit: 200, period: 'day' },
       interview_boards: { limit: 15, period: 'never' },
       booking_links: { limit: 5, period: 'never' },
       board_guests: { limit: 10, period: 'never' },
+      streak_freezes: { limit: 4, period: 'month' },
     },
   },
   {
@@ -32,6 +40,7 @@ const mockPlans = vi.hoisted(() => [
     features: [],
     allowances: {
       sandbox_runs: { limit: 5, period: 'day' },
+      streak_freezes: { limit: 1, period: 'month' },
     },
   },
 ]);
@@ -155,8 +164,12 @@ describe('Learner Pro Features suite', () => {
     expect(screen.getByTestId('pro-allowance-hud').textContent).not.toMatch(/token/i);
   });
 
-  it('hides retired token balances and owner-only booking links from learners', async () => {
-    mockSharedEntitlements.me.limits = { ...mockSharedEntitlements.me.limits, learn_tokens: 40 };
+  it('hides retired token balances, owner-only booking links, and domain-table streak freezes from learners', async () => {
+    mockSharedEntitlements.me.limits = {
+      ...mockSharedEntitlements.me.limits,
+      learn_tokens: 40,
+      streak_freezes: 1,
+    };
     mockSharedEntitlements.me.balances = {
       ...mockSharedEntitlements.me.balances,
       learn_tokens: 12,
@@ -170,6 +183,7 @@ describe('Learner Pro Features suite', () => {
     await waitFor(() => expect(screen.getByTestId('standing-limits-panel')).toBeTruthy());
     expect(screen.queryByText(/learn tokens|unlock tokens/i)).toBeNull();
     expect(screen.queryByText('Booking links')).toBeNull();
+    expect(screen.queryByText(/streak freezes/i)).toBeNull();
     expect(screen.getByText('Interview boards')).toBeTruthy();
   });
 
@@ -244,19 +258,28 @@ describe('Learner Pro Features suite', () => {
     // catalog display name cannot sell the library as Pro.
     expect(screen.getByText('Full problem library (Easy, Medium & Hard)')).toBeTruthy();
     expect(screen.getByText('Memory House & Scene Book')).toBeTruthy();
+    expect(screen.getByText('Mid & Senior company loops & drills')).toBeTruthy();
+    expect(screen.getByText('Depth Rooms')).toBeTruthy();
     expect(screen.queryByText('Pro Library & Insights')).toBeNull();
 
     const body = () => screen.getByTestId('pro-pillar-preview-body').textContent;
     expect(body()).toContain('save in this browser');
     expect(body()).toContain('syncs every device');
+    expect(body()).toContain('1 streak freeze a month');
+    expect(body()).toContain('4 streak freezes a month');
     fireEvent.click(screen.getByTestId('pro-pillar-tab-runner'));
     // Free 5 and Pro 200 hosted runs a day come from the catalog allowances.
     expect(body()).toContain('5 hosted runs a day on the hosted runner');
     expect(body()).toContain('200 hosted runs a day, with verified submissions');
     fireEvent.click(screen.getByTestId('pro-pillar-tab-canvas'));
     expect(body()).toContain('15 live boards with up to 10 guests each');
+    expect(body()).toContain('pilot');
     fireEvent.click(screen.getByTestId('pro-pillar-tab-coach'));
     expect(body()).toMatch(/Check my twist.*Performance Lab/);
+    expect(body()).toContain('BYOK');
+    fireEvent.click(screen.getByTestId('pro-pillar-tab-career'));
+    expect(body()).toContain('Mid & Senior company interview loops');
+    expect(body()).not.toMatch(/hosted résumé drafts|priority job alerts/i);
     expect(showcase.textContent).not.toMatch(
       /\btokens?\b|zero-config|cryptographic|100 hosted cloud runs|20 zero-config/i,
     );

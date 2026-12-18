@@ -82,7 +82,7 @@ export function buildMindMapsSeo(input: {
         ? [
             itemListNode(
               origin,
-              route.path,
+              path,
               'Algorithm and data-structure mind maps',
               MIND_MAP_ATLAS_TABS.map((entry) => ({
                 name: `${entry.title} mind map`,

@@ -534,30 +534,17 @@ const GO_KEYWORDS = [
   'default',
 ] as const;
 
-function javaCompletionList(): Completion[] {
-  return [
-    ...JAVA_KEYWORDS.map((label): Completion => ({
-      label,
-      type: 'keyword',
-    })),
-    ...JAVA_TYPES.map((label): Completion => ({
-      label,
-      type: 'type',
-    })),
-    ...JAVA_SNIPPETS,
-  ];
-}
+const JAVA_COMPLETIONS: Completion[] = [
+  ...JAVA_KEYWORDS.map((label): Completion => ({ label, type: 'keyword' })),
+  ...JAVA_TYPES.map((label): Completion => ({ label, type: 'type' })),
+  ...JAVA_SNIPPETS,
+];
 
-function pythonCompletionList(): Completion[] {
-  return [
-    ...PYTHON_KEYWORDS.map((label): Completion => ({
-      label,
-      type: 'keyword',
-    })),
-    ...PYTHON_BUILTINS,
-    ...PYTHON_SNIPPETS,
-  ];
-}
+const PYTHON_COMPLETIONS: Completion[] = [
+  ...PYTHON_KEYWORDS.map((label): Completion => ({ label, type: 'keyword' })),
+  ...PYTHON_BUILTINS,
+  ...PYTHON_SNIPPETS,
+];
 
 /**
  * Go snippets, copied from @codemirror/lang-go 6.0.1 so this module does not import
@@ -635,27 +622,17 @@ const GO_SNIPPETS: readonly Completion[] = [
   }),
 ];
 
-function goBuiltinCompletions(): Completion[] {
-  return [
-    ...GO_BUILTIN_TYPES.map((label): Completion => ({
-      label,
-      type: 'type',
-    })),
-    ...GO_BUILTIN_FUNCS,
-    ...GO_EXTRA_SNIPPETS,
-  ];
-}
+const GO_BUILTIN_COMPLETIONS: Completion[] = [
+  ...GO_BUILTIN_TYPES.map((label): Completion => ({ label, type: 'type' })),
+  ...GO_BUILTIN_FUNCS,
+  ...GO_EXTRA_SNIPPETS,
+];
 
-function goCompletionList(): Completion[] {
-  return [
-    ...goBuiltinCompletions(),
-    ...GO_KEYWORDS.map((label): Completion => ({
-      label,
-      type: 'keyword',
-    })),
-    ...GO_SNIPPETS,
-  ];
-}
+const GO_COMPLETIONS: Completion[] = [
+  ...GO_BUILTIN_COMPLETIONS,
+  ...GO_KEYWORDS.map((label): Completion => ({ label, type: 'keyword' })),
+  ...GO_SNIPPETS,
+];
 
 function isInsideCommentOrString(context: CompletionContext): boolean {
   const tree = syntaxTree(context.state);
@@ -785,7 +762,7 @@ function sourcesForLanguage(lang?: string): CompletionSource[] {
 
   if (normalized === 'java') {
     return [
-      bracketAwareCompletionSource(javaCompletionList()),
+      bracketAwareCompletionSource(JAVA_COMPLETIONS),
       dotMethodCompletionSource(JAVA_DOT_COMPLETIONS),
       nonDotWordCompletionSource(),
     ];
@@ -793,7 +770,7 @@ function sourcesForLanguage(lang?: string): CompletionSource[] {
 
   if (normalized === 'go') {
     return [
-      bracketAwareCompletionSource(goCompletionList()),
+      bracketAwareCompletionSource(GO_COMPLETIONS),
       dotMethodCompletionSource(GO_DOT_COMPLETIONS),
       nonDotWordCompletionSource(),
     ];
@@ -801,7 +778,7 @@ function sourcesForLanguage(lang?: string): CompletionSource[] {
 
   if (normalized === 'python') {
     return [
-      bracketAwareCompletionSource(pythonCompletionList()),
+      bracketAwareCompletionSource(PYTHON_COMPLETIONS),
       dotMethodCompletionSource(PYTHON_DOT_COMPLETIONS),
       nonDotWordCompletionSource(),
     ];
@@ -867,7 +844,8 @@ export function runAutocompleteExtensions(opts: {
   const extensions: Extension[] = [];
 
   if (language) {
-    extensions.push(languageCompletionUi(opts.lang), ...languageAutocompleteExtensions(opts.lang));
+    // languageCompletionUi registers `override: sources`, which supersedes languageData.
+    extensions.push(languageCompletionUi(opts.lang));
   }
 
   if (ghost && opts.solutionCode) {

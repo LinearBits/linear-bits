@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { blocksFromJson, type Block } from '@/hooks/blockEditor';
 import { replaceAppUrl } from '@/hooks/appRoute';
@@ -135,7 +135,8 @@ export function ArticleComposer({
     [fields, doc, extractedScenes, readingMinutes, fallbackSlug],
   );
 
-  const contractReport = useMemo(() => evaluateArticleContract(compiledArticle), [compiledArticle]);
+  const deferredArticle = useDeferredValue(compiledArticle);
+  const contractReport = useMemo(() => evaluateArticleContract(deferredArticle), [deferredArticle]);
 
   const saving = useComposerSave({
     privateWorkspace,
@@ -155,7 +156,7 @@ export function ArticleComposer({
     onServerCopy: (server) => applyLoadedArticle(server),
   });
 
-  const editSnapshot = composerSnapshot(fields);
+  const editSnapshot = useMemo(() => composerSnapshot(fields), [fields]);
   const pendingPrivateSave = privateWorkspace && saving.savePending;
   const articleDirty =
     coverPending ||

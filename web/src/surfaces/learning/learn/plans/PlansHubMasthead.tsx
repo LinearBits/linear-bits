@@ -22,14 +22,15 @@ export function PlansHubMasthead({
   sessionCount: number;
 }) {
   return (
-    <div {...tourAnchor(TOUR_ANCHORS.practiceHeader)}>
+    <div className="shrink-0" {...tourAnchor(TOUR_ANCHORS.practiceHeader)}>
       <WorkspacePageHeader
-        containerSize="large"
+        className="plans-hub__masthead-bar"
+        innerClassName="plans-hub__masthead-inner"
         icon={<BookMarked className="h-4 w-4" aria-hidden />}
         title="Practice"
         subtitle="Company playbooks, curated problem sets, and custom drill sessions"
         tabsLabel="Practice views"
-        tabs={
+        actions={
           <div className="plans-hub__views" role="group" aria-label="Practice views">
             {views.map(({ id, label, anchor }) =>
               id === 'companies' && !hasCompanies ? null : (

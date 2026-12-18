@@ -32,6 +32,7 @@ web/chrome-extension/public/icons/
 web/chrome-extension/release/
 web/public/downloads/linearbits-capture-extension.zip
 .vite/
+.turbo/
 # Generated course and add-on review sites (`npm run pages:build` / `npm run preview`)
 /courses/*/preview/
 *.local

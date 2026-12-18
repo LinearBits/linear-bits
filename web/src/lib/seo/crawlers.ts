@@ -60,6 +60,21 @@ const ANSWER_ENGINES: readonly CrawlerPolicy[] = [
   { userAgent: 'MistralAI-User', vendor: 'Mistral — Le Chat fetch', purpose: 'answer-engine' },
   { userAgent: 'Applebot', vendor: 'Apple — Siri & Spotlight', purpose: 'answer-engine' },
   { userAgent: 'YouBot', vendor: 'You.com — search & citations', purpose: 'answer-engine' },
+  {
+    userAgent: 'Meta-ExternalFetcher',
+    vendor: 'Meta — user-initiated fetch',
+    purpose: 'answer-engine',
+  },
+  {
+    userAgent: 'Meta-WebIndexer',
+    vendor: 'Meta — Meta AI search index',
+    purpose: 'answer-engine',
+  },
+  {
+    userAgent: 'Google-CloudVertexBot',
+    vendor: 'Google — Vertex AI Search & grounding',
+    purpose: 'answer-engine',
+  },
 ];
 
 /** Training crawlers get public pages under the same private-path exclusions. */
@@ -84,6 +99,11 @@ const TRAINING_CRAWLERS: readonly CrawlerPolicy[] = [
   { userAgent: 'ImagesiftBot', vendor: 'Imagesift — image dataset', purpose: 'training' },
   { userAgent: 'anthropic-ai', vendor: 'Anthropic — retired training token', purpose: 'training' },
   { userAgent: 'cohere-ai', vendor: 'Cohere — model training', purpose: 'training' },
+  {
+    userAgent: 'Amazonbot',
+    vendor: 'Amazon — Alexa search & foundation models',
+    purpose: 'training',
+  },
   { userAgent: 'PanguBot', vendor: 'Huawei — model training', purpose: 'training' },
   { userAgent: 'Timpibot', vendor: 'Timpi — dataset crawl', purpose: 'training' },
 ];

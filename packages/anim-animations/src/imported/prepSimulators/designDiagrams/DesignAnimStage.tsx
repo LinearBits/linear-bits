@@ -24,21 +24,26 @@ const useClientLayoutEffect = typeof window === 'undefined' ? useEffect : useLay
 const ART_GAP = 8;
 const STEPS = [0, 1, 2, 3, 4, 5] as const;
 
-/**
- * Largest scale at which a step's art fits its stage. The art is scaled about
- * the stage's centre, so each side of the ink is checked against the room on
- * that side: the bare box horizontally, the caption's top edge below.
- */
-function fitArtScale(ghost: HTMLElement, bare: DOMRect, zoom: number): number {
+interface GhostInkMetrics {
+  halfSpanX: number;
+  inkHeight: number;
+  anchorBottomInset: number;
+  floorGap: number;
+}
+
+/** Measure unscaled ink geometry for one step so hidden ghost clones can unmount right after mount. */
+function measureGhostInk(ghost: HTMLElement, bare: DOMRect, zoom: number): GhostInkMetrics | null {
   const stage = ghost.querySelector<HTMLElement>('.danim__stage');
   const art = ghost.querySelector<HTMLElement>('.danim__art');
   const inkRoot = art ?? stage;
-  if (!inkRoot || inkRoot.offsetWidth === 0) return AUTHORED_ART_SCALE;
+  if (!inkRoot || inkRoot.offsetWidth === 0) return null;
   const box = inkRoot.getBoundingClientRect();
   // Rects carry the art scale in force now and any ancestor zoom (the studio
   // canvas); divide both out for the art's own size. Rooms and ink are both in
   // screen pixels, so their ratio needs only the art scale.
   const current = box.width / inkRoot.offsetWidth / zoom;
+  if (!Number.isFinite(current) || current <= 0) return null;
+  const scaleFactor = zoom * current;
   const cx = box.left + box.width / 2;
   let l = cx;
   let r = cx;
@@ -54,19 +59,33 @@ function fitArtScale(ghost: HTMLElement, bare: DOMRect, zoom: number): number {
   }
   const cap = ghost.querySelector<HTMLElement>('.danim__cap')?.getBoundingClientRect();
   const floor = (cap ? cap.top : bare.bottom) - 4 * zoom;
-  const anchorY = b;
-  let scale = Infinity;
-  const limit = (room: number, ink: number) => {
-    if (ink > 0.5) scale = Math.min(scale, (room * current) / ink);
+  return {
+    halfSpanX: Math.max(cx - l, r - cx) / scaleFactor,
+    inkHeight: Math.max(0, b - t) / scaleFactor,
+    anchorBottomInset: (bare.bottom - b) / zoom,
+    floorGap: (floor - b) / zoom,
   };
-  const gap = ART_GAP * zoom;
-  limit(cx - bare.left - gap, cx - l);
-  limit(bare.right - gap - cx, r - cx);
-  // Bottom-anchored scale (transform-origin: center bottom in the panel host).
-  limit(anchorY - bare.top - gap, anchorY - t);
-  limit(floor - anchorY, 0.75);
-  if (!Number.isFinite(scale) || scale <= 0) return AUTHORED_ART_SCALE;
-  return Math.min(ART_SCALE_CEILING, Math.max(0.5, scale));
+}
+
+function fitScaleFromMetrics(metrics: readonly GhostInkMetrics[], bareW: number, bareH: number): number {
+  let next = ART_SCALE_CEILING;
+  for (const m of metrics) {
+    let scale = Infinity;
+    if (m.halfSpanX > 0) {
+      const availX = bareW / 2 - ART_GAP;
+      if (availX > 0.5) scale = Math.min(scale, availX / m.halfSpanX);
+    }
+    if (m.inkHeight > 0) {
+      const availTop = bareH - m.anchorBottomInset - ART_GAP;
+      if (availTop > 0.5) scale = Math.min(scale, availTop / m.inkHeight);
+    }
+    if (m.floorGap > 0.5) {
+      scale = Math.min(scale, m.floorGap / 0.75);
+    }
+    if (!Number.isFinite(scale) || scale <= 0) scale = AUTHORED_ART_SCALE;
+    next = Math.min(next, Math.min(ART_SCALE_CEILING, Math.max(0.5, scale)));
+  }
+  return Math.max(0.5, Math.floor(next * 100) / 100);
 }
 
 /**
@@ -92,7 +111,11 @@ export function DesignAnimStage({
   const effectiveSpeed = hovered ? Math.min(speed, HOVER_SPEED) : speed;
   const bareRef = useRef<HTMLDivElement>(null);
   const ghostsRef = useRef<HTMLDivElement>(null);
+  const metricsRef = useRef<{ key: string; metrics: GhostInkMetrics[] } | null>(null);
   const [artScale, setArtScale] = useState(AUTHORED_ART_SCALE);
+  const [measuredKey, setMeasuredKey] = useState<string | null>(null);
+  const measureKey = `${problemId ?? ''}:${title ?? ''}`;
+  const showGhosts = Boolean(Anim && measuredKey !== measureKey);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -101,27 +124,50 @@ export function DesignAnimStage({
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // One scale for the whole loop, from hidden copies of every step.
+  // Measure hidden copies once per (Anim, problemId, title), cache numeric bounds, and unmount them.
   useClientLayoutEffect(() => {
     const bare = bareRef.current;
-    const ghosts = ghostsRef.current;
-    if (!Anim || !bare || !ghosts) return;
+    if (!Anim || !bare) return;
+    let rafId = 0;
     const fit = () => {
       const box = bare.getBoundingClientRect();
       if (box.width === 0 || box.height === 0 || bare.offsetWidth === 0) return;
       const zoom = box.width / bare.offsetWidth;
-      let next = ART_SCALE_CEILING;
-      for (const ghost of Array.from(ghosts.children) as HTMLElement[]) {
-        next = Math.min(next, fitArtScale(ghost, box, zoom));
+      if (!metricsRef.current || metricsRef.current.key !== measureKey) {
+        const ghosts = ghostsRef.current;
+        if (!ghosts) return;
+        const measured: GhostInkMetrics[] = [];
+        for (const ghost of Array.from(ghosts.children) as HTMLElement[]) {
+          const m = measureGhostInk(ghost, box, zoom);
+          if (m) measured.push(m);
+        }
+        if (measured.length === 0) return;
+        metricsRef.current = { key: measureKey, metrics: measured };
+        setMeasuredKey(measureKey);
       }
-      setArtScale(Math.max(0.5, Math.floor(next * 100) / 100));
+      const next = fitScaleFromMetrics(metricsRef.current.metrics, bare.offsetWidth, bare.offsetHeight);
+      setArtScale((prev) => (prev === next ? prev : next));
+    };
+    const scheduleFit = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        fit();
+      });
     };
     fit();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(fit);
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        if (rafId) cancelAnimationFrame(rafId);
+      };
+    }
+    const ro = new ResizeObserver(scheduleFit);
     ro.observe(bare);
-    return () => ro.disconnect();
-  }, [Anim, problemId]);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [Anim, measureKey]);
 
   useEffect(() => {
     if (!Anim) return;
@@ -168,7 +214,7 @@ export function DesignAnimStage({
 
   const ghosts = useMemo(
     () =>
-      Anim
+      Anim && showGhosts
         ? STEPS.map((ghostStep) => (
             <div key={ghostStep} className="design-anim-bare__ghost">
               <Anim
@@ -179,7 +225,7 @@ export function DesignAnimStage({
             </div>
           ))
         : null,
-    [Anim, problemId, title],
+    [Anim, showGhosts, problemId, title],
   );
 
   if (!Anim) return null;
@@ -197,9 +243,11 @@ export function DesignAnimStage({
           running={step > 0}
           {...(problemId ? { problem: { id: problemId, title: title ?? '' } } : {})}
         />
-        <div ref={ghostsRef} className="design-anim-bare__ghosts" aria-hidden="true">
-          {ghosts}
-        </div>
+        {showGhosts ? (
+          <div ref={ghostsRef} className="design-anim-bare__ghosts" aria-hidden="true">
+            {ghosts}
+          </div>
+        ) : null}
       </div>
       <div className="design-anim-controls nodrag nopan">
         <div className="design-anim-controls__playback">

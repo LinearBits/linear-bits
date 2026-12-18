@@ -7,8 +7,36 @@ import type { useWorkspaceNavigation } from '@/store/workspace';
 
 export type LoadedExtensionNav = ReturnType<typeof useLoadedExtensionNavItems>[number];
 
+export type NavBuildNavigation = Pick<
+  ReturnType<typeof useWorkspaceNavigation>,
+  | 'route'
+  | 'hubPage'
+  | 'problemFocused'
+  | 'enterLearn'
+  | 'enterBrowse'
+  | 'enterCourseMap'
+  | 'enterTech'
+  | 'enterMemory'
+  | 'enterPlans'
+  | 'enterDojo'
+  | 'enterMobile'
+  | 'enterInterviews'
+  | 'enterCertifications'
+  | 'enterScratch'
+  | 'enterAnalytics'
+  | 'enterCalendly'
+  | 'enterArticles'
+  | 'enterExperiments'
+  | 'enterAnimationHub'
+  | 'enterAdmin'
+  | 'enterProfile'
+  | 'enterPricing'
+  | 'enterAbout'
+  | 'navigateToAppUrl'
+>;
+
 export interface NavBuildContext {
-  nav: ReturnType<typeof useWorkspaceNavigation>;
+  nav: NavBuildNavigation;
   navGate: (id: NavGatedItemId) => boolean;
   gate: ReturnType<typeof useFeatureGate>;
   learnEnabled: boolean;

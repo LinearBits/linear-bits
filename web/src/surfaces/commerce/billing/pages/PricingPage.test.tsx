@@ -130,6 +130,8 @@ const PRO_FEATURES = [
   ...FREE_FEATURES,
   'personalization',
   'code_execution',
+  'company_loops',
+  'depth_rooms',
   'scheduling',
   'auto_apply',
 ];
@@ -344,7 +346,7 @@ describe('PricingPage', () => {
     expect(ensureCatalog).toHaveBeenCalled();
   });
 
-  it('renders Free beside one three-cycle Pro card, opening on weekly', () => {
+  it('renders Free beside one three-cycle Pro card, opening on yearly', () => {
     view();
 
     expect(screen.getByRole('heading', { name: 'Simple pricing. Start free.' })).toBeTruthy();
@@ -356,16 +358,16 @@ describe('PricingPage', () => {
       .getAllByRole('article')
       .filter((card) => card.classList.contains('pcard'));
     // One card per plan, not per cycle: the cycle toggle picks Pro's price, and
-    // every pricing surface opens on weekly.
+    // every pricing surface opens on yearly.
     expect(planCards).toHaveLength(2);
     expect(
       planCards.map((card) => [card.getAttribute('data-plan'), card.getAttribute('data-cycle')]),
     ).toEqual([
       ['free', null],
-      ['pro', 'week'],
+      ['pro', 'year'],
     ]);
     expect(within(planCards[1]!).getByText('Managed AI Apply')).toBeTruthy();
-    // Pro leads with account saving, then hosted runs, AI Coach and Go further.
+    // Pro leads with account saving, then hosted runs, AI Coach, Go further, Company Loops and Depth Rooms.
     expect(
       within(planCards[1]!)
         .getAllByRole('listitem')
@@ -376,16 +378,20 @@ describe('PricingPage', () => {
       '100 hosted runs & 200 debug traces a day',
       'AI Coach, 20 requests a day',
       'Go further: twists, Performance Lab & AI review',
+      'Mid & Senior company loops & drills',
+      'Depth Rooms',
       'Managed AI Apply',
     ]);
     expect(
       within(planCards[0]!).getByText('The full problem library with lessons and Memory Rooms'),
     ).toBeTruthy();
     expect(within(planCards[1]!).queryByText('Job tracking')).toBeNull();
-    expect(within(planCards[1]!).getByText('$7')).toBeTruthy();
-    expect(within(planCards[1]!).getByText('/wk')).toBeTruthy();
-    expect(within(planCards[1]!).getByText('Billed weekly · cancel anytime')).toBeTruthy();
-    expect(within(planCards[1]!).getByRole('button', { name: 'Become Pro weekly' })).toBeTruthy();
+    expect(within(planCards[1]!).getByText('$79')).toBeTruthy();
+    expect(within(planCards[1]!).getByText(/\$204/)).toBeTruthy();
+    expect(within(planCards[1]!).getByText('Save 61%')).toBeTruthy();
+    expect(within(planCards[1]!).getByText('$6.58/mo billed yearly · save 61%')).toBeTruthy();
+    expect(within(planCards[1]!).getByText('Saves $125 vs monthly')).toBeTruthy();
+    expect(within(planCards[1]!).getByRole('button', { name: 'Become Pro yearly' })).toBeTruthy();
     // Free lists only Free items, then says plainly what a visitor keeps.
     expect(planCards[0]!.textContent).not.toMatch(/included with Pro/);
     expect(
@@ -394,9 +400,8 @@ describe('PricingPage', () => {
       ),
     ).toBeTruthy();
 
-    // Every cycle remains reachable through the toggle, weekly first and
-    // checked. Savings ride on a data attribute (drawn by CSS) so the option
-    // text stays label + price.
+    // Every cycle remains reachable through the toggle, yearly checked by default.
+    // Savings ride on a data attribute (drawn by CSS) so the option text stays label + price.
     const cycles = screen.getByRole('radiogroup', { name: 'Billing cycle' });
     const radios = within(cycles).getAllByRole('radio');
     expect(radios.map((option) => option.textContent)).toEqual([
@@ -405,30 +410,28 @@ describe('PricingPage', () => {
       'Yearly$79',
     ]);
     expect(radios.map((option) => option.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
       'true',
-      'false',
-      'false',
     ]);
     expect(radios.map((option) => option.getAttribute('data-save'))).toEqual([
       null,
       '−44%',
       '−61%',
     ]);
-    expect(screen.getByText('Start with one week. No long commitment.')).toBeTruthy();
-
-    // Yearly still explains its saving against the catalog's own monthly × 12.
-    fireEvent.click(screen.getByRole('radio', { name: /Yearly/ }));
-    const yearly = screen
-      .getAllByRole('article')
-      .find((card) => card.getAttribute('data-plan') === 'pro')!;
-    expect(within(yearly).getByText('$79')).toBeTruthy();
-    expect(within(yearly).getByText(/\$204/)).toBeTruthy();
-    expect(within(yearly).getByText('Save 61%')).toBeTruthy();
-    expect(within(yearly).getByText('$6.58/mo billed yearly · save 61%')).toBeTruthy();
-    expect(within(yearly).getByText('Saves $125 vs monthly')).toBeTruthy();
     expect(
       screen.getByText('61% less than paying monthly for the same twelve months.'),
     ).toBeTruthy();
+
+    // Weekly stays one click away with its low-commitment copy.
+    fireEvent.click(screen.getByRole('radio', { name: /Weekly/ }));
+    const weekly = screen
+      .getAllByRole('article')
+      .find((card) => card.getAttribute('data-plan') === 'pro')!;
+    expect(within(weekly).getByText('$7')).toBeTruthy();
+    expect(within(weekly).getByText('/wk')).toBeTruthy();
+    expect(within(weekly).getByText('Billed weekly · cancel anytime')).toBeTruthy();
+    expect(screen.getByText('Start with one week. No long commitment.')).toBeTruthy();
   });
 
   it('does not promise Regional Access pricing on the standard book', () => {
@@ -479,6 +482,10 @@ describe('PricingPage', () => {
 
   it('changes the cycle hint with the selection', () => {
     view();
+    expect(
+      screen.getByText('61% less than paying monthly for the same twelve months.'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /Weekly/ }));
     expect(screen.getByText('Start with one week. No long commitment.')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: /Monthly/ }));
     expect(screen.getByText('Same Pro access on every cycle.')).toBeTruthy();
@@ -571,13 +578,13 @@ describe('PricingPage', () => {
 
     const cards = screen.getAllByRole('article').filter((card) => card.classList.contains('pcard'));
     expect(cards).toHaveLength(2);
-    expect(cards.map((card) => card.getAttribute('data-cycle'))).toEqual([null, 'week']);
+    expect(cards.map((card) => card.getAttribute('data-cycle'))).toEqual([null, 'month']);
     expect(screen.queryByRole('radio', { name: /Yearly/ })).toBeNull();
   });
 
   it('prompts sign-in in place for a guest instead of routing to the profile', () => {
     view();
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Become Pro yearly' }));
 
     expect(promptSignIn).toHaveBeenCalledOnce();
     expect(nav.enterProfile).not.toHaveBeenCalled();
@@ -593,11 +600,11 @@ describe('PricingPage', () => {
     view();
 
     expect(screen.getByRole('status').textContent).toMatch(/Nothing was charged/);
-    expect(screen.getByRole('button', { name: 'Become Pro weekly' })).toHaveProperty(
+    expect(screen.getByRole('button', { name: 'Become Pro yearly' })).toHaveProperty(
       'disabled',
       true,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Become Pro yearly' }));
     expect(startCheckout).not.toHaveBeenCalled();
   });
 
@@ -608,18 +615,18 @@ describe('PricingPage', () => {
     } as unknown as ReturnType<typeof useAuthOptional>);
     view();
 
-    // Opens on weekly.
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
+    // Opens on yearly.
+    fireEvent.click(screen.getByRole('button', { name: 'Become Pro yearly' }));
     await waitFor(() =>
       expect(startCheckout).toHaveBeenCalledWith(
         'pro',
-        'week',
+        'year',
         undefined,
         expect.any(String),
         'standard',
         undefined,
         undefined,
-        { priceCents: 700, currency: 'usd' },
+        { priceCents: 7900, currency: 'usd' },
       ),
     );
     expect(await screen.findByTestId('stripe-embedded')).toBeTruthy();
@@ -643,18 +650,18 @@ describe('PricingPage', () => {
 
     startCheckout.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    fireEvent.click(screen.getByRole('radio', { name: /Yearly/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Become Pro yearly' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Weekly/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
     await waitFor(() =>
       expect(startCheckout).toHaveBeenCalledWith(
         'pro',
-        'year',
+        'week',
         undefined,
         expect.any(String),
         'standard',
         undefined,
         undefined,
-        { priceCents: 7900, currency: 'usd' },
+        { priceCents: 700, currency: 'usd' },
       ),
     );
   });
@@ -674,6 +681,7 @@ describe('PricingPage', () => {
     expect(
       screen.getByRole('radio', { name: /Monthly\s+\$17/ }).getAttribute('data-save'),
     ).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /Weekly/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Become Pro weekly' }));
     await waitFor(() =>
       expect(startCheckout.mock.calls[0]?.[7]).toEqual({ priceCents: 700, currency: 'eur' }),
@@ -743,7 +751,7 @@ describe('PricingPage', () => {
     catalog = testCatalog({ enabled: false });
     view();
 
-    expect(screen.getByRole('button', { name: 'Become Pro weekly' })).toHaveProperty(
+    expect(screen.getByRole('button', { name: 'Become Pro yearly' })).toHaveProperty(
       'disabled',
       true,
     );
@@ -795,9 +803,9 @@ describe('PricingPage', () => {
     // cycle picked in the toggle directly above the table — not a three-way
     // "or" list, and never a hardcoded /mo + /yr pair.
     const proHeader = () => screen.getByRole('columnheader', { name: /Pro/ });
-    expect(proHeader().textContent).toBe('Pro★ (recommended plan)$7/wk');
-    fireEvent.click(screen.getByRole('radio', { name: /Yearly/ }));
     expect(proHeader().textContent).toBe('Pro★ (recommended plan)$79/yr');
+    fireEvent.click(screen.getByRole('radio', { name: /Weekly/ }));
+    expect(proHeader().textContent).toBe('Pro★ (recommended plan)$7/wk');
     fireEvent.click(screen.getByRole('radio', { name: /Monthly/ }));
     expect(proHeader().textContent).toBe('Pro★ (recommended plan)$17/mo');
   });
@@ -859,7 +867,7 @@ describe('PricingPage', () => {
     try {
       view();
       expect(screen.queryByRole('radio', { name: /Weekly/ })).toBeNull();
-      expect(screen.getByRole('radio', { name: /Monthly/ }).getAttribute('aria-checked')).toBe(
+      expect(screen.getByRole('radio', { name: /Yearly/ }).getAttribute('aria-checked')).toBe(
         'true',
       );
     } finally {

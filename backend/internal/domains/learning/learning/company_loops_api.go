@@ -22,8 +22,9 @@ const (
 )
 
 // CompanyInterviewRoundDTO is a single level-calibrated interview round.
-// For Free/guest viewers, mid and senior rounds carry Locked=true and withhold
-// the deep rubric, candidate tips, high-cut rationale, and prep links.
+// For Free/Starter/guest viewers without `company_loops`, mid and senior rounds
+// carry Locked=true and withhold the deep rubric, candidate tips, high-cut
+// rationale, and prep links.
 type CompanyInterviewRoundDTO struct {
 	ID              string   `json:"id"`
 	CompanyID       string   `json:"companyId"`
@@ -197,7 +198,7 @@ func (h *Handler) handleGetCompanyLoops(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	viewer := h.optionalViewer(r)
-	hasPro := h.viewerHasPremiumContent(r.Context(), viewer)
+	hasPro := h.viewerHasCompanyLoops(r.Context(), viewer)
 	canReadSaved := h.viewerHasPersonalization(r.Context(), viewer)
 
 	progress := map[string]CompanyLoopProgressDTO{}
@@ -267,7 +268,7 @@ func (h *Handler) handlePutCompanyLoopProgress(w http.ResponseWriter, r *http.Re
 		httputil.WriteErr(w, http.StatusNotFound, "company playbook not found")
 		return
 	}
-	hasPro := h.viewerHasPremiumContent(r.Context(), viewer)
+	hasPro := h.viewerHasCompanyLoops(r.Context(), viewer)
 	if isProCompanyLoopLevel(body.TargetLevel) && !hasPro {
 		httputil.WriteErr(w, http.StatusForbidden, "pro required for mid and senior company loop playbooks")
 		return

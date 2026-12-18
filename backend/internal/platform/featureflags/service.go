@@ -20,7 +20,7 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-const cacheTTL = 2 * time.Second
+const cacheTTL = 60 * time.Second
 
 var (
 	ErrConflict   = errors.New("feature flag changed; reload and try again")
@@ -197,6 +197,8 @@ func (s *Service) listen(ctx context.Context) {
 		}
 		if err == nil {
 			backoff = 100 * time.Millisecond
+			// Drop anything cached across the disconnect window so missed NOTIFYs heal immediately.
+			s.Invalidate()
 			for ctx.Err() == nil {
 				if _, err = conn.Conn().WaitForNotification(ctx); err != nil {
 					break
@@ -264,11 +266,6 @@ func cloneStates(states []State) ([]State, map[Key]State) {
 		byKey[state.Key] = state
 	}
 	return cloned, byKey
-}
-
-// Snapshot returns a private copy the caller may keep or mutate.
-func (s *Service) Snapshot(ctx context.Context) Snapshot {
-	return cloneSnapshot(s.sharedSnapshot(ctx))
 }
 
 // sharedSnapshot is Snapshot without the defensive copy: the result may alias
@@ -357,11 +354,6 @@ func (s *Service) SnapshotTx(ctx context.Context, tx pgx.Tx) (Snapshot, error) {
 		return Snapshot{}, err
 	}
 	return cloneSnapshot(buildSnapshot(overrides, s.capabilitySnapshot(), true)), nil
-}
-
-func (s *Service) FeatureEnabled(ctx context.Context, key Key) bool {
-	state, ok := s.sharedSnapshot(ctx).State(key)
-	return ok && state.Effective
 }
 
 func readOverrides(ctx context.Context, q queryer) (map[Key]Override, error) {

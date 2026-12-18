@@ -68,6 +68,7 @@ const REVALIDATED_PATHS = new Set([
   '/sw.js',
   '/registerSW.js',
   '/manifest.webmanifest',
+  '/pos-manifest.webmanifest',
 ]);
 
 /** Service-worker scripts must never sit in a shared CDN/browser cache. */

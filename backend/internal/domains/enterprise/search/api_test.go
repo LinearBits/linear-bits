@@ -51,7 +51,11 @@ func TestRegister(t *testing.T) {
 // after the Jobs cutover, so querying it here would turn every signed-in search
 // into a 500.
 func TestSearchSQLDoesNotQueryJobsSchema(t *testing.T) {
-	if strings.Contains(searchSQL, "linear_job.") {
+	sqlText, ok := buildSearchSQL("")
+	if !ok {
+		t.Fatal("buildSearchSQL returned no query for empty scope")
+	}
+	if strings.Contains(sqlText, "linear_job.") {
 		t.Fatal("searchSQL references linear_job.*, which this service no longer owns")
 	}
 }

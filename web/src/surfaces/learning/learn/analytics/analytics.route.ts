@@ -12,4 +12,8 @@ export default defineRoute({
   core: 'learn',
   analytics: 'learning_analytics',
   nav: { items: ['analytics'], navigators: { enterAnalytics: '' }, learnMode: true },
+  seo: {
+    noindexTitle: 'Analytics · LinearBits',
+    disallow: [{ path: '/learn/analytics', reason: 'learner analytics — per-account telemetry' }],
+  },
 });

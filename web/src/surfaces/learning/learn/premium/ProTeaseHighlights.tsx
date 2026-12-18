@@ -1,4 +1,4 @@
-import { Cloud, Gauge, Play, Sparkles } from 'lucide-react';
+import { Briefcase, Cloud, Gauge, Layers, Play, Sparkles } from 'lucide-react';
 import { track, type AnalyticsFeature } from '@/lib/analytics/track';
 import { cn } from '@/lib/utils/cn';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
@@ -38,6 +38,20 @@ const TEASE_TILES: TeaseTile[] = [
     caption: 'Twists & Performance Lab',
     icon: Gauge,
   },
+  {
+    id: 'company_loops',
+    feature: 'company_loops',
+    label: 'Mid/Senior Loops',
+    caption: 'Company rubrics & timed drills',
+    icon: Briefcase,
+  },
+  {
+    id: 'depth_rooms',
+    feature: 'depth_rooms',
+    label: 'Depth Rooms',
+    caption: 'Code overlays & causal probes',
+    icon: Layers,
+  },
 ];
 
 /**
@@ -58,7 +72,7 @@ export function ProTeaseHighlights({
       data-testid="pro-tease-highlights"
       className={cn(
         'grid w-full gap-1.5',
-        compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4',
+        compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3',
         className,
       )}
     >

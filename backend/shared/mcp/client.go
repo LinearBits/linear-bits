@@ -120,7 +120,7 @@ func (c *Client) clientInfo() map[string]string {
 	}
 	ver := strings.TrimSpace(c.ClientVersion)
 	if ver == "" {
-		ver = "2.1.0"
+		ver = ServerVersion
 	}
 	return map[string]string{"name": name, "version": ver}
 }
@@ -189,6 +189,8 @@ func (c *Client) doRPC(ctx context.Context, id int, method string, params any) (
 		c.setSessionID(sid)
 	}
 	if id == 0 {
+		// Drain small response bodies so HTTP/1.1 keep-alive connections stay reusable.
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 		if resp.StatusCode >= 400 {
 			return nil, fmt.Errorf("%w: status %d", ErrRemoteCallFailed, resp.StatusCode)
 		}
@@ -239,15 +241,15 @@ func (c *Client) doRPC(ctx context.Context, id int, method string, params any) (
 func extractSSEJSONRPC(raw []byte, targetID int) ([]byte, error) {
 	scanner := bufio.NewScanner(bytes.NewReader(raw))
 	scanner.Buffer(make([]byte, 0, 64*1024), maxRemoteResponseBytes)
-	var dataBuf strings.Builder
+	var dataBuf bytes.Buffer
 
 	flushEvent := func() []byte {
 		if dataBuf.Len() == 0 {
 			return nil
 		}
-		payload := strings.TrimSpace(dataBuf.String())
-		dataBuf.Reset()
-		if payload == "" || payload == "[DONE]" {
+		payload := bytes.TrimSpace(dataBuf.Bytes())
+		defer dataBuf.Reset()
+		if len(payload) == 0 || bytes.Equal(payload, []byte("[DONE]")) {
 			return nil
 		}
 		var probe struct {
@@ -255,10 +257,12 @@ func extractSSEJSONRPC(raw []byte, targetID int) ([]byte, error) {
 			Result json.RawMessage `json:"result"`
 			Error  *rpcError       `json:"error"`
 		}
-		if json.Unmarshal([]byte(payload), &probe) == nil && (len(probe.Result) > 0 || probe.Error != nil) {
+		if json.Unmarshal(payload, &probe) == nil && (len(probe.Result) > 0 || probe.Error != nil) {
 			var n int
 			if json.Unmarshal(probe.ID, &n) == nil && n == targetID {
-				return []byte(payload)
+				out := make([]byte, len(payload))
+				copy(out, payload)
+				return out
 			}
 		}
 		return nil

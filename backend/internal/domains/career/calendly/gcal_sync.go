@@ -10,6 +10,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/sync/errgroup"
+	"golang.org/x/sync/singleflight"
 )
 
 // googleBusyCache keeps recent free/busy answers per owner so a booking page
@@ -17,7 +20,10 @@ import (
 type googleBusyCache struct {
 	mu      sync.Mutex
 	entries map[string]googleBusyEntry
+	flight  singleflight.Group
 }
+
+const googleBusyCacheMaxEntries = 2000
 
 type googleBusyEntry struct {
 	from, to time.Time
@@ -38,8 +44,29 @@ func (c *googleBusyCache) get(ownerID string, from, to, now time.Time) ([]Slot, 
 func (c *googleBusyCache) put(ownerID string, from, to, now time.Time, busy []Slot) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.entries == nil || len(c.entries) > 2000 {
+	if c.entries == nil {
 		c.entries = make(map[string]googleBusyEntry)
+	}
+	if _, exists := c.entries[ownerID]; !exists && len(c.entries) >= googleBusyCacheMaxEntries {
+		for k, e := range c.entries {
+			if now.Sub(e.fetched) > googleCalendarBusyCacheTTL {
+				delete(c.entries, k)
+			}
+		}
+		if len(c.entries) >= googleBusyCacheMaxEntries {
+			// Evict the oldest entry instead of wiping the whole cache and triggering a stampede.
+			var oldestKey string
+			var oldestTime time.Time
+			first := true
+			for k, e := range c.entries {
+				if first || e.fetched.Before(oldestTime) {
+					oldestKey, oldestTime, first = k, e.fetched, false
+				}
+			}
+			if !first {
+				delete(c.entries, oldestKey)
+			}
+		}
 	}
 	c.entries[ownerID] = googleBusyEntry{from: from, to: to, fetched: now, busy: busy}
 }
@@ -65,42 +92,75 @@ func (h *Handler) googleBusy(ctx context.Context, ownerID string, from, to time.
 			return busy
 		}
 	}
-	conn, err := store.GoogleCalendarConnection(ctx, ownerID)
-	if err != nil {
-		slog.Warn("calendly: google calendar connection lookup failed", "owner_id", ownerID, "error", err)
+	load := func(loadCtx context.Context) []Slot {
+		conn, err := store.GoogleCalendarConnection(loadCtx, ownerID)
+		if err != nil {
+			slog.Warn("calendly: google calendar connection lookup failed", "owner_id", ownerID, "error", err)
+			return nil
+		}
+		if conn == nil || !conn.CheckConflicts || conn.Status != googleCalendarStatusActive || len(conn.ConflictCalendarIDs) == 0 {
+			return nil
+		}
+		lookupCtx, cancel := context.WithTimeout(loadCtx, googleCalendarBusyTimeout)
+		defer cancel()
+		token, err := h.googleAccessToken(lookupCtx, store, conn)
+		if err != nil {
+			slog.Warn("calendly: google calendar busy lookup skipped", "owner_id", ownerID, "error", err)
+			return nil
+		}
+		busy, err := queryGoogleFreeBusy(lookupCtx, token, conn.ConflictCalendarIDs, from, to)
+		if errors.Is(err, errGoogleCalendarReauth) {
+			_ = store.MarkGoogleCalendarReauth(loadCtx, ownerID, "Google Calendar access was revoked or expired. Reconnect to keep syncing.")
+		}
+		if err != nil {
+			slog.Warn("calendly: google calendar busy lookup failed", "owner_id", ownerID, "error", err)
+			return nil
+		}
+		h.gcalBusy.put(ownerID, from, to, time.Now(), busy)
+		return busy
+	}
+	if fresh {
+		return load(ctx)
+	}
+	sfKey := ownerID + "|" + from.UTC().Format(time.RFC3339Nano) + "|" + to.UTC().Format(time.RFC3339Nano)
+	ch := h.gcalBusy.flight.DoChan(sfKey, func() (any, error) {
+		if busy, hit := h.gcalBusy.get(ownerID, from, to, time.Now()); hit {
+			return busy, nil
+		}
+		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), googleCalendarBusyTimeout+2*time.Second)
+		defer cancel()
+		return load(loadCtx), nil
+	})
+	select {
+	case <-ctx.Done():
 		return nil
+	case res := <-ch:
+		busy, _ := res.Val.([]Slot)
+		return busy
 	}
-	if conn == nil || !conn.CheckConflicts || conn.Status != googleCalendarStatusActive || len(conn.ConflictCalendarIDs) == 0 {
-		return nil
-	}
-	lookupCtx, cancel := context.WithTimeout(ctx, googleCalendarBusyTimeout)
-	defer cancel()
-	token, err := h.googleAccessToken(lookupCtx, store, conn)
-	if err != nil {
-		slog.Warn("calendly: google calendar busy lookup skipped", "owner_id", ownerID, "error", err)
-		return nil
-	}
-	busy, err := queryGoogleFreeBusy(lookupCtx, token, conn.ConflictCalendarIDs, from, to)
-	if errors.Is(err, errGoogleCalendarReauth) {
-		_ = store.MarkGoogleCalendarReauth(ctx, ownerID, "Google Calendar access was revoked or expired. Reconnect to keep syncing.")
-	}
-	if err != nil {
-		slog.Warn("calendly: google calendar busy lookup failed", "owner_id", ownerID, "error", err)
-		return nil
-	}
-	h.gcalBusy.put(ownerID, from, to, now, busy)
-	return busy
 }
 
 // busyBetween is every interval that blocks the owner's slots in [from, to):
 // confirmed LinearBits bookings plus Google busy time. exclude (a booking
 // being rescheduled) is removed from both.
 func (h *Handler) busyBetween(ctx context.Context, ownerID string, from, to time.Time, exclude *Booking, fresh bool) ([]Slot, error) {
-	booked, err := h.repo.ConfirmedBookingsInRange(ctx, ownerID, from, to)
-	if err != nil {
+	var (
+		booked   []Slot
+		external []Slot
+	)
+	g, gCtx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		var err error
+		booked, err = h.repo.ConfirmedBookingsInRange(gCtx, ownerID, from, to)
+		return err
+	})
+	g.Go(func() error {
+		external = h.googleBusy(gCtx, ownerID, from, to, fresh)
+		return nil
+	})
+	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-	external := h.googleBusy(ctx, ownerID, from, to, fresh)
 	if exclude != nil {
 		booked = excludeInterval(booked, exclude.StartsAt, exclude.EndsAt)
 		external = carveInterval(external, exclude.StartsAt, exclude.EndsAt)

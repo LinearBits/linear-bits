@@ -83,10 +83,22 @@ const OTHER_PRO_PERKS = [
     badge: 'Hosted judge',
   },
   {
-    title: 'Go Further After a Solve',
+    title: 'Mid & Senior Company Loops & Drills',
     description:
-      'Interviewer follow-ups with Check my twist, and Performance Lab to measure how your solution grows.',
-    badge: 'Post-solve',
+      'Full level-calibrated hiring rubrics, high-cut rationales, exact company frequency/recency scores, and timed Tech Prep drills.',
+    badge: 'Mastery',
+  },
+  {
+    title: 'Depth Rooms & Post-Solve Tools',
+    description:
+      'Deep interactive Memory House rooms plus interviewer follow-ups with Check my twist and Performance Lab.',
+    badge: 'Deep practice',
+  },
+  {
+    title: 'Diagnostics & Streak Freezes',
+    description:
+      'Spaced Mistake Journal, mastery calibration, ML insights, and higher monthly streak-freeze shields.',
+    badge: 'Retention',
   },
   {
     title: 'Larger Live Boards',
@@ -94,8 +106,9 @@ const OTHER_PRO_PERKS = [
     badge: 'Collaboration',
   },
   {
-    title: 'AI Apply',
-    description: 'Managed applications through the match deck, Chrome runner, and email.',
+    title: 'AI Apply & Verified Credentials',
+    description:
+      'Managed applications through the match deck, Chrome runner, and email, plus monthly certificate claims.',
     badge: 'Pro Career',
   },
 ];

@@ -13,7 +13,7 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { cn } from '@/lib/utils/cn';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { TokenUnlockButton } from '@/surfaces/learning/learn/tokens/TokenUnlockButton';
-import { useTokens } from '@/hooks/useTokens';
+import { refreshTokens } from '@/store/billing/tokensStore';
 import type { PremiumActionIntent } from '@/store/billing/premiumActionIntent';
 import { nextAllowanceOn, tokenCount, useUnlockOffer, type UnlockTarget } from './unlockOutcome';
 
@@ -62,7 +62,6 @@ export function PremiumFeatureUpsell({
   const planStillUnread = planPayloadUnread(entitlements) && signedIn;
   const planName = planDisplayName(minPlan(feature), catalog);
   const offer = useUnlockOffer(token ?? null);
-  const reloadWallet = useTokens().refresh;
   const staff = useStaffAccess();
   const guest = offer.ask === 'sign-in';
   const spendable = offer.outcome === 'token' && offer.target && offer.cost !== null;
@@ -140,7 +139,7 @@ export function PremiumFeatureUpsell({
         <button
           type="button"
           className="rounded-lg border border-edge px-2.5 py-1 text-[length:var(--fs-xs)] font-semibold text-ink"
-          onClick={() => void reloadWallet()}
+          onClick={() => void refreshTokens()}
         >
           Try again
         </button>

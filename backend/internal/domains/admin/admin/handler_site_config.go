@@ -36,9 +36,9 @@ func (h *Handler) handlePublicSiteConfig(w http.ResponseWriter, r *http.Request)
 	public := h.publicSiteConfigView(cfg)
 	var flags map[string]bool
 	if h.flags != nil {
-		flags = h.flags.Snapshot(r.Context()).PublicFlagsWithExtensions()
+		flags = h.flags.PublicFlagsWithExtensions(r.Context())
 	} else {
-		flags = featureflags.NewService(nil).Snapshot(r.Context()).PublicFlagsWithExtensions()
+		flags = featureflags.NewService(nil).PublicFlagsWithExtensions(r.Context())
 		// Without the flag service the capability alone decides the derived
 		// flag. applyRunAttestationFlag wants the admin view's untyped map, and
 		// handed this typed one it replaced every flag with run_attestation.
@@ -141,7 +141,7 @@ func (h *Handler) handleAdminSiteConfig(w http.ResponseWriter, r *http.Request) 
 func (h *Handler) adminSiteConfigResponse(ctx context.Context, cfg map[string]any) map[string]any {
 	view := adminSiteConfigView(cfg, h.runAttestationConfigured)
 	if h.flags != nil {
-		view["featureFlags"] = h.flags.Snapshot(ctx).PublicFlagsWithExtensions()
+		view["featureFlags"] = h.flags.PublicFlagsWithExtensions(ctx)
 	}
 	view["configVersion"] = siteConfigVersion(cfg)
 	return view

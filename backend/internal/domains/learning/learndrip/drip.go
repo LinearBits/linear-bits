@@ -8,7 +8,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -323,70 +322,6 @@ func (w *Worker) withSendLock(ctx context.Context, fn func(context.Context)) (ra
 	return true, nil
 }
 
-// sendFailure is what the worker remembers about a recipient it could not reach.
-type sendFailure struct {
-	attempts int
-	retryAt  time.Time
-}
-
-// failureBook remembers recipients whose sends failed. A send that failed for
-// one address (a mailbox the provider refuses) used to be retried on every tick
-// with nothing to stop it, and because a page is the OLDEST due rows, enough of
-// them at the head starved everyone behind. A failed recipient now waits out a
-// doubling delay, and after maxSendAttempts is left alone.
-//
-// It lives in memory: a restart forgives and each recipient gets one more round
-// of attempts. The sent columns stay the only durable record that a mail went
-// out, so nothing here can mark a mail sent that was not. The zero value is
-// ready to use.
-type failureBook struct {
-	mu      sync.Mutex
-	entries map[string]sendFailure
-}
-
-func failureKey(step, profileID string) string { return step + ":" + profileID }
-
-// held lists the profiles of step that this pass must leave out of its page:
-// those still waiting out a retry delay and those given up on. The slice is never
-// nil, because the query treats a NULL array as excluding every row.
-func (b *failureBook) held(step string, now time.Time) []string {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	held := []string{}
-	prefix := step + ":"
-	for key, failure := range b.entries {
-		if !strings.HasPrefix(key, prefix) {
-			continue
-		}
-		if failure.attempts >= maxSendAttempts || failure.retryAt.After(now) {
-			held = append(held, strings.TrimPrefix(key, prefix))
-		}
-	}
-	return held
-}
-
-// failed records one more failed send and reports how many there have been and
-// whether the recipient is now given up on.
-func (b *failureBook) failed(step, profileID string, now time.Time) (attempts int, givenUp bool) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.entries == nil {
-		b.entries = map[string]sendFailure{}
-	}
-	key := failureKey(step, profileID)
-	failure := b.entries[key]
-	failure.attempts++
-	failure.retryAt = now.Add(retryDelay(failure.attempts))
-	b.entries[key] = failure
-	return failure.attempts, failure.attempts >= maxSendAttempts
-}
-
-func (b *failureBook) delivered(step, profileID string) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	delete(b.entries, failureKey(step, profileID))
-}
-
 // retryDelay is how long to wait after the attempt-th failure: two ticks, then
 // doubling, capped at maxRetryDelay. The first delay must outlast the NEXT tick,
 // or a failed row is back at the head of the very next page and the rows behind
@@ -470,7 +405,7 @@ where d.%s is null
   and d.%s is not null
   and d.%s <= $1
   and d.%s > $3
-  and d.profile_id::text <> all(coalesce($2::text[], '{}'::text[]))
+  and d.profile_id <> all(coalesce($2::uuid[], '{}'::uuid[]))
   and not p.is_anonymous and p.account_status = 'active'
   and nullif(btrim(p.email), '') is not null
   %s
@@ -650,7 +585,7 @@ where o.profile_id is null
   and not p.is_anonymous and p.account_status = 'active'
   and nullif(btrim(p.email), '') is not null
   `+verifiedRecipientSQL+notOptedOutSQL+`
-  and p.id::text <> all(coalesce($3::text[], '{}'::text[]))
+  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
   and p.current_period_end is not null
   and p.current_period_end - interval '2 days' <= $1
   and p.current_period_end > $1

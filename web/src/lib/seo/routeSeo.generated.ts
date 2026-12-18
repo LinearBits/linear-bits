@@ -209,7 +209,7 @@ export const ROUTE_SEO_ROWS = [
     key: 'terms',
     path: '/terms',
     title: 'Terms of service · LinearBits',
-    description: 'The terms that govern use of LinearBits.',
+    description: 'The terms and conditions that govern use of LinearBits websites and services.',
     summary: 'Terms of service.',
     changefreq: 'yearly',
     priority: 0.3,
@@ -246,6 +246,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/interviews', reason: 'authenticated interview records' },
   { path: '/jobs', reason: 'Jobs — admin preview; per-account pipeline and résumés' },
   { path: '/learn', reason: 'learner dashboard — per-account state' },
+  { path: '/learn/analytics', reason: 'learner analytics — per-account telemetry' },
   { path: '/learn/animation-hub', reason: 'admin-only animation editor; 404s for learners' },
   { path: '/learn/articles', reason: 'Articles — admin preview' },
   { path: '/learn/mobile', reason: 'mobile drill deck — session workspace' },
@@ -272,6 +273,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
 /** `<title>` the server stamps on a cold load of these noindex pages. */
 export const ROUTE_NOINDEX_SHELL_TITLES = {
   '/interviews': 'Collaboration · LinearBits',
+  '/learn/analytics': 'Analytics · LinearBits',
   '/learn/plans': 'Practice · LinearBits',
   '/learn/studio': 'Studio · LinearBits',
   '/start': 'Get started · LinearBits',

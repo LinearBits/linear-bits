@@ -35,9 +35,15 @@ func TestDashboardCountsAreOneRoundTrip(t *testing.T) {
 		t.Fatalf("counts query should be one select: %q", q)
 	}
 	// Jobs KPIs are literal zeros here and filled via overlayJobsDashboardMetrics
-	// from linear-pad-jobs; Learn/content/user subselects still fold into one trip.
-	if n := strings.Count(q, "(select"); n < 11 {
+	// from linear-pad-jobs; profile counts and page counts each run in one pass.
+	if n := strings.Count(q, "(select"); n < 9 {
 		t.Fatalf("counts query folds only %d metrics; expected the pad KPI set", n)
+	}
+	if n := strings.Count(q, "from public.profiles"); n != 1 {
+		t.Fatalf("counts query should scan public.profiles once, got %d", n)
+	}
+	if n := strings.Count(q, "from public.pages"); n != 1 {
+		t.Fatalf("counts query should scan public.pages once, got %d", n)
 	}
 	if !strings.Contains(q, "not is_test") {
 		t.Fatal("customer KPIs must exclude seeded is_test accounts")
