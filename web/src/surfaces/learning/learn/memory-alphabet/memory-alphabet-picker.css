@@ -359,7 +359,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--picker-accent) 16%, transparent);
-  color: color-mix(in srgb, var(--picker-accent) 75%, var(--picker-ink));
+  color: color-mix(in srgb, var(--picker-accent) 36%, var(--picker-ink));
   font-size: 10px;
   font-weight: 780;
   letter-spacing: 0.07em;

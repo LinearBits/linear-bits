@@ -132,4 +132,11 @@ describe('Tailwind theme', () => {
     expect(ruleFor(css, 'heading-title')).toContain('font-size: 1.5rem');
     expect(ruleFor(css, 'heading-meta')).toContain('text-transform: uppercase');
   });
+
+  it('compiles shadow-theme-xs and class-based dark variant via &:where(.dark, .dark *)', async () => {
+    const css = await compile(['shadow-theme-xs', 'dark:bg-surface']);
+    expect(ruleFor(css, 'shadow-theme-xs')).toContain('var(--shadow-xs, var(--shadow-sm))');
+    expect(css).toContain(':where(.dark, .dark *)');
+    expect(css).not.toContain('prefers-color-scheme: dark');
+  });
 });

@@ -65,7 +65,7 @@
 .dojo-arena {
   --dojo-c1: var(--accent);
   --dojo-c2: var(--accent);
-  --dojo-accent-ink: color-mix(in srgb, var(--dojo-c1) 58%, var(--ink));
+  --dojo-accent-ink: color-mix(in srgb, var(--dojo-c1) 36%, var(--ink));
   --arena-line: color-mix(in srgb, var(--dojo-c1) 22%, var(--edge));
   --arena-radius: 1rem;
   --arena-cap-edge: color-mix(in srgb, var(--edge) 82%, var(--dojo-c1) 18%);
@@ -144,9 +144,13 @@
   align-items: baseline;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--dojo-c1), var(--dojo-c2));
+  background: linear-gradient(
+    135deg,
+    var(--dojo-c1),
+    color-mix(in srgb, var(--dojo-c1) 66%, var(--dojo-c2))
+  );
   box-shadow: 0 6px 14px -8px var(--dojo-c1);
-  color: var(--accent-contrast);
+  color: oklch(from var(--dojo-c1) clamp(0.08, calc((0.64 - l) * 1000), 0.98) 0 h);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -154,7 +158,7 @@
 }
 
 .dojo-arena__level-chip > span {
-  opacity: 0.75;
+  opacity: 0.92;
 }
 
 .dojo-arena__title {
@@ -1291,33 +1295,25 @@
     font-size: 1.45rem;
   }
 
-  /* One swipeable strip of key tiles instead of a wrapping block. */
+  /* Wrap cleanly into compact rows so key labels never clip on narrow phones. */
   .dojo-arena__keys {
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    padding-inline: 0.5rem;
-    scroll-padding-inline: 0.5rem;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-    mask-image: linear-gradient(
-      90deg,
-      transparent,
-      #000 0.5rem,
-      #000 calc(100% - 1.25rem),
-      transparent
-    );
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem 0.5rem;
+    overflow-x: visible;
+    padding-inline: 0.25rem;
+    mask-image: none;
   }
 
   .dojo-arena__control {
     flex-shrink: 0;
-    min-width: 4.25rem;
+    min-width: 3.5rem;
+    max-width: 100%;
     padding-inline: 0.2rem;
-    scroll-snap-align: start;
   }
 
   .dojo-arena__control-label {
-    max-width: 6.25rem;
+    max-width: 7.5rem;
     font-size: 0.6875rem;
   }
 

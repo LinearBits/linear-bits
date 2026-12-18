@@ -385,3 +385,25 @@ def test_no_configured_llm_keeps_only_rules_parser(tmp_path: Path) -> None:
         )
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "invalid_parser_ids"
+
+
+def test_list_and_test_routes_offload_store_reads_to_worker_thread(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from linearml_resume import api_routes_llm
+
+    offloaded: list[str] = []
+    real_to_thread = api_routes_llm.asyncio.to_thread
+
+    async def spy_to_thread(func: Any, *args: Any, **kwargs: Any) -> Any:
+        offloaded.append(getattr(func, "__name__", str(func)))
+        return await real_to_thread(func, *args, **kwargs)
+
+    monkeypatch.setattr(api_routes_llm.asyncio, "to_thread", spy_to_thread)
+    with _client(tmp_path) as client:
+        assert client.get("/api/llm-configs").status_code == 200
+        assert client.post("/api/llm-configs/missing/test").status_code == 404
+
+    assert "list" in offloaded
+    assert "get" in offloaded

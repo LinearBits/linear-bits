@@ -72,6 +72,14 @@ export function useSyncActive(): boolean {
   return useSyncExternalStore(subscribeSyncActive, isSyncActive, isSyncActive);
 }
 
+export function useAccountMarksSyncActive(): boolean {
+  return useSyncExternalStore(
+    subscribeSyncActive,
+    isAccountMarksSyncActive,
+    isAccountMarksSyncActive,
+  );
+}
+
 export function setSyncActive(next: boolean): void {
   if (next === active) return;
   active = next;
@@ -81,7 +89,9 @@ export function setSyncActive(next: boolean): void {
 }
 
 export function setMarksSyncActive(next: boolean): void {
+  if (next === marksActive) return;
   marksActive = next;
+  for (const listener of activeListeners) listener();
 }
 
 export function registerSync(engine: SyncEngineHandle, hydratePriority = 100): void {

@@ -234,9 +234,10 @@ function parseBlock(css, selector) {
   const m = css.match(re);
   const out = {};
   if (!m) return out;
-  for (const line of m[1].split('\n')) {
-    const lm = line.match(/^\s*(--[\w-]+)\s*:\s*(.+?)\s*;?\s*$/);
-    if (lm) out[lm[1]] = normalizeCssTokenValue(lm[2]);
+  const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const decl of body.split(';')) {
+    const lm = decl.match(/^\s*(--[\w-]+)\s*:\s*([\s\S]+?)\s*$/);
+    if (lm) out[lm[1]] = normalizeCssTokenValue(lm[2].replace(/\s+/g, ' '));
   }
   return out;
 }
@@ -356,7 +357,7 @@ function mapSourceToAlgo(src, mode) {
     surfaces,
     7.5,
   );
-  const mutedFg = readableOnSurfaces(pick(src, '--muted-foreground'), foreground, surfaces, 5.5);
+  const mutedFg = readableOnSurfaces(pick(src, '--muted-foreground'), foreground, surfaces, 6.0);
   const secondary = pick(src, '--secondary', muted);
   const chart1 = pick(src, '--chart-1');
   const chart3 = pick(src, '--chart-3');
@@ -382,7 +383,7 @@ function mapSourceToAlgo(src, mode) {
     'border-strong': ring || border,
     text: foreground,
     'text-2': mutedFg,
-    'text-3': readableOnSurfaces(bg, mutedFg, surfaces, 4.65),
+    'text-3': readableOnSurfaces(bg, mutedFg, surfaces, 5.25),
     accent: primary,
     'accent-bg': mixBg(primary),
     'accent-contrast': accentContrast,

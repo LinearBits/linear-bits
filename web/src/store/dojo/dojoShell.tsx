@@ -34,15 +34,16 @@ export interface DojoAccent {
   id: string;
   label: string;
   color: string;
+  contrast: string;
 }
 
 export const DOJO_ACCENTS: DojoAccent[] = [
-  { id: 'mint', label: 'Mint', color: 'oklch(0.8348 0.1302 160.908)' },
-  { id: 'blue', label: 'Blue', color: 'oklch(0.62 0.19 259)' },
-  { id: 'violet', label: 'Violet', color: 'oklch(0.61 0.22 293)' },
-  { id: 'amber', label: 'Amber', color: 'oklch(0.77 0.16 70)' },
-  { id: 'rose', label: 'Rose', color: 'oklch(0.65 0.23 18)' },
-  { id: 'cyan', label: 'Cyan', color: 'oklch(0.72 0.13 220)' },
+  { id: 'mint', label: 'Mint', color: 'oklch(0.8348 0.1302 160.908)', contrast: '#09271a' },
+  { id: 'blue', label: 'Blue', color: 'oklch(0.62 0.19 259)', contrast: '#050507' },
+  { id: 'violet', label: 'Violet', color: 'oklch(0.61 0.22 293)', contrast: '#050507' },
+  { id: 'amber', label: 'Amber', color: 'oklch(0.77 0.16 70)', contrast: '#050507' },
+  { id: 'rose', label: 'Rose', color: 'oklch(0.65 0.23 18)', contrast: '#050507' },
+  { id: 'cyan', label: 'Cyan', color: 'oklch(0.72 0.13 220)', contrast: '#050507' },
 ];
 
 /** Fixed density until a compact toggle ships; kept in context so consumers stay stable. */
@@ -106,23 +107,34 @@ function applyTheme(pref: DojoThemePref): void {
 }
 
 /** Apply (or clear) a custom accent colour by overriding the accent-family vars. */
-function applyAccent(color: string | null): void {
+function applyAccent(preset: DojoAccent | null): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const vars = [
     '--accent',
+    '--primary',
+    '--brand-default',
+    '--accent-contrast',
+    '--primary-foreground',
+    '--accent-text',
     '--accentbg',
     '--accent-bg',
     '--ring',
     '--edge-active',
     '--team1-stroke',
   ];
-  if (!color) {
+  if (!preset) {
     vars.forEach((v) => root.style.removeProperty(v));
     return;
   }
+  const { color, contrast } = preset;
   const soft = `color-mix(in srgb, ${color} 16%, transparent)`;
   root.style.setProperty('--accent', color);
+  root.style.setProperty('--primary', color);
+  root.style.setProperty('--brand-default', color);
+  root.style.setProperty('--accent-contrast', contrast);
+  root.style.setProperty('--primary-foreground', contrast);
+  root.style.setProperty('--accent-text', `color-mix(in srgb, ${color} 46%, var(--text))`);
   root.style.setProperty('--accent-bg', soft);
   root.style.setProperty('--accentbg', soft);
   root.style.setProperty('--ring', color);
@@ -215,7 +227,7 @@ export function DojoShellProvider({ children }: { children: ReactNode }) {
   // Apply + persist accent. 'mint' is the built-in default → clear overrides.
   useEffect(() => {
     const preset = DOJO_ACCENTS.find((a) => a.id === accentId);
-    applyAccent(preset && preset.id !== 'mint' ? preset.color : null);
+    applyAccent(preset && preset.id !== 'mint' ? preset : null);
     writeStored(STORAGE_KEYS.DOJO_ACCENT, accentId);
   }, [accentId]);
 

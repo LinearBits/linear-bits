@@ -101,7 +101,7 @@
   box-shadow: none;
 }
 
-.mind-map-puzzle__core-orbit > span {
+.mind-map-puzzle__core-orbit > span::after {
   background: var(--text-3);
   box-shadow: none;
 }

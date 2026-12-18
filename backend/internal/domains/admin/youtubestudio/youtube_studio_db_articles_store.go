@@ -259,51 +259,136 @@ func writeArticleRecord(ctx context.Context, tx studioQuerier, rec *StudioArticl
 	return nil
 }
 
+const publicArticlesSelectSQL = `
+		SELECT slug,
+		       coalesce(status, 'published'),
+		       published_at,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN coalesce(title, '') ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN subtitle ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN coalesce(category, 'Mental Model') ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN difficulty ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN pattern ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN read_minutes ELSE 0 END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN featured ELSE false END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN summary ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN invariant ELSE '' END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN active_version_number ELSE 1 END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN tags_json ELSE '[]'::jsonb END,
+		       CASE WHEN coalesce(status, 'published') = 'published' THEN article_json ELSE '{}'::jsonb END,
+		       updated_at
+		FROM crm_ops.documents
+		WHERE doc_kind = 'studio_article' AND deleted_at IS NULL
+		ORDER BY featured DESC, updated_at DESC, slug ASC
+	`
+
+// loadPublicArticlesFromDB fetches public status flags and ONLY published article bodies
+// from crm_ops.documents, skipping draft article_json payloads and crm_ops.document_versions.
+func (h *Handler) loadPublicArticlesFromDB(ctx context.Context) ([]publicStudioArticle, map[string]string, error) {
+	rows, err := h.db.Pool().Query(ctx, publicArticlesSelectSQL)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer rows.Close()
+
+	var publishedRecs []*StudioArticleRecord
+	statusBySlug := make(map[string]string)
+	for rows.Next() {
+		rec := &StudioArticleRecord{}
+		if err := rows.Scan(
+			&rec.Slug, &rec.Status, &rec.PublishedAt,
+			&rec.Title, &rec.Subtitle, &rec.Category, &rec.Difficulty, &rec.Pattern,
+			&rec.ReadMinutes, &rec.Featured, &rec.Summary, &rec.Invariant,
+			&rec.ActiveVersionNumber, &rec.TagsJSON, &rec.ArticleJSON, &rec.UpdatedAt,
+		); err != nil {
+			return nil, nil, err
+		}
+		if studioStatusIsPublic(rec) {
+			statusBySlug[rec.Slug] = rec.Status
+		}
+		if rec.Status == "published" {
+			hydrateArticleJSONStaged(rec)
+			publishedRecs = append(publishedRecs, rec)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+	sortStudioArticles(publishedRecs)
+	published := make([]publicStudioArticle, len(publishedRecs))
+	for i, rec := range publishedRecs {
+		published[i] = publicStudioArticleOf(rec)
+	}
+	return published, statusBySlug, nil
+}
+
+func (h *Handler) loadExistingArticleSlugsFromDB(ctx context.Context) (map[string]bool, error) {
+	rows, err := h.db.Pool().Query(ctx, `
+		SELECT slug
+		FROM crm_ops.documents
+		WHERE doc_kind = 'studio_article' AND slug IS NOT NULL AND deleted_at IS NULL
+	`)
+	out := make(map[string]bool)
+	err = collectStudioRows(rows, err, func(rows pgx.Rows) error {
+		var slug string
+		if err := rows.Scan(&slug); err != nil {
+			return err
+		}
+		out[slug] = true
+		return nil
+	})
+	return out, err
+}
+
+func (h *Handler) ensureArticlesSeeded(ctx context.Context) error {
+	root := youtubeStudioRootDir()
+	if h.isArticlesSeeded(root) {
+		return nil
+	}
+	h.articlesSeedPassMu.Lock()
+	defer h.articlesSeedPassMu.Unlock()
+	if h.isArticlesSeeded(root) {
+		return nil
+	}
+	existingSlugs, err := h.loadArticleSlugsDB(ctx)
+	if err != nil {
+		return err
+	}
+	deleted, err := h.loadArticleTombstonesDB(ctx)
+	if err != nil {
+		return err
+	}
+	var upsertErr error
+	for _, a := range h.seedArticlesFromDisk() {
+		if existingSlugs[a.Slug] || deleted[a.Slug] {
+			continue
+		}
+		if err := h.upsertArticleDB(ctx, a); err != nil {
+			slog.Warn("admin: youtube studio article seed failed", "slug", a.Slug, "error", err)
+			if upsertErr == nil {
+				upsertErr = err
+			}
+		}
+	}
+	if len(existingSlugs) == 0 && upsertErr != nil {
+		return upsertErr
+	}
+	if upsertErr == nil {
+		h.markArticlesSeeded(root)
+	}
+	return nil
+}
+
 // getArticlesList is the whole article library; a failed database read is an
 // error, as for getScriptsList. The disk seed fills in missing seed articles
 // once per process, except slugs an operator deleted (studio_article_tombstones).
 func (h *Handler) getArticlesList(ctx context.Context) ([]*StudioArticleRecord, error) {
-	if h.dbAvailable() {
-		list, err := h.loadArticlesFromDB(ctx)
-		if err != nil {
+	if h.hasStudioDB() {
+		if err := h.ensureArticlesSeeded(ctx); err != nil {
 			return nil, err
 		}
-		root := youtubeStudioRootDir()
-		h.youtubeDBSeedMu.Lock()
-		alreadySeeded := h.articlesDBSeededRoot == root
-		h.youtubeDBSeedMu.Unlock()
-
-		if len(list) == 0 || !alreadySeeded {
-			// Without the tombstones the seed would restore what an operator
-			// deleted, so a failed read skips the seed this time round.
-			deleted, err := h.loadArticleTombstones(ctx)
-			if err != nil {
-				return nil, err
-			}
-			existingBySlug := make(map[string]*StudioArticleRecord, len(list))
-			for _, a := range list {
-				existingBySlug[a.Slug] = a
-			}
-			insertedAny := false
-			for _, a := range buildSeedArticlesFromDisk() {
-				if _, exists := existingBySlug[a.Slug]; exists || deleted[a.Slug] {
-					continue
-				}
-				if err := h.upsertArticleRecordDB(ctx, a); err != nil {
-					slog.Warn("admin: youtube studio article seed failed", "slug", a.Slug, "error", err)
-				}
-				insertedAny = true
-			}
-			if insertedAny {
-				reloaded, err := h.loadArticlesFromDB(ctx)
-				if err != nil {
-					return nil, err
-				}
-				list = reloaded
-			}
-			h.youtubeDBSeedMu.Lock()
-			h.articlesDBSeededRoot = root
-			h.youtubeDBSeedMu.Unlock()
+		list, err := h.loadArticlesDB(ctx)
+		if err != nil {
+			return nil, err
 		}
 		sortStudioArticles(list)
 		return list, nil
@@ -317,6 +402,32 @@ func (h *Handler) getArticlesList(ctx context.Context) ([]*StudioArticleRecord, 
 	}
 	sortStudioArticles(out)
 	return out, nil
+}
+
+// getPublicStudioArticles returns published articles (without draft bodies or version scans)
+// and the public status map after ensuring the one-time disk seed has run.
+func (h *Handler) getPublicStudioArticles(ctx context.Context) ([]publicStudioArticle, map[string]string, error) {
+	if h.hasStudioDB() {
+		if err := h.ensureArticlesSeeded(ctx); err != nil {
+			return nil, nil, err
+		}
+		return h.loadPublicArticlesDB(ctx)
+	}
+	all, err := h.getArticlesList(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	published := make([]publicStudioArticle, 0, len(all))
+	statusBySlug := make(map[string]string, len(all))
+	for _, a := range all {
+		if studioStatusIsPublic(a) {
+			statusBySlug[a.Slug] = a.Status
+		}
+		if a.Status == "published" {
+			published = append(published, publicStudioArticleOf(a))
+		}
+	}
+	return published, statusBySlug, nil
 }
 
 func sortStudioArticles(list []*StudioArticleRecord) {

@@ -174,32 +174,46 @@ const RADAR_DOMAINS: readonly { axis: string; tags: ReadonlySet<string>; target:
   },
 ];
 
-/** Computes multi-axis DSA mastery radar chart */
+/** Computes multi-axis DSA mastery radar chart in a single catalog pass */
 export function computeSkillRadar(catalog?: Catalog, progress?: ProgressData): SkillRadarAxis[] {
-  if (!catalog || !progress) {
+  if (!catalog || !progress || !progress.stats) {
     return RADAR_DOMAINS.map((d) => ({ axis: d.axis, learnerScore: 0, targetBenchmark: d.target }));
   }
 
-  return RADAR_DOMAINS.map((d) => {
-    let domainAttempts = 0;
-    let domainCorrect = 0;
+  const stats = progress.stats;
+  const domainAttempts = new Float64Array(RADAR_DOMAINS.length);
+  const domainCorrect = new Float64Array(RADAR_DOMAINS.length);
 
-    for (const item of catalog.items) {
-      // Problems only, like the difficulty breakdown: lessons and quizzes
-      // carry tags too, and a right quiz answer is not a solved problem.
-      if (!item.pluginId) continue;
-      const match = item.tags?.some((tag) => d.tags.has(tag.trim().toLowerCase()));
-      if (!match) continue;
-      const stat = progress?.stats ? progress.stats[item.id] : undefined;
-      if (stat) {
-        const attempts = stat.attempts > 0 ? stat.attempts : stat.runPassed ? 1 : 0;
-        const correct = stat.attempts > 0 ? stat.correct : stat.runPassed ? 1 : 0;
-        domainAttempts += attempts;
-        domainCorrect += correct;
+  for (const item of catalog.items) {
+    // Problems only, like the difficulty breakdown: lessons and quizzes
+    // carry tags too, and a right quiz answer is not a solved problem.
+    if (!item.pluginId || !item.tags?.length) continue;
+    const stat = stats[item.id];
+    if (!stat) continue;
+
+    const attempts = stat.attempts > 0 ? stat.attempts : stat.runPassed ? 1 : 0;
+    const correct = stat.attempts > 0 ? stat.correct : stat.runPassed ? 1 : 0;
+    if (attempts === 0 && correct === 0) continue;
+
+    let matchedMask = 0;
+    for (const rawTag of item.tags) {
+      const normalized = rawTag.trim().toLowerCase();
+      if (!normalized) continue;
+      for (let i = 0; i < RADAR_DOMAINS.length; i++) {
+        const bit = 1 << i;
+        if ((matchedMask & bit) === 0 && RADAR_DOMAINS[i]!.tags.has(normalized)) {
+          matchedMask |= bit;
+          domainAttempts[i]! += attempts;
+          domainCorrect[i]! += correct;
+        }
       }
     }
+  }
 
-    const calculated = domainAttempts > 0 ? Math.round((domainCorrect / domainAttempts) * 100) : 0;
+  return RADAR_DOMAINS.map((d, i) => {
+    const attempts = domainAttempts[i]!;
+    const correct = domainCorrect[i]!;
+    const calculated = attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
 
     return {
       axis: d.axis,

@@ -39,8 +39,9 @@ def register_llm_config_routes(
         dependencies=admin_auth,
     )
     async def list_llm_configs() -> LLMConfigsResponse:
+        configs = await asyncio.to_thread(llm_config_store.list)
         return LLMConfigsResponse.model_validate(
-            {"configs": [config.sanitized() for config in llm_config_store.list()]}
+            {"configs": [config.sanitized() for config in configs]}
         )
 
     config_mutation_lock = asyncio.Lock()
@@ -118,7 +119,7 @@ def register_llm_config_routes(
         dependencies=admin_auth,
     )
     async def test_llm_config(slug: str) -> LLMConfigTestResponse:
-        config = llm_config_store.get(slug.strip().lower())
+        config = await asyncio.to_thread(llm_config_store.get, slug.strip().lower())
         if config is None:
             raise ServiceError("llm_config_not_found", "LLM configuration was not found", 404)
         if not config.ready:

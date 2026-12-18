@@ -1,3 +1,301 @@
+.peg-inspector {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 1px solid var(--ma-edge, var(--peg-line));
+  border-radius: var(--ma-radius, 1rem);
+  padding: 0.75rem;
+  background: linear-gradient(
+    155deg,
+    var(--ma-glass-strong, var(--peg-surface)),
+    var(--ma-glass, var(--peg-surface))
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 12px 28px rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(18px) saturate(125%);
+}
+
+.peg-inspector__head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.peg-inspector__symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 0.65rem;
+  background: color-mix(
+    in srgb,
+    var(--ma-accent, var(--accent)) 14%,
+    var(--ma-surface, var(--surface))
+  );
+  box-shadow: inset 0 0 0 1px var(--ma-edge-soft, var(--border));
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ma-accent-ink, var(--accent-text));
+}
+
+.peg-inspector__title {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  flex-direction: column;
+}
+
+.peg-inspector__kind {
+  font-size: var(--fs-2xs, 0.68rem);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ma-ink3, var(--text-3));
+}
+
+.peg-inspector__name {
+  font-size: var(--fs-sm, 0.85rem);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ma-ink, var(--text));
+}
+
+.peg-inspector__step {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.peg-inspector__step-btn {
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--ma-edge, var(--border));
+  border-radius: 0.45rem;
+  background: var(--ma-surface, var(--surface));
+  color: var(--ma-ink2, var(--text-2));
+  cursor: pointer;
+}
+
+.peg-inspector__step-btn:hover:not(:disabled) {
+  border-color: color-mix(
+    in srgb,
+    var(--ma-accent, var(--accent)) 55%,
+    var(--ma-edge, var(--border))
+  );
+  color: var(--ma-ink, var(--text));
+}
+
+.peg-inspector__step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.peg-inspector__step-icon {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+}
+
+.peg-inspector__step-count {
+  min-inline-size: 3.1rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-2xs, 0.68rem);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--ma-ink3, var(--text-3));
+}
+
+.peg-inspector__stage {
+  display: flex;
+  block-size: 9.5rem;
+  flex: 0 0 auto;
+}
+
+.peg-inspector__detail {
+  min-block-size: 5.2rem;
+}
+
+.peg-inspector__detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.peg-inspector__chosen {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--ma-ink, var(--text));
+}
+
+.peg-inspector__chosen--empty {
+  font-weight: 700;
+  color: var(--ma-ink3, var(--text-3));
+}
+
+.peg-inspector__clear {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--ma-ink3, var(--text-3));
+  cursor: pointer;
+}
+
+.peg-inspector__clear:hover {
+  border-color: var(--ma-edge, var(--border));
+  background: var(--ma-surface, var(--surface));
+  color: var(--ma-ink, var(--text));
+}
+
+.peg-inspector__clear-icon {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+}
+
+.peg-inspector__why {
+  margin: 0.3rem 0 0;
+  font-size: var(--fs-xs, 0.76rem);
+  line-height: 1.5;
+  color: var(--ma-ink2, var(--text-2));
+}
+
+.peg-inspector__why--empty {
+  color: var(--ma-ink3, var(--text-3));
+}
+
+.peg-inspector__system {
+  display: inline-block;
+  margin-inline-end: 0.4rem;
+  border-radius: 999px;
+  padding: 0.06rem 0.45rem;
+  background: color-mix(in srgb, var(--ma-accent, var(--accent)) 14%, transparent);
+  font-size: var(--fs-2xs, 0.68rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--ma-accent-ink, var(--accent-text));
+  cursor: help;
+}
+
+.peg-inspector__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.peg-option {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  border: 1px solid var(--ma-edge-soft, var(--border));
+  border-radius: 0.6rem;
+  padding: 0.25rem 0.25rem 0.3rem;
+  background: color-mix(in srgb, var(--ma-surface, var(--surface)) 84%, transparent);
+  perspective: 320px;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.peg-option:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--ma-accent, var(--accent)) 45%,
+    var(--ma-edge, var(--border))
+  );
+  transform: translateY(-1px);
+}
+
+.peg-option .peg-plate {
+  transition:
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+.peg-option:hover .peg-plate {
+  transform: translateY(-1px) rotateX(4deg) rotateY(-5deg) scale(1.035);
+  filter: brightness(1.04) saturate(1.08);
+}
+
+.peg-option:focus-visible {
+  outline: 2px solid var(--ma-accent, var(--accent));
+  outline-offset: 1px;
+}
+
+.peg-option--on {
+  border-color: var(--ma-accent, var(--accent));
+  box-shadow: 0 0 0 1px var(--ma-accent-soft, var(--accent-bg));
+}
+
+.peg-option__name {
+  overflow: hidden;
+  font-size: 0.6rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ma-ink3, var(--text-3));
+}
+
+.peg-option--on .peg-option__name {
+  color: var(--ma-ink, var(--text));
+}
+
+.peg-inspector__shuffle {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px dashed var(--ma-edge, var(--border));
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  background: transparent;
+  color: var(--ma-ink3, var(--text-3));
+  font-size: var(--fs-2xs, 0.68rem);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.peg-inspector__shuffle:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--ma-accent, var(--accent)) 55%,
+    var(--ma-edge, var(--border))
+  );
+  border-style: solid;
+  color: var(--ma-accent-ink, var(--accent-text));
+}
+
+.peg-inspector__shuffle:focus-visible {
+  outline: 2px solid var(--ma-accent, var(--accent));
+  outline-offset: 1px;
+}
+
+.peg-inspector__shuffle-icon {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+
 .peg-inspector__reason {
   margin: 8px 0 0;
   color: var(--peg-muted, #6b6f76);

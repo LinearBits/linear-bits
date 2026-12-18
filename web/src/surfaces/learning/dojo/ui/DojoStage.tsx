@@ -31,7 +31,7 @@ function DojoGuidedActionChip({
     <button
       type="button"
       className={cn(
-        'dojo-guided-action inline-flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent-ink hover:bg-accent/25 transition-all shadow-[0_0_12px_rgba(0,240,255,0.2)]',
+        'dojo-guided-action inline-flex items-center gap-2 rounded-lg border border-accent/40 bg-accent/15 px-3 py-1 text-xs font-semibold text-accent hover:bg-accent/25 transition-all shadow-[0_0_12px_rgba(0,240,255,0.2)]',
         className,
       )}
       onClick={() => onExecuteGuidedAction(guidedAction.key)}
@@ -69,7 +69,7 @@ export function DojoMessage({
         'flex min-h-[1.75rem] w-full max-w-[var(--dojo-board-max,50rem)] items-center justify-center px-3 text-center text-xs sm:text-sm leading-snug',
         tone === 'bad' && 'text-bad',
         tone === 'good' && 'text-good',
-        tone === 'accent' && 'text-accent-ink',
+        tone === 'accent' && 'text-accent',
         tone === 'neutral' && 'text-ink2',
         className,
       )}

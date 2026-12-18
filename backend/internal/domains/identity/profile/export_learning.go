@@ -36,19 +36,6 @@ var exportLearningStudyQueries = []privacy.ExportQuery{
                 from public.prep_plans p where p.owner_profile_id = $1
                 order by p.created_at desc`,
 	},
-	{
-		Key: "study_lists", Table: "public.learner_study_lists",
-		SQL: `select l.title, l.description, l.color, l.created_at, l.updated_at,
-                     coalesce((
-                       select jsonb_agg(to_jsonb(i) order by i.position, i.item_id)
-                       from (
-                         select item_id, position, added_at
-                         from public.learner_study_list_items where list_id = l.id
-                       ) i
-                     ), '[]'::jsonb) as items
-                from public.learner_study_lists l where l.profile_id = $1
-                order by l.updated_at desc`,
-	},
 }
 
 var exportLearningActivityQueries = []privacy.ExportQuery{

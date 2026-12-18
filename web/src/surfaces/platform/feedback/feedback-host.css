@@ -2,6 +2,15 @@
   display: contents;
 }
 
+/* On narrow mobile landing (/), the bottom-right corner sits directly over
+ * Hero's interactive workbench tab bar ("3. Recall check"), so stand the
+ * floating launcher down below 641px (feedback remains linked via /help). */
+@media (max-width: 640px) {
+  .learn-feedback-host[data-route='home'] > .lb-fb-launcher {
+    display: none;
+  }
+}
+
 /* The mobile plan tray pill docks to the bottom edge (theme.css publishes its
    height as --plan-tray-dock). Float the launcher above it instead of over its
    progress counter, and stand down entirely while the sheet is open — it would

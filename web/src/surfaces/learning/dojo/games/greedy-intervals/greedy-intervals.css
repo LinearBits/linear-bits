@@ -45,7 +45,7 @@
 }
 
 .schedule-board__block--blocked {
-  fill: var(--surface-1);
+  fill: var(--surface);
   stroke: var(--border);
   stroke-width: 1px;
   opacity: 0.35;

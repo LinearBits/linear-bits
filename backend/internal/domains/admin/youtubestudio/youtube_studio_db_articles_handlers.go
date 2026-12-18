@@ -637,20 +637,10 @@ func (h *Handler) handlePublicStudioArticles(w http.ResponseWriter, r *http.Requ
 	if !h.youtubeStudioViewer(w, r) {
 		return
 	}
-	all, err := h.getArticlesList(r.Context())
+	published, statusBySlug, err := h.getPublicStudioArticles(r.Context())
 	if err != nil {
 		writeStudioReadError(w, "articles", err)
 		return
-	}
-	published := make([]publicStudioArticle, 0, len(all))
-	statusBySlug := make(map[string]string, len(all))
-	for _, a := range all {
-		if studioStatusIsPublic(a) {
-			statusBySlug[a.Slug] = a.Status
-		}
-		if a.Status == "published" {
-			published = append(published, publicStudioArticleOf(a))
-		}
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{
 		"articles":     published,

@@ -494,93 +494,21 @@ func (h *Handler) persistYouTubeEditorialScriptDB(ctx context.Context, previous,
 // read look like the library, and the studio client prunes local scripts the
 // server does not list.
 func (h *Handler) getScriptsList(ctx context.Context) ([]*YouTubeScriptRecord, error) {
-	if h.dbAvailable() {
-		list, err := h.loadScriptsFromDB(ctx)
-		if err != nil {
-			return nil, err
-		}
+	if h.hasStudioDB() {
 		root := youtubeStudioRootDir()
-		h.youtubeDBSeedMu.Lock()
-		alreadySeeded := h.youtubeDBSeededRoot == root
-		h.youtubeDBSeedMu.Unlock()
-
-		// The seed (and its legacy "origin" category repair) runs once per
-		// process. A row still in "origin" after that is not a seed row the
-		// repair can move, and re-running the seed for it re-parsed the whole
-		// disk corpus on every library read.
-		needsReseed := len(list) == 0 || !alreadySeeded
-		if needsReseed {
-			// Without the tombstones the seed would restore what an operator
-			// deleted, so a failed read skips the seed this time round.
-			deleted, err := h.loadScriptTombstones(ctx)
+		if !h.isScriptsSeeded(root) {
+			seededList, usedSeedList, err := h.seedScriptsOnce(ctx, root)
 			if err != nil {
 				return nil, err
 			}
-			existingByID := make(map[string]*YouTubeScriptRecord, len(list))
-			for _, s := range list {
-				existingByID[s.ID] = s
+			if usedSeedList {
+				sortStudioScripts(seededList)
+				return seededList, nil
 			}
-			seeded := make([]*YouTubeScriptRecord, 0)
-			for _, s := range buildSeedScriptsFromDisk() {
-				if !deleted[s.ID] {
-					seeded = append(seeded, s)
-				}
-			}
-			insertedAny := false
-			for _, s := range seeded {
-				if prev, exists := existingByID[s.ID]; !exists {
-					if err := h.upsertScriptRecordDB(ctx, s); err != nil {
-						slog.Warn("admin: youtube studio script seed failed", "id", s.ID, "error", err)
-					}
-					insertedAny = true
-				} else if seedCategoryNeedsRepair(prev, s) {
-					prev.CategoryID = s.CategoryID
-					prev.Series = s.Series
-					if err := h.upsertScriptRecordDB(ctx, prev); err != nil {
-						slog.Warn("admin: youtube studio script seed failed", "id", prev.ID, "error", err)
-					}
-					insertedAny = true
-				}
-			}
-			if insertedAny {
-				reloaded, err := h.loadScriptsFromDB(ctx)
-				if err != nil {
-					return nil, err
-				}
-				if len(reloaded) > 0 {
-					list = reloaded
-				}
-			}
-			if len(list) == 0 {
-				return seeded, nil
-			}
-			existingIdxByID := make(map[string]int, len(list))
-			for i, script := range list {
-				existingIdxByID[script.ID] = i
-			}
-			for _, item := range loadYouTubeEditorialScripts() {
-				index, exists := existingIdxByID[item.ID]
-				if !exists && deleted[item.ID] {
-					continue
-				}
-				var previous *YouTubeScriptRecord
-				if exists {
-					previous = list[index]
-				}
-				next, changed := reconcileYouTubeEditorialScript(previous, item, time.Now().UTC())
-				if !changed || h.persistYouTubeEditorialScriptDB(ctx, previous, next) != nil {
-					continue
-				}
-				if exists {
-					list[index] = next
-				} else {
-					existingIdxByID[item.ID] = len(list)
-					list = append(list, next)
-				}
-			}
-			h.youtubeDBSeedMu.Lock()
-			h.youtubeDBSeededRoot = root
-			h.youtubeDBSeedMu.Unlock()
+		}
+		list, err := h.loadScriptsDB(ctx)
+		if err != nil {
+			return nil, err
 		}
 		sortStudioScripts(list)
 		return list, nil
@@ -594,6 +522,72 @@ func (h *Handler) getScriptsList(ctx context.Context) ([]*YouTubeScriptRecord, e
 	}
 	sortStudioScripts(out)
 	return out, nil
+}
+
+func (h *Handler) seedScriptsOnce(ctx context.Context, root string) ([]*YouTubeScriptRecord, bool, error) {
+	h.scriptsSeedPassMu.Lock()
+	defer h.scriptsSeedPassMu.Unlock()
+	if h.isScriptsSeeded(root) {
+		return nil, false, nil
+	}
+	list, err := h.loadScriptsDB(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	deleted, err := h.loadScriptTombstonesDB(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	existingByID := make(map[string]*YouTubeScriptRecord, len(list))
+	for _, s := range list {
+		existingByID[s.ID] = s
+	}
+	var upsertErr error
+	insertedAny := false
+	for _, s := range h.seedScriptsFromDisk() {
+		if deleted[s.ID] {
+			continue
+		}
+		if prev, exists := existingByID[s.ID]; !exists {
+			if err := h.upsertScriptDB(ctx, s); err != nil {
+				slog.Warn("admin: youtube studio script seed failed", "id", s.ID, "error", err)
+				if upsertErr == nil {
+					upsertErr = err
+				}
+			} else {
+				insertedAny = true
+			}
+		} else if seedCategoryNeedsRepair(prev, s) {
+			prev.CategoryID = s.CategoryID
+			prev.Series = s.Series
+			if err := h.upsertScriptDB(ctx, prev); err != nil {
+				slog.Warn("admin: youtube studio script seed failed", "id", prev.ID, "error", err)
+				if upsertErr == nil {
+					upsertErr = err
+				}
+			} else {
+				insertedAny = true
+			}
+		}
+	}
+	if insertedAny {
+		reloaded, err := h.loadScriptsDB(ctx)
+		if err != nil {
+			return nil, false, err
+		}
+		list = reloaded
+	}
+	if len(list) == 0 && upsertErr != nil {
+		return nil, false, upsertErr
+	}
+	list, upsertErr = h.reconcileSeedEditorialScripts(ctx, list, deleted, upsertErr)
+	if len(list) == 0 && upsertErr != nil {
+		return nil, false, upsertErr
+	}
+	if upsertErr == nil {
+		h.markScriptsSeeded(root)
+	}
+	return list, true, nil
 }
 
 // seedCategoryNeedsRepair reports whether the restart seed may move a stored

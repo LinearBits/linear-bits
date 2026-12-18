@@ -68,7 +68,7 @@ export function DojoInterviewTakeaway({
             <Lightbulb className="h-3.5 w-3.5" aria-hidden />
           </span>
           <div>
-            <p className="text-2xs font-bold uppercase tracking-wider text-accent-ink">
+            <p className="text-2xs font-bold uppercase tracking-wider text-accent">
               Interview Master Takeaway
             </p>
             <p className="text-xs font-semibold text-ink">{data.patternTitle}</p>

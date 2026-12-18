@@ -351,8 +351,23 @@ export function useRecordingEffects(args: UseRecordingEffectsArgs) {
     let lastOverHud = false;
     let lastSnapTarget: HTMLElement | null = null;
     let lastSnapHover: LiveGesture['domHover'] = null;
-    const onMove = (event: PointerEvent) => {
-      const target = event.target;
+    let frameId: number | null = null;
+    let pendingClientX = 0;
+    let pendingClientY = 0;
+    let pendingTarget: EventTarget | null = null;
+    const queuedComet: Array<{ x: number; y: number }> = [];
+
+    const cancelFrame = () => {
+      if (frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+        frameId = null;
+      }
+      queuedComet.length = 0;
+    };
+
+    const flushMove = () => {
+      frameId = null;
+      const target = pendingTarget;
       let overHud: boolean;
       if (target === lastTarget) {
         overHud = lastOverHud;
@@ -363,7 +378,7 @@ export function useRecordingEffects(args: UseRecordingEffectsArgs) {
           Boolean(target.closest('.recording-tools-hud, [data-recording-tools-ignore]'));
         lastOverHud = overHud;
       }
-      const pt = overHud ? null : { x: event.clientX, y: event.clientY };
+      const pt = overHud ? null : { x: pendingClientX, y: pendingClientY };
       const prev = live.get();
       if (
         !cometTrail &&
@@ -371,11 +386,18 @@ export function useRecordingEffects(args: UseRecordingEffectsArgs) {
         ((pt === null && prev.cursor === null) ||
           (pt !== null && prev.cursor !== null && pt.x === prev.cursor.x && pt.y === prev.cursor.y))
       ) {
+        queuedComet.length = 0;
         return;
       }
       const patch: Partial<LiveGesture> = { cursor: pt };
       if (tool === 'laser') patch.laser = pt;
-      if (cometTrail && pt) patch.comet = [...prev.comet.slice(-14), pt];
+      if (cometTrail) {
+        if (pt) {
+          const additions = queuedComet.length > 0 ? queuedComet : [pt];
+          patch.comet = [...prev.comet, ...additions].slice(-15);
+        }
+        queuedComet.length = 0;
+      }
       if (tool === 'dom-snap' && pt && target instanceof HTMLElement && !overHud) {
         if (target === lastSnapTarget && lastSnapHover) {
           patch.domHover = lastSnapHover;
@@ -400,16 +422,36 @@ export function useRecordingEffects(args: UseRecordingEffectsArgs) {
       }
       live.set(patch);
     };
+
+    const onMove = (event: PointerEvent) => {
+      pendingClientX = event.clientX;
+      pendingClientY = event.clientY;
+      pendingTarget = event.target;
+      if (cometTrail) {
+        if (queuedComet.length >= 15) queuedComet.shift();
+        queuedComet.push({ x: event.clientX, y: event.clientY });
+      }
+      if (live.get().cursor === null) {
+        flushMove();
+        return;
+      }
+      if (frameId === null) {
+        frameId = window.requestAnimationFrame(flushMove);
+      }
+    };
     const onLeave = () => {
+      cancelFrame();
       lastTarget = null;
       lastOverHud = false;
       lastSnapTarget = null;
       lastSnapHover = null;
+      pendingTarget = null;
       live.set({ laser: null, cursor: null, domHover: null });
     };
     window.addEventListener('pointermove', onMove, { capture: true, passive: true });
     document.addEventListener('pointerleave', onLeave);
     return () => {
+      cancelFrame();
       window.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerleave', onLeave);
     };

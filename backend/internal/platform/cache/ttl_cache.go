@@ -11,7 +11,24 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-const defaultMaxEntries = 4096
+const (
+	defaultMaxEntries              = 4096
+	defaultSingleflightLoadTimeout = 30 * time.Second
+	minSingleflightLoadTimeout     = 5 * time.Second
+)
+
+func singleflightLoadTimeout(ctx context.Context) time.Duration {
+	if deadline, ok := ctx.Deadline(); ok {
+		rem := time.Until(deadline)
+		if rem < minSingleflightLoadTimeout {
+			return minSingleflightLoadTimeout
+		}
+		if rem < defaultSingleflightLoadTimeout {
+			return rem
+		}
+	}
+	return defaultSingleflightLoadTimeout
+}
 
 // Option configures a TTLCache instance.
 type Option struct {
@@ -220,10 +237,17 @@ func (c *TTLCache[K, V]) GetOrLoad(
 	ttlForValue func(V) time.Duration,
 	load func(context.Context) (V, error),
 ) (V, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if val, ok := c.Get(key); ok {
 		return val, nil
 	}
-	res, err, _ := c.group.Do(sfKey, func() (any, error) {
+	if err := ctx.Err(); err != nil {
+		var zero V
+		return zero, err
+	}
+	ch := c.group.DoChan(sfKey, func() (any, error) {
 		c.mu.Lock()
 		c.initLocked()
 		if c.inflight == nil {
@@ -252,7 +276,8 @@ func (c *TTLCache[K, V]) GetOrLoad(
 		if val, ok := c.Get(key); ok {
 			return inFlightResult[V]{val: val, ok: true}, nil
 		}
-		loadCtx := context.WithoutCancel(ctx)
+		loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), singleflightLoadTimeout(ctx))
+		defer cancel()
 		val, err := load(loadCtx)
 		if err != nil {
 			return inFlightResult[V]{}, err
@@ -270,9 +295,15 @@ func (c *TTLCache[K, V]) GetOrLoad(
 		}
 		return inFlightResult[V]{val: val, ok: true}, nil
 	})
-	if err != nil {
+	select {
+	case <-ctx.Done():
 		var zero V
-		return zero, err
+		return zero, ctx.Err()
+	case res := <-ch:
+		if res.Err != nil {
+			var zero V
+			return zero, res.Err
+		}
+		return res.Val.(inFlightResult[V]).val, nil
 	}
-	return res.(inFlightResult[V]).val, nil
 }

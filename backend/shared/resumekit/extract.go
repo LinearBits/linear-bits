@@ -3,6 +3,7 @@ package resumekit
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -17,6 +18,9 @@ const (
 	maxDOCXDocumentXMLBytes = 8 << 20 // 8 MiB zip-bomb guard
 	maxPDFStreams           = 256
 )
+
+// ErrOversizedDocument reports that an archive document XML entry exceeded the safety cap.
+var ErrOversizedDocument = errors.New("document exceeds maximum allowed size")
 
 var (
 	emailRe = regexp.MustCompile(`(?i)\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b`)
@@ -77,9 +81,13 @@ func extractFallbackText(filename string, data []byte) (string, error) {
 		if bytes.HasPrefix(data, []byte("PK\x03\x04")) {
 			if txt, err := extractDOCXText(data); err == nil && txt != "" {
 				return txt, nil
+			} else if errors.Is(err, ErrOversizedDocument) {
+				return "", err
 			}
 			if txt, err := extractODTText(data); err == nil && txt != "" {
 				return txt, nil
+			} else if errors.Is(err, ErrOversizedDocument) {
+				return "", err
 			}
 		}
 		txt := extractPrintableText(data)
@@ -102,10 +110,13 @@ func extractDOCXText(data []byte) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			docXML, err = io.ReadAll(io.LimitReader(rc, maxDOCXDocumentXMLBytes))
+			docXML, err = io.ReadAll(io.LimitReader(rc, maxDOCXDocumentXMLBytes+1))
 			_ = rc.Close()
 			if err != nil {
 				return "", err
+			}
+			if len(docXML) > maxDOCXDocumentXMLBytes {
+				return "", fmt.Errorf("%w: docx word/document.xml exceeds %d bytes", ErrOversizedDocument, maxDOCXDocumentXMLBytes)
 			}
 			break
 		}
@@ -132,10 +143,13 @@ func extractODTText(data []byte) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			contentXML, err = io.ReadAll(io.LimitReader(rc, maxDOCXDocumentXMLBytes))
+			contentXML, err = io.ReadAll(io.LimitReader(rc, maxDOCXDocumentXMLBytes+1))
 			_ = rc.Close()
 			if err != nil {
 				return "", err
+			}
+			if len(contentXML) > maxDOCXDocumentXMLBytes {
+				return "", fmt.Errorf("%w: odt content.xml exceeds %d bytes", ErrOversizedDocument, maxDOCXDocumentXMLBytes)
 			}
 			break
 		}

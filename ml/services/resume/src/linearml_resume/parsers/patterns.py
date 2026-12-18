@@ -186,13 +186,22 @@ _SKILL_ALIASES: Final[dict[str, str]] = {
     "vue": "Vue",
 }
 
-_SKILL_ALIAS_PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = tuple(
-    (re.compile(rf"(?<![\w+#]){re.escape(alias)}(?![\w+#])"), canonical)
-    for alias, canonical in sorted(
+_SORTED_SKILL_ALIASES: Final[tuple[tuple[str, str], ...]] = tuple(
+    sorted(
         _SKILL_ALIASES.items(),
         key=lambda item: len(item[0]),
         reverse=True,
     )
+)
+
+_SKILL_ALIAS_PRIORITY: Final[dict[str, tuple[int, str]]] = {
+    alias: (index, canonical) for index, (alias, canonical) in enumerate(_SORTED_SKILL_ALIASES)
+}
+
+_SKILL_COMBINED_RE: Final[re.Pattern[str]] = re.compile(
+    r"(?<![\w+#])(?:"
+    + "|".join(re.escape(alias) for alias, _ in _SORTED_SKILL_ALIASES)
+    + r")(?![\w+#])"
 )
 
 _EMAIL = re.compile(r"(?i)\b[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}\b")

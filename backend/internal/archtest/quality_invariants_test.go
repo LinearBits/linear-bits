@@ -45,7 +45,6 @@ var oversizeFileRatchet = map[string]int{
 	"internal/domains/identity/auth/providers.go":                                 690,
 	"internal/domains/learning/content/api.go":                                    677,
 	"internal/domains/learning/content/catalog_cache.go":                          618,
-	"internal/domains/learning/content/paywall_problem.go":                        635,
 	"internal/domains/learning/credential/repository.go":                          625,
 	"internal/domains/learning/learndrip/drip.go":                                 689,
 	"internal/domains/learning/learning/ai_repository.go":                         669,

@@ -26,8 +26,9 @@ from .patterns import (
     _PHONE_CANDIDATE,
     _ROLE_WORDS,
     _SECTION_ALIASES,
-    _SKILL_ALIAS_PATTERNS,
+    _SKILL_ALIAS_PRIORITY,
     _SKILL_ALIASES,
+    _SKILL_COMBINED_RE,
     _SKILL_SPLIT_RE,
     _URL,
     Entity,
@@ -377,20 +378,30 @@ def _canonical_skill(value: str) -> str:
     return value.strip()
 
 
+MAX_EXPERIENCE_BLOCKS = 200
+
+
 def _infer_skills(text: str) -> list[str]:
     normalized = _normalize_phrase(text)
+    if not normalized:
+        return []
     padded = f" {normalized} "
-    found: list[str] = []
-    for pattern, canonical in _SKILL_ALIAS_PATTERNS:
-        if pattern.search(padded):
-            found.append(canonical)
-    return _unique(found)[:80]
+    matched = {
+        _SKILL_ALIAS_PRIORITY[match.group(0)] for match in _SKILL_COMBINED_RE.finditer(padded)
+    }
+    if not matched:
+        return []
+    ordered = [canonical for _, canonical in sorted(matched)]
+    return _unique(ordered)[:80]
 
 
 def _parse_experience(lines: list[str], annotations: NLPAnnotations) -> list[ResumeExperience]:
     entries: list[ResumeExperience] = []
-    organizations = [entity.text for entity in annotations.entities if entity.label == "ORG"]
-    for block in _entry_blocks(lines):
+    organizations = [
+        org.casefold()
+        for org in _unique(entity.text for entity in annotations.entities if entity.label == "ORG")
+    ]
+    for block in _entry_blocks(lines)[:MAX_EXPERIENCE_BLOCKS]:
         start_date, end_date, current, without_dates = _dates_and_residual(block)
         highlights = [_clean_line(line) for line in without_dates if _is_bullet(line)]
         headers = [
@@ -408,19 +419,18 @@ def _parse_experience(lines: list[str], annotations: NLPAnnotations) -> list[Res
                 break
 
         role = next((value for value in headers if _ROLE_WORDS.search(value)), "")
-        company = next(
-            (
-                value
-                for value in headers
+        company = ""
+        if organizations:
+            for value in headers:
+                if value == role:
+                    continue
+                value_folded = value.casefold()
                 if any(
-                    organization.casefold() in value.casefold()
-                    or value.casefold() in organization.casefold()
-                    for organization in organizations
-                )
-                and value != role
-            ),
-            "",
-        )
+                    org_folded in value_folded or value_folded in org_folded
+                    for org_folded in organizations
+                ):
+                    company = value
+                    break
         if not company:
             company = next((value for value in headers if value != role), "")
         if not role and headers:

@@ -80,7 +80,7 @@
   --dojo-fs-eyebrow: 0.75rem;
   /* Accent-coloured ink for tinted chips and callouts. The frame pins
      `--accent-contrast` to white for fills, so tinted text needs its own tone. */
-  --dojo-accent-ink: color-mix(in srgb, var(--dojo-c1) 58%, var(--ink));
+  --dojo-accent-ink: color-mix(in srgb, var(--dojo-c1) 36%, var(--ink));
 }
 
 /* ── Vim Dojo ─────────────────────────────────────────────────────────── */

@@ -87,7 +87,24 @@
   --edge-stroke-width: 1.5;
   --edge-stroke-width-active: 2.5;
   --xy-edge-stroke-default: var(--edge);
-  --xy-attribution-background-color-default: transparent;
+  --xy-attribution-background-color-default: color-mix(in srgb, var(--panel) 84%, transparent);
+}
+
+.algo-canvas .react-flow__attribution,
+.learning-studio-canvas__flow .react-flow__attribution {
+  border-radius: 4px;
+  color: var(--ink2);
+}
+
+.learning-studio-canvas__flow:has(.tal-run__io-dock, .studio-stage-footer-nav)
+  .react-flow__attribution {
+  bottom: 2.75rem;
+  right: 0.65rem;
+}
+
+.algo-canvas .react-flow__attribution a,
+.learning-studio-canvas__flow .react-flow__attribution a {
+  color: var(--ink2);
 }
 
 .algo-canvas .react-flow__background {

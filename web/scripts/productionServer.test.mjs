@@ -59,6 +59,7 @@ import {
   staticServerArgs,
   verifyRunnerToken,
 } from './productionServer.mjs';
+import { isIndexingDisabled } from './production-server/staticServing.mjs';
 
 const canonicalEnv = { VITE_PUBLIC_APP_URL: 'https://linearpad.linearbits.com' };
 
@@ -310,6 +311,122 @@ describe('route-specific SEO shell', () => {
     assert.equal(html.match(/<noscript>/g)?.length, 1);
     assert.equal(html.match(/<\/head>/g)?.length, 1);
     assert.ok(html.endsWith('</script></body></html>'));
+  });
+
+  it('never stamps the root canonical onto a non-root route or when forceNoindex is set', () => {
+    const missingNonRoot = applySeoRouteShell(shell, '/learn/map/missing-example', {
+      ...routes,
+    });
+    assert.match(missingNonRoot, /<meta name="robots" content="noindex,nofollow" \/>/);
+    assert.doesNotMatch(missingNonRoot, /<link\s+rel="canonical"/i);
+
+    const forcedHome = applySeoRouteShell(shell, '/home', routes, { forceNoindex: true });
+    assert.match(forcedHome, /<meta name="robots" content="noindex,nofollow" \/>/);
+    assert.doesNotMatch(forcedHome, /<link\s+rel="canonical"/i);
+
+    const forcedRoot = applySeoRouteShell(shell, '/', routes, { forceNoindex: true });
+    assert.match(forcedRoot, /<meta name="robots" content="noindex,nofollow" \/>/);
+    assert.doesNotMatch(forcedRoot, /<link\s+rel="canonical"/i);
+  });
+});
+
+describe('non-canonical and non-production indexing guard', () => {
+  it('disables indexing for non-production environments, dev origins, and preview hosts', () => {
+    assert.equal(
+      isIndexingDisabled(
+        { headers: { host: 'linearbits.com' } },
+        {
+          RAILWAY_ENVIRONMENT_NAME: 'production',
+          PUBLIC_CANONICAL_ORIGIN: 'https://linearbits.com',
+        },
+      ),
+      false,
+    );
+    assert.equal(
+      isIndexingDisabled(
+        { headers: { host: 'linearbits.com' } },
+        { RAILWAY_ENVIRONMENT_NAME: 'development' },
+      ),
+      true,
+    );
+    assert.equal(
+      isIndexingDisabled(
+        { headers: { host: 'learn-dev.linearbits.com' } },
+        {
+          RAILWAY_ENVIRONMENT_NAME: 'production',
+          PUBLIC_CANONICAL_ORIGIN: 'https://learn-dev.linearbits.com',
+        },
+      ),
+      true,
+    );
+    assert.equal(
+      isIndexingDisabled(
+        {
+          headers: {
+            host: 'app.railway.internal',
+            'x-forwarded-host': 'linear-pad-learning-hub-development.up.railway.app',
+          },
+        },
+        {
+          RAILWAY_ENVIRONMENT_NAME: 'production',
+          PUBLIC_CANONICAL_ORIGIN: 'https://linearbits.com',
+          TRUST_PROXY_HEADERS: 'true',
+        },
+      ),
+      true,
+    );
+  });
+
+  it('serves X-Robots-Tag noindex, nofollow and strips canonical/sitemap on non-production hosts', async () => {
+    const shell = [
+      '<!doctype html><html><head>',
+      '<title>LinearBits</title>',
+      '<link rel="canonical" href="https://linearbits.com/" />',
+      '</head><body><div id="root"></div></body></html>',
+    ].join('');
+    const staticUpstream = createServer((request, response) => {
+      if (request.url === '/index.html') {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        response.end(shell);
+        return;
+      }
+      response.writeHead(404);
+      response.end();
+    });
+    staticUpstream.listen(0, '127.0.0.1');
+    await once(staticUpstream, 'listening');
+    const staticPort = staticUpstream.address().port;
+    const devEnv = {
+      RAILWAY_ENVIRONMENT_NAME: 'development',
+      PUBLIC_CANONICAL_ORIGIN: 'https://learn-dev.linearbits.com',
+    };
+    const hub = createServer((request, response) => {
+      proxyStaticRequest(request, response, staticPort, devEnv);
+    });
+    hub.listen(0, '127.0.0.1');
+    await once(hub, 'listening');
+    try {
+      const origin = `http://127.0.0.1:${hub.address().port}`;
+      const homeRes = await fetch(`${origin}/home`);
+      assert.equal(homeRes.status, 200);
+      assert.equal(homeRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+      const homeHtml = await homeRes.text();
+      assert.match(homeHtml, /<meta name="robots" content="noindex,nofollow" \/>/);
+      assert.doesNotMatch(homeHtml, /<link\s+rel="canonical"/i);
+
+      const robotsRes = await fetch(`${origin}/robots.txt`);
+      assert.equal(robotsRes.status, 200);
+      assert.equal(robotsRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+      const robotsTxt = await robotsRes.text();
+      assert.match(robotsTxt, /User-agent: \*/);
+      assert.doesNotMatch(robotsTxt, /Sitemap:/i);
+    } finally {
+      hub.closeAllConnections();
+      staticUpstream.closeAllConnections();
+      hub.close();
+      staticUpstream.close();
+      await Promise.all([once(hub, 'close'), once(staticUpstream, 'close')]);
+    }
   });
 });
 

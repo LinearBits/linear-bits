@@ -139,17 +139,17 @@
 
 .tal-run__run-button {
   border: 0;
-  border-right: 1px solid color-mix(in srgb, white 25%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--accent-contrast) 25%, transparent);
   border-radius: 0;
-  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
-  color: white;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .tal-run__run-button kbd {
   margin-inline-start: 0.2rem;
   border-radius: 0.22rem;
   padding: 0.05rem 0.22rem;
-  background: color-mix(in srgb, white 18%, transparent);
+  background: color-mix(in srgb, var(--accent-contrast) 18%, transparent);
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 0.55rem;
   font-weight: 650;
@@ -157,7 +157,7 @@
 }
 
 .tal-run__run-button:hover:not(:disabled) {
-  background: var(--accent);
+  background: color-mix(in oklab, var(--accent) 88%, var(--accent-contrast));
 }
 
 .tal-run__pro-chip {
@@ -364,12 +364,27 @@
   min-height: 0;
 }
 
+.tal-run__editor,
+.tal-run__editor .tal-run__cm,
+.tal-run__editor .code-mirror-editor,
+.tal-run__editor .cm-editor {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
 .tal-run__editor .tal-run__cm,
 .tal-run__editor .code-mirror-editor,
 .tal-run__editor .cm-editor,
 .tal-run__editor .cm-scroller {
   height: 100%;
   min-height: 0;
+}
+
+.tal-run__editor .cm-scroller {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
 }
 
 .tal-run__empty {
@@ -1110,8 +1125,8 @@
 }
 
 .tal-run__case-tab--active > .tal-run__case-glyph {
-  background: color-mix(in srgb, var(--accent) 85%, var(--ink));
-  color: white;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .tal-run__case-tab[data-status='passed'] {
@@ -1142,7 +1157,7 @@
 
 .tal-run__case-tab--active[data-status='passed'] > .tal-run__case-glyph {
   background: var(--good);
-  color: white;
+  color: var(--good-contrast);
 }
 
 .tal-run__case-tab--active[data-status='failed'] {
@@ -1153,7 +1168,7 @@
 
 .tal-run__case-tab--active[data-status='failed'] > .tal-run__case-glyph {
   background: var(--bad);
-  color: white;
+  color: var(--bad-contrast);
 }
 
 .tal-run__case-tab > small {

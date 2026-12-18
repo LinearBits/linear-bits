@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Bookmark, CheckCircle2, ChevronDown, Circle, CircleDot, Play } from 'lucide-react';
 import { DifficultyChip } from '@linearbits/design/components';
 import { browseBreadcrumbForItem } from '@/content/browse';
+import type { CatalogAccessVerdict } from '@/content/catalogLock';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Difficulty, Item } from '@/content/types';
+import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
+import { canonicalItemId } from '@/lib/content/itemAliases';
 import { cn } from '@/lib/utils/cn';
 import { toggleBookmark, useBookmarks } from '@/store/persistence/bookmarks';
+import { EMPTY_STUDY_LIST_IDS } from '@/store/persistence/studyLists';
 import type { LearningItemState } from '@/store/study';
 import { libraryPatternLabel } from '@/store/study/libraryPreview';
 import { statusTone } from '@/store/study/studioTableCells';
@@ -13,6 +17,7 @@ import {
   catalogLockPresentation,
   ContentLockChip,
   useLockHold,
+  type LockHold,
 } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { ProblemListPickerPopover } from '@/surfaces/learning/learn/marks/ProblemListPickerPopover';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
@@ -37,13 +42,109 @@ export interface StudioLibraryGroupedViewProps {
   onPickTopic?: (categoryId: string) => void;
 }
 
+interface GroupedItemEntry {
+  readonly item: Item;
+  readonly canonicalId: string;
+  readonly status: LearningItemState['status'];
+}
+
 interface TopicBucket {
   id: string;
   title: string;
-  items: Item[];
+  entries: GroupedItemEntry[];
   solved: number;
+  firstUnsolvedId: string | null;
   difficulty: Record<Difficulty, { total: number; solved: number }>;
 }
+
+const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
+  item,
+  status,
+  verdict,
+  lockHold,
+  blindMode,
+  isSaved,
+  memberListIds,
+  onOpen,
+  onSelectCompany,
+}: {
+  item: Item;
+  status: LearningItemState['status'];
+  verdict: CatalogAccessVerdict;
+  lockHold: LockHold;
+  blindMode: boolean;
+  isSaved: boolean;
+  memberListIds: ReadonlySet<string>;
+  onOpen: (id: string) => void;
+  onSelectCompany?: (companyId: string) => void;
+}) {
+  const StatusIcon = STATUS_ICON[status];
+  const lock = catalogLockPresentation(item, verdict, lockHold);
+  const pattern = blindMode ? null : libraryPatternLabel(item);
+  return (
+    <li
+      onClick={() => onOpen(item.id)}
+      className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2 transition hover:bg-panel2/50"
+    >
+      <span className={cn('shrink-0', statusTone(status))}>
+        <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+      </span>
+      {lock.locked ? (
+        <ContentLockChip
+          unlock={lock.unlock}
+          itemKind={item.kind}
+          hold={lockHold}
+          iconOnly
+          className="shrink-0"
+        />
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm font-medium text-ink">{item.title}</span>
+          {pattern ? (
+            <span className="hidden rounded bg-panel2 px-1.5 py-0.5 text-[10px] text-ink3 md:inline-block">
+              {pattern}
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+        <CompanyInterviewTags
+          problem={item}
+          compact
+          maxVisible={2}
+          {...(onSelectCompany ? { onSelectCompany } : {})}
+        />
+        <CompanyFrequencyMeter problem={item} />
+      </div>
+
+      {!blindMode && item.difficulty ? (
+        <DifficultyChip difficulty={item.difficulty} />
+      ) : blindMode ? (
+        <span className="rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-[10px] text-ink3">
+          Hidden
+        </span>
+      ) : null}
+
+      <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <ProblemListPickerPopover itemId={item.id} variant="row" memberListIds={memberListIds} />
+        <button
+          type="button"
+          aria-pressed={isSaved}
+          aria-label={isSaved ? `Remove ${item.title} from saved` : `Save ${item.title}`}
+          onClick={() => toggleBookmark(item.id)}
+          className={cn(
+            'rounded p-1 text-ink3 transition hover:bg-panel2 hover:text-ink',
+            isSaved && 'text-accent',
+          )}
+        >
+          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
+    </li>
+  );
+});
 
 /**
  * NeetCode Practice & Striver A2Z style collapsible topic-grouped view over
@@ -62,6 +163,7 @@ export function StudioLibraryGroupedView({
   const lockHold = useLockHold();
   const { itemIds: savedIds } = useBookmarks();
   const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
+  const { memberListsByItem } = useSyncedStudyLists();
 
   const groups = useMemo<TopicBucket[]>(() => {
     const map = new Map<string, TopicBucket>();
@@ -74,8 +176,9 @@ export function StudioLibraryGroupedView({
         bucket = {
           id,
           title,
-          items: [],
+          entries: [],
           solved: 0,
+          firstUnsolvedId: null,
           difficulty: {
             Easy: { total: 0, solved: 0 },
             Medium: { total: 0, solved: 0 },
@@ -84,10 +187,18 @@ export function StudioLibraryGroupedView({
         };
         map.set(id, bucket);
       }
-      bucket.items.push(item);
       const st = learningStateFor(item);
       const solved = st.completed || st.mastered;
-      if (solved) bucket.solved += 1;
+      bucket.entries.push({
+        item,
+        canonicalId: canonicalItemId(item.id),
+        status: st.status,
+      });
+      if (solved) {
+        bucket.solved += 1;
+      } else if (bucket.firstUnsolvedId === null) {
+        bucket.firstUnsolvedId = item.id;
+      }
       if (
         item.difficulty === 'Easy' ||
         item.difficulty === 'Medium' ||
@@ -101,14 +212,14 @@ export function StudioLibraryGroupedView({
   }, [catalog, items, learningStateFor]);
 
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const toggleGroup = (id: string) => {
+  const toggleGroup = useCallback((id: string) => {
     setCollapsedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  };
+  }, []);
 
   if (groups.length === 0) {
     return (
@@ -122,13 +233,9 @@ export function StudioLibraryGroupedView({
     <div data-testid="studio-library-grouped-view" className="space-y-2.5 p-3">
       {groups.map((group) => {
         const collapsed = collapsedIds.has(group.id);
-        const pct =
-          group.items.length > 0 ? Math.round((group.solved / group.items.length) * 100) : 0;
-        const firstUnsolved =
-          group.items.find((it) => {
-            const st = learningStateFor(it);
-            return !st.completed && !st.mastered;
-          }) ?? group.items[0];
+        const totalInGroup = group.entries.length;
+        const pct = totalInGroup > 0 ? Math.round((group.solved / totalInGroup) * 100) : 0;
+        const firstUnsolvedId = group.firstUnsolvedId ?? group.entries[0]?.item.id ?? null;
 
         return (
           <section
@@ -150,10 +257,10 @@ export function StudioLibraryGroupedView({
                   aria-hidden="true"
                 />
                 <span className="truncate text-sm font-semibold text-ink">
-                  {blindMode ? `Group (${group.items.length})` : group.title}
+                  {blindMode ? `Group (${totalInGroup})` : group.title}
                 </span>
                 <span className="font-mono text-xs tabular-nums text-ink2">
-                  {group.solved}/{group.items.length}
+                  {group.solved}/{totalInGroup}
                 </span>
               </button>
 
@@ -191,10 +298,10 @@ export function StudioLibraryGroupedView({
                   />
                 </div>
 
-                {firstUnsolved ? (
+                {firstUnsolvedId ? (
                   <button
                     type="button"
-                    onClick={() => onOpen(firstUnsolved.id)}
+                    onClick={() => onOpen(firstUnsolvedId)}
                     className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-1 text-[11px] font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
@@ -206,85 +313,20 @@ export function StudioLibraryGroupedView({
 
             {!collapsed ? (
               <ul className="divide-y divide-edge/60">
-                {group.items.map((item) => {
-                  const st = learningStateFor(item);
-                  const StatusIcon = STATUS_ICON[st.status];
-                  const verdict = verdictFor(item.id);
-                  const lock = catalogLockPresentation(item, verdict, lockHold);
-                  const pattern = blindMode ? null : libraryPatternLabel(item);
-                  const isSaved = savedSet.has(item.id);
-                  return (
-                    <li
-                      key={item.id}
-                      onClick={() => onOpen(item.id)}
-                      className="flex cursor-pointer items-center gap-2.5 px-3.5 py-2 transition hover:bg-panel2/50"
-                    >
-                      <span className={cn('shrink-0', statusTone(st.status))}>
-                        <StatusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
-                      {lock.locked ? (
-                        <ContentLockChip
-                          unlock={lock.unlock}
-                          itemKind={item.kind}
-                          hold={lockHold}
-                          iconOnly
-                          className="shrink-0"
-                        />
-                      ) : null}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="truncate text-sm font-medium text-ink">
-                            {item.title}
-                          </span>
-                          {pattern ? (
-                            <span className="hidden rounded bg-panel2 px-1.5 py-0.5 text-[10px] text-ink3 md:inline-block">
-                              {pattern}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <div className="hidden shrink-0 items-center gap-2 sm:flex">
-                        <CompanyInterviewTags
-                          problem={item}
-                          compact
-                          maxVisible={2}
-                          {...(onSelectCompany ? { onSelectCompany } : {})}
-                        />
-                        <CompanyFrequencyMeter problem={item} />
-                      </div>
-
-                      {!blindMode && item.difficulty ? (
-                        <DifficultyChip difficulty={item.difficulty} />
-                      ) : blindMode ? (
-                        <span className="rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-[10px] text-ink3">
-                          Hidden
-                        </span>
-                      ) : null}
-
-                      <div
-                        className="flex shrink-0 items-center gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <ProblemListPickerPopover itemId={item.id} variant="row" />
-                        <button
-                          type="button"
-                          aria-pressed={isSaved}
-                          aria-label={
-                            isSaved ? `Remove ${item.title} from saved` : `Save ${item.title}`
-                          }
-                          onClick={() => toggleBookmark(item.id)}
-                          className={cn(
-                            'rounded p-1 text-ink3 transition hover:bg-panel2 hover:text-ink',
-                            isSaved && 'text-accent',
-                          )}
-                        >
-                          <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
+                {group.entries.map(({ item, canonicalId, status }) => (
+                  <StudioLibraryGroupedRow
+                    key={item.id}
+                    item={item}
+                    status={status}
+                    verdict={verdictFor(item.id)}
+                    lockHold={lockHold}
+                    blindMode={blindMode}
+                    isSaved={savedSet.has(item.id)}
+                    memberListIds={memberListsByItem.get(canonicalId) ?? EMPTY_STUDY_LIST_IDS}
+                    onOpen={onOpen}
+                    {...(onSelectCompany ? { onSelectCompany } : {})}
+                  />
+                ))}
               </ul>
             ) : null}
           </section>

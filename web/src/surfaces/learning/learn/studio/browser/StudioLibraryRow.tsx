@@ -95,6 +95,7 @@ export const LibraryRow = memo(function LibraryRow({
   onSetLibraryLead,
   libraryPinRank,
   libraryPinBusy,
+  memberListIds,
 }: {
   item: Item;
   index: number;
@@ -118,6 +119,7 @@ export const LibraryRow = memo(function LibraryRow({
   onSetLibraryLead?: (id: string) => void;
   libraryPinRank?: number;
   libraryPinBusy?: boolean;
+  memberListIds?: ReadonlySet<string>;
 }) {
   // Same answer as useQuotedProblemTokenCost(item.kind, item.unlock), from the
   // one list-level price.
@@ -289,7 +291,11 @@ export const LibraryRow = memo(function LibraryRow({
           {marksOn ? (
             <>
               {isProblemKind(item.kind) ? (
-                <ProblemListPickerPopover itemId={item.id} variant="row" />
+                <ProblemListPickerPopover
+                  itemId={item.id}
+                  variant="row"
+                  {...(memberListIds ? { memberListIds } : {})}
+                />
               ) : null}
               <button
                 type="button"

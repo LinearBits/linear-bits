@@ -55,6 +55,8 @@ func (e *Engine) Resolve(ctx context.Context, opts entitlementkit.ResolveOptions
 
 var errResolveRetry = errors.New("entitlement resolve cache invalidated or leader canceled")
 
+const maxResolveCacheRetries = 8
+
 func (e *Engine) resolveCached(
 	ctx context.Context,
 	opts entitlementkit.ResolveOptions,
@@ -64,7 +66,7 @@ func (e *Engine) resolveCached(
 		return build(ctx)
 	}
 	optsKey := resolveCacheKey(opts)
-	for {
+	for attempt := 0; ; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -89,7 +91,7 @@ func (e *Engine) resolveCached(
 				}
 				return nil, err
 			}
-			if !e.storeResolve(opts, resolved, epoch) {
+			if _, epochMismatch := e.storeResolve(opts, resolved, epoch); epochMismatch {
 				return nil, errResolveRetry
 			}
 			return resolved, nil
@@ -99,7 +101,14 @@ func (e *Engine) resolveCached(
 			return nil, ctx.Err()
 		case received := <-result:
 			if errors.Is(received.Err, errResolveRetry) {
-				continue
+				if attempt < maxResolveCacheRetries {
+					continue
+				}
+				resolved, err := build(ctx)
+				if err != nil {
+					return nil, err
+				}
+				return cloneResolved(resolved), nil
 			}
 			if received.Err != nil {
 				return nil, received.Err

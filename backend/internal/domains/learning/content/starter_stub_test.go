@@ -83,3 +83,65 @@ func helperPair(p Pair) int {
 		}
 	})
 }
+
+func TestContainsIdentifierAndJavaIdentifierBoundarySemantics(t *testing.T) {
+	goCases := []struct {
+		text  string
+		ident string
+		want  bool
+	}{
+		{"foo", "foo", true},
+		{"fooBar", "foo", false},
+		{"myFoo", "Foo", false},
+		{"_foo", "foo", false},
+		{"foo_", "foo", false},
+		{"foo2", "foo", false},
+		{"$foo", "foo", true}, // '$' is not a Go identifier char, matching \bfoo\b
+		{"foo$", "foo", true},
+		{"func solve(myfoo int, foo *Node) error", "foo", true},
+		{"func solve(myFoo int, FooBar int, Foo int)", "Foo", true},
+		{"aaab, aa", "aa", true}, // overlapping substring failure followed by valid match
+		{"", "foo", false},
+		{"foo", "", false},
+	}
+	for _, tc := range goCases {
+		if got := containsIdentifier(tc.text, tc.ident); got != tc.want {
+			t.Errorf("containsIdentifier(%q, %q) = %v, want %v", tc.text, tc.ident, got, tc.want)
+		}
+	}
+
+	javaCases := []struct {
+		text  string
+		ident string
+		want  bool
+	}{
+		{"foo", "foo", true},
+		{"fooBar", "foo", false},
+		{"myFoo", "Foo", false},
+		{"_foo", "foo", false},
+		{"foo_", "foo", false},
+		{"$foo", "foo", false}, // '$' IS a Java identifier char
+		{"foo$", "foo", false},
+		{"$foo", "$foo", true},
+		{"foo$", "foo$", true},
+		{"a$foo", "$foo", false},
+		{"List<$foo> items", "$foo", true},
+		{"void run(myfoo a, foo$ b, foo c)", "foo", true},
+		{"void run(myFoo a, $Foo b, Foo$ c, List<Foo> d)", "Foo", true},
+		{"aaab, aa", "aa", true},
+		{"", "foo", false},
+		{"foo", "", false},
+	}
+	for _, tc := range javaCases {
+		if got := containsJavaIdentifier(tc.text, tc.ident); got != tc.want {
+			t.Errorf("containsJavaIdentifier(%q, %q) = %v, want %v", tc.text, tc.ident, got, tc.want)
+		}
+	}
+
+	if allocs := testing.AllocsPerRun(100, func() {
+		_ = containsIdentifier("func solve(myFoo int, Foo Pair) []Foo", "Foo")
+		_ = containsJavaIdentifier("public List<Foo> solve(myFoo x, $Foo y, Foo z)", "Foo")
+	}); allocs != 0 {
+		t.Fatalf("expected 0 allocations in identifier scanners, got %v", allocs)
+	}
+}

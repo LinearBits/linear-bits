@@ -197,7 +197,7 @@
   padding: 0 0.3rem;
   border-radius: 9999px;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  color: var(--accent-text);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   font-family: var(--mono, ui-monospace, monospace);
   font-size: 0.65rem;

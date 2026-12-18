@@ -240,9 +240,33 @@ var (
 	goStructRe   = regexp.MustCompile(`(?m)^[ \t]*type\s+([A-Za-z_]\w*)\s+struct\s*\{`)
 )
 
+func isGoIdentByte(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_'
+}
+
+func containsBoundedIdent(text, ident string, isIdentByte func(byte) bool) bool {
+	if ident == "" || len(ident) > len(text) {
+		return false
+	}
+	for offset := 0; offset+len(ident) <= len(text); {
+		idx := strings.Index(text[offset:], ident)
+		if idx < 0 {
+			return false
+		}
+		start := offset + idx
+		end := start + len(ident)
+		leftOK := start == 0 || !isIdentByte(text[start-1])
+		rightOK := end == len(text) || !isIdentByte(text[end])
+		if leftOK && rightOK {
+			return true
+		}
+		offset = start + 1
+	}
+	return false
+}
+
 func containsIdentifier(text, ident string) bool {
-	re := regexp.MustCompile(`\b` + regexp.QuoteMeta(ident) + `\b`)
-	return re.MatchString(text)
+	return containsBoundedIdent(text, ident, isGoIdentByte)
 }
 
 func goStarter(reference string) string {

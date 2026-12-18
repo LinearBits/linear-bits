@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { createRef, useEffect } from 'react';
+import { createRef, useEffect, useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import DOMPurify from 'dompurify';
 import { describe, expect, it, vi } from 'vitest';
@@ -659,5 +659,57 @@ describe('BlockNotesEditor', () => {
     await waitFor(() =>
       expect(JSON.parse(onChange.mock.lastCall![0])[0].content).toBe('A later edit'),
     );
+  });
+
+  it('preserves undo/redo history and skips JSON.parse when a checklist toggle echoes back from a controlled host', async () => {
+    const initialJson = JSON.stringify([
+      {
+        id: 'todo-1',
+        type: 'check-list',
+        content: 'Write regression test',
+        checked: false,
+        props: { checked: false },
+      },
+    ]);
+    const receivedArgs: number[] = [];
+
+    function ControlledHost() {
+      const [json, setJson] = useState(initialJson);
+      return (
+        <BlockNotesEditor
+          value={json}
+          onChange={function handleOneArg(nextJson: string) {
+            receivedArgs.push(arguments.length);
+            setJson(nextJson);
+          }}
+        />
+      );
+    }
+
+    render(<ControlledHost />);
+    const parseSpy = vi.spyOn(JSON, 'parse');
+
+    try {
+      const checkbox = screen.getByRole('checkbox', { name: 'Mark as done' });
+      fireEvent.click(checkbox);
+
+      await waitFor(() => expect(receivedArgs).toEqual([1]));
+      expect(
+        screen.getByRole('checkbox', { name: 'Mark as not done' }).getAttribute('aria-checked'),
+      ).toBe('true');
+      // Controlled echo reused emittedRef.current.blocks without re-parsing JSON.
+      expect(parseSpy).not.toHaveBeenCalled();
+
+      // Undo must still restore the unchecked checklist state after the controlled save echo.
+      const editable = document.getElementById('editor-block-todo-1') as HTMLElement;
+      fireEvent.keyDown(editable, { key: 'z', metaKey: true });
+      await waitFor(() =>
+        expect(
+          screen.getByRole('checkbox', { name: 'Mark as done' }).getAttribute('aria-checked'),
+        ).toBe('false'),
+      );
+    } finally {
+      parseSpy.mockRestore();
+    }
   });
 });

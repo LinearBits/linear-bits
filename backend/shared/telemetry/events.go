@@ -118,10 +118,7 @@ func emitDBSink(ctx context.Context, category, eventName, outcome, planID, featu
 	if check != nil && !check(ctx) {
 		return
 	}
-	name := ScrubAttribute(eventName)
-	if len(name) > 80 {
-		name = name[:80]
-	}
+	name := truncateUTF8(ScrubAttribute(eventName), 80)
 	if name == "" {
 		return
 	}

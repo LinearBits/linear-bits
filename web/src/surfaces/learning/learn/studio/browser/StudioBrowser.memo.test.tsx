@@ -7,7 +7,10 @@ import { buildCatalog } from '@/content/catalog';
 import { CatalogContextProvider, type CatalogState } from '@/content/catalogLive';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { setLiveTaxonomy } from '@/content/taxonomyLive';
+import type { ItemDef } from '@/content/types';
+import { resetStudyListsForTests } from '@/store/persistence/studyLists';
 import { StudioGallery } from './StudioBrowser';
+import { StudioLibraryGroupedView } from './StudioLibraryGroupedView';
 
 const nav = vi.hoisted(() => ({
   activeTrackId: null as string | null,
@@ -90,6 +93,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetStudyListsForTests();
   vi.useRealTimers();
 });
 
@@ -140,5 +144,49 @@ describe('StudioGallery library table memoization', () => {
     }
     expect(screen.getByRole('table')).toBeTruthy();
     expect(screen.getByTestId('studio-gallery-typeahead')).toBeTruthy();
+  });
+
+  it('computes learningStateFor once per item in StudioLibraryGroupedView and skips re-computing on group collapse', () => {
+    const items: ItemDef[] = Array.from({ length: 12 }, (_, i) => ({
+      id: `item-${i}`,
+      kind: 'problem',
+      pluginId: `item-${i}`,
+      title: `Problem ${i}`,
+      difficulty: i % 2 === 0 ? 'Easy' : 'Medium',
+    }));
+    const catalog = buildCatalog([
+      {
+        id: 'arrays',
+        title: 'Arrays',
+        topics: [
+          { id: 'two-pointers', title: 'Two Pointers', items: items.slice(0, 6) },
+          { id: 'sliding-window', title: 'Sliding Window', items: items.slice(6) },
+        ],
+      },
+    ]);
+    setLiveCatalog(catalog, 'static');
+
+    const learningStateFor = vi.fn(() => ({
+      attempted: false,
+      completed: false,
+      mastered: false,
+      status: 'not-started' as const,
+      countsTowardCompletion: true,
+    }));
+
+    render(
+      <StudioLibraryGroupedView
+        items={catalog.items}
+        learningStateFor={learningStateFor}
+        onOpen={vi.fn()}
+      />,
+    );
+
+    expect(learningStateFor).toHaveBeenCalledTimes(catalog.items.length);
+
+    // Collapsing one group does not re-run learningStateFor across items.
+    const groupToggle = screen.getAllByRole('button', { expanded: true })[0]!;
+    fireEvent.click(groupToggle);
+    expect(learningStateFor).toHaveBeenCalledTimes(catalog.items.length);
   });
 });

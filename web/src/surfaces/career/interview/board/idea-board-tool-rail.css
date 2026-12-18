@@ -23,6 +23,20 @@
   transform: translateY(-50%);
 }
 
+@media (max-width: 640px) {
+  .idea-tool-rail {
+    right: 6px;
+    padding: 3px;
+  }
+
+  .idea-tool-rail__btn,
+  .idea-tool-rail__session,
+  .idea-tool-rail__add {
+    width: 30px;
+    height: 30px;
+  }
+}
+
 .idea-tool-rail__invite-url {
   width: min(220px, 70vw);
   margin-top: 4px;

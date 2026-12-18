@@ -192,7 +192,7 @@
   box-shadow:
     0 16px 40px color-mix(in srgb, var(--shadow-color, #000) 15%, transparent),
     inset 0 1px 0 color-mix(in srgb, white 8%, transparent);
-  color: var(--text-1);
+  color: var(--text);
   transition:
     transform 180ms ease,
     border-color 180ms ease,
@@ -325,7 +325,7 @@
 
 .problem-illustration-cluster__header > strong {
   margin-top: 0.2rem;
-  color: var(--text-1);
+  color: var(--text);
   font-size: var(--pp-fs-title, 0.9375rem);
   font-weight: 600;
   letter-spacing: -0.02em;

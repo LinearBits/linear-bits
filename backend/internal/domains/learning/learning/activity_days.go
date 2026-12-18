@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -224,7 +225,7 @@ func parseLearnerZone(raw string) (*time.Location, bool) {
 	if name == "" || name == "Local" || len(name) > 64 {
 		return nil, false
 	}
-	loc, err := time.LoadLocation(name)
+	loc, err := notificationemail.LoadLocation(name)
 	if err != nil {
 		return nil, false
 	}

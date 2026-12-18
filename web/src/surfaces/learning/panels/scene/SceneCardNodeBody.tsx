@@ -252,7 +252,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               className={cn(
                 'rounded px-2 py-0.5 transition',
                 viewMode === 'chamber'
-                  ? 'bg-accent text-white shadow-xs'
+                  ? 'bg-accent text-accent-contrast shadow-xs'
                   : 'text-ink3 hover:text-ink',
               )}
             >
@@ -265,7 +265,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               className={cn(
                 'rounded px-2 py-0.5 transition flex items-center gap-1',
                 viewMode === 'radar'
-                  ? 'bg-accent text-white shadow-xs'
+                  ? 'bg-accent text-accent-contrast shadow-xs'
                   : 'text-ink3 hover:text-ink',
               )}
             >

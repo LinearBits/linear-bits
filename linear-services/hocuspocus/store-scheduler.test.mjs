@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { createServer as createHttpServer, request as httpRequest } from 'node:http';
+import { createServer as createTcpServer } from 'node:net';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
 import { createStoreScheduler } from './store-scheduler.mjs';
 
 function harness(runStore, options = {}) {
@@ -145,7 +151,10 @@ test('a busy store queue retains only the latest state per document', async () =
   assert.equal(h.armed().length, 0);
   first.resolve();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(writes, [['busy', 1], ['queued', 3]]);
+  assert.deepEqual(writes, [
+    ['busy', 1],
+    ['queued', 3],
+  ]);
   assert.equal(h.pendingStores.size, 0);
 });
 
@@ -223,10 +232,13 @@ test('flush retries a transient failure and drains the document', async () => {
 test('timed-out writes retain their slots and a later flush can drain the remaining edits', async () => {
   const stuck = deferred();
   const started = [];
-  const h = harness(async (name) => {
-    started.push(name);
-    if (name === 'room-a') await stuck.promise;
-  }, { storeConcurrency: 1 });
+  const h = harness(
+    async (name) => {
+      started.push(name);
+      if (name === 'room-a') await stuck.promise;
+    },
+    { storeConcurrency: 1 },
+  );
   for (const name of ['room-a', 'room-b', 'room-c']) {
     h.scheduler.schedule(name, new Uint8Array([1]));
   }
@@ -495,10 +507,13 @@ test('a document that loads again keeps the state its unloaded session could not
 test('a newer edit keeps a room already waiting for a write slot in the queue', async () => {
   const first = deferred();
   const writes = [];
-  const h = harness(async (name, bytes) => {
-    writes.push([name, ...bytes]);
-    if (name === 'busy') await first.promise;
-  }, { storeConcurrency: 1 });
+  const h = harness(
+    async (name, bytes) => {
+      writes.push([name, ...bytes]);
+      if (name === 'busy') await first.promise;
+    },
+    { storeConcurrency: 1 },
+  );
   h.scheduler.schedule('busy', new Uint8Array([0]));
   await h.fireNext();
   h.scheduler.schedule('editing', new Uint8Array([1]));
@@ -506,7 +521,10 @@ test('a newer edit keeps a room already waiting for a write slot in the queue', 
   h.scheduler.schedule('editing', new Uint8Array([2]));
   first.resolve();
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(writes, [['busy', 0], ['editing', 2]]);
+  assert.deepEqual(writes, [
+    ['busy', 0],
+    ['editing', 2],
+  ]);
 });
 
 test('edits during an outage preserve the longer retry backoff', async () => {
@@ -538,4 +556,192 @@ test('evict drops a pending debounced write so a deleted document is never flush
   assert.equal(h.armed().length, 0);
   await h.scheduler.flush({ wait: async () => {} });
   assert.deepEqual(writes, []);
+});
+
+test('/revoke with evict:true closes pending sockets with 4404 while loadDocument or onAuthenticate is in flight', async () => {
+  const serverPath = fileURLToPath(new URL('./server.mjs', import.meta.url));
+  const secret = 'evict-race-test-secret';
+  const origin = 'https://app.example.test';
+
+  const varUint = (value) => {
+    const bytes = [];
+    let rest = value;
+    while (rest > 127) {
+      bytes.push((rest & 127) | 128);
+      rest = Math.floor(rest / 128);
+    }
+    bytes.push(rest);
+    return Buffer.from(bytes);
+  };
+  const varString = (text) => {
+    const bytes = Buffer.from(text);
+    return Buffer.concat([varUint(bytes.length), bytes]);
+  };
+  const authFrame = (doc, token) =>
+    Buffer.concat([varString(doc), varUint(2), varUint(0), varString(token)]);
+  const mintToken = (doc) => {
+    const claims = { v: 1, sub: 'user-1', doc, exp: Math.floor(Date.now() / 1000) + 600 };
+    const body = Buffer.from(JSON.stringify(claims)).toString('base64url');
+    return `${body}.${createHmac('sha256', secret).update(body).digest('base64url')}`;
+  };
+
+  // 1) Hold Postgres TCP handshake open so Database.fetch inside loadDocument stays in flight.
+  const pgSockets = new Set();
+  let pgConnectedResolve;
+  const pgConnected = new Promise((resolve) => {
+    pgConnectedResolve = resolve;
+  });
+  const fakePg = createTcpServer((sock) => {
+    pgSockets.add(sock);
+    sock.on('error', () => {});
+    pgConnectedResolve();
+  });
+  await new Promise((resolve) => fakePg.listen(0, '127.0.0.1', resolve));
+  const pgPort = fakePg.address().port;
+
+  // 2) Configurable authz server so we can also pause onAuthenticate mid-flight.
+  let holdAuthzForDoc = null;
+  let heldAuthzRes = null;
+  let authzHeldResolve;
+  const authzHeld = new Promise((resolve) => {
+    authzHeldResolve = resolve;
+  });
+  const authzServer = createHttpServer((req, res) => {
+    let body = '';
+    req.setEncoding('utf8');
+    req.on('data', (chunk) => {
+      body += chunk;
+    });
+    req.on('end', () => {
+      let parsed = {};
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        /* ignore */
+      }
+      if (holdAuthzForDoc && parsed.document === holdAuthzForDoc) {
+        heldAuthzRes = res;
+        authzHeldResolve();
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ allowed: true }));
+    });
+  });
+  await new Promise((resolve) => authzServer.listen(0, '127.0.0.1', resolve));
+  const authzPort = authzServer.address().port;
+
+  const freePortProbe = createTcpServer();
+  await new Promise((resolve) => freePortProbe.listen(0, '127.0.0.1', resolve));
+  const relayPort = freePortProbe.address().port;
+  await new Promise((resolve) => freePortProbe.close(resolve));
+
+  const child = spawn(process.execPath, [serverPath], {
+    env: {
+      PATH: process.env.PATH,
+      HOCUSPOCUS_PORT: String(relayPort),
+      HOCUSPOCUS_BIND: '127.0.0.1',
+      HOCUSPOCUS_AUTH_SECRET: secret,
+      HOCUSPOCUS_ALLOWED_ORIGINS: origin,
+      HOCUSPOCUS_AUTHZ_URL: `http://127.0.0.1:${authzPort}/api/collab/authz`,
+      DATABASE_URL: `postgres://127.0.0.1:${pgPort}/evict_race_test`,
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  const postRevoke = (docName) =>
+    new Promise((resolve, reject) => {
+      const payload = JSON.stringify({ document: docName, evict: true });
+      const req = httpRequest(
+        {
+          host: '127.0.0.1',
+          port: relayPort,
+          method: 'POST',
+          path: '/revoke',
+          headers: {
+            'X-Collab-Secret': secret,
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+          },
+        },
+        (res) => {
+          res.resume();
+          res.once('end', () => resolve(res.statusCode));
+        },
+      );
+      req.once('error', reject);
+      req.end(payload);
+    });
+
+  const openWs = () =>
+    new Promise((resolve, reject) => {
+      const ws = new WebSocket(`ws://127.0.0.1:${relayPort}`, { headers: { Origin: origin } });
+      ws.once('error', reject);
+      ws.once('open', () => resolve(ws));
+    });
+
+  try {
+    let logs = '';
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`relay startup timeout:\n${logs}`)), 8_000);
+      const onOut = (chunk) => {
+        logs += chunk;
+        if (logs.includes('listening on')) {
+          clearTimeout(timer);
+          resolve();
+        }
+      };
+      child.stdout.on('data', onOut);
+      child.stderr.on('data', onOut);
+    });
+
+    // Race A: loadDocument (Database.fetch) is suspended in flight when /revoke evict:true lands.
+    const docA = 'deleted-during-load';
+    const wsA = await openWs();
+    const closePromiseA = new Promise((resolve) =>
+      wsA.once('close', (code, reason) => resolve({ code, reason: reason.toString() })),
+    );
+    wsA.send(authFrame(docA, mintToken(docA)));
+    await pgConnected;
+
+    assert.equal(await postRevoke(docA), 202);
+    const closedA = await closePromiseA;
+    assert.equal(closedA.code, 4404);
+    assert.equal(closedA.reason, 'document-deleted');
+
+    // Release the hung PG socket so loadDocument teardown finishes cleanly.
+    for (const sock of pgSockets) sock.destroy();
+    pgSockets.clear();
+
+    // Race B: onAuthenticate (authz.admission) is suspended in flight when /revoke evict:true lands.
+    const docB = 'deleted-during-authz';
+    holdAuthzForDoc = docB;
+    const wsB = await openWs();
+    const deniedFrameB = new Promise((resolve) => {
+      wsB.on('message', (frame) => {
+        const text = frame.toString('latin1');
+        if (text.includes('document-deleted') || text.includes('permission')) resolve(text);
+      });
+    });
+    wsB.send(authFrame(docB, mintToken(docB)));
+    await authzHeld;
+
+    assert.equal(await postRevoke(docB), 202);
+    heldAuthzRes.writeHead(200, { 'Content-Type': 'application/json' });
+    heldAuthzRes.end(JSON.stringify({ allowed: true }));
+
+    const deniedText = await deniedFrameB;
+    assert.ok(deniedText.length > 0);
+    assert.equal(pgSockets.size, 0, 'evicted auth never triggered Database.fetch');
+    wsB.terminate();
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill('SIGTERM');
+      await exited;
+    }
+    for (const sock of pgSockets) sock.destroy();
+    await new Promise((resolve) => fakePg.close(resolve));
+    await new Promise((resolve) => authzServer.close(resolve));
+  }
 });

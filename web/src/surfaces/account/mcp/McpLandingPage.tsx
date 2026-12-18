@@ -141,11 +141,13 @@ export function McpLandingPage() {
       for (const tool of card.tools) {
         const key = tool.scope || 'learn:read';
         const list = map.get(key) ?? [];
-        list.push({
-          name: tool.name,
-          description: tool.description,
-          readOnly: Boolean(tool.annotations?.readOnlyHint),
-        });
+        if (!list.some((item) => item.name === tool.name)) {
+          list.push({
+            name: tool.name,
+            description: tool.description,
+            readOnly: Boolean(tool.annotations?.readOnlyHint),
+          });
+        }
         map.set(key, list);
       }
       return map;
@@ -201,7 +203,7 @@ export function McpLandingPage() {
                   <div className="text-xs font-medium text-foreground-lighter">
                     Remote Streamable HTTP Endpoint
                   </div>
-                  <code className="mt-1 block break-all rounded-md border border-border-control bg-field px-3 py-2 font-mono text-xs text-ink">
+                  <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded-md border border-border-control bg-field px-3 py-2 font-mono text-xs text-ink">
                     {mcpUrl}
                   </code>
                 </div>
@@ -213,7 +215,7 @@ export function McpLandingPage() {
                   <div className="text-xs font-medium text-foreground-lighter">
                     One-command auto-installer for all local LLM clients
                   </div>
-                  <code className="mt-1 block break-all rounded-md border border-border-control bg-field px-3 py-2 font-mono text-xs text-ink">
+                  <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded-md border border-border-control bg-field px-3 py-2 font-mono text-xs text-ink">
                     npx -y @linearbits/mcp install
                   </code>
                 </div>
@@ -351,9 +353,9 @@ export function McpLandingPage() {
                     <p className="text-xs text-foreground-light">{sc.detail}</p>
                     {tools.length > 0 ? (
                       <div className="mt-1 flex flex-wrap gap-1.5">
-                        {tools.map((t) => (
+                        {tools.map((t, idx) => (
                           <code
-                            key={t.name}
+                            key={`${t.name}-${idx}`}
                             title={t.description || t.name}
                             className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink"
                           >

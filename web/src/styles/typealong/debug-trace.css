@@ -536,25 +536,45 @@
    narrow-width behaviour of the Run stage was dead. */
 
 @container run-console (max-width: 40rem) {
-  .tal-run__io-head {
+  .tal-run__io-head,
+  .tal-run__io-dock,
+  .tal-run__io-dock-lead {
     flex-wrap: wrap;
+    max-width: 100%;
     row-gap: 0.28rem;
   }
 
-  .tal-run__io-head .tal-run__case-tabs {
-    order: 3;
+  .tal-run__io-head .tal-run__case-tabs,
+  .tal-run__io-dock-lead .tal-run__case-tabs {
+    order: 4;
     flex-basis: 100%;
+  }
+
+  .tal-run__io-verdict,
+  .tal-run__io-dock-lead .tal-run__io-verdict {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 }
 
 @container run-console (max-width: 31rem) {
+  .tal-run__io-head {
+    gap: 0.28rem;
+  }
+
   .tal-run__io--sidebar .tal-run__io-actions > button {
-    min-width: 1.6rem;
+    min-width: 1.5rem;
     justify-content: center;
-    padding-inline: 0.28rem;
+    padding-inline: 0.24rem;
     font-size: 0;
   }
 
+  .tal-run__io-verdict {
+    flex-shrink: 0;
+    padding-inline: 0.45rem;
+  }
+
+  .tal-run__io-verdict > em,
   .tal-run__io-dock-lead .tal-run__io-verdict > em {
     display: none;
   }
@@ -811,25 +831,25 @@
 }
 
 .tal-run__problem-info-meta .problem-learning-meta__chip--difficulty[data-tone='success'] {
-  --diff-face: #5ee9a8;
-  border-color: color-mix(in srgb, #34d399 48%, var(--edge));
-  background: color-mix(in srgb, #34d399 16%, var(--panel));
+  --diff-face: var(--good-text);
+  border-color: color-mix(in srgb, var(--good) 48%, var(--edge));
+  background: color-mix(in srgb, var(--good) 14%, var(--panel));
 }
 
 .tal-run__problem-info-meta .problem-learning-meta__chip--difficulty[data-tone='warning'] {
-  --diff-face: #f3c14b;
-  border-color: color-mix(in srgb, #f59e0b 50%, var(--edge));
-  background: color-mix(in srgb, #f59e0b 16%, var(--panel));
+  --diff-face: var(--warn-text);
+  border-color: color-mix(in srgb, var(--warn) 50%, var(--edge));
+  background: color-mix(in srgb, var(--warn) 14%, var(--panel));
 }
 
 .tal-run__problem-info-meta .problem-learning-meta__chip--difficulty[data-tone='destructive'] {
-  --diff-face: #ff7b72;
-  border-color: color-mix(in srgb, #fb7185 50%, var(--edge));
-  background: color-mix(in srgb, #fb7185 16%, var(--panel));
+  --diff-face: var(--bad-text);
+  border-color: color-mix(in srgb, var(--bad) 50%, var(--edge));
+  background: color-mix(in srgb, var(--bad) 14%, var(--panel));
 }
 
 .tal-run__problem-info-meta .problem-learning-meta__chip--difficulty .studio-status-chip__label {
-  color: color-mix(in srgb, var(--diff-face) 72%, var(--ink3));
+  color: color-mix(in srgb, var(--diff-face) 82%, var(--ink));
 }
 
 .tal-run__problem-info-meta .problem-learning-meta__chip--pattern {
@@ -888,7 +908,11 @@
 }
 
 .tal-run__problem-info-section--ask .tal-run__problem-info-ask-kicker {
-  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  color: color-mix(in srgb, var(--accent-text) 82%, var(--ink));
+}
+
+.tal-run__problem-info .studio-meta-label {
+  color: color-mix(in srgb, var(--ink2) 65%, var(--ink3));
 }
 
 .tal-run__problem-info-section--equation .tal-run__problem-info-equation {
@@ -1022,29 +1046,22 @@
 }
 
 .tal-run__run-button {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #34d399 42%, var(--accent)) 0%,
-    color-mix(in srgb, var(--accent) 82%, #047857) 100%
-  );
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 34%, transparent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 28%, transparent);
 }
 
 .tal-run__run-button:hover:not(:disabled) {
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, #6ee7b7 36%, var(--accent)) 0%,
-    var(--accent) 100%
-  );
+  background: color-mix(in oklab, var(--accent) 92%, var(--ink));
 }
 
 .tal-run__suite-button:not(.tal-run__suite-button--stop) {
-  background: color-mix(in srgb, #6366f1 12%, var(--panel));
-  color: color-mix(in srgb, #818cf8 62%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--accent-text);
 }
 
 .tal-run__suite-button:not(.tal-run__suite-button--stop):hover:not(:disabled) {
-  background: color-mix(in srgb, #6366f1 20%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
 }
 
 .tal-run__language,
@@ -1109,7 +1126,7 @@
 .tal-run__case-tab--active[data-status='passed'] {
   border-color: color-mix(in srgb, var(--good) 50%, var(--edge));
   background: color-mix(in srgb, var(--good) 14%, var(--panel));
-  color: color-mix(in srgb, var(--good) 72%, var(--ink));
+  color: var(--good-text);
 }
 
 .tal-run__case-tab[data-status='failed']:not(.tal-run__case-tab--active) {
@@ -1119,7 +1136,7 @@
 .tal-run__case-tab--active[data-status='failed'] {
   border-color: color-mix(in srgb, var(--bad) 50%, var(--edge));
   background: color-mix(in srgb, var(--bad) 12%, var(--panel));
-  color: color-mix(in srgb, var(--bad) 74%, var(--ink));
+  color: var(--bad-text);
 }
 
 .tal-run__case-tab--custom:not(.tal-run__case-tab--active) {

@@ -36,13 +36,13 @@ export function ForgeBanner() {
         </span>
       ) : (
         <>
-          <span className="text-[length:var(--fs-2xs)] font-bold uppercase tracking-wider text-accent">
+          <span className="text-[length:var(--fs-2xs)] font-bold uppercase tracking-wider text-[color:var(--dojo-accent-ink,var(--accent-text))]">
             FORGING DP[{cursor}]
           </span>
           {level.coins.map((coin) => {
             const cand = candidatesAt(dp, cursor, level.coins).find((c) => c.coin === coin);
             return (
-              <span key={coin} className={cn(!cand && 'opacity-40 line-through')}>
+              <span key={coin} className={cn(!cand && 'text-ink3 line-through')}>
                 {coin}¢→1+dp[{cursor - coin >= 0 ? cursor - coin : '—'}]
               </span>
             );

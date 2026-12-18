@@ -50,6 +50,12 @@ body:has(.wdock) .learn-feedback-host > .lb-fb-launcher {
   pointer-events: none;
 }
 
+/* Keep bottom Type-along lines and run dock scrollable above the floating welcome dock. */
+body:has(.wdock) :is(.overview-book-spread__pages, .aside-widget-deck__page, .tal-surface) {
+  scroll-padding-bottom: 16rem;
+  padding-bottom: 16rem;
+}
+
 .wdock__sr {
   position: absolute;
   width: 1px;

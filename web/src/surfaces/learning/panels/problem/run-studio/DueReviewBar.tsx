@@ -132,7 +132,7 @@ export function DueReviewBar({
       {!revealed ? (
         <button
           type="button"
-          className="rounded-md bg-accent px-3 py-1.5 font-semibold text-white"
+          className="rounded-md bg-accent px-3 py-1.5 font-semibold text-accent-contrast"
           onClick={() => {
             onRevealAnswer();
             setRevealed(true);

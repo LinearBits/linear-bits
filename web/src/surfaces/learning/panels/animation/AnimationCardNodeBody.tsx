@@ -478,7 +478,7 @@ export function AnimationCardNodeBody({
                 className={cn(
                   'rounded px-2 py-0.5 transition font-semibold',
                   player.speed === s
-                    ? 'bg-accent text-white shadow-xs'
+                    ? 'bg-accent text-accent-contrast shadow-xs'
                     : 'text-ink3 hover:text-ink',
                 )}
               >

@@ -298,6 +298,7 @@
 
 .example-io-canvas[data-layout='stacked'] .example-io-canvas__flow {
   flex-direction: column;
+  padding-inline: var(--io-bleed);
   overflow-x: clip;
 }
 

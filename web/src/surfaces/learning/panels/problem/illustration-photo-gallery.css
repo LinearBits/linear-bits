@@ -376,7 +376,7 @@
 .illustration-photo-gallery__scene-locked-label {
   font-size: 0.62rem;
   letter-spacing: 0.08em;
-  color: var(--muted);
+  color: var(--muted-foreground, var(--text-3));
   text-transform: uppercase;
 }
 

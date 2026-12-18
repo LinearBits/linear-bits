@@ -169,3 +169,38 @@ func TestTelemetryDBSinkRespectsToggleAndStripsPII(t *testing.T) {
 		t.Fatalf("entitlement quota sink = %+v", got[1])
 	}
 }
+
+func TestEmitDBSinkTruncatesMultiByteUTF8EventNameSafely(t *testing.T) {
+	var recordedNames []string
+	SetDBSink(func(_ context.Context, _, eventName, _, _, _, _ string, _ json.RawMessage) {
+		recordedNames = append(recordedNames, eventName)
+	})
+	SetStructuredLoggingCheck(func(context.Context) bool { return true })
+	t.Cleanup(func() {
+		SetDBSink(nil)
+		SetStructuredLoggingCheck(nil)
+	})
+
+	cases := []string{
+		strings.Repeat("a", 79) + "é" + "tail",  // 2-byte rune crossing byte 80 (bytes 79..80)
+		strings.Repeat("b", 78) + "日" + "tail",  // 3-byte rune crossing byte 80 (bytes 78..80)
+		strings.Repeat("c", 77) + "🚀" + "tail",  // 4-byte rune crossing byte 80 (bytes 77..80)
+		strings.Repeat("日", 40),                 // pure 3-byte runes exceeding 80 bytes
+	}
+	for _, ev := range cases {
+		_ = captureEvent(t, func() {
+			BillingEvent(context.Background(), ev, "pro", "ok")
+		})
+	}
+	if len(recordedNames) != len(cases) {
+		t.Fatalf("recorded %d events, want %d", len(recordedNames), len(cases))
+	}
+	for i, recorded := range recordedNames {
+		if !utf8.ValidString(recorded) {
+			t.Fatalf("case %d produced invalid UTF-8 eventName: %x", i, recorded)
+		}
+		if len(recorded) > 80 {
+			t.Fatalf("case %d exceeded 80 bytes: len=%d", i, len(recorded))
+		}
+	}
+}

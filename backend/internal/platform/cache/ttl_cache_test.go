@@ -150,18 +150,52 @@ func TestTTLCacheGetOrLoadDoesNotResurrectInvalidatedEntry(t *testing.T) {
 func TestTTLCacheGetOrLoadCachesEvenWhenLeaderCancels(t *testing.T) {
 	c := NewTTLCache[string, string](8)
 	leaderCtx, cancelLeader := context.WithCancel(context.Background())
-	val, err := c.GetOrLoad(
-		leaderCtx,
-		"shared-key",
-		"shared-key",
-		func(string) time.Duration { return time.Minute },
-		func(context.Context) (string, error) {
-			cancelLeader()
-			return "fresh", nil
-		},
-	)
-	if err != nil || val != "fresh" {
-		t.Fatalf("GetOrLoad = (%q, %v), want (fresh, nil)", val, err)
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var loads atomic.Int32
+	loadFn := func(loadCtx context.Context) (string, error) {
+		if loads.Add(1) == 1 {
+			close(started)
+		}
+		<-release
+		if err := loadCtx.Err(); err != nil {
+			return "", err
+		}
+		return "fresh", nil
+	}
+
+	leaderErr := make(chan error, 1)
+	go func() {
+		_, err := c.GetOrLoad(leaderCtx, "shared-key", "shared-key", func(string) time.Duration { return time.Minute }, loadFn)
+		leaderErr <- err
+	}()
+	<-started
+
+	siblingDone := make(chan string, 1)
+	go func() {
+		val, err := c.GetOrLoad(context.Background(), "shared-key", "shared-key", func(string) time.Duration { return time.Minute }, loadFn)
+		if err != nil {
+			t.Errorf("sibling GetOrLoad error: %v", err)
+		}
+		siblingDone <- val
+	}()
+
+	cancelLeader()
+	select {
+	case err := <-leaderErr:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("cancelled leader err = %v, want context.Canceled", err)
+		}
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("cancelled leader remained blocked waiting for singleflight load")
+	}
+
+	close(release)
+	if got := <-siblingDone; got != "fresh" {
+		t.Fatalf("sibling got %q, want fresh", got)
+	}
+	if got := loads.Load(); got != 1 {
+		t.Fatalf("loads = %d, want 1", got)
 	}
 	if cached, ok := c.Get("shared-key"); !ok || cached != "fresh" {
 		t.Fatalf("expected sibling-visible cache entry, got (%q, %v)", cached, ok)
@@ -225,5 +259,108 @@ func TestTTLCacheEpochsStayBoundedAcrossEvictions(t *testing.T) {
 	}
 	if epochsLen != 0 || inflightLen != 0 {
 		t.Fatalf("idle cache retained epochs=%d inflight=%d, want 0", epochsLen, inflightLen)
+	}
+}
+
+func TestTTLCacheGetOrLoadUnblocksWaitingCallerOnContextCancel(t *testing.T) {
+	c := NewTTLCache[string, string](8)
+	started := make(chan struct{})
+	release := make(chan struct{})
+	loadFn := func(context.Context) (string, error) {
+		close(started)
+		<-release
+		return "populated", nil
+	}
+
+	leaderDone := make(chan error, 1)
+	go func() {
+		val, err := c.GetOrLoad(context.Background(), "k", "k", func(string) time.Duration { return time.Minute }, loadFn)
+		if err == nil && val != "populated" {
+			err = fmt.Errorf("unexpected val %q", val)
+		}
+		leaderDone <- err
+	}()
+	<-started
+
+	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+	waiterDone := make(chan error, 1)
+	go func() {
+		_, err := c.GetOrLoad(waiterCtx, "k", "k", func(string) time.Duration { return time.Minute }, loadFn)
+		waiterDone <- err
+	}()
+
+	// Give the waiting caller a moment to enter singleflight wait, then cancel it.
+	time.Sleep(15 * time.Millisecond)
+	cancelWaiter()
+
+	select {
+	case err := <-waiterDone:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("waiter err = %v, want context.Canceled", err)
+		}
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("waiting caller blocked past ctx.Done()")
+	}
+
+	close(release)
+	if err := <-leaderDone; err != nil {
+		t.Fatalf("leader GetOrLoad error: %v", err)
+	}
+	if cached, ok := c.Get("k"); !ok || cached != "populated" {
+		t.Fatalf("expected leader to populate cache, got (%q, %v)", cached, ok)
+	}
+}
+
+func TestTTLCacheGetOrLoadAttachesBoundedDeadlineToLoadCtx(t *testing.T) {
+	c := NewTTLCache[string, string](8)
+
+	// 1. Background context (no caller deadline) still gets a bounded load deadline.
+	var bgHasDeadline bool
+	var bgRemaining time.Duration
+	_, err := c.GetOrLoad(
+		context.Background(),
+		"bg",
+		"bg",
+		func(string) time.Duration { return time.Minute },
+		func(loadCtx context.Context) (string, error) {
+			var dl time.Time
+			dl, bgHasDeadline = loadCtx.Deadline()
+			if bgHasDeadline {
+				bgRemaining = time.Until(dl)
+			}
+			return "ok", nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("GetOrLoad(bg) error: %v", err)
+	}
+	if !bgHasDeadline || bgRemaining <= 0 || bgRemaining > defaultSingleflightLoadTimeout+time.Second {
+		t.Fatalf("expected bounded deadline on background loadCtx, hasDeadline=%v remaining=%v", bgHasDeadline, bgRemaining)
+	}
+
+	// 2. Caller deadline between floor and cap is preserved.
+	callerCtx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	var midHasDeadline bool
+	var midRemaining time.Duration
+	_, err = c.GetOrLoad(
+		callerCtx,
+		"mid",
+		"mid",
+		func(string) time.Duration { return time.Minute },
+		func(loadCtx context.Context) (string, error) {
+			var dl time.Time
+			dl, midHasDeadline = loadCtx.Deadline()
+			if midHasDeadline {
+				midRemaining = time.Until(dl)
+			}
+			return "ok", nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("GetOrLoad(mid) error: %v", err)
+	}
+	if !midHasDeadline || midRemaining < 9*time.Second || midRemaining > 13*time.Second {
+		t.Fatalf("expected ~12s deadline preserved on loadCtx, hasDeadline=%v remaining=%v", midHasDeadline, midRemaining)
 	}
 }

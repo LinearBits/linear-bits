@@ -395,6 +395,50 @@ describe('OrbitButton', () => {
     const trigger = await screen.findByRole('button', { name: TRIGGER });
     expect(trigger.classList.contains('orb-tool--on')).toBe(false);
   });
+
+  it('ignores unpressed pointermove hovering and only polls anchor layout during active drags', async () => {
+    await openPanel();
+    const trigger = screen.getByRole('button', { name: TRIGGER });
+
+    // Drain initial settle frames so the anchor watcher is parked.
+    let pendingCb: FrameRequestCallback | null = null;
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      pendingCb = cb;
+      return 1;
+    });
+    try {
+      // Passive mouse movement (buttons === 0) must not kick requestAnimationFrame.
+      rafSpy.mockClear();
+      fireEvent.pointerMove(window, { clientX: 120, clientY: 160, buttons: 0 });
+      fireEvent.pointerMove(window, { clientX: 220, clientY: 240, buttons: 0 });
+      expect(rafSpy).not.toHaveBeenCalled();
+
+      // Active drag (buttons === 1) kicks the anchor follower.
+      fireEvent.pointerMove(window, { clientX: 250, clientY: 260, buttons: 1 });
+      expect(rafSpy).toHaveBeenCalledTimes(1);
+      expect(pendingCb).not.toBeNull();
+      expect(trigger).toBeTruthy();
+    } finally {
+      rafSpy.mockRestore();
+    }
+  });
+
+  it('skips anchor polling on pointermove, wheel, and scroll in mobile sheet mode', async () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 375 });
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
+    try {
+      await openPanel();
+      rafSpy.mockClear();
+      fireEvent.pointerMove(window, { clientX: 100, clientY: 120, buttons: 1 });
+      fireEvent.wheel(window, { deltaY: 40 });
+      fireEvent.scroll(window);
+      expect(rafSpy).not.toHaveBeenCalled();
+    } finally {
+      rafSpy.mockRestore();
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    }
+  });
 });
 
 describe('OrbitReactionBar', () => {

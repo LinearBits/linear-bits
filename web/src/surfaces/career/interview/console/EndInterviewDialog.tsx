@@ -164,7 +164,7 @@ export function EndInterviewDialog() {
             disabled={ending}
             data-testid="studio-end-confirm"
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-theme bg-bad px-3 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60',
+              'inline-flex h-8 items-center gap-1.5 rounded-theme bg-bad px-3 font-semibold text-bad-foreground transition-opacity hover:opacity-90 disabled:opacity-60',
               chromeText.sm,
             )}
           >

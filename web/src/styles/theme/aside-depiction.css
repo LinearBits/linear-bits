@@ -1029,22 +1029,22 @@
 
 .problem-learning-meta__difficulty-wrap[data-tone='success'],
 .problem-learning-meta__chip--difficulty[data-tone='success'] {
-  --diff-face: #5ee9a8;
+  --diff-face: var(--good-text);
 }
 
 .problem-learning-meta__difficulty-wrap[data-tone='warning'],
 .problem-learning-meta__chip--difficulty[data-tone='warning'] {
-  --diff-face: #f3c14b;
+  --diff-face: var(--warn-text);
 }
 
 .problem-learning-meta__difficulty-wrap[data-tone='destructive'],
 .problem-learning-meta__chip--difficulty[data-tone='destructive'] {
-  --diff-face: #ff7b72;
+  --diff-face: var(--bad-text);
 }
 
 .problem-learning-meta__difficulty-wrap[data-tone='accent'],
 .problem-learning-meta__chip--difficulty[data-tone='accent'] {
-  --diff-face: var(--primary);
+  --diff-face: var(--accent-text);
 }
 
 .problem-learning-meta__difficulty-wrap {

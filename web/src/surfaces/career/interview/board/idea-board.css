@@ -1125,11 +1125,11 @@
   }
 }
 
-/* The run button sits at the top-left directly above the left tool rail (.idea-dock). */
+/* The run button sits at the top-left directly above the left tool rail (.idea-dock), below any top bar inset. */
 .idea-board .idea-run-bar,
 .idea-board[data-compact-chrome] .idea-run-bar {
   left: 10px;
-  top: 10px;
+  top: calc(var(--idea-top-inset, 0px) + 12px);
   transform: none;
 }
 
@@ -1160,12 +1160,21 @@
     right: calc(4.5rem + env(safe-area-inset-right, 0px));
   }
 }
+@media (min-width: 700px) {
+  body:has(.idea-minimap) .interview-local-save-notice {
+    right: calc(1.5rem + 12rem);
+    bottom: calc(1.25rem + var(--board-footer-reserve, 4.5rem));
+  }
+}
 @media (max-width: 639px) {
   .interview-local-save-notice {
     right: auto;
-    bottom: calc(1rem + var(--board-footer-reserve, 4.5rem) + var(--idea-bottom-inset, 0px));
+    bottom: calc(1.25rem + var(--board-footer-reserve, 4.5rem) + 8.5rem);
     left: max(0.75rem, env(safe-area-inset-left));
     z-index: 47;
     width: min(17rem, calc(100vw - 6.5rem));
+  }
+  html[data-consent-due] body:has(.cookie-consent-shell) .interview-local-save-notice {
+    bottom: calc(1.25rem + var(--board-footer-reserve, 4.5rem) + 12rem);
   }
 }

@@ -160,7 +160,7 @@ export function CustomListsShelf() {
           <button
             type="submit"
             disabled={!title.trim() || creating}
-            className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:opacity-40"
           >
             <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
             Create
@@ -190,7 +190,7 @@ export function CustomListsShelf() {
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white"
+                className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-contrast"
               >
                 Import list
               </button>

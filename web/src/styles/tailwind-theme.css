@@ -12,7 +12,7 @@
  * Opacity modifiers work on every colour (`bg-good/10` mixes `var(--good)` with
  * transparent); v3 needed a function per colour for that.
  */
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline reference {
   --text-color-accent: var(--accent-text);
@@ -164,6 +164,7 @@
   );
 
   --shadow-theme: var(--shadow-lg);
+  --shadow-theme-xs: var(--shadow-xs, var(--shadow-sm));
   --shadow-theme-sm: var(--shadow-sm);
   --shadow-theme-md: var(--shadow-md);
   --shadow-theme-lg: var(--shadow-lg);

@@ -181,7 +181,7 @@ export interface McpOAuthClientInfo {
   scopes_supported?: string[];
 }
 
-interface McpServerCardTool {
+export interface McpServerCardTool {
   name: string;
   title?: string;
   description: string;
@@ -348,7 +348,7 @@ export function getMcpOAuthClient(clientId: string): Promise<{ client: McpOAuthC
 export function getMcpServerCard(): Promise<McpServerCardResponse> {
   return unwrap<McpServerCardResponse>(
     '/.well-known/mcp/server-card.json',
-    undefined,
+    { credentials: 'omit' },
     'Could not load MCP server card.',
   );
 }

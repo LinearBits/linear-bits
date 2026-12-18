@@ -55,7 +55,7 @@ func TestMonthlyApplyCreditsWithoutEngineHonoursThePeriodEnd(t *testing.T) {
 func TestInvalidateResolveCacheIgnoresProfileIDCase(t *testing.T) {
 	e := NewMemoryEngine(nil, nil, nil)
 	opts := entitlementkit.ResolveOptions{ProfileID: "0f1e2d3c-4b5a-4978-8a6b-5c4d3e2f1a0b", PlanID: planPro, SubscriptionStatus: "active"}
-	if !e.storeResolve(opts, &entitlementkit.Resolved{EffectivePlan: planPro}, e.resolveEpoch) {
+	if stored, _ := e.storeResolve(opts, &entitlementkit.Resolved{EffectivePlan: planPro}, e.resolveEpoch); !stored {
 		t.Fatal("store refused")
 	}
 	if _, _, ok := e.cachedResolve(opts); !ok {

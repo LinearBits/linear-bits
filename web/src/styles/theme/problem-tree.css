@@ -1,16 +1,16 @@
 /* Syntax palette for example values. Each hue is mixed toward --ink so it
    darkens on light paper and lightens on dark, keeping text contrast. */
 .example-io-canvas {
-  --io-tok-num: color-mix(in srgb, #d97706 74%, var(--ink));
-  --io-tok-str: color-mix(in srgb, #059669 74%, var(--ink));
-  --io-tok-key: color-mix(in srgb, #0284c7 72%, var(--ink));
-  --io-tok-ident: color-mix(in srgb, #4f46e5 62%, var(--ink));
-  --io-tok-lit: color-mix(in srgb, #9333ea 70%, var(--ink));
-  --io-tok-op: color-mix(in srgb, #db2777 72%, var(--ink));
-  --io-tok-punct: color-mix(in srgb, var(--ink3) 85%, transparent);
-  --io-bracket-0: color-mix(in srgb, var(--ink) 82%, transparent);
-  --io-bracket-1: color-mix(in srgb, #2563eb 74%, var(--ink));
-  --io-bracket-2: color-mix(in srgb, #0d9488 76%, var(--ink));
+  --io-tok-num: color-mix(in srgb, #b45309 52%, var(--ink));
+  --io-tok-str: color-mix(in srgb, #047857 52%, var(--ink));
+  --io-tok-key: color-mix(in srgb, #0369a1 52%, var(--ink));
+  --io-tok-ident: color-mix(in srgb, #4338ca 48%, var(--ink));
+  --io-tok-lit: color-mix(in srgb, #7e22ce 52%, var(--ink));
+  --io-tok-op: color-mix(in srgb, #be185d 52%, var(--ink));
+  --io-tok-punct: color-mix(in srgb, var(--ink2) 72%, var(--ink3));
+  --io-bracket-0: color-mix(in srgb, var(--ink) 88%, transparent);
+  --io-bracket-1: color-mix(in srgb, #1d4ed8 54%, var(--ink));
+  --io-bracket-2: color-mix(in srgb, #0f766e 54%, var(--ink));
 }
 
 .example-io-code {

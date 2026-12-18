@@ -572,7 +572,7 @@ const TypeLine = memo(function TypeLine({
           <button
             type="button"
             tabIndex={-1}
-            className="tal-gutter tal-gutter--start text-ink3/60"
+            className="tal-gutter tal-gutter--start text-ink3"
             data-start-line={lineNo - 1}
             aria-label={`Start typing from line ${lineNo}`}
             title={
@@ -585,7 +585,7 @@ const TypeLine = memo(function TypeLine({
             <Play className="tal-gutter__go" aria-hidden />
           </button>
         ) : (
-          <span className="tal-gutter text-ink3/60">{lineNo}</span>
+          <span className="tal-gutter text-ink3">{lineNo}</span>
         ))}
       <code className="tal-code">
         {text.length === 0 ? (

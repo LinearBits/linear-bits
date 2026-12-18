@@ -1,4 +1,4 @@
-import { BookOpen, Box, BrainCircuit, DoorOpen, Sparkles } from 'lucide-react';
+import { BookOpen, Box, BrainCircuit, DoorOpen } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 export default defineModule({
@@ -11,13 +11,14 @@ export default defineModule({
   category: 'Learning',
   order: 30,
   scope: 'both',
+  basePath: '/learn/memory',
   featureFlag: 'learn',
   backendModules: [],
   pages: [
     {
       path: '',
       href: '/learn/memory',
-      title: 'Grammar & Cast',
+      title: 'Grammar',
       icon: BookOpen,
       featureFlag: 'memory_language',
     },
@@ -38,16 +39,9 @@ export default defineModule({
     {
       path: 'recall',
       href: '/learn/memory/recall',
-      title: 'Mind Maps',
+      title: 'Mind Maps & Alphabet',
       icon: BrainCircuit,
       featureFlag: 'mind_maps',
-    },
-    {
-      path: 'alphabet',
-      href: '/learn/memory/recall?view=alphabet',
-      title: 'Memory Alphabet',
-      icon: Sparkles,
-      featureFlag: 'memory_alphabet',
     },
   ],
 });

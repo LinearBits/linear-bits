@@ -6,7 +6,8 @@
 import { createHash } from 'node:crypto';
 import { request as httpRequest } from 'node:http';
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
-import { relayBody, sendText, withoutHopByHopHeaders } from './http.mjs';
+import { proxyHeadersTrusted } from './clientIp.mjs';
+import { firstHeaderValue, relayBody, sendText, withoutHopByHopHeaders } from './http.mjs';
 import { originOf, staticSecurityHeaders } from './securityHeaders.mjs';
 import {
   applySeoRouteShell,
@@ -178,13 +179,68 @@ const MANAGED_HEADERS = new Set([
   'permissions-policy',
   'cross-origin-opener-policy',
   'cross-origin-resource-policy',
+  'x-robots-tag',
 ]);
+
+const CANONICAL_PRODUCTION_HOST = 'linearbits.com';
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const PRODUCTION_ENV_NAME_RE = /^(?:production|prod)$/i;
+
+function parseHostHeader(raw) {
+  const value = firstHeaderValue(raw);
+  if (!value) return '';
+  try {
+    return new URL(`http://${value}`).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * True when running a non-production environment or serving a non-canonical
+ * host (e.g. learn-dev.linearbits.com or *.up.railway.app) so search engines
+ * do not index preview/staging deployments alongside linearbits.com.
+ */
+export function isIndexingDisabled(request, env = runtimeEnv()) {
+  for (const name of [env.RAILWAY_ENVIRONMENT_NAME, env.RAILWAY_ENVIRONMENT, env.APP_ENV]) {
+    const trimmed = String(name ?? '').trim();
+    if (trimmed && !PRODUCTION_ENV_NAME_RE.test(trimmed)) return true;
+  }
+  const configuredOrigin =
+    originOf(env.PUBLIC_CANONICAL_ORIGIN) ?? originOf(env.VITE_PUBLIC_APP_URL);
+  let canonicalHostname = CANONICAL_PRODUCTION_HOST;
+  if (configuredOrigin) {
+    canonicalHostname = new URL(configuredOrigin).hostname.toLowerCase();
+    if (canonicalHostname !== CANONICAL_PRODUCTION_HOST && !LOOPBACK_HOSTS.has(canonicalHostname)) {
+      return true;
+    }
+  }
+  if (!request?.headers) return false;
+  const hostHeader = parseHostHeader(request.headers.host);
+  if (hostHeader && hostHeader.endsWith('-dev.linearbits.com')) return true;
+  if (proxyHeadersTrusted(env)) {
+    const forwardedHost = parseHostHeader(request.headers['x-forwarded-host']);
+    if (
+      forwardedHost &&
+      forwardedHost !== canonicalHostname &&
+      forwardedHost !== `www.${canonicalHostname}` &&
+      !LOOPBACK_HOSTS.has(forwardedHost)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Single place both static writeHead calls go through, so the shell served via
  * SPA fallback and a passed-through asset can never disagree.
  */
-function staticResponseHeaders(pathname, upstreamHeaders, { html = false, env, status = 200 }) {
+function staticResponseHeaders(
+  pathname,
+  upstreamHeaders,
+  { html = false, env, status = 200, noindex = false },
+) {
   // Node lowercases proxied header names; leaving a managed one in would emit
   // the header twice with conflicting values. `serve`'s hop-by-hop fields
   // describe the loopback connection, not the visitor's.
@@ -197,6 +253,7 @@ function staticResponseHeaders(pathname, upstreamHeaders, { html = false, env, s
     ...staticSecurityHeaders(env),
     'Cache-Control': cacheControl,
   };
+  if (noindex) next['X-Robots-Tag'] = 'noindex, nofollow';
   if (status < 400 && pathname.endsWith('.avif')) next['content-type'] = 'image/avif';
   if (isServiceWorkerScript(pathname)) {
     // Keep Railway/Cloudflare edge from retaining the previous SW by ETag.
@@ -444,9 +501,9 @@ export function injectOriginHints(html, env = runtimeEnv()) {
   return html.replace('</head>', () => `    ${hints}\n  </head>`);
 }
 
-function routeShellEntry(shellBody, pathname, env) {
+function routeShellEntry(shellBody, pathname, env, forceNoindex = false) {
   const hintsDigest = digestOf(originHints(env));
-  const key = `${digestOf(shellBody)}\u0000${shellVariantKey(pathname)}\u0000${hintsDigest}`;
+  const key = `${digestOf(shellBody)}\u0000${shellVariantKey(pathname, forceNoindex)}\u0000${hintsDigest}`;
   let entry = routeShellCache.get(key);
   if (entry) {
     // Refresh recency (Map iteration order is insertion order).
@@ -455,7 +512,10 @@ function routeShellEntry(shellBody, pathname, env) {
     return entry;
   }
   const body = Buffer.from(
-    injectOriginHints(applySeoRouteShell(shellBody.toString('utf8'), pathname), env),
+    injectOriginHints(
+      applySeoRouteShell(shellBody.toString('utf8'), pathname, undefined, { forceNoindex }),
+      env,
+    ),
   );
   entry = { body, digest: digestOf(body), encodings: {} };
   routeShellCache.set(key, entry);
@@ -487,7 +547,7 @@ function etagMatches(ifNoneMatch, etag) {
   });
 }
 
-function sendSpaShell(request, response, port, pathname, env) {
+function sendSpaShell(request, response, port, pathname, env, noindex) {
   const method = request.method ?? 'GET';
   const acceptEncoding = request.headers['accept-encoding'];
   const ifNoneMatch = request.headers['if-none-match'];
@@ -496,7 +556,7 @@ function sendSpaShell(request, response, port, pathname, env) {
       sendText(response, 503, 'The application is starting.', env);
       return;
     }
-    const headers = staticResponseHeaders(pathname, shellHeaders, { html: true, env });
+    const headers = staticResponseHeaders(pathname, shellHeaders, { html: true, env, noindex });
     // Never forward serve's cleanUrls Location — the shell must stay at
     // the original deep-link URL so the SPA can read search/hash.
     delete headers.location;
@@ -505,7 +565,7 @@ function sendSpaShell(request, response, port, pathname, env) {
     delete headers['transfer-encoding'];
     delete headers['content-encoding'];
     delete headers.etag;
-    const entry = routeShellEntry(shellBody, pathname, env);
+    const entry = routeShellEntry(shellBody, pathname, env, noindex);
     const encoding = negotiateShellEncoding(acceptEncoding);
     const body = encodeShellEntry(entry, encoding);
     const status = spaFallbackStatus(pathname);
@@ -548,12 +608,28 @@ export function proxyStaticRequest(request, response, port, env = runtimeEnv()) 
 
   const method = request.method ?? 'GET';
   const canFallback = method === 'GET' || method === 'HEAD';
+  const noindex = isIndexingDisabled(request, env);
+
+  // Non-production / non-canonical hosts stay crawlable without a sitemap hint
+  // so search engines can recrawl previously indexed URLs and drop them via noindex.
+  if (canFallback && noindex && pathname === '/robots.txt') {
+    const body = Buffer.from('User-agent: *\nAllow: /\n', 'utf8');
+    response.writeHead(200, {
+      ...staticSecurityHeaders(env),
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      'Content-Length': String(body.length),
+    });
+    response.end(method === 'HEAD' ? undefined : body);
+    return;
+  }
 
   // Resolve the shell ourselves before `serve` can 301 /index.html → /index → /
   // or (with cleanUrls:false) return a 200 directory listing for `/`.
   // The service worker fetches /index.html during precache + navigateFallback.
   if (canFallback && (pathname === '/' || isSpaShellCleanUrlPath(pathname))) {
-    sendSpaShell(request, response, port, pathname, env);
+    sendSpaShell(request, response, port, pathname, env, noindex);
     return;
   }
 
@@ -601,13 +677,13 @@ export function proxyStaticRequest(request, response, port, env = runtimeEnv()) 
         // fetchSpaShell loads /index.html (cleanUrls:false) or follows cleanUrls
         // redirects to `/`. Never forward those Locations — that kicked browsers
         // off deep links like `/learn/studio?item=…` onto `/`.
-        sendSpaShell(request, response, port, pathname, env);
+        sendSpaShell(request, response, port, pathname, env, noindex);
         return;
       }
 
       response.writeHead(
         status,
-        staticResponseHeaders(pathname, upstreamResponse.headers, { env, status }),
+        staticResponseHeaders(pathname, upstreamResponse.headers, { env, status, noindex }),
       );
       // Not a bare pipe: when the visitor aborts a large download the upstream
       // response would stall unread and hold its socket and file handle open.

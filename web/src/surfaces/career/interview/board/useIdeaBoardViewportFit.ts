@@ -192,13 +192,24 @@ export function useIdeaBoardViewportFit({
     const maxX = Math.max(...boxes.map((box) => box.x + box.width));
     const maxY = Math.max(...boxes.map((box) => box.y + box.height));
     // Frame inside the board's own chrome: the tool rail on the left, the
-    // action bar above, the zoom controls below, and any docked creative HUD windows.
+    // action bar above, the zoom/pages controls below, the right tool rail, and
+    // any docked creative HUD windows.
     const { extraLeft, extraRight } = computeHudSafeInsets(rect);
+    const leftRail = stageRef.current?.querySelector('.idea-dock')?.getBoundingClientRect();
+    const rightRail = stageRef.current?.querySelector('.idea-tool-rail')?.getBoundingClientRect();
     const inset = {
-      left: Math.max(narrowOpening ? 50 : 72, extraLeft),
-      right: Math.max(narrowOpening ? 12 : 28, extraRight),
-      top: 86,
-      bottom: 76 + rect.height - usableStageHeight(rect.height),
+      left: Math.max(
+        narrowOpening ? 48 : 72,
+        leftRail ? Math.ceil(leftRail.right - rect.left + 8) : 0,
+        extraLeft,
+      ),
+      right: Math.max(
+        narrowOpening ? 46 : 56,
+        rightRail ? Math.ceil(rect.right - rightRail.left + 8) : 0,
+        extraRight,
+      ),
+      top: rect.width < 700 ? 96 : 86,
+      bottom: (rect.width < 700 ? 110 : 76) + rect.height - usableStageHeight(rect.height),
     };
     const roomX = Math.max(100, rect.width - inset.left - inset.right);
     const roomY = Math.max(100, rect.height - inset.top - inset.bottom);
@@ -284,13 +295,25 @@ export function useIdeaBoardViewportFit({
         (a, b) => a.y - b.y || a.x - b.x,
       )[0];
       const target = first ?? board.sections[0];
-      if (target)
+      if (target) {
+        const targetSize = first
+          ? noteSize(first)
+          : { width: target.width || 360, height: target.height || 240 };
+        const leftRail = stageRef.current?.querySelector('.idea-dock')?.getBoundingClientRect();
+        const rightRail = stageRef.current
+          ?.querySelector('.idea-tool-rail')
+          ?.getBoundingClientRect();
+        const insetLeft = Math.max(46, leftRail ? Math.ceil(leftRail.right - rect.left + 8) : 0);
+        const insetRight = Math.max(46, rightRail ? Math.ceil(rect.right - rightRail.left + 8) : 0);
+        const roomX = Math.max(120, rect.width - insetLeft - insetRight);
+        const zoom = Math.min(1, Math.max(MIN_ZOOM, roomX / Math.max(1, targetSize.width)));
         setViewport({
-          x: rect.width / 2 - (target.x + (first ? noteSize(first).width / 2 : 180)),
+          x: insetLeft + (roomX - targetSize.width * zoom) / 2 - target.x * zoom,
           // Below the floating actions island and the run pill.
-          y: 140 - target.y,
-          zoom: 1,
+          y: 136 - target.y * zoom,
+          zoom,
         });
+      }
     } else {
       fitOpeningRef.current();
     }

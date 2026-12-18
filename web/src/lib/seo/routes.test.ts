@@ -101,6 +101,12 @@ describe('SEO_ROUTES', () => {
       '/learn/memory/recall?view=alphabet',
     );
     expect(pathRedirect({ method: 'GET', url: '/learn/mind-maps' })).toBe('/learn/memory/recall');
+    expect(pathRedirect({ method: 'GET', url: '/learn/map/mathematics' })).toBe(
+      '/learn/map/ext-math-calculus',
+    );
+    expect(pathRedirect({ method: 'GET', url: '/learn/map/math-limits' })).toBe(
+      '/learn/map/ext-math-calculus?chapter=ext-math-limits',
+    );
   });
 
   it('keeps priorities in the range sitemaps define', () => {

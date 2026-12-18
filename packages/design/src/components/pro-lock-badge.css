@@ -13,7 +13,7 @@
   pointer-events: none;
 }
 
-/* Pinned to a bare icon rather than a tile: hang a little further off its corner. */
+/* Pinned to a bare icon rather than a tile: reserve corner room so it never covers the glyph. */
 .pro-lock-glyph {
   --pro-lock-size: 0.62rem;
   display: inline-flex;
@@ -21,7 +21,12 @@
   line-height: 0;
 }
 
+.pro-lock-glyph:has(> .pro-lock-badge) {
+  padding-inline-end: 0.68rem;
+  padding-bottom: 0.14rem;
+}
+
 .pro-lock-glyph > .pro-lock-badge {
-  right: -0.3rem;
-  bottom: -0.26rem;
+  right: 0;
+  bottom: -0.06rem;
 }

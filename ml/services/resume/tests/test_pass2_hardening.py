@@ -5,7 +5,7 @@ import time
 from linearml_resume.extractors.common import ExtractionContext
 from linearml_resume.extractors.textual import RTFExtractor
 from linearml_resume.extractors.types import ExtractInput
-from linearml_resume.parsers.common import _project_blocks
+from linearml_resume.parsers.common import _parse_experience, _project_blocks
 from linearml_resume.parsers.education import _parse_education
 from linearml_resume.parsers.patterns import Entity, NLPAnnotations
 
@@ -44,3 +44,27 @@ def test_rtf_extractor_deduplicates_many_hyperlinks_linearly() -> None:
     assert "https://example.com/a" in result.text
     assert result.metrics["links"] == 1
     assert elapsed < 1.0
+
+
+def test_parse_experience_deduplicates_orgs_and_caps_blocks() -> None:
+    lines = [
+        line
+        for index in range(400)
+        for line in (
+            f"Software Engineer | Acme Labs {index % 3}",
+            "2020 - 2022",
+            "- Shipped APIs",
+            "",
+        )
+    ]
+    annotations = NLPAnnotations(
+        engine_id="test",
+        entities=tuple(Entity(text="Acme Labs", label="ORG") for _ in range(2500)),
+    )
+    started = time.monotonic()
+    entries = _parse_experience(lines, annotations)
+    elapsed = time.monotonic() - started
+    assert len(entries) == 200
+    assert entries[0]["company"] == "Acme Labs 0"
+    assert entries[0]["role"] == "Software Engineer"
+    assert elapsed < 0.5

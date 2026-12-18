@@ -110,18 +110,21 @@ func (p *configuredLearningAIProvider) resolve(
 	ctx context.Context,
 	ownerID string,
 ) (*resumeopenai.Client, bool, error) {
+	var disabledProviders []string
 	if p.profiles != nil {
-		disabledProviders := p.disabledProviders(ctx)
-		isDisabled := func(prov string) bool {
-			prov = strings.ToLower(strings.TrimSpace(prov))
-			for _, d := range disabledProviders {
-				if d == prov {
-					return true
-				}
+		disabledProviders = p.disabledProviders(ctx)
+	}
+	isDisabled := func(prov string) bool {
+		prov = strings.ToLower(strings.TrimSpace(prov))
+		for _, d := range disabledProviders {
+			if strings.ToLower(strings.TrimSpace(d)) == prov {
+				return true
 			}
-			return false
 		}
+		return false
+	}
 
+	if p.profiles != nil {
 		skipLegacyKey := false
 		var savedProviders []aikit.AIProviderIntegrationStatus
 		if providers, ok := p.profiles.(learningAIActiveProviderStore); ok {
@@ -148,7 +151,7 @@ func (p *configuredLearningAIProvider) resolve(
 		}
 
 		staffPlatformPreferred := false
-		if p.fallback != nil && p.fallback.Enabled() && len(savedProviders) > 0 {
+		if p.fallback != nil && p.fallback.Enabled() && !isDisabled(p.fallback.Provider()) && len(savedProviders) > 0 {
 			if eligibility, ok := p.profiles.(learningAIPlatformEligibilityStore); ok {
 				if staff, err := eligibility.IsAIPlatformEligible(ctx, ownerID); err == nil && staff {
 					staffPlatformPreferred = true
@@ -215,7 +218,7 @@ func (p *configuredLearningAIProvider) resolve(
 			}
 		}
 	}
-	if p.fallback != nil && p.fallback.Enabled() {
+	if p.fallback != nil && p.fallback.Enabled() && !isDisabled(p.fallback.Provider()) {
 		return p.fallback, false, nil
 	}
 	return nil, false, nil

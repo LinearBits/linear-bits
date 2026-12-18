@@ -99,7 +99,7 @@ export function RoadmapTopicDrawer({
             <button
               type="button"
               onClick={() => onStartTopic(node)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
               Practice {node.label}
