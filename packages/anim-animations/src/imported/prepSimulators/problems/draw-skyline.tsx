@@ -192,14 +192,6 @@ function Inspector({ frame }: InspectorProps<SkylineState>) {
 export const manifestId = 'prep-intervals-draw-skyline';
 export const title = 'Draw skyline';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -211,7 +203,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '(1,3) (5,0). The second building is ignored once the first has started' },
       { label: '(1,3) (2,4) (5,0) (8,0). Removing 3 drops the outline to the ground' },
     ],
-    explain: 'Height 4 starts at x=2 and lasts until x=8. Removing 3 at x=5 does not change the tallest height.',
+    explain:
+      'Height 4 starts at x=2 and lasts until x=8. Removing 3 at x=5 does not change the tallest height.',
   },
   {
     id: 'easy-goal',
@@ -223,7 +216,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'x=5 emits (5,0). The first building ending clears the outline' },
       { label: 'x=2 emits (2,7). The two heights are added together' },
     ],
-    explain: 'The tallest height changes at the start of 4 and at the end of 4. It does not change when 3 ends underneath 4.',
+    explain:
+      'The tallest height changes at the start of 4 and at the end of 4. It does not change when 3 ends underneath 4.',
   },
   {
     id: 'medium-core',
@@ -240,26 +234,33 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The buildings are [0,2,3], [0,1,2], [2,5,3], and [2,5,4], and the end at x=2 is processed before the starts. What is missed?',
+    prompt:
+      'The buildings are [0,2,3], [0,1,2], [2,5,3], and [2,5,4], and the end at x=2 is processed before the starts. What is missed?',
     choices: [
-      { label: 'Outline is (0,3),(2,4),(5,0); ending before starting emits a bad (2,0)', correct: true },
+      {
+        label: 'Outline is (0,3),(2,4),(5,0); ending before starting emits a bad (2,0)',
+        correct: true,
+      },
       { label: 'Nothing. (0,3) (2,0) (2,4) (5,0) is the outline' },
       { label: 'The first point should be (0,2), from the shorter start' },
       { label: 'Every edge should emit, including (1,3) and (5,3)' },
     ],
-    explain: 'Starts sort before ends at the same x. At x=2 the two starts happen before [0,2,3] ends, so the outline never touches 0 there.',
+    explain:
+      'Starts sort before ends at the same x. At x=2 the two starts happen before [0,2,3] ends, so the outline never touches 0 there.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each event scans every active height, and the events plus the multiset are stored. What is the cost?',
+    prompt:
+      'Each event scans every active height, and the events plus the multiset are stored. What is the cost?',
     choices: [
       { label: 'O(n^2) time and O(n) space', correct: true },
       { label: 'O(n) time and O(1) space — the buildings are scanned once' },
       { label: 'O(n log n) time and O(1) space — update max without storing heights' },
       { label: 'O(n^2) time and O(n^2) space — every edge stores its own point' },
     ],
-    explain: 'There are O(n) events and each one scans the active heights. The stored events and heights are linear.',
+    explain:
+      'There are O(n) events and each one scans the active heights. The stored events and heights are linear.',
   },
 ];
 

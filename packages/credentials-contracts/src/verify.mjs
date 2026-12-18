@@ -81,7 +81,9 @@ export function verifyCredentialOffline({ jws, jwks, anchor = null }) {
 
   const evidenceHashHex = createHash('sha256').update(canonicalize(payload.evidence)).digest('hex');
   if (evidenceHashHex !== payload.evidenceHashHex) {
-    throw new Error(`evidence hash mismatch: recomputed ${evidenceHashHex} != claimed ${payload.evidenceHashHex}`);
+    throw new Error(
+      `evidence hash mismatch: recomputed ${evidenceHashHex} != claimed ${payload.evidenceHashHex}`,
+    );
   }
 
   const jwk = (jwks?.keys || []).find((k) => k.kid === header.kid);
@@ -137,7 +139,9 @@ async function loadFromArgs(argv) {
     const jwks = JSON.parse(await readFile(jwksFile, 'utf8'));
     return { jws, jwks, cred: null };
   }
-  throw new Error('provide --api and --slug, or --cred-file and --jwks-file, or --jws-file and --jwks-file');
+  throw new Error(
+    'provide --api and --slug, or --cred-file and --jwks-file, or --jws-file and --jwks-file',
+  );
 }
 
 export async function runCli(argv = process.argv.slice(2)) {
@@ -158,7 +162,9 @@ export async function runCli(argv = process.argv.slice(2)) {
   }
 
   console.log('PASS — credential verified offline');
-  console.log(`  subject:   ${payload.subject.kind} ${payload.subject.id} @ ${payload.subject.contentVersion}`);
+  console.log(
+    `  subject:   ${payload.subject.kind} ${payload.subject.id} @ ${payload.subject.contentVersion}`,
+  );
   console.log(`  holder:    ${payload.holder.profileId}`);
   console.log(`  issuedAt:  ${payload.issuedAt}`);
   console.log(`  kid:       ${header.kid}`);

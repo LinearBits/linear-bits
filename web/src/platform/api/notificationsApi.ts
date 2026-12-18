@@ -2,7 +2,14 @@ import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { platformFetchResult, type PlatformResult } from './platformClient';
 
 type BuiltInNotificationSource =
-  'erp' | 'learn' | 'jobs' | 'bookings' | 'support' | 'billing' | 'collab' | 'system';
+  | 'erp'
+  | 'learn'
+  | 'jobs'
+  | 'bookings'
+  | 'support'
+  | 'billing'
+  | 'collab'
+  | 'system';
 
 export type NotificationSourceModule = BuiltInNotificationSource | (string & {});
 

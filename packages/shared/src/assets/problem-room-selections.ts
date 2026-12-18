@@ -22,7 +22,12 @@ export type PublishedProblemRoomMetadata = Readonly<{
   enrichment?: string;
 }>;
 
-export type PublishedProblemRoomId = 'problem' | 'problem-extended' | 'problem-visual-cue' | 'problem-google-enhanced' | `problem-alternate-${string}`;
+export type PublishedProblemRoomId =
+  | 'problem'
+  | 'problem-extended'
+  | 'problem-visual-cue'
+  | 'problem-google-enhanced'
+  | `problem-alternate-${string}`;
 
 export type PublishedProblemRoom = Readonly<{
   role: 'parent' | 'extension';

@@ -209,16 +209,9 @@ function Inspector({ frame }: InspectorProps<QueueMaxState>) {
 export const manifestId = 'prep-stacks-queues-implement-queue-with-max';
 export const title = 'Implement queue with max';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-implement-queue-with-max');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-stacks-queues-implement-queue-with-max',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

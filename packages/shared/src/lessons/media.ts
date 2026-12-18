@@ -7,8 +7,7 @@ const IFRAME_RE = /<iframe\b[\s\S]*?<\/iframe\s*>/gi;
 const IFRAME_OPEN_RE = /<iframe\b[^>]*>/gi;
 const OBJECT_RE =
   /<(object|embed|form|base|link|meta|style|noscript|template)\b[\s\S]*?<\/\1\s*>/gi;
-const OBJECT_VOID_RE =
-  /<(object|embed|form|base|link|meta|style|noscript|template)\b[^>]*\/?>/gi;
+const OBJECT_VOID_RE = /<(object|embed|form|base|link|meta|style|noscript|template)\b[^>]*\/?>/gi;
 
 /**
  * `String.fromCodePoint` throws a RangeError past U+10FFFF, so one `&#99999999;`

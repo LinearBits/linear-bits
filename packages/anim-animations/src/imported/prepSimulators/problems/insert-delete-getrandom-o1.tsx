@@ -8,11 +8,7 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import {
@@ -27,7 +23,9 @@ import {
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type RsOp =
-  { kind: 'insert'; val: number } | { kind: 'remove'; val: number } | { kind: 'getRandom' };
+  | { kind: 'insert'; val: number }
+  | { kind: 'remove'; val: number }
+  | { kind: 'getRandom' };
 
 interface RsInput {
   ops: RsOp[];
@@ -227,26 +225,45 @@ function View({ frame, previousFrame }: PluginViewProps<RsState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('lookup idx[val]', 'append or swap-with-last', 'pop & repair map', 'uniform O(1)')}
+      steps={dkSteps(
+        'lookup idx[val]',
+        'append or swap-with-last',
+        'pop & repair map',
+        'uniform O(1)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
         { k: 'size', v: s.nums.length, tone: 'mem' },
         { k: 'op', v: s.op || 'init', tone: 'now' },
         ...(s.out !== null
-          ? [{ k: 'return', v: String(s.out), tone: (s.out === false ? 'bad' : 'good') as 'bad' | 'good' }]
+          ? [
+              {
+                k: 'return',
+                v: String(s.out),
+                tone: (s.out === false ? 'bad' : 'good') as 'bad' | 'good',
+              },
+            ]
           : []),
       ])}
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : isSwap ? 'SWAP-POP' : s.op.split(' ')[0]?.toUpperCase() || 'INIT'}
+          badge={
+            s.done ? 'DONE' : isSwap ? 'SWAP-POP' : s.op.split(' ')[0]?.toUpperCase() || 'INIT'
+          }
           sig={s.op || 'RandomizedSet()'}
           tone={tone}
           pills={[
             { label: 'len(nums)', value: s.nums.length, tone: 'mem' },
             ...(isSwap
-              ? [{ label: 'swap', value: `nums[${s.swapFrom}] ← nums[${s.swapTo}]`, tone: 'now' as const }]
+              ? [
+                  {
+                    label: 'swap',
+                    value: `nums[${s.swapFrom}] ← nums[${s.swapTo}]`,
+                    tone: 'now' as const,
+                  },
+                ]
               : []),
             ...(s.out !== null
               ? [
@@ -307,14 +324,6 @@ function Inspector({ frame }: InspectorProps<RsState>) {
 
 export const manifestId = 'prep-design-insert-delete-getrandom-o1';
 export const title = 'Insert Delete GetRandom O(1)';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('insert-delete-getrandom-o1');
 export const simulator: ProblemSimulator = {

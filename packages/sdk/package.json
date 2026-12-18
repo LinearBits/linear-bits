@@ -3,27 +3,17 @@
   "version": "1.1.0",
   "private": true,
   "description": "Unified TypeScript SDK for LinearBits modules, suites, tools, apps, and course/content packs.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/sdk#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/sdk#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/sdk"
   },
-  "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits/issues"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=24.19.0"
-  },
-  "sideEffects": false,
-  "linearPad": {
-    "pack": false
-  },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "files": [
     "LICENSE",
     "README.md",
@@ -32,6 +22,10 @@
     "!course/*.test.mjs",
     "scripts"
   ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -93,12 +87,12 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
+    "@linear-anim/runtime": ">=0.1.8",
     "@linearbits/design": ">=1.0.0",
     "lucide-react": "^0.456.0",
     "react": "^18.3.1 || ^19.0.0",
     "react-dom": "^18.3.1 || ^19.0.0",
-    "react-router-dom": "^6.0.0 || ^7.0.0",
-    "@linear-anim/runtime": ">=0.1.8"
+    "react-router-dom": "^6.0.0 || ^7.0.0"
   },
   "peerDependenciesMeta": {
     "@linear-anim/runtime": {
@@ -110,6 +104,12 @@
     "react-router-dom": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "linearPad": {
+    "pack": false
   },
   "linearbits": {
     "kind": "lib",

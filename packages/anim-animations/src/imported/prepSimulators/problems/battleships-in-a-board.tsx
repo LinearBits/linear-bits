@@ -46,7 +46,7 @@ function record({ board }: BattleshipsInput): Frame<BattleshipsState>[] {
   emit(
     'INIT',
     `${rows}x${cols}`,
-    'Count an X only when the cell above and the cell to the left are not X. That cell is the ship\'s top-left.',
+    "Count an X only when the cell above and the cell to the left are not X. That cell is the ship's top-left.",
     {},
   );
 
@@ -159,14 +159,6 @@ function Inspector({ frame }: InspectorProps<BattleshipsState>) {
 export const manifestId = 'prep-matrices-battleships-in-a-board';
 export const title = 'Battleships in a Board';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -178,14 +170,16 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '1. The vertical ship joins the first X' },
       { label: '3. The bottom X starts a new ship' },
     ],
-    explain: '(1, 3) and (2, 3) have an X above them, so they belong to the ship that started at (0, 3).',
+    explain:
+      '(1, 3) and (2, 3) have an X above them, so they belong to the ship that started at (0, 3).',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'The scan reaches (0, 3), which is X. The cell above is off the board and the cell to the left is water. What happens?',
+    prompt:
+      'The scan reaches (0, 3), which is X. The cell above is off the board and the cell to the left is water. What happens?',
     choices: [
-      { label: 'Count it. This is the second ship\'s top-left', correct: true },
+      { label: "Count it. This is the second ship's top-left", correct: true },
       { label: 'Skip it because another X exists in the row' },
       { label: 'Flood the whole column before moving on' },
       { label: 'Count it only after visiting (2, 3)' },
@@ -207,14 +201,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The board is X . X X / X . . . / X . X .. Checking only the cell above counts (0, 3). What is the right count?',
+    prompt:
+      'The board is X . X X / X . . . / X . X .. Checking only the cell above counts (0, 3). What is the right count?',
     choices: [
       { label: '3. (0, 3) has an X to its left, so it is the same ship as (0, 2)', correct: true },
       { label: '4. The cell above (0, 3) is empty, so it is a new ship' },
       { label: '2. The one-cell ship at (2, 2) is ignored' },
       { label: '5. Every X in column 0 is its own ship' },
     ],
-    explain: 'Both neighbors matter. The horizontal ship starts at (0, 2). A left-only miss returns 4.',
+    explain:
+      'Both neighbors matter. The horizontal ship starts at (0, 2). A left-only miss returns 4.',
   },
   {
     id: 'hard-complexity',

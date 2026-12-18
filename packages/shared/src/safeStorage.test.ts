@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  createSafeStorage,
-  resetSafeStorageWarningsForTests,
-} from './safeStorage';
+import { createSafeStorage, resetSafeStorageWarningsForTests } from './safeStorage';
 import { EMPTY_ARR, EMPTY_OBJ } from './void';
 
 describe('shared void constants', () => {

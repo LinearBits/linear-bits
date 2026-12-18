@@ -246,15 +246,9 @@ function Inspector({ frame }: InspectorProps<SpiralState>) {
 export const manifestId = 'prep-matrices-print-matrix-in-spiral-order';
 export const title = 'Print matrix in spiral Order';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-print-matrix-in-spiral-order');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-print-matrix-in-spiral-order',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

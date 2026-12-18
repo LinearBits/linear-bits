@@ -245,10 +245,7 @@ export function checkZipDirectory(
   if (checkEncryption && directory.entries.some((entry) => entry.encrypted)) {
     throw new ZipInspectionError('ENCRYPTED');
   }
-  if (
-    checkMethod &&
-    directory.entries.some((entry) => entry.method !== 0 && entry.method !== 8)
-  ) {
+  if (checkMethod && directory.entries.some((entry) => entry.method !== 0 && entry.method !== 8)) {
     throw new ZipInspectionError('UNSUPPORTED_METHOD');
   }
   if (directory.entries.some((entry) => entry.uncompressedSize > limits.maxEntryBytes)) {

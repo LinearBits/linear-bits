@@ -25,7 +25,9 @@ describe('implement-stack-with-min stack walk', () => {
         { kind: 'min' },
       ],
     });
-    const afterSeven = frames.find((frame) => frame.move.type === 'PUSH' && frame.state.op === 'push 7');
+    const afterSeven = frames.find(
+      (frame) => frame.move.type === 'PUSH' && frame.state.op === 'push 7',
+    );
     expect(afterSeven?.state.vals).toEqual([5, 3, 7]);
     expect(afterSeven?.state.mins).toEqual([5, 3, 3]);
 

@@ -11,7 +11,15 @@
  * highlights and `**words**` emphasis, nothing else.
  */
 
-export type DoodleTone = 'pink' | 'blue' | 'orange' | 'green' | 'purple' | 'teal' | 'yellow' | 'red';
+export type DoodleTone =
+  | 'pink'
+  | 'blue'
+  | 'orange'
+  | 'green'
+  | 'purple'
+  | 'teal'
+  | 'yellow'
+  | 'red';
 export type DoodleInk = DoodleTone | 'ink' | 'faint';
 export type DoodleRichText = string;
 /** A box value: a number or a very short string (≤ 4 characters). */
@@ -305,7 +313,10 @@ export type DoodleScene =
 
 /** Scenes that play frame by frame; an animation uses one of these. */
 export type DoodleFramedScene =
-  DoodleArrayScene | DoodleGridScene | DoodleGraphScene | DoodlePlotScene;
+  | DoodleArrayScene
+  | DoodleGridScene
+  | DoodleGraphScene
+  | DoodlePlotScene;
 
 export interface DoodleStep {
   /** kebab-case, unique in its explainer. */

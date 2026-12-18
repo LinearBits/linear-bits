@@ -8,11 +8,7 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem, Pane } from './hash-family-kit';
@@ -145,10 +141,12 @@ function View({ frame, previousFrame }: PluginViewProps<SnapState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('set(i, v) overwrites tail if snapId == sid else appends (sid, v)',
+      steps={dkSteps(
+        'set(i, v) overwrites tail if snapId == sid else appends (sid, v)',
         'snap() returns sid++ in O(1) without copying array',
         'get(i, snapId) binary-searches last stamp <= snapId',
-        'return value',)}
+        'return value',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -159,7 +157,9 @@ function View({ frame, previousFrame }: PluginViewProps<SnapState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : isGet ? 'BINARY SEARCH' : isSnap ? 'SNAP++' : s.op ? 'SET' : 'INIT'}
+          badge={
+            s.done ? 'DONE' : isGet ? 'BINARY SEARCH' : isSnap ? 'SNAP++' : s.op ? 'SET' : 'INIT'
+          }
           sig={
             s.op
               ? `${s.op}${s.result !== null ? ` → ${s.result}` : isSnap ? ` → ${s.sid - 1}` : ''}`
@@ -168,7 +168,9 @@ function View({ frame, previousFrame }: PluginViewProps<SnapState>) {
           tone={s.done || isGet || isSnap ? 'good' : 'now'}
           pills={[
             { label: 'live snapId', value: s.sid, tone: 'now' },
-            ...(s.result !== null ? [{ label: 'return', value: s.result, tone: 'good' as const }] : []),
+            ...(s.result !== null
+              ? [{ label: 'return', value: s.result, tone: 'good' as const }]
+              : []),
           ]}
         />
 
@@ -243,14 +245,6 @@ function Inspector({ frame }: InspectorProps<SnapState>) {
 
 export const manifestId = 'prep-design-snapshot-array';
 export const title = 'Snapshot Array';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('snapshot-array');
 export const simulator: ProblemSimulator = {

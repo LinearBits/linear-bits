@@ -217,16 +217,9 @@ function Inspector({ frame }: InspectorProps<LpsState>) {
 export const manifestId = 'prep-strings-longest-palindromic-substring';
 export const title = 'Longest palindromic substring';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-longest-palindromic-substring');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-longest-palindromic-substring',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

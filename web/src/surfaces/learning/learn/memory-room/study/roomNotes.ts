@@ -52,7 +52,12 @@ export type MemoryRoomNotesLog = Readonly<Record<string, string>>;
  * instead of quietly losing what the learner typed.
  */
 export type RoomNoteWriteResult =
-  'saved' | 'cleared' | 'too-long' | 'full' | 'unavailable' | 'invalid';
+  | 'saved'
+  | 'cleared'
+  | 'too-long'
+  | 'full'
+  | 'unavailable'
+  | 'invalid';
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

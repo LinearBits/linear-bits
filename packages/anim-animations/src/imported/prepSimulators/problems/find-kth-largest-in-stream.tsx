@@ -163,19 +163,12 @@ function Inspector({ frame }: InspectorProps<KthStreamState>) {
 export const manifestId = 'prep-streams-io-find-kth-largest-in-stream';
 export const title = 'Find Kth largest in stream';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'k is 3, the initial values are 4 and 5, and the stream is 8, 2, 9. What does add return?',
+    prompt:
+      'k is 3, the initial values are 4 and 5, and the stream is 8, 2, 9. What does add return?',
     choices: [
       { label: '[4, 4, 5]. The root stays 4 after 2, then becomes 5 after 9', correct: true },
       { label: '[8, 8, 9]. The largest value seen so far is the answer' },
@@ -201,24 +194,30 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Medium',
     prompt: '8 has been added. What stays true?',
     choices: [
-      { label: 'Min-heap holds [4, 5, 8]; root 4 is the 3rd largest value seen so far', correct: true },
+      {
+        label: 'Min-heap holds [4, 5, 8]; root 4 is the 3rd largest value seen so far',
+        correct: true,
+      },
       { label: 'The heap stores 4 and 5 only. Later values never join the initial ones' },
       { label: 'The heap stores every value so far. It grows with the stream' },
       { label: 'The root is 8. The largest value sits at the root' },
     ],
-    explain: 'Among the three largest, the smallest is the 3rd largest, and that value is the root.',
+    explain:
+      'Among the three largest, the smallest is the 3rd largest, and that value is the root.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'k is 2, the initial values are 5, 6, and 7, and the stream is 1, 8. What does add return?',
+    prompt:
+      'k is 2, the initial values are 5, 6, and 7, and the stream is 1, 8. What does add return?',
     choices: [
       { label: '[6, 7]. The heap starts as 6 and 7, and 8 evicts 6', correct: true },
       { label: '[5, 5]. The first initial value stays the root' },
       { label: '[7, 8]. The largest stored value is the kth largest' },
       { label: '[1, 1]. The stream replaces the initial heap' },
     ],
-    explain: '5 is the smallest of the three initial values, so it is removed before add is called.',
+    explain:
+      '5 is the smallest of the three initial values, so it is removed before add is called.',
   },
   {
     id: 'hard-complexity',

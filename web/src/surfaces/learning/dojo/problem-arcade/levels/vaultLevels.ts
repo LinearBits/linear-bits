@@ -34,7 +34,13 @@ import {
  * both longest-increasing-path twins fold 1 + max) but draw different graphs.
  */
 type VaultDialect =
-  'topo' | 'longest' | 'clone-graph' | 'clone-list' | 'cycle' | 'regex' | 'runlength';
+  | 'topo'
+  | 'longest'
+  | 'clone-graph'
+  | 'clone-list'
+  | 'cycle'
+  | 'regex'
+  | 'runlength';
 
 const MODE_OF: Record<VaultDialect, VaultMode> = {
   topo: 'topo',

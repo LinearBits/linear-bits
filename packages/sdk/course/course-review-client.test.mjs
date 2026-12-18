@@ -8,7 +8,10 @@ const client = readFileSync(new URL('./course-review-client.js', import.meta.url
 const key = 'linearbits:course-study:test';
 
 function page(storage, id) {
-  const window = new Window({ url: 'https://course.test/', settings: { enableJavaScriptEvaluation: true } });
+  const window = new Window({
+    url: 'https://course.test/',
+    settings: { enableJavaScriptEvaluation: true },
+  });
   Object.defineProperty(window, 'localStorage', { value: storage });
   window.document.body.innerHTML = `<main data-course-id="test">
     <button data-cycle-theme></button>
@@ -18,7 +21,9 @@ function page(storage, id) {
   const done = window.document.querySelector('[data-toggle-done]');
   const input = window.document.querySelector('textarea');
   return {
-    window, done, input,
+    window,
+    done,
+    input,
     write(value) {
       input.value = value;
       input.dispatchEvent(new window.Event('input'));
@@ -27,28 +32,43 @@ function page(storage, id) {
 }
 
 describe('published course study pages', () => {
-  it.each([false, true])('keeps study link icons and names in both menus (optional tools: %s)', (optional) => {
-    const { document } = new Window();
-    const stats = {
-      flashcards: 47, examQuestions: 38, glossaryTerms: 12,
-      bugDrills: optional ? 3 : 0, labs: optional ? 2 : 0,
-    };
-    const data = { courseId: 'test', stats, toolkit: optional ? {} : null };
-    document.body.innerHTML = studySuiteBar('topics/arrays.html', data, 'roadmap');
-    const menus = document.querySelectorAll('.suite-nav');
-    expect(menus.length).toBe(2);
-    for (const menu of menus) {
-      const links = Array.from(menu.querySelectorAll('a'));
-      expect(links.map((link) => link.textContent)).toEqual([
-        'Syllabus', 'Roadmap', 'Flashcards (47)', 'Mock Exam (38)', 'Cheat Sheet', 'Glossary (12)',
-        ...(optional ? ['Bug Clinic (3)', 'Code Labs (2)', 'Workbench'] : []),
-      ]);
-      expect(menu.querySelector('[aria-current="page"]').getAttribute('href')).toBe('../roadmap.html');
-      for (const link of links) {
-        expect(link.querySelector('svg[aria-hidden="true"] path')?.getAttribute('d')).toMatch(/^M/);
+  it.each([false, true])(
+    'keeps study link icons and names in both menus (optional tools: %s)',
+    (optional) => {
+      const { document } = new Window();
+      const stats = {
+        flashcards: 47,
+        examQuestions: 38,
+        glossaryTerms: 12,
+        bugDrills: optional ? 3 : 0,
+        labs: optional ? 2 : 0,
+      };
+      const data = { courseId: 'test', stats, toolkit: optional ? {} : null };
+      document.body.innerHTML = studySuiteBar('topics/arrays.html', data, 'roadmap');
+      const menus = document.querySelectorAll('.suite-nav');
+      expect(menus.length).toBe(2);
+      for (const menu of menus) {
+        const links = Array.from(menu.querySelectorAll('a'));
+        expect(links.map((link) => link.textContent)).toEqual([
+          'Syllabus',
+          'Roadmap',
+          'Flashcards (47)',
+          'Mock Exam (38)',
+          'Cheat Sheet',
+          'Glossary (12)',
+          ...(optional ? ['Bug Clinic (3)', 'Code Labs (2)', 'Workbench'] : []),
+        ]);
+        expect(menu.querySelector('[aria-current="page"]').getAttribute('href')).toBe(
+          '../roadmap.html',
+        );
+        for (const link of links) {
+          expect(link.querySelector('svg[aria-hidden="true"] path')?.getAttribute('d')).toMatch(
+            /^M/,
+          );
+        }
       }
-    }
-  });
+    },
+  );
 
   it('restores the current revision before rendering the stylesheet', () => {
     const script = studyThemeHead('test').match(/<script [^>]+>([\s\S]*)<\/script>/)[1];
@@ -105,8 +125,11 @@ describe('published course study pages', () => {
     const backing = new Window().localStorage;
     let fail = true;
     const storage = {
-      get length() { return backing.length; },
-      getItem: (k) => backing.getItem(k), key: (i) => backing.key(i),
+      get length() {
+        return backing.length;
+      },
+      getItem: (k) => backing.getItem(k),
+      key: (i) => backing.key(i),
       setItem(k, v) {
         if (fail) throw new Error('quota exceeded');
         backing.setItem(k, v);
@@ -114,10 +137,14 @@ describe('published course study pages', () => {
     };
     const a = page(storage, 'a');
     a.write('important');
-    expect(a.window.document.querySelector('[role="status"]')?.textContent).toMatch(/could not save/i);
+    expect(a.window.document.querySelector('[role="status"]')?.textContent).toMatch(
+      /could not save/i,
+    );
     fail = false;
     a.write('important edit');
-    expect(a.window.document.querySelector('[role="status"]')?.textContent ?? '').not.toMatch(/could not save/i);
+    expect(a.window.document.querySelector('[role="status"]')?.textContent ?? '').not.toMatch(
+      /could not save/i,
+    );
     expect(page(storage, 'a').input.value).toBe('important edit');
   });
 });

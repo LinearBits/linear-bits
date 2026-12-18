@@ -13,7 +13,9 @@ describe('simplify-path stack walk', () => {
 
   it('pushes names and pops on .. so the stack holds the canonical parts', () => {
     const frames = simulator.record({ path: '/a/./b/../../c/' });
-    const afterB = frames.find((frame) => frame.state.part === 'b' && frame.state.action === 'push');
+    const afterB = frames.find(
+      (frame) => frame.state.part === 'b' && frame.state.action === 'push',
+    );
     expect(afterB?.state.stack).toEqual(['a', 'b']);
 
     const afterUp = frames.filter((frame) => frame.state.action === 'pop');

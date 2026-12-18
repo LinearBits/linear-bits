@@ -191,7 +191,11 @@ function View({ frame }: PluginViewProps<DfsReachState>) {
             <RailStat k="depth" v={`${s.stack.length} (max ${s.maxDepth})`} tone="warn" />
           </RailGroup>
           {s.done && (
-            <RailResult label="reached" value={s.found ? 'true' : 'false'} tone={s.found ? 'good' : 'bad'} />
+            <RailResult
+              label="reached"
+              value={s.found ? 'true' : 'false'}
+              tone={s.found ? 'good' : 'bad'}
+            />
           )}
         </>
       }
@@ -221,7 +225,10 @@ function Inspector({ frame }: InspectorProps<DfsReachState>) {
     <VizInspector>
       <VizStatRow k="src → dst" v={`${s.src} → ${s.dst}`} />
       <VizStatRow k="current" v={s.active ?? '—'} />
-      <VizStatRow k="call stack" v={s.stack.length ? s.stack.map((v) => `visit(${v})`).join(' → ') : '—'} />
+      <VizStatRow
+        k="call stack"
+        v={s.stack.length ? s.stack.map((v) => `visit(${v})`).join(' → ') : '—'}
+      />
       <VizStatRow k="calls made" v={s.calls} />
       <VizStatRow k="reached" v={s.done ? (s.found ? 'yes' : 'no') : '…'} />
     </VizInspector>

@@ -178,7 +178,9 @@ export function EmptyStatePresentational({
           ) : null}
         </div>
       </div>
-      {children ? <div className="flex flex-wrap items-center justify-center gap-2">{children}</div> : null}
+      {children ? (
+        <div className="flex flex-wrap items-center justify-center gap-2">{children}</div>
+      ) : null}
     </aside>
   );
 }

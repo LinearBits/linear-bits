@@ -8,11 +8,7 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem, Pane } from './hash-family-kit';
@@ -311,7 +307,13 @@ function View({ frame, previousFrame }: PluginViewProps<FsState>) {
 
   const entries = flattenFsTree(s.tree, s.activePath);
   const cwd = s.activePath.length ? `/${s.activePath.join('/')}` : '/';
-  const step = s.done ? 3 : s.op.startsWith('ls') || s.op.startsWith('read') ? 2 : s.created ? 1 : 0;
+  const step = s.done
+    ? 3
+    : s.op.startsWith('ls') || s.op.startsWith('read')
+      ? 2
+      : s.created
+        ? 1
+        : 0;
 
   const outItems: OutputItem[] = s.outputs.map((val, i) => ({
     text: formatOutput(val),
@@ -321,7 +323,12 @@ function View({ frame, previousFrame }: PluginViewProps<FsState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('split("/a/b") segments', 'walk / create trie node', 'sort dir keys or read file', 'return O(p + k log k)')}
+      steps={dkSteps(
+        'split("/a/b") segments',
+        'walk / create trie node',
+        'sort dir keys or read file',
+        'return O(p + k log k)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -332,7 +339,9 @@ function View({ frame, previousFrame }: PluginViewProps<FsState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.created ? 'CREATE' : (s.op.split(' ')[0] || 'INIT').toUpperCase()}
+          badge={
+            s.done ? 'DONE' : s.created ? 'CREATE' : (s.op.split(' ')[0] || 'INIT').toUpperCase()
+          }
           sig={s.op || 'FileSystem() — root /'}
           tone={s.created || s.done || s.result ? 'good' : 'now'}
           pills={[
@@ -352,36 +361,21 @@ function View({ frame, previousFrame }: PluginViewProps<FsState>) {
           tagTone={s.created ? 'good' : 'mem'}
         >
           <div className="dk-tree-grid">
-            <div
-              className="dk-tree-node"
-              data-tone={s.activePath.length === 0 ? 'now' : 'look'}
-            >
+            <div className="dk-tree-node" data-tone={s.activePath.length === 0 ? 'now' : 'look'}>
               <span className="dk-pill__k">ROOT DIR</span>
               <strong>📁 /</strong>
-              <span className="dk-pill__k">
-                {Object.keys(s.tree.children).length} child(ren)
-              </span>
+              <span className="dk-pill__k">{Object.keys(s.tree.children).length} child(ren)</span>
             </div>
             {entries.map((e) => (
               <div
                 key={e.fullPath}
                 className="dk-tree-node"
-                data-tone={
-                  e.active
-                    ? s.created
-                      ? 'good'
-                      : 'now'
-                    : e.onWalk
-                      ? 'look'
-                      : 'mem'
-                }
+                data-tone={e.active ? (s.created ? 'good' : 'now') : e.onWalk ? 'look' : 'mem'}
               >
                 <span className="dk-pill__k">
                   {e.isFile ? 'FILE NODE' : `DIR depth=${e.depth + 1}`}
                 </span>
-                <strong>
-                  {e.isFile ? `📄 ${e.fullPath}` : `📁 ${e.fullPath}/`}
-                </strong>
+                <strong>{e.isFile ? `📄 ${e.fullPath}` : `📁 ${e.fullPath}/`}</strong>
                 <span className="dk-pill__k">
                   {e.isFile ? `"${e.content}"` : `${e.childCount} child(ren)`}
                 </span>

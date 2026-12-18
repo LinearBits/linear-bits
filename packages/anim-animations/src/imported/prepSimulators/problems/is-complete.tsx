@@ -173,15 +173,6 @@ function Inspector({ frame }: InspectorProps<IsCompleteState>) {
 export const manifestId = 'prep-trees-is-complete';
 export const title = 'Is complete';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-is-complete');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

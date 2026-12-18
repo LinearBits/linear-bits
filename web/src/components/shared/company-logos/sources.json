@@ -140,9 +140,7 @@
       "license": "CC0-1.0",
       "sourceSha256": "5a7d8491e42d335210691072118ed3a17b056e0c98882903af6b2133cb07ddeb",
       "sha256": "e141da11f21d9d2046175b93cb2d87c76d2eb1b036e5fe2919e5fda413fb3784",
-      "modifications": [
-        "Retained the eye-symbol path and adjusted the viewBox; wordmark omitted."
-      ]
+      "modifications": ["Retained the eye-symbol path and adjusted the viewBox; wordmark omitted."]
     },
     {
       "companyId": "netflix",

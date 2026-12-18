@@ -13,11 +13,7 @@ export function ConnectionDot({
   className?: string;
 }) {
   const tone =
-    status === 'open'
-      ? 'bg-good'
-      : status === 'connecting'
-        ? 'animate-pulse bg-warn'
-        : 'bg-bad';
+    status === 'open' ? 'bg-good' : status === 'connecting' ? 'animate-pulse bg-warn' : 'bg-bad';
   return (
     <span
       className={cn(

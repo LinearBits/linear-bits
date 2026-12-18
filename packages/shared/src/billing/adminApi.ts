@@ -34,12 +34,7 @@ export async function upsertAdminBillingPlan(
   id: string,
   body: Partial<BillingPlan>,
 ): Promise<FetchResult<unknown>> {
-  const {
-    price_cents: _priceCents,
-    trial_days: _trialDays,
-    prices: _prices,
-    ...metadata
-  } = body;
+  const { price_cents: _priceCents, trial_days: _trialDays, prices: _prices, ...metadata } = body;
   return platformFetchStatus(`/api/admin/billing/plans/${encodeURIComponent(id)}`, {
     method: 'PUT',
     body: JSON.stringify(metadata),

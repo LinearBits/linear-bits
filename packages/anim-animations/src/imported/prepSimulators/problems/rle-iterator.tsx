@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  OutputPill,
-  type OutputItem,
-  Pane,
-  TokenRow,
-  type TokenSpec,
-} from './hash-family-kit';
+import { OutputPill, type OutputItem, Pane, TokenRow, type TokenSpec } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface RleInput {
@@ -55,7 +45,8 @@ function record({ encoding, calls }: RleInput): Frame<RleState>[] {
   }));
 
   const pairs: string[] = [];
-  for (let i = 0; i + 1 < encoding.length; i += 2) pairs.push(`${encoding[i]!} × ${encoding[i + 1]!}`);
+  for (let i = 0; i + 1 < encoding.length; i += 2)
+    pairs.push(`${encoding[i]!} × ${encoding[i + 1]!}`);
   emit(
     'INIT',
     `${pairs.length} pairs`,
@@ -141,13 +132,14 @@ function View({ frame, previousFrame }: PluginViewProps<RleState>) {
         : i < s.idx
           ? 'spent'
           : `enc[${i}..${i + 1}]`,
-      state: isCursor && s.result !== null && s.result >= 0
-        ? 'hit'
-        : isCursor
-          ? 'active'
-          : isDrained
-            ? 'visited'
-            : 'stored',
+      state:
+        isCursor && s.result !== null && s.result >= 0
+          ? 'hit'
+          : isCursor
+            ? 'active'
+            : isDrained
+              ? 'visited'
+              : 'stored',
     });
   }
 
@@ -160,10 +152,12 @@ function View({ frame, previousFrame }: PluginViewProps<RleState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('while n > enc[idx]: n -= enc[idx], idx += 2',
+      steps={dkSteps(
+        'while n > enc[idx]: n -= enc[idx], idx += 2',
         'if idx >= len: return -1 (exhausted)',
         'enc[idx] -= n in place (no decompression)',
-        'return enc[idx + 1]',)}
+        'return enc[idx + 1]',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -182,8 +176,20 @@ function View({ frame, previousFrame }: PluginViewProps<RleState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : isEof ? 'EXHAUSTED' : isSpend ? 'SKIP RUN' : s.op ? 'BITE RUN' : 'INIT'}
-          sig={s.op ? `${s.op}${s.result !== null ? ` → ${s.result}` : ''}` : 'RLEIterator(encoding)'}
+          badge={
+            s.done
+              ? 'DONE'
+              : isEof
+                ? 'EXHAUSTED'
+                : isSpend
+                  ? 'SKIP RUN'
+                  : s.op
+                    ? 'BITE RUN'
+                    : 'INIT'
+          }
+          sig={
+            s.op ? `${s.op}${s.result !== null ? ` → ${s.result}` : ''}` : 'RLEIterator(encoding)'
+          }
           tone={tone}
           pills={[
             { label: 'cursor idx', value: s.idx, tone: 'now' },
@@ -233,14 +239,6 @@ function Inspector({ frame }: InspectorProps<RleState>) {
 
 export const manifestId = 'prep-design-rle-iterator';
 export const title = 'RLE Iterator';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('rle-iterator');
 export const simulator: ProblemSimulator = {

@@ -252,7 +252,13 @@ function View({ frame }: PluginViewProps<EqualSumState>) {
   const changed1 = raise1 ? changedSmall : changedLarge;
   const changed2 = raise1 ? changedLarge : changedSmall;
 
-  const diceRow = (arr: number[], raise: boolean, changed: boolean[], name: string, sum: number) => (
+  const diceRow = (
+    arr: number[],
+    raise: boolean,
+    changed: boolean[],
+    name: string,
+    sum: number,
+  ) => (
     <>
       <div className={cn('mt-2 font-mono', vizText.xs, 'text-ink3')}>
         {name} · sum {sum}
@@ -356,26 +362,22 @@ function Inspector({ frame }: InspectorProps<EqualSumState>) {
 export const manifestId = 'prep-sorting-equal-sum-arrays-with-minimum-number-of-operations';
 export const title = 'Equal Sum Arrays with Minimum Number of Operations';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
     prompt: 'The arrays are [1,2,3,4,5,6] and [1,1,2,2,2,2]. How many changes equalize the sums?',
     choices: [
-      { label: '3. The sums are 21 and 10, and three gains of 5 cover the gap of 11', correct: true },
+      {
+        label: '3. The sums are 21 and 10, and three gains of 5 cover the gap of 11',
+        correct: true,
+      },
       { label: '11. Each operation closes the gap by 1' },
       { label: '2. Two gains of 5 are 10, and that is close enough' },
       { label: '-1. The sums differ, so they cannot meet' },
     ],
-    explain: 'The two 1s can each rise by 5, and the 6 can fall by 5. Three of those moves cover 11.',
+    explain:
+      'The two 1s can each rise by 5, and the 6 can fall by 5. Three of those moves cover 11.',
   },
   {
     id: 'easy-goal',
@@ -387,7 +389,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Skip bucket 5 and start with the gains of 4' },
       { label: 'Take 1. One die changed to 6 is enough' },
     ],
-    explain: 'The fewest moves come from the largest gains. Ceiling of 11 divided by 5 is 3, and the bucket has 3.',
+    explain:
+      'The fewest moves come from the largest gains. Ceiling of 11 divided by 5 is 3, and the bucket has 3.',
   },
   {
     id: 'medium-core',
@@ -404,14 +407,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'One array is seven 1s and the other is [6]. What is the answer, and what about six 6s against [5]?',
+    prompt:
+      'One array is seven 1s and the other is [6]. What is the answer, and what about six 6s against [5]?',
     choices: [
       { label: 'Return -1. Six 6s against [5] is still possible and returns 7', correct: true },
       { label: 'Return 7. Seven 1s can each become 6 and match the single 6' },
       { label: 'Also return -1 for six 6s vs [5], assuming 6x as many dice is invalid' },
       { label: 'Return 1. Changing the 6 into a 1 matches the seven 1s' },
     ],
-    explain: '7 is more than 6 times 1. Six dice against one can still meet: six drops of 5 plus one rise of 1 close a gap of 31.',
+    explain:
+      '7 is more than 6 times 1. Six dice against one can still meet: six drops of 5 plus one rise of 1 close a gap of 31.',
   },
   {
     id: 'hard-complexity',

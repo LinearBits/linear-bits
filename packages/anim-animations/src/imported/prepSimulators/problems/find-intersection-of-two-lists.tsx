@@ -124,7 +124,7 @@ function record(input: IntersectInput): Frame<IntersectState>[] {
   emit(
     'INIT',
     'pa=a, pb=b',
-    'When a pointer reaches the end of its list, it continues at the other list\'s head. They meet at the first shared node.',
+    "When a pointer reaches the end of its list, it continues at the other list's head. They meet at the first shared node.",
     { pa: headA, pb: headB },
   );
 
@@ -313,27 +313,20 @@ function Inspector({ frame }: InspectorProps<IntersectState>) {
 export const manifestId = 'prep-linked-lists-find-intersection-of-two-lists';
 export const title = 'Find intersection of two lists';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'A is 3, 7, 8, 4, 5 and B is 9, 8, 4, 5. The tail from 8 is shared. Where do the lists meet?',
+    prompt:
+      'A is 3, 7, 8, 4, 5 and B is 9, 8, 4, 5. The tail from 8 is shared. Where do the lists meet?',
     choices: [
       { label: 'Node 8. That is the first node reachable from both heads', correct: true },
       { label: 'Node 4. The second shared node is the junction' },
       { label: 'Node 9. B is shorter, so its first node is the junction' },
       { label: 'Nil. Different lengths mean the lists cannot join' },
     ],
-    explain: '3 and 7 belong only to A, and 9 belongs only to B. From 8 onward the nodes are the same.',
+    explain:
+      '3 and 7 belong only to A, and 9 belongs only to B. From 8 onward the nodes are the same.',
   },
   {
     id: 'easy-goal',
@@ -352,29 +345,36 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Medium',
     prompt: 'Each pointer has fallen off its own list. What is still true?',
     choices: [
-      { label: 'Switching heads aligns both pointers at the same distance from node 8', correct: true },
+      {
+        label: 'Switching heads aligns both pointers at the same distance from node 8',
+        correct: true,
+      },
       { label: 'Node 8 was already returned before either pointer switched list heads' },
       { label: 'The shorter pointer stays at nil. Only the longer list switches' },
       { label: 'Both list lengths were precounted to advance the longer list’s pointer' },
     ],
-    explain: 'Switching heads makes each pointer walk both prefixes. The extra node on A is paid for by the hop onto B.',
+    explain:
+      'Switching heads makes each pointer walk both prefixes. The extra node on A is paid for by the hop onto B.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'A is 4, 1 and B is 5, 6, 1, then both continue through 8, 4, 5. What is the intersection?',
+    prompt:
+      'A is 4, 1 and B is 5, 6, 1, then both continue through 8, 4, 5. What is the intersection?',
     choices: [
       { label: 'Node 8. The two nodes that store 1 are different nodes', correct: true },
       { label: 'The node 1 on A. Both lists store 1, so that value is the junction' },
       { label: 'Node 4. The shared tail starts at the second 4' },
       { label: 'Nil. Different prefixes mean the lists never join' },
     ],
-    explain: 'A\'s 1 and B\'s 1 are separate nodes. The first node with one identity on both lists is 8.',
+    explain:
+      "A's 1 and B's 1 are separate nodes. The first node with one identity on both lists is 8.",
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each pointer walks each list once, and only the two pointers are stored. What is the cost?',
+    prompt:
+      'Each pointer walks each list once, and only the two pointers are stored. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n) time and O(n) space — every node of A is stored' },

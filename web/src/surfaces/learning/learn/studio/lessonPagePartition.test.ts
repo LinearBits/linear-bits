@@ -100,7 +100,8 @@ describe('partitionLessonBlocks', () => {
 
   it('keeps the Java arrays and grids runnable lab on the practice leaf', () => {
     const lesson = packLessonById.get('java-micro-arrays-grids') as unknown as
-      LessonDef | undefined;
+      | LessonDef
+      | undefined;
     expect(lesson).toBeDefined();
 
     const { left, right } = partitionMicroCodingLessonBlocks(lesson!.blocks);

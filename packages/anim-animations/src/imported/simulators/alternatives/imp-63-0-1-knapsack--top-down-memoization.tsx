@@ -178,7 +178,9 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
         : type === 'HIT'
           ? `memo[${idx},${cap}] hit`
           : `best(${idx}, ${cap})`;
-  const memoCount = s.memo.slice(0, n).reduce((sum, row) => sum + row.filter((v) => v !== EMPTY).length, 0);
+  const memoCount = s.memo
+    .slice(0, n)
+    .reduce((sum, row) => sum + row.filter((v) => v !== EMPTY).length, 0);
   return (
     <DpCanvas
       steps={MEMO_STEPS}
@@ -207,8 +209,18 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
       />
       <Choice
         options={[
-          { id: 'skip', label: 'skip', value: s.skip == null ? '—' : String(s.skip), picked: s.skip !== null && (s.take === null || s.skip >= s.take) && type === 'STORE' },
-          { id: 'take', label: 'take', value: s.take == null ? '—' : String(s.take), picked: s.take !== null && s.skip !== null && s.take > s.skip },
+          {
+            id: 'skip',
+            label: 'skip',
+            value: s.skip == null ? '—' : String(s.skip),
+            picked: s.skip !== null && (s.take === null || s.skip >= s.take) && type === 'STORE',
+          },
+          {
+            id: 'take',
+            label: 'take',
+            value: s.take == null ? '—' : String(s.take),
+            picked: s.take !== null && s.skip !== null && s.take > s.skip,
+          },
         ]}
       />
       <div className="ac-chips" aria-label="call stack">

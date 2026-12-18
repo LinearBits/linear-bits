@@ -265,15 +265,9 @@ function computeLip(matrix: number[][]): number {
 export const manifestId = 'prep-matrices-longest-increasing-path-in-a-matrix';
 export const title = 'Longest Increasing Path in a Matrix';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-longest-increasing-path-in-a-matrix');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-longest-increasing-path-in-a-matrix',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -188,7 +188,7 @@ func worldTemplateSpecs() []TemplateSpec {
 					{
 						FrameLabel: "Frame 1 · Expand right",
 						Title:      "Unique tiles slide cleanly inside the frame",
-						State:      `[ A | B | C ] a   left=0  right=2  best=3`,
+						State:      `[ A | B | C ] A   left=0  right=2  best=3`,
 						Body:       "Each character is recorded in Leo's index map (`A→0, B→1, C→2`). No collision yet, so the window keeps growing.",
 					},
 					{
@@ -427,7 +427,7 @@ func worldMessageSpecs() []MessageSpec {
 					{
 						FrameLabel: "Leap 1 · Cut in half",
 						Title:      "One comparison eliminates 500,000 wrong answers",
-						State:      `[0 ........... 500,000 ........... 1,000,000]  ->  keep right half`,
+						State:      `[0 ..... 500,000 ..... 1,000,000]  ->  keep right half`,
 						Body:       "Linear scan checks one slot at a time; binary search throws away an entire half-city on every check.",
 					},
 					{

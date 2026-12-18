@@ -189,7 +189,11 @@ function View({ frame }: PluginViewProps<JumpGameState>) {
   const last = n - 1;
   const step = state.phase === 'done' ? 2 : state.phase === 'reach' ? 1 : 0;
   const { shown, air, still } = useHop(state.fromI, state.i);
-  const showArc = state.phase !== 'init' && state.phase !== 'done' && state.i !== null && state.candidate !== null;
+  const showArc =
+    state.phase !== 'init' &&
+    state.phase !== 'done' &&
+    state.i !== null &&
+    state.candidate !== null;
   const arcKind = state.extended ? 'is-extend' : state.phase === 'scan' ? 'is-propose' : 'is-short';
   const land = state.candidate == null ? null : Math.min(state.candidate, last);
   const reachAt = Math.min(Math.max(state.reach, 0), Math.max(last, 0));
@@ -228,7 +232,11 @@ function View({ frame }: PluginViewProps<JumpGameState>) {
                 className="jg-arcs"
                 viewBox={cells.metrics.width ? `0 0 ${cells.metrics.width} 118` : `0 0 ${n} 1`}
                 preserveAspectRatio="none"
-                style={cells.metrics.width ? { left: cells.metrics.left, width: cells.metrics.width } : undefined}
+                style={
+                  cells.metrics.width
+                    ? { left: cells.metrics.left, width: cells.metrics.width }
+                    : undefined
+                }
                 aria-hidden="true"
               >
                 <path d={arc || jumpArc(state.i, state.candidate, last)} className={arcKind} />
@@ -316,9 +324,15 @@ function View({ frame }: PluginViewProps<JumpGameState>) {
             <span>last</span>
             <strong key={last}>{last}</strong>
           </div>
-          <div className={state.result === true ? 'is-yes' : state.result === false ? 'is-no' : undefined}>
+          <div
+            className={
+              state.result === true ? 'is-yes' : state.result === false ? 'is-no' : undefined
+            }
+          >
             <span>verdict</span>
-            <strong key={String(state.result)}>{state.result === null ? '…' : state.result ? 'true' : 'false'}</strong>
+            <strong key={String(state.result)}>
+              {state.result === null ? '…' : state.result ? 'true' : 'false'}
+            </strong>
           </div>
         </div>
       </div>

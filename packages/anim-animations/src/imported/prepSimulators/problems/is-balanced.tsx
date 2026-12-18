@@ -182,10 +182,7 @@ function Inspector({ frame }: InspectorProps<BalancedState>) {
       <VizStatRow k="right height (R)" v={s.r ?? '—'} />
       <VizStatRow k="heights done" v={s.done.length} />
       <VizStatRow k="imbalance at" v={s.bad !== null ? (s.tree[s.bad]! ?? s.bad) : '—'} />
-      <VizStatRow
-        k="answer"
-        v={s.answer === null ? '…' : s.answer ? 'balanced' : 'not balanced'}
-      />
+      <VizStatRow k="answer" v={s.answer === null ? '…' : s.answer ? 'balanced' : 'not balanced'} />
     </VizInspector>
   );
 }
@@ -206,15 +203,6 @@ function computeBalanced(tree: Cell[]): boolean {
   };
   return check(0) !== -1;
 }
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-is-balanced');
 export const simulator: ProblemSimulator = {

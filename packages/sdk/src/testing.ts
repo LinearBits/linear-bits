@@ -114,8 +114,10 @@ export function createTestPlatformHost(options: TestPlatformHostOptions = {}): T
     staff: options.viewer?.staff ?? false,
   });
   const workspace: PlatformWorkspace = Object.freeze({
-    mode: options.workspace?.mode ?? (options.workspace?.tenantId === null ? 'personal' : 'company'),
-    tenantId: options.workspace?.tenantId === undefined ? 'tenant-test' : options.workspace.tenantId,
+    mode:
+      options.workspace?.mode ?? (options.workspace?.tenantId === null ? 'personal' : 'company'),
+    tenantId:
+      options.workspace?.tenantId === undefined ? 'tenant-test' : options.workspace.tenantId,
     companyId: options.workspace?.companyId ?? 'company-test',
     role: options.workspace?.role ?? 'tenant_admin',
   });

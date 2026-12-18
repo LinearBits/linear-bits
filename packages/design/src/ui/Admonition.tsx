@@ -3,14 +3,7 @@
  * container-query responsive action layout, structured compact prose, and
  * `flush` edge-to-edge embedding inside dialogs and cards.
  */
-import {
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-  Info,
-  Lightbulb,
-  X,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Lightbulb, X } from 'lucide-react';
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 import { focusRing } from './typography';
@@ -111,8 +104,7 @@ export const Admonition = forwardRef<HTMLDivElement, AdmonitionProps>(function A
   },
   ref,
 ) {
-  const resolvedRole =
-    role ?? (type === 'destructive' || type === 'caution' ? 'alert' : undefined);
+  const resolvedRole = role ?? (type === 'destructive' || type === 'caution' ? 'alert' : undefined);
 
   return (
     <div

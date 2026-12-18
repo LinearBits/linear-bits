@@ -376,7 +376,14 @@ export type AnalyticsParams = {
   campaign?: AcquisitionCampaign;
   /** Which channel a share control actually used. */
   channel?:
-    'native' | 'copy' | 'x' | 'linkedin' | 'facebook' | 'instagram_copy' | 'whatsapp' | 'email';
+    | 'native'
+    | 'copy'
+    | 'x'
+    | 'linkedin'
+    | 'facebook'
+    | 'instagram_copy'
+    | 'whatsapp'
+    | 'email';
   /** Which Jobs Market control was used. */
   market_action?: (typeof JOBS_MARKET_ACTIONS)[number];
 };

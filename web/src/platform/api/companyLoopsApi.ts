@@ -2,7 +2,11 @@ import { platformFetchResult, type PlatformResult } from './platformClient';
 
 export type CompanyLoopLevel = 'junior' | 'mid' | 'senior';
 export type CompanyRoundKind =
-  'coding' | 'fullstack_debug' | 'system_design' | 'architecture' | 'behavioral';
+  | 'coding'
+  | 'fullstack_debug'
+  | 'system_design'
+  | 'architecture'
+  | 'behavioral';
 
 export interface CompanyInterviewRound {
   id: string;

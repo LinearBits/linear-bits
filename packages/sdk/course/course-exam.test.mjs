@@ -7,7 +7,10 @@ const question = (id, topicId = 'sample') => ({
   topicId,
   topicTitle: topicId,
   prompt: `Question ${id}`,
-  choices: [{ label: 'Correct', correct: true }, { label: 'Wrong', correct: false }],
+  choices: [
+    { label: 'Correct', correct: true },
+    { label: 'Wrong', correct: false },
+  ],
   explanation: 'Explanation',
 });
 
@@ -20,7 +23,9 @@ it('draws CLI quiz questions without replacement from the requested topic', () =
   const examBank = [question('a'), question('b'), question('c'), question('d', 'other')];
   const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(Math, 'random').mockReturnValue(0.99);
-  expect(runCourseCli({ examBank }, ['quiz', '--topic', 'sample', '--count', '2', '--json'])).toBe(0);
+  expect(runCourseCli({ examBank }, ['quiz', '--topic', 'sample', '--count', '2', '--json'])).toBe(
+    0,
+  );
   expect(JSON.parse(log.mock.calls[0][0]).map(({ id }) => id)).toEqual(['c', 'a']);
   expect(examBank.map(({ id }) => id)).toEqual(['a', 'b', 'c', 'd']);
 });

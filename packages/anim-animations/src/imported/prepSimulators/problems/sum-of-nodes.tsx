@@ -128,8 +128,7 @@ function View({ frame }: PluginViewProps<SumOfNodesState>) {
       </div>
       <TreeBoard tree={s.tree} nodeClass={nodeClass} activeNode={s.current} />
       <div className={cn(vizText.sm, 'text-ink3')}>
-        bright = current · ringed = summed · each node returns val + sum(L) + sum(R), nil {'->'}{' '}
-        0
+        bright = current · ringed = summed · each node returns val + sum(L) + sum(R), nil {'->'} 0
       </div>
     </div>
   );
@@ -153,15 +152,6 @@ function Inspector({ frame }: InspectorProps<SumOfNodesState>) {
 
 export const manifestId = 'prep-trees-sum-of-nodes';
 export const title = 'Sum of nodes';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-sum-of-nodes');
 export const simulator: ProblemSimulator = {

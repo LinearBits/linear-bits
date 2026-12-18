@@ -98,7 +98,8 @@ export function stickyZoom(
 
 /** What a wheel event asks of the camera. */
 export type WheelIntent =
-  { kind: 'pan'; dx: number; dy: number } | { kind: 'zoom'; factor: number; smooth: boolean };
+  | { kind: 'pan'; dx: number; dy: number }
+  | { kind: 'zoom'; factor: number; smooth: boolean };
 
 export interface WheelLike {
   deltaX: number;

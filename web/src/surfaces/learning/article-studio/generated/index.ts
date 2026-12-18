@@ -9,888 +9,690 @@ import type { ArticleSeries, ArticleShelfSeries } from '../types';
 
 export const GENERATED_SHELF: readonly ArticleShelfSeries[] = [
   {
-    "id": "spatial-mind",
-    "title": "The Spatial Mind",
-    "tagline": "What research says about memory, maps, and retrieval cues",
-    "description": "A familiar route can help cue an idea you want to recall. Six parts examine memory research, the limits of spatial analogies, and a practical method of loci supported by controlled studies.",
-    "accent": "mint",
-    "status": "complete",
-    "plannedParts": 6,
-    "category": "Memory science",
-    "emblem": "brain",
-    "articles": [
+    id: 'spatial-mind',
+    title: 'The Spatial Mind',
+    tagline: 'What research says about memory, maps, and retrieval cues',
+    description:
+      'A familiar route can help cue an idea you want to recall. Six parts examine memory research, the limits of spatial analogies, and a practical method of loci supported by controlled studies.',
+    accent: 'mint',
+    status: 'complete',
+    plannedParts: 6,
+    category: 'Memory science',
+    emblem: 'brain',
+    articles: [
       {
-        "slug": "why-you-remember-the-road",
-        "seriesId": "spatial-mind",
-        "part": 1,
-        "title": "Why a Familiar Route Can Outlast a New Number",
-        "dek": "A familiar route may come back more readily than a new string of digits. The contrast raises a useful question: which cues help you find an idea again?",
-        "question": "What can a familiar route teach us about cues for a new fact?",
-        "bigIdea": "Repeated experience and rich cues help make a familiar route retrievable; a deliberate spatial cue can also help recover newly learned material.",
-        "cover": {
-          "src": "/articles/covers/why-you-remember-the-road.webp",
-          "alt": "Tya fixes a loose page to a hook on a library route as Ness hands her another page and Leo tends a clock.",
-          "room": "Library threshold",
-          "probe": "What new cue does Tya give the page by placing it?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            2,
-            3,
-            6
-          ]
+        slug: 'why-you-remember-the-road',
+        seriesId: 'spatial-mind',
+        part: 1,
+        title: 'Why a Familiar Route Can Outlast a New Number',
+        dek: 'A familiar route may come back more readily than a new string of digits. The contrast raises a useful question: which cues help you find an idea again?',
+        question: 'What can a familiar route teach us about cues for a new fact?',
+        bigIdea:
+          'Repeated experience and rich cues help make a familiar route retrievable; a deliberate spatial cue can also help recover newly learned material.',
+        cover: {
+          src: '/articles/covers/why-you-remember-the-road.webp',
+          alt: 'Tya fixes a loose page to a hook on a library route as Ness hands her another page and Leo tends a clock.',
+          room: 'Library threshold',
+          probe: 'What new cue does Tya give the page by placing it?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [2, 3, 6],
         },
-        "highlight": {
-          "src": "/articles/scenes/spatial-mind/why-you-remember-the-road-06.webp",
-          "alt": "Exit key room: Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook.",
-          "room": "Exit key room"
+        highlight: {
+          src: '/articles/scenes/spatial-mind/why-you-remember-the-road-06.webp',
+          alt: 'Exit key room: Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook.',
+          room: 'Exit key room',
         },
-        "readingMinutes": 9,
-        "sceneCount": 6,
-        "category": "Memory science",
-        "date": "2026-09-04",
-        "tags": [
-          "memory",
-          "neuroscience",
-          "learning",
-          "cognitive-science"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/why-you-remember-the-road.svg",
-          "alt": "A glowing dotted path winding through the floor plan of a childhood home, beside a phone number fading into the dark"
-        }
+        readingMinutes: 9,
+        sceneCount: 6,
+        category: 'Memory science',
+        date: '2026-09-04',
+        tags: ['memory', 'neuroscience', 'learning', 'cognitive-science'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/why-you-remember-the-road.svg',
+          alt: 'A glowing dotted path winding through the floor plan of a childhood home, beside a phone number fading into the dark',
+        },
       },
       {
-        "slug": "how-a-memory-is-made",
-        "seriesId": "spatial-mind",
-        "part": 2,
-        "title": "A Memory Is Not a Recording. It Is a Build.",
-        "dek": "Encoding, consolidation, retrieval, and sometimes reconsolidation. Mouse experiments, H.M.'s case, and sleep studies show how memory can change, and where the evidence stops.",
-        "question": "What changes when an experience becomes a memory and is later recalled?",
-        "bigIdea": "Memory is built through selective encoding, consolidation, and reconstruction; retrieval can sometimes change what was stored.",
-        "cover": {
-          "src": "/articles/covers/how-a-memory-is-made.webp",
-          "alt": "Ness plants a selected seed in a wooden frame while Leo braces it and Link reopens a seam.",
-          "room": "Memory-making workshop",
-          "probe": "Why is the finished memory something the group builds and later reopens?",
-          "lead": "ness",
-          "support": [
-            "leo",
-            "link"
-          ],
-          "glimpses": [
-            1,
-            2,
-            4
-          ]
+        slug: 'how-a-memory-is-made',
+        seriesId: 'spatial-mind',
+        part: 2,
+        title: 'A Memory Is Not a Recording. It Is a Build.',
+        dek: "Encoding, consolidation, retrieval, and sometimes reconsolidation. Mouse experiments, H.M.'s case, and sleep studies show how memory can change, and where the evidence stops.",
+        question: 'What changes when an experience becomes a memory and is later recalled?',
+        bigIdea:
+          'Memory is built through selective encoding, consolidation, and reconstruction; retrieval can sometimes change what was stored.',
+        cover: {
+          src: '/articles/covers/how-a-memory-is-made.webp',
+          alt: 'Ness plants a selected seed in a wooden frame while Leo braces it and Link reopens a seam.',
+          room: 'Memory-making workshop',
+          probe: 'Why is the finished memory something the group builds and later reopens?',
+          lead: 'ness',
+          support: ['leo', 'link'],
+          glimpses: [1, 2, 4],
         },
-        "highlight": {
-          "src": "/articles/scenes/spatial-mind/how-a-memory-is-made-04.webp",
-          "alt": "Loose-binding archive: Ness catches a loose page and guides it back into the opened binding while Bruno supports the book.",
-          "room": "Loose-binding archive"
+        highlight: {
+          src: '/articles/scenes/spatial-mind/how-a-memory-is-made-04.webp',
+          alt: 'Loose-binding archive: Ness catches a loose page and guides it back into the opened binding while Bruno supports the book.',
+          room: 'Loose-binding archive',
         },
-        "readingMinutes": 9,
-        "sceneCount": 7,
-        "category": "Memory science",
-        "date": "2026-09-05",
-        "tags": [
-          "memory",
-          "neuroscience",
-          "hippocampus",
-          "consolidation",
-          "sleep"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/how-a-memory-is-made.svg",
-          "alt": "A dashed ring of four glowing stages around a crowd of cells with a few lit, and a crescent moon for the work done in sleep"
-        }
+        readingMinutes: 9,
+        sceneCount: 7,
+        category: 'Memory science',
+        date: '2026-09-05',
+        tags: ['memory', 'neuroscience', 'hippocampus', 'consolidation', 'sleep'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/how-a-memory-is-made.svg',
+          alt: 'A dashed ring of four glowing stages around a crowd of cells with a few lit, and a crescent moon for the work done in sleep',
+        },
       },
       {
-        "slug": "recognition-is-not-recall",
-        "seriesId": "spatial-mind",
-        "part": 3,
-        "title": "Recognition Is Not Recall: Test What You Can Retrieve",
-        "dek": "A familiar page can make knowledge feel close at hand. Learn what recognition and recall each reveal, then use retrieval practice and spaced reviews to check what survives when the answer is hidden.",
-        "question": "Why can studying feel successful while a blank page defeats you?",
-        "bigIdea": "Recognising a supplied answer does not prove you can recall it later; attempt retrieval, check feedback, and revisit after a useful gap.",
-        "cover": {
-          "src": "/articles/covers/recognition-is-not-recall.webp",
-          "alt": "Bruno offers a blank page to Tya as Link holds a glowing book; she tries to write from memory.",
-          "room": "Blank-answer study",
-          "probe": "What can Tya produce before she sees the answer, and what should she check next?",
-          "lead": "tya",
-          "support": [
-            "link",
-            "bruno"
-          ],
-          "glimpses": [
-            3,
-            4,
-            8
-          ]
+        slug: 'recognition-is-not-recall',
+        seriesId: 'spatial-mind',
+        part: 3,
+        title: 'Recognition Is Not Recall: Test What You Can Retrieve',
+        dek: 'A familiar page can make knowledge feel close at hand. Learn what recognition and recall each reveal, then use retrieval practice and spaced reviews to check what survives when the answer is hidden.',
+        question: 'Why can studying feel successful while a blank page defeats you?',
+        bigIdea:
+          'Recognising a supplied answer does not prove you can recall it later; attempt retrieval, check feedback, and revisit after a useful gap.',
+        cover: {
+          src: '/articles/covers/recognition-is-not-recall.webp',
+          alt: 'Bruno offers a blank page to Tya as Link holds a glowing book; she tries to write from memory.',
+          room: 'Blank-answer study',
+          probe: 'What can Tya produce before she sees the answer, and what should she check next?',
+          lead: 'tya',
+          support: ['link', 'bruno'],
+          glimpses: [3, 4, 8],
         },
-        "highlight": {
-          "src": "/articles/scenes/spatial-mind/recognition-is-not-recall-08.webp",
-          "alt": "Empty-hand study: Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce.",
-          "room": "Empty-hand study"
+        highlight: {
+          src: '/articles/scenes/spatial-mind/recognition-is-not-recall-08.webp',
+          alt: 'Empty-hand study: Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce.',
+          room: 'Empty-hand study',
         },
-        "readingMinutes": 9,
-        "sceneCount": 8,
-        "category": "Practice & method",
-        "date": "2026-09-06",
-        "tags": [
-          "memory",
-          "learning",
-          "retrieval-practice",
-          "spacing",
-          "metacognition"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/recognition-is-not-recall.svg",
-          "alt": "A wall of faint cards with a single card lit up, beside a tall blank page where a cursor waits"
-        }
+        readingMinutes: 9,
+        sceneCount: 8,
+        category: 'Practice & method',
+        date: '2026-09-06',
+        tags: ['memory', 'learning', 'retrieval-practice', 'spacing', 'metacognition'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/recognition-is-not-recall.svg',
+          alt: 'A wall of faint cards with a single card lit up, beside a tall blank page where a cursor waits',
+        },
       },
       {
-        "slug": "your-mind-is-a-map",
-        "seriesId": "spatial-mind",
-        "part": 4,
-        "title": "Your Mind Is a Map: The Positioning System Inside Your Head",
-        "dek": "Recordings in rats revealed cells sensitive to place, direction, and distance. These findings help explain spatial navigation and offer clues about memory, with limits that matter.",
-        "question": "What neural evidence connects memory to navigation?",
-        "bigIdea": "Place, grid, direction, boundary, speed, and time signals support navigation; hippocampal memory is closely tied to this mapping machinery.",
-        "cover": {
-          "src": "/articles/covers/your-mind-is-a-map.webp",
-          "alt": "Ness stands on a position tile as Leo fits a floor grid and Link sets a compass toward a doorway.",
-          "room": "Walkable coordinate hall",
-          "probe": "How does one location become part of a navigable map?",
-          "lead": "ness",
-          "support": [
-            "leo",
-            "link"
-          ],
-          "glimpses": [
-            1,
-            2,
-            3
-          ]
+        slug: 'your-mind-is-a-map',
+        seriesId: 'spatial-mind',
+        part: 4,
+        title: 'Your Mind Is a Map: The Positioning System Inside Your Head',
+        dek: 'Recordings in rats revealed cells sensitive to place, direction, and distance. These findings help explain spatial navigation and offer clues about memory, with limits that matter.',
+        question: 'What neural evidence connects memory to navigation?',
+        bigIdea:
+          'Place, grid, direction, boundary, speed, and time signals support navigation; hippocampal memory is closely tied to this mapping machinery.',
+        cover: {
+          src: '/articles/covers/your-mind-is-a-map.webp',
+          alt: 'Ness stands on a position tile as Leo fits a floor grid and Link sets a compass toward a doorway.',
+          room: 'Walkable coordinate hall',
+          probe: 'How does one location become part of a navigable map?',
+          lead: 'ness',
+          support: ['leo', 'link'],
+          glimpses: [1, 2, 3],
         },
-        "highlight": {
-          "src": "/articles/scenes/spatial-mind/your-mind-is-a-map-02.webp",
-          "alt": "Hexagon archive: Ness plants a brass marker on the active tile while Leo traces the repeating distant positions.",
-          "room": "Hexagon archive"
+        highlight: {
+          src: '/articles/scenes/spatial-mind/your-mind-is-a-map-02.webp',
+          alt: 'Hexagon archive: Ness plants a brass marker on the active tile while Leo traces the repeating distant positions.',
+          room: 'Hexagon archive',
         },
-        "readingMinutes": 8,
-        "sceneCount": 5,
-        "category": "Spatial learning",
-        "date": "2026-09-08",
-        "tags": [
-          "memory",
-          "neuroscience",
-          "place-cells",
-          "grid-cells",
-          "cognitive-map"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/your-mind-is-a-map.svg",
-          "alt": "Glowing markers form an offset grid in a dark arena, with one gold marker highlighted and a pale path curving across the lower edge"
-        }
+        readingMinutes: 8,
+        sceneCount: 5,
+        category: 'Spatial learning',
+        date: '2026-09-08',
+        tags: ['memory', 'neuroscience', 'place-cells', 'grid-cells', 'cognitive-map'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/your-mind-is-a-map.svg',
+          alt: 'Glowing markers form an offset grid in a dark arena, with one gold marker highlighted and a pale path curving across the lower edge',
+        },
       },
       {
-        "slug": "the-map-is-not-only-for-places",
-        "seriesId": "spatial-mind",
-        "part": 5,
-        "title": "Maps Beyond Places: How Relationships Can Cue Recall",
-        "dek": "Studies find map-like signals while people navigate learned relationships, including bird features and odour mixtures. Those findings suggest a useful analogy for recall, with limits that matter.",
-        "question": "Can the brain map relationships even when there is no physical landscape?",
-        "bigIdea": "In tested tasks, navigation-related regions show map-like signals for learned nonspatial relations; a familiar scene can also be used as a deliberate retrieval cue, without explaining all knowledge.",
-        "cover": {
-          "src": "/articles/covers/the-map-is-not-only-for-places.webp",
-          "alt": "Ness and Leo arrange bird models by shared features while Tya follows the resulting floor route.",
-          "room": "Bird-relation study",
-          "probe": "What lets a bird be found on a map with no landscape?",
-          "lead": "ness",
-          "support": [
-            "leo",
-            "tya"
-          ],
-          "glimpses": [
-            1,
-            2,
-            6
-          ]
+        slug: 'the-map-is-not-only-for-places',
+        seriesId: 'spatial-mind',
+        part: 5,
+        title: 'Maps Beyond Places: How Relationships Can Cue Recall',
+        dek: 'Studies find map-like signals while people navigate learned relationships, including bird features and odour mixtures. Those findings suggest a useful analogy for recall, with limits that matter.',
+        question: 'Can the brain map relationships even when there is no physical landscape?',
+        bigIdea:
+          'In tested tasks, navigation-related regions show map-like signals for learned nonspatial relations; a familiar scene can also be used as a deliberate retrieval cue, without explaining all knowledge.',
+        cover: {
+          src: '/articles/covers/the-map-is-not-only-for-places.webp',
+          alt: 'Ness and Leo arrange bird models by shared features while Tya follows the resulting floor route.',
+          room: 'Bird-relation study',
+          probe: 'What lets a bird be found on a map with no landscape?',
+          lead: 'ness',
+          support: ['leo', 'tya'],
+          glimpses: [1, 2, 6],
         },
-        "highlight": {
-          "src": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-01.webp",
-          "alt": "Bird-grid study: Leo places a second clay bird beside the first by comparing their neck and leg proportions.",
-          "room": "Bird-grid study"
+        highlight: {
+          src: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-01.webp',
+          alt: 'Bird-grid study: Leo places a second clay bird beside the first by comparing their neck and leg proportions.',
+          room: 'Bird-grid study',
         },
-        "readingMinutes": 9,
-        "sceneCount": 6,
-        "category": "Spatial learning",
-        "date": "2026-09-09",
-        "tags": [
-          "memory",
-          "cognitive-map",
-          "grid-cells",
-          "abstraction",
-          "scene-construction"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/the-map-is-not-only-for-places.svg",
-          "alt": "Imaginary birds that vary in neck and leg length arranged on a grid, crossed by a glowing trajectory under a faint hexagonal pattern"
-        }
+        readingMinutes: 9,
+        sceneCount: 6,
+        category: 'Spatial learning',
+        date: '2026-09-09',
+        tags: ['memory', 'cognitive-map', 'grid-cells', 'abstraction', 'scene-construction'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/the-map-is-not-only-for-places.svg',
+          alt: 'Imaginary birds that vary in neck and leg length arranged on a grid, crossed by a glowing trajectory under a faint hexagonal pattern',
+        },
       },
       {
-        "slug": "engineering-memory-scenes",
-        "seriesId": "spatial-mind",
-        "part": 6,
-        "title": "Engineering Memory Scenes: The Method, the Evidence, and the Limits",
-        "dek": "What controlled memory training actually improved, ten practical prompts for a route, and a six-week practice plan to test for yourself.",
-        "question": "How do you build a useful memory scene without mistaking the method for understanding?",
-        "bigIdea": "Start with a familiar ordered route, make cues that point to the intended ideas, and test recall with checking; judge the method by the tasks it helps you perform.",
-        "cover": {
-          "src": "/articles/covers/engineering-memory-scenes.webp",
-          "alt": "Leo wedges a lamp into a piano by a fixed doorway as Tya braces it and Bruno walks back to test the cue.",
-          "room": "Piano-door observatory",
-          "probe": "Why do the fixed doorway, collision, and return walk belong together?",
-          "lead": "leo",
-          "support": [
-            "tya",
-            "bruno"
-          ],
-          "glimpses": [
-            3,
-            4,
-            5
-          ]
+        slug: 'engineering-memory-scenes',
+        seriesId: 'spatial-mind',
+        part: 6,
+        title: 'Engineering Memory Scenes: The Method, the Evidence, and the Limits',
+        dek: 'What controlled memory training actually improved, ten practical prompts for a route, and a six-week practice plan to test for yourself.',
+        question:
+          'How do you build a useful memory scene without mistaking the method for understanding?',
+        bigIdea:
+          'Start with a familiar ordered route, make cues that point to the intended ideas, and test recall with checking; judge the method by the tasks it helps you perform.',
+        cover: {
+          src: '/articles/covers/engineering-memory-scenes.webp',
+          alt: 'Leo wedges a lamp into a piano by a fixed doorway as Tya braces it and Bruno walks back to test the cue.',
+          room: 'Piano-door observatory',
+          probe: 'Why do the fixed doorway, collision, and return walk belong together?',
+          lead: 'leo',
+          support: ['tya', 'bruno'],
+          glimpses: [3, 4, 5],
         },
-        "highlight": {
-          "src": "/articles/scenes/spatial-mind/engineering-memory-scenes-04.webp",
-          "alt": "Piano-lamp observatory: Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other.",
-          "room": "Piano-lamp observatory"
+        highlight: {
+          src: '/articles/scenes/spatial-mind/engineering-memory-scenes-04.webp',
+          alt: 'Piano-lamp observatory: Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other.',
+          room: 'Piano-lamp observatory',
         },
-        "readingMinutes": 11,
-        "sceneCount": 7,
-        "category": "Practice & method",
-        "date": "2026-09-10",
-        "tags": [
-          "memory",
-          "method-of-loci",
-          "memory-palace",
-          "training",
-          "deliberate-practice"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/engineering-memory-scenes.svg",
-          "alt": "A corridor in one-point perspective with numbered loci zig-zagging down the floor toward a glowing vanishing point"
-        }
-      }
-    ]
+        readingMinutes: 11,
+        sceneCount: 7,
+        category: 'Practice & method',
+        date: '2026-09-10',
+        tags: ['memory', 'method-of-loci', 'memory-palace', 'training', 'deliberate-practice'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/engineering-memory-scenes.svg',
+          alt: 'A corridor in one-point perspective with numbered loci zig-zagging down the floor toward a glowing vanishing point',
+        },
+      },
+    ],
   },
   {
-    "id": "build-the-palace",
-    "title": "Build the Palace",
-    "tagline": "The method itself, step by step, with the evidence for each step",
-    "description": "The Spatial Mind examined spatial cues as one way to support recall. This practical series covers choosing a route, linking facts to vivid scenes, revisiting them, and recognizing where the method has limits.",
-    "accent": "gold",
-    "status": "complete",
-    "plannedParts": 5,
-    "category": "Spatial learning",
-    "emblem": "castle",
-    "articles": [
+    id: 'build-the-palace',
+    title: 'Build the Palace',
+    tagline: 'The method itself, step by step, with the evidence for each step',
+    description:
+      'The Spatial Mind examined spatial cues as one way to support recall. This practical series covers choosing a route, linking facts to vivid scenes, revisiting them, and recognizing where the method has limits.',
+    accent: 'gold',
+    status: 'complete',
+    plannedParts: 5,
+    category: 'Spatial learning',
+    emblem: 'castle',
+    articles: [
       {
-        "slug": "choose-your-first-palace",
-        "seriesId": "build-the-palace",
-        "part": 1,
-        "title": "Your First Palace Is a Route, Not a Room",
-        "dek": "Choose a place, fix a short path through distinct landmarks, and practise finding each stop before you attach facts. The route gives your images an order you can revisit.",
-        "question": "What must be ready before the first fact enters a memory palace?",
-        "bigIdea": "A short route with distinct, retrievable stops gives new images an order; test the path before adding material.",
-        "cover": {
-          "src": "/articles/covers/choose-your-first-palace.webp",
-          "alt": "Tya pulls a rope past empty stools; Ness guides it around a chair while Leo holds the far end.",
-          "room": "Empty-route workshop",
-          "probe": "What is complete before any fact is placed?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            2,
-            3,
-            5
-          ]
+        slug: 'choose-your-first-palace',
+        seriesId: 'build-the-palace',
+        part: 1,
+        title: 'Your First Palace Is a Route, Not a Room',
+        dek: 'Choose a place, fix a short path through distinct landmarks, and practise finding each stop before you attach facts. The route gives your images an order you can revisit.',
+        question: 'What must be ready before the first fact enters a memory palace?',
+        bigIdea:
+          'A short route with distinct, retrievable stops gives new images an order; test the path before adding material.',
+        cover: {
+          src: '/articles/covers/choose-your-first-palace.webp',
+          alt: 'Tya pulls a rope past empty stools; Ness guides it around a chair while Leo holds the far end.',
+          room: 'Empty-route workshop',
+          probe: 'What is complete before any fact is placed?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [2, 3, 5],
         },
-        "highlight": {
-          "src": "/articles/scenes/build-the-palace/choose-your-first-palace-03.webp",
-          "alt": "One-path workshop: Tya secures the rope at the next empty fixture while Leo holds the unbranched route taut.",
-          "room": "One-path workshop"
+        highlight: {
+          src: '/articles/scenes/build-the-palace/choose-your-first-palace-03.webp',
+          alt: 'One-path workshop: Tya secures the rope at the next empty fixture while Leo holds the unbranched route taut.',
+          room: 'One-path workshop',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "Spatial learning",
-        "date": "2026-09-12",
-        "tags": [
-          "memory-palace",
-          "method-of-loci",
-          "spatial-learning",
-          "practice"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/choose-your-first-palace.svg",
-          "alt": "Ten numbered stops joined by a dotted route through the floor plan of a building, the first stop glowing at the entrance"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'Spatial learning',
+        date: '2026-09-12',
+        tags: ['memory-palace', 'method-of-loci', 'spatial-learning', 'practice'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/choose-your-first-palace.svg',
+          alt: 'Ten numbered stops joined by a dotted route through the floor plan of a building, the first stop glowing at the entrance',
+        },
       },
       {
-        "slug": "the-encoding-grammar",
-        "seriesId": "build-the-palace",
-        "part": 2,
-        "title": "The Encoding Grammar: Why Most Memory Images Die in Four Days",
-        "dek": "The advice everyone gets is to make the image vivid, bizarre and exaggerated. Two of those three are close to worthless, and the property that actually does the work is almost never mentioned.",
-        "question": "What makes one memory image survive after its initial vividness fades?",
-        "bigIdea": "A self-made scene lasts when one clear physical interaction binds the idea to its place and later cold retrieval tests that bond.",
-        "cover": {
-          "src": "/articles/covers/the-encoding-grammar.webp",
-          "alt": "Tya wedges a lamp into a piano beside a doorway while Ness tests the connection and Leo returns to recall it.",
-          "room": "Interaction gallery",
-          "probe": "Why is the joined action stronger than two odd objects standing apart?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            1,
-            2,
-            3
-          ]
+        slug: 'the-encoding-grammar',
+        seriesId: 'build-the-palace',
+        part: 2,
+        title: 'The Encoding Grammar: Why Most Memory Images Die in Four Days',
+        dek: 'The advice everyone gets is to make the image vivid, bizarre and exaggerated. Two of those three are close to worthless, and the property that actually does the work is almost never mentioned.',
+        question: 'What makes one memory image survive after its initial vividness fades?',
+        bigIdea:
+          'A self-made scene lasts when one clear physical interaction binds the idea to its place and later cold retrieval tests that bond.',
+        cover: {
+          src: '/articles/covers/the-encoding-grammar.webp',
+          alt: 'Tya wedges a lamp into a piano beside a doorway while Ness tests the connection and Leo returns to recall it.',
+          room: 'Interaction gallery',
+          probe: 'Why is the joined action stronger than two odd objects standing apart?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [1, 2, 3],
         },
-        "highlight": {
-          "src": "/articles/scenes/build-the-palace/the-encoding-grammar-01.webp",
-          "alt": "Interaction gallery: Ness holds the lid while Tya positions the lamp beneath it; the odd sculpture remains untouched.",
-          "room": "Interaction gallery"
+        highlight: {
+          src: '/articles/scenes/build-the-palace/the-encoding-grammar-01.webp',
+          alt: 'Interaction gallery: Ness holds the lid while Tya positions the lamp beneath it; the odd sculpture remains untouched.',
+          room: 'Interaction gallery',
         },
-        "readingMinutes": 7,
-        "sceneCount": 4,
-        "category": "Practice & method",
-        "date": "2026-09-13",
-        "tags": [
-          "memory-palace",
-          "encoding",
-          "imagery",
-          "evidence",
-          "practice"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/the-encoding-grammar.svg",
-          "alt": "A grand piano whose lid is propped open by a glowing desk lamp, framed between two brackets"
-        }
+        readingMinutes: 7,
+        sceneCount: 4,
+        category: 'Practice & method',
+        date: '2026-09-13',
+        tags: ['memory-palace', 'encoding', 'imagery', 'evidence', 'practice'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/the-encoding-grammar.svg',
+          alt: 'A grand piano whose lid is propped open by a glowing desk lamp, framed between two brackets',
+        },
       },
       {
-        "slug": "walking-the-route-again",
-        "seriesId": "build-the-palace",
-        "part": 3,
-        "title": "The Walks: Scheduling Retrieval So the Palace Does Not Quietly Rot",
-        "dek": "A palace you built and never walked again is a palace you will lose, and you will lose it without noticing, because the images stay visible long after the route stops working. Here is the schedule, why each interval is there, and the six ways it fails.",
-        "question": "How do you keep a built palace useful after its images stop feeling new?",
-        "bigIdea": "Walk the route from memory before checking, space later attempts, and repair the specific weak stop or meaning revealed by a miss.",
-        "cover": {
-          "src": "/articles/covers/walking-the-route-again.webp",
-          "alt": "Bruno attempts a blank doorway from memory as Tya spaces a return visit and Ness repairs one weak hook.",
-          "room": "Rehearsal corridor",
-          "probe": "Why must Bruno try the blank door before Ness repairs it?",
-          "lead": "bruno",
-          "support": [
-            "tya",
-            "ness"
-          ],
-          "glimpses": [
-            1,
-            2,
-            4
-          ]
+        slug: 'walking-the-route-again',
+        seriesId: 'build-the-palace',
+        part: 3,
+        title: 'The Walks: Scheduling Retrieval So the Palace Does Not Quietly Rot',
+        dek: 'A palace you built and never walked again is a palace you will lose, and you will lose it without noticing, because the images stay visible long after the route stops working. Here is the schedule, why each interval is there, and the six ways it fails.',
+        question: 'How do you keep a built palace useful after its images stop feeling new?',
+        bigIdea:
+          'Walk the route from memory before checking, space later attempts, and repair the specific weak stop or meaning revealed by a miss.',
+        cover: {
+          src: '/articles/covers/walking-the-route-again.webp',
+          alt: 'Bruno attempts a blank doorway from memory as Tya spaces a return visit and Ness repairs one weak hook.',
+          room: 'Rehearsal corridor',
+          probe: 'Why must Bruno try the blank door before Ness repairs it?',
+          lead: 'bruno',
+          support: ['tya', 'ness'],
+          glimpses: [1, 2, 4],
         },
-        "highlight": {
-          "src": "/articles/scenes/build-the-palace/walking-the-route-again-01.webp",
-          "alt": "Blank-door archive: Tya keeps an answer card hidden behind her back while Bruno makes a cold attempt at the blank door.",
-          "room": "Blank-door archive"
+        highlight: {
+          src: '/articles/scenes/build-the-palace/walking-the-route-again-01.webp',
+          alt: 'Blank-door archive: Tya keeps an answer card hidden behind her back while Bruno makes a cold attempt at the blank door.',
+          room: 'Blank-door archive',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "Practice & method",
-        "date": "2026-09-15",
-        "tags": [
-          "retrieval-practice",
-          "spacing",
-          "memory-palace",
-          "study-method",
-          "practice"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/walking-the-route-again.svg",
-          "alt": "Arcs of growing height leaping between review days along a path of footprints, beneath a calendar with the review days lit"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'Practice & method',
+        date: '2026-09-15',
+        tags: ['retrieval-practice', 'spacing', 'memory-palace', 'study-method', 'practice'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/walking-the-route-again.svg',
+          alt: 'Arcs of growing height leaping between review days along a path of footprints, beneath a calendar with the review days lit',
+        },
       },
       {
-        "slug": "learning-by-moving",
-        "seriesId": "build-the-palace",
-        "part": 4,
-        "title": "Route Knowledge, Survey Knowledge, and Why a Satnav Teaches You Nothing",
-        "dek": "You can drive a city for a year with a phone on the dashboard and still not know it. The reason is not laziness — it is that following a route and building a map are different operations, and only one of them leaves anything behind. The same split runs through everything you study.",
-        "question": "Why does following directions fail to build a flexible mental map?",
-        "bigIdea": "A practiced route helps ordered recall, while self-directed navigation and varied problems build the relational map needed for transfer.",
-        "cover": {
-          "src": "/articles/covers/learning-by-moving.webp",
-          "alt": "Bruno reveals a branching floor map beneath a route rope while Tya chooses a new passage and Ness puts away directions.",
-          "room": "Branching navigation hall",
-          "probe": "What can Tya do after she stops merely following the rope?",
-          "lead": "bruno",
-          "support": [
-            "tya",
-            "ness"
-          ],
-          "glimpses": [
-            1,
-            2,
-            5
-          ]
+        slug: 'learning-by-moving',
+        seriesId: 'build-the-palace',
+        part: 4,
+        title: 'Route Knowledge, Survey Knowledge, and Why a Satnav Teaches You Nothing',
+        dek: 'You can drive a city for a year with a phone on the dashboard and still not know it. The reason is not laziness — it is that following a route and building a map are different operations, and only one of them leaves anything behind. The same split runs through everything you study.',
+        question: 'Why does following directions fail to build a flexible mental map?',
+        bigIdea:
+          'A practiced route helps ordered recall, while self-directed navigation and varied problems build the relational map needed for transfer.',
+        cover: {
+          src: '/articles/covers/learning-by-moving.webp',
+          alt: 'Bruno reveals a branching floor map beneath a route rope while Tya chooses a new passage and Ness puts away directions.',
+          room: 'Branching navigation hall',
+          probe: 'What can Tya do after she stops merely following the rope?',
+          lead: 'bruno',
+          support: ['tya', 'ness'],
+          glimpses: [1, 2, 5],
         },
-        "highlight": {
-          "src": "/articles/scenes/build-the-palace/learning-by-moving-01.webp",
-          "alt": "Turn-map workshop: Tya moves a route marker onto a cross street while Bruno holds the whole map open.",
-          "room": "Turn-map workshop"
+        highlight: {
+          src: '/articles/scenes/build-the-palace/learning-by-moving-01.webp',
+          alt: 'Turn-map workshop: Tya moves a route marker onto a cross street while Bruno holds the whole map open.',
+          room: 'Turn-map workshop',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "Spatial learning",
-        "date": "2026-09-16",
-        "tags": [
-          "spatial-learning",
-          "navigation",
-          "hippocampus",
-          "cognitive-map",
-          "transfer"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/learning-by-moving.svg",
-          "alt": "A top-down city of blocks with a turn-by-turn route glowing through it and a compass rose in the corner"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'Spatial learning',
+        date: '2026-09-16',
+        tags: ['spatial-learning', 'navigation', 'hippocampus', 'cognitive-map', 'transfer'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/learning-by-moving.svg',
+          alt: 'A top-down city of blocks with a turn-by-turn route glowing through it and a compass rose in the corner',
+        },
       },
       {
-        "slug": "palaces-for-abstract-material",
-        "seriesId": "build-the-palace",
-        "part": 5,
-        "title": "Palaces for Things With No Picture: Code, Proofs and Systems",
-        "dek": "Everyone can picture an elephant. Nobody can picture amortised complexity. The method still works on material like this, but only if you stop trying to illustrate the idea and start doing something much more mechanical to it.",
-        "question": "What can a palace do for material that has no obvious picture?",
-        "bigIdea": "After understanding an abstract idea, give its required distinctions separate addresses and use physical interaction to cue cold production.",
-        "cover": {
-          "src": "/articles/covers/palaces-for-abstract-material.webp",
-          "alt": "Bruno holds two similar doors apart as Tya assigns different objects and Ness tests the distinction without looking.",
-          "room": "Two-door distinction archive",
-          "probe": "What do the separate doors cue, and what must Ness still understand?",
-          "lead": "bruno",
-          "support": [
-            "tya",
-            "ness"
-          ],
-          "glimpses": [
-            1,
-            3,
-            4
-          ]
+        slug: 'palaces-for-abstract-material',
+        seriesId: 'build-the-palace',
+        part: 5,
+        title: 'Palaces for Things With No Picture: Code, Proofs and Systems',
+        dek: 'Everyone can picture an elephant. Nobody can picture amortised complexity. The method still works on material like this, but only if you stop trying to illustrate the idea and start doing something much more mechanical to it.',
+        question: 'What can a palace do for material that has no obvious picture?',
+        bigIdea:
+          'After understanding an abstract idea, give its required distinctions separate addresses and use physical interaction to cue cold production.',
+        cover: {
+          src: '/articles/covers/palaces-for-abstract-material.webp',
+          alt: 'Bruno holds two similar doors apart as Tya assigns different objects and Ness tests the distinction without looking.',
+          room: 'Two-door distinction archive',
+          probe: 'What do the separate doors cue, and what must Ness still understand?',
+          lead: 'bruno',
+          support: ['tya', 'ness'],
+          glimpses: [1, 3, 4],
         },
-        "highlight": {
-          "src": "/articles/scenes/build-the-palace/palaces-for-abstract-material-03.webp",
-          "alt": "Two-door hotel archive: Bruno holds open a crowded second door while Ness uses one key for the direct door.",
-          "room": "Two-door hotel archive"
+        highlight: {
+          src: '/articles/scenes/build-the-palace/palaces-for-abstract-material-03.webp',
+          alt: 'Two-door hotel archive: Bruno holds open a crowded second door while Ness uses one key for the direct door.',
+          room: 'Two-door hotel archive',
         },
-        "readingMinutes": 8,
-        "sceneCount": 5,
-        "category": "Practice & method",
-        "date": "2026-09-17",
-        "tags": [
-          "abstraction",
-          "memory-palace",
-          "computer-science",
-          "encoding",
-          "limits"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/palaces-for-abstract-material.svg",
-          "alt": "A hotel corridor of numbered doors with one door lit, a queue of guests waiting in front of it, and a bar halving above"
-        }
-      }
-    ]
+        readingMinutes: 8,
+        sceneCount: 5,
+        category: 'Practice & method',
+        date: '2026-09-17',
+        tags: ['abstraction', 'memory-palace', 'computer-science', 'encoding', 'limits'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/palaces-for-abstract-material.svg',
+          alt: 'A hotel corridor of numbered doors with one door lit, a queue of guests waiting in front of it, and a bar halving above',
+        },
+      },
+    ],
   },
   {
-    "id": "machines-that-learned",
-    "title": "Machines That Learned",
-    "tagline": "A history of artificial intelligence, told through the problem it kept failing to solve",
-    "description": "Eighty years of a field that has been declared finished and declared imminent roughly every decade. Six parts, from a neuron written as arithmetic in 1943 to the architecture behind current language models — and the thread running through all of it, which turns out to be the same one The Spatial Mind was about.",
-    "accent": "mint",
-    "status": "complete",
-    "plannedParts": 6,
-    "category": "AI history",
-    "emblem": "cpu",
-    "articles": [
+    id: 'machines-that-learned',
+    title: 'Machines That Learned',
+    tagline:
+      'A history of artificial intelligence, told through the problem it kept failing to solve',
+    description:
+      'Eighty years of a field that has been declared finished and declared imminent roughly every decade. Six parts, from a neuron written as arithmetic in 1943 to the architecture behind current language models — and the thread running through all of it, which turns out to be the same one The Spatial Mind was about.',
+    accent: 'mint',
+    status: 'complete',
+    plannedParts: 6,
+    category: 'AI history',
+    emblem: 'cpu',
+    articles: [
       {
-        "slug": "the-neuron-that-was-not-alive",
-        "seriesId": "machines-that-learned",
-        "part": 1,
-        "title": "1943: The Year a Neuron Became Arithmetic",
-        "dek": "Two men, one a neurophysiologist and one a homeless teenage logician, wrote a paper claiming that a nerve cell could be described completely by a sum and a threshold. They were wrong about the biology and right about something much larger.",
-        "question": "How did a simplified neuron become a tool for computation rather than biology?",
-        "bigIdea": "The logical neuron made networks computational, but learning, behavioral tests, and the later AI agenda were separate additions.",
-        "cover": {
-          "src": "/articles/covers/the-neuron-that-was-not-alive.webp",
-          "alt": "Tya operates a weighted threshold switch, Ness strengthens a cord, and Leo tests the output beyond a door.",
-          "room": "Threshold computation workshop",
-          "probe": "Which part computes, which part changes, and which part is judged from outside?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            2,
-            3,
-            4
-          ]
+        slug: 'the-neuron-that-was-not-alive',
+        seriesId: 'machines-that-learned',
+        part: 1,
+        title: '1943: The Year a Neuron Became Arithmetic',
+        dek: 'Two men, one a neurophysiologist and one a homeless teenage logician, wrote a paper claiming that a nerve cell could be described completely by a sum and a threshold. They were wrong about the biology and right about something much larger.',
+        question: 'How did a simplified neuron become a tool for computation rather than biology?',
+        bigIdea:
+          'The logical neuron made networks computational, but learning, behavioral tests, and the later AI agenda were separate additions.',
+        cover: {
+          src: '/articles/covers/the-neuron-that-was-not-alive.webp',
+          alt: 'Tya operates a weighted threshold switch, Ness strengthens a cord, and Leo tests the output beyond a door.',
+          room: 'Threshold computation workshop',
+          probe: 'Which part computes, which part changes, and which part is judged from outside?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [2, 3, 4],
         },
-        "highlight": {
-          "src": "/articles/scenes/machines-that-learned/the-neuron-that-was-not-alive-02.webp",
-          "alt": "Threshold study: Tya pulls a weighted input cord while Ness works the gate that passes the combined signal.",
-          "room": "Threshold study"
+        highlight: {
+          src: '/articles/scenes/machines-that-learned/the-neuron-that-was-not-alive-02.webp',
+          alt: 'Threshold study: Tya pulls a weighted input cord while Ness works the gate that passes the combined signal.',
+          room: 'Threshold study',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "AI history",
-        "date": "2026-09-13",
-        "tags": [
-          "ai-history",
-          "neural-networks",
-          "mcculloch-pitts",
-          "turing",
-          "dartmouth"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/the-neuron-that-was-not-alive.svg",
-          "alt": "A faint biological neuron on graph paper turning into weighted inputs that converge on a summing node and a step-shaped threshold"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'AI history',
+        date: '2026-09-13',
+        tags: ['ai-history', 'neural-networks', 'mcculloch-pitts', 'turing', 'dartmouth'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/the-neuron-that-was-not-alive.svg',
+          alt: 'A faint biological neuron on graph paper turning into weighted inputs that converge on a summing node and a step-shaped threshold',
+        },
       },
       {
-        "slug": "the-perceptron-and-the-line",
-        "seriesId": "machines-that-learned",
-        "part": 2,
-        "title": "The Perceptron: A Machine That Learned, and the Line It Could Not Draw",
-        "dek": "In 1958 a psychologist built a machine that adjusted its own wiring, and a newspaper reported it would soon be conscious. Eleven years later a book proved a real limitation. The story everyone tells about what happened next is mostly wrong.",
-        "question": "What could the perceptron learn, and why did its limits matter?",
-        "bigIdea": "The perceptron learned real linear boundaries, but XOR exposed a representational limit and hidden layers posed a separate training problem.",
-        "cover": {
-          "src": "/articles/covers/the-perceptron-and-the-line.webp",
-          "alt": "Tya holds a straight separating rope as Ness tests opposite corners and Leo opens a room of deeper partitions.",
-          "room": "Separation study",
-          "probe": "Why does the first rope work, then fail at the corners?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            2,
-            3,
-            5
-          ]
+        slug: 'the-perceptron-and-the-line',
+        seriesId: 'machines-that-learned',
+        part: 2,
+        title: 'The Perceptron: A Machine That Learned, and the Line It Could Not Draw',
+        dek: 'In 1958 a psychologist built a machine that adjusted its own wiring, and a newspaper reported it would soon be conscious. Eleven years later a book proved a real limitation. The story everyone tells about what happened next is mostly wrong.',
+        question: 'What could the perceptron learn, and why did its limits matter?',
+        bigIdea:
+          'The perceptron learned real linear boundaries, but XOR exposed a representational limit and hidden layers posed a separate training problem.',
+        cover: {
+          src: '/articles/covers/the-perceptron-and-the-line.webp',
+          alt: 'Tya holds a straight separating rope as Ness tests opposite corners and Leo opens a room of deeper partitions.',
+          room: 'Separation study',
+          probe: 'Why does the first rope work, then fail at the corners?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [2, 3, 5],
         },
-        "highlight": {
-          "src": "/articles/scenes/machines-that-learned/the-perceptron-and-the-line-03.webp",
-          "alt": "Opposite-corner study: Ness places an opposite-corner marker while Leo tests one straight divider against the four tiles.",
-          "room": "Opposite-corner study"
+        highlight: {
+          src: '/articles/scenes/machines-that-learned/the-perceptron-and-the-line-03.webp',
+          alt: 'Opposite-corner study: Ness places an opposite-corner marker while Leo tests one straight divider against the four tiles.',
+          room: 'Opposite-corner study',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "AI history",
-        "date": "2026-09-14",
-        "tags": [
-          "ai-history",
-          "perceptron",
-          "rosenblatt",
-          "minsky",
-          "neural-networks"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/the-perceptron-and-the-line.svg",
-          "alt": "A twenty-by-twenty grid of photocells lighting up an X, beside four points in a square that no straight line can separate"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'AI history',
+        date: '2026-09-14',
+        tags: ['ai-history', 'perceptron', 'rosenblatt', 'minsky', 'neural-networks'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/the-perceptron-and-the-line.svg',
+          alt: 'A twenty-by-twenty grid of photocells lighting up an X, beside four points in a square that no straight line can separate',
+        },
       },
       {
-        "slug": "two-winters",
-        "seriesId": "machines-that-learned",
-        "part": 3,
-        "title": "Two Winters: How a Field Talks Itself Into a Funding Collapse",
-        "dek": "Twice, artificial intelligence research lost most of its money in a short space of time. Neither collapse was caused by the technology failing. Both were caused by the gap between what was promised and what arrived, and the pattern is legible enough to be worth knowing.",
-        "question": "How did real narrow successes turn into two collapses of confidence?",
-        "bigIdea": "The winters followed repeated gaps between limited working systems and general promises, while useful narrow methods continued to develop.",
-        "cover": {
-          "src": "/articles/covers/two-winters.webp",
-          "alt": "Tya protects a small working tool while Ness and Leo hold apart two frost-covered failed machines.",
-          "room": "Cold-promise workshop",
-          "probe": "What survives after the large promises fail?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            1,
-            3,
-            4
-          ]
+        slug: 'two-winters',
+        seriesId: 'machines-that-learned',
+        part: 3,
+        title: 'Two Winters: How a Field Talks Itself Into a Funding Collapse',
+        dek: 'Twice, artificial intelligence research lost most of its money in a short space of time. Neither collapse was caused by the technology failing. Both were caused by the gap between what was promised and what arrived, and the pattern is legible enough to be worth knowing.',
+        question: 'How did real narrow successes turn into two collapses of confidence?',
+        bigIdea:
+          'The winters followed repeated gaps between limited working systems and general promises, while useful narrow methods continued to develop.',
+        cover: {
+          src: '/articles/covers/two-winters.webp',
+          alt: 'Tya protects a small working tool while Ness and Leo hold apart two frost-covered failed machines.',
+          room: 'Cold-promise workshop',
+          probe: 'What survives after the large promises fail?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [1, 3, 4],
         },
-        "highlight": {
-          "src": "/articles/scenes/machines-that-learned/two-winters-05.webp",
-          "alt": "Overloaded-scale workshop: Ness loads an oversized promise model onto the scale as Bruno weighs a small working result.",
-          "room": "Overloaded-scale workshop"
+        highlight: {
+          src: '/articles/scenes/machines-that-learned/two-winters-05.webp',
+          alt: 'Overloaded-scale workshop: Ness loads an oversized promise model onto the scale as Bruno weighs a small working result.',
+          room: 'Overloaded-scale workshop',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "AI history",
-        "date": "2026-09-15",
-        "tags": [
-          "ai-history",
-          "ai-winter",
-          "expert-systems",
-          "lighthill",
-          "funding"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/two-winters.svg",
-          "alt": "A funding curve rising and crashing twice across a dark blue field, with frost and snowflakes gathering in its two valleys"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'AI history',
+        date: '2026-09-15',
+        tags: ['ai-history', 'ai-winter', 'expert-systems', 'lighthill', 'funding'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/two-winters.svg',
+          alt: 'A funding curve rising and crashing twice across a dark blue field, with frost and snowflakes gathering in its two valleys',
+        },
       },
       {
-        "slug": "who-is-to-blame",
-        "seriesId": "machines-that-learned",
-        "part": 4,
-        "title": "Who Is to Blame? Backpropagation and the Fifteen-Year Gap",
-        "dek": "The problem that stalled neural networks had an answer published in 1970, in a Finnish master's thesis, about rounding errors. It was rediscovered at least three times before anyone noticed what it was for.",
-        "question": "How can a network assign responsibility to weights it cannot directly observe at the output?",
-        "bigIdea": "Backpropagation sends error backward through the chain rule, but its history, compute needs, and vanishing gradients explain why the answer was not immediate.",
-        "cover": {
-          "src": "/articles/covers/who-is-to-blame.webp",
-          "alt": "Tya pulls a failed output's chain backward through gears while Ness exposes a hidden connection and Leo holds a gate.",
-          "room": "Backward-error archive",
-          "probe": "How can a hidden gear receive a share of the final error?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            1,
-            4,
-            5
-          ]
+        slug: 'who-is-to-blame',
+        seriesId: 'machines-that-learned',
+        part: 4,
+        title: 'Who Is to Blame? Backpropagation and the Fifteen-Year Gap',
+        dek: "The problem that stalled neural networks had an answer published in 1970, in a Finnish master's thesis, about rounding errors. It was rediscovered at least three times before anyone noticed what it was for.",
+        question:
+          'How can a network assign responsibility to weights it cannot directly observe at the output?',
+        bigIdea:
+          'Backpropagation sends error backward through the chain rule, but its history, compute needs, and vanishing gradients explain why the answer was not immediate.',
+        cover: {
+          src: '/articles/covers/who-is-to-blame.webp',
+          alt: "Tya pulls a failed output's chain backward through gears while Ness exposes a hidden connection and Leo holds a gate.",
+          room: 'Backward-error archive',
+          probe: 'How can a hidden gear receive a share of the final error?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [1, 4, 5],
         },
-        "highlight": {
-          "src": "/articles/scenes/machines-that-learned/who-is-to-blame-01.webp",
-          "alt": "Backward-chain archive: Ness opens a hidden gear case so Tya can pull the error chain backward through that connection.",
-          "room": "Backward-chain archive"
+        highlight: {
+          src: '/articles/scenes/machines-that-learned/who-is-to-blame-01.webp',
+          alt: 'Backward-chain archive: Ness opens a hidden gear case so Tya can pull the error chain backward through that connection.',
+          room: 'Backward-chain archive',
         },
-        "readingMinutes": 7,
-        "sceneCount": 5,
-        "category": "Neural networks",
-        "date": "2026-09-16",
-        "tags": [
-          "backpropagation",
-          "neural-networks",
-          "ai-history",
-          "hinton",
-          "lstm"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/who-is-to-blame.svg",
-          "alt": "A layered network glowing blue as signals flow forward, with orange dashed pulses carrying the error backwards through it"
-        }
+        readingMinutes: 7,
+        sceneCount: 5,
+        category: 'Neural networks',
+        date: '2026-09-16',
+        tags: ['backpropagation', 'neural-networks', 'ai-history', 'hinton', 'lstm'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/who-is-to-blame.svg',
+          alt: 'A layered network glowing blue as signals flow forward, with orange dashed pulses carrying the error backwards through it',
+        },
       },
       {
-        "slug": "why-2012",
-        "seriesId": "machines-that-learned",
-        "part": 5,
-        "title": "Why 2012 and Not 1992: The Breakthrough That Was Not an Idea",
-        "dek": "In one year an error rate that had been creeping down by a point at a time fell by ten. Nothing conceptual had been invented. The architecture was from 1980, the training method from 1986 — what arrived was a database and a games console component.",
-        "question": "Why did a familiar learning method become a striking winner in 2012?",
-        "bigIdea": "AlexNet's leap came from combining established methods with a shared labeled dataset and affordable parallel computation, then measuring a specific image task.",
-        "cover": {
-          "src": "/articles/covers/why-2012.webp",
-          "alt": "Tya joins familiar gears as Ness supplies picture cards and Leo powers parallel cranks toward a common test.",
-          "room": "Shared-benchmark workshop",
-          "probe": "What changed if the learning gears themselves were already known?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            1,
-            2,
-            3
-          ]
+        slug: 'why-2012',
+        seriesId: 'machines-that-learned',
+        part: 5,
+        title: 'Why 2012 and Not 1992: The Breakthrough That Was Not an Idea',
+        dek: 'In one year an error rate that had been creeping down by a point at a time fell by ten. Nothing conceptual had been invented. The architecture was from 1980, the training method from 1986 — what arrived was a database and a games console component.',
+        question: 'Why did a familiar learning method become a striking winner in 2012?',
+        bigIdea:
+          "AlexNet's leap came from combining established methods with a shared labeled dataset and affordable parallel computation, then measuring a specific image task.",
+        cover: {
+          src: '/articles/covers/why-2012.webp',
+          alt: 'Tya joins familiar gears as Ness supplies picture cards and Leo powers parallel cranks toward a common test.',
+          room: 'Shared-benchmark workshop',
+          probe: 'What changed if the learning gears themselves were already known?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [1, 2, 3],
         },
-        "highlight": {
-          "src": "/articles/scenes/machines-that-learned/why-2012-01.webp",
-          "alt": "Old-parts workshop: Ness feeds many picture cards into the network while Tya assembles its familiar learning gears.",
-          "room": "Old-parts workshop"
+        highlight: {
+          src: '/articles/scenes/machines-that-learned/why-2012-01.webp',
+          alt: 'Old-parts workshop: Ness feeds many picture cards into the network while Tya assembles its familiar learning gears.',
+          room: 'Old-parts workshop',
         },
-        "readingMinutes": 6,
-        "sceneCount": 5,
-        "category": "Neural networks",
-        "date": "2026-09-17",
-        "tags": [
-          "deep-learning",
-          "imagenet",
-          "alexnet",
-          "convolution",
-          "gpu"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/why-2012.svg",
-          "alt": "A mosaic of small image tiles beside a glowing graphics chip, with an error-rate line that falls steeply at one point"
-        }
+        readingMinutes: 6,
+        sceneCount: 5,
+        category: 'Neural networks',
+        date: '2026-09-17',
+        tags: ['deep-learning', 'imagenet', 'alexnet', 'convolution', 'gpu'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/why-2012.svg',
+          alt: 'A mosaic of small image tiles beside a glowing graphics chip, with an error-rate line that falls steeply at one point',
+        },
       },
       {
-        "slug": "attention-is-a-memory-machine",
-        "seriesId": "machines-that-learned",
-        "part": 6,
-        "title": "Attention Is a Memory Machine, and That Is Why This Series Meets the Other One",
-        "dek": "Two fields spent decades on what they thought were different problems. Both arrived at the same answer: storage was never the hard part. Everything interesting is in how you get back to what you already have.",
-        "question": "What do human memory cues and machine attention have in common?",
-        "bigIdea": "Both face retrieval by a usable cue, though their mechanisms differ; design storage around the question you will later have.",
-        "cover": {
-          "src": "/articles/covers/attention-is-a-memory-machine.webp",
-          "alt": "Tya tests a shaped key against many drawers while Ness and Leo bring relevant material from distinct memory mechanisms.",
-          "room": "Matching-key bridge study",
-          "probe": "What shared problem do the separate drawers solve?",
-          "lead": "tya",
-          "support": [
-            "ness",
-            "leo"
-          ],
-          "glimpses": [
-            1,
-            2,
-            3
-          ]
+        slug: 'attention-is-a-memory-machine',
+        seriesId: 'machines-that-learned',
+        part: 6,
+        title: 'Attention Is a Memory Machine, and That Is Why This Series Meets the Other One',
+        dek: 'Two fields spent decades on what they thought were different problems. Both arrived at the same answer: storage was never the hard part. Everything interesting is in how you get back to what you already have.',
+        question: 'What do human memory cues and machine attention have in common?',
+        bigIdea:
+          'Both face retrieval by a usable cue, though their mechanisms differ; design storage around the question you will later have.',
+        cover: {
+          src: '/articles/covers/attention-is-a-memory-machine.webp',
+          alt: 'Tya tests a shaped key against many drawers while Ness and Leo bring relevant material from distinct memory mechanisms.',
+          room: 'Matching-key bridge study',
+          probe: 'What shared problem do the separate drawers solve?',
+          lead: 'tya',
+          support: ['ness', 'leo'],
+          glimpses: [1, 2, 3],
         },
-        "highlight": {
-          "src": "/articles/scenes/machines-that-learned/attention-is-a-memory-machine-01.webp",
-          "alt": "Matching-key study: Ness hands Tya a shaped key as Tya opens the one drawer holding the matched object.",
-          "room": "Matching-key study"
+        highlight: {
+          src: '/articles/scenes/machines-that-learned/attention-is-a-memory-machine-01.webp',
+          alt: 'Matching-key study: Ness hands Tya a shaped key as Tya opens the one drawer holding the matched object.',
+          room: 'Matching-key study',
         },
-        "readingMinutes": 7,
-        "sceneCount": 4,
-        "category": "Neural networks",
-        "date": "2026-09-18",
-        "tags": [
-          "attention",
-          "transformers",
-          "hopfield",
-          "memory",
-          "ai-history"
-        ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/attention-is-a-memory-machine.svg",
-          "alt": "A bright query node sending lines of different strengths to a column of keys set in arched doorways, one link glowing far brighter than the rest"
-        }
-      }
-    ]
+        readingMinutes: 7,
+        sceneCount: 4,
+        category: 'Neural networks',
+        date: '2026-09-18',
+        tags: ['attention', 'transformers', 'hopfield', 'memory', 'ai-history'],
+        video: null,
+        hero: {
+          src: '/articles/heroes/attention-is-a-memory-machine.svg',
+          alt: 'A bright query node sending lines of different strengths to a column of keys set in arched doorways, one link glowing far brighter than the rest',
+        },
+      },
+    ],
   },
   {
-    "id": "ml-mathematics",
-    "title": "Mathematics of Machine Learning",
-    "tagline": "The equations, geometry, and decision rules underneath modern machine learning, built to be seen and tested",
-    "description": "From univariate tail scores and covariance-adjusted Mahalanobis ellipses to autoencoder manifolds and isolation trees — each article pairs memory rooms with interactive mathematical simulators you can manipulate in real time.",
-    "accent": "violet",
-    "status": "in-progress",
-    "plannedParts": 4,
-    "category": "ML mathematics",
-    "emblem": "cpu",
-    "articles": [
+    id: 'ml-mathematics',
+    title: 'Mathematics of Machine Learning',
+    tagline:
+      'The equations, geometry, and decision rules underneath modern machine learning, built to be seen and tested',
+    description:
+      'From univariate tail scores and covariance-adjusted Mahalanobis ellipses to autoencoder manifolds and isolation trees — each article pairs memory rooms with interactive mathematical simulators you can manipulate in real time.',
+    accent: 'violet',
+    status: 'in-progress',
+    plannedParts: 4,
+    category: 'ML mathematics',
+    emblem: 'cpu',
+    articles: [
       {
-        "slug": "anomaly-detection-mathematics",
-        "seriesId": "ml-mathematics",
-        "part": 1,
-        "title": "Anomaly Detection Mathematics: Five Lenses on What Does Not Belong",
-        "dek": "From a single standard-deviation tail to covariance-adjusted Mahalanobis ellipses, autoencoder bottlenecks, and isolation trees — the mathematical machinery that turns raw coordinates into an operational outlier decision.",
-        "question": "How do mathematical anomaly detectors turn raw coordinates into a principled outlier decision?",
-        "bigIdea": "Every anomaly detector pairs a geometric surprise score — univariate Z-score, covariance-adjusted Mahalanobis distance, bottleneck reconstruction error, or random tree isolation depth — with an explicit threshold policy.",
-        "cover": {
-          "src": "/articles/covers/anomaly-detection-mathematics.webp",
-          "alt": "Ness calibrates brass sigma calipers and a threshold weir while Tya rotates a tilted covariance ellipse hoop and Leo isolates an outlier with wooden gates.",
-          "room": "Metrology & covariance observatory",
-          "probe": "Why does the off-diagonal red pin look normal on each ruler yet fail inside the tilted brass hoop?",
-          "lead": "ness",
-          "support": [
-            "tya",
-            "leo"
-          ],
-          "glimpses": [
-            1,
-            2,
-            4
-          ]
+        slug: 'anomaly-detection-mathematics',
+        seriesId: 'ml-mathematics',
+        part: 1,
+        title: 'Anomaly Detection Mathematics: Five Lenses on What Does Not Belong',
+        dek: 'From a single standard-deviation tail to covariance-adjusted Mahalanobis ellipses, autoencoder bottlenecks, and isolation trees — the mathematical machinery that turns raw coordinates into an operational outlier decision.',
+        question:
+          'How do mathematical anomaly detectors turn raw coordinates into a principled outlier decision?',
+        bigIdea:
+          'Every anomaly detector pairs a geometric surprise score — univariate Z-score, covariance-adjusted Mahalanobis distance, bottleneck reconstruction error, or random tree isolation depth — with an explicit threshold policy.',
+        cover: {
+          src: '/articles/covers/anomaly-detection-mathematics.webp',
+          alt: 'Ness calibrates brass sigma calipers and a threshold weir while Tya rotates a tilted covariance ellipse hoop and Leo isolates an outlier with wooden gates.',
+          room: 'Metrology & covariance observatory',
+          probe:
+            'Why does the off-diagonal red pin look normal on each ruler yet fail inside the tilted brass hoop?',
+          lead: 'ness',
+          support: ['tya', 'leo'],
+          glimpses: [1, 2, 4],
         },
-        "highlight": {
-          "src": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-02.webp",
-          "alt": "Tilted-ellipse drafting study: Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly.",
-          "room": "Tilted-ellipse drafting study"
+        highlight: {
+          src: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-02.webp',
+          alt: 'Tilted-ellipse drafting study: Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly.',
+          room: 'Tilted-ellipse drafting study',
         },
-        "readingMinutes": 10,
-        "sceneCount": 5,
-        "category": "ML mathematics",
-        "date": "2026-11-04",
-        "tags": [
-          "anomaly-detection",
-          "statistics",
-          "mahalanobis-distance",
-          "isolation-forest",
-          "autoencoders"
+        readingMinutes: 10,
+        sceneCount: 5,
+        category: 'ML mathematics',
+        date: '2026-11-04',
+        tags: [
+          'anomaly-detection',
+          'statistics',
+          'mahalanobis-distance',
+          'isolation-forest',
+          'autoencoders',
         ],
-        "video": null,
-        "hero": {
-          "src": "/articles/heroes/anomaly-detection-mathematics.svg",
-          "alt": "A Gaussian bell curve, a tilted Mahalanobis covariance ellipse, an autoencoder bottleneck, and an isolation tree converging on a decision threshold"
-        }
-      }
-    ]
-  }
+        video: null,
+        hero: {
+          src: '/articles/heroes/anomaly-detection-mathematics.svg',
+          alt: 'A Gaussian bell curve, a tilted Mahalanobis covariance ellipse, an autoencoder bottleneck, and an isolation tree converging on a decision threshold',
+        },
+      },
+    ],
+  },
 ];
 
 export const GENERATED_SERIES_LOADERS: Readonly<Record<string, () => Promise<ArticleSeries>>> = {
-  "spatial-mind": () => import('./spatial-mind').then((module) => module.default),
-  "build-the-palace": () => import('./build-the-palace').then((module) => module.default),
-  "machines-that-learned": () => import('./machines-that-learned').then((module) => module.default),
-  "ml-mathematics": () => import('./ml-mathematics').then((module) => module.default),
+  'spatial-mind': () => import('./spatial-mind').then((module) => module.default),
+  'build-the-palace': () => import('./build-the-palace').then((module) => module.default),
+  'machines-that-learned': () => import('./machines-that-learned').then((module) => module.default),
+  'ml-mathematics': () => import('./ml-mathematics').then((module) => module.default),
 };

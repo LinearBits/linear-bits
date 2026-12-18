@@ -17,14 +17,19 @@ export const bundle: PracticeBundle = {
     {
       id: 'easy-goal',
       difficulty: 'Easy',
-      prompt: 'The path is "2+3", the value is 5, and the previous operand is 3. What does "*2" do?',
+      prompt:
+        'The path is "2+3", the value is 5, and the previous operand is 3. What does "*2" do?',
       choices: [
-        { label: 'Set the value to 5 - 3 + 3*2, which is 8. The new previous operand is 6', correct: true },
+        {
+          label: 'Set the value to 5 - 3 + 3*2, which is 8. The new previous operand is 6',
+          correct: true,
+        },
         { label: 'Set the value to 5*2, which is 10. The previous operand is ignored' },
         { label: 'Set the value to 5+2, which is 7. "*" is treated as "+"' },
         { label: 'Set the value to 2*3*2, which is 12. The plus is discarded' },
       ],
-      explain: 'Star binds to the previous operand only. Remove 3 from the running value, add 3*2, and remember 6.',
+      explain:
+        'Star binds to the previous operand only. Remove 3 from the running value, add 3*2, and remember 6.',
     },
     {
       id: 'medium-core',
@@ -36,7 +41,8 @@ export const bundle: PracticeBundle = {
         { label: 'The previous operand stays 2 because "*" always rewrites the first one' },
         { label: 'Record "2+3" early by checking the target before consuming all digits' },
       ],
-      explain: 'Plus sets the previous operand to the value just added. Multiplication will undo that 3, not the whole 5.',
+      explain:
+        'Plus sets the previous operand to the value just added. Multiplication will undo that 3, not the whole 5.',
     },
     {
       id: 'hard-pitfall',
@@ -53,14 +59,16 @@ export const bundle: PracticeBundle = {
     {
       id: 'hard-complexity',
       difficulty: 'Hard',
-      prompt: 'Each placement consumes at least one digit, and the path is as long as the digit string. What is the cost?',
+      prompt:
+        'Each placement consumes at least one digit, and the path is as long as the digit string. What is the cost?',
       choices: [
         { label: 'O(n * 4^n) time and O(n) space', correct: true },
         { label: 'O(n) time and O(1) space — one left-to-right pass is enough' },
         { label: 'O(n · 4^n) time and O(n²) space — store every partial value in a table' },
         { label: 'O(4^n) time and O(1) space — the path is not stored' },
       ],
-      explain: 'Between n digits there are a few operator choices, and the recursion depth follows the digit string.',
+      explain:
+        'Between n digits there are a few operator choices, and the recursion depth follows the digit string.',
     },
   ],
 };

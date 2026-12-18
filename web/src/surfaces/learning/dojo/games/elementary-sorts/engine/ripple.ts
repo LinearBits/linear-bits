@@ -48,7 +48,11 @@ export interface RippleState {
 }
 
 export type RippleMove =
-  { kind: 'advance' } | { kind: 'swap' } | { kind: 'mark' } | { kind: 'take' } | { kind: 'place' };
+  | { kind: 'advance' }
+  | { kind: 'swap' }
+  | { kind: 'mark' }
+  | { kind: 'take' }
+  | { kind: 'place' };
 
 type RippleMoveError =
   | 'done'

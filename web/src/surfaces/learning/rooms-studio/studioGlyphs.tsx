@@ -274,7 +274,12 @@ function growthClass(complexity: string): GrowthClass | null {
 }
 
 type GrowthClass =
-  'constant' | 'logarithmic' | 'linear' | 'linearithmic' | 'quadratic' | 'exponential';
+  | 'constant'
+  | 'logarithmic'
+  | 'linear'
+  | 'linearithmic'
+  | 'quadratic'
+  | 'exponential';
 
 const GROWTH_CURVES: Record<GrowthClass, string> = {
   constant: 'M3 15h18',

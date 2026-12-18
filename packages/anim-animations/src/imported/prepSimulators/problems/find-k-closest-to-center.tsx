@@ -10,7 +10,14 @@ import type { ProblemSimulator } from '../types';
 import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import { ChipList, HashRow, type RowCell, type RowLink, type RowPointer, type Tone } from './hash-family-kit';
+import {
+  ChipList,
+  HashRow,
+  type RowCell,
+  type RowLink,
+  type RowPointer,
+  type Tone,
+} from './hash-family-kit';
 
 type Point = [number, number];
 
@@ -57,12 +64,9 @@ function record({ pairs, k }: KClosestInput): Frame<KClosestState>[] {
     done: false,
   }));
 
-  emit(
-    'INIT',
-    `k=${kClamped}`,
-    'Order the points by x² + y² and keep the first k.',
-    { sortedUpto: 0 },
-  );
+  emit('INIT', `k=${kClamped}`, 'Order the points by x² + y² and keep the first k.', {
+    sortedUpto: 0,
+  });
 
   // Selection sort by squared distance — each pass exposes a "find the next
   // closest" decision so the animation teaches the sort, matching the Go
@@ -125,7 +129,9 @@ function record({ pairs, k }: KClosestInput): Frame<KClosestState>[] {
     `Sorted by squared distance: ${dist.join(', ')}. The first ${kClamped} — ${order
       .slice(0, kClamped)
       .map(fmtPt)
-      .join(', ')} — ${kClamped === 1 ? 'is the point' : `are the ${kClamped} points`} closest to the origin.`,
+      .join(
+        ', ',
+      )} — ${kClamped === 1 ? 'is the point' : `are the ${kClamped} points`} closest to the origin.`,
     { sortedUpto: n, resultUpto: kClamped, done: true },
     'good',
   );
@@ -188,7 +194,14 @@ function View({ frame, previousFrame }: PluginViewProps<KClosestState>) {
 
   const links: RowLink[] =
     move === 'COMPARE' && s.j !== null && s.best !== null && dj !== null && db !== null
-      ? [{ from: s.j, to: s.best, tone: nearer ? 'good' : 'bad', label: `${dj} ${nearer ? '<' : '≥'} ${db}` }]
+      ? [
+          {
+            from: s.j,
+            to: s.best,
+            tone: nearer ? 'good' : 'bad',
+            label: `${dj} ${nearer ? '<' : '≥'} ${db}`,
+          },
+        ]
       : move === 'SWAP' && s.i !== null && from !== null && from !== s.i
         ? [{ from, to: s.i, tone: 'now', label: 'swap' }]
         : [];
@@ -213,7 +226,11 @@ function View({ frame, previousFrame }: PluginViewProps<KClosestState>) {
         linkGutter
         pointers={pointers}
         links={links}
-        spans={s.done && s.resultUpto > 0 ? [{ l: 0, r: s.resultUpto - 1, tone: 'good' as const, label: `k = ${s.k}` }] : []}
+        spans={
+          s.done && s.resultUpto > 0
+            ? [{ l: 0, r: s.resultUpto - 1, tone: 'good' as const, label: `k = ${s.k}` }]
+            : []
+        }
       />
       <ChipList
         label="closest k"
@@ -264,19 +281,12 @@ function Inspector({ frame }: InspectorProps<KClosestState>) {
 export const manifestId = 'prep-hash-maps-find-k-closest-to-center';
 export const title = 'find K closest to center';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The points are (1, 3), (-2, 2), (5, 8), and (0, 1), and k is 2. Which points are kept?',
+    prompt:
+      'The points are (1, 3), (-2, 2), (5, 8), and (0, 1), and k is 2. Which points are kept?',
     choices: [
       { label: '(0, 1) and (-2, 2). Their squared distances are 1 and 8', correct: true },
       { label: '(1, 3) and (-2, 2). The first two listed points are the answer' },
@@ -302,7 +312,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Medium',
     prompt: '(0, 1) has been placed first. What stays true?',
     choices: [
-      { label: 'Index 0 stays (0, 1), and the next pass scans the remaining 3 points', correct: true },
+      {
+        label: 'Index 0 stays (0, 1), and the next pass scans the remaining 3 points',
+        correct: true,
+      },
       { label: 'The order restarts. Placing one point does not lock it' },
       { label: '(0, 1) is compared again. Every pass scans the whole list' },
       { label: 'Both points are already returned. One placed point finishes k = 2' },
@@ -319,12 +332,14 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '(5, -1) and (-2, 4). A negative coordinate is closer to the origin' },
       { label: '(3, 3) and (5, -1). The first two listed points win the tie' },
     ],
-    explain: 'Adding the absolute coordinates ties every point at 6. Squaring separates them into 18, 26, and 20.',
+    explain:
+      'Adding the absolute coordinates ties every point at 6. Squaring separates them into 18, 26, and 20.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'The points are ordered by squared distance and the ordered copy is kept. What is the cost?',
+    prompt:
+      'The points are ordered by squared distance and the ordered copy is kept. What is the cost?',
     choices: [
       { label: 'O(n log n) time and O(n) space', correct: true },
       { label: 'O(1) time and O(1) space — only a constant number of points are compared' },

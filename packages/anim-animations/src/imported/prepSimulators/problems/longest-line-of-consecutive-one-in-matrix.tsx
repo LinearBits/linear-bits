@@ -184,15 +184,9 @@ function Inspector({ frame }: InspectorProps<LineState>) {
 export const manifestId = 'prep-matrices-longest-line-of-consecutive-one-in-matrix';
 export const title = 'Longest Line of Consecutive One in Matrix';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-longest-line-of-consecutive-one-in-matrix');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-longest-line-of-consecutive-one-in-matrix',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

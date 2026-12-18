@@ -236,7 +236,6 @@ function Inspector({ frame, selectedNode }: InspectorProps<TrieState>) {
   );
 }
 
-
 const inputs: SampleInput<TrieInput>[] = [
   {
     id: 'cat-car',
@@ -264,7 +263,10 @@ const inputs: SampleInput<TrieInput>[] = [
 
 const verdict = (frames: Frame<TrieState>[]) => {
   const result = frames[frames.length - 1]?.state.result;
-  return { ok: true, label: result === 'found' ? 'true' : result === 'absent' ? 'false' : 'trie built' };
+  return {
+    ok: true,
+    label: result === 'found' ? 'true' : result === 'absent' ? 'false' : 'trie built',
+  };
 };
 
 const casesIntro =

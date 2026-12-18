@@ -466,7 +466,8 @@ vi.mock('@/hooks/useTokens', () => ({
 // Item access for this problem. Open by default; flipped to assert the full wall.
 const accessState = vi.hoisted(() => ({
   current: { state: 'open' } as
-    { state: 'open' } | { state: 'locked'; reason: 'sign-in' | 'plan'; read?: boolean },
+    | { state: 'open' }
+    | { state: 'locked'; reason: 'sign-in' | 'plan'; read?: boolean },
 }));
 vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', async (importOriginal) => {
   const actual =

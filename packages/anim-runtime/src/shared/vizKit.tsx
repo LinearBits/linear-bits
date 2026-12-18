@@ -408,7 +408,9 @@ export function VizTree({ nodes, className }: { nodes: readonly TreeNode[]; clas
 }
 
 export type RailStackItem =
-  string | number | { label: ReactNode; tone?: 'accent' | 'good' | 'bad' | 'warn' };
+  | string
+  | number
+  | { label: ReactNode; tone?: 'accent' | 'good' | 'bad' | 'warn' };
 
 /**
  * Vertical stack / queue column rendered as indented tree rows under a

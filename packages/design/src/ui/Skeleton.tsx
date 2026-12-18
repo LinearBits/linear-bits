@@ -76,10 +76,7 @@ export function ShimmeringLoader({
     <div
       aria-hidden="true"
       data-slot="shimmering-loader"
-      className={cx(
-        'design-skeleton h-5 w-full rounded bg-surface-200',
-        className,
-      )}
+      className={cx('design-skeleton h-5 w-full rounded bg-surface-200', className)}
       style={delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
     />
   );

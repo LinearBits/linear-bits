@@ -198,14 +198,6 @@ function Inspector({ frame }: InspectorProps<DiagonalState>) {
 export const manifestId = 'prep-matrices-diagonal-traverse';
 export const title = 'Diagonal Traverse';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -217,7 +209,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[1, 4, 7, 2, 5, 8, 3, 6, 9]. The walk follows columns' },
       { label: '[1, 2, 3, 4, 5, 6, 7, 8, 9]. Diagonals are read left to right only' },
     ],
-    explain: '1 turns right to 2, 2 goes down-left to 4, and the first column turns down to 7. The climb then reads 5 and 3.',
+    explain:
+      '1 turns right to 2, 2 goes down-left to 4, and the first column turns down to 7. The climb then reads 5 and 3.',
   },
   {
     id: 'easy-goal',
@@ -229,7 +222,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Step right to 5 before reversing' },
       { label: 'Jump to 3. The diagonal skips the bottom-left cell' },
     ],
-    explain: 'Down-left cannot leave the first column. The walk steps down onto 7 and heads up-right through 5 to 3.',
+    explain:
+      'Down-left cannot leave the first column. The walk steps down onto 7 and heads up-right through 5 to 3.',
   },
   {
     id: 'medium-core',
@@ -246,19 +240,25 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The grid is [[1,2,3],[4,5,6]], and the column count is taken from the two rows. What is missed?',
+    prompt:
+      'The grid is [[1,2,3],[4,5,6]], and the column count is taken from the two rows. What is missed?',
     choices: [
-      { label: 'Order is [1, 2, 4, 5, 3, 6]: climb 5->3, then step down to 6 on right', correct: true },
+      {
+        label: 'Order is [1, 2, 4, 5, 3, 6]: climb 5->3, then step down to 6 on right',
+        correct: true,
+      },
       { label: 'The walk stops early at [1, 2, 4, 5] when column 2 goes out of bounds' },
       { label: 'The order is [1, 2, 3, 4, 5, 6]. A wide grid is read by rows' },
       { label: 'The order is [1, 4, 2, 5, 3, 6]. Every diagonal is read downward' },
     ],
-    explain: 'The third column is real. From 5 the up-right step lands on 3, and the last column then steps down to 6.',
+    explain:
+      'The third column is real. From 5 the up-right step lands on 3, and the last column then steps down to 6.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each cell is read once, and the walk keeps only the cursor and the direction. What is the cost?',
+    prompt:
+      'Each cell is read once, and the walk keeps only the cursor and the direction. What is the cost?',
     choices: [
       { label: 'O(m·n) time and O(1) extra space', correct: true },
       { label: 'O(m·n) time and O(m·n) extra space — every diagonal is stored first' },

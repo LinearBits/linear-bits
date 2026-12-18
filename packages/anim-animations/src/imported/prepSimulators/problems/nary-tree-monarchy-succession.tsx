@@ -247,16 +247,9 @@ function Inspector({ frame }: InspectorProps<MonarchyState>) {
 export const manifestId = 'prep-trees-nary-tree-monarchy-succession';
 export const title = 'Monarchy succession order';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-nary-tree-monarchy-succession');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-nary-tree-monarchy-succession',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

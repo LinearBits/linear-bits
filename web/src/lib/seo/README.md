@@ -34,7 +34,7 @@ It runs inside `check:flag-invariants` and asserts, over the hand-written
 dependency closure ships reachable; and no advertised route's closure contains a
 fail-closed flag, with one reviewed exception (`FAIL_CLOSED_ADVERTISED =
 {'/pricing'}`, line 42 — `billing` must fail closed, and a missing marketing
-page beats an unenforced checkout). It then walks the rows the *generated*
+page beats an unenforced checkout). It then walks the rows the _generated_
 families actually **emit**, which are most of the sitemap and which an earlier
 version of this guard never looked at: the same declared-set check, plus a
 single combined assertion that no emitted row's closure is default-off,

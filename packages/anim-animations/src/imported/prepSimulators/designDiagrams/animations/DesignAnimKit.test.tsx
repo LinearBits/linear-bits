@@ -27,13 +27,7 @@ describe('DesignAnimKit primitives', () => {
 
   it('renders AnimNode with tag, label, sub and state', () => {
     const { container } = render(
-      <AnimNode
-        tag="cache"
-        label="LRU Head"
-        sub="key: 4"
-        tone="accent"
-        state="active"
-      />,
+      <AnimNode tag="cache" label="LRU Head" sub="key: 4" tone="accent" state="active" />,
     );
 
     expect(screen.getByText('cache')).toBeTruthy();
@@ -59,7 +53,9 @@ describe('DesignAnimKit primitives', () => {
   it('renders AnimQueue with track items', () => {
     const { container } = render(
       <AnimQueue label="Available Slots" direction="row">
-        <AnimCell tone="good" fill>1</AnimCell>
+        <AnimCell tone="good" fill>
+          1
+        </AnimCell>
         <AnimCell tone="accent">2</AnimCell>
       </AnimQueue>,
     );

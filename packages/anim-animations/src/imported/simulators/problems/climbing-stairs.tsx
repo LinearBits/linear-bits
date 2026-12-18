@@ -156,7 +156,16 @@ function View({ frame, previousFrame }: PluginViewProps<StairsState>) {
                   : s.one === index || s.two === index
                     ? 'is-pick'
                     : 'is-dim';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.i} label={s.done ? 'n' : 'cur'} />

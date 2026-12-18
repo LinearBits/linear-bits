@@ -9,7 +9,10 @@ import { isProviderDebugMode, shouldDispatchToProvider } from '@/lib/analytics/r
 import { recordTelemetryEntry } from '@/lib/analytics/telemetryLog';
 
 export type Ga4EcommerceEventName =
-  'view_item_list' | 'select_item' | 'begin_checkout' | 'purchase';
+  | 'view_item_list'
+  | 'select_item'
+  | 'begin_checkout'
+  | 'purchase';
 
 type Ga4EcommerceItem = {
   item_id: string;

@@ -188,12 +188,17 @@ function record(input: DijkstraInput): Frame<DijkstraState>[] {
 
   // Walk parents back from the target so the winning route lights up.
   path = [target];
-  emit('REBUILD', `path tail ${target}`, `dist is final. The code returns only dist; to show the winning route, trace ${target} back through the node that last relaxed each distance (parent[]).`, {
-    active: target,
-    path: path.slice(),
-    pathEdge: null,
-    edge: null,
-  });
+  emit(
+    'REBUILD',
+    `path tail ${target}`,
+    `dist is final. The code returns only dist; to show the winning route, trace ${target} back through the node that last relaxed each distance (parent[]).`,
+    {
+      active: target,
+      path: path.slice(),
+      pathEdge: null,
+      edge: null,
+    },
+  );
   for (let at = target; parent[at]! !== -1; at = parent[at]!) {
     const p = parent[at]!;
     path.unshift(p);

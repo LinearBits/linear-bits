@@ -5,12 +5,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EmptyState } from './EmptyState';
 import { Meter } from './Meter';
-import {
-  MiniBarHistogramSvg,
-  ProgressRingSvg,
-  SegmentedBarSvg,
-  SparklineSvg,
-} from './MicroViz';
+import { MiniBarHistogramSvg, ProgressRingSvg, SegmentedBarSvg, SparklineSvg } from './MicroViz';
 import { Pager } from './Pager';
 import { SpotIllustration } from './SpotIllustration';
 
@@ -135,9 +130,7 @@ describe('Meter ring & segmented modes + Pager jump', () => {
 
   it('shows compact page jumper when pageCount > 5', () => {
     const onPageChange = vi.fn();
-    const { getByLabelText } = render(
-      <Pager page={0} pageCount={8} onPageChange={onPageChange} />,
-    );
+    const { getByLabelText } = render(<Pager page={0} pageCount={8} onPageChange={onPageChange} />);
     const select = getByLabelText('Jump to page');
     expect(fireEvent.keyDown(select, { key: 'ArrowRight' })).toBe(true);
     expect(onPageChange).not.toHaveBeenCalled();

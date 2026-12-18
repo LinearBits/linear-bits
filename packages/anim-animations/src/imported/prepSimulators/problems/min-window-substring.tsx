@@ -200,15 +200,6 @@ function Inspector({ frame }: InspectorProps<MinWindowState>) {
 export const manifestId = 'prep-strings-min-window-substring';
 export const title = 'Min window substring';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-min-window-substring');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

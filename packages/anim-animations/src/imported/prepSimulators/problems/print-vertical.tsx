@@ -199,15 +199,6 @@ function Inspector({ frame }: InspectorProps<VerticalState>) {
 export const manifestId = 'prep-trees-print-vertical';
 export const title = 'Print vertical';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-print-vertical');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

@@ -8,11 +8,7 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { Pane, TokenRow, type TokenSpec } from './hash-family-kit';
@@ -88,11 +84,16 @@ function record({ postfix }: ExprInput): Frame<ExprState>[] {
       const rl = labelStack.pop() ?? '?';
       const ll = labelStack.pop() ?? '?';
       labelStack.push(`(${ll}${tok}${rl})`);
-      emit('OP', tok, `Operator "${tok}": pop ${rl} as the right child, then ${ll} as the left child, and push the subtree (${ll}${tok}${rl}).`, {
-        op: tok,
-        stack: labelStack.slice(),
-        tree: nodeStack[nodeStack.length - 1]!,
-      });
+      emit(
+        'OP',
+        tok,
+        `Operator "${tok}": pop ${rl} as the right child, then ${ll} as the left child, and push the subtree (${ll}${tok}${rl}).`,
+        {
+          op: tok,
+          stack: labelStack.slice(),
+          tree: nodeStack[nodeStack.length - 1]!,
+        },
+      );
     } else {
       nodeStack.push({ val: tok, left: null, right: null });
       labelStack.push(tok);
@@ -165,10 +166,12 @@ function View({ frame }: PluginViewProps<ExprState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('operand pushes leaf',
+      steps={dkSteps(
+        'operand pushes leaf',
         'operator pops R then L',
         'push combined subtree (L op R)',
-        'root.evaluate() post-order',)}
+        'root.evaluate() post-order',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -193,7 +196,13 @@ function View({ frame }: PluginViewProps<ExprState>) {
           pills={[
             { label: 'stack depth', value: s.stack.length, tone: 'mem' },
             ...(s.tree
-              ? [{ label: 'top subtree', value: `${treeLabel(s.tree)} = ${evaluate(s.tree)}`, tone: 'look' as const }]
+              ? [
+                  {
+                    label: 'top subtree',
+                    value: `${treeLabel(s.tree)} = ${evaluate(s.tree)}`,
+                    tone: 'look' as const,
+                  },
+                ]
               : []),
             ...(s.result !== null
               ? [{ label: 'result', value: s.result, tone: 'good' as const }]

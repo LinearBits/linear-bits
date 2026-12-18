@@ -111,7 +111,9 @@ function View({ frame }: PluginViewProps<IntersectState>) {
   const bv = s.j !== null && s.j < s.b.length ? s.b[s.j]! : null;
   const landed = matched && av !== null ? [...s.out, av] : s.out;
   const story = s.done
-    ? landed.length ? `[${landed.join(', ')}]` : 'empty'
+    ? landed.length
+      ? `[${landed.join(', ')}]`
+      : 'empty'
     : av === null || bv === null
       ? 'start'
       : av === bv
@@ -142,7 +144,15 @@ function View({ frame }: PluginViewProps<IntersectState>) {
                 key={index}
                 i={index}
                 value={value}
-                tone={s.takenA === index ? 'is-good' : s.i === index && !s.done ? 'is-now' : s.i !== null && index < s.i ? 'is-dim' : ''}
+                tone={
+                  s.takenA === index
+                    ? 'is-good'
+                    : s.i === index && !s.done
+                      ? 'is-now'
+                      : s.i !== null && index < s.i
+                        ? 'is-dim'
+                        : ''
+                }
               />
             ))}
           </Cells>
@@ -157,7 +167,15 @@ function View({ frame }: PluginViewProps<IntersectState>) {
                 key={index}
                 i={index}
                 value={value}
-                tone={s.takenB === index ? 'is-good' : s.j === index && !s.done ? 'is-now' : s.j !== null && index < s.j ? 'is-dim' : ''}
+                tone={
+                  s.takenB === index
+                    ? 'is-good'
+                    : s.j === index && !s.done
+                      ? 'is-now'
+                      : s.j !== null && index < s.j
+                        ? 'is-dim'
+                        : ''
+                }
               />
             ))}
           </Cells>
@@ -165,9 +183,15 @@ function View({ frame }: PluginViewProps<IntersectState>) {
         </Track>
       </Lane>
       <div className="ac-chips">
-        {landed.length === 0 ? <i>none yet</i> : landed.map((value, index) => (
-          <i key={`${value}-${index}`} className="is-good">{value}</i>
-        ))}
+        {landed.length === 0 ? (
+          <i>none yet</i>
+        ) : (
+          landed.map((value, index) => (
+            <i key={`${value}-${index}`} className="is-good">
+              {value}
+            </i>
+          ))
+        )}
       </div>
     </ArrayCanvas>
   );
@@ -194,15 +218,6 @@ function Inspector({ frame }: InspectorProps<IntersectState>) {
 
 export const manifestId = 'prep-arrays-find-intersection-of-two-sorted';
 export const title = 'Find intersection of two sorted';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = [
   {
@@ -256,7 +271,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each step advances at least one pointer, and only the two pointers are stored. What is the cost?',
+    prompt:
+      'Each step advances at least one pointer, and only the two pointers are stored. What is the cost?',
     choices: [
       { label: 'O(n+m) time and O(1) space', correct: true },
       { label: 'O(n) time and O(n) space — every pair is compared' },

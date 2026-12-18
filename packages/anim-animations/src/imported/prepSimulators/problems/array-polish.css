@@ -355,64 +355,143 @@
 }
 
 @keyframes array-zoom {
-  0% { --pop: 0.94; --lift: 0px; }
-  55% { --pop: 1.06; --lift: -3px; }
-  100% { --pop: 1.04; --lift: -3px; }
+  0% {
+    --pop: 0.94;
+    --lift: 0px;
+  }
+  55% {
+    --pop: 1.06;
+    --lift: -3px;
+  }
+  100% {
+    --pop: 1.04;
+    --lift: -3px;
+  }
 }
 
 @keyframes array-pulse {
-  0% { --pop: 0.96; --lift: 0px; }
-  42% { --pop: 1.07; --lift: -2px; }
-  100% { --pop: 1; --lift: 0px; }
+  0% {
+    --pop: 0.96;
+    --lift: 0px;
+  }
+  42% {
+    --pop: 1.07;
+    --lift: -2px;
+  }
+  100% {
+    --pop: 1;
+    --lift: 0px;
+  }
 }
 
 @keyframes array-arc {
-  0% { transform: translateY(0) scale(1); }
-  46% { transform: translateY(-34px) scale(1.08); }
-  100% { transform: translateY(0) scale(1); }
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  46% {
+    transform: translateY(-34px) scale(1.08);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes array-bar {
-  0% { --pop: 0.94; --lift: 0px; }
-  55% { --pop: 1.06; --lift: -3px; }
-  100% { --pop: 1.04; --lift: -3px; }
+  0% {
+    --pop: 0.94;
+    --lift: 0px;
+  }
+  55% {
+    --pop: 1.06;
+    --lift: -3px;
+  }
+  100% {
+    --pop: 1.04;
+    --lift: -3px;
+  }
 }
 
 @keyframes array-bar-pulse {
-  0% { --pop: 0.96; --lift: 0px; }
-  42% { --pop: 1.08; --lift: -2px; }
-  100% { --pop: 1; --lift: 0px; }
+  0% {
+    --pop: 0.96;
+    --lift: 0px;
+  }
+  42% {
+    --pop: 1.08;
+    --lift: -2px;
+  }
+  100% {
+    --pop: 1;
+    --lift: 0px;
+  }
 }
 
 @keyframes array-pop {
-  from { transform: scale(0.7); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes array-strike {
-  from { opacity: 0; transform: translateY(-8px) scale(0.72); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes array-arrive {
-  from { opacity: 0; transform: translateY(8px) scale(0.86); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes array-drop {
-  from { transform: translateY(-22px) scale(0.7); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  from {
+    transform: translateY(-22px) scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
 }
 
 @keyframes array-tick {
-  from { transform: scaleY(0.35); }
-  to { transform: scaleY(1); }
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 
 @keyframes array-lane-grow {
-  0% { transform: scale(0.35); opacity: 0; }
-  46% { transform: scale(1.85); opacity: 1; }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  46% {
+    transform: scale(1.85);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

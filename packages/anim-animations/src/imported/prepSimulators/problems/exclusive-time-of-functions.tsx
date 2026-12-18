@@ -8,15 +8,17 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { Pane, TokenRow, type TokenSpec } from './hash-family-kit';
-import { OpBanner, ServerRackGrid, dkMeta, dkSteps, type ServerRackItem } from './design-family-kit';
+import {
+  OpBanner,
+  ServerRackGrid,
+  dkMeta,
+  dkSteps,
+  type ServerRackItem,
+} from './design-family-kit';
 
 interface ExclInput {
   n: number;
@@ -148,10 +150,12 @@ function View({ frame, previousFrame }: PluginViewProps<ExclState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('start @ts: credit top with (ts - prev), push fn, prev = ts',
+      steps={dkSteps(
+        'start @ts: credit top with (ts - prev), push fn, prev = ts',
         'end @ts: credit top with (ts - prev + 1), pop, prev = ts + 1',
         'idle gap with empty stack credits nobody',
-        'return res[0..n-1]',)}
+        'return res[0..n-1]',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -163,7 +167,13 @@ function View({ frame, previousFrame }: PluginViewProps<ExclState>) {
       <div className="hk-split">
         <OpBanner
           badge={s.done ? 'DONE' : isEnd ? 'END LOG' : isStart ? 'START LOG' : 'INIT'}
-          sig={s.log ? `log "${s.log}"` : s.done ? `exclusiveTime = [${s.res.join(', ')}]` : `exclusiveTime(n = ${s.n})`}
+          sig={
+            s.log
+              ? `log "${s.log}"`
+              : s.done
+                ? `exclusiveTime = [${s.res.join(', ')}]`
+                : `exclusiveTime(n = ${s.n})`
+          }
           tone={s.done || isEnd ? 'good' : 'now'}
           pills={[
             { label: 'clock prev', value: s.prev, tone: 'now' },
@@ -182,7 +192,9 @@ function View({ frame, previousFrame }: PluginViewProps<ExclState>) {
           tagTone={topFn !== null ? 'now' : 'look'}
         >
           {stackTokens.length === 0 ? (
-            <span className="hk-empty">stack empty — CPU ticks before next start belong to nobody</span>
+            <span className="hk-empty">
+              stack empty — CPU ticks before next start belong to nobody
+            </span>
           ) : (
             <TokenRow tokens={stackTokens} />
           )}

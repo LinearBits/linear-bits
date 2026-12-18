@@ -149,7 +149,10 @@ function View({ frame }: PluginViewProps<ScanState>) {
     return s.available[node] ? 2 : 0;
   };
   const missingCount = (node: number) =>
-    s.adj.reduce((count, targets, from) => (targets.includes(node) && !s.available[from] ? count + 1 : count), 0);
+    s.adj.reduce(
+      (count, targets, from) => (targets.includes(node) && !s.available[from] ? count + 1 : count),
+      0,
+    );
   const rail = (
     <>
       <RailGroup label="scan">

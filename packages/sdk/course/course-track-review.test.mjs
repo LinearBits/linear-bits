@@ -35,7 +35,11 @@ function makeTrack({ onTestFinished }, index, families) {
 test('loads memory cards from the indexed families', (context) => {
   const one = { title: 'One' };
   const two = { title: 'Two' };
-  const root = makeTrack(context, { first: ['one'], second: ['two'] }, { first: { one }, second: { two } });
+  const root = makeTrack(
+    context,
+    { first: ['one'], second: ['two'] },
+    { first: { one }, second: { two } },
+  );
   expect(loadJsonTrackSuite(root).memoryCards).toEqual({ one, two });
 });
 

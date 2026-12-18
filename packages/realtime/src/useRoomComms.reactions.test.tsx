@@ -127,7 +127,11 @@ describe('room participant reconnect', () => {
       comms = useRoomComms();
       return null;
     }
-    const content = () => <RoomCommsProvider><Probe /></RoomCommsProvider>;
+    const content = () => (
+      <RoomCommsProvider>
+        <Probe />
+      </RoomCommsProvider>
+    );
     const view = render(content());
     return { current: () => comms!, rerender: () => view.rerender(content()) };
   }
@@ -146,9 +150,12 @@ describe('room participant reconnect', () => {
     roomHarness.players = [roomHarness.self, roomHarness.players[1]!];
     comms.rerender();
 
-    expect(roomHarness.send).toHaveBeenLastCalledWith(expect.objectContaining({
-      __arcade: 'presence', ready: true,
-    }));
+    expect(roomHarness.send).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        __arcade: 'presence',
+        ready: true,
+      }),
+    );
     expect(comms.current().ready).toBe(true);
     expect(comms.current().readyIds.has('host-new')).toBe(true);
   });

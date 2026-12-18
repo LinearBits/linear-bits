@@ -180,15 +180,6 @@ function Inspector({ frame }: InspectorProps<DoublyState>) {
 export const manifestId = 'prep-trees-convert-binary-tree-to-doubly';
 export const title = 'Convert binary tree to doubly';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -200,7 +191,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'A circle, with 2.Next = 4' },
       { label: 'Head 2, the rightmost node' },
     ],
-    explain: 'The walk visits 4, 3, 5, 1, 2. The first visit is the head, and the tail does not point back.',
+    explain:
+      'The walk visits 4, 3, 5, 1, 2. The first visit is the head, and the tail does not point back.',
   },
   {
     id: 'easy-goal',
@@ -212,7 +204,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Visit 5 next' },
       { label: 'Set 2.Next = 4 before visiting 3' },
     ],
-    explain: 'After the left child, the node is copied, then the right subtree. 3 is the next visit.',
+    explain:
+      'After the left child, the node is copied, then the right subtree. 3 is the next visit.',
   },
   {
     id: 'medium-core',
@@ -236,7 +229,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The list should be the level order 7 ↔ 9 ↔ 4 ↔ 2 ↔ 8' },
       { label: 'A tree that is not sorted has no in-order walk, so the head is 7' },
     ],
-    explain: 'The order is left, node, right. 9 is visited after its left child 2 and before the root 7.',
+    explain:
+      'The order is left, node, right. 9 is visited after its left child 2 and before the root 7.',
   },
   {
     id: 'hard-complexity',

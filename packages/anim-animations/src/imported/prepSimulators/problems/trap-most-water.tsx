@@ -127,7 +127,8 @@ function View({ frame }: PluginViewProps<TrapState>) {
   const n = s.height.length;
   const max = Math.max(1, ...s.height);
   const step = s.done ? 2 : s.moved ? 1 : 0;
-  const pair = s.done && s.bestPair ? s.bestPair : s.l < s.r ? ([s.l, s.r] as [number, number]) : null;
+  const pair =
+    s.done && s.bestPair ? s.bestPair : s.l < s.r ? ([s.l, s.r] as [number, number]) : null;
   const bandH = pair ? Math.min(s.height[pair[0]!] ?? 0, s.height[pair[1]!] ?? 0) : 0;
   const story = s.done
     ? `most ${s.best}`
@@ -164,7 +165,16 @@ function View({ frame }: PluginViewProps<TrapState>) {
             const inside = pair && index > pair[0]! && index < pair[1]!;
             const best = s.bestPair && (index === s.bestPair[0] || index === s.bestPair[1]);
             const leaving = s.moved !== null && index === (s.moved === 'l' ? s.l : s.r);
-            const tone = best && s.done ? 'is-good' : leaving ? 'is-bad' : edge ? 'is-now' : inside ? 'is-window' : 'is-dim';
+            const tone =
+              best && s.done
+                ? 'is-good'
+                : leaving
+                  ? 'is-bad'
+                  : edge
+                    ? 'is-now'
+                    : inside
+                      ? 'is-window'
+                      : 'is-dim';
             return (
               <div key={index} className={`ac-col ${tone}`}>
                 <div className="shaft">
@@ -203,15 +213,6 @@ function Inspector({ frame }: InspectorProps<TrapState>) {
 
 export const manifestId = 'prep-arrays-trap-most-water';
 export const title = 'Trap most water';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-trap-most-water');
 export const simulator: ProblemSimulator = {

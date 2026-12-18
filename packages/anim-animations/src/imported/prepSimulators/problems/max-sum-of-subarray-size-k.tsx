@@ -161,8 +161,17 @@ function View({ frame }: PluginViewProps<MaxSumKState>) {
         <Cells n={s.nums.length}>
           {s.nums.map((value, index) => {
             const inside = s.lo !== null && s.hi !== null && index >= s.lo && index <= s.hi;
-            const best = s.done && s.bestRange && index >= s.bestRange[0]! && index <= s.bestRange[1]!;
-            const tone = best ? 'is-good' : index === s.enter ? 'is-now' : index === s.leave ? 'is-bad' : inside ? 'is-window' : 'is-dim';
+            const best =
+              s.done && s.bestRange && index >= s.bestRange[0]! && index <= s.bestRange[1]!;
+            const tone = best
+              ? 'is-good'
+              : index === s.enter
+                ? 'is-now'
+                : index === s.leave
+                  ? 'is-bad'
+                  : inside
+                    ? 'is-window'
+                    : 'is-dim';
             return <Cell key={index} i={index} value={value} tone={tone} />;
           })}
         </Cells>
@@ -185,10 +194,7 @@ function Inspector({ frame }: InspectorProps<MaxSumKState>) {
         k="entering"
         v={s.enter !== null ? `nums[${s.enter}]=${s.nums[s.enter]!}` : '—'}
       />
-      <VizStatRow
-        k="leaving"
-        v={s.leave !== null ? `nums[${s.leave}]=${s.nums[s.leave]!}` : '—'}
-      />
+      <VizStatRow k="leaving" v={s.leave !== null ? `nums[${s.leave}]=${s.nums[s.leave]!}` : '—'} />
       <VizStatRow k="window sum" v={s.sum} />
       <VizStatRow k="best" v={s.best} />
       <VizStatRow
@@ -202,16 +208,9 @@ function Inspector({ frame }: InspectorProps<MaxSumKState>) {
 export const manifestId = 'prep-arrays-max-sum-of-subarray-size-k';
 export const title = 'Max sum of subarray size K';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-max-sum-of-subarray-size-k');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-arrays-max-sum-of-subarray-size-k',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

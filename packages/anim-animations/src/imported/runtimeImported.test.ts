@@ -31,7 +31,11 @@ describe('runtime imported cache', () => {
   it('does not retain a load invalidated while in flight', async () => {
     const id = IMPORTED_DATA[0].id;
     let resolve!: (value: { meta: { id: string } }) => void;
-    makeImportedPlugin.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    makeImportedPlugin.mockReturnValueOnce(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
     const first = loadImportedAnimation(id);
     expect(loadImportedAnimation(id)).toBe(first);
     invalidateRuntimeImportedAnimation(id);

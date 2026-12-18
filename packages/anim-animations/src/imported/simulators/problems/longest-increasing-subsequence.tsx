@@ -8,15 +8,7 @@ import { createRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
-import {
-  Cell,
-  Cells,
-  DpCanvas,
-  Hopper,
-  Lane,
-  Track,
-  useReplacedValues,
-} from './dp-canvas';
+import { Cell, Cells, DpCanvas, Hopper, Lane, Track, useReplacedValues } from './dp-canvas';
 
 interface LISInput {
   nums: number[];
@@ -183,7 +175,13 @@ function View({ frame, previousFrame }: PluginViewProps<LISState>) {
           <Cells n={s.nums.length}>
             {s.nums.map((value, index) => {
               const tone =
-                s.k === index ? 'is-now' : s.k !== null && index < s.k ? 'is-dim' : s.done ? 'is-dim' : '';
+                s.k === index
+                  ? 'is-now'
+                  : s.k !== null && index < s.k
+                    ? 'is-dim'
+                    : s.done
+                      ? 'is-dim'
+                      : '';
               return <Cell key={index} i={index} value={value} tone={tone} indexOutside />;
             })}
           </Cells>
@@ -207,10 +205,24 @@ function View({ frame, previousFrame }: PluginViewProps<LISState>) {
                         : type === 'PROBE' && !inRange
                           ? 'is-dim'
                           : '';
-              return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+              return (
+                <Cell
+                  key={index}
+                  i={index}
+                  value={value}
+                  tone={tone}
+                  prev={replaced[index]}
+                  indexOutside
+                />
+              );
             })}
           </Cells>
-          <Hopper at={type === 'PROBE' ? s.low : s.wrote} label={type === 'PROBE' ? 'low' : 'slot'} tone="good" side="left" />
+          <Hopper
+            at={type === 'PROBE' ? s.low : s.wrote}
+            label={type === 'PROBE' ? 'low' : 'slot'}
+            tone="good"
+            side="left"
+          />
         </Track>
       </Lane>
     </DpCanvas>

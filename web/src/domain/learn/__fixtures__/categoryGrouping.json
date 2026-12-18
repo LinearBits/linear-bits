@@ -45,13 +45,5 @@
     "streams-io",
     "design"
   ],
-  "rootCategories": [
-    "arrays",
-    "matrices",
-    "database",
-    "graphs",
-    "prefix-sum",
-    "math",
-    "streams-io"
-  ]
+  "rootCategories": ["arrays", "matrices", "database", "graphs", "prefix-sum", "math", "streams-io"]
 }

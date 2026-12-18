@@ -127,9 +127,16 @@ function View({ frame, previousFrame }: PluginViewProps<CoinIIState>) {
   const i = s.cur ? s.cur[0] : -1;
   const a = s.cur ? s.cur[1] : -1;
   const coin = i >= 1 ? s.coins[i - 1] : null;
-  const skip = i >= 1 && a >= 0 && s.dp[i - 1]?.[a] !== undefined && s.dp[i - 1]![a]! >= 0 ? s.dp[i - 1]![a] : null;
+  const skip =
+    i >= 1 && a >= 0 && s.dp[i - 1]?.[a] !== undefined && s.dp[i - 1]![a]! >= 0
+      ? s.dp[i - 1]![a]
+      : null;
   const use =
-    i >= 1 && coin !== null && coin <= a && s.dp[i]?.[a - coin] !== undefined && s.dp[i]![a - coin]! >= 0
+    i >= 1 &&
+    coin !== null &&
+    coin <= a &&
+    s.dp[i]?.[a - coin] !== undefined &&
+    s.dp[i]![a - coin]! >= 0
       ? s.dp[i]![a - coin]
       : null;
   const filling = frame.move.type === 'FILL';
@@ -174,8 +181,18 @@ function View({ frame, previousFrame }: PluginViewProps<CoinIIState>) {
       />
       <Choice
         options={[
-          { id: 'skip', label: 'without', value: filling && skip != null ? String(skip) : '—', picked: filling },
-          { id: 'use', label: '+ dp[a−c]', value: filling && use != null ? String(use) : '—', picked: filling },
+          {
+            id: 'skip',
+            label: 'without',
+            value: filling && skip != null ? String(skip) : '—',
+            picked: filling,
+          },
+          {
+            id: 'use',
+            label: '+ dp[a−c]',
+            value: filling && use != null ? String(use) : '—',
+            picked: filling,
+          },
         ]}
       />
     </DpCanvas>

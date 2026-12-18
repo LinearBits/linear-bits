@@ -31,7 +31,12 @@ export type RecordingTool =
   | 'dom-snap';
 
 export type RecordingBoardMode =
-  'off' | 'blackboard' | 'whiteboard' | 'blueprint' | 'dots' | 'split-board';
+  | 'off'
+  | 'blackboard'
+  | 'whiteboard'
+  | 'blueprint'
+  | 'dots'
+  | 'split-board';
 
 export type RecordingGridMode = 'off' | 'thirds' | 'golden' | 'square' | 'center';
 
@@ -44,7 +49,11 @@ export type RecordingStrokeStyle = 'solid' | 'dashed' | 'glow';
 export type RecordingPageFilter = 'none' | 'grayscale' | 'contrast' | 'invert' | 'sepia';
 
 export type RecordingDockPosition =
-  'bottom-right' | 'bottom-center' | 'top-center' | 'left' | 'right';
+  | 'bottom-right'
+  | 'bottom-center'
+  | 'top-center'
+  | 'left'
+  | 'right';
 
 export const ALL_RECORDING_TOOLS: ReadonlyArray<{
   id: RecordingTool;

@@ -458,7 +458,11 @@ export async function startCreditsCheckout(
 }
 
 export type CancelReason =
-  'too_expensive' | 'not_using' | 'missing_feature' | 'done_interviewing' | 'other';
+  | 'too_expensive'
+  | 'not_using'
+  | 'missing_feature'
+  | 'done_interviewing'
+  | 'other';
 
 export type CancelOffer = 'discount' | 'switch_yearly';
 

@@ -42,7 +42,13 @@ export type IdeaKind =
 export type IdeaStatus = 'open' | 'working' | 'done';
 /** Flowchart silhouettes for text cards (idea / question / decision). */
 export type IdeaShape =
-  'card' | 'pill' | 'circle' | 'diamond' | 'hexagon' | 'cylinder' | 'parallelogram';
+  | 'card'
+  | 'pill'
+  | 'circle'
+  | 'diamond'
+  | 'hexagon'
+  | 'cylinder'
+  | 'parallelogram';
 export type IdeaLinkColor = 'accent' | 'ink' | IdeaColor;
 export type IdeaLinkDash = 'solid' | 'dashed' | 'dotted';
 /** Which ends carry an arrowhead. */

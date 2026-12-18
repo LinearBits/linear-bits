@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  OutputPill,
-  type OutputItem,
-  Pane,
-  TokenRow,
-  type TokenSpec,
-} from './hash-family-kit';
+import { OutputPill, type OutputItem, Pane, TokenRow, type TokenSpec } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type LbOp = { kind: 'next' } | { kind: 'add'; server: string } | { kind: 'remove'; server: string };
@@ -120,7 +110,9 @@ function record({ servers: init, ops }: LbInput): Frame<LbState>[] {
           'REMOVE',
           o.server,
           `removeServer("${o.server}") at index ${i}: pool now [${servers.join(', ')}]; ${
-            shifted ? 'it sat before the cursor, so index drops by one' : 'the cursor keeps its slot'
+            shifted
+              ? 'it sat before the cursor, so index drops by one'
+              : 'the cursor keeps its slot'
           } → index=${index}${due}.`,
           {
             op: `remove ${o.server}`,
@@ -180,10 +172,12 @@ function View({ frame, previousFrame }: PluginViewProps<LbState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('nextServer() returns servers[index] & advances (index+1)%n',
+      steps={dkSteps(
+        'nextServer() returns servers[index] & advances (index+1)%n',
         'addServer appends to tail without moving cursor',
         'removeServer at i < index decrements index so nobody skips',
-        'wrap index %= len',)}
+        'wrap index %= len',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -206,11 +200,15 @@ function View({ frame, previousFrame }: PluginViewProps<LbState>) {
           pills={[
             {
               label: 'cursor',
-              value: s.servers[s.index] ? `idx ${s.index} ("${s.servers[s.index]}")` : `idx ${s.index}`,
+              value: s.servers[s.index]
+                ? `idx ${s.index} ("${s.servers[s.index]}")`
+                : `idx ${s.index}`,
               tone: 'now',
             },
             { label: 'pool', value: `${s.servers.length} server(s)`, tone: 'mem' },
-            ...(s.result ? [{ label: 'return', value: `"${s.result}"`, tone: 'good' as const }] : []),
+            ...(s.result
+              ? [{ label: 'return', value: `"${s.result}"`, tone: 'good' as const }]
+              : []),
           ]}
         />
 
@@ -256,14 +254,6 @@ function Inspector({ frame }: InspectorProps<LbState>) {
 
 export const manifestId = 'prep-design-load-balancer';
 export const title = 'Load balancer';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('load-balancer');
 export const simulator: ProblemSimulator = {

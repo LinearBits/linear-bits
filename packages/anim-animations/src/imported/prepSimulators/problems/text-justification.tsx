@@ -203,15 +203,6 @@ function Inspector({ frame }: InspectorProps<JustifyState>) {
 export const manifestId = 'prep-strings-text-justification';
 export const title = 'Text Justification';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-text-justification');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

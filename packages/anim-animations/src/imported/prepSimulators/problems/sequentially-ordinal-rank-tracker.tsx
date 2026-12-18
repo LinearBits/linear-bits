@@ -8,11 +8,7 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem } from './hash-family-kit';
@@ -123,16 +119,11 @@ function record({ ops }: SorInput): Frame<SorState>[] {
         candidates = heapPush(candidates, entry, better);
         detail = `${o.name}:${o.score} does not outrank boundary ${selected[0]!.name}:${selected[0]!.score}, so push it into candidates.`;
       }
-      emit(
-        'ADD',
-        `${o.name}@${o.score}`,
-        `Add("${o.name}", ${o.score}): ${detail}`,
-        {
-          op: `add ${o.name}`,
-          selected: selected.map((x) => ({ ...x })),
-          candidates: candidates.map((x) => ({ ...x })),
-        },
-      );
+      emit('ADD', `${o.name}@${o.score}`, `Add("${o.name}", ${o.score}): ${detail}`, {
+        op: `add ${o.name}`,
+        selected: selected.map((x) => ({ ...x })),
+        candidates: candidates.map((x) => ({ ...x })),
+      });
     } else {
       const boundary = selected[0];
       if (!boundary) {
@@ -191,10 +182,12 @@ function View({ frame, previousFrame }: PluginViewProps<SorState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('compare with rank-(i+1) boundary',
+      steps={dkSteps(
+        'compare with rank-(i+1) boundary',
         'maintain selected (worst-first)',
         'get() reads selected[0] & promotes candidate',
-        'O(log n) per call',)}
+        'O(log n) per call',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -206,18 +199,18 @@ function View({ frame, previousFrame }: PluginViewProps<SorState>) {
       <div className="hk-split">
         <OpBanner
           badge={s.done ? 'DONE' : (s.op.split(' ')[0] || 'INIT').toUpperCase()}
-          sig={
-            isGet
-              ? `get() #${s.queries} → "${s.result}"`
-              : s.op
-                ? `${s.op}`
-                : 'SORTracker()'
-          }
+          sig={isGet ? `get() #${s.queries} → "${s.result}"` : s.op ? `${s.op}` : 'SORTracker()'}
           tone={isGet || s.done ? 'good' : 'now'}
           pills={[
             { label: 'target rank', value: `#${s.queries + 1}`, tone: 'now' },
             ...(boundary
-              ? [{ label: 'boundary root', value: `${boundary.name}:${boundary.score}`, tone: 'look' as const }]
+              ? [
+                  {
+                    label: 'boundary root',
+                    value: `${boundary.name}:${boundary.score}`,
+                    tone: 'look' as const,
+                  },
+                ]
               : []),
             ...(s.result
               ? [{ label: 'returned', value: `"${s.result}"`, tone: 'good' as const }]
@@ -227,7 +220,9 @@ function View({ frame, previousFrame }: PluginViewProps<SorState>) {
 
         <DualHeapScale
           leftTitle={`selected (Worst-First Min-Heap · Top ${s.queries + 1})`}
-          leftBadge={boundary ? `rank-${s.queries + 1}: ${boundary.name} (${boundary.score})` : 'empty'}
+          leftBadge={
+            boundary ? `rank-${s.queries + 1}: ${boundary.name} (${boundary.score})` : 'empty'
+          }
           leftHighlight={isGet || s.op.startsWith('add')}
           leftItems={s.selected.map((loc, i) => ({
             id: `sel-${loc.name}-${i}`,
@@ -277,14 +272,6 @@ function Inspector({ frame }: InspectorProps<SorState>) {
 
 export const manifestId = 'prep-design-sequentially-ordinal-rank-tracker';
 export const title = 'Sequentially Ordinal Rank Tracker';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('sequentially-ordinal-rank-tracker');
 export const simulator: ProblemSimulator = {

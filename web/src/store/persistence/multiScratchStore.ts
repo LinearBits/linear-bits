@@ -175,7 +175,8 @@ export function updateScratch(
   id: string,
   patch: {
     [K in keyof Omit<ScratchItem, 'id' | 'createdAt'>]?:
-      Omit<ScratchItem, 'id' | 'createdAt'>[K] | undefined;
+      | Omit<ScratchItem, 'id' | 'createdAt'>[K]
+      | undefined;
   },
 ): void {
   const { state } = multiScratchRuntime;

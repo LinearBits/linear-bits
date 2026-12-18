@@ -236,15 +236,9 @@ function Inspector({ frame }: InspectorProps<CookingTimeState>) {
 export const manifestId = 'prep-math-minimum-cost-to-set-cooking-time';
 export const title = 'Minimum Cost to Set Cooking Time';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-minimum-cost-to-set-cooking-time');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-math-minimum-cost-to-set-cooking-time',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

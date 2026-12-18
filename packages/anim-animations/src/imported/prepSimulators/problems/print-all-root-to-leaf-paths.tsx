@@ -182,16 +182,9 @@ function Inspector({ frame }: InspectorProps<PathsState>) {
 export const manifestId = 'prep-trees-print-all-root-to-leaf-paths';
 export const title = 'Print all root to leaf paths';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-print-all-root-to-leaf-paths');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-print-all-root-to-leaf-paths',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -133,7 +133,8 @@ export function placeQueen(state: QueensState, col: number): PlaceResult {
 }
 
 export type UndoResult =
-  { ok: true; state: QueensState; removed: Cell } | { ok: false; reason: 'empty' | 'prePlaced' };
+  | { ok: true; state: QueensState; removed: Cell }
+  | { ok: false; reason: 'empty' | 'prePlaced' };
 
 export function undoQueen(state: QueensState): UndoResult {
   const preCount = state.level.prePlaced?.length ?? 0;

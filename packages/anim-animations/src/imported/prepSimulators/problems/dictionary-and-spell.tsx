@@ -8,20 +8,10 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  OutputPill,
-  type OutputItem,
-  Pane,
-  TokenRow,
-  type TokenSpec,
-} from './hash-family-kit';
+import { OutputPill, type OutputItem, Pane, TokenRow, type TokenSpec } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type DictOp =
@@ -217,7 +207,12 @@ function View({ frame, previousFrame }: PluginViewProps<DictState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('walk prefix in trie', 'check node.word flag', 'lexicographic DFS up to limit', 'return result')}
+      steps={dkSteps(
+        'walk prefix in trie',
+        'check node.word flag',
+        'lexicographic DFS up to limit',
+        'return result',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -245,7 +240,13 @@ function View({ frame, previousFrame }: PluginViewProps<DictState>) {
                 ]
               : []),
             ...(isSuggest
-              ? [{ label: 'suggestions', value: `[${s.suggestions.join(', ')}]`, tone: 'good' as const }]
+              ? [
+                  {
+                    label: 'suggestions',
+                    value: `[${s.suggestions.join(', ')}]`,
+                    tone: 'good' as const,
+                  },
+                ]
               : []),
           ]}
         />

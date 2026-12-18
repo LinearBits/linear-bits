@@ -5,7 +5,16 @@ describe('blockRegistry', () => {
   it('includes the planned marketing blocks', () => {
     const ids = blockRegistry.map((p) => p.id);
     expect(ids).toEqual(
-      expect.arrayContaining(['hero', 'text', 'cta', 'featureGrid', 'faq', 'codeSnippet', 'image', 'container']),
+      expect.arrayContaining([
+        'hero',
+        'text',
+        'cta',
+        'featureGrid',
+        'faq',
+        'codeSnippet',
+        'image',
+        'container',
+      ]),
     );
   });
 

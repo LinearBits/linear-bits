@@ -207,15 +207,9 @@ function Inspector({ frame }: InspectorProps<VisibleState>) {
 export const manifestId = 'prep-math-maximum-number-of-visible-points';
 export const title = 'Maximum Number of Visible Points';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-maximum-number-of-visible-points');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-math-maximum-number-of-visible-points',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -185,15 +185,6 @@ function Inspector({ frame }: InspectorProps<HeightState>) {
 export const manifestId = 'prep-trees-get-height';
 export const title = 'Get height';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-get-height');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

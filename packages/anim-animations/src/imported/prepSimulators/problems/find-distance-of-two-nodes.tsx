@@ -10,7 +10,14 @@ import type { ProblemSimulator } from '../types';
 import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import { ancestry, HashTree, MapShelf, preorder, TreeSplit, type TreeLooks } from './hash-family-kit';
+import {
+  ancestry,
+  HashTree,
+  MapShelf,
+  preorder,
+  TreeSplit,
+  type TreeLooks,
+} from './hash-family-kit';
 
 // Level-order tree: children of i are 2i+1 and 2i+2; null marks an absent slot.
 // `p` and `q` are the VALUES of the two nodes to measure between (values are unique):
@@ -220,7 +227,11 @@ function distLooks(s: DistState, move: string): TreeLooks {
     node: (i) => {
       const depth = measuring && onStack.has(i) && s.lca !== null ? stack.indexOf(i) : -1;
       const finalBadge =
-        i === s.p && s.depthP !== null ? `d${s.depthP}` : i === s.q && s.depthQ !== null ? `d${s.depthQ}` : undefined;
+        i === s.p && s.depthP !== null
+          ? `d${s.depthP}`
+          : i === s.q && s.depthQ !== null
+            ? `d${s.depthQ}`
+            : undefined;
       return {
         tone:
           i === s.lca && s.lca !== null
@@ -237,7 +248,8 @@ function distLooks(s: DistState, move: string): TreeLooks {
                       ? 'done'
                       : 'idle',
         tag: i === s.p && i === s.q ? 'pq' : i === s.p ? 'p' : i === s.q ? 'q' : undefined,
-        ring: i === s.lca && s.lca !== null ? 'answer' : i === s.p || i === s.q ? 'target' : undefined,
+        ring:
+          i === s.lca && s.lca !== null ? 'answer' : i === s.p || i === s.q ? 'target' : undefined,
         badge: finalBadge ?? (depth > 0 ? `+${depth}` : undefined),
         badgeTone: finalBadge ? 'good' : i === active ? 'now' : 'mem',
       };
@@ -272,7 +284,8 @@ function settledState(s: DistState, move: string): DistState {
   let out = s;
   if (out.lca === null && move === 'LCA') {
     const found = lcaOf(s.tree, s.p, s.q);
-    if (found >= 0 && found !== s.p && found !== s.q && s.visited.includes(found)) out = { ...out, lca: found };
+    if (found >= 0 && found !== s.p && found !== s.q && s.visited.includes(found))
+      out = { ...out, lca: found };
   }
   if (out.depthP === null && move === 'DEPTH_Q' && out.lca !== null) {
     const hops = downFrom(out.lca, s.p).length - 1;
@@ -307,7 +320,8 @@ function View({ frame, previousFrame }: PluginViewProps<DistState>) {
               ? `depth to ${qv} = ${s.depthQ}`
               : `down to ${qv} · at ${val(s.tree, s.active ?? 0)}`
             : `p = ${pv} · q = ${qv}`;
-  const lit = (set: boolean, now: boolean) => (set ? (now ? ('hit' as const) : ('pick' as const)) : undefined);
+  const lit = (set: boolean, now: boolean) =>
+    set ? (now ? ('hit' as const) : ('pick' as const)) : undefined;
   return (
     <ArrayCanvas
       className="hk-board hk-tree-board"
@@ -332,10 +346,30 @@ function View({ frame, previousFrame }: PluginViewProps<DistState>) {
             label="hops"
             kv="below LCA"
             tiles={[
-              { id: 'lca', k: 'lca', v: s.lca === null ? '…' : val(s.tree, s.lca), tone: lit(s.lca !== null, move === 'LCA') },
-              { id: 'p', k: `→ ${pv}`, v: s.depthP ?? '…', tone: lit(s.depthP !== null, move === 'DEPTH_P') },
-              { id: 'q', k: `→ ${qv}`, v: s.depthQ ?? '…', tone: lit(s.depthQ !== null, move === 'DEPTH_Q') },
-              { id: 'sum', k: 'sum', v: s.answer ?? '…', tone: lit(s.answer !== null, move === 'DONE') },
+              {
+                id: 'lca',
+                k: 'lca',
+                v: s.lca === null ? '…' : val(s.tree, s.lca),
+                tone: lit(s.lca !== null, move === 'LCA'),
+              },
+              {
+                id: 'p',
+                k: `→ ${pv}`,
+                v: s.depthP ?? '…',
+                tone: lit(s.depthP !== null, move === 'DEPTH_P'),
+              },
+              {
+                id: 'q',
+                k: `→ ${qv}`,
+                v: s.depthQ ?? '…',
+                tone: lit(s.depthQ !== null, move === 'DEPTH_Q'),
+              },
+              {
+                id: 'sum',
+                k: 'sum',
+                v: s.answer ?? '…',
+                tone: lit(s.answer !== null, move === 'DONE'),
+              },
             ]}
           />
         }
@@ -364,27 +398,20 @@ function Inspector({ frame }: InspectorProps<DistState>) {
 export const manifestId = 'prep-trees-find-distance-of-two-nodes';
 export const title = 'Find distance of two nodes';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The tree is [3, 5, 1, 6, 2, 0, 8, null, null, 7, 4]. What is the distance between 6 and 4?',
+    prompt:
+      'The tree is [3, 5, 1, 6, 2, 0, 8, null, null, 7, 4]. What is the distance between 6 and 4?',
     choices: [
       { label: '3. The ancestor is 5, and the depths are 1 and 2', correct: true },
       { label: '5. The root depths of 6 and 4 are added and the shared path is kept' },
       { label: '2. Only the deeper node is counted' },
       { label: '4. The path is counted in nodes rather than edges' },
     ],
-    explain: '6 is the left child of 5. 4 sits under 2, which sits under 5. That path has three edges.',
+    explain:
+      '6 is the left child of 5. 4 sits under 2, which sits under 5. That path has three edges.',
   },
   {
     id: 'easy-goal',
@@ -425,7 +452,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is visited once, and the recursion follows the height of the tree. What is the cost?',
+    prompt:
+      'Each node is visited once, and the recursion follows the height of the tree. What is the cost?',
     choices: [
       { label: 'O(n) time and O(h) space', correct: true },
       { label: 'O(n²) time and O(1) space — every pair of nodes is compared' },

@@ -51,7 +51,10 @@ export interface StairState {
 }
 
 export type StairMove =
-  { kind: 'left' } | { kind: 'down' } | { kind: 'claim' } | { kind: 'absent' };
+  | { kind: 'left' }
+  | { kind: 'down' }
+  | { kind: 'claim' }
+  | { kind: 'absent' };
 
 type StairMoveError =
   | 'done'

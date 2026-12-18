@@ -189,15 +189,6 @@ function Inspector({ frame }: InspectorProps<WordBreakState>) {
 export const manifestId = 'prep-strings-word-break';
 export const title = 'Word break';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-word-break');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

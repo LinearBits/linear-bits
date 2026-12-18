@@ -184,7 +184,8 @@ export interface CalendlyManageView {
 }
 
 export type CalendlyWriteResult<T> =
-  { ok: true; data: T } | { ok: false; error: string; status?: number };
+  | { ok: true; data: T }
+  | { ok: false; error: string; status?: number };
 
 const BASE = '/api/calendly';
 

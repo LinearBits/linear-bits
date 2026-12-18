@@ -147,7 +147,9 @@ function record({ matrix, row1, col1, row2, col2 }: RsqInput): Frame<RowPrefixSt
 
 function buildDisplay(s: RowPrefixState): (number | string)[][] {
   const n = s.matrix[0]!.length;
-  const display: (number | string)[][] = [['pre', ...Array.from({ length: n + 1 }, (_, j) => `j${j}`)]];
+  const display: (number | string)[][] = [
+    ['pre', ...Array.from({ length: n + 1 }, (_, j) => `j${j}`)],
+  ];
   s.prefix.forEach((row, r) => {
     display.push([`r${r}`, ...Array.from({ length: n + 1 }, (_, j) => row?.[j] ?? '')]);
   });
@@ -168,7 +170,9 @@ function View({ frame }: PluginViewProps<RowPrefixState>) {
     const v = s.prefix[r - 1]?.[c - 1];
     if (v === null || v === undefined) return '';
     if (s.phase !== 'build') {
-      const used = s.terms.some((t) => t.row === r - 1 && (c - 1 === q.col2 + 1 || c - 1 === q.col1));
+      const used = s.terms.some(
+        (t) => t.row === r - 1 && (c - 1 === q.col2 + 1 || c - 1 === q.col1),
+      );
       if (used) return s.phase === 'done' ? 'path' : 'fill';
     }
     return 'visited';
@@ -188,7 +192,10 @@ function View({ frame }: PluginViewProps<RowPrefixState>) {
       {s.terms.length > 0 && (
         <RailStack
           label="row slices"
-          items={s.terms.map((t) => ({ label: `r${t.row}: ${t.hi}−${t.lo}=${t.hi - t.lo}`, tone: 'good' as const }))}
+          items={s.terms.map((t) => ({
+            label: `r${t.row}: ${t.hi}−${t.lo}=${t.hi - t.lo}`,
+            tone: 'good' as const,
+          }))}
         />
       )}
       <RailResult

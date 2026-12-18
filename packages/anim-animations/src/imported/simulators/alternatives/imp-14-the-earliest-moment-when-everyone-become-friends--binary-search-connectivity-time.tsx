@@ -191,7 +191,8 @@ function record({ n, logs, pos }: EMInput): Frame<SearchState>[] {
 function View({ frame }: PluginViewProps<SearchState>) {
   const s = frame.state;
   const probe = s.middle ?? s.last;
-  const pair = probe !== null ? ([s.ordered[probe]![1], s.ordered[probe]![2]] as [number, number]) : null;
+  const pair =
+    probe !== null ? ([s.ordered[probe]![1], s.ordered[probe]![2]] as [number, number]) : null;
   const logItems = s.ordered
     .map((log, index) => {
       const inPrefix = s.last !== null && index <= s.last;
@@ -206,7 +207,10 @@ function View({ frame }: PluginViewProps<SearchState>) {
                 ? ('good' as const)
                 : undefined;
       const mark = s.left === index ? 'L ' : s.right === index ? 'R ' : '';
-      return { label: `${mark}${index}: t=${log[0]} ${log[1]}~${log[2]}`, ...(tone ? { tone } : {}) };
+      return {
+        label: `${mark}${index}: t=${log[0]} ${log[1]}~${log[2]}`,
+        ...(tone ? { tone } : {}),
+      };
     })
     .reverse();
   return (
@@ -257,7 +261,10 @@ function Inspector({ frame }: InspectorProps<SearchState>) {
     <VizInspector>
       <VizStatRow k="left / right" v={s.left === null ? '—' : `${s.left} / ${s.right}`} />
       <VizStatRow k="middle" v={s.middle ?? '—'} />
-      <VizStatRow k="last check" v={s.last === null ? '—' : `logs 0..${s.last} → ${s.groups} groups`} />
+      <VizStatRow
+        k="last check"
+        v={s.last === null ? '—' : `logs 0..${s.last} → ${s.groups} groups`}
+      />
       <VizStatRow k="checks / unions" v={`${s.checks} / ${s.unions}`} />
       <VizStatRow k="earliest moment" v={s.answer ?? '—'} />
     </VizInspector>

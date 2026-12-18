@@ -5,7 +5,8 @@ export const bundle: PracticeBundle = {
     {
       id: 'easy-pattern',
       difficulty: 'Easy',
-      prompt: 'nums=[1,2]. The first call records the path before any include. What is stored first?',
+      prompt:
+        'nums=[1,2]. The first call records the path before any include. What is stored first?',
       choices: [
         { label: '[1] — the first element is mandatory' },
         { label: '[] — the empty path counts', correct: true },
@@ -17,14 +18,16 @@ export const bundle: PracticeBundle = {
     {
       id: 'easy-goal',
       difficulty: 'Easy',
-      prompt: 'nums=[1,2] continues. After [1] is recorded, the start index is 1. What is recorded next?',
+      prompt:
+        'nums=[1,2] continues. After [1] is recorded, the start index is 1. What is recorded next?',
       choices: [
         { label: '[1,1] — the loop restarts at the beginning' },
         { label: '[2] — 1 is skipped before it is extended' },
         { label: '[1,2] — include 2 and record that path', correct: true },
         { label: '[] — the empty path is recorded again' },
       ],
-      explain: 'Include nums[1] and recurse. That call records [1,2] before it runs out of later elements.',
+      explain:
+        'Include nums[1] and recurse. That call records [1,2] before it runs out of later elements.',
     },
     {
       id: 'medium-core',
@@ -41,14 +44,16 @@ export const bundle: PracticeBundle = {
     {
       id: 'hard-pitfall',
       difficulty: 'Hard',
-      prompt: 'The results list stores the live path array instead of a copy. After the undos, what do the stored rows show?',
+      prompt:
+        'The results list stores the live path array instead of a copy. After the undos, what do the stored rows show?',
       choices: [
         { label: 'The four subsets, unchanged.' },
         { label: 'Every row is [], because each pop rewrote the shared array.', correct: true },
         { label: 'Only the last path, [2], survives.' },
         { label: 'The rows reverse themselves.' },
       ],
-      explain: 'results.push(cur.slice()) freezes the path. Pushing cur lets later pops empty every stored row.',
+      explain:
+        'results.push(cur.slice()) freezes the path. Pushing cur lets later pops empty every stored row.',
     },
     {
       id: 'hard-complexity',

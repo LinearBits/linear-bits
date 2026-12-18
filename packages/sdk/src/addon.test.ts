@@ -32,7 +32,9 @@ describe('@linearbits/sdk/addon', () => {
   });
 
   it('rejects duplicate addon IDs and invalid manifests', () => {
-    expect(validateAddon({ id: 'Bad', kind: 'nope', targetModule: '', version: 'x', title: '' }).ok).toBe(false);
+    expect(
+      validateAddon({ id: 'Bad', kind: 'nope', targetModule: '', version: 'x', title: '' }).ok,
+    ).toBe(false);
     const a = defineAddon({
       id: 'sample-addon',
       kind: 'industry-preset',

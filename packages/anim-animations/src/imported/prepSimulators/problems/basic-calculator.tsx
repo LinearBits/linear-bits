@@ -85,7 +85,7 @@ function record({ s }: CalcInput): Frame<CalcState>[] {
   emit(
     'INIT',
     `"${s}"`,
-    'On \'(\', save the result and the sign, then reset. On \')\', add sign times the inner result back.',
+    "On '(', save the result and the sign, then reset. On ')', add sign times the inner result back.",
     { i: null },
   );
 
@@ -221,15 +221,6 @@ function Inspector({ frame }: InspectorProps<CalcState>) {
 export const manifestId = 'prep-stacks-queues-basic-calculator';
 export const title = 'Basic Calculator';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -272,7 +263,7 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'The expression is "-(3 + 45) + 7". The leading minus is unary. What is the value?',
     choices: [
-      { label: '-41. The minus is banked at \'(\' and negates 48, then 7 is added', correct: true },
+      { label: "-41. The minus is banked at '(' and negates 48, then 7 is added", correct: true },
       { label: '55. The leading minus is ignored' },
       { label: '-55. The 7 is negated too' },
       { label: '41. The parentheses flip the sign back' },
@@ -282,7 +273,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each character is visited once and each open parenthesis pushes a frame. What is the cost?',
+    prompt:
+      'Each character is visited once and each open parenthesis pushes a frame. What is the cost?',
     choices: [
       { label: 'O(n) time and O(n) space', correct: true },
       { label: 'O(n^2) time — each parenthesis restarts the scan' },

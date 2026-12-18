@@ -220,15 +220,9 @@ function Inspector({ frame }: InspectorProps<WeakState>) {
 export const manifestId = 'prep-sorting-the-number-of-weak-characters-in-the-game';
 export const title = 'The Number of Weak Characters in the Game';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-sorting-the-number-of-weak-characters-in-the-game');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-sorting-the-number-of-weak-characters-in-the-game',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

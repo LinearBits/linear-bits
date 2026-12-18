@@ -161,15 +161,6 @@ function Inspector({ frame }: InspectorProps<GoodNodesState>) {
 export const manifestId = 'prep-trees-count-good-nodes-in-binary-tree';
 export const title = 'Count Good Nodes in Binary Tree';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -181,7 +172,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '6: every non-null node is good' },
       { label: '1: only the root can be good' },
     ],
-    explain: 'The left child 1 loses to 3. Its child 3 ties the path maximum. On the right, 4 and then 5 each raise it.',
+    explain:
+      'The left child 1 loses to 3. Its child 3 ties the path maximum. On the right, 4 and then 5 each raise it.',
   },
   {
     id: 'easy-goal',
@@ -193,7 +185,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The 1 under 4, because it is larger than the skipped 1' },
       { label: 'Only 4. A right child replaces the whole count' },
     ],
-    explain: 'The leaf ties 3. The node 4 becomes the new maximum, so 5 counts and the 1 under 4 does not.',
+    explain:
+      'The leaf ties 3. The node 4 becomes the new maximum, so 5 counts and the 1 under 4 does not.',
   },
   {
     id: 'medium-core',
@@ -205,19 +198,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '3, and 1 has already been counted' },
       { label: 'The walk is finished. The left child ends it' },
     ],
-    explain: 'A smaller node does not change the maximum carried to its children. The leaf 3 is still compared with 3.',
+    explain:
+      'A smaller node does not change the maximum carried to its children. The leaf 3 is still compared with 3.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The tree is [-1,5,-1,null,null,4]. The maximum starts at 0, or 5 leaks into the right arm. What is missed?',
+    prompt:
+      'The tree is [-1,5,-1,null,null,4]. The maximum starts at 0, or 5 leaks into the right arm. What is missed?',
     choices: [
       { label: 'The count is 4: root -1, 5, the right -1, and 4', correct: true },
       { label: 'Nothing. A maximum seeded at 0 still counts both -1 nodes' },
       { label: 'Nothing. The 5 should stay in the maximum for the right arm' },
       { label: 'The right -1 ties the root, so it must be excluded' },
     ],
-    explain: 'Each arm gets the maximum of its own path. The right -1 ties the root, and 4 is compared with -1, not with 5.',
+    explain:
+      'Each arm gets the maximum of its own path. The right -1 ties the root, and 4 is compared with -1, not with 5.',
   },
   {
     id: 'hard-complexity',
@@ -241,7 +237,7 @@ export const simulator: ProblemSimulator = {
       id: 'gn3',
       label: 'Negatives [-1,5,-1,null,null,4]',
       value: { tree: [-1, 5, -1, null, null, 4] },
-      hint: '4 good nodes: the root -1, 5, the right -1 (a tie with the root counts) and 4, whose path maximum is only -1. Seeding the maximum with 0, or letting the left arm\'s 5 leak into the right arm through a shared variable, gives 2.',
+      hint: "4 good nodes: the root -1, 5, the right -1 (a tie with the root counts) and 4, whose path maximum is only -1. Seeding the maximum with 0, or letting the left arm's 5 leak into the right arm through a shared variable, gives 2.",
     },
   ] satisfies SampleInput<GoodNodesInput>[],
   record,

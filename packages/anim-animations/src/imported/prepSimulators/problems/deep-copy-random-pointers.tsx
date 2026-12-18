@@ -247,15 +247,6 @@ function Inspector({ frame }: InspectorProps<DeepCopyState>) {
 export const manifestId = 'prep-linked-lists-deep-copy-random-pointers';
 export const title = 'Deep copy random pointers';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -267,7 +258,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '7→13 only. A random that points backward stops the copy' },
       { label: 'One node. Equal visits of 7 collapse the chain' },
     ],
-    explain: 'Next walks 7, 13, 11, 10, then 1, and each is cached on first sight. 13 random then finds the clone of 7.',
+    explain:
+      'Next walks 7, 13, 11, 10, then 1, and each is cached on first sight. 13 random then finds the clone of 7.',
   },
   {
     id: 'easy-goal',
@@ -279,7 +271,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Skip 11 because 13 random already points backward' },
       { label: 'Copy 13 random onto the original 7' },
     ],
-    explain: 'Next is followed before random. 11 is new, so it is allocated. 7 is already cached, so random reuses that clone.',
+    explain:
+      'Next is followed before random. 11 is new, so it is allocated. 7 is already cached, so random reuses that clone.',
   },
   {
     id: 'medium-core',
@@ -291,19 +284,25 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The value 7 is the key, so any later 7 is the same node' },
       { label: '7 was dropped when 13 was allocated' },
     ],
-    explain: 'The walk reached 13 by following 7 next, and 7 was cached before that call. 13 is cached before its own random call.',
+    explain:
+      'The walk reached 13 by following 7 next, and 7 was cached before that call. 13 is cached before its own random call.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'Two nodes are both valued 5, their randoms cross, and the map is keyed by value. What is missed?',
+    prompt:
+      'Two nodes are both valued 5, their randoms cross, and the map is keyed by value. What is missed?',
     choices: [
-      { label: 'Both clones stay distinct because the map keys by node, not by value 5', correct: true },
+      {
+        label: 'Both clones stay distinct because the map keys by node, not by value 5',
+        correct: true,
+      },
       { label: 'Nothing. The second 5 is already in the map, so one clone is correct' },
       { label: 'Two clones are built, but both random pointers still target original 1' },
       { label: 'The second 5 is dropped because duplicate values are ignored' },
     ],
-    explain: 'Both nodes have value 5, but they are different nodes. A value-keyed map treats the second visit as a cache hit and merges them.',
+    explain:
+      'Both nodes have value 5, but they are different nodes. A value-keyed map treats the second visit as a cache hit and merges them.',
   },
   {
     id: 'hard-complexity',
@@ -315,7 +314,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'O(n²) time and O(n) space — every random restarts the walk' },
       { label: 'O(1) time and O(n) space — only the head is cloned' },
     ],
-    explain: 'The cache holds one clone per node. A random cycle returns the cached clone instead of walking forever.',
+    explain:
+      'The cache holds one clone per node. A random cycle returns the cached clone instead of walking forever.',
   },
 ];
 export const simulator: ProblemSimulator = {

@@ -236,14 +236,6 @@ function Inspector({ frame }: InspectorProps<PaliState>) {
 export const manifestId = 'prep-tries-find-distinct-palindromic-sub';
 export const title = 'Find Distinct Palindromic Substrings';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -255,7 +247,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '6. Every substring of aba is a palindrome' },
       { label: '1. Only the whole string aba counts' },
     ],
-    explain: 'a, b, and aba each read the same both ways. The second a is the same path as the first.',
+    explain:
+      'a, b, and aba each read the same both ways. The second a is the same path as the first.',
   },
   {
     id: 'easy-goal',
@@ -267,7 +260,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Count ab as well. It sits inside a palindrome' },
       { label: 'Count the last a again. The total becomes 4' },
     ],
-    explain: 'aba reads the same both ways. ab and ba do not, and the second a was already counted.',
+    explain:
+      'aba reads the same both ways. ab and ba do not, and the second a was already counted.',
   },
   {
     id: 'medium-core',
@@ -286,7 +280,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Hard',
     prompt: 'The string is aabb. How many distinct palindromes are there?',
     choices: [
-      { label: '4. The strings are "a", "aa", "b", and "bb". "ab" is not a palindrome', correct: true },
+      {
+        label: '4. The strings are "a", "aa", "b", and "bb". "ab" is not a palindrome',
+        correct: true,
+      },
       { label: '6. Both copies of a and both copies of b count' },
       { label: '5. ab is included because it sits between the palindromes' },
       { label: '2. Only the even-length blocks aa and bb count' },
@@ -296,7 +293,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each trie path is checked once, and the trie stores every distinct substring. What is the cost?',
+    prompt:
+      'Each trie path is checked once, and the trie stores every distinct substring. What is the cost?',
     choices: [
       { label: 'O(n³) time and O(n²) space', correct: true },
       { label: 'O(n) time and O(1) space — each path is checked in constant time' },

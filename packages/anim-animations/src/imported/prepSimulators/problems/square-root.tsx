@@ -217,14 +217,6 @@ function Inspector({ frame }: InspectorProps<SqrtState>) {
 export const manifestId = 'prep-math-square-root';
 export const title = 'Square root';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-square-root');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

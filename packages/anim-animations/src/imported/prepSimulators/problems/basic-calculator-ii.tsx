@@ -119,7 +119,9 @@ function record({ s }: CalcInput): Frame<CalcState>[] {
         stack[stack.length - 1]! = q;
         applied = stack.length - 1;
         const towardZero =
-          floor !== q ? ` Truncation goes toward zero, so this is ${q}, not the floor ${floor}.` : '';
+          floor !== q
+            ? ` Truncation goes toward zero, so this is ${q}, not the floor ${floor}.`
+            : '';
         flushCaption = `Pending operator is '÷', so fold into the top of the stack: trunc(${top} ÷ ${num}) = ${q}.${towardZero} Division binds tighter, so it consumes the previous term.`;
         break;
       }
@@ -161,7 +163,11 @@ function View({ frame, compact }: PluginViewProps<CalcState>) {
   const opGlyph = s.op === '*' ? '×' : s.op === '/' ? '÷' : s.op === '-' ? '−' : '+';
   const stackItems = s.stack.map((v, i) => ({
     label: v,
-    ...(i === s.applied ? { tone: 'accent' as const } : i === s.stack.length - 1 ? { tone: 'good' as const } : {}),
+    ...(i === s.applied
+      ? { tone: 'accent' as const }
+      : i === s.stack.length - 1
+        ? { tone: 'good' as const }
+        : {}),
   }));
 
   return (
@@ -190,10 +196,7 @@ function Inspector({ frame }: InspectorProps<CalcState>) {
   return (
     <VizInspector>
       <VizStatRow k="i" v={s.i ?? '—'} />
-      <VizStatRow
-        k="char"
-        v={s.i !== null && s.i < s.chars.length ? `'${s.chars[s.i]!}'` : '—'}
-      />
+      <VizStatRow k="char" v={s.i !== null && s.i < s.chars.length ? `'${s.chars[s.i]!}'` : '—'} />
       <VizStatRow k="num" v={s.num} />
       <VizStatRow k="pending op" v={opGlyph} />
       <VizStatRow k="stack" v={`[${s.stack.join(', ')}]`} />
@@ -204,14 +207,6 @@ function Inspector({ frame }: InspectorProps<CalcState>) {
 
 export const manifestId = 'prep-math-basic-calculator-ii';
 export const title = 'Basic Calculator II';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = [
   {
@@ -224,7 +219,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '8. It multiplies every number' },
       { label: '3. It stops at the first term' },
     ],
-    explain: 'Plus pushes 3, then plus pushes 2. The pending times folds 2 * 2 into the top. 3 + 4 = 7.',
+    explain:
+      'Plus pushes 3, then plus pushes 2. The pending times folds 2 * 2 into the top. 3 + 4 = 7.',
   },
   {
     id: 'easy-goal',
@@ -260,12 +256,14 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '15. The minus is ignored' },
       { label: '11. 14 - 3 is divided by 2' },
     ],
-    explain: 'The signed term is -3. Division truncates toward zero, so -3 / 2 is -1, not the floor -2. 14 - 1 = 13.',
+    explain:
+      'The signed term is -3. Division truncates toward zero, so -3 / 2 is -1, not the floor -2. 14 - 1 = 13.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each character is visited once and each plus or minus pushes a term. What is the cost?',
+    prompt:
+      'Each character is visited once and each plus or minus pushes a term. What is the cost?',
     choices: [
       { label: 'O(n) time and O(n) space', correct: true },
       { label: 'O(n^2) time — every operator restarts the scan' },

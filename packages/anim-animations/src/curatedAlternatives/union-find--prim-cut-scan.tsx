@@ -34,7 +34,14 @@ const edgeText = (e: readonly [number, number, number]) => `(${e[0]},${e[1]}) w=
 function normalizeUFGraph({ n, edges, pos }: UFInput): UFInput {
   const safeN = Math.max(0, Math.floor(Number.isFinite(n) ? n : 0));
   const safeEdges = edges.filter(
-    ([u, v]) => Number.isInteger(u) && Number.isInteger(v) && u >= 0 && u < safeN && v >= 0 && v < safeN && u !== v,
+    ([u, v]) =>
+      Number.isInteger(u) &&
+      Number.isInteger(v) &&
+      u >= 0 &&
+      u < safeN &&
+      v >= 0 &&
+      v < safeN &&
+      u !== v,
   );
   const safePos: [number, number][] =
     pos.length === safeN
@@ -76,11 +83,19 @@ function record(rawInput: UFInput): Frame<CutState>[] {
     total,
     phase: 'init',
   }));
-  const snap = () => ({ inForest: inForest.slice(), chosen: chosen.slice(), checks, mst: mst.slice(), total });
+  const snap = () => ({
+    inForest: inForest.slice(),
+    chosen: chosen.slice(),
+    checks,
+    mst: mst.slice(),
+    total,
+  });
   /** Which start node's tree each node joined (-1 = outside), for the captions only. */
   const treeId = new Array<number>(n).fill(-1);
   const nodesWhere = (keep: (i: number) => boolean) =>
-    `{${Array.from({ length: n }, (_, i) => i).filter(keep).join(', ')}}`;
+    `{${Array.from({ length: n }, (_, i) => i)
+      .filter(keep)
+      .join(', ')}}`;
 
   emit(
     'INIT',
@@ -90,11 +105,16 @@ function record(rawInput: UFInput): Frame<CutState>[] {
 
   for (let start = 0; start < n; start++) {
     if (inForest[start]) {
-      emit('SKIP', `skip ${start}`, `Node ${start} is already in a tree, so continue to the next start.`, {
-        ...snap(),
-        start,
-        phase: 'start',
-      });
+      emit(
+        'SKIP',
+        `skip ${start}`,
+        `Node ${start} is already in a tree, so continue to the next start.`,
+        {
+          ...snap(),
+          start,
+          phase: 'start',
+        },
+      );
       continue;
     }
     inForest[start] = true;
@@ -175,11 +195,16 @@ function record(rawInput: UFInput): Frame<CutState>[] {
     const edge = edges[i]!;
     mst.push([edge[0], edge[1]]);
     total += edge[2];
-    emit('APPEND', `+${edge[2]} → ${total}`, `Append ${edgeText(edge)} to the result; total weight is now ${total}.`, {
-      ...snap(),
-      cand: i,
-      phase: 'report',
-    });
+    emit(
+      'APPEND',
+      `+${edge[2]} → ${total}`,
+      `Append ${edgeText(edge)} to the result; total weight is now ${total}.`,
+      {
+        ...snap(),
+        cand: i,
+        phase: 'report',
+      },
+    );
   }
 
   const forest = mst.length < n - 1;
@@ -198,7 +223,9 @@ function record(rawInput: UFInput): Frame<CutState>[] {
 function View({ frame }: PluginViewProps<CutState>) {
   const s = frame.state;
   const n = s.inForest.length;
-  const chosenEdges = s.edges.flatMap((e, i) => (s.chosen[i] ? [[e[0], e[1]] as [number, number]] : []));
+  const chosenEdges = s.edges.flatMap((e, i) =>
+    s.chosen[i] ? [[e[0], e[1]] as [number, number]] : [],
+  );
   const cand = s.cand !== null && s.phase === 'scan' ? s.edges[s.cand]! : null;
   const bestEdge = s.best >= 0 && s.phase === 'scan' ? s.edges[s.best]! : null;
   const isEnd = (node: number) => cand !== null && (cand[0] === node || cand[1] === node);
@@ -213,10 +240,12 @@ function View({ frame }: PluginViewProps<CutState>) {
           : s.phase === 'init'
             ? `${n} nodes outside · ${s.edges.length} edges`
             : `${inside}/${n} nodes in the forest`;
-  const mstEdgeItems = (s.phase === 'report' || s.phase === 'done' ? s.mst : chosenEdges).map((e) => ({
-    label: `${e[0]}–${e[1]} (${s.w[e[0]]![e[1]]})`,
-    tone: 'good' as const,
-  }));
+  const mstEdgeItems = (s.phase === 'report' || s.phase === 'done' ? s.mst : chosenEdges).map(
+    (e) => ({
+      label: `${e[0]}–${e[1]} (${s.w[e[0]]![e[1]]})`,
+      tone: 'good' as const,
+    }),
+  );
   return (
     <VizStage
       rail={
@@ -249,8 +278,12 @@ function View({ frame }: PluginViewProps<CutState>) {
         }}
         height={264}
       />
-      <div className={cn('font-mono', vizText.sm, s.phase === 'done' ? 'text-good' : 'text-ink')}>{status}</div>
-      <div className={cn(vizText.sm, 'text-ink3')}>lit = chosen · bright = crossing edge under test · in/out = forest</div>
+      <div className={cn('font-mono', vizText.sm, s.phase === 'done' ? 'text-good' : 'text-ink')}>
+        {status}
+      </div>
+      <div className={cn(vizText.sm, 'text-ink3')}>
+        lit = chosen · bright = crossing edge under test · in/out = forest
+      </div>
     </VizStage>
   );
 }
@@ -262,7 +295,10 @@ function Inspector({ frame, selectedNode }: InspectorProps<CutState>) {
       selectedNode={selectedNode}
       rows={(s) => (
         <>
-          <InspectorRow k="in forest" v={`${s.inForest.filter(Boolean).length} / ${s.inForest.length}`} />
+          <InspectorRow
+            k="in forest"
+            v={`${s.inForest.filter(Boolean).length} / ${s.inForest.length}`}
+          />
           <InspectorRow k="edge checks" v={s.checks} />
           <InspectorRow k="chosen" v={s.chosen.filter(Boolean).length} />
           <InspectorRow k="weight" v={s.total} />

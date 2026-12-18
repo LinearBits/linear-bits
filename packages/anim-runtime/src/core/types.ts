@@ -25,7 +25,12 @@ export interface SampleInput<I = unknown> {
 }
 
 export type RunnerJsonValue =
-  null | boolean | number | string | RunnerJsonValue[] | { [key: string]: RunnerJsonValue };
+  | null
+  | boolean
+  | number
+  | string
+  | RunnerJsonValue[]
+  | { [key: string]: RunnerJsonValue };
 
 /**
  * `normalize: 'sort-inner'` sorts each top-level array element that is itself an

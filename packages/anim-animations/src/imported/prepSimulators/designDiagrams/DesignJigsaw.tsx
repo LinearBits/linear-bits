@@ -1,11 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Puzzle, RotateCcw, Sparkles } from 'lucide-react';
 import { cn } from '@linear-anim/runtime';
-import {
-  getDesignJigsaw,
-  type DesignJigsawSpec,
-  type JigsawTabShape,
-} from './jigsawRegistry';
+import { getDesignJigsaw, type DesignJigsawSpec, type JigsawTabShape } from './jigsawRegistry';
 import './design-jigsaw.css';
 
 const PW_MAX = 264; // piece body width at full size
@@ -188,7 +184,12 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
   const [hoverSocket, setHoverSocket] = useState<string | null>(null);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const dragInfo = useRef<{ pieceId: string; startX: number; startY: number; moved: boolean } | null>(null);
+  const dragInfo = useRef<{
+    pieceId: string;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null>(null);
   const suppressClick = useRef(false);
   const rejectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -242,8 +243,7 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
       setSelected(null);
       setReject(null);
     } else {
-      const msg =
-        piece.whyNot ?? 'Right idea, wrong clue — this piece locks into a different row.';
+      const msg = piece.whyNot ?? 'Right idea, wrong clue — this piece locks into a different row.';
       setReject({ socketId, msg, at: Date.now() });
       rejectTimer.current = setTimeout(() => setReject(null), 5200);
     }
@@ -324,7 +324,10 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
         <div className="jig-head__text">
           <span className="jig-head__prompt">{spec.prompt}</span>
         </div>
-        <span className="jig-head__progress" aria-label={`${progress} of ${spec.pairs.length} placed`}>
+        <span
+          className="jig-head__progress"
+          aria-label={`${progress} of ${spec.pairs.length} placed`}
+        >
           {progress}/{spec.pairs.length}
         </span>
         <button
@@ -361,13 +364,17 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
                   disabled={!!placedId}
                   onClick={() => selected && attempt(selected, pair.id)}
                   aria-label={
-                    placedPiece
-                      ? `Locked: ${placedPiece.label}`
-                      : `Socket for clue: ${pair.clue}`
+                    placedPiece ? `Locked: ${placedPiece.label}` : `Socket for clue: ${pair.clue}`
                   }
                 >
                   {placedPiece ? (
-                    <PieceSvg bodyW={bodyW} key={placedPiece.id} kind="answer" shape={pair.shape} text={placedPiece.label} />
+                    <PieceSvg
+                      bodyW={bodyW}
+                      key={placedPiece.id}
+                      kind="answer"
+                      shape={pair.shape}
+                      text={placedPiece.label}
+                    />
                   ) : (
                     <PieceSvg bodyW={bodyW} kind="socket" shape={pair.shape} />
                   )}
@@ -447,7 +454,8 @@ function JigsawBoard({ spec }: { spec: DesignJigsawSpec }) {
 
       {drag ? (
         <div className="jig-ghost" style={{ left: drag.x, top: drag.y }}>
-          <PieceSvg bodyW={bodyW}
+          <PieceSvg
+            bodyW={bodyW}
             kind="answer"
             shape={byId.get(drag.pieceId)?.shape ?? 'knob'}
             text={byId.get(drag.pieceId)?.label ?? ''}

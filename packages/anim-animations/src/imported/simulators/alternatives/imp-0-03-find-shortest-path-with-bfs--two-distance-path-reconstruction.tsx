@@ -158,7 +158,9 @@ function record({ adj, pos, src, dst }: FSPInput): Frame<TwoDistState>[] {
 
   phase = 'reverse';
   const reverse = reverseOf(adj);
-  const symmetric = adj.every((neighbors, from) => neighbors.every((to) => adj[to]!.includes(from)));
+  const symmetric = adj.every((neighbors, from) =>
+    neighbors.every((to) => adj[to]!.includes(from)),
+  );
   emit(
     'REVERSE',
     'reverse edges',
@@ -216,7 +218,12 @@ function record({ adj, pos, src, dst }: FSPInput): Frame<TwoDistState>[] {
       const why = !okFrom
         ? `fromSource[${next}] = ${fromSource[next]}, not ${fromSource[current]! + 1}`
         : `toDest[${next}] = ${toDest[next]}, not ${toDest[current]! - 1}`;
-      emit('REJECT', `skip ${next}`, `Neighbour ${next} of ${current}: ${why}, so it is not on a shortest path.`, {});
+      emit(
+        'REJECT',
+        `skip ${next}`,
+        `Neighbour ${next} of ${current}: ${why}, so it is not on a shortest path.`,
+        {},
+      );
     }
   }
 
@@ -249,7 +256,9 @@ function View({ frame }: PluginViewProps<TwoDistState>) {
           ? 'walk'
           : 'done';
   const pathEdges =
-    s.path.length > 1 ? s.path.slice(0, -1).map((u, i) => [u, s.path[i + 1]!] as [number, number]) : [];
+    s.path.length > 1
+      ? s.path.slice(0, -1).map((u, i) => [u, s.path[i + 1]!] as [number, number])
+      : [];
   return (
     <VizStage
       rail={
@@ -257,12 +266,20 @@ function View({ frame }: PluginViewProps<TwoDistState>) {
           {s.phase === 'walk' || s.phase === 'done' ? (
             <RailStack label="path" items={s.path.map(String)} />
           ) : (
-            <RailStack label="queue" items={s.queue.map(String)} topLabel="front" highlightEnd="bottom" />
+            <RailStack
+              label="queue"
+              items={s.queue.map(String)}
+              topLabel="front"
+              highlightEnd="bottom"
+            />
           )}
           <RailGroup label="scan">
             <RailStat k="phase" v={phaseLabel} tone="accent" />
             <RailStat k="node" v={s.active ?? '—'} />
-            <RailStat k={`from[${s.dst}]`} v={s.fromSource[s.dst]! < 0 ? '—' : s.fromSource[s.dst]} />
+            <RailStat
+              k={`from[${s.dst}]`}
+              v={s.fromSource[s.dst]! < 0 ? '—' : s.fromSource[s.dst]}
+            />
             <RailStat
               k={`to[${s.src}]`}
               v={s.toDest.length && s.toDest[s.src]! >= 0 ? s.toDest[s.src] : '—'}

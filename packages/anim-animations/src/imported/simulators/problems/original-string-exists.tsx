@@ -52,7 +52,11 @@ function record({ s1, s2 }: OSEInput): Frame<OSEState>[] {
     { cur: null, diff: null, answer: null },
   );
 
-  const at = (i: number, j: number, diff: number) => ({ cur: [i, j] as [number, number], diff, answer: null });
+  const at = (i: number, j: number, diff: number) => ({
+    cur: [i, j] as [number, number],
+    diff,
+    answer: null,
+  });
 
   const bt = (i: number, j: number, diff: number): boolean => {
     if (i === m && j === n) {

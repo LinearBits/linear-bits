@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type TinyOp = { kind: 'encode'; url: string } | { kind: 'decode'; short: string };
@@ -180,7 +170,12 @@ function View({ frame, previousFrame }: PluginViewProps<TinyState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('check toShort[long]', 'mint base62 id if new', 'lookup toLong[short]', 'return URL')}
+      steps={dkSteps(
+        'check toShort[long]',
+        'mint base62 id if new',
+        'lookup toLong[short]',
+        'return URL',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -257,14 +252,6 @@ function Inspector({ frame }: InspectorProps<TinyState>) {
 
 export const manifestId = 'prep-design-tiny-url';
 export const title = 'Tiny URL';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('tiny-url');
 export const simulator: ProblemSimulator = {

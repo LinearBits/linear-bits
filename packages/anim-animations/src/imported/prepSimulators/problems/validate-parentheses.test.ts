@@ -5,7 +5,9 @@ import { simulator } from './validate-parentheses';
 
 describe('validate-parentheses stack walk', () => {
   it('attaches the authored simulator instead of the mnemonic scene', async () => {
-    const problem = PREP_DATA.find((entry) => entry.id === 'prep-stacks-queues-validate-parentheses');
+    const problem = PREP_DATA.find(
+      (entry) => entry.id === 'prep-stacks-queues-validate-parentheses',
+    );
     expect(problem).toBeDefined();
     const loaded = await loadPrepSimulator(problem!);
     expect(loaded?.inputs.map((input) => input.id)).toEqual(['vp1', 'vp2', 'vp3', 'vp4']);

@@ -1,6 +1,11 @@
 import runtimeIndexJson from './problem-room-runtime-selections.json';
 
-export type RuntimePublishedProblemRoomId = 'problem' | 'problem-extended' | 'problem-visual-cue' | 'problem-google-enhanced' | `problem-alternate-${string}`;
+export type RuntimePublishedProblemRoomId =
+  | 'problem'
+  | 'problem-extended'
+  | 'problem-visual-cue'
+  | 'problem-google-enhanced'
+  | `problem-alternate-${string}`;
 
 export type RuntimePublishedProblemRoom = Readonly<{
   role: 'parent' | 'extension';

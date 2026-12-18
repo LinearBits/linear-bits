@@ -202,15 +202,6 @@ function Inspector({ frame }: InspectorProps<VerticalOrderState>) {
 export const manifestId = 'prep-trees-binary-tree-vertical-order-traversal';
 export const title = 'Binary Tree Vertical Order Traversal';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -251,7 +242,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'Column 1 holds 8 at depth 1 and 2 at depth 3. A depth-first walk reaches 2 first. What is the column?',
+    prompt:
+      'Column 1 holds 8 at depth 1 and 2 at depth 3. A depth-first walk reaches 2 first. What is the column?',
     choices: [
       { label: '[8, 2]. The deeper node does not jump ahead', correct: true },
       { label: '[2, 8]. Discovery order is the column order' },

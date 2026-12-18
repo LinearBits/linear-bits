@@ -285,15 +285,9 @@ function solve(grid: number[][]): number {
 export const manifestId = 'prep-matrices-min-distance-of-meeting-point';
 export const title = 'Min distance of meeting point';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-min-distance-of-meeting-point');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-min-distance-of-meeting-point',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

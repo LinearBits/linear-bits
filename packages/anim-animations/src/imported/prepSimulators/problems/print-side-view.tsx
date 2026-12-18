@@ -237,15 +237,6 @@ function Inspector({ frame }: InspectorProps<SideViewState>) {
 export const manifestId = 'prep-trees-print-side-view';
 export const title = 'Print side view';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-print-side-view');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

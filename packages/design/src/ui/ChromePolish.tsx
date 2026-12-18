@@ -62,14 +62,9 @@ export interface KeyboardShortcutProps {
   readonly className?: string | undefined;
 }
 
-export function KeyboardShortcut({
-  keys,
-  variant = 'pill',
-  className,
-}: KeyboardShortcutProps) {
+export function KeyboardShortcut({ keys, variant = 'pill', className }: KeyboardShortcutProps) {
   const isMac = useSyncExternalStore(subscribeNoop, getIsMac, () => null);
-  const pendingPlatform =
-    isMac === null && keys.some((k) => typeof KEY_SYMBOLS[k] === 'function');
+  const pendingPlatform = isMac === null && keys.some((k) => typeof KEY_SYMBOLS[k] === 'function');
   const resolved = keys.map((k) => resolveKeyLabel(k, isMac ?? false));
 
   if (variant === 'keycaps') {

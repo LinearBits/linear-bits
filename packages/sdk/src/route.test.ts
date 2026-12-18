@@ -41,8 +41,8 @@ describe('defineRoute', () => {
   });
 
   it('rejects the site root as a page path', () => {
-    expect(validateRoute(defineRoute({ id: 'root', path: '/', label: 'Root', load: page }))).toEqual(
-      ['route "root": path must start with "/", name a page, and not end with "/"'],
-    );
+    expect(
+      validateRoute(defineRoute({ id: 'root', path: '/', label: 'Root', load: page })),
+    ).toEqual(['route "root": path must start with "/", name a page, and not end with "/"']);
   });
 });

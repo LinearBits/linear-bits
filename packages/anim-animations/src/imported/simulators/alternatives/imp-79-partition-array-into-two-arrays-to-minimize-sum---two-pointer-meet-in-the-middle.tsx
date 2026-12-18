@@ -152,13 +152,19 @@ function record({ nums }: PartInput): Frame<ScanState>[] {
         const was = best;
         best = difference;
         bestPicks = [...a.picks, ...b.picks];
-        emit('CHECK', `diff ${difference}`, `${pairText}, below best ${bestText(was)}: new best = ${best}.`, {});
+        emit(
+          'CHECK',
+          `diff ${difference}`,
+          `${pairText}, below best ${bestText(was)}: new best = ${best}.`,
+          {},
+        );
       } else {
         emit('CHECK', `diff ${difference}`, `${pairText}, not below best ${best}.`, {});
       }
       if (2 * chosenSum > total) {
         rightIndex--;
-        const out = rightIndex < 0 ? ` rightIndex runs off the front, so size ${k} is finished.` : '';
+        const out =
+          rightIndex < 0 ? ` rightIndex runs off the front, so size ${k} is finished.` : '';
         emit(
           'MOVE',
           'rightIndex--',
@@ -167,7 +173,8 @@ function record({ nums }: PartInput): Frame<ScanState>[] {
         );
       } else {
         leftIndex++;
-        const out = leftIndex >= left.length ? ` leftIndex runs off the end, so size ${k} is finished.` : '';
+        const out =
+          leftIndex >= left.length ? ` leftIndex runs off the end, so size ${k} is finished.` : '';
         emit(
           'MOVE',
           'leftIndex++',
@@ -205,7 +212,9 @@ function View({ frame }: PluginViewProps<ScanState>) {
   const leftNow =
     active !== null && s.leftIndex !== null ? s.leftSums[active]?.[s.leftIndex] : undefined;
   const rightNow =
-    active !== null && s.rightIndex !== null ? s.rightSums[s.half - active]?.[s.rightIndex] : undefined;
+    active !== null && s.rightIndex !== null
+      ? s.rightSums[s.half - active]?.[s.rightIndex]
+      : undefined;
   const chosen =
     s.phase === 'done' ? s.bestPicks : [...(leftNow?.picks ?? []), ...(rightNow?.picks ?? [])];
   const numTone = (i: number) => {
@@ -250,7 +259,8 @@ function View({ frame }: PluginViewProps<ScanState>) {
               ? 'dead'
               : isActive && j === s.leftIndex
                 ? 'mid'
-                : s.phase === 'done' && samePicks(leftBucket[j]!.picks, s.bestPicks?.filter((i) => i < s.half) ?? null)
+                : s.phase === 'done' &&
+                    samePicks(leftBucket[j]!.picks, s.bestPicks?.filter((i) => i < s.half) ?? null)
                   ? 'match'
                   : '';
           const rightTone = (j: number) =>
@@ -259,12 +269,17 @@ function View({ frame }: PluginViewProps<ScanState>) {
               : isActive && j === s.rightIndex
                 ? 'mid'
                 : s.phase === 'done' &&
-                    samePicks(rightBucket[j]!.picks, s.bestPicks?.filter((i) => i >= s.half) ?? null)
+                    samePicks(
+                      rightBucket[j]!.picks,
+                      s.bestPicks?.filter((i) => i >= s.half) ?? null,
+                    )
                   ? 'match'
                   : '';
           return (
             <div key={k} className="flex flex-wrap items-center gap-2">
-              <span className={cn('w-16 shrink-0', vizText.xs, isActive ? 'text-ink' : 'text-ink3')}>
+              <span
+                className={cn('w-16 shrink-0', vizText.xs, isActive ? 'text-ink' : 'text-ink3')}
+              >
                 left {k}
               </span>
               <ArrayRow
@@ -299,7 +314,10 @@ function Inspector({ frame }: InspectorProps<ScanState>) {
       <VizStatRow k="half" v={s.half} />
       <VizStatRow k="total" v={s.total} />
       <VizStatRow k="leftCount" v={s.leftCount ?? '—'} />
-      <VizStatRow k="leftIndex / rightIndex" v={s.leftIndex === null ? '—' : `${s.leftIndex} / ${s.rightIndex}`} />
+      <VizStatRow
+        k="leftIndex / rightIndex"
+        v={s.leftIndex === null ? '—' : `${s.leftIndex} / ${s.rightIndex}`}
+      />
       <VizStatRow k="pair checks" v={s.checks} />
       <VizStatRow k="answer" v={s.phase === 'done' ? `diff ${s.best}` : '…searching'} />
     </VizInspector>

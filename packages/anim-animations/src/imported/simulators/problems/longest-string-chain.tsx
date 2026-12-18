@@ -149,7 +149,16 @@ function View({ frame, previousFrame }: PluginViewProps<ChainState>) {
                       : value === '·'
                         ? 'is-dim'
                         : '';
-              return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+              return (
+                <Cell
+                  key={index}
+                  i={index}
+                  value={value}
+                  tone={tone}
+                  prev={replaced[index]}
+                  indexOutside
+                />
+              );
             })}
           </Cells>
         </Track>

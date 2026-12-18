@@ -17,7 +17,8 @@ const SIMULATOR_FIELDS = new Set(['practice', 'runnerCases']);
  * (`node_modules/@linear-anim/animations/src/...`). Matching only one layout
  * turns this boundary off and paid plugin fields reach the browser bundle.
  */
-const ANIMATION_SOURCE = /\/(?:anim-animations|@linear-anim\/animations|packages\/animations)\/src\//;
+const ANIMATION_SOURCE =
+  /\/(?:anim-animations|@linear-anim\/animations|packages\/animations)\/src\//;
 
 function propertyName(node: ts.ObjectLiteralElementLike): string | null {
   if (!('name' in node) || !node.name) return null;
@@ -83,12 +84,11 @@ export function publicAnimationContentBoundary(): Plugin {
                   ? stripObject(factory, source, argument, PLUGIN_FIELDS)
                   : argument,
               );
-              return ts.visitEachChild(factory.updateCallExpression(
-                node,
-                node.expression,
-                node.typeArguments,
-                args,
-              ), visit, context);
+              return ts.visitEachChild(
+                factory.updateCallExpression(node, node.expression, node.typeArguments, args),
+                visit,
+                context,
+              );
             }
 
             if (
@@ -116,9 +116,9 @@ export function publicAnimationContentBoundary(): Plugin {
           return (node) => ts.visitNode(node, visit) as ts.SourceFile;
         },
       ]);
-      const output = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed }).printFile(
-        result.transformed[0] as ts.SourceFile,
-      );
+      const output = ts
+        .createPrinter({ newLine: ts.NewLineKind.LineFeed })
+        .printFile(result.transformed[0] as ts.SourceFile);
       result.dispose();
       return { code: output, map: null };
     },

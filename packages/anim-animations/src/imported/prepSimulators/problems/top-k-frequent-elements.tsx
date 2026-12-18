@@ -202,14 +202,6 @@ function computeAnswer(nums: number[], k: number): number[] {
 export const manifestId = 'prep-sorting-top-k-frequent-elements';
 export const title = 'Top K Frequent Elements';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-sorting-top-k-frequent-elements');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

@@ -19,10 +19,7 @@ export const DP_STEPS = [
   { id: 'done', label: 'Answer' },
 ] as const;
 
-export function shownGrid(
-  dp: readonly (readonly number[])[],
-  empty = -1,
-): (string | number)[][] {
+export function shownGrid(dp: readonly (readonly number[])[], empty = -1): (string | number)[][] {
   return dp.map((row) => row.map((value) => (value === empty ? '·' : value)));
 }
 
@@ -75,7 +72,9 @@ export function replacedGrid<T extends string | number | null | undefined>(
 ): (T | '·' | null)[][] {
   return next.map((row, rowIndex) => {
     const before = rowIndex < prev.length ? prev[rowIndex] : undefined;
-    return before == null ? row.map((value) => (value == null ? null : '·')) : replacedAt(before, row);
+    return before == null
+      ? row.map((value) => (value == null ? null : '·'))
+      : replacedAt(before, row);
   });
 }
 
@@ -84,7 +83,8 @@ export function useReplacedGrid<T extends string | number | null | undefined>(
   previous?: readonly (readonly T[])[] | null,
 ): (T | '·' | null)[][] {
   return useMemo(
-    () => (previous == null ? values.map((row) => row.map(() => null)) : replacedGrid(previous, values)),
+    () =>
+      previous == null ? values.map((row) => row.map(() => null)) : replacedGrid(previous, values),
     [previous, values],
   );
 }
@@ -168,7 +168,10 @@ export function DpTable({
                     ? 'is-dim'
                     : '';
             return (
-              <div key={colIndex} className={`dp-cell${tone ? ` ${tone}` : ''}${showPrev ? ' has-prev' : ''}`}>
+              <div
+                key={colIndex}
+                className={`dp-cell${tone ? ` ${tone}` : ''}${showPrev ? ' has-prev' : ''}`}
+              >
                 {showPrev ? (
                   <s className="ac-prev" key={String(before)}>
                     {before}

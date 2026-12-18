@@ -16,12 +16,14 @@ test('Anki keeps code syntax literal when importing flashcards as HTML', () => {
   const tsv = formatAnkiTsv({
     courseId: 'java',
     courseTitle: 'Java & Data',
-    flashcards: [{
-      front: 'List<Integer>\tkeys',
-      back: 'left < right\r\nleft && right > 0',
-      category: 'Code Anatomy',
-      topicId: 'collections',
-    }],
+    flashcards: [
+      {
+        front: 'List<Integer>\tkeys',
+        back: 'left < right\r\nleft && right > 0',
+        category: 'Code Anatomy',
+        topicId: 'collections',
+      },
+    ],
   });
   expect(tsv).toBe(
     '#separator:tab\n#html:true\n#deck:Java & Data\n' +
@@ -34,7 +36,9 @@ test('generated course-review-client.js stays in sync with modular course-client
   expect(disk).toBe(assembleCourseReviewClient());
 });
 
-test('the study compiler, CLI and static site share course chapter normalization', ({ onTestFinished }) => {
+test('the study compiler, CLI and static site share course chapter normalization', ({
+  onTestFinished,
+}) => {
   const pack = { id: 'demo', apiVersion: 1, version: '1.0.0', displayName: 'Demo', problems: [] };
   const curriculum = {
     packId: 'demo',
@@ -70,7 +74,10 @@ test('the study compiler, CLI and static site share course chapter normalization
                   {
                     id: 'q1',
                     prompt: 'Q?',
-                    choices: [{ id: 'a', label: 'A', correct: true }, { id: 'b', label: 'B', correct: false }],
+                    choices: [
+                      { id: 'a', label: 'A', correct: true },
+                      { id: 'b', label: 'B', correct: false },
+                    ],
                   },
                 ],
               },
@@ -102,6 +109,7 @@ test('the study compiler, CLI and static site share course chapter normalization
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   writeFileSync(join(root, 'package.json'), JSON.stringify({ version: pack.version }));
   prepareCoursePackPages({ ...coursePack, root, mode: 'site' });
-  expect(readFileSync(join(root, 'preview/assets/course-data.js'), 'utf8'))
-    .toBe(buildCourseDataAsset(suite));
+  expect(readFileSync(join(root, 'preview/assets/course-data.js'), 'utf8')).toBe(
+    buildCourseDataAsset(suite),
+  );
 });

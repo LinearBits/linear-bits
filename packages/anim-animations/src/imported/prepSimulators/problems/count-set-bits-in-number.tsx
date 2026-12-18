@@ -182,14 +182,6 @@ function Inspector({ frame }: InspectorProps<CountBitsState>) {
 export const manifestId = 'prep-math-count-set-bits-in-number';
 export const title = 'Count set bits in number';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -237,7 +229,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Nothing. Shifting -1 right reaches 0 after 64 steps' },
       { label: 'A negative value has no ones, so the count is 0' },
     ],
-    explain: 'n & (n - 1) still clears one 1 in the 64-column pattern. A signed right shift of -1 stays -1.',
+    explain:
+      'n & (n - 1) still clears one 1 in the 64-column pattern. A signed right shift of -1 stays -1.',
   },
   {
     id: 'hard-complexity',

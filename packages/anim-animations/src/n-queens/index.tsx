@@ -220,7 +220,6 @@ function Inspector({ frame, selectedNode }: InspectorProps<QueensState>) {
   );
 }
 
-
 const inputs: SampleInput<QueensInput>[] = [
   { id: 'n4', label: 'n = 4', value: { n: 4 } },
   { id: 'n6', label: 'n = 6', value: { n: 6 } },

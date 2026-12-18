@@ -52,11 +52,17 @@ export function formatCheatSheetMarkdown(studyData) {
       lines.push('');
     }
   }
-  return `${lines.filter((line, i, arr) => !(line === '' && arr[i - 1] === '')).join('\n').trim()}\n`;
+  return `${lines
+    .filter((line, i, arr) => !(line === '' && arr[i - 1] === ''))
+    .join('\n')
+    .trim()}\n`;
 }
 
 export function formatGlossaryMarkdown(studyData) {
-  const lines = [`# ${studyData.courseTitle} — A–Z Glossary (${studyData.glossary.length} terms)`, ''];
+  const lines = [
+    `# ${studyData.courseTitle} — A–Z Glossary (${studyData.glossary.length} terms)`,
+    '',
+  ];
   for (const entry of studyData.glossary) {
     const ex = entry.examples?.length ? ` — Examples: \`${entry.examples.join('`, `')}\`` : '';
     lines.push(`- **${entry.term}** (*${entry.topicTitle}*): ${entry.summary}${ex}`);
@@ -75,12 +81,16 @@ export function formatAnkiTsv(studyData) {
   const rows = [
     '#separator:tab',
     '#html:true',
-    `#deck:${String(studyData.courseTitle ?? '').replace(/\s+/g, ' ').trim()}`,
+    `#deck:${String(studyData.courseTitle ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()}`,
     ...studyData.flashcards.map((card) =>
       [
         clean(card.front),
         clean(card.back),
-        clean(`${studyData.courseId} ${card.category.toLowerCase().replace(/\s+/g, '-')} ${card.topicId}`),
+        clean(
+          `${studyData.courseId} ${card.category.toLowerCase().replace(/\s+/g, '-')} ${card.topicId}`,
+        ),
       ].join('\t'),
     ),
   ];

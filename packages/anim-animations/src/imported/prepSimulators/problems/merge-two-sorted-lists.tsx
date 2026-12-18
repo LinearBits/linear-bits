@@ -201,16 +201,9 @@ function isSorted(a: number[]): boolean {
 export const manifestId = 'prep-linked-lists-merge-two-sorted-lists';
 export const title = 'Merge two sorted lists';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-linked-lists-merge-two-sorted-lists');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-linked-lists-merge-two-sorted-lists',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

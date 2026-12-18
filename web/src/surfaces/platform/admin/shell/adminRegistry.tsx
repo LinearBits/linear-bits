@@ -42,7 +42,12 @@ import { framedExtensionComponent } from '@/shell/extensions';
 export const ADMIN_OVERVIEW_TITLE = 'Operations overview';
 
 type AdminModuleGroup =
-  'Content' | 'Operations' | 'Customers' | 'Insights' | 'Settings' | 'Platform';
+  | 'Content'
+  | 'Operations'
+  | 'Customers'
+  | 'Insights'
+  | 'Settings'
+  | 'Platform';
 
 export type AdminModule = {
   /**

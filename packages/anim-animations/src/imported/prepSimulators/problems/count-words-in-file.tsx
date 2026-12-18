@@ -26,7 +26,12 @@ function countWords(text: string): string[] {
   return text.trim() ? text.trim().split(/\s+/) : [];
 }
 
-const WHITESPACE_NAMES: Record<string, string> = { ' ': 'space', '\t': 'tab', '\n': 'newline', '\r': 'carriage return' };
+const WHITESPACE_NAMES: Record<string, string> = {
+  ' ': 'space',
+  '\t': 'tab',
+  '\n': 'newline',
+  '\r': 'carriage return',
+};
 
 /** Plain-language summary of the whitespace ScanWords skips before a token. */
 function describeGap(gap: string): string {
@@ -35,9 +40,7 @@ function describeGap(gap: string): string {
     const name = WHITESPACE_NAMES[ch] ?? 'whitespace character';
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-  return [...counts]
-    .map(([name, n]) => `${n} ${name}${n === 1 ? '' : 's'}`)
-    .join(', ');
+  return [...counts].map(([name, n]) => `${n} ${name}${n === 1 ? '' : 's'}`).join(', ');
 }
 
 function record({ text }: CountWordsInput): Frame<CountWordsState>[] {
@@ -83,7 +86,14 @@ function record({ text }: CountWordsInput): Frame<CountWordsState>[] {
   for (let wordIdx = 0; wordIdx < words.length; wordIdx++) {
     count++;
     const gap = gaps[wordIdx] ?? '';
-    const skipped = gap === '' ? '' : wordIdx === 0 ? `skips the leading ${describeGap(gap)}, then ` : gap === ' ' ? '' : `skips ${describeGap(gap)} as one gap, then `;
+    const skipped =
+      gap === ''
+        ? ''
+        : wordIdx === 0
+          ? `skips the leading ${describeGap(gap)}, then `
+          : gap === ' '
+            ? ''
+            : `skips ${describeGap(gap)} as one gap, then `;
     emit(
       'SCAN',
       `word ${count}: "${words[wordIdx]!}"`,
@@ -180,14 +190,6 @@ function Inspector({ frame }: InspectorProps<CountWordsState>) {
 export const manifestId = 'prep-streams-io-count-words-in-file';
 export const title = 'Count words in file';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -199,14 +201,18 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '1. A tab and a newline stay inside the first word' },
       { label: '5. The trailing blanks are an extra word' },
     ],
-    explain: 'The double space, the tab, and the blank line are each one gap. Leading and trailing blanks are not tokens.',
+    explain:
+      'The double space, the tab, and the blank line are each one gap. Leading and trailing blanks are not tokens.',
   },
   {
     id: 'easy-goal',
     difficulty: 'Easy',
     prompt: 'hello is counted, and the rest is "  world\\tfoo\\n\\nbar  ". What is counted next?',
     choices: [
-      { label: 'world, then foo, then bar. The count is 4. Trailing blanks add nothing', correct: true },
+      {
+        label: 'world, then foo, then bar. The count is 4. Trailing blanks add nothing',
+        correct: true,
+      },
       { label: 'world, then stop at the tab' },
       { label: 'The blank line between foo and bar as a word' },
       { label: 'world and foo as one word, because a tab is not a gap' },
@@ -218,12 +224,16 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Medium',
     prompt: 'Just after scanning hello in "  hello  world\\tfoo\\n\\nbar  ", what is true?',
     choices: [
-      { label: 'The count is 1. The two spaces before world are one gap, not a word', correct: true },
+      {
+        label: 'The count is 1. The two spaces before world are one gap, not a word',
+        correct: true,
+      },
       { label: 'The leading blanks were counted, so the count is 3' },
       { label: 'The scan is finished. hello is the whole file' },
       { label: 'The letters of hello are added to the count' },
     ],
-    explain: 'A successful scan counts one token and drops the text. The next gap is skipped before world.',
+    explain:
+      'A successful scan counts one token and drops the text. The next gap is skipped before world.',
   },
   {
     id: 'hard-pitfall',
@@ -235,7 +245,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '4. Each whitespace character is a word' },
       { label: '7 on the 4-word line because splitting on single spaces counts "" tokens' },
     ],
-    explain: 'Scan returns false immediately when every byte is whitespace. Empty pieces from a single-space split are not words.',
+    explain:
+      'Scan returns false immediately when every byte is whitespace. Empty pieces from a single-space split are not words.',
   },
   {
     id: 'hard-complexity',
@@ -247,7 +258,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'O(file size) time and O(file size) space — every token is kept' },
       { label: 'O(1) time and O(1) space — whitespace is skipped in constant time' },
     ],
-    explain: 'The scan walks the file once. The extra space is the longest token, not the whole file.',
+    explain:
+      'The scan walks the file once. The extra space is the longest token, not the whole file.',
   },
 ];
 export const simulator: ProblemSimulator = {

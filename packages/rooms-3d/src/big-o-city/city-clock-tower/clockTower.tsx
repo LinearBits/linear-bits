@@ -19,7 +19,14 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { PALETTE, seededPick, seededRange, shade } from '../../shared/materials';
-import { Box, Cylinder, SoftBox, Sphere, Surface, registerRoomPrimitiveCache } from '../../shared/primitives';
+import {
+  Box,
+  Cylinder,
+  SoftBox,
+  Sphere,
+  Surface,
+  registerRoomPrimitiveCache,
+} from '../../shared/primitives';
 import type { AnchorProps } from '../../shared/types';
 import { useActiveFrame } from '../../shared/useActiveFrame';
 import {

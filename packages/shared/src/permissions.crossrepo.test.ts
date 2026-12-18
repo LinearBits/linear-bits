@@ -10,7 +10,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ADMIN_MODULE_IDS } from './permissions';
 
-const ROLES_GO = new URL('../../../backend/internal/platform/identitykit/roles.go', import.meta.url);
+const ROLES_GO = new URL(
+  '../../../backend/internal/platform/identitykit/roles.go',
+  import.meta.url,
+);
 
 function goAdminModuleIDs(src: string): string[] {
   const constants = new Map<string, string>();

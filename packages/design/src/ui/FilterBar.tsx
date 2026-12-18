@@ -4,14 +4,7 @@
  * IME-safe free-text search.
  */
 import { Filter, Search, X } from 'lucide-react';
-import {
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cn } from './cn';
 import { isImeComposing } from './imeComposing';
 import { focusRing, RADIUS_CTRL } from './typography';
@@ -90,17 +83,34 @@ export function FilterBar({
     if (draft.stage === 'idle') {
       return properties
         .filter((p) => !q || p.label.toLowerCase().includes(q) || p.key.toLowerCase().includes(q))
-        .map((p) => ({ id: `prop:${p.key}`, label: p.label, hint: p.key, kind: 'property' as const, property: p }));
+        .map((p) => ({
+          id: `prop:${p.key}`,
+          label: p.label,
+          hint: p.key,
+          kind: 'property' as const,
+          property: p,
+        }));
     }
     if (draft.stage === 'operator') {
       const ops = draft.property.operators ?? DEFAULT_OPERATORS;
       return ops
         .filter((op) => !q || op.toLowerCase().includes(q))
-        .map((op) => ({ id: `op:${op}`, label: op, hint: draft.property.label, kind: 'operator' as const, operator: op }));
+        .map((op) => ({
+          id: `op:${op}`,
+          label: op,
+          hint: draft.property.label,
+          kind: 'operator' as const,
+          operator: op,
+        }));
     }
     const opts = draft.property.options ?? [];
     return opts
-      .filter((opt) => !q || (opt.label ?? opt.value).toLowerCase().includes(q) || opt.value.toLowerCase().includes(q))
+      .filter(
+        (opt) =>
+          !q ||
+          (opt.label ?? opt.value).toLowerCase().includes(q) ||
+          opt.value.toLowerCase().includes(q),
+      )
       .map((opt) => ({
         id: `val:${opt.value}`,
         label: opt.label ?? opt.value,
@@ -254,8 +264,7 @@ export function FilterBar({
 
         {value.conditions.map((cond) => {
           const prop = propByKey.get(cond.property);
-          const optLabel =
-            prop?.options?.find((o) => o.value === cond.value)?.label ?? cond.value;
+          const optLabel = prop?.options?.find((o) => o.value === cond.value)?.label ?? cond.value;
           return (
             <span
               key={cond.id}

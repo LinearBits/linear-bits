@@ -49,7 +49,11 @@ export type LearnerAiMode = Extract<LearningAIMode, (typeof LEARNER_AI_MODES)[nu
 const learnerAiModeSet: ReadonlySet<string> = new Set(LEARNER_AI_MODES);
 
 type LearningAiFallbackReason =
-  'not_opted_in' | 'not_grounded' | 'quota_exceeded' | 'solution_leakage' | 'unavailable';
+  | 'not_opted_in'
+  | 'not_grounded'
+  | 'quota_exceeded'
+  | 'solution_leakage'
+  | 'unavailable';
 
 export interface LearningAiRequest extends Omit<SharedLearningAIRequest, 'mode'> {
   mode: LearnerAiMode;

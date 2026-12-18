@@ -3,7 +3,14 @@ import { definePlugin, isPluginManifest, validatePlugin } from './manifest';
 
 describe('@linearbits/sdk/plugin', () => {
   it('validates course, encyclopedia, editorial, and pack manifests', () => {
-    for (const kind of ['course', 'content', 'animations', 'encyclopedia', 'editorial', 'pack'] as const) {
+    for (const kind of [
+      'course',
+      'content',
+      'animations',
+      'encyclopedia',
+      'editorial',
+      'pack',
+    ] as const) {
       const manifest = definePlugin({
         id: `sample-${kind}`,
         apiVersion: 1,

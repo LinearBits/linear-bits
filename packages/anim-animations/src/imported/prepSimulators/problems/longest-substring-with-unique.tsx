@@ -152,7 +152,11 @@ function View({ frame, previousFrame }: PluginViewProps<LongestUniqueState>) {
   // On STALE the map still holds the old copy, left of l.
   const stale = move === 'STALE' && c !== null ? (lastOf.get(c) ?? null) : null;
   const improved = move === 'BEST';
-  const win = s.done ? bestWindow(s.chars) : s.r !== null && s.r >= s.l ? ([s.l, s.r] as [number, number]) : null;
+  const win = s.done
+    ? bestWindow(s.chars)
+    : s.r !== null && s.r >= s.l
+      ? ([s.l, s.r] as [number, number])
+      : null;
   const inWin = (index: number) => !!win && index >= win[0] && index <= win[1];
   const story = s.done
     ? `longest unique = ${s.best}`
@@ -187,7 +191,10 @@ function View({ frame, previousFrame }: PluginViewProps<LongestUniqueState>) {
           : move === 'READ'
             ? { sub: 'new', subTone: '' as const }
             : s.windowLen !== null
-              ? { sub: `len ${s.windowLen}`, subTone: improved ? ('good' as const) : ('mem' as const) }
+              ? {
+                  sub: `len ${s.windowLen}`,
+                  subTone: improved ? ('good' as const) : ('mem' as const),
+                }
               : {};
     return { value, tone, ...sub };
   });
@@ -237,7 +244,12 @@ function View({ frame, previousFrame }: PluginViewProps<LongestUniqueState>) {
         cells={cells}
         linkGutter
         pointers={[
-          { at: s.done || s.r === null ? null : s.l, label: 'l', tone: 'good', ...(sameEdge ? { side: 'left' as const } : {}) },
+          {
+            at: s.done || s.r === null ? null : s.l,
+            label: 'l',
+            tone: 'good',
+            ...(sameEdge ? { side: 'left' as const } : {}),
+          },
           { at: s.done ? null : s.r, label: 'r', ...(sameEdge ? { side: 'right' as const } : {}) },
         ]}
         spans={win ? [{ l: win[0], r: win[1], tone: s.done || improved ? 'good' : 'mem' }] : []}
@@ -279,16 +291,9 @@ function Inspector({ frame }: InspectorProps<LongestUniqueState>) {
 export const manifestId = 'prep-strings-longest-substring-with-unique';
 export const title = 'Longest substring with unique';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-longest-substring-with-unique');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-longest-substring-with-unique',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

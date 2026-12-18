@@ -104,7 +104,9 @@ describe('Studio UI patterns', () => {
     );
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
     expect(screen.getByText('Workspace').closest('li')?.getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('button', { name: 'General' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'General' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
     expect(screen.getByText('Identity')).toBeTruthy();
   });
 
@@ -112,7 +114,11 @@ describe('Studio UI patterns', () => {
     const onClear = vi.fn();
     render(
       <InnerSideMenu label="Admin menu">
-        <InnerSideBarFilterSearchInput value="billing" onChange={() => undefined} onClear={onClear} />
+        <InnerSideBarFilterSearchInput
+          value="billing"
+          onChange={() => undefined}
+          onClear={onClear}
+        />
         <InnerSideMenuCollapsible title="System" count={2}>
           <InnerSideMenuItem active>Overview</InnerSideMenuItem>
           <InnerSideMenuItem>Billing</InnerSideMenuItem>
@@ -147,7 +153,11 @@ describe('Studio UI patterns', () => {
     render(
       <FormCard>
         <FormCardContent>
-          <FormItemLayout layout="horizontal" label="Visibility" description="Choose who can see this.">
+          <FormItemLayout
+            layout="horizontal"
+            label="Visibility"
+            description="Choose who can see this."
+          >
             <RadioGroupStacked value="private" onValueChange={onRadio} aria-label="Visibility">
               <RadioGroupStackedItem value="private" label="Private" description="Only you" />
               <RadioGroupStackedItem value="team" label="Team" description="Workspace members" />
@@ -205,7 +215,16 @@ describe('Studio UI patterns', () => {
       value: { writeText },
     });
     const onCopied = vi.fn();
-    render(<DataInput value="sk-secret-123" readOnly reveal copy onCopied={onCopied} aria-label="API key" />);
+    render(
+      <DataInput
+        value="sk-secret-123"
+        readOnly
+        reveal
+        copy
+        onCopied={onCopied}
+        aria-label="API key"
+      />,
+    );
     const input = screen.getByLabelText('API key') as HTMLInputElement;
     expect(input.type).toBe('password');
     expect(screen.queryByRole('button', { name: 'Copy value' })).toBeNull();
@@ -289,7 +308,12 @@ describe('Studio UI patterns', () => {
   it('renders ErrorDisplay, EmptyStatePresentational, KeyboardShortcut, InfoTooltip, LoadingLine, and ShadowScrollArea', () => {
     render(
       <div>
-        <ErrorDisplay title="Failed to load" errorMessage="ECONNREFUSED" helpLabel="Support" helpHref="#help" />
+        <ErrorDisplay
+          title="Failed to load"
+          errorMessage="ECONNREFUSED"
+          helpLabel="Support"
+          helpHref="#help"
+        />
         <EmptyStatePresentational title="Create your first pipeline" description="Automate checks.">
           <button type="button">New pipeline</button>
         </EmptyStatePresentational>
@@ -316,7 +340,9 @@ describe('Studio UI patterns', () => {
           <PageHeaderMeta size="large">
             <PageHeaderSummary>
               <PageHeaderTitle>Database Settings</PageHeaderTitle>
-              <PageHeaderDescription>Manage connection pooling and extensions.</PageHeaderDescription>
+              <PageHeaderDescription>
+                Manage connection pooling and extensions.
+              </PageHeaderDescription>
             </PageHeaderSummary>
             <PageHeaderAside>
               <button type="button">Reset</button>
@@ -372,7 +398,12 @@ describe('Studio UI patterns', () => {
           activeId="overview"
           onSelect={onSelect}
         />
-        <SidePanel open onClose={onClose} title="Edit Policy" footer={<button type="button">Save</button>}>
+        <SidePanel
+          open
+          onClose={onClose}
+          title="Edit Policy"
+          footer={<button type="button">Save</button>}
+        >
           <div>Policy body</div>
         </SidePanel>
       </div>,

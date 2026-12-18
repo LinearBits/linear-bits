@@ -116,7 +116,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 
   if (opts.init) {
     fs.mkdirSync(path.dirname(metadataPath), { recursive: true });
-    const sorted = Object.fromEntries(Object.entries(current).sort(([a], [b]) => a.localeCompare(b)));
+    const sorted = Object.fromEntries(
+      Object.entries(current).sort(([a], [b]) => a.localeCompare(b)),
+    );
     fs.writeFileSync(metadataPath, JSON.stringify({ rules: sorted }, null, 2) + '\n', 'utf8');
     console.log(`Initialized ${metadataPath}`);
     process.exit(0);

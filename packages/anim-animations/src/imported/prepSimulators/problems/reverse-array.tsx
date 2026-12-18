@@ -127,8 +127,25 @@ function View({ frame, previousFrame }: PluginViewProps<ReverseArrayState>) {
           {s.nums.map((value, index) => {
             const live = index === s.i || index === s.j;
             const settled = s.i !== null && s.j !== null && (index < s.i || index > s.j);
-            const tone = s.done ? 'is-good' : s.swapped && live ? 'is-good' : live ? 'is-now' : settled ? 'is-dim' : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            const tone = s.done
+              ? 'is-good'
+              : s.swapped && live
+                ? 'is-good'
+                : live
+                  ? 'is-now'
+                  : settled
+                    ? 'is-dim'
+                    : '';
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.i} label="i" side="left" />
@@ -156,15 +173,6 @@ function Inspector({ frame }: InspectorProps<ReverseArrayState>) {
 
 export const manifestId = 'prep-arrays-reverse-array';
 export const title = 'Reverse array';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-reverse-array');
 export const simulator: ProblemSimulator = {

@@ -50,7 +50,9 @@ describe('languageAutocompleteExtensions', () => {
         (
           context: CompletionContext,
         ) =>
-          Promise<{ options: { label: string }[] } | null> | { options: { label: string }[] } | null
+          | Promise<{ options: { label: string }[] } | null>
+          | { options: { label: string }[] }
+          | null
       >('autocomplete', pos);
       const labels = new Set<string>();
       for (const src of sources) {

@@ -137,7 +137,8 @@ function View({ frame }: PluginViewProps<MeetingsState>) {
   const pairTone = s.conflict ? 'bad' : undefined;
   if (s.prev !== null)
     pointers.push({ i: s.prev, label: 'prev', tone: pairTone ?? 'warn', place: 'above' });
-  if (s.i !== null) pointers.push({ i: s.i, label: 'i', tone: pairTone ?? 'accent', place: 'below' });
+  if (s.i !== null)
+    pointers.push({ i: s.i, label: 'i', tone: pairTone ?? 'accent', place: 'below' });
 
   // The adjacent pair under comparison: outlined while being checked, green once
   // compatible, tinted as a clash when they overlap (never dimmed: it is the answer).
@@ -206,14 +207,6 @@ function Inspector({ frame }: InspectorProps<MeetingsState>) {
 
 export const manifestId = 'prep-intervals-schedule-meetings';
 export const title = 'Schedule meetings';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-intervals-schedule-meetings');
 export const simulator: ProblemSimulator = {

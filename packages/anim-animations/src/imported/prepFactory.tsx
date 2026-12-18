@@ -55,9 +55,7 @@ function approachesBody(p: PrepInspectorCopy): string | undefined {
   return lines.join('\n');
 }
 
-export function prepInspectorNotes(
-  p: PrepInspectorCopy,
-): Array<{ title: string; body: string }> {
+export function prepInspectorNotes(p: PrepInspectorCopy): Array<{ title: string; body: string }> {
   const notes = p.notes?.trim();
   const approaches = approachesBody(p);
   return [
@@ -107,20 +105,20 @@ export function makePrepPlugin(p: PrepProblem, sim?: ProblemSimulator): ProblemP
   const extraCode: PluginCode[] = p.variants
     .filter((v) => !replacedGoFiles.has(v.file))
     .map((v) => {
-    const alternative = alternativeForGoFile(p.id, v.file);
-    const support = /(?:^|[._-])test(?:[._-]|$)|_test\.go$/i.test(v.file);
-    if (support) {
-      return { text: v.text, lang: 'go', file: `variants/${v.file}`, role: 'support' as const };
-    }
-    return {
-      text: alternative?.go ?? v.text,
-      lang: 'go',
-      file: `variants/${v.file}`,
-      approachId: alternative?.id ?? v.file.replace(/\.[^.]+$/, ''),
-      approachLabel: alternative?.label ?? 'Alternative implementation',
-      role: 'alternative' as const,
-    };
-  });
+      const alternative = alternativeForGoFile(p.id, v.file);
+      const support = /(?:^|[._-])test(?:[._-]|$)|_test\.go$/i.test(v.file);
+      if (support) {
+        return { text: v.text, lang: 'go', file: `variants/${v.file}`, role: 'support' as const };
+      }
+      return {
+        text: alternative?.go ?? v.text,
+        lang: 'go',
+        file: `variants/${v.file}`,
+        approachId: alternative?.id ?? v.file.replace(/\.[^.]+$/, ''),
+        approachLabel: alternative?.label ?? 'Alternative implementation',
+        role: 'alternative' as const,
+      };
+    });
   const ports = PROBLEM_PORTS[p.id];
   if (p.sql) {
     extraCode.push({

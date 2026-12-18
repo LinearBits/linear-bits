@@ -150,7 +150,16 @@ function View({ frame, previousFrame }: PluginViewProps<ZerosState>) {
                   : kept
                     ? 'is-good'
                     : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.i} label="i" />
@@ -177,15 +186,6 @@ function Inspector({ frame }: InspectorProps<ZerosState>) {
 
 export const manifestId = 'prep-arrays-move-all-zeros-to-end';
 export const title = 'Move all zeros to end';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-move-all-zeros-to-end');
 export const simulator: ProblemSimulator = {

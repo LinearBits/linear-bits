@@ -2,7 +2,10 @@ import { expect, it } from 'vitest';
 import { PREP_DATA } from '../prepManifest';
 import { PROBLEM_PORTS } from '../languagePorts';
 import { DATABASE_INTERVIEW_CONFIGS } from './databaseInterviewCases';
-import { makeDatabaseInterviewSimulator, solveDatabaseInterviewProblem } from './databaseInterviewSimulator';
+import {
+  makeDatabaseInterviewSimulator,
+  solveDatabaseInterviewProblem,
+} from './databaseInterviewSimulator';
 
 const normalized = (rows: readonly Record<string, unknown>[]) =>
   rows.map((row) => JSON.stringify(row, Object.keys(row).sort())).sort();
@@ -19,7 +22,10 @@ it('publishes ten complete database practice problems with verified examples', (
     expect(PROBLEM_PORTS[config.id]?.java, config.id).toBeTruthy();
     expect(config.quiz).toHaveLength(3);
     for (const question of config.quiz) {
-      expect(question.choices.filter((choice) => choice.correct), `${config.id} ${question.id}`).toHaveLength(1);
+      expect(
+        question.choices.filter((choice) => choice.correct),
+        `${config.id} ${question.id}`,
+      ).toHaveLength(1);
     }
     const simulator = makeDatabaseInterviewSimulator(config);
     expect(simulator.runnerCases).toHaveLength(config.cases.length);

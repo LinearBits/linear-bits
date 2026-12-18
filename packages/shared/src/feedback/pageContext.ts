@@ -36,8 +36,13 @@ function trim(value: string, max: number): string {
 function record(message: string, source?: string): void {
   const text = trim(message, MAX_ERROR_MESSAGE_LEN);
   if (!text) return;
-  errorBuffer.push({ message: text, ...(source ? { source: trim(source, 200) } : {}), at: Date.now() });
-  if (errorBuffer.length > MAX_CAPTURED_ERRORS) errorBuffer = errorBuffer.slice(-MAX_CAPTURED_ERRORS);
+  errorBuffer.push({
+    message: text,
+    ...(source ? { source: trim(source, 200) } : {}),
+    at: Date.now(),
+  });
+  if (errorBuffer.length > MAX_CAPTURED_ERRORS)
+    errorBuffer = errorBuffer.slice(-MAX_CAPTURED_ERRORS);
 }
 
 /**
@@ -55,7 +60,9 @@ export function installFeedbackErrorCapture(): () => void {
     const onRejection = (event: PromiseRejectionEvent) => {
       const reason = event.reason;
       const message =
-        reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason ?? 'Unhandled rejection');
+        reason instanceof Error
+          ? `${reason.name}: ${reason.message}`
+          : String(reason ?? 'Unhandled rejection');
       record(message, 'unhandledrejection');
     };
 
@@ -112,7 +119,8 @@ function mediaMatches(query: string): boolean | undefined {
 
 function capturePlatform(): string | undefined {
   try {
-    const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
+    const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } })
+      .userAgentData;
     const fromUa = uaData?.platform?.trim();
     if (fromUa) return trim(fromUa, 80);
   } catch {
@@ -155,7 +163,8 @@ export function captureDiagnostics(now = Date.now()): FeedbackDiagnostics {
   try {
     out.viewport = `${window.innerWidth}×${window.innerHeight}`;
     if (window.screen) out.screen = `${window.screen.width}×${window.screen.height}`;
-    if (window.devicePixelRatio) out.devicePixelRatio = Math.round(window.devicePixelRatio * 100) / 100;
+    if (window.devicePixelRatio)
+      out.devicePixelRatio = Math.round(window.devicePixelRatio * 100) / 100;
   } catch {
     /* viewport is a nicety, not a requirement */
   }
@@ -281,7 +290,8 @@ export function describePageContext(context: FeedbackPageContext): string[] {
   const d = context.diagnostics;
   if (d.hostname) lines.push(`Host: ${d.hostname}`);
   if (d.viewport) lines.push(`Window: ${d.viewport}${d.screen ? ` (screen ${d.screen})` : ''}`);
-  if (d.locale || d.timezone) lines.push(`Locale: ${[d.locale, d.timezone].filter(Boolean).join(' · ')}`);
+  if (d.locale || d.timezone)
+    lines.push(`Locale: ${[d.locale, d.timezone].filter(Boolean).join(' · ')}`);
   if (d.platform || d.pointer || d.connection) {
     lines.push(
       `Device: ${[d.platform, d.pointer ? `${d.pointer} pointer` : '', d.connection]

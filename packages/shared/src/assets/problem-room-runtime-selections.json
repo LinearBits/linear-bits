@@ -70,13 +70,7 @@
     [
       "merge-sort",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/sorting/merge-sort/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/sorting/merge-sort/extended.webp"]]
     ],
     [
       "quick-sort",
@@ -92,13 +86,7 @@
     [
       "heap-sort",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/sorting/heap-sort/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/sorting/heap-sort/extended.webp"]]
     ],
     [
       "prep-arrays-find-duplicate-and-missing",
@@ -279,13 +267,7 @@
     [
       "prep-arrays-task-scheduler",
       "problem",
-      [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/arrays/task-scheduler.webp"
-        ]
-      ]
+      [["parent", "problem", "memory-scenes/problems/arrays/task-scheduler.webp"]]
     ],
     [
       "prep-arrays-trap-most-water",
@@ -312,13 +294,7 @@
     [
       "prep-arrays-two-sum",
       "problem",
-      [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/arrays/two-sum.webp"
-        ]
-      ]
+      [["parent", "problem", "memory-scenes/problems/arrays/two-sum.webp"]]
     ],
     [
       "valid-palindrome-core",
@@ -433,13 +409,7 @@
     [
       "prep-strings-is-anagram",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/strings/is-anagram/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/strings/is-anagram/extended.webp"]]
     ],
     [
       "prep-strings-is-isomorphic",
@@ -500,11 +470,7 @@
       "prep-strings-min-insertions-to-form-palin",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/strings/min-insertions-to-form-palin.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/strings/min-insertions-to-form-palin.webp"],
         [
           "extension",
           "problem-extended",
@@ -736,16 +702,8 @@
       "prep-strings-word-break",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/strings/word-break.webp"
-        ],
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/strings/word-break/extended.webp"
-        ]
+        ["parent", "problem", "memory-scenes/problems/strings/word-break.webp"],
+        ["extension", "problem-extended", "memory-scenes/problems/strings/word-break/extended.webp"]
       ]
     ],
     [
@@ -1282,13 +1240,7 @@
     [
       "trie",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/trees/trie/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/trees/trie/extended.webp"]]
     ],
     [
       "prep-trees-binary-search-tree-iterator",
@@ -2036,11 +1988,7 @@
       "prep-matrices-word-search-on-board",
       "problem",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/matrices/word-search-on-board.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/matrices/word-search-on-board.webp"],
         [
           "extension",
           "problem-alternate-v2",
@@ -2063,11 +2011,7 @@
       "n-queens",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/n-queens.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/n-queens.webp"],
         [
           "extension",
           "problem-extended",
@@ -2079,11 +2023,7 @@
       "subsets",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/subsets.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/subsets.webp"],
         [
           "extension",
           "problem-extended",
@@ -2095,11 +2035,7 @@
       "imp-27-combinations",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/combinations.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/combinations.webp"],
         [
           "extension",
           "problem-extended",
@@ -2111,11 +2047,7 @@
       "imp-28-combination-of-subset-strings",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/subset-combinations.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/subset-combinations.webp"],
         [
           "extension",
           "problem-extended",
@@ -2127,11 +2059,7 @@
       "imp-29-combination-sum-ii",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/combination-sum-ii.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/combination-sum-ii.webp"],
         [
           "extension",
           "problem-extended",
@@ -2143,11 +2071,7 @@
       "imp-30-decode-numbers",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/decode-numbers.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/decode-numbers.webp"],
         [
           "extension",
           "problem-extended",
@@ -2159,11 +2083,7 @@
       "imp-31-expression-add-operators",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/expression-add-operators.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/expression-add-operators.webp"],
         [
           "extension",
           "problem-extended",
@@ -2175,11 +2095,7 @@
       "imp-32-generate-binary-strings",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/binary-strings.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/binary-strings.webp"],
         [
           "extension",
           "problem-extended",
@@ -2191,11 +2107,7 @@
       "imp-33-strobogrammatic-number-ii",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/strobogrammatic-number-ii.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/strobogrammatic-number-ii.webp"],
         [
           "extension",
           "problem-extended",
@@ -2207,11 +2119,7 @@
       "imp-34-generate-parentheses",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/generate-parentheses.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/generate-parentheses.webp"],
         [
           "extension",
           "problem-extended",
@@ -2223,11 +2131,7 @@
       "imp-36-letter-combinations-of-a-phone-number",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/phone-combinations.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/phone-combinations.webp"],
         [
           "extension",
           "problem-extended",
@@ -2255,11 +2159,7 @@
       "imp-38-nested-list-weight-sum",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/nested-list-weight-sum.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/nested-list-weight-sum.webp"],
         [
           "extension",
           "problem-extended",
@@ -2298,11 +2198,7 @@
       "imp-41-permutations",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/permutations.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/permutations.webp"],
         [
           "extension",
           "problem-extended",
@@ -2314,11 +2210,7 @@
       "imp-42-cartesian-product-of-multiple-arrays",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/cartesian-product.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/cartesian-product.webp"],
         [
           "extension",
           "problem-extended",
@@ -2330,11 +2222,7 @@
       "imp-43-permutations",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/string-permutations.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/string-permutations.webp"],
         [
           "extension",
           "problem-extended",
@@ -2346,11 +2234,7 @@
       "imp-44-word-search",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/word-search.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/word-search.webp"],
         [
           "extension",
           "problem-extended",
@@ -2362,11 +2246,7 @@
       "imp-45-word-search-ii",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/backtracking/word-search-ii.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/backtracking/word-search-ii.webp"],
         [
           "extension",
           "problem-extended",
@@ -2378,11 +2258,7 @@
       "is-bipartite",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/is-bipartite.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/is-bipartite.webp"],
         [
           "extension",
           "problem-extended",
@@ -2394,11 +2270,7 @@
       "number-of-islands",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/number-of-islands.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/number-of-islands.webp"],
         [
           "extension",
           "problem-extended",
@@ -2420,11 +2292,7 @@
       "topological-sort",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/topological-sort.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/topological-sort.webp"],
         [
           "extension",
           "problem-extended",
@@ -2447,43 +2315,23 @@
       "dijkstra",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/dijkstra.webp"
-        ],
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/graphs/dijkstra/extended.webp"
-        ]
+        ["parent", "problem", "memory-scenes/problems/graphs/dijkstra.webp"],
+        ["extension", "problem-extended", "memory-scenes/problems/graphs/dijkstra/extended.webp"]
       ]
     ],
     [
       "union-find",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/union-find.webp"
-        ],
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/graphs/union-find/extended.webp"
-        ]
+        ["parent", "problem", "memory-scenes/problems/graphs/union-find.webp"],
+        ["extension", "problem-extended", "memory-scenes/problems/graphs/union-find/extended.webp"]
       ]
     ],
     [
       "imp-0-01-bfs-shortest-reach",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-0-01-bfs-shortest-reach.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-0-01-bfs-shortest-reach.webp"],
         [
           "extension",
           "problem-extended",
@@ -2495,11 +2343,7 @@
       "imp-0-02-clone-graph",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-0-02-clone-graph.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-0-02-clone-graph.webp"],
         [
           "extension",
           "problem-extended",
@@ -2527,11 +2371,7 @@
       "imp-0-04-graph-traversal",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-0-04-graph-traversal.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-0-04-graph-traversal.webp"],
         [
           "extension",
           "problem-extended",
@@ -2591,11 +2431,7 @@
       "imp-1-subset-component",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-1-subset-component.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-1-subset-component.webp"],
         [
           "extension",
           "problem-extended",
@@ -2661,11 +2497,7 @@
       "imp-8-merging-communities",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-8-merging-communities.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-8-merging-communities.webp"],
         [
           "extension",
           "problem-extended",
@@ -2677,11 +2509,7 @@
       "imp-9-similar-string-groups",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-9-similar-string-groups.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-9-similar-string-groups.webp"],
         [
           "extension",
           "problem-extended",
@@ -2693,11 +2521,7 @@
       "imp-10-word-ladder",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-10-word-ladder.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-10-word-ladder.webp"],
         [
           "extension",
           "problem-extended",
@@ -2736,11 +2560,7 @@
       "imp-13-robot-room-cleaner",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-13-robot-room-cleaner.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-13-robot-room-cleaner.webp"],
         [
           "extension",
           "problem-extended",
@@ -2811,11 +2631,7 @@
       "imp-18-number-of-good-paths",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-18-number-of-good-paths.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-18-number-of-good-paths.webp"],
         [
           "extension",
           "problem-extended",
@@ -2843,11 +2659,7 @@
       "imp-22-find-degree-of-vertex",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-22-find-degree-of-vertex.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-22-find-degree-of-vertex.webp"],
         [
           "extension",
           "problem-extended",
@@ -2859,11 +2671,7 @@
       "imp-23-detect-cycle",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/graphs/imp-23-detect-cycle.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/graphs/imp-23-detect-cycle.webp"],
         [
           "extension",
           "problem-extended",
@@ -2902,11 +2710,7 @@
       "binary-search-recursive",
       "problem",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/binary-search/binary-search-recursive.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/binary-search/binary-search-recursive.webp"],
         [
           "extension",
           "problem-alternate-v2-5-review-v1",
@@ -2999,11 +2803,7 @@
       "imp-52-missing-number",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/binary-search/imp-52-missing-number.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/binary-search/imp-52-missing-number.webp"],
         [
           "extension",
           "problem-extended",
@@ -3139,11 +2939,7 @@
         ]
       ]
     ],
-    [
-      "imp-60-coin-change-ii",
-      null,
-      []
-    ],
+    ["imp-60-coin-change-ii", null, []],
     [
       "imp-62-filling-bookcase-shelves",
       "problem-visual-cue",
@@ -3271,11 +3067,7 @@
       "imp-70-maximal-rectangle",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/dynamic-programming/maximal-rectangle.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/dynamic-programming/maximal-rectangle.webp"],
         [
           "extension",
           "problem-extended",
@@ -3287,11 +3079,7 @@
       "imp-71-maximal-square",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/dynamic-programming/maximal-square.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/dynamic-programming/maximal-square.webp"],
         [
           "extension",
           "problem-extended",
@@ -3340,11 +3128,7 @@
           "problem-visual-cue",
           "memory-scenes/problems/dynamic-programming/minimum-path-sum/visual-cue.webp"
         ],
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/dynamic-programming/minimum-path-sum.webp"
-        ]
+        ["parent", "problem", "memory-scenes/problems/dynamic-programming/minimum-path-sum.webp"]
       ]
     ],
     [
@@ -3431,11 +3215,7 @@
       "imp-80-race-car",
       "problem-extended",
       [
-        [
-          "parent",
-          "problem",
-          "memory-scenes/problems/dynamic-programming/race-car.webp"
-        ],
+        ["parent", "problem", "memory-scenes/problems/dynamic-programming/race-car.webp"],
         [
           "extension",
           "problem-extended",
@@ -3768,24 +3548,12 @@
     [
       "powx-n-core",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/pow-x-n/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/pow-x-n/extended.webp"]]
     ],
     [
       "prep-math-add-binary",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/add-binary/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/add-binary/extended.webp"]]
     ],
     [
       "prep-math-add-two-big-string-numbers",
@@ -3801,13 +3569,7 @@
     [
       "prep-math-base-26-encoding",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/base-encoding/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/base-encoding/extended.webp"]]
     ],
     [
       "prep-math-basic-calculator-ii",
@@ -3834,13 +3596,7 @@
     [
       "prep-math-convert-decimal-to-base-n",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/convert-base/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/convert-base/extended.webp"]]
     ],
     [
       "prep-math-convert-string-to-integer",
@@ -3911,24 +3667,12 @@
     [
       "prep-math-find-single-number",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/single-number/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/single-number/extended.webp"]]
     ],
     [
       "prep-math-fizzbuzz",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/fizzbuzz/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/fizzbuzz/extended.webp"]]
     ],
     [
       "prep-math-hamming-distance",
@@ -3955,24 +3699,12 @@
     [
       "prep-math-is-binary",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/is-binary/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/is-binary/extended.webp"]]
     ],
     [
       "prep-math-is-odd-number",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/odd-number/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/odd-number/extended.webp"]]
     ],
     [
       "prep-math-is-palindromic-number",
@@ -4010,13 +3742,7 @@
     [
       "prep-math-log-two",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/log-two/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/log-two/extended.webp"]]
     ],
     [
       "prep-math-maximum-number-of-visible-points",
@@ -4032,46 +3758,22 @@
     [
       "prep-math-maximum-split-of-positive-even-integers",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/even-split/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/even-split/extended.webp"]]
     ],
     [
       "prep-math-maximum-swap",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/maximum-swap/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/maximum-swap/extended.webp"]]
     ],
     [
       "prep-math-minimum-cost-to-set-cooking-time",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/cooking-time/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/cooking-time/extended.webp"]]
     ],
     [
       "prep-math-minimum-moves-to-equal-array-elements",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/minimum-moves/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/minimum-moves/extended.webp"]]
     ],
     [
       "prep-math-multiply-string-numbers",
@@ -4109,46 +3811,22 @@
     [
       "prep-math-power-two",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/power-two/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/power-two/extended.webp"]]
     ],
     [
       "prep-math-power-x-of-y",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/power-x-y/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/power-x-y/extended.webp"]]
     ],
     [
       "prep-math-prime-number",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/prime-number/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/prime-number/extended.webp"]]
     ],
     [
       "prep-math-random-number",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/random-number/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/random-number/extended.webp"]]
     ],
     [
       "prep-math-random-number-not-in-array",
@@ -4176,11 +3854,7 @@
       "prep-math-square-root",
       "problem-extended",
       [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/square-root/extended.webp"
-        ],
+        ["extension", "problem-extended", "memory-scenes/problems/math/square-root/extended.webp"],
         [
           "extension",
           "problem-alternate-v2",
@@ -4191,13 +3865,7 @@
     [
       "prep-math-sum-of-digits",
       "problem-extended",
-      [
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/math/sum-digits/extended.webp"
-        ]
-      ]
+      [["extension", "problem-extended", "memory-scenes/problems/math/sum-digits/extended.webp"]]
     ],
     [
       "file-line-iterator-core",
@@ -4340,11 +4008,7 @@
           "problem-visual-cue",
           "memory-scenes/problems/design/lru-cache/visual-cue.webp"
         ],
-        [
-          "extension",
-          "problem-extended",
-          "memory-scenes/problems/design/lru-cache/extended.webp"
-        ],
+        ["extension", "problem-extended", "memory-scenes/problems/design/lru-cache/extended.webp"],
         [
           "extension",
           "problem-alternate-implementation-v3-alt-timestamp-eviction-scan",

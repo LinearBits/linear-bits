@@ -225,7 +225,6 @@ function Inspector({ frame, selectedNode }: InspectorProps<SortState>) {
   );
 }
 
-
 const pySolution = `# Heap Sort -- O(n log n) time, O(1) space
 def heap_sort(nums: list[int]) -> None:
     for root in range(len(nums) // 2 - 1, -1, -1):
@@ -306,7 +305,11 @@ function siftDown(nums: number[], root: number, size: number): void {
 
 const inputs = [
   { id: 'mix', label: '[5, 2, 8, 1, 9, 3]', value: { values: [5, 2, 8, 1, 9, 3] } },
-  { id: 'rev', label: '[8, 7, 6, 5, 4, 3, 2] · reversed', value: { values: [8, 7, 6, 5, 4, 3, 2] } },
+  {
+    id: 'rev',
+    label: '[8, 7, 6, 5, 4, 3, 2] · reversed',
+    value: { values: [8, 7, 6, 5, 4, 3, 2] },
+  },
   {
     id: 'dup',
     label: '[4, 2, 4, 1, 3, 2, 4, 1] · dups',

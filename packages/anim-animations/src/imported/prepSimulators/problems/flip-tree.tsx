@@ -192,15 +192,6 @@ function Inspector({ frame }: InspectorProps<FlipTreeState>) {
 export const manifestId = 'prep-trees-flip-tree';
 export const title = 'Flip tree';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-flip-tree');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

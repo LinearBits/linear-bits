@@ -16,7 +16,15 @@ import { useToolkitStoreOptional, type ToolkitRoomFacts } from '../toolkit/toolk
 
 /** Tools a card can open in the Tools view. */
 export type BoardToolkitTool =
-  'timer' | 'polls' | 'notes' | 'retro' | 'picker' | 'pulse' | 'poker' | 'questions' | 'rubric';
+  | 'timer'
+  | 'polls'
+  | 'notes'
+  | 'retro'
+  | 'picker'
+  | 'pulse'
+  | 'poker'
+  | 'questions'
+  | 'rubric';
 
 export type BoardToolkitIntent =
   /** Append a stage to the stage timer; `start` jumps to it and runs it. */

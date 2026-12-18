@@ -10,7 +10,11 @@ import { lockedSceneChoiceLabel } from './sceneLock';
  * spend the prompt would only refuse.
  */
 export type LockedSampleHold =
-  'wallet-pending' | 'plan-pending' | 'plan-unconfirmed' | 'balance-unread' | null;
+  | 'wallet-pending'
+  | 'plan-pending'
+  | 'plan-unconfirmed'
+  | 'balance-unread'
+  | null;
 
 export function lockedSampleLabel(
   title: string,

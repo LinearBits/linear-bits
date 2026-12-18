@@ -9,11 +9,11 @@ beside the reference one. Author a file exporting `{ manifestId, approachId, sim
 (`AlternativeSimulator` in `src/imported/simulators/types.ts`): a `record` that walks that method's code over the
 primary simulator's example inputs, its `View`, and its Big-O. Where it goes depends on the problem's group:
 
-| Group | File |
-| --- | --- |
-| prep (`prep-*`) | `src/imported/prepSimulators/alternatives/<slug>--<approachId>.tsx` |
+| Group              | File                                                                 |
+| ------------------ | -------------------------------------------------------------------- |
+| prep (`prep-*`)    | `src/imported/prepSimulators/alternatives/<slug>--<approachId>.tsx`  |
 | imported (`imp-*`) | `src/imported/simulators/alternatives/<problemId>--<approachId>.tsx` |
-| curated | `src/curatedAlternatives/<problemId>--<approachId>.tsx` |
+| curated            | `src/curatedAlternatives/<problemId>--<approachId>.tsx`              |
 
 The replay's id is `<problemId>--<approachId>`; the learn app shows that approach's code rows beside it.
 

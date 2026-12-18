@@ -93,8 +93,9 @@ export function appendCourseCheckpoint(
   const prerequisiteId = course.topics
     .flatMap((topic) => topic.items)
     .reverse()
-    .find((item) => item.requiredForCompletion !== false && item.curriculumRole !== 'reference')
-    ?.id;
+    .find(
+      (item) => item.requiredForCompletion !== false && item.curriculumRole !== 'reference',
+    )?.id;
 
   return {
     ...course,
@@ -129,7 +130,9 @@ export function buildCoursePackNavigation(
   course: AuthoredCourse,
   authored: AuthoredCourseNavigation,
 ): CoursePackNavigation {
-  const topics = course.topics.filter((topic) => topic.items.some((item) => item.kind === 'reading'));
+  const topics = course.topics.filter((topic) =>
+    topic.items.some((item) => item.kind === 'reading'),
+  );
   const topicIds = new Set(topics.map((topic) => topic.id));
   for (const chapterId of Object.keys(authored.chapters)) {
     if (!topicIds.has(chapterId)) throw new Error(`Unknown course chapter ${chapterId}`);
@@ -317,7 +320,11 @@ export function buildAuthoredCourseCurriculum({
       checkpoints,
     };
   });
-  if (!checkpointPlaced || lessonsById.size || Object.keys(notebooks).some((id) => !seenItems.has(id))) {
+  if (
+    !checkpointPlaced ||
+    lessonsById.size ||
+    Object.keys(notebooks).some((id) => !seenItems.has(id))
+  ) {
     throw new Error(`Unplaced course source for ${course.id}`);
   }
   return {

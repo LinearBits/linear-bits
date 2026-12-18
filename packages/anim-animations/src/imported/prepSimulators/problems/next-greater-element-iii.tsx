@@ -228,14 +228,6 @@ function Inspector({ frame }: InspectorProps<NgeState>) {
 export const manifestId = 'prep-math-next-greater-element-iii';
 export const title = 'Next Greater Element III';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-next-greater-element-iii');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

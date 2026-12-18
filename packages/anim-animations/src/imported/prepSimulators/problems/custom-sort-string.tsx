@@ -279,15 +279,6 @@ export function validAnswers({ order, s }: CustomSortInput): string[] {
 export const manifestId = 'prep-strings-custom-sort-string';
 export const title = 'Custom Sort String';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -311,7 +302,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'd between c and b. A leftover can split the order' },
       { label: 'b and a only. c is skipped' },
     ],
-    explain: 'Each ordered letter is drained before the next one. Leftovers wait until the order is finished.',
+    explain:
+      'Each ordered letter is drained before the next one. Leftovers wait until the order is finished.',
   },
   {
     id: 'medium-core',
@@ -323,24 +315,28 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Only c, b, and a were counted' },
       { label: 'The counts are sorted, so a is written first' },
     ],
-    explain: 'The first pass only tallies. The order is walked after every letter of s has been counted.',
+    explain:
+      'The first pass only tallies. The order is walked after every letter of s has been counted.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The order is "cba" and s is "aabbcd". Each distinct letter is written once. What is missed?',
+    prompt:
+      'The order is "cba" and s is "aabbcd". Each distinct letter is written once. What is missed?',
     choices: [
       { label: 'Both b copies and both a copies. The result is "cbbaad"', correct: true },
       { label: 'Nothing. "cbad" already contains every distinct letter' },
       { label: 'Nothing. Repeats force "aabbcd"' },
       { label: 'One b. "cbaad" is the full result' },
     ],
-    explain: 'The count is how many times the letter is appended. d is still the leftover at the end.',
+    explain:
+      'The count is how many times the letter is appended. d is still the leftover at the end.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each letter of s is counted once and written once, using a fixed set of counters. What is the cost?',
+    prompt:
+      'Each letter of s is counted once and written once, using a fixed set of counters. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n log n) time and O(n) space — s is comparison-sorted' },

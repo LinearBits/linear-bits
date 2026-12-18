@@ -6,10 +6,7 @@
   "description": "The Algorithms House as a game. Walk in, open the door, pick the object up, name the pattern, and take the key to the next room.",
   "atmosphere": {
     "background": "#0d1418",
-    "fog": [
-      3.4,
-      7.5
-    ],
+    "fog": [3.4, 7.5],
     "daylight": "dusk"
   },
   "floors": [
@@ -254,11 +251,7 @@
       "archetype": "hall",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -7.5,
-        0,
-        2.75
-      ],
+      "position": [-7.5, 0, 2.75],
       "scene": {
         "locusId": "q-two-pointers",
         "sourceId": "two-pointers",
@@ -267,11 +260,7 @@
         "secondaryColor": "#6dd6ff",
         "entryCue": "Paired footprints begin at opposite skirting boards.",
         "heroTableau": "Two investigators advance toward the same brass key from opposite ends.",
-        "signatureProps": [
-          "mirrored footprints",
-          "paired brass handles",
-          "meeting-point key"
-        ],
+        "signatureProps": ["mirrored footprints", "paired brass handles", "meeting-point key"],
         "soundCue": "Alternating heel clicks collapse into one latch click.",
         "transitionCue": "The joined key throws a line of light toward the living-room door.",
         "masteryEffect": "Both trails lock into a single gold line."
@@ -323,11 +312,7 @@
       "archetype": "lounge",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -2.5,
-        0,
-        2.75
-      ],
+      "position": [-2.5, 0, 2.75],
       "scene": {
         "locusId": "q-sliding-window",
         "sourceId": "sliding-window",
@@ -336,11 +321,7 @@
         "secondaryColor": "#b8f3e8",
         "entryCue": "A narrow rectangle of light scans the rug.",
         "heroTableau": "A portrait frame glides over a mural while its illuminated contents update.",
-        "signatureProps": [
-          "moving frame rail",
-          "validity lamps",
-          "left-edge counterweight"
-        ],
+        "signatureProps": ["moving frame rail", "validity lamps", "left-edge counterweight"],
         "soundCue": "A sash rolls forward, then ratchets back until the bell clears.",
         "transitionCue": "The valid frame projects its final rectangle toward the kitchen.",
         "masteryEffect": "The frame settles around one perfect glowing interval."
@@ -391,11 +372,7 @@
       "archetype": "kitchen",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        2.5,
-        0,
-        2.75
-      ],
+      "position": [2.5, 0, 2.75],
       "scene": {
         "locusId": "q-prefix-sum",
         "sourceId": "prefix-sum",
@@ -404,11 +381,7 @@
         "secondaryColor": "#fff0a6",
         "entryCue": "Coin trails thicken from jar to jar along the counter.",
         "heroTableau": "A meticulous collector pours each running total into the next numbered vessel.",
-        "signatureProps": [
-          "leading-zero jar",
-          "numbered glass vessels",
-          "subtraction scoop"
-        ],
+        "signatureProps": ["leading-zero jar", "numbered glass vessels", "subtraction scoop"],
         "soundCue": "Single coin drops build into a bright cascading chime.",
         "transitionCue": "Two selected jars cast a difference-shaped beam into the post room.",
         "masteryEffect": "Every jar reveals its cumulative engraving at once."
@@ -454,11 +427,7 @@
       "archetype": "gallery",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        7.5,
-        0,
-        2.75
-      ],
+      "position": [7.5, 0, 2.75],
       "scene": {
         "locusId": "q-hash-map",
         "sourceId": "hash-map",
@@ -467,11 +436,7 @@
         "secondaryColor": "#ffbdad",
         "entryCue": "Labeled pigeonholes twitch as the player crosses the threshold.",
         "heroTableau": "A young archivist names a key and the matching compartment answers instantly.",
-        "signatureProps": [
-          "key-label carousel",
-          "brass pigeonhole grid",
-          "complement envelope"
-        ],
+        "signatureProps": ["key-label carousel", "brass pigeonhole grid", "complement envelope"],
         "soundCue": "One spoken key triggers one crisp spring-open snap.",
         "transitionCue": "The matched envelopes fly north in a sorted ribbon.",
         "masteryEffect": "Every occupied key glows without opening unrelated drawers."
@@ -523,11 +488,7 @@
       "archetype": "utility",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        7.5,
-        0,
-        -2.75
-      ],
+      "position": [7.5, 0, -2.75],
       "scene": {
         "locusId": "q-sort-then-solve",
         "sourceId": "sort-then-solve",
@@ -536,11 +497,7 @@
         "secondaryColor": "#e7d1ff",
         "entryCue": "A chaotic shoe trail becomes progressively ordered across the tiles.",
         "heroTableau": "A patient sorter arranges the room before making one decisive linear pass.",
-        "signatureProps": [
-          "unsorted shoe heap",
-          "comparison ribbon",
-          "ordered display rail"
-        ],
+        "signatureProps": ["unsorted shoe heap", "comparison ribbon", "ordered display rail"],
         "soundCue": "Scattered scuffs resolve into an even metronome.",
         "transitionCue": "The ordered rail points west to the library shelves.",
         "masteryEffect": "All objects snap into ascending height with one final shimmer."
@@ -588,11 +545,7 @@
       "archetype": "library",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        2.5,
-        0,
-        -2.75
-      ],
+      "position": [2.5, 0, -2.75],
       "scene": {
         "locusId": "q-binary-search",
         "sourceId": "binary-search",
@@ -653,11 +606,7 @@
       "archetype": "store",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -2.5,
-        0,
-        -2.75
-      ],
+      "position": [-2.5, 0, -2.75],
       "scene": {
         "locusId": "q-monotonic-stack",
         "sourceId": "monotonic-stack",
@@ -666,11 +615,7 @@
         "secondaryColor": "#ff8f78",
         "entryCue": "Crates rise in a strict staircase beside the doorway.",
         "heroTableau": "Oversized blocks eject every smaller obstruction before joining the ordered tower.",
-        "signatureProps": [
-          "height-gauge wall",
-          "ordered crate tower",
-          "popped-block chute"
-        ],
+        "signatureProps": ["height-gauge wall", "ordered crate tower", "popped-block chute"],
         "soundCue": "Low wooden thumps are punctuated by sharp rejection buzzes.",
         "transitionCue": "The surviving top crate rolls west toward the dining room.",
         "masteryEffect": "The tower becomes a clean unbroken skyline."
@@ -724,11 +669,7 @@
       "archetype": "dining",
       "floorId": "ground",
       "floor": "Ground floor",
-      "position": [
-        -7.5,
-        0,
-        -2.75
-      ],
+      "position": [-7.5, 0, -2.75],
       "scene": {
         "locusId": "q-merge-intervals",
         "sourceId": "merge-intervals",
@@ -737,11 +678,7 @@
         "secondaryColor": "#ffcf7a",
         "entryCue": "Overlapping ribbons cross the dining table in different colors.",
         "heroTableau": "Four musicians pull intersecting tracks into one continuous golden phrase.",
-        "signatureProps": [
-          "interval music strips",
-          "overlap lamps",
-          "merged master reel"
-        ],
+        "signatureProps": ["interval music strips", "overlap lamps", "merged master reel"],
         "soundCue": "Separate motifs resolve into one sustained chord.",
         "transitionCue": "The master reel winds down the stair toward the trophy landing.",
         "masteryEffect": "Every overlap seam disappears from the final ribbon."
@@ -787,11 +724,7 @@
       "archetype": "store",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -7.5,
-        2.85,
-        2.75
-      ],
+      "position": [-7.5, 2.85, 2.75],
       "scene": {
         "locusId": "q-top-k",
         "sourceId": "top-k",
@@ -800,11 +733,7 @@
         "secondaryColor": "#ffe36e",
         "entryCue": "Scores climb across a tiny courtside display.",
         "heroTableau": "A champion keeps only the highest-scoring balls on a compact winners podium.",
-        "signatureProps": [
-          "scoreboard heap",
-          "rejected-ball return",
-          "three-tier podium"
-        ],
+        "signatureProps": ["scoreboard heap", "rejected-ball return", "three-tier podium"],
         "soundCue": "A buzzer sounds only when a new score enters the winners set.",
         "transitionCue": "The lowest winning ball rolls east into the clock room.",
         "masteryEffect": "The podium crowns exactly the requested number of winners."
@@ -851,11 +780,7 @@
       "archetype": "study",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -2.5,
-        2.85,
-        2.75
-      ],
+      "position": [-2.5, 2.85, 2.75],
       "scene": {
         "locusId": "q-fast-slow-pointers",
         "sourceId": "fast-slow-pointers",
@@ -864,11 +789,7 @@
         "secondaryColor": "#82f0c6",
         "entryCue": "Two luminous tracks orbit the longcase clock at different speeds.",
         "heroTableau": "A sprinter and a patient tortoise circle until the faster path catches the slower.",
-        "signatureProps": [
-          "circular brass track",
-          "fast blue marker",
-          "slow amber marker"
-        ],
+        "signatureProps": ["circular brass track", "fast blue marker", "slow amber marker"],
         "soundCue": "Rapid ticks lap a slower wooden tock.",
         "transitionCue": "Their meeting spark jumps east onto the bedroom necklace.",
         "masteryEffect": "The collision point becomes a steady emerald seal."
@@ -915,11 +836,7 @@
       "archetype": "sleeping",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        2.5,
-        2.85,
-        2.75
-      ],
+      "position": [2.5, 2.85, 2.75],
       "scene": {
         "locusId": "q-reverse-linked-list",
         "sourceId": "reverse-linked-list",
@@ -928,11 +845,7 @@
         "secondaryColor": "#b7e9ff",
         "entryCue": "A necklace snakes forward across the dresser, arrows visible on every clasp.",
         "heroTableau": "An ice sculptor walks backward through the chain and turns each connection around.",
-        "signatureProps": [
-          "linked crystal beads",
-          "reversal frost trail",
-          "new-head clasp"
-        ],
+        "signatureProps": ["linked crystal beads", "reversal frost trail", "new-head clasp"],
         "soundCue": "Each clasp flips with a glassy click moving backward through the chain.",
         "transitionCue": "The new head lifts a branch-shaped frost path toward the balcony.",
         "masteryEffect": "All arrows point cleanly toward the former beginning."
@@ -979,11 +892,7 @@
       "archetype": "conservatory",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        7.5,
-        2.85,
-        2.75
-      ],
+      "position": [7.5, 2.85, 2.75],
       "scene": {
         "locusId": "q-trie",
         "sourceId": "trie",
@@ -992,11 +901,7 @@
         "secondaryColor": "#9af0a8",
         "entryCue": "Letter tiles split into branching paths underfoot.",
         "heroTableau": "A wise gardener reveals shared prefixes before the tiny branch keepers diverge.",
-        "signatureProps": [
-          "root letter stone",
-          "prefix branches",
-          "word-ending lanterns"
-        ],
+        "signatureProps": ["root letter stone", "prefix branches", "word-ending lanterns"],
         "soundCue": "Shared syllables whisper together until each word reaches its leaf bell.",
         "transitionCue": "Binary fruit drops through the north door into the switch room.",
         "masteryEffect": "Complete words glow while unfinished prefixes remain softly lit."
@@ -1042,11 +947,7 @@
       "archetype": "utility",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        7.5,
-        2.85,
-        -2.75
-      ],
+      "position": [7.5, 2.85, -2.75],
       "scene": {
         "locusId": "q-bit-manipulation",
         "sourceId": "bit-manipulation",
@@ -1055,11 +956,7 @@
         "secondaryColor": "#7cffb2",
         "entryCue": "Rows of zero and one floor lamps alternate across the threshold.",
         "heroTableau": "A digital illusionist flips, masks, and shifts giant luminous bits by hand.",
-        "signatureProps": [
-          "bit switch bank",
-          "mask stencil",
-          "shift conveyor"
-        ],
+        "signatureProps": ["bit switch bank", "mask stencil", "shift conveyor"],
         "soundCue": "Electrical snaps pan left and right with every shift.",
         "transitionCue": "The resulting bit pattern expands west into concentric gallery rings.",
         "masteryEffect": "The final register burns steady in emerald light."
@@ -1106,11 +1003,7 @@
       "archetype": "gallery",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        2.5,
-        2.85,
-        -2.75
-      ],
+      "position": [2.5, 2.85, -2.75],
       "scene": {
         "locusId": "q-breadth-first-search",
         "sourceId": "breadth-first-search",
@@ -1119,11 +1012,7 @@
         "secondaryColor": "#64d9ff",
         "entryCue": "Concentric distance rings spread across the gallery floor.",
         "heroTableau": "A colossal explorer sends one level-wide shockwave after another through a miniature city.",
-        "signatureProps": [
-          "frontier ring",
-          "queued city blocks",
-          "distance markers"
-        ],
+        "signatureProps": ["frontier ring", "queued city blocks", "distance markers"],
         "soundCue": "A bass pulse returns as evenly spaced neighborhood echoes.",
         "transitionCue": "The last frontier opens one narrow passage west.",
         "masteryEffect": "Every block displays the ring on which it was first reached."
@@ -1169,11 +1058,7 @@
       "archetype": "hall",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -2.5,
-        2.85,
-        -2.75
-      ],
+      "position": [-2.5, 2.85, -2.75],
       "scene": {
         "locusId": "q-depth-first-search",
         "sourceId": "depth-first-search",
@@ -1182,11 +1067,7 @@
         "secondaryColor": "#ffb26b",
         "entryCue": "One red thread ignores every side passage and runs deep into darkness.",
         "heroTableau": "An adventurer follows a single tunnel to its end before rewinding to the last fork.",
-        "signatureProps": [
-          "red traversal thread",
-          "stacked trail markers",
-          "backtrack spool"
-        ],
+        "signatureProps": ["red traversal thread", "stacked trail markers", "backtrack spool"],
         "soundCue": "Footsteps recede deeply, pause, then return to the nearest fork.",
         "transitionCue": "The rewound thread emerges west beside the playroom paint pots.",
         "masteryEffect": "Visited tunnels retain a fine golden outline."
@@ -1233,11 +1114,7 @@
       "archetype": "lounge",
       "floorId": "upper",
       "floor": "Upper floor",
-      "position": [
-        -7.5,
-        2.85,
-        -2.75
-      ],
+      "position": [-7.5, 2.85, -2.75],
       "scene": {
         "locusId": "q-graph-coloring",
         "sourceId": "graph-coloring",
@@ -1246,11 +1123,7 @@
         "secondaryColor": "#ff70a6",
         "entryCue": "Neighboring floor regions refuse to share the same glow.",
         "heroTableau": "A calm painter assigns colors while checking every adjacent region before the next stroke.",
-        "signatureProps": [
-          "graph floor map",
-          "conflict bell",
-          "separated paint pots"
-        ],
+        "signatureProps": ["graph floor map", "conflict bell", "separated paint pots"],
         "soundCue": "Soft brush strokes stop whenever the conflict bell rings.",
         "transitionCue": "A conflict-free color path pours down the stair to the workshop.",
         "masteryEffect": "All adjacent regions hold distinct saturated colors."
@@ -1302,11 +1175,7 @@
       "archetype": "workshop",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -7.5,
-        -2.85,
-        2.75
-      ],
+      "position": [-7.5, -2.85, 2.75],
       "scene": {
         "locusId": "q-topological-sort",
         "sourceId": "topological-sort",
@@ -1315,11 +1184,7 @@
         "secondaryColor": "#f4c56a",
         "entryCue": "Prerequisite dominoes wait in visibly dependent rows.",
         "heroTableau": "Each task falls only after every incoming dependency has cleared.",
-        "signatureProps": [
-          "dependency arrows",
-          "zero-indegree gate",
-          "ordered task rail"
-        ],
+        "signatureProps": ["dependency arrows", "zero-indegree gate", "ordered task rail"],
         "soundCue": "Domino clicks advance only when a gate gives a clean chime.",
         "transitionCue": "The final ordered task rolls east to the tool wall.",
         "masteryEffect": "The entire dependency line stands numbered in valid order."
@@ -1371,11 +1236,7 @@
       "archetype": "store",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -2.5,
-        -2.85,
-        2.75
-      ],
+      "position": [-2.5, -2.85, 2.75],
       "scene": {
         "locusId": "q-union-find",
         "sourceId": "union-find",
@@ -1384,11 +1245,7 @@
         "secondaryColor": "#ff9b72",
         "entryCue": "Small tool families cluster around separate colored leaders.",
         "heroTableau": "A crew chief joins groups by their roots and shortens every path to the family leader.",
-        "signatureProps": [
-          "root badges",
-          "family chains",
-          "path-compression pulleys"
-        ],
+        "signatureProps": ["root badges", "family chains", "path-compression pulleys"],
         "soundCue": "Loose chains rattle, join, then pull taut toward one root bell.",
         "transitionCue": "The united chain feeds east into a spool of copper cable.",
         "masteryEffect": "Every member points directly to the final leader."
@@ -1442,11 +1299,7 @@
       "archetype": "conservatory",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        2.5,
-        -2.85,
-        2.75
-      ],
+      "position": [2.5, -2.85, 2.75],
       "scene": {
         "locusId": "q-minimum-spanning-tree",
         "sourceId": "minimum-spanning-tree",
@@ -1455,11 +1308,7 @@
         "secondaryColor": "#80e8ff",
         "entryCue": "Miniature towers stand disconnected among too many possible cable routes.",
         "heroTableau": "A web engineer connects every tower while rejecting costly cycles.",
-        "signatureProps": [
-          "weighted cable reels",
-          "cycle warning lamps",
-          "connected skyline"
-        ],
+        "signatureProps": ["weighted cable reels", "cycle warning lamps", "connected skyline"],
         "soundCue": "Cable zips between towers; rejected loops answer with a muted thud.",
         "transitionCue": "The lightest final cable points east along the lantern walk.",
         "masteryEffect": "Exactly one lean glowing network spans every tower."
@@ -1511,11 +1360,7 @@
       "archetype": "gallery",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        7.5,
-        -2.85,
-        2.75
-      ],
+      "position": [7.5, -2.85, 2.75],
       "scene": {
         "locusId": "q-dijkstra",
         "sourceId": "dijkstra",
@@ -1524,11 +1369,7 @@
         "secondaryColor": "#ffd56a",
         "entryCue": "Numbered lanterns reveal competing road costs across the gravel.",
         "heroTableau": "A determined traveler settles the cheapest frontier road and relaxes every neighboring route.",
-        "signatureProps": [
-          "distance lanterns",
-          "priority signpost",
-          "relaxation road tiles"
-        ],
+        "signatureProps": ["distance lanterns", "priority signpost", "relaxation road tiles"],
         "soundCue": "The cheapest lantern rings first; updated routes answer with lighter tones.",
         "transitionCue": "The settled road turns north toward the pantry coin line.",
         "masteryEffect": "The shortest route remains gold while alternatives dim."
@@ -1575,11 +1416,7 @@
       "archetype": "kitchen",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        7.5,
-        -2.85,
-        -2.75
-      ],
+      "position": [7.5, -2.85, -2.75],
       "scene": {
         "locusId": "q-greedy-choice",
         "sourceId": "greedy-choice",
@@ -1588,11 +1425,7 @@
         "secondaryColor": "#ffe56b",
         "entryCue": "A descending row of coins makes the locally largest choice impossible to miss.",
         "heroTableau": "An eager collector takes the best available reward without reopening earlier choices.",
-        "signatureProps": [
-          "ranked coin row",
-          "choice claw",
-          "irreversible till"
-        ],
+        "signatureProps": ["ranked coin row", "choice claw", "irreversible till"],
         "soundCue": "One bright till bell follows each largest-first grab.",
         "transitionCue": "A rejected small coin rolls west toward the closet maze.",
         "masteryEffect": "Chosen coins form a clean descending ledger."
@@ -1643,11 +1476,7 @@
       "archetype": "utility",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        2.5,
-        -2.85,
-        -2.75
-      ],
+      "position": [2.5, -2.85, -2.75],
       "scene": {
         "locusId": "q-backtracking",
         "sourceId": "backtracking",
@@ -1656,11 +1485,7 @@
         "secondaryColor": "#d7a5ff",
         "entryCue": "Chalk arrows enter several closet doors, with dead ends crossed out.",
         "heroTableau": "A curious explorer chooses, tests, undoes, and tries the next branch.",
-        "signatureProps": [
-          "choice-door maze",
-          "undo ribbon",
-          "dead-end chalk marks"
-        ],
+        "signatureProps": ["choice-door maze", "undo ribbon", "dead-end chalk marks"],
         "soundCue": "Door creaks advance, then reverse in exact order after each wrong bell.",
         "transitionCue": "The successful ribbon continues west into the home office.",
         "masteryEffect": "Wrong routes fade while the surviving choice path glows."
@@ -1711,11 +1536,7 @@
       "archetype": "study",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -2.5,
-        -2.85,
-        -2.75
-      ],
+      "position": [-2.5, -2.85, -2.75],
       "scene": {
         "locusId": "q-dynamic-programming",
         "sourceId": "dynamic-programming",
@@ -1724,11 +1545,7 @@
         "secondaryColor": "#78e6ff",
         "entryCue": "Previously solved blueprint drawers shine before any new work begins.",
         "heroTableau": "An inventor reuses completed subassemblies instead of rebuilding them.",
-        "signatureProps": [
-          "memo drawers",
-          "state grid",
-          "reused suit panels"
-        ],
+        "signatureProps": ["memo drawers", "state grid", "reused suit panels"],
         "soundCue": "A drawer-open chime replaces the heavier sound of repeated fabrication.",
         "transitionCue": "Completed panels slide west toward the lower dining table.",
         "masteryEffect": "The entire state table lights in dependency order."
@@ -1780,11 +1597,7 @@
       "archetype": "dining",
       "floorId": "garden",
       "floor": "Garden level",
-      "position": [
-        -7.5,
-        -2.85,
-        -2.75
-      ],
+      "position": [-7.5, -2.85, -2.75],
       "scene": {
         "locusId": "q-divide-and-conquer",
         "sourceId": "divide-and-conquer",
@@ -1793,11 +1606,7 @@
         "secondaryColor": "#ff7c78",
         "entryCue": "One large floor puzzle fractures into four clearly bounded quarters.",
         "heroTableau": "A commanding figure solves independent pieces, then recombines them into one whole.",
-        "signatureProps": [
-          "split puzzle table",
-          "subproblem stations",
-          "recombination seam"
-        ],
+        "signatureProps": ["split puzzle table", "subproblem stations", "recombination seam"],
         "soundCue": "Four separate work rhythms resolve into one final locking chord.",
         "transitionCue": "The completed table projects the full twenty-four-room route around the walls.",
         "masteryEffect": "Every seam closes and a route-wide completion halo appears."
@@ -1823,10 +1632,7 @@
       "side": "south",
       "column": 0
     },
-    "cutawaySides": [
-      "south",
-      "east"
-    ],
+    "cutawaySides": ["south", "east"],
     "roof": {
       "style": "gable",
       "rise": 2.6,
@@ -1835,10 +1641,7 @@
         "column": 3,
         "row": 0
       },
-      "dormers": [
-        1,
-        2
-      ]
+      "dormers": [1, 2]
     },
     "terrain": {
       "lawn": {

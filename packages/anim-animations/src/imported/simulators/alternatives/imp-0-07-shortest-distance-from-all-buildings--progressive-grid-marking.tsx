@@ -47,7 +47,11 @@ function record(input: BuildingsInput): Frame<MarkState>[] {
   let buildingsTotal = 0;
   for (const row of grid) for (const v of row) if (v === 1) buildingsTotal++;
   const every =
-    buildingsTotal === 1 ? 'the only building' : buildingsTotal === 2 ? 'both buildings' : `all ${buildingsTotal} buildings`;
+    buildingsTotal === 1
+      ? 'the only building'
+      : buildingsTotal === 2
+        ? 'both buildings'
+        : `all ${buildingsTotal} buildings`;
   let mark = 0;
   let distance = 0;
   let cur: [number, number] | null = null;

@@ -209,7 +209,10 @@ function View({ frame }: PluginViewProps<SharedBufferState>) {
   };
   const label = (i: number) => {
     const marks = merging
-      ? [i === s.left && s.left! < s.middle! ? 'L' : '', i === s.right && s.right! < s.end! ? 'R' : ''].join('')
+      ? [
+          i === s.left && s.left! < s.middle! ? 'L' : '',
+          i === s.right && s.right! < s.end! ? 'R' : '',
+        ].join('')
       : i === s.middle
         ? 'M'
         : '';
@@ -222,7 +225,9 @@ function View({ frame }: PluginViewProps<SharedBufferState>) {
     return s.buffer[k] === null ? '' : 'dead';
   };
   const pointers: ArrayPointer[] =
-    merging && s.write! < s.end! ? [{ i: s.write!, label: 'w', tone: 'accent', place: 'above' }] : [];
+    merging && s.write! < s.end!
+      ? [{ i: s.write!, label: 'w', tone: 'accent', place: 'above' }]
+      : [];
   return (
     <VizStage
       rail={
@@ -272,7 +277,10 @@ function Inspector(props: InspectorProps<SharedBufferState>) {
             k="range"
             v={s.start !== null && s.end !== null ? `[${s.start}, ${s.end})` : '—'}
           />
-          <VizStatRow k="buffer" v={`[${s.buffer.map((v) => (v === null ? '·' : v)).join(', ')}]`} />
+          <VizStatRow
+            k="buffer"
+            v={`[${s.buffer.map((v) => (v === null ? '·' : v)).join(', ')}]`}
+          />
         </>
       )}
     />

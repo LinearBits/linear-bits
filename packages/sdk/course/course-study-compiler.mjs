@@ -283,7 +283,9 @@ function collectCheckpointArtifacts(unit, acc) {
       id: checkpoint.id,
       kind: 'checkpoint',
       title: checkpoint.title,
-      summary: plainText(checkpoint.summary || `${checkpoint.questions?.length ?? 0} graded questions`),
+      summary: plainText(
+        checkpoint.summary || `${checkpoint.questions?.length ?? 0} graded questions`,
+      ),
       href,
       topicTitle: unit.title,
     });
@@ -473,13 +475,7 @@ export function compileNormalizedStudyData({
   };
 }
 
-export function compilePackStudySuite({
-  course,
-  chapters,
-  pack,
-  practice = [],
-  toolkit = null,
-}) {
+export function compilePackStudySuite({ course, chapters, pack, practice = [], toolkit = null }) {
   const practicesById = new Map(practice.map((ex) => [ex.meta.id, ex]));
   const problemsById = new Map((pack.problems ?? []).map((p) => [p.meta.id, p]));
   const units = chapters.map((chapter) => ({
@@ -521,13 +517,14 @@ export function buildCoursePackChapters({
   const [course] = curriculum.courses;
   const navigation = resolvePackNavigation({ course, courseSource, presentation, icon });
   const passPct = new Map(
-    [
-      ...(courseSource?.checkpoint ? [courseSource.checkpoint] : []),
-      ...chapterCheckpoints,
-    ].map(({ id, passPct: pct }) => [id, pct]),
+    [...(courseSource?.checkpoint ? [courseSource.checkpoint] : []), ...chapterCheckpoints].map(
+      ({ id, passPct: pct }) => [id, pct],
+    ),
   );
   const mapCheckpoint = (checkpoint) =>
-    passPct.has(checkpoint.id) ? { ...checkpoint, passPct: passPct.get(checkpoint.id) } : checkpoint;
+    passPct.has(checkpoint.id)
+      ? { ...checkpoint, passPct: passPct.get(checkpoint.id) }
+      : checkpoint;
 
   const reviewCurriculum = {
     ...curriculum,

@@ -211,14 +211,6 @@ function compute(n: number, base: number): string {
 export const manifestId = 'prep-math-convert-decimal-to-base-n';
 export const title = 'Convert decimal to base N';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -230,7 +222,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '"45". A two-digit value is unchanged' },
       { label: '"2". Only the quotient is kept' },
     ],
-    explain: '45 divided by 16 is 2 remainder 13. 2 divided by 16 is 0 remainder 2. Reversing D, 2 gives "2D".',
+    explain:
+      '45 divided by 16 is 2 remainder 13. 2 divided by 16 is 0 remainder 2. Reversing D, 2 gives "2D".',
   },
   {
     id: 'easy-goal',
@@ -242,7 +235,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Write "D2" and do not reverse' },
       { label: 'Divide 13 by 16 next' },
     ],
-    explain: 'The least-significant digit comes out first. The final join reads the remainders from last to first.',
+    explain:
+      'The least-significant digit comes out first. The final join reads the remainders from last to first.',
   },
   {
     id: 'medium-core',
@@ -254,31 +248,39 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '"7". The base itself is the answer' },
       { label: '"00". One zero for the value and one for the base' },
     ],
-    explain: 'A value of 0 never enters the division loop, so the zero digit has to be produced on its own.',
+    explain:
+      'A value of 0 never enters the division loop, so the zero digit has to be produced on its own.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The value is -45 and the base is 16. The remainder is taken from -45 directly. What is missed?',
+    prompt:
+      'The value is -45 and the base is 16. The remainder is taken from -45 directly. What is missed?',
     choices: [
-      { label: 'Negate first: convert 45 to "2D" in base 16, then prefix "-" for "-2D"', correct: true },
+      {
+        label: 'Negate first: convert 45 to "2D" in base 16, then prefix "-" for "-2D"',
+        correct: true,
+      },
       { label: 'Nothing. The answer is "2D" and the sign is dropped' },
       { label: 'Nothing. -13 is a valid digit index' },
       { label: 'A negative value has no base-16 form, so the answer is "0"' },
     ],
-    explain: 'Digit indexes are 0 through 15. The sign is attached after the absolute value is converted.',
+    explain:
+      'Digit indexes are 0 through 15. The sign is attached after the absolute value is converted.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each step divides the value by the base, and every remainder is kept until the reverse. What is the cost?',
+    prompt:
+      'Each step divides the value by the base, and every remainder is kept until the reverse. What is the cost?',
     choices: [
       { label: 'O(log n) time and O(log n) space', correct: true },
       { label: 'O(n) time — the base is subtracted once per unit' },
       { label: 'O(log n) time and O(1) space — only the latest remainder is stored' },
       { label: 'O(1) time — one division writes the whole answer' },
     ],
-    explain: 'The number of digits is proportional to the log of the value, and those digits are kept until they are reversed.',
+    explain:
+      'The number of digits is proportional to the log of the value, and those digits are kept until they are reversed.',
   },
 ];
 export const simulator: ProblemSimulator = {

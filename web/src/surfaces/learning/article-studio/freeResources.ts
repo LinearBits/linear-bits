@@ -1,5 +1,12 @@
 export type ResourceLaneId =
-  'ideas' | 'script' | 'record' | 'edit' | 'images' | 'footage' | 'sound' | 'post';
+  | 'ideas'
+  | 'script'
+  | 'record'
+  | 'edit'
+  | 'images'
+  | 'footage'
+  | 'sound'
+  | 'post';
 
 export const RESOURCE_LANES: readonly { id: ResourceLaneId; label: string }[] = [
   { id: 'ideas', label: 'Ideas' },

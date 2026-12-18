@@ -2,23 +2,19 @@
   "name": "@linearbits/credentials-contracts",
   "version": "1.0.1",
   "description": "ERC-5192 soulbound credential contract and offline Ed25519 JWS + RFC 8785 JCS + Merkle anchor verifier for LinearBits proof-of-mastery credentials.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/credentials-contracts#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/credentials-contracts#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/credentials-contracts"
   },
-  "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits/issues"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=24.19.0"
-  },
-  "publishConfig": {
-    "access": "public"
+  "bin": {
+    "verify-linearbits-credential": "./bin/verify-credential.mjs"
   },
   "files": [
     "LICENSE",
@@ -27,18 +23,22 @@
     "contracts",
     "src"
   ],
-  "bin": {
-    "verify-linearbits-credential": "./bin/verify-credential.mjs"
-  },
+  "type": "module",
   "exports": {
     ".": "./src/verify.mjs",
     "./verify": "./src/verify.mjs",
     "./contract": "./contracts/LinearPadCredential.sol"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "node --check src/verify.mjs bin/verify-credential.mjs",
     "lint": "npm run typecheck",
     "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=24.19.0"
   },
   "linearbits": {
     "kind": "lib",

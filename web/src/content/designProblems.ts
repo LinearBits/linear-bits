@@ -3,7 +3,14 @@ import designProblems from '@linearbits/course-design/problem-atlas';
 export type DesignLayout = 'pipeline' | 'tree' | 'balance' | 'cycle' | 'fanout' | 'grid';
 
 type DesignIllustration =
-  'interval' | 'tree' | 'grid' | 'balance' | 'cycle' | 'stream' | 'server' | 'snapshot';
+  | 'interval'
+  | 'tree'
+  | 'grid'
+  | 'balance'
+  | 'cycle'
+  | 'stream'
+  | 'server'
+  | 'snapshot';
 
 type DesignAccent = 'blue' | 'violet' | 'amber' | 'mint' | 'pink';
 

@@ -1,6 +1,7 @@
 // --- 12. Global Command Palette (⌘K / /) & Shortcuts Help (?) ---
 function resolveFromRoot(targetHref) {
-  const assetLink = document.querySelector('link[href*="course.css"]')?.getAttribute('href') || 'assets/course.css';
+  const assetLink =
+    document.querySelector('link[href*="course.css"]')?.getAttribute('href') || 'assets/course.css';
   const rootPrefix = assetLink.replace(/assets\/course\.css$/, '');
   return `${rootPrefix}${targetHref}`;
 }
@@ -18,17 +19,26 @@ function openPalette() {
       <input type="search" data-palette-input placeholder="Search topics, lessons, problems, glossary, workbench…">
       <ul class="palette-results" data-palette-list></ul>`;
     document.body.append(paletteDialog);
-    paletteDialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => paletteDialog.close());
+    paletteDialog
+      .querySelector('[data-close-dialog]')
+      ?.addEventListener('click', () => paletteDialog.close());
     const inp = paletteDialog.querySelector('[data-palette-input]');
     const listEl = paletteDialog.querySelector('[data-palette-list]');
     const paintResults = () => {
       const q = inp.value.trim().toLowerCase();
       const matches = courseData.searchIndex
-        .filter((entry) => !q || `${entry.title} ${entry.summary ?? ''} ${entry.keywords ?? ''} ${entry.topicTitle ?? ''}`.toLowerCase().includes(q))
+        .filter(
+          (entry) =>
+            !q ||
+            `${entry.title} ${entry.summary ?? ''} ${entry.keywords ?? ''} ${entry.topicTitle ?? ''}`
+              .toLowerCase()
+              .includes(q),
+        )
         .slice(0, 20);
       listEl.innerHTML = matches
         .map(
-          (m) => `<li><a href="${esc(resolveFromRoot(m.href))}"><strong>${esc(m.title)}</strong> <small class="badge">${esc(m.kind)} · ${esc(m.topicTitle)}</small></a></li>`,
+          (m) =>
+            `<li><a href="${esc(resolveFromRoot(m.href))}"><strong>${esc(m.title)}</strong> <small class="badge">${esc(m.kind)} · ${esc(m.topicTitle)}</small></a></li>`,
         )
         .join('');
     };
@@ -53,13 +63,17 @@ function openShortcuts() {
         <li><code>?</code> — Show this shortcut guide</li>
       </ul>`;
     document.body.append(shortcutsDialog);
-    shortcutsDialog.querySelector('[data-close-sc]')?.addEventListener('click', () => shortcutsDialog.close());
+    shortcutsDialog
+      .querySelector('[data-close-sc]')
+      ?.addEventListener('click', () => shortcutsDialog.close());
   }
   shortcutsDialog.showModal();
 }
 
-for (const btn of document.querySelectorAll('[data-open-palette]')) btn.addEventListener('click', openPalette);
-for (const btn of document.querySelectorAll('[data-open-shortcuts]')) btn.addEventListener('click', openShortcuts);
+for (const btn of document.querySelectorAll('[data-open-palette]'))
+  btn.addEventListener('click', openPalette);
+for (const btn of document.querySelectorAll('[data-open-shortcuts]'))
+  btn.addEventListener('click', openShortcuts);
 
 for (const navigation of document.querySelectorAll('.suite-bar > .suite-nav')) {
   const current = navigation.querySelector('[aria-current="page"]');

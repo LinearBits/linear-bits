@@ -323,10 +323,8 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<ThreeSumSta
   const squeezeX0 = hasPointers && l < r ? metrics.centers[l] : undefined;
   const squeezeX1 = hasPointers && l < r ? metrics.centers[r] : undefined;
 
-  const twinX0 =
-    skipIdx !== null && skipTwinOf !== null ? metrics.centers[skipTwinOf] : undefined;
-  const twinX1 =
-    skipIdx !== null && skipTwinOf !== null ? metrics.centers[skipIdx] : undefined;
+  const twinX0 = skipIdx !== null && skipTwinOf !== null ? metrics.centers[skipTwinOf] : undefined;
+  const twinX1 = skipIdx !== null && skipTwinOf !== null ? metrics.centers[skipIdx] : undefined;
 
   const sortedTwinPairs: [number, number][] = [];
   if (moveType === 'SORTED') {
@@ -361,11 +359,7 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<ThreeSumSta
         <ol className="ts-steps">
           {STEPS.map(([num, label], idx) => {
             const state =
-              stepIdx > idx || done
-                ? ' is-complete'
-                : stepIdx === idx
-                  ? ' is-active'
-                  : '';
+              stepIdx > idx || done ? ' is-complete' : stepIdx === idx ? ' is-active' : '';
             return (
               <li key={num} className={state.trim()}>
                 <span>{num}</span>
@@ -393,10 +387,7 @@ function View({ frame, selectedNode, onSelectNode }: PluginViewProps<ThreeSumSta
                   />
                 ) : null}
                 {twinX0 != null && twinX1 != null ? (
-                  <path
-                    className="ts-arcs__twin is-twin"
-                    d={arcBetween(twinX0, twinX1, ARC_Y)}
-                  />
+                  <path className="ts-arcs__twin is-twin" d={arcBetween(twinX0, twinX1, ARC_Y)} />
                 ) : null}
                 {sortedTwinPairs.map(([aIdx, bIdx]) => {
                   const xa = metrics.centers[aIdx];
@@ -632,12 +623,7 @@ function Inspector({ frame }: InspectorProps<ThreeSumState>) {
         ['l', s.l !== null ? `${s.l} (${at(s.l)})` : '—'],
         ['r', s.r !== null ? `${s.r} (${at(s.r)})` : '—'],
         ['sum', s.sum ?? '—'],
-        [
-          'triplets',
-          s.results.length
-            ? s.results.map((t) => `[${t.join(', ')}]`).join(' ')
-            : '[]',
-        ],
+        ['triplets', s.results.length ? s.results.map((t) => `[${t.join(', ')}]`).join(' ') : '[]'],
       ]}
     />
   );

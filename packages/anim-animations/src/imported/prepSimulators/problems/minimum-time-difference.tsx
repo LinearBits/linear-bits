@@ -183,15 +183,6 @@ function Inspector({ frame }: InspectorProps<MtdState>) {
 export const manifestId = 'prep-strings-minimum-time-difference';
 export const title = 'Minimum Time Difference';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-minimum-time-difference');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

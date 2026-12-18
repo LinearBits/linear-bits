@@ -1,8 +1,4 @@
-import type {
-  AuthoredCourse,
-  AuthoredCourseItem,
-  AuthoredLesson,
-} from './courseAuthoring.js';
+import type { AuthoredCourse, AuthoredCourseItem, AuthoredLesson } from './courseAuthoring.js';
 import type { PackCurriculum } from './packCurriculum.js';
 
 export interface AuthoredChapterCheckpoint {

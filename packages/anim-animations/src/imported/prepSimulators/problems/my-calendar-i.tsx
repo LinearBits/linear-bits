@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { IntervalTrack, OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface CalInput {
@@ -116,7 +106,10 @@ function View({ frame, previousFrame }: PluginViewProps<CalState>) {
   const s = frame.state;
   const prev = previousFrame?.state;
 
-  const coords = [...s.events.flat(), ...(s.start !== null && s.end !== null ? [s.start, s.end] : [])];
+  const coords = [
+    ...s.events.flat(),
+    ...(s.start !== null && s.end !== null ? [s.start, s.end] : []),
+  ];
   const minT = coords.length ? Math.min(0, ...coords) : 0;
   const maxT = coords.length ? Math.max(30, ...coords) : 30;
 
@@ -143,10 +136,12 @@ function View({ frame, previousFrame }: PluginViewProps<CalState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('propose [start, end)',
+      steps={dkSteps(
+        'propose [start, end)',
         'test start < e.end && e.start < end',
         'accept (no overlap) or reject (clash)',
-        'return boolean',)}
+        'return boolean',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -165,7 +160,9 @@ function View({ frame, previousFrame }: PluginViewProps<CalState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.allowed === false ? 'CLASH' : s.allowed === true ? 'BOOKED' : 'INIT'}
+          badge={
+            s.done ? 'DONE' : s.allowed === false ? 'CLASH' : s.allowed === true ? 'BOOKED' : 'INIT'
+          }
           sig={s.op ? `${s.op} → ${s.allowed}` : 'MyCalendar()'}
           tone={tone}
           pills={[
@@ -248,14 +245,6 @@ function Inspector({ frame }: InspectorProps<CalState>) {
 export const manifestId = 'prep-design-my-calendar-i';
 export const title = 'My Calendar I';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('my-calendar-i');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
@@ -292,8 +281,6 @@ export const simulator: ProblemSimulator = {
   Inspector,
   verdict: (frames) => {
     const s = frames[frames.length - 1]?.state as CalState | undefined;
-    return s?.done
-      ? { ok: true, label: s.results.join(', ') }
-      : { ok: false, label: 'incomplete' };
+    return s?.done ? { ok: true, label: s.results.join(', ') } : { ok: false, label: 'incomplete' };
   },
 };

@@ -471,7 +471,8 @@ export const REVIEW_NEW_CARD_LIMIT_COPY =
   'You have reached today’s limit for new review cards. This card can be graded tomorrow.';
 
 export type DueReviewGradeResult =
-  { ok: true; rating: Rating; card: SrsCard } | { ok: false; status: number; error: string };
+  | { ok: true; rating: Rating; card: SrsCard }
+  | { ok: false; status: number; error: string };
 
 const dueGradeInFlight = new Map<string, Promise<DueReviewGradeResult>>();
 

@@ -93,7 +93,12 @@ function record({ adj, pos, start }: BSRInput): Frame<BellmanState>[] {
 
   distance[s] = 0;
   lowered = start;
-  emit('SEED', `distance[${s}] = 0`, `Set distance[${s}] = 0 for the source; every other node is still ∞.`, {});
+  emit(
+    'SEED',
+    `distance[${s}] = 0`,
+    `Set distance[${s}] = 0 for the source; every other node is still ∞.`,
+    {},
+  );
   lowered = null;
 
   for (pass = 1; pass < n; pass++) {
@@ -110,7 +115,10 @@ function record({ adj, pos, start }: BSRInput): Frame<BellmanState>[] {
       edgeAt = e;
       checks += 2;
       let moved = false;
-      if (distance[from] !== INF && (distance[to] === INF || distance[from]! + EDGE_WEIGHT < distance[to]!)) {
+      if (
+        distance[from] !== INF &&
+        (distance[to] === INF || distance[from]! + EDGE_WEIGHT < distance[to]!)
+      ) {
         const before = distance[to]!;
         distance[to] = distance[from]! + EDGE_WEIGHT;
         changed = true;
@@ -125,7 +133,10 @@ function record({ adj, pos, start }: BSRInput): Frame<BellmanState>[] {
         );
         lowered = null;
       }
-      if (distance[to] !== INF && (distance[from] === INF || distance[to]! + EDGE_WEIGHT < distance[from]!)) {
+      if (
+        distance[to] !== INF &&
+        (distance[from] === INF || distance[to]! + EDGE_WEIGHT < distance[from]!)
+      ) {
         const before = distance[from]!;
         distance[from] = distance[to]! + EDGE_WEIGHT;
         changed = true;
@@ -164,7 +175,12 @@ function record({ adj, pos, start }: BSRInput): Frame<BellmanState>[] {
   result = [];
   for (let vertex = 1; vertex <= n; vertex++) {
     if (vertex === s) {
-      emit('SKIP_START', `skip ${vertex}`, `Vertex ${vertex} is the start, so it is left out of the answer.`, {});
+      emit(
+        'SKIP_START',
+        `skip ${vertex}`,
+        `Vertex ${vertex} is the start, so it is left out of the answer.`,
+        {},
+      );
       continue;
     }
     if (distance[vertex] === INF) {
@@ -207,9 +223,17 @@ function View({ frame }: PluginViewProps<BellmanState>) {
       rail={
         <>
           <RailGroup label="relax">
-            <RailStat k="pass" v={s.pass === 0 ? '—' : `${s.pass}/${s.adj.length - 1}`} tone="accent" />
+            <RailStat
+              k="pass"
+              v={s.pass === 0 ? '—' : `${s.pass}/${s.adj.length - 1}`}
+              tone="accent"
+            />
             <RailStat k="edge" v={edge ? `${edge[0]}-${edge[1]}` : '—'} />
-            <RailStat k="changed" v={s.changed ? 'yes' : 'no'} tone={s.changed ? 'good' : undefined} />
+            <RailStat
+              k="changed"
+              v={s.changed ? 'yes' : 'no'}
+              tone={s.changed ? 'good' : undefined}
+            />
             <RailStat k="checks" v={s.checks} tone="warn" />
             <RailStat k="lowered" v={s.relaxations} />
           </RailGroup>
@@ -231,13 +255,18 @@ function View({ frame }: PluginViewProps<BellmanState>) {
       <GraphBoard
         adj={s.adj}
         pos={s.pos}
-        nodeClass={(node) =>
-          `team-${node === s.lowered ? 2 : s.distance[node] !== INF ? 1 : 0}`
-        }
+        nodeClass={(node) => `team-${node === s.lowered ? 2 : s.distance[node] !== INF ? 1 : 0}`}
         label={(node) => String(node + 1)}
         nodeBadge={(node) => ({
           text: s.distance[node] === INF ? '∞' : `d:${s.distance[node]}`,
-          tone: node === s.start ? 'accent' : node === s.lowered ? 'good' : s.distance[node] !== INF ? 'good' : 'muted',
+          tone:
+            node === s.start
+              ? 'accent'
+              : node === s.lowered
+                ? 'good'
+                : s.distance[node] !== INF
+                  ? 'good'
+                  : 'muted',
         })}
         activeNode={s.lowered}
         highlightEdge={lit}

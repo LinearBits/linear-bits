@@ -31,13 +31,17 @@ for (const group of document.querySelectorAll('.frames')) {
   for (const [index, frame] of frames.entries()) {
     const label = frame.querySelector('figcaption')?.textContent;
     select.append(
-      new Option(label ? `${index + 1}/${frames.length}: ${label}` : `Frame ${index + 1}/${frames.length}`, String(index)),
+      new Option(
+        label ? `${index + 1}/${frames.length}: ${label}` : `Frame ${index + 1}/${frames.length}`,
+        String(index),
+      ),
     );
   }
 
   const speed = document.createElement('select');
   speed.setAttribute('aria-label', 'Playback speed');
-  speed.innerHTML = '<option value="1600">0.5x</option><option value="950" selected>1x</option><option value="500">2x</option>';
+  speed.innerHTML =
+    '<option value="1600">0.5x</option><option value="950" selected>1x</option><option value="500">2x</option>';
 
   let timer = null;
   const setIndex = (idx) => {
@@ -65,11 +69,23 @@ for (const group of document.querySelectorAll('.frames')) {
     }, Number(speed.value));
   };
 
-  prevBtn.addEventListener('click', () => { stop(); setIndex(Number(select.value) - 1); });
-  nextBtn.addEventListener('click', () => { stop(); setIndex(Number(select.value) + 1); });
+  prevBtn.addEventListener('click', () => {
+    stop();
+    setIndex(Number(select.value) - 1);
+  });
+  nextBtn.addEventListener('click', () => {
+    stop();
+    setIndex(Number(select.value) + 1);
+  });
   playBtn.addEventListener('click', togglePlay);
-  select.addEventListener('change', () => { stop(); setIndex(Number(select.value)); });
-  slider.addEventListener('input', () => { stop(); setIndex(Number(slider.value)); });
+  select.addEventListener('change', () => {
+    stop();
+    setIndex(Number(select.value));
+  });
+  slider.addEventListener('input', () => {
+    stop();
+    setIndex(Number(slider.value));
+  });
   speed.addEventListener('change', () => {
     if (timer) {
       stop();
@@ -134,8 +150,14 @@ for (const sec of document.querySelectorAll('section')) {
     });
     syncGuided();
   });
-  prevStep.addEventListener('click', () => { activeIdx = Math.max(0, activeIdx - 1); syncGuided(); });
-  nextStep.addEventListener('click', () => { activeIdx = Math.min(detailsList.length - 1, activeIdx + 1); syncGuided(); });
+  prevStep.addEventListener('click', () => {
+    activeIdx = Math.max(0, activeIdx - 1);
+    syncGuided();
+  });
+  nextStep.addEventListener('click', () => {
+    activeIdx = Math.min(detailsList.length - 1, activeIdx + 1);
+    syncGuided();
+  });
   bar.append(deckBtn, expandBtn, prevStep, nextStep, stepCounter);
   sec.querySelector('h2')?.after(bar);
 }
@@ -158,7 +180,9 @@ for (const pre of document.querySelectorAll('pre')) {
     try {
       await navigator.clipboard.writeText(raw);
       copyBtn.textContent = 'Copied!';
-      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1300);
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+      }, 1300);
     } catch {
       copyBtn.textContent = 'Copy';
     }

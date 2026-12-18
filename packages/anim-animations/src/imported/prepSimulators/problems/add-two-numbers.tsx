@@ -172,15 +172,6 @@ function Inspector({ frame }: InspectorProps<AddTwoState>) {
 export const manifestId = 'prep-linked-lists-add-two-numbers';
 export const title = 'Add two numbers';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -233,7 +224,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each position is visited once and only the carry is stored besides the output. What is the cost?',
+    prompt:
+      'Each position is visited once and only the carry is stored besides the output. What is the cost?',
     choices: [
       { label: 'O(max(n,m)) time and O(1) space', correct: true },
       { label: 'O(n*m) time and O(1) space' },

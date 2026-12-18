@@ -238,16 +238,9 @@ const sample2: NaryTreeInput = {
   ],
 };
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-nary-tree-traversal-iteratively');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-nary-tree-traversal-iteratively',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -42,9 +42,9 @@ describe('prep course content', () => {
 
     expect(topics.map((topic) => topic.id)).toEqual(expect.arrayContaining(AUDITED_TOPIC_IDS));
     expect(summaries.every((summary) => summary.length >= 100)).toBe(true);
-    expect(summaries.some((summary) => /problems? from your prep study collection/i.test(summary))).toBe(
-      false,
-    );
+    expect(
+      summaries.some((summary) => /problems? from your prep study collection/i.test(summary)),
+    ).toBe(false);
     expect(new Set(summaries).size).toBe(topics.length);
   });
 });

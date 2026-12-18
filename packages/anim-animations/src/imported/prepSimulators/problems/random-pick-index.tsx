@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  Pane,
-  TokenRow,
-  type TokenSpec,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, Pane, TokenRow, type TokenSpec } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface PickIdxInput {
@@ -140,10 +130,12 @@ function View({ frame }: PluginViewProps<PickIdxState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('scan nums[i]; skip if nums[i] != target',
+      steps={dkSteps(
+        'scan nums[i]; skip if nums[i] != target',
         'increment match counter cnt++',
         'draw rand(0..cnt-1); if 0 replace res = i (prob 1/cnt)',
-        'return uniform reservoir index res',)}
+        'return uniform reservoir index res',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -154,7 +146,9 @@ function View({ frame }: PluginViewProps<PickIdxState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.picked !== null ? 'REPLACE RES' : s.cnt > 0 ? 'KEEP RES' : 'INIT'}
+          badge={
+            s.done ? 'DONE' : s.picked !== null ? 'REPLACE RES' : s.cnt > 0 ? 'KEEP RES' : 'INIT'
+          }
           sig={
             s.done
               ? `pick(${s.target}) → index ${s.res} (each of ${s.cnt} indices has prob 1/${s.cnt})`
@@ -166,7 +160,9 @@ function View({ frame }: PluginViewProps<PickIdxState>) {
           pills={[
             { label: 'target', value: s.target, tone: 'now' },
             { label: 'cnt', value: s.cnt, tone: 'look' },
-            ...(s.cnt > 0 ? [{ label: 'P(replace)', value: `1/${s.cnt}`, tone: 'mem' as const }] : []),
+            ...(s.cnt > 0
+              ? [{ label: 'P(replace)', value: `1/${s.cnt}`, tone: 'mem' as const }]
+              : []),
             ...(s.res >= 0 ? [{ label: 'res', value: `idx ${s.res}`, tone: 'good' as const }] : []),
           ]}
         />
@@ -206,14 +202,6 @@ function Inspector({ frame }: InspectorProps<PickIdxState>) {
 
 export const manifestId = 'prep-design-random-pick-index';
 export const title = 'Random Pick Index';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('random-pick-index');
 export const simulator: ProblemSimulator = {

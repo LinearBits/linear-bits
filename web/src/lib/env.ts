@@ -27,7 +27,9 @@ export function readEnvUrl(key: ViteEnvUrlKey): string | undefined {
 }
 
 export type ViteEnvFlagKey =
-  'VITE_YJS_SHADOW' | 'VITE_YJS_SUBDOC_SHADOW' | 'VITE_YJS_SUBDOC_TRANSPORT';
+  | 'VITE_YJS_SHADOW'
+  | 'VITE_YJS_SUBDOC_SHADOW'
+  | 'VITE_YJS_SUBDOC_TRANSPORT';
 
 /**
  * Boolean flag from env. Accepts the string `"true"` / `"false"` only;

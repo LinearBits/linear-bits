@@ -68,7 +68,9 @@ function resultChoices(output: string, otherOutput: string): string[] {
   if (output.includes(' → ')) {
     const names = output.split(' → ');
     if (names.length >= 3) {
-      candidates.push([...names.slice(0, -2), names[names.length - 1]!, names[names.length - 2]!].join(' → '));
+      candidates.push(
+        [...names.slice(0, -2), names[names.length - 1]!, names[names.length - 2]!].join(' → '),
+      );
       candidates.push(names.slice(0, -1).join(' → '));
     }
   }

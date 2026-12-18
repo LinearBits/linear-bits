@@ -89,8 +89,8 @@ const responsiveCSS = `
       .lb-meta-key{display:block!important;width:auto!important;padding:10px 16px 2px!important}
       .lb-meta-value{display:block!important;width:auto!important;padding:0 16px 10px!important}
       .lb-digest-meta{display:block!important;width:100%!important}
-      .lb-digest-link{display:block!important;width:100%!important;padding-top:10px!important;text-align:left!important}
-      .lb-opt-cta{display:block!important;width:100%!important;padding-top:10px!important;text-align:left!important}
+      .lb-digest-link{display:block!important;width:100%!important;padding-top:10px!important;padding-left:0!important;text-align:left!important}
+      .lb-opt-cta{display:block!important;width:100%!important;padding-top:10px!important;padding-left:0!important;text-align:left!important}
       .lb-hide-sm{display:none!important}
     }`
 

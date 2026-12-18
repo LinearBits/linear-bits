@@ -166,7 +166,12 @@ function View({ frame }: PluginViewProps<KahnState>) {
   const s = frame.state;
   const rail = (
     <>
-      <RailStack label="queue" bottomLabel="front" highlightEnd="bottom" items={s.queue.map(String)} />
+      <RailStack
+        label="queue"
+        bottomLabel="front"
+        highlightEnd="bottom"
+        items={s.queue.map(String)}
+      />
       <RailStack label="order" items={s.order.map(String)} highlightEnd="none" />
       <RailGroup label="scan">
         <RailStat k="current" v={s.active ?? '—'} tone="accent" />

@@ -121,17 +121,18 @@ function View({ frame, previousFrame }: PluginViewProps<FirstUniqueState>) {
   if (s.phase === 'scan' && s.i !== null && (s.curCount ?? 0) > 1) {
     twin = s.chars.findIndex((c, j) => c === s.curChar && j !== s.i);
   }
-  const story = found !== null
-    ? `'${s.chars[found]!}' is unique → ${found}`
-    : missing
-      ? 'every char repeats → −1'
-      : s.phase === 'count' && s.curChar !== null
-        ? `cnt['${s.curChar}'] = ${countOf.get(s.curChar) ?? 0}`
-        : move === 'COUNTED'
-          ? 'counts ready'
-          : s.phase === 'scan' && s.curChar !== null
-            ? `'${s.curChar}' ×${s.curCount} · keep going`
-            : `${s.chars.length} chars`;
+  const story =
+    found !== null
+      ? `'${s.chars[found]!}' is unique → ${found}`
+      : missing
+        ? 'every char repeats → −1'
+        : s.phase === 'count' && s.curChar !== null
+          ? `cnt['${s.curChar}'] = ${countOf.get(s.curChar) ?? 0}`
+          : move === 'COUNTED'
+            ? 'counts ready'
+            : s.phase === 'scan' && s.curChar !== null
+              ? `'${s.curChar}' ×${s.curCount} · keep going`
+              : `${s.chars.length} chars`;
   const cells: RowCell[] = s.chars.map((c, index) => {
     const n = countOf.get(c) ?? 0;
     let tone: Tone | '' = '';
@@ -145,7 +146,15 @@ function View({ frame, previousFrame }: PluginViewProps<FirstUniqueState>) {
       value: c,
       tone,
       ...(counted
-        ? { sub: `×${n}`, subTone: n === 1 ? ('good' as const) : index === s.i || index === twin ? ('bad' as const) : ('' as const) }
+        ? {
+            sub: `×${n}`,
+            subTone:
+              n === 1
+                ? ('good' as const)
+                : index === s.i || index === twin
+                  ? ('bad' as const)
+                  : ('' as const),
+          }
         : {}),
     };
   });
@@ -168,7 +177,13 @@ function View({ frame, previousFrame }: PluginViewProps<FirstUniqueState>) {
       <HashRow
         cells={cells}
         linkGutter
-        pointers={[{ at: missing ? null : s.i, label: 'i', ...(found !== null ? { tone: 'good' as const } : {}) }]}
+        pointers={[
+          {
+            at: missing ? null : s.i,
+            label: 'i',
+            ...(found !== null ? { tone: 'good' as const } : {}),
+          },
+        ]}
         links={
           twin !== null && twin >= 0 && s.i !== null
             ? [{ from: s.i, to: twin, tone: 'bad', label: `×${s.curCount}` }]
@@ -226,22 +241,16 @@ function Inspector({ frame }: InspectorProps<FirstUniqueState>) {
 export const manifestId = 'prep-strings-find-first-unique-character';
 export const title = 'Find first unique character';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
     prompt: 'The string is notebook. What is the index of the first character that appears once?',
     choices: [
-      { label: '0. n appears once. o appears three times, so index 1 is not unique', correct: true },
+      {
+        label: '0. n appears once. o appears three times, so index 1 is not unique',
+        correct: true,
+      },
       { label: '1. The first o is the first character that will repeat' },
       { label: '2. t is unique, and a later unique letter replaces n' },
       { label: '-1. o repeats, so the whole string has no unique character' },
@@ -270,7 +279,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'o is 1. Only the first o has been counted' },
       { label: 'n was dropped. A letter that appears once is removed from the map' },
     ],
-    explain: 'The first pass sees every letter, including the two later o letters, before any index is chosen.',
+    explain:
+      'The first pass sees every letter, including the two later o letters, before any index is chosen.',
   },
   {
     id: 'hard-pitfall',
@@ -294,7 +304,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'O(n) time and O(n) space — a count is stored for every distinct string' },
       { label: 'O(n log n) time and O(1) space — sort all characters before counting' },
     ],
-    explain: 'Two linear scans count the letters and then walk them in order. The map has one slot per letter of the alphabet.',
+    explain:
+      'Two linear scans count the letters and then walk them in order. The map has one slot per letter of the alphabet.',
   },
 ];
 export const simulator: ProblemSimulator = {

@@ -21,7 +21,13 @@ export interface FormCardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onS
   readonly onSubmit?: React.FormEventHandler<HTMLFormElement> | undefined;
 }
 
-export function FormCard({ asForm = false, onSubmit, className, children, ...props }: FormCardProps) {
+export function FormCard({
+  asForm = false,
+  onSubmit,
+  className,
+  children,
+  ...props
+}: FormCardProps) {
   const cardCls = cn(
     '@container min-w-0 overflow-hidden rounded-[var(--radius)] border border-edge bg-panel text-ink',
     className,
@@ -199,10 +205,7 @@ export function FormItemLayout({
       <div
         data-slot="form-item-layout"
         data-layout="horizontal"
-        className={cn(
-          'grid min-w-0 gap-2 @md:grid-cols-12 @md:items-start @md:gap-4',
-          className,
-        )}
+        className={cn('grid min-w-0 gap-2 @md:grid-cols-12 @md:items-start @md:gap-4', className)}
       >
         <div className="min-w-0 @md:col-span-5">{labelBlock}</div>
         <div className="min-w-0 @md:col-span-7">
@@ -294,9 +297,7 @@ export function RadioGroupStacked({
 }: RadioGroupProps) {
   const autoName = useId();
   return (
-    <RadioCtx.Provider
-      value={{ name: name ?? autoName, value, onChange: onValueChange, disabled }}
-    >
+    <RadioCtx.Provider value={{ name: name ?? autoName, value, onChange: onValueChange, disabled }}>
       <div
         role="radiogroup"
         data-slot="radio-group-stacked"
@@ -375,9 +376,7 @@ export function RadioGroupStackedItem({
         >
           {label}
         </span>
-        {description ? (
-          <span className="text-xs leading-snug text-ink3">{description}</span>
-        ) : null}
+        {description ? <span className="text-xs leading-snug text-ink3">{description}</span> : null}
         {children}
       </span>
       {trailing ? <span className="shrink-0">{trailing}</span> : null}
@@ -397,9 +396,7 @@ export function RadioGroupCard({
 }: RadioGroupProps) {
   const autoName = useId();
   return (
-    <RadioCtx.Provider
-      value={{ name: name ?? autoName, value, onChange: onValueChange, disabled }}
-    >
+    <RadioCtx.Provider value={{ name: name ?? autoName, value, onChange: onValueChange, disabled }}>
       <div
         role="radiogroup"
         data-slot="radio-group-card"
@@ -507,10 +504,7 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       data-slot="card-header"
-      className={cn(
-        'flex flex-col gap-1 border-b border-border-muted px-4 py-3',
-        className,
-      )}
+      className={cn('flex flex-col gap-1 border-b border-border-muted px-4 py-3', className)}
       {...props}
     />
   );
@@ -585,7 +579,12 @@ export function CollapsibleCardSection({
   }
 
   return (
-    <Card data-slot="collapsible-card-section" data-open={isOpen ? 'true' : 'false'} className={className} {...props}>
+    <Card
+      data-slot="collapsible-card-section"
+      data-open={isOpen ? 'true' : 'false'}
+      className={className}
+      {...props}
+    >
       <button
         type="button"
         aria-expanded={isOpen}

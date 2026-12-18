@@ -158,16 +158,9 @@ function Inspector({ frame }: InspectorProps<ReverseWordsState>) {
 export const manifestId = 'prep-strings-reverse-words-in-a-string';
 export const title = 'Reverse Words in a String';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-reverse-words-in-a-string');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-reverse-words-in-a-string',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -161,11 +161,25 @@ function View({ frame, previousFrame }: PluginViewProps<RemoveDupState>) {
                     : unique
                       ? 'is-window'
                       : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.i} label="i" />
-        <Hopper at={s.done ? null : s.w < s.nums.length ? s.w : null} label="w" tone="good" side="left" />
+        <Hopper
+          at={s.done ? null : s.w < s.nums.length ? s.w : null}
+          label="w"
+          tone="good"
+          side="left"
+        />
       </Track>
     </ArrayCanvas>
   );
@@ -193,16 +207,9 @@ function Inspector({ frame }: InspectorProps<RemoveDupState>) {
 export const manifestId = 'prep-arrays-remove-duplicates-in-place';
 export const title = 'Remove duplicates in place';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-remove-duplicates-in-place');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-arrays-remove-duplicates-in-place',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

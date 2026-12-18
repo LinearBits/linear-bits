@@ -261,16 +261,9 @@ function Inspector({ frame }: InspectorProps<SwapLRState>) {
 export const manifestId = 'prep-strings-swap-adjacent-in-lr-string';
 export const title = 'Swap Adjacent in LR String';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-swap-adjacent-in-lr-string');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-swap-adjacent-in-lr-string',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

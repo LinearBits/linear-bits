@@ -29,7 +29,8 @@ export const DIRECTED_CYCLE_PATTERN_MEMORY_SCENE_ID = 'pattern-directed-cycle-de
 
 type PatternCourseMemorySceneId = (typeof PATTERN_MEMORY_SCENE_IDS)[number];
 export type PatternMemorySceneId =
-  PatternCourseMemorySceneId | typeof DIRECTED_CYCLE_PATTERN_MEMORY_SCENE_ID;
+  | PatternCourseMemorySceneId
+  | typeof DIRECTED_CYCLE_PATTERN_MEMORY_SCENE_ID;
 
 /** Canvas playbooks predate the `pattern-*` course ids and are not always semantic aliases. */
 export const CANVAS_PATTERN_MEMORY_SCENE_ID_BY_LESSON_ID = {

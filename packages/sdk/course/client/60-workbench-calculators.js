@@ -34,10 +34,26 @@ const CALCULATOR_EVALUATORS = {
     const heapIdx = Math.min(count - 1, num('heapNode', 3));
     return {
       metrics: [
-        { label: 'Hash Buckets (pow2)', value: String(buckets), sub: `Load α = ${alpha.toFixed(2)}` },
-        { label: 'Linear-Probe Avg Lookups', value: `${probeExpected} probes`, sub: alpha > 0.8 ? 'High clustering risk' : 'Healthy cache line probe' },
-        { label: `Heap Node [${heapIdx}] Family`, value: `L=${2 * heapIdx + 1}, R=${2 * heapIdx + 2}`, sub: heapIdx > 0 ? `Parent=${Math.floor((heapIdx - 1) / 2)}` : 'Root node (no parent)' },
-        { label: 'Balanced BST Height', value: `${Math.ceil(Math.log2(count + 1))} levels`, sub: `Worst skewed list: ${count}` },
+        {
+          label: 'Hash Buckets (pow2)',
+          value: String(buckets),
+          sub: `Load α = ${alpha.toFixed(2)}`,
+        },
+        {
+          label: 'Linear-Probe Avg Lookups',
+          value: `${probeExpected} probes`,
+          sub: alpha > 0.8 ? 'High clustering risk' : 'Healthy cache line probe',
+        },
+        {
+          label: `Heap Node [${heapIdx}] Family`,
+          value: `L=${2 * heapIdx + 1}, R=${2 * heapIdx + 2}`,
+          sub: heapIdx > 0 ? `Parent=${Math.floor((heapIdx - 1) / 2)}` : 'Root node (no parent)',
+        },
+        {
+          label: 'Balanced BST Height',
+          value: `${Math.ceil(Math.log2(count + 1))} levels`,
+          sub: `Worst skewed list: ${count}`,
+        },
       ],
       bars: [
         { label: 'Array idx O(1)', ratio: 0.08, ok: true },
@@ -59,13 +75,33 @@ const CALCULATOR_EVALUATORS = {
     const yearlyTb = dailyTb * 365;
     return {
       metrics: [
-        { label: 'Avg / Peak Read QPS', value: `${readQps.toLocaleString()} / ${peakReadQps.toLocaleString()}`, sub: 'Read:Write = ' + Math.round(readsPerUser / Math.max(1, writesPerUser)) + ':1' },
-        { label: 'Avg Write QPS', value: `${writeQps.toLocaleString()} writes/s`, sub: writeQps > 5000 ? 'Partition/shard writes' : 'Single primary viable' },
-        { label: 'New Storage / Year', value: `${yearlyTb.toFixed(1)} TB/yr`, sub: `${dailyTb > 0 && dailyTb < 0.01 ? dailyTb.toPrecision(2) : dailyTb.toFixed(2)} TB/day raw` },
-        { label: '20% Hot Cache RAM', value: `${Math.max(1, Math.round(dailyTb * 1024 * 0.2))} GB`, sub: '80/20 Pareto working set' },
+        {
+          label: 'Avg / Peak Read QPS',
+          value: `${readQps.toLocaleString()} / ${peakReadQps.toLocaleString()}`,
+          sub: 'Read:Write = ' + Math.round(readsPerUser / Math.max(1, writesPerUser)) + ':1',
+        },
+        {
+          label: 'Avg Write QPS',
+          value: `${writeQps.toLocaleString()} writes/s`,
+          sub: writeQps > 5000 ? 'Partition/shard writes' : 'Single primary viable',
+        },
+        {
+          label: 'New Storage / Year',
+          value: `${yearlyTb.toFixed(1)} TB/yr`,
+          sub: `${dailyTb > 0 && dailyTb < 0.01 ? dailyTb.toPrecision(2) : dailyTb.toFixed(2)} TB/day raw`,
+        },
+        {
+          label: '20% Hot Cache RAM',
+          value: `${Math.max(1, Math.round(dailyTb * 1024 * 0.2))} GB`,
+          sub: '80/20 Pareto working set',
+        },
       ],
       bars: [
-        { label: 'Read QPS load', ratio: Math.min(1, peakReadQps / 200000), ok: peakReadQps < 80000 },
+        {
+          label: 'Read QPS load',
+          ratio: Math.min(1, peakReadQps / 200000),
+          ok: peakReadQps < 80000,
+        },
         { label: 'Write QPS load', ratio: Math.min(1, writeQps / 30000), ok: writeQps < 10000 },
         { label: 'Annual storage', ratio: Math.min(1, yearlyTb / 500), ok: yearlyTb < 200 },
       ],
@@ -75,18 +111,42 @@ const CALCULATOR_EVALUATORS = {
     const hopCount = num('syncHops', 4);
     const perServiceSla = num('serviceNines', 99.9) / 100;
     const parallelRedundancy = str('redundancy', 'none');
-    const effectiveHop = parallelRedundancy === 'active-active' ? 1 - (1 - perServiceSla) ** 2 : perServiceSla;
+    const effectiveHop =
+      parallelRedundancy === 'active-active' ? 1 - (1 - perServiceSla) ** 2 : perServiceSla;
     const composite = effectiveHop ** hopCount;
     const downMinutesYear = ((1 - composite) * 525600).toFixed(1);
     return {
       metrics: [
-        { label: 'Composite SLA', value: `${(composite * 100).toFixed(4)}%`, sub: `${hopCount} serial critical dependencies` },
-        { label: 'Allowed Downtime / Year', value: `${downMinutesYear} min/yr`, sub: `${(Number(downMinutesYear) / 12).toFixed(1)} min/month` },
-        { label: 'Topology Mode', value: parallelRedundancy, sub: parallelRedundancy === 'active-active' ? 'Quadratic failure reduction' : 'Every hop multiplies risk' },
+        {
+          label: 'Composite SLA',
+          value: `${(composite * 100).toFixed(4)}%`,
+          sub: `${hopCount} serial critical dependencies`,
+        },
+        {
+          label: 'Allowed Downtime / Year',
+          value: `${downMinutesYear} min/yr`,
+          sub: `${(Number(downMinutesYear) / 12).toFixed(1)} min/month`,
+        },
+        {
+          label: 'Topology Mode',
+          value: parallelRedundancy,
+          sub:
+            parallelRedundancy === 'active-active'
+              ? 'Quadratic failure reduction'
+              : 'Every hop multiplies risk',
+        },
       ],
       bars: [
-        { label: 'Availability', ratio: Math.max(0.05, (composite - 0.98) / 0.02), ok: composite >= 0.999 },
-        { label: 'Error budget burn', ratio: Math.min(1, Number(downMinutesYear) / 600), ok: Number(downMinutesYear) <= 52.6 },
+        {
+          label: 'Availability',
+          ratio: Math.max(0.05, (composite - 0.98) / 0.02),
+          ok: composite >= 0.999,
+        },
+        {
+          label: 'Error budget burn',
+          ratio: Math.min(1, Number(downMinutesYear) / 600),
+          ok: Number(downMinutesYear) <= 52.6,
+        },
       ],
     };
   },
@@ -107,9 +167,24 @@ const CALCULATOR_EVALUATORS = {
     }
     return {
       metrics: [
-        { label: 'Final Slice Header', value: `len=${len}, cap=${cap}`, sub: `Slack slots: ${cap - len}` },
-        { label: 'Backing Reallocations', value: `${allocs} allocs`, sub: copied === 0 ? 'No elements copied' : `${copied} ${copied === 1 ? 'element' : 'elements'} copied` },
-        { label: 'Slice Aliasing Risk', value: cap > len ? 'High (shared spare cap)' : 'Safe (next append allocates)', sub: 'Use s[:len:len] full-slice expr to isolate' },
+        {
+          label: 'Final Slice Header',
+          value: `len=${len}, cap=${cap}`,
+          sub: `Slack slots: ${cap - len}`,
+        },
+        {
+          label: 'Backing Reallocations',
+          value: `${allocs} allocs`,
+          sub:
+            copied === 0
+              ? 'No elements copied'
+              : `${copied} ${copied === 1 ? 'element' : 'elements'} copied`,
+        },
+        {
+          label: 'Slice Aliasing Risk',
+          value: cap > len ? 'High (shared spare cap)' : 'Safe (next append allocates)',
+          sub: 'Use s[:len:len] full-slice expr to isolate',
+        },
       ],
       bars: [
         { label: 'Capacity utilization', ratio: cap ? len / cap : 0, ok: true },
@@ -130,9 +205,24 @@ const CALCULATOR_EVALUATORS = {
     const ratio = (bytes / bytesMap['int-array']).toFixed(1);
     return {
       metrics: [
-        { label: 'Total Heap Footprint', value: `${(bytes / 1024).toFixed(1)} KB`, sub: `${bytes.toLocaleString()} bytes for ${count.toLocaleString()} ints` },
-        { label: 'Overhead vs int[]', value: `${ratio}x memory`, sub: kind === 'int-array' ? 'Contiguous unboxed primitives' : 'Includes 12–16B object headers + refs' },
-        { label: 'Integer Cache [-128..127]', value: kind === 'int-array' ? 'N/A (unboxed)' : 'Active only via valueOf', sub: 'Always compare boxed values with .equals()' },
+        {
+          label: 'Total Heap Footprint',
+          value: `${(bytes / 1024).toFixed(1)} KB`,
+          sub: `${bytes.toLocaleString()} bytes for ${count.toLocaleString()} ints`,
+        },
+        {
+          label: 'Overhead vs int[]',
+          value: `${ratio}x memory`,
+          sub:
+            kind === 'int-array'
+              ? 'Contiguous unboxed primitives'
+              : 'Includes 12–16B object headers + refs',
+        },
+        {
+          label: 'Integer Cache [-128..127]',
+          value: kind === 'int-array' ? 'N/A (unboxed)' : 'Active only via valueOf',
+          sub: 'Always compare boxed values with .equals()',
+        },
       ],
       bars: Object.entries(bytesMap).map(([label, b]) => ({
         label,
@@ -149,7 +239,11 @@ const CALCULATOR_EVALUATORS = {
     const fns = {
       x2: { f: (x) => x * x, df: (x) => 2 * x, label: 'f(x) = x²' },
       sin: { f: (x) => Math.sin(x) * 2, df: (x) => Math.cos(x) * 2, label: 'f(x) = 2 sin(x)' },
-      cubic: { f: (x) => 0.25 * x ** 3 - x, df: (x) => 0.75 * x * x - 1, label: 'f(x) = 0.25x³ - x' },
+      cubic: {
+        f: (x) => 0.25 * x ** 3 - x,
+        df: (x) => 0.75 * x * x - 1,
+        label: 'f(x) = 0.25x³ - x',
+      },
     };
     const chosen = fns[fnName] || fns.x2;
     const secant = (chosen.f(x0 + h) - chosen.f(x0)) / (h || 0.0001);
@@ -163,8 +257,16 @@ const CALCULATOR_EVALUATORS = {
       plot: { fn: chosen.f, x0, h, secant, exact, rects, a, b, label: chosen.label },
       metrics: [
         { label: 'Secant Slope Δy/Δx', value: secant.toFixed(4), sub: `h = ${h}` },
-        { label: "Exact Derivative f'(x₀)", value: exact.toFixed(4), sub: `|error| = ${Math.abs(secant - exact).toFixed(4)}` },
-        { label: `Midpoint Riemann [0,2] (${rects} bars)`, value: riemann.toFixed(4), sub: `Δx = ${dx.toFixed(3)}` },
+        {
+          label: "Exact Derivative f'(x₀)",
+          value: exact.toFixed(4),
+          sub: `|error| = ${Math.abs(secant - exact).toFixed(4)}`,
+        },
+        {
+          label: `Midpoint Riemann [0,2] (${rects} bars)`,
+          value: riemann.toFixed(4),
+          sub: `Δx = ${dx.toFixed(3)}`,
+        },
       ],
       bars: [],
     };
@@ -178,13 +280,29 @@ const CALCULATOR_EVALUATORS = {
     const speedup = Math.max(1, Math.round(listSteps / Math.max(1, dequeSetSteps)));
     return {
       metrics: [
-        { label: 'list.pop(0) + `x in list`', value: `${Math.round(listSteps).toLocaleString()} ops`, sub: 'O(N) pointer memmove + linear scan' },
-        { label: 'deque.popleft() + `x in set`', value: `${dequeSetSteps.toLocaleString()} ops`, sub: 'O(1) doubly-linked block + hash table' },
-        { label: 'Algorithmic Speedup', value: `${speedup.toLocaleString()}x faster`, sub: speedup > 50 ? 'Critical bottleneck eliminated' : 'Small-N regime' },
+        {
+          label: 'list.pop(0) + `x in list`',
+          value: `${Math.round(listSteps).toLocaleString()} ops`,
+          sub: 'O(N) pointer memmove + linear scan',
+        },
+        {
+          label: 'deque.popleft() + `x in set`',
+          value: `${dequeSetSteps.toLocaleString()} ops`,
+          sub: 'O(1) doubly-linked block + hash table',
+        },
+        {
+          label: 'Algorithmic Speedup',
+          value: `${speedup.toLocaleString()}x faster`,
+          sub: speedup > 50 ? 'Critical bottleneck eliminated' : 'Small-N regime',
+        },
       ],
       bars: [
         { label: 'deque + set O(1)', ratio: 0.08, ok: true },
-        { label: 'list O(N) shifts/scans', ratio: Math.min(1, Math.log10(listSteps + 1) / 8), ok: speedup < 20 },
+        {
+          label: 'list O(N) shifts/scans',
+          ratio: Math.min(1, Math.log10(listSteps + 1) / 8),
+          ok: speedup < 20,
+        },
       ],
     };
   },

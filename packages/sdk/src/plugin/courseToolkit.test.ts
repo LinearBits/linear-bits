@@ -49,7 +49,9 @@ const sampleToolkit = defineCourseToolkit({
       title: 'Complexity Budget',
       summary: 'Test N against Big-O.',
       preset: 'complexity-budget',
-      inputs: [{ id: 'logN', label: 'log10(N)', kind: 'range', min: 1, max: 7, step: 1, defaultValue: 5 }],
+      inputs: [
+        { id: 'logN', label: 'log10(N)', kind: 'range', min: 1, max: 7, step: 1, defaultValue: 5 },
+      ],
     },
   ],
   comparisonMatrices: [
@@ -58,7 +60,14 @@ const sampleToolkit = defineCourseToolkit({
       title: 'Lookup Matrix',
       summary: 'Compare structures.',
       columns: ['Avg Lookup', 'Space'],
-      rows: [{ name: 'HashMap', category: 'Hashing', values: ['O(1)', 'O(N)'], takeaway: 'Fastest point lookup.' }],
+      rows: [
+        {
+          name: 'HashMap',
+          category: 'Hashing',
+          values: ['O(1)', 'O(N)'],
+          takeaway: 'Fastest point lookup.',
+        },
+      ],
     },
   ],
   idiomTranslators: [
@@ -95,7 +104,13 @@ const sampleToolkit = defineCourseToolkit({
               label: 'Slice header',
               explanation: 'Shares backing array.',
               stack: [{ name: 'b', value: 'len=2,cap=4', targetId: 'arr0' }],
-              heap: [{ id: 'arr0', kind: 'array', fields: [{ label: '[0]', value: '10', highlight: true }] }],
+              heap: [
+                {
+                  id: 'arr0',
+                  kind: 'array',
+                  fields: [{ label: '[0]', value: '10', highlight: true }],
+                },
+              ],
             },
           ],
         },
@@ -183,12 +198,28 @@ describe('CourseToolkit & Study Suite Compiler', () => {
             ],
             book: {
               definition: { keyword: 'Half-open range', examples: ['[lo, hi)'] },
-              anatomy: { title: 'Anatomy', caption: 'Core line', lines: [{ code: 'print(42)', note: 'Outputs 42' }] },
+              anatomy: {
+                title: 'Anatomy',
+                caption: 'Core line',
+                lines: [{ code: 'print(42)', note: 'Outputs 42' }],
+              },
               comic: {
                 title: 'Bounds trap',
                 panels: [
-                  { speaker: 'a', mood: 'worried', bubble: 'Infinite loop!', code: 'lo = mid', output: 'hang' },
-                  { speaker: 'b', mood: 'happy', bubble: 'Advance past mid.', code: 'lo = mid + 1', output: 'ok' },
+                  {
+                    speaker: 'a',
+                    mood: 'worried',
+                    bubble: 'Infinite loop!',
+                    code: 'lo = mid',
+                    output: 'hang',
+                  },
+                  {
+                    speaker: 'b',
+                    mood: 'happy',
+                    bubble: 'Advance past mid.',
+                    code: 'lo = mid + 1',
+                    output: 'ok',
+                  },
                 ],
               },
               quiz: [

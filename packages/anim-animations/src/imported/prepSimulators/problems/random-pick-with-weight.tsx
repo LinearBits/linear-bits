@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  OutputPill,
-  type OutputItem,
-  Pane,
-  TokenRow,
-  type TokenSpec,
-} from './hash-family-kit';
+import { OutputPill, type OutputItem, Pane, TokenRow, type TokenSpec } from './hash-family-kit';
 import { IntervalTrack, OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface PickWInput {
@@ -125,10 +115,12 @@ function View({ frame, previousFrame }: PluginViewProps<PickWState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('precompute cumulative prefix[i] = prefix[i-1] + w[i]',
+      steps={dkSteps(
+        'precompute cumulative prefix[i] = prefix[i-1] + w[i]',
         'draw uniform ticket in [1, total]',
         'lower_bound binary search first prefix[i] >= ticket',
-        'return index i (prob w[i]/total)',)}
+        'return index i (prob w[i]/total)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -152,14 +144,24 @@ function View({ frame, previousFrame }: PluginViewProps<PickWState>) {
             { label: 'total sum', value: total, tone: 'mem' },
             ...(s.target > 0 ? [{ label: 'ticket', value: s.target, tone: 'now' as const }] : []),
             ...(s.picked >= 0
-              ? [{ label: 'picked', value: `idx ${s.picked} (P=${s.weights[s.picked]}/${total})`, tone: 'good' as const }]
+              ? [
+                  {
+                    label: 'picked',
+                    value: `idx ${s.picked} (P=${s.weights[s.picked]}/${total})`,
+                    tone: 'good' as const,
+                  },
+                ]
               : []),
           ]}
         />
 
         <Pane
           label={`Proportional Ticket Number Line — [1 .. ${total}]`}
-          tag={s.target > 0 && !s.done ? `ticket #${s.target} lands in idx ${s.picked}` : `${s.weights.length} weighted buckets`}
+          tag={
+            s.target > 0 && !s.done
+              ? `ticket #${s.target} lands in idx ${s.picked}`
+              : `${s.weights.length} weighted buckets`
+          }
           tagTone="good"
         >
           <IntervalTrack
@@ -212,14 +214,6 @@ function Inspector({ frame }: InspectorProps<PickWState>) {
 
 export const manifestId = 'prep-design-random-pick-with-weight';
 export const title = 'Random Pick with Weight';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('random-pick-with-weight');
 export const simulator: ProblemSimulator = {

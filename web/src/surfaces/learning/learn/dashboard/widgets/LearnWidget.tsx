@@ -43,7 +43,8 @@ interface LearnWidgetBase {
  * error rather than a review convention: omit both and the call does not type.
  */
 type LearnWidgetBody =
-  { children: ReactNode; teach?: string } | { children?: undefined; teach: string };
+  | { children: ReactNode; teach?: string }
+  | { children?: undefined; teach: string };
 
 type LearnWidgetHeading =
   | { title: string; headingHidden?: false }

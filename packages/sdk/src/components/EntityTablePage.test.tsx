@@ -116,7 +116,9 @@ describe('EntityTablePage', () => {
     await waitFor(() => {
       expect(harness.records('Note')).toHaveLength(3);
     });
-    expect(await screen.findByRole('heading', { name: 'Sliding Window Windowed Sum' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { name: 'Sliding Window Windowed Sum' }),
+    ).toBeTruthy();
 
     // Delete the newly opened detail record
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -308,7 +310,12 @@ describe('EntityTablePage', () => {
             empty: 'No stages yet.',
             toRow: (item) => {
               const s = (item ?? {}) as Record<string, unknown>;
-              return { label: s['label'] ?? '', kind: s['kind'] ?? '', role_id: s['role_id'] ?? '', limit: s['limit'] ?? '' };
+              return {
+                label: s['label'] ?? '',
+                kind: s['kind'] ?? '',
+                role_id: s['role_id'] ?? '',
+                limit: s['limit'] ?? '',
+              };
             },
             toItem: (row) => ({
               label: row['label'],
@@ -493,7 +500,9 @@ describe('EntityTablePage', () => {
 
     // Active filter chip displays the resolved label and clears the filter when removed.
     const chipRemove = screen.getByRole('button', { name: 'Remove custom role filter' });
-    expect(screen.getByRole('list', { name: 'Active filters' }).textContent).toContain('Finance Lead');
+    expect(screen.getByRole('list', { name: 'Active filters' }).textContent).toContain(
+      'Finance Lead',
+    );
     fireEvent.click(chipRemove);
 
     await waitFor(() => {
@@ -568,9 +577,15 @@ describe('EntityTablePage', () => {
     expect(within(form).getByRole('textbox', { name: /Title/ }).getAttribute('aria-required')).toBe(
       'true',
     );
-    expect(within(form).getByRole('combobox', { name: /Status/ }).getAttribute('aria-required')).toBe(
-      'true',
-    );
-    expect(within(form).getByRole('spinbutton', { name: /Priority/ }).getAttribute('aria-required')).toBeNull();
+    expect(
+      within(form)
+        .getByRole('combobox', { name: /Status/ })
+        .getAttribute('aria-required'),
+    ).toBe('true');
+    expect(
+      within(form)
+        .getByRole('spinbutton', { name: /Priority/ })
+        .getAttribute('aria-required'),
+    ).toBeNull();
   });
 });

@@ -80,9 +80,7 @@ function parseRichSubBlocks(raw: unknown): RichSubBlock[] | null {
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed) || parsed.length === 0) return null;
-    return parsed.filter(
-      (item): item is RichSubBlock => Boolean(item && typeof item === 'object'),
-    );
+    return parsed.filter((item): item is RichSubBlock => Boolean(item && typeof item === 'object'));
   } catch {
     return null;
   }
@@ -251,7 +249,9 @@ const featureGridPlugin: BlockPlugin = {
             const row = item as { title?: string; body?: string };
             return (
               <div key={i} className="rounded-xl border border-edge/60 bg-panel p-4">
-                <h3 className="text-sm font-bold text-ink">{String(row.title ?? `Feature ${i + 1}`)}</h3>
+                <h3 className="text-sm font-bold text-ink">
+                  {String(row.title ?? `Feature ${i + 1}`)}
+                </h3>
                 <p className="mt-1 text-sm text-ink2">{String(row.body ?? '')}</p>
               </div>
             );
@@ -323,7 +323,9 @@ const imagePlugin: BlockPlugin = {
         src={safeSrc(data.src) || undefined}
         alt={String(data.alt ?? '')}
         className="mx-auto max-h-96 w-full rounded-xl object-cover"
-        {...(mode === 'edit' ? { onError: (e) => ((e.target as HTMLImageElement).style.opacity = '0.4') } : {})}
+        {...(mode === 'edit'
+          ? { onError: (e) => ((e.target as HTMLImageElement).style.opacity = '0.4') }
+          : {})}
       />
     </section>
   ),

@@ -194,16 +194,9 @@ function Inspector({ frame }: InspectorProps<ShortestWayState>) {
 export const manifestId = 'prep-strings-shortest-way-to-form-string';
 export const title = 'Shortest Way to Form String';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-shortest-way-to-form-string');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-shortest-way-to-form-string',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

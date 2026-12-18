@@ -20,10 +20,7 @@ function walk(dir, acc = []) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       walk(full, acc);
-    } else if (
-      /\.(ts|tsx)$/.test(entry.name) &&
-      !/\.(test|spec|d)\.(ts|tsx)$/.test(entry.name)
-    ) {
+    } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|spec|d)\.(ts|tsx)$/.test(entry.name)) {
       acc.push(full);
     }
   }

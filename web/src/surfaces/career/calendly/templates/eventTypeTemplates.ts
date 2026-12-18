@@ -1,7 +1,13 @@
 import type { CalendlyEventKind, CalendlyEventTypeInput } from '@/platform';
 
 export type TemplateCategory =
-  'all' | 'technical' | 'system-design' | 'culture' | 'mentorship' | 'quick-sync' | 'custom';
+  | 'all'
+  | 'technical'
+  | 'system-design'
+  | 'culture'
+  | 'mentorship'
+  | 'quick-sync'
+  | 'custom';
 
 export interface EventTypeTemplate {
   id: string;

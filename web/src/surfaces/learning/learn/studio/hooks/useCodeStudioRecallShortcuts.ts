@@ -11,7 +11,11 @@ import type { EditorPrefs } from '@/store/user-prefs';
 import { useToast, type ToastApi } from '@/shell/ToastProvider';
 
 export type RecallShortcutAction =
-  'toggle-blind' | 'toggle-vim' | 'clear-draft' | 'font-increase' | 'font-decrease';
+  | 'toggle-blind'
+  | 'toggle-vim'
+  | 'clear-draft'
+  | 'font-increase'
+  | 'font-decrease';
 
 /** Label of the clear-draft chord, for menus and hints. */
 export const CLEAR_DRAFT_CHORD_LABEL = '⌘⌥⌫';

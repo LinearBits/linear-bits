@@ -40,7 +40,14 @@ export interface UFState {
 function normalizeUFGraph({ n, edges, pos }: UFInput): UFInput {
   const safeN = Math.max(0, Math.floor(Number.isFinite(n) ? n : 0));
   const safeEdges = edges.filter(
-    ([u, v]) => Number.isInteger(u) && Number.isInteger(v) && u >= 0 && u < safeN && v >= 0 && v < safeN && u !== v,
+    ([u, v]) =>
+      Number.isInteger(u) &&
+      Number.isInteger(v) &&
+      u >= 0 &&
+      u < safeN &&
+      v >= 0 &&
+      v < safeN &&
+      u !== v,
   );
   const safePos: [number, number][] =
     pos.length === safeN
@@ -285,7 +292,6 @@ function Inspector({ frame, selectedNode }: InspectorProps<UFState>) {
     />
   );
 }
-
 
 const inputs: SampleInput<UFInput>[] = [
   {

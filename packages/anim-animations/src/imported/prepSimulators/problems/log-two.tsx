@@ -184,14 +184,6 @@ function computeLogTwo(n: number): number {
   return bits;
 }
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-log-two');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

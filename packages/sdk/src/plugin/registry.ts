@@ -154,9 +154,7 @@ function packIsActive(
     if (active === undefined) {
       const hostModule = host.get(current);
       const pack = packs.get(current);
-      active = hostModule
-        ? isFlagEnabled(hostModule.flag)
-        : Boolean(pack);
+      active = hostModule ? isFlagEnabled(hostModule.flag) : Boolean(pack);
       const requires = pack?.requires;
       if (active && requires?.length) {
         stack.push({ id: current, requires, next: 1 });

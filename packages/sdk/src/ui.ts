@@ -66,11 +66,7 @@ export {
   type SortValue,
 } from './components/DataTable';
 export { ConfirmDialog, Sheet } from './components/Sheet';
-export {
-  ModuleScreenScope,
-  useModuleScreen,
-  type ModuleScreenInfo,
-} from './components/screen';
+export { ModuleScreenScope, useModuleScreen, type ModuleScreenInfo } from './components/screen';
 export {
   Badge,
   Callout,

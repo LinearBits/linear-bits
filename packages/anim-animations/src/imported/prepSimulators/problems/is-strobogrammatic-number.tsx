@@ -163,10 +163,7 @@ function Inspector({ frame }: InspectorProps<StroboState>) {
       <VizStatRow k="length" v={s.digits.length} />
       <VizStatRow k="low" v={s.lo ?? '—'} />
       <VizStatRow k="high" v={s.hi ?? '—'} />
-      <VizStatRow
-        k="d[lo]"
-        v={s.lo !== null && s.lo < s.digits.length ? s.digits[s.lo]! : '—'}
-      />
+      <VizStatRow k="d[lo]" v={s.lo !== null && s.lo < s.digits.length ? s.digits[s.lo]! : '—'} />
       <VizStatRow k="d[hi]" v={s.hi !== null && s.hi >= 0 ? s.digits[s.hi]! : '—'} />
       <VizStatRow k="rotate(d[lo])" v={s.a ?? '—'} />
       <VizStatRow k="result" v={s.answer === null ? '…' : s.answer ? 'true' : 'false'} />
@@ -176,14 +173,6 @@ function Inspector({ frame }: InspectorProps<StroboState>) {
 
 export const manifestId = 'prep-math-is-strobogrammatic-number';
 export const title = 'Is strobogrammatic number';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-is-strobogrammatic-number');
 export const simulator: ProblemSimulator = {

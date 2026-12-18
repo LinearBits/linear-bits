@@ -227,11 +227,7 @@ function CanvasViewport({
       <button type="button" aria-label="Zoom in" onClick={() => void zoomIn({ duration: 150 })}>
         +
       </button>
-      <button
-        type="button"
-        aria-label="Zoom out"
-        onClick={() => void zoomOut({ duration: 150 })}
-      >
+      <button type="button" aria-label="Zoom out" onClick={() => void zoomOut({ duration: 150 })}>
         −
       </button>
       <button type="button" onClick={() => fit(180)}>

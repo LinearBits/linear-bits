@@ -5,12 +5,24 @@ export type FeedbackApp = 'pad' | 'jobs' | 'games' | 'company' | 'admin';
 
 /** Matches the `kind` CHECK after migration 290 (`refund` joined in 290). */
 export type FeedbackKind =
-  'bug' | 'idea' | 'improvement' | 'praise' | 'question' | 'refund' | 'other';
+  | 'bug'
+  | 'idea'
+  | 'improvement'
+  | 'praise'
+  | 'question'
+  | 'refund'
+  | 'other';
 
 export type FeedbackSeverity = 'low' | 'medium' | 'high' | 'critical';
 
 export type FeedbackStatus =
-  'new' | 'triaged' | 'planned' | 'in_progress' | 'resolved' | 'declined' | 'duplicate';
+  | 'new'
+  | 'triaged'
+  | 'planned'
+  | 'in_progress'
+  | 'resolved'
+  | 'declined'
+  | 'duplicate';
 
 export type FeedbackPriority = 'low' | 'normal' | 'high' | 'urgent';
 

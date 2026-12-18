@@ -15,7 +15,11 @@ import {
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 function b64url(buf) {
-  return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return Buffer.from(buf)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
 }
 
 test('ships the ERC-5192 soulbound LinearPadCredential Solidity contract', () => {
@@ -27,7 +31,10 @@ test('ships the ERC-5192 soulbound LinearPadCredential Solidity contract', () =>
 });
 
 test('canonicalize sorts object keys deterministically per RFC 8785', () => {
-  assert.equal(canonicalize({ b: 2, a: [true, null, 'x', { z: 1, c: 0 }] }), '{"a":[true,null,"x",{"c":0,"z":1}],"b":2}');
+  assert.equal(
+    canonicalize({ b: 2, a: [true, null, 'x', { z: 1, c: 0 }] }),
+    '{"a":[true,null,"x",{"c":0,"z":1}],"b":2}',
+  );
   assert.throws(() => canonicalize({ score: 1.5 }), /non-integer/);
 });
 
@@ -71,7 +78,10 @@ test('verifies a signed Ed25519 credential JWS and Merkle anchor offline and rej
 
   // Reject tampered signature
   const tamperedJws = `${signingInput}.${b64url(Buffer.alloc(64, 1))}`;
-  assert.throws(() => verifyCredentialOffline({ jws: tamperedJws, jwks }), /signature does not verify/);
+  assert.throws(
+    () => verifyCredentialOffline({ jws: tamperedJws, jwks }),
+    /signature does not verify/,
+  );
 
   // Reject wrong Merkle root
   assert.throws(
@@ -79,7 +89,11 @@ test('verifies a signed Ed25519 credential JWS and Merkle anchor offline and rej
       verifyCredentialOffline({
         jws,
         jwks,
-        anchor: { status: 'pending', proofHex: [sibling.toString('hex')], merkleRootHex: '00'.repeat(32) },
+        anchor: {
+          status: 'pending',
+          proofHex: [sibling.toString('hex')],
+          merkleRootHex: '00'.repeat(32),
+        },
       }),
     /Merkle proof/,
   );
@@ -88,12 +102,22 @@ test('verifies a signed Ed25519 credential JWS and Merkle anchor offline and rej
 test('the online CLI names an HTTP failure or a credential without a JWS', async (t) => {
   const responses = {
     'https://api.test/api/credentials/public/missing': new Response('not found', { status: 404 }),
-    'https://api.test/api/credentials/public/revoked': Response.json({ jws: '', status: 'revoked' }),
+    'https://api.test/api/credentials/public/revoked': Response.json({
+      jws: '',
+      status: 'revoked',
+    }),
   };
-  t.mock.method(globalThis, 'fetch', async (url) => responses[url] ?? new Response('', { status: 500 }));
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (url) => responses[url] ?? new Response('', { status: 500 }),
+  );
   await assert.rejects(
     runCli(['--api', 'https://api.test', '--slug', 'missing']),
     /GET https:\/\/api\.test\/api\/credentials\/public\/missing returned HTTP 404/,
   );
-  await assert.rejects(runCli(['--api', 'https://api.test', '--slug', 'revoked']), /no signed JWS \(status revoked\)/);
+  await assert.rejects(
+    runCli(['--api', 'https://api.test', '--slug', 'revoked']),
+    /no signed JWS \(status revoked\)/,
+  );
 });

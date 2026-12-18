@@ -204,14 +204,6 @@ function Inspector({ frame }: InspectorProps<PowerTwoState>) {
 export const manifestId = 'prep-math-power-two';
 export const title = 'Power two';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-power-two');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

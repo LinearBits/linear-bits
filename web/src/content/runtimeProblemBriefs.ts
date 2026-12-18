@@ -19,7 +19,13 @@ export interface ProblemBriefCase {
 }
 
 export type ProblemBriefPointKind =
-  'description' | 'constraints' | 'notes' | 'equation' | 'recipe' | 'pitfall' | 'applications';
+  | 'description'
+  | 'constraints'
+  | 'notes'
+  | 'equation'
+  | 'recipe'
+  | 'pitfall'
+  | 'applications';
 
 export interface ProblemBriefPoint {
   kind: ProblemBriefPointKind;

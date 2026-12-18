@@ -11,7 +11,8 @@ export const quiz: QuizQuestion[] = [
       { label: 'Index 6. 11 is close enough' },
       { label: '-1. A recursive search cannot return an interior index' },
     ],
-    explain: 'search(0, 8) reads 8 and goes right. search(5, 8) reads 11 and goes left. search(5, 5) reads 9.',
+    explain:
+      'search(0, 8) reads 8 and goes right. search(5, 8) reads 11 and goes left. search(5, 5) reads 9.',
   },
   {
     id: 'easy-goal',
@@ -40,7 +41,8 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The target is 17, the last cell. The base case is written as lo >= hi. What happens at search(8, 8)?',
+    prompt:
+      'The target is 17, the last cell. The base case is written as lo >= hi. What happens at search(8, 8)?',
     choices: [
       { label: 'It returns -1 before reading 17. The empty test is lo > hi', correct: true },
       { label: 'It returns 8. A one-cell window is empty' },

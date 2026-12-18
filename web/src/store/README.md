@@ -2,11 +2,11 @@
 
 Pick the lightest tool that fits the data lifetime:
 
-| Tool | Use when |
-| --- | --- |
-| **`createSyncStore`** | Small persisted local state with subscribe/get/set (progress, SRS, prefs). Cross-tab via storage events. |
-| **Zustand** | Rich client UI state with selectors, actions, and optional middleware (canvas history, workspace slices). |
-| **React context** | Tree-scoped wiring (auth, catalog, collab) that must remount with providers — not a global bag of mutable state. |
+| Tool                  | Use when                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **`createSyncStore`** | Small persisted local state with subscribe/get/set (progress, SRS, prefs). Cross-tab via storage events.         |
+| **Zustand**           | Rich client UI state with selectors, actions, and optional middleware (canvas history, workspace slices).        |
+| **React context**     | Tree-scoped wiring (auth, catalog, collab) that must remount with providers — not a global bag of mutable state. |
 
 Prefer ports/adapters in `store/study` (or similar) when shell UI should not import persistence modules directly.
 

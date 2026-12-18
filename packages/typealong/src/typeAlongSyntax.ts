@@ -16,7 +16,16 @@ import { isGoRawBacktickLang, isHashCommentLang } from './typeAlongComments';
 import { isDigit, isSkippable, isWordChar } from './typeAlongEngine';
 
 export type SynType =
-  'kw' | 'ctrl' | 'type' | 'fn' | 'var' | 'str' | 'comment' | 'num' | 'op' | 'plain';
+  | 'kw'
+  | 'ctrl'
+  | 'type'
+  | 'fn'
+  | 'var'
+  | 'str'
+  | 'comment'
+  | 'num'
+  | 'op'
+  | 'plain';
 
 /** Flow-control keywords — rendered in the "control" hue. */
 const CONTROL = new Set([

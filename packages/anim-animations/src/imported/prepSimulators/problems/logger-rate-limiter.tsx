@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 interface LogOp {
@@ -135,10 +125,12 @@ function View({ frame, previousFrame }: PluginViewProps<LoggerState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('lookup last = logs[msg]',
+      steps={dkSteps(
+        'lookup last = logs[msg]',
         'if ts < last + 10: return false (keep old stamp)',
         'else: logs[msg] = ts & return true',
-        'O(1) per message',)}
+        'O(1) per message',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -157,7 +149,15 @@ function View({ frame, previousFrame }: PluginViewProps<LoggerState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.allowed === false ? 'THROTTLED' : s.allowed === true ? 'PRINT' : 'INIT'}
+          badge={
+            s.done
+              ? 'DONE'
+              : s.allowed === false
+                ? 'THROTTLED'
+                : s.allowed === true
+                  ? 'PRINT'
+                  : 'INIT'
+          }
           sig={s.op ? `shouldPrintMessage(${s.op}) → ${s.allowed}` : 'Logger() — 10s rate window'}
           tone={tone}
           pills={[
@@ -218,14 +218,6 @@ function Inspector({ frame }: InspectorProps<LoggerState>) {
 export const manifestId = 'prep-design-logger-rate-limiter';
 export const title = 'Logger Rate Limiter';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('logger-rate-limiter');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
@@ -263,8 +255,6 @@ export const simulator: ProblemSimulator = {
   Inspector,
   verdict: (frames) => {
     const s = frames[frames.length - 1]?.state as LoggerState | undefined;
-    return s?.done
-      ? { ok: true, label: s.results.join(', ') }
-      : { ok: false, label: 'incomplete' };
+    return s?.done ? { ok: true, label: s.results.join(', ') } : { ok: false, label: 'incomplete' };
   },
 };

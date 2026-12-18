@@ -51,18 +51,18 @@ of trying) and then it stops scheduling
 (`MAX_CONFIG_RETRY_ATTEMPTS`, `src/shell/config/SiteConfigProvider.tsx:144`).
 Only a scheduled rung may spend that budget: a failure from any other path —
 boot, poll, `visibilitychange`, `online`, a backend-health recovery, a manual
-refresh — *arms* the ladder but never advances it, because counting those too
+refresh — _arms_ the ladder but never advances it, because counting those too
 meant six tab switches burned the whole budget in zero elapsed time and retired
 the ladder before it had waited a single second. Event-driven attempts also
 carry a 1s floor (`CONFIG_MIN_ATTEMPT_GAP_MS`, `SiteConfigProvider.tsx:156`),
 which is the only damping while a read is failing, since `revalidateIfStale`
-compares against the last *successful* read. Exhausting the ladder silences the
+compares against the last _successful_ read. Exhausting the ladder silences the
 timer and nothing else: the 60s/5min revalidation above and a backend-health
 recovery still re-read, so the tab keeps its way back.
 
 ## Why the client-enforced list is parsed
 
-For an `enforcement: 'client'` flag the open tab is the *only* enforcement
+For an `enforcement: 'client'` flag the open tab is the _only_ enforcement
 point, so before this revalidation existed a kill switch never reached a session
 that had booted before the flip; it waited for a reload. The doc's list of those
 flags is the `enforcement: 'client'` rows of the registry, transcribed by hand —

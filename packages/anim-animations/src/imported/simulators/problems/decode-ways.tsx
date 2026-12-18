@@ -189,7 +189,16 @@ function View({ frame, previousFrame }: PluginViewProps<DecodeState>) {
                     : value === '·'
                       ? 'is-dim'
                       : '';
-            return <Cell key={index} i={index} value={value} tone={tone} prev={replaced[index]} indexOutside />;
+            return (
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={tone}
+                prev={replaced[index]}
+                indexOutside
+              />
+            );
           })}
         </Cells>
         <Hopper at={s.i} label="i" />

@@ -27,7 +27,15 @@ import {
 import type { IdeaColor } from '../board/ideaBoardDocument';
 
 export type ToolkitToolId =
-  'poker' | 'polls' | 'picker' | 'timer' | 'notes' | 'pulse' | 'rubric' | 'questions' | 'retro';
+  | 'poker'
+  | 'polls'
+  | 'picker'
+  | 'timer'
+  | 'notes'
+  | 'pulse'
+  | 'rubric'
+  | 'questions'
+  | 'retro';
 
 export type ToolkitSharing = 'everyone' | 'facilitator' | 'private';
 

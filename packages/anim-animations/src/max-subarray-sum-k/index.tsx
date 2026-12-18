@@ -159,7 +159,6 @@ function Inspector({ frame }: InspectorProps<WindowState>) {
   );
 }
 
-
 const inputs = [
   { id: 'a', label: '[2,1,5,1,3,2,7,1] · k=3', value: { values: [2, 1, 5, 1, 3, 2, 7, 1], k: 3 } },
   {
@@ -206,7 +205,12 @@ export const maxSubarraySumKPlugin = definePlugin<WindowInput, WindowState>({
   Inspector,
   verdict: (frames) => {
     const last = frames[frames.length - 1];
-    if (!last || last.state.values.length === 0 || last.state.k <= 0 || last.state.k > last.state.values.length) {
+    if (
+      !last ||
+      last.state.values.length === 0 ||
+      last.state.k <= 0 ||
+      last.state.k > last.state.values.length
+    ) {
       return { ok: false, label: 'k > n' };
     }
     return { ok: true, label: `best ${last.state.best}` };

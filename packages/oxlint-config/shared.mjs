@@ -32,7 +32,7 @@ export function createOxlintConfig({ extraIgnores = [], extraRules = {} } = {}) 
       'linearbits/lucide-icon-imports': 'warn',
       'no-debugger': 'error',
       'no-var': 'error',
-      'eqeqeq': ['warn', 'smart'],
+      eqeqeq: ['warn', 'smart'],
       'react/jsx-no-useless-fragment': 'warn',
       ...extraRules,
     },

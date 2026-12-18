@@ -254,7 +254,10 @@ function Inspector({ frame }: InspectorProps<QuadState>) {
   return (
     <VizInspector>
       <VizStatRow k="grid" v={`${s.rows}×${s.cols}`} />
-      <VizStatRow k="cell" v={s.row !== null && s.column !== null ? `(${s.row}, ${s.column})` : '—'} />
+      <VizStatRow
+        k="cell"
+        v={s.row !== null && s.column !== null ? `(${s.row}, ${s.column})` : '—'}
+      />
       <VizStatRow k="previous" v={s.previous ?? '—'} />
       <VizStatRow k="best" v={s.best ?? '—'} />
       <VizStatRow k="checks" v={s.checks} />

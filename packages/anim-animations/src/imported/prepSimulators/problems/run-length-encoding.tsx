@@ -120,8 +120,8 @@ function View({ frame }: PluginViewProps<RleState>) {
   return (
     <div className="board-area">
       <div className={cn(vizText.sm, 'text-ink3')}>
-        current run:{' '}
-        <span className="font-mono text-ink">{s.c !== null ? `'${s.c}'` : '—'}</span> × {s.run}
+        current run: <span className="font-mono text-ink">{s.c !== null ? `'${s.c}'` : '—'}</span> ×{' '}
+        {s.run}
       </div>
       <ArrayRow values={s.chars} cellTone={tone} pointers={pointers} windowRange={win} />
       <div className={cn('mt-1 font-mono', vizText.base, s.done ? 'text-good' : 'text-ink')}>
@@ -166,15 +166,6 @@ function encode(s: string): string {
 
 export const manifestId = 'prep-strings-run-length-encoding';
 export const title = 'Run length encoding';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-run-length-encoding');
 export const simulator: ProblemSimulator = {

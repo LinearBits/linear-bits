@@ -468,10 +468,7 @@
     color-mix(in srgb, var(--as-sim-panel) 96%, var(--as-sim-accent)) 0%,
     var(--as-sim-panel) 100%
   );
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
   color: var(--as-sim-ink);
   box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--as-sim-ink) 14%, transparent);
 }

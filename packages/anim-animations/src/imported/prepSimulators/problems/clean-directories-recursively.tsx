@@ -199,14 +199,6 @@ function Inspector({ frame }: InspectorProps<CleanDirsState>) {
 export const manifestId = 'prep-streams-io-clean-directories-recursively';
 export const title = 'Clean directories recursively';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -230,7 +222,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Delete x.txt, then remove root' },
       { label: 'Stop. A directory that holds a file is left untouched, children included' },
     ],
-    explain: 'The walk enters every subdirectory before deciding whether the current directory is empty.',
+    explain:
+      'The walk enters every subdirectory before deciding whether the current directory is empty.',
   },
   {
     id: 'medium-core',
@@ -247,9 +240,13 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'cache holds .keep, and tmp holds an empty directory old. A listing skips dotfiles. What is missed?',
+    prompt:
+      'cache holds .keep, and tmp holds an empty directory old. A listing skips dotfiles. What is missed?',
     choices: [
-      { label: '.keep is a real entry, so cache stays. Only tmp/old and tmp are removed', correct: true },
+      {
+        label: '.keep is a real entry, so cache stays. Only tmp/old and tmp are removed',
+        correct: true,
+      },
       { label: 'Nothing. cache is empty and should be removed' },
       { label: 'tmp/old stays, because names that start with a dot are the only entries' },
       { label: 'root is removed, because both children can be emptied' },
@@ -259,14 +256,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each directory is read a constant number of times, and the surviving names are ordered. What is the cost?',
+    prompt:
+      'Each directory is read a constant number of times, and the surviving names are ordered. What is the cost?',
     choices: [
       { label: 'O(entries log entries) time and O(entries) space', correct: true },
       { label: 'O(entries) time and O(1) space — only the current path is stored' },
       { label: 'Quadratic time — every directory is revisited for each file' },
       { label: 'O(entries log entries) time and O(1) space — files are deleted in place' },
     ],
-    explain: 'The walk stores the directories it has entered. Ordering the names adds the log factor.',
+    explain:
+      'The walk stores the directories it has entered. Ordering the names adds the log factor.',
   },
 ];
 export const simulator: ProblemSimulator = {
@@ -335,9 +334,7 @@ export const simulator: ProblemSimulator = {
     const s = frames[frames.length - 1]?.state as CleanDirsState | undefined;
     if (!s?.done) return { ok: false, label: 'incomplete' };
     const removed = new Set(s.removed);
-    const left = removed.has(s.tree.name)
-      ? []
-      : survivingListing(s.tree, s.tree.name, removed);
+    const left = removed.has(s.tree.name) ? [] : survivingListing(s.tree, s.tree.name, removed);
     return { ok: true, label: JSON.stringify(left) };
   },
 };

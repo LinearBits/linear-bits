@@ -68,7 +68,12 @@ function record({ s, p }: ReInput): Frame<TableState>[] {
 
   set(0, 0, true);
   cur = [0, 0];
-  emit('BASE', 'matches[0][0]=true', `matches[0][0] = true: the empty string matches the empty pattern.`, {});
+  emit(
+    'BASE',
+    'matches[0][0]=true',
+    `matches[0][0] = true: the empty string matches the empty pattern.`,
+    {},
+  );
 
   for (let j = 2; j <= P; j++) {
     cur = [0, j];
@@ -185,7 +190,16 @@ function View({ frame, previousFrame }: PluginViewProps<TableState>) {
         { k: 'written', v: `${st.filled}/${total}` },
         {
           k: 'match',
-          v: st.answer === null ? (curVal == null ? '…' : curVal ? '✓' : '✗') : st.answer ? 'yes' : 'no',
+          v:
+            st.answer === null
+              ? curVal == null
+                ? '…'
+                : curVal
+                  ? '✓'
+                  : '✗'
+              : st.answer
+                ? 'yes'
+                : 'no',
           ...(st.done ? { tone: st.answer ? ('yes' as const) : ('no' as const) } : {}),
         },
       ]}
@@ -214,7 +228,10 @@ function Inspector({ frame }: InspectorProps<TableState>) {
       <VizStatRow k="cell" v={st.cur ? `matches[${st.cur[0]}][${st.cur[1]}]` : '—'} />
       <VizStatRow k="value" v={curVal == null ? '—' : curVal ? '✓ true' : '✗ false'} />
       <VizStatRow k="cells filled" v={st.filled} />
-      <VizStatRow k="answer" v={st.answer === null ? '…filling' : st.answer ? 'match ✓' : 'no match ✗'} />
+      <VizStatRow
+        k="answer"
+        v={st.answer === null ? '…filling' : st.answer ? 'match ✓' : 'no match ✗'}
+      />
     </VizInspector>
   );
 }

@@ -133,7 +133,8 @@ export function compactLane(value: unknown): Primitive[] | null {
     Array.isArray(value) &&
     value.length > 0 &&
     value.every(
-      (item) => Array.isArray(item) && item.length > 0 && item.length <= 4 && item.every(isPrimitive),
+      (item) =>
+        Array.isArray(item) && item.length > 0 && item.length <= 4 && item.every(isPrimitive),
     )
   ) {
     return value.map((item) => formatValue(item, 18));
@@ -244,14 +245,7 @@ const semanticTextCache = new WeakMap<AlgorithmCanvasMeta, string>();
 export function semanticText(meta: AlgorithmCanvasMeta): string {
   const cached = semanticTextCache.get(meta);
   if (cached !== undefined) return cached;
-  const text = [
-    meta.id,
-    meta.title,
-    meta.category,
-    meta.pattern,
-    meta.visual,
-    ...(meta.tags ?? []),
-  ]
+  const text = [meta.id, meta.title, meta.category, meta.pattern, meta.visual, ...(meta.tags ?? [])]
     .join(' ')
     .toLowerCase();
   semanticTextCache.set(meta, text);
@@ -262,7 +256,6 @@ export function semanticMatch(meta: AlgorithmCanvasMeta, terms: readonly string[
   const text = semanticText(meta);
   return terms.some((term) => text.includes(term));
 }
-
 
 export function coordinate(value: unknown): [number, number] | null {
   if (
@@ -289,7 +282,6 @@ export function coordinateSet(value: unknown): Set<string> {
   return out;
 }
 
-
 export function primarySequence(state: UnknownRecord): { key: string; values: Primitive[] } | null {
   for (const key of PRIMARY_KEYS) {
     const value = state[key];
@@ -310,7 +302,8 @@ const SCAN_POINTER_KEYS = new Set(['i', 'j', 'k', 'current', 'index']);
 export function pointerMap(state: UnknownRecord, length: number): Map<number, string[]> {
   const map = new Map<number, string[]>();
   const hasScan = Object.entries(state).some(
-    ([key, value]) => SCAN_POINTER_KEYS.has(key) && typeof value === 'number' && Number.isInteger(value),
+    ([key, value]) =>
+      SCAN_POINTER_KEYS.has(key) && typeof value === 'number' && Number.isInteger(value),
   );
   for (const [key, value] of Object.entries(state)) {
     if (!POINTER_KEYS.has(key) || typeof value !== 'number' || !Number.isInteger(value)) continue;
@@ -408,4 +401,3 @@ export function appendStateNode(
     source ? [...scene.edges, edge('state-edge', source.id, summary.id, true)] : scene.edges,
   );
 }
-

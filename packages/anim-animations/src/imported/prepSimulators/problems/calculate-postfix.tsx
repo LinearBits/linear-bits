@@ -216,15 +216,6 @@ function Inspector({ frame }: InspectorProps<PostfixState>) {
 export const manifestId = 'prep-stacks-queues-calculate-postfix';
 export const title = 'Calculate postfix';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -253,7 +244,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'The tokens are ["4", "13", "5", "/", "+"]. 13 / 5 truncates toward zero. What is the value?',
+    prompt:
+      'The tokens are ["4", "13", "5", "/", "+"]. 13 / 5 truncates toward zero. What is the value?',
     choices: [
       { label: '6. The quotient is 2, then 4 + 2', correct: true },
       { label: '4. 5 / 13 is 0, then 4 + 0' },
@@ -265,19 +257,22 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The tokens are ["5", "-2", "-", "-3", "/"]. "-2" is a number. 7 / -3 truncates toward zero. What is the value?',
+    prompt:
+      'The tokens are ["5", "-2", "-", "-3", "/"]. "-2" is a number. 7 / -3 truncates toward zero. What is the value?',
     choices: [
       { label: '-2. 5 - (-2) is 7, and trunc(7 / -3) is -2', correct: true },
       { label: '-3. Floor division of 7 / -3 is -3' },
       { label: '1. The minus signs are operators, so the tokens do not parse' },
       { label: '7. The divide is ignored' },
     ],
-    explain: '"-2" and "-3" are negative numbers. 5 - (-2) is 7. Division toward zero makes 7 / -3 into -2, not the floor -3.',
+    explain:
+      '"-2" and "-3" are negative numbers. 5 - (-2) is 7. Division toward zero makes 7 / -3 into -2, not the floor -3.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each token is visited once and the stack holds the unfinished values. What is the cost?',
+    prompt:
+      'Each token is visited once and the stack holds the unfinished values. What is the cost?',
     choices: [
       { label: 'O(n) time and O(n) space', correct: true },
       { label: 'O(n^2) time — every operator restarts the scan' },

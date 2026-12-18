@@ -4,12 +4,14 @@ import type { ModuleStateStore } from './host';
 
 type Note = { id: string; title: string; updatedAt?: string; createdAt?: string };
 
-function createMockStore(opts: {
-  available?: boolean;
-  localInitial?: Record<string, unknown>;
-  readCloud?: <T = unknown>(key: string, signal?: AbortSignal) => Promise<T | null>;
-  writeCloud?: (key: string, value: unknown, signal?: AbortSignal) => Promise<boolean>;
-} = {}) {
+function createMockStore(
+  opts: {
+    available?: boolean;
+    localInitial?: Record<string, unknown>;
+    readCloud?: <T = unknown>(key: string, signal?: AbortSignal) => Promise<T | null>;
+    writeCloud?: (key: string, value: unknown, signal?: AbortSignal) => Promise<boolean>;
+  } = {},
+) {
   const local = new Map<string, unknown>(Object.entries(opts.localInitial ?? {}));
   const cloud = new Map<string, unknown>();
   let available = opts.available ?? true;
@@ -117,7 +119,9 @@ describe('createStateEntityApi (F035 race & durability guarantees)', () => {
     const { store, setAvailable } = createMockStore({
       available: false,
       readCloud: async () =>
-        [{ id: 'remote-1', title: 'From cloud', updatedAt: '2026-01-01T00:00:00Z' }] as unknown as never,
+        [
+          { id: 'remote-1', title: 'From cloud', updatedAt: '2026-01-01T00:00:00Z' },
+        ] as unknown as never,
     });
     const api = createStateEntityApi<Note>(store, 'Note');
 
@@ -171,10 +175,7 @@ describe('createStateEntityApi (F035 race & durability guarantees)', () => {
     expect(persisted.map((n) => n.id).sort()).toEqual(['n1', 'n2', 'n3']);
     expect((await api.list()).total).toBe(3);
 
-    await Promise.all([
-      api.update('n1', { title: 'First edited' }),
-      api.remove('n2'),
-    ]);
+    await Promise.all([api.update('n1', { title: 'First edited' }), api.remove('n2')]);
 
     expect(persisted.map((n) => n.id).sort()).toEqual(['n1', 'n3']);
     expect((await api.get('n1')).title).toBe('First edited');

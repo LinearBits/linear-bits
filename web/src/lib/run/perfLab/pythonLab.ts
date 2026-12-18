@@ -13,7 +13,8 @@ import { ladderNumbers } from './ladder';
 import { escapeRegExp, maskPython, matchingClose } from './source';
 
 type Instrumented =
-  { ok: true; code: string; params: string[]; hints: string[] } | { ok: false; reason: string };
+  | { ok: true; code: string; params: string[]; hints: string[] }
+  | { ok: false; reason: string };
 
 function indentWidth(text: string): number {
   return text.replace(/\t/g, '        ').length;

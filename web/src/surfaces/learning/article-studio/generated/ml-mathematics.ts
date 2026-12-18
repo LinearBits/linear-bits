@@ -7,534 +7,603 @@
 import type { ArticleSeries } from '../types';
 
 const series: ArticleSeries = {
-  "id": "ml-mathematics",
-  "title": "Mathematics of Machine Learning",
-  "tagline": "The equations, geometry, and decision rules underneath modern machine learning, built to be seen and tested",
-  "description": "From univariate tail scores and covariance-adjusted Mahalanobis ellipses to autoencoder manifolds and isolation trees — each article pairs memory rooms with interactive mathematical simulators you can manipulate in real time.",
-  "accent": "violet",
-  "status": "in-progress",
-  "plannedParts": 4,
-  "category": "ML mathematics",
-  "emblem": "cpu",
-  "articles": [
+  id: 'ml-mathematics',
+  title: 'Mathematics of Machine Learning',
+  tagline:
+    'The equations, geometry, and decision rules underneath modern machine learning, built to be seen and tested',
+  description:
+    'From univariate tail scores and covariance-adjusted Mahalanobis ellipses to autoencoder manifolds and isolation trees — each article pairs memory rooms with interactive mathematical simulators you can manipulate in real time.',
+  accent: 'violet',
+  status: 'in-progress',
+  plannedParts: 4,
+  category: 'ML mathematics',
+  emblem: 'cpu',
+  articles: [
     {
-      "slug": "anomaly-detection-mathematics",
-      "seriesId": "ml-mathematics",
-      "part": 1,
-      "title": "Anomaly Detection Mathematics: Five Lenses on What Does Not Belong",
-      "dek": "From a single standard-deviation tail to covariance-adjusted Mahalanobis ellipses, autoencoder bottlenecks, and isolation trees — the mathematical machinery that turns raw coordinates into an operational outlier decision.",
-      "question": "How do mathematical anomaly detectors turn raw coordinates into a principled outlier decision?",
-      "bigIdea": "Every anomaly detector pairs a geometric surprise score — univariate Z-score, covariance-adjusted Mahalanobis distance, bottleneck reconstruction error, or random tree isolation depth — with an explicit threshold policy.",
-      "cover": {
-        "src": "/articles/covers/anomaly-detection-mathematics.webp",
-        "alt": "Ness calibrates brass sigma calipers and a threshold weir while Tya rotates a tilted covariance ellipse hoop and Leo isolates an outlier with wooden gates.",
-        "room": "Metrology & covariance observatory",
-        "probe": "Why does the off-diagonal red pin look normal on each ruler yet fail inside the tilted brass hoop?",
-        "lead": "ness",
-        "support": [
-          "tya",
-          "leo"
-        ],
-        "glimpses": [
-          1,
-          2,
-          4
-        ]
+      slug: 'anomaly-detection-mathematics',
+      seriesId: 'ml-mathematics',
+      part: 1,
+      title: 'Anomaly Detection Mathematics: Five Lenses on What Does Not Belong',
+      dek: 'From a single standard-deviation tail to covariance-adjusted Mahalanobis ellipses, autoencoder bottlenecks, and isolation trees — the mathematical machinery that turns raw coordinates into an operational outlier decision.',
+      question:
+        'How do mathematical anomaly detectors turn raw coordinates into a principled outlier decision?',
+      bigIdea:
+        'Every anomaly detector pairs a geometric surprise score — univariate Z-score, covariance-adjusted Mahalanobis distance, bottleneck reconstruction error, or random tree isolation depth — with an explicit threshold policy.',
+      cover: {
+        src: '/articles/covers/anomaly-detection-mathematics.webp',
+        alt: 'Ness calibrates brass sigma calipers and a threshold weir while Tya rotates a tilted covariance ellipse hoop and Leo isolates an outlier with wooden gates.',
+        room: 'Metrology & covariance observatory',
+        probe:
+          'Why does the off-diagonal red pin look normal on each ruler yet fail inside the tilted brass hoop?',
+        lead: 'ness',
+        support: ['tya', 'leo'],
+        glimpses: [1, 2, 4],
       },
-      "highlight": {
-        "src": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-02.webp",
-        "alt": "Tilted-ellipse drafting study: Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly.",
-        "room": "Tilted-ellipse drafting study"
+      highlight: {
+        src: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-02.webp',
+        alt: 'Tilted-ellipse drafting study: Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly.',
+        room: 'Tilted-ellipse drafting study',
       },
-      "readingMinutes": 10,
-      "sceneCount": 5,
-      "category": "ML mathematics",
-      "date": "2026-11-04",
-      "tags": [
-        "anomaly-detection",
-        "statistics",
-        "mahalanobis-distance",
-        "isolation-forest",
-        "autoencoders"
+      readingMinutes: 10,
+      sceneCount: 5,
+      category: 'ML mathematics',
+      date: '2026-11-04',
+      tags: [
+        'anomaly-detection',
+        'statistics',
+        'mahalanobis-distance',
+        'isolation-forest',
+        'autoencoders',
       ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/anomaly-detection-mathematics.svg",
-        "alt": "A Gaussian bell curve, a tilted Mahalanobis covariance ellipse, an autoencoder bottleneck, and an isolation tree converging on a decision threshold"
+      video: null,
+      hero: {
+        src: '/articles/heroes/anomaly-detection-mathematics.svg',
+        alt: 'A Gaussian bell curve, a tilted Mahalanobis covariance ellipse, an autoencoder bottleneck, and an isolation tree converging on a decision threshold',
       },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
           {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "Every anomaly detector is a two-stage machine. The first stage maps an observation $x$ to a real-valued surprise score $s(x)$ that measures how poorly the point fits the normal regime. The second stage compares that continuous score against a threshold $\\tau$ to make a binary decision: normal or anomaly."
+            id: 'blk-001',
+            type: 'paragraph',
+            content:
+              'Every anomaly detector is a two-stage machine. The first stage maps an observation $x$ to a real-valued surprise score $s(x)$ that measures how poorly the point fits the normal regime. The second stage compares that continuous score against a threshold $\\tau$ to make a binary decision: normal or anomaly.',
           },
           {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "When a detector fails in production, the failure almost always traces back to a mismatch between the geometry of the normal data and the geometry assumed by the scoring function. A single-feature threshold misses correlated multivariate drift; a linear covariance ellipse misses curved manifolds; a reconstruction model struggles when irrelevant features drown out the bottleneck; and a good score still triggers false-alarm fatigue when its threshold $\\tau$ is chosen without calibration."
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'When a detector fails in production, the failure almost always traces back to a mismatch between the geometry of the normal data and the geometry assumed by the scoring function. A single-feature threshold misses correlated multivariate drift; a linear covariance ellipse misses curved manifolds; a reconstruction model struggles when irrelevant features drown out the bottleneck; and a good score still triggers false-alarm fatigue when its threshold $\\tau$ is chosen without calibration.',
           },
           {
-            "id": "blk-003",
-            "type": "image",
-            "content": "Five mathematical lenses on anomaly detection: four ways to score how surprising a point is, and the thresholding step that turns any continuous score into a decision.",
-            "props": {
-              "url": "/articles/figures/anomaly-detection-mathematics-overview.svg",
-              "alt": "Five mathematical lenses for anomaly detection: Z-score, Mahalanobis distance, Autoencoder reconstruction error, Isolation Forest path score, and Thresholding",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 580
-            }
+            id: 'blk-003',
+            type: 'image',
+            content:
+              'Five mathematical lenses on anomaly detection: four ways to score how surprising a point is, and the thresholding step that turns any continuous score into a decision.',
+            props: {
+              url: '/articles/figures/anomaly-detection-mathematics-overview.svg',
+              alt: 'Five mathematical lenses for anomaly detection: Z-score, Mahalanobis distance, Autoencoder reconstruction error, Isolation Forest path score, and Thresholding',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 580,
+            },
           },
           {
-            "id": "blk-004",
-            "type": "article-callout",
-            "content": "Keep the scoring equation and the decision threshold separate in your head. A scoring function ($|z|$, $D^2$, $e(x)$, or $s(x)$) ranks observations by surprise; the threshold $\\tau$ encodes how many false positives you are willing to tolerate for each true anomaly caught.",
-            "props": {
-              "tone": "key",
-              "title": "Score first, threshold second",
-              "anchorId": "score-first-threshold-second",
-              "items": []
-            }
+            id: 'blk-004',
+            type: 'article-callout',
+            content:
+              'Keep the scoring equation and the decision threshold separate in your head. A scoring function ($|z|$, $D^2$, $e(x)$, or $s(x)$) ranks observations by surprise; the threshold $\\tau$ encodes how many false positives you are willing to tolerate for each true anomaly caught.',
+            props: {
+              tone: 'key',
+              title: 'Score first, threshold second',
+              anchorId: 'score-first-threshold-second',
+              items: [],
+            },
           },
           {
-            "id": "blk-005",
-            "type": "heading-2",
-            "content": "Z-score (Univariate)",
-            "props": {
-              "anchorId": "z-score-univariate"
-            }
+            id: 'blk-005',
+            type: 'heading-2',
+            content: 'Z-score (Univariate)',
+            props: {
+              anchorId: 'z-score-univariate',
+            },
           },
           {
-            "id": "blk-006",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "z-score-univariate",
-              "stop": 1,
-              "locus": "ml-mathematics/anomaly-detection-mathematics/01",
-              "room": "Bell-gauge metrology hall",
-              "setting": "hall",
-              "cast": "ness",
-              "supportCast": "tya",
-              "interaction": "Tya holds the central mean plumb line steady while Ness slides the sigma caliper gates to test where the red bead crosses tau.",
-              "art": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-01.webp",
-              "action": "slides twin brass caliper gates outward from a central plumb line until a lone red glass bead rolls past the outer sigma gate.",
-              "meaning": "The univariate Z-score measures distance from the mean in standard deviation units and flags points beyond the threshold |z| > tau.",
-              "probe": "What unit do the brass caliper gates measure along the track?",
-              "beat": "Standardize the tail",
-              "connection": "The brass sigma calipers establish the single-feature baseline by measuring distance from the mean in standard deviations."
-            }
+            id: 'blk-006',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'z-score-univariate',
+              stop: 1,
+              locus: 'ml-mathematics/anomaly-detection-mathematics/01',
+              room: 'Bell-gauge metrology hall',
+              setting: 'hall',
+              cast: 'ness',
+              supportCast: 'tya',
+              interaction:
+                'Tya holds the central mean plumb line steady while Ness slides the sigma caliper gates to test where the red bead crosses tau.',
+              art: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-01.webp',
+              action:
+                'slides twin brass caliper gates outward from a central plumb line until a lone red glass bead rolls past the outer sigma gate.',
+              meaning:
+                'The univariate Z-score measures distance from the mean in standard deviation units and flags points beyond the threshold |z| > tau.',
+              probe: 'What unit do the brass caliper gates measure along the track?',
+              beat: 'Standardize the tail',
+              connection:
+                'The brass sigma calipers establish the single-feature baseline by measuring distance from the mean in standard deviations.',
+            },
           },
           {
-            "id": "blk-007",
-            "type": "paragraph",
-            "content": "When you monitor a single numerical feature — latency in milliseconds, a sensor temperature, or daily transaction volume — the simplest baseline expresses distance from the mean $\\mu$ in units of the standard deviation $\\sigma$:"
+            id: 'blk-007',
+            type: 'paragraph',
+            content:
+              'When you monitor a single numerical feature — latency in milliseconds, a sensor temperature, or daily transaction volume — the simplest baseline expresses distance from the mean $\\mu$ in units of the standard deviation $\\sigma$:',
           },
           {
-            "id": "blk-008",
-            "type": "paragraph",
-            "content": "$$z = \\frac{x - \\mu}{\\sigma}, \\qquad |z| &gt; \\tau \\implies \\text{anomaly}$$"
+            id: 'blk-008',
+            type: 'paragraph',
+            content:
+              '$$z = \\frac{x - \\mu}{\\sigma}, \\qquad |z| &gt; \\tau \\implies \\text{anomaly}$$',
           },
           {
-            "id": "blk-009",
-            "type": "paragraph",
-            "content": "Dividing by $\\sigma$ makes the score dimensionless. Whether $x$ is measured in microseconds or megabytes, $|z| = 3.0$ means the observation sits three standard deviations away from the empirical center. Under an approximately Gaussian distribution, about $68.3\\%$ of observations fall within $|z| \\le 1$, $95.4\\%$ within $|z| \\le 2$, and $99.7\\%$ within $|z| \\le 3$ (Grubbs, 1969)."
+            id: 'blk-009',
+            type: 'paragraph',
+            content:
+              'Dividing by $\\sigma$ makes the score dimensionless. Whether $x$ is measured in microseconds or megabytes, $|z| = 3.0$ means the observation sits three standard deviations away from the empirical center. Under an approximately Gaussian distribution, about $68.3\\%$ of observations fall within $|z| \\le 1$, $95.4\\%$ within $|z| \\le 2$, and $99.7\\%$ within $|z| \\le 3$ (Grubbs, 1969).',
           },
           {
-            "id": "blk-010",
-            "type": "paragraph",
-            "content": "Use the interactive <strong>Z-Score Tail Simulator</strong> below to drag the data point $x$, shift the mean $\\mu$, widen or tighten the spread $\\sigma$, and adjust the cutoff $\\tau$:"
+            id: 'blk-010',
+            type: 'paragraph',
+            content:
+              'Use the interactive <strong>Z-Score Tail Simulator</strong> below to drag the data point $x$, shift the mean $\\mu$, widen or tighten the spread $\\sigma$, and adjust the cutoff $\\tau$:',
           },
           {
-            "id": "blk-011",
-            "type": "article-simulator",
-            "content": "Drag x, μ, σ, and τ to see when a univariate observation crosses into the two-sided rejection tails |z| > τ.",
-            "props": {
-              "simulatorId": "z-score-univariate",
-              "title": "1. Z-Score (Univariate) Interactive Simulator",
-              "caption": "Drag x, μ, σ, and τ to see when a univariate observation crosses into the two-sided rejection tails |z| > τ."
-            }
+            id: 'blk-011',
+            type: 'article-simulator',
+            content:
+              'Drag x, μ, σ, and τ to see when a univariate observation crosses into the two-sided rejection tails |z| > τ.',
+            props: {
+              simulatorId: 'z-score-univariate',
+              title: '1. Z-Score (Univariate) Interactive Simulator',
+              caption:
+                'Drag x, μ, σ, and τ to see when a univariate observation crosses into the two-sided rejection tails |z| > τ.',
+            },
           },
           {
-            "id": "blk-012",
-            "type": "paragraph",
-            "content": "The univariate Z-score has two structural blind spots. First, sample mean $\\mu$ and sample standard deviation $\\sigma$ are themselves pulled by extreme outliers, which can inflate $\\sigma$ and mask the very spike you are trying to catch (a reason practitioners often substitute the median and median absolute deviation). Second, and more fundamentally, inspecting features one axis at a time cannot detect anomalies that violate the <strong>relationship between features</strong>."
+            id: 'blk-012',
+            type: 'paragraph',
+            content:
+              'The univariate Z-score has two structural blind spots. First, sample mean $\\mu$ and sample standard deviation $\\sigma$ are themselves pulled by extreme outliers, which can inflate $\\sigma$ and mask the very spike you are trying to catch (a reason practitioners often substitute the median and median absolute deviation). Second, and more fundamentally, inspecting features one axis at a time cannot detect anomalies that violate the <strong>relationship between features</strong>.',
           },
           {
-            "id": "blk-013",
-            "type": "heading-2",
-            "content": "Mahalanobis Distance (Multivariate)",
-            "props": {
-              "anchorId": "mahalanobis-distance-multivariate"
-            }
+            id: 'blk-013',
+            type: 'heading-2',
+            content: 'Mahalanobis Distance (Multivariate)',
+            props: {
+              anchorId: 'mahalanobis-distance-multivariate',
+            },
           },
           {
-            "id": "blk-014",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "mahalanobis-distance-multivariate",
-              "stop": 2,
-              "locus": "ml-mathematics/anomaly-detection-mathematics/02",
-              "room": "Tilted-ellipse drafting study",
-              "setting": "study",
-              "cast": "tya",
-              "supportCast": "ness",
-              "interaction": "Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly.",
-              "art": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-02.webp",
-              "action": "rotates a tilted brass covariance hoop around a diagonal cluster of blue pins so an off-axis red pin falls outside the ring.",
-              "meaning": "Mahalanobis distance weights displacement by the inverse covariance matrix so points that violate feature correlation are caught even when each axis looks normal.",
-              "probe": "Why does the tilted brass hoop catch the red pin that a circle would miss?",
-              "beat": "Tilt with covariance",
-              "connection": "The tilted brass covariance hoop shows why correlated features require inverse-covariance weighting to catch off-axis outliers."
-            }
+            id: 'blk-014',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'mahalanobis-distance-multivariate',
+              stop: 2,
+              locus: 'ml-mathematics/anomaly-detection-mathematics/02',
+              room: 'Tilted-ellipse drafting study',
+              setting: 'study',
+              cast: 'tya',
+              supportCast: 'ness',
+              interaction:
+                'Ness checks the normal axis rulers while Tya tightens the tilted covariance hoop that exposes the off-diagonal anomaly.',
+              art: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-02.webp',
+              action:
+                'rotates a tilted brass covariance hoop around a diagonal cluster of blue pins so an off-axis red pin falls outside the ring.',
+              meaning:
+                'Mahalanobis distance weights displacement by the inverse covariance matrix so points that violate feature correlation are caught even when each axis looks normal.',
+              probe: 'Why does the tilted brass hoop catch the red pin that a circle would miss?',
+              beat: 'Tilt with covariance',
+              connection:
+                'The tilted brass covariance hoop shows why correlated features require inverse-covariance weighting to catch off-axis outliers.',
+            },
           },
           {
-            "id": "blk-015",
-            "type": "paragraph",
-            "content": "Suppose engine temperature $x_1$ and rotational speed $x_2$ rise together along a tight diagonal. A high temperature at a low rotational speed is physically alarming even when neither coordinate exceeds its individual $3\\sigma$ bound. Euclidean distance $\\|x - \\mu\\|_2$ treats all directions in $\\mathbb{R}^d$ equally, drawing circular contours that ignore correlation."
+            id: 'blk-015',
+            type: 'paragraph',
+            content:
+              'Suppose engine temperature $x_1$ and rotational speed $x_2$ rise together along a tight diagonal. A high temperature at a low rotational speed is physically alarming even when neither coordinate exceeds its individual $3\\sigma$ bound. Euclidean distance $\\|x - \\mu\\|_2$ treats all directions in $\\mathbb{R}^d$ equally, drawing circular contours that ignore correlation.',
           },
           {
-            "id": "blk-016",
-            "type": "paragraph",
-            "content": "Prasanta Chandra Mahalanobis introduced the covariance-adjusted squared distance in 1936 to solve exactly this problem:"
+            id: 'blk-016',
+            type: 'paragraph',
+            content:
+              'Prasanta Chandra Mahalanobis introduced the covariance-adjusted squared distance in 1936 to solve exactly this problem:',
           },
           {
-            "id": "blk-017",
-            "type": "paragraph",
-            "content": "$$D^2 = (x - \\mu)^T \\Sigma^{-1} (x - \\mu), \\qquad D^2 &gt; \\tau \\implies \\text{anomaly}$$"
+            id: 'blk-017',
+            type: 'paragraph',
+            content:
+              '$$D^2 = (x - \\mu)^T \\Sigma^{-1} (x - \\mu), \\qquad D^2 &gt; \\tau \\implies \\text{anomaly}$$',
           },
           {
-            "id": "blk-018",
-            "type": "paragraph",
-            "content": "Here $x \\in \\mathbb{R}^d$ is a $d$-dimensional data point, $\\mu \\in \\mathbb{R}^d$ is the mean vector, and $\\Sigma \\in \\mathbb{R}^{d \\times d}$ is the covariance matrix. Multiplying by the precision matrix $\\Sigma^{-1}$ whitens the space: it rotates the axes to align with the principal components of the data and scales each principal axis by the inverse of its variance. Constant-distance contours of $D^2$ are tilted ellipsoids that hug the correlated cloud."
+            id: 'blk-018',
+            type: 'paragraph',
+            content:
+              'Here $x \\in \\mathbb{R}^d$ is a $d$-dimensional data point, $\\mu \\in \\mathbb{R}^d$ is the mean vector, and $\\Sigma \\in \\mathbb{R}^{d \\times d}$ is the covariance matrix. Multiplying by the precision matrix $\\Sigma^{-1}$ whitens the space: it rotates the axes to align with the principal components of the data and scales each principal axis by the inverse of its variance. Constant-distance contours of $D^2$ are tilted ellipsoids that hug the correlated cloud.',
           },
           {
-            "id": "blk-019",
-            "type": "paragraph",
-            "content": "Test this geometry directly in the <strong>Mahalanobis Distance Simulator</strong> — switch to the <strong>Off-Axis Outlier</strong> preset to see a point whose individual coordinates look ordinary while its covariance-adjusted $D^2$ crosses the rejection boundary:"
+            id: 'blk-019',
+            type: 'paragraph',
+            content:
+              'Test this geometry directly in the <strong>Mahalanobis Distance Simulator</strong> — switch to the <strong>Off-Axis Outlier</strong> preset to see a point whose individual coordinates look ordinary while its covariance-adjusted $D^2$ crosses the rejection boundary:',
           },
           {
-            "id": "blk-020",
-            "type": "article-simulator",
-            "content": "Rotate correlation ρ and move (x₁, x₂) to compare circular distance against covariance-adjusted Mahalanobis contours.",
-            "props": {
-              "simulatorId": "mahalanobis-distance",
-              "title": "2. Mahalanobis Distance (Multivariate) Interactive Simulator",
-              "caption": "Rotate correlation ρ and move (x₁, x₂) to compare circular distance against covariance-adjusted Mahalanobis contours."
-            }
+            id: 'blk-020',
+            type: 'article-simulator',
+            content:
+              'Rotate correlation ρ and move (x₁, x₂) to compare circular distance against covariance-adjusted Mahalanobis contours.',
+            props: {
+              simulatorId: 'mahalanobis-distance',
+              title: '2. Mahalanobis Distance (Multivariate) Interactive Simulator',
+              caption:
+                'Rotate correlation ρ and move (x₁, x₂) to compare circular distance against covariance-adjusted Mahalanobis contours.',
+            },
           },
           {
-            "id": "blk-021",
-            "type": "paragraph",
-            "content": "When the normal data are approximately multivariate Gaussian, $D^2$ follows a chi-square distribution $\\chi^2_d$ with $d$ degrees of freedom, giving a principled parametric choice for $\\tau$. Its limitation is that $\\Sigma$ captures only linear pairwise correlations and requires $n &gt; d$ samples (or shrinkage regularization) so $\\Sigma$ remains invertible."
+            id: 'blk-021',
+            type: 'paragraph',
+            content:
+              'When the normal data are approximately multivariate Gaussian, $D^2$ follows a chi-square distribution $\\chi^2_d$ with $d$ degrees of freedom, giving a principled parametric choice for $\\tau$. Its limitation is that $\\Sigma$ captures only linear pairwise correlations and requires $n &gt; d$ samples (or shrinkage regularization) so $\\Sigma$ remains invertible.',
           },
           {
-            "id": "blk-022",
-            "type": "heading-2",
-            "content": "Reconstruction Error (Autoencoder)",
-            "props": {
-              "anchorId": "reconstruction-error-autoencoder"
-            }
+            id: 'blk-022',
+            type: 'heading-2',
+            content: 'Reconstruction Error (Autoencoder)',
+            props: {
+              anchorId: 'reconstruction-error-autoencoder',
+            },
           },
           {
-            "id": "blk-023",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "reconstruction-error-autoencoder",
-              "stop": 3,
-              "locus": "ml-mathematics/anomaly-detection-mathematics/03",
-              "room": "Bottleneck casting workshop",
-              "setting": "workshop",
-              "cast": "ness",
-              "supportCast": "leo",
-              "interaction": "Leo feeds the narrow bottleneck die while Ness measures the squared residual gap between the input sculpture and its reconstructed cast.",
-              "art": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-03.webp",
-              "action": "presses a complex sculpture through a narrow brass die slot and measures the gap between the original piece and its reshaped cast.",
-              "meaning": "An autoencoder compresses input x through a low-dimensional bottleneck z and flags anomalies when the squared reconstruction error ||x - x_hat||_2^2 exceeds tau.",
-              "probe": "Why does the anomalous sculpture lose its shape after passing through the narrow slot?",
-              "beat": "Compress the manifold",
-              "connection": "The narrow bottleneck die replaces linear covariance with learned compression, flagging inputs whose reconstruction residual is large."
-            }
+            id: 'blk-023',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'reconstruction-error-autoencoder',
+              stop: 3,
+              locus: 'ml-mathematics/anomaly-detection-mathematics/03',
+              room: 'Bottleneck casting workshop',
+              setting: 'workshop',
+              cast: 'ness',
+              supportCast: 'leo',
+              interaction:
+                'Leo feeds the narrow bottleneck die while Ness measures the squared residual gap between the input sculpture and its reconstructed cast.',
+              art: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-03.webp',
+              action:
+                'presses a complex sculpture through a narrow brass die slot and measures the gap between the original piece and its reshaped cast.',
+              meaning:
+                'An autoencoder compresses input x through a low-dimensional bottleneck z and flags anomalies when the squared reconstruction error ||x - x_hat||_2^2 exceeds tau.',
+              probe:
+                'Why does the anomalous sculpture lose its shape after passing through the narrow slot?',
+              beat: 'Compress the manifold',
+              connection:
+                'The narrow bottleneck die replaces linear covariance with learned compression, flagging inputs whose reconstruction residual is large.',
+            },
           },
           {
-            "id": "blk-024",
-            "type": "paragraph",
-            "content": "When normal behavior lies on a curved, nonlinear, high-dimensional manifold — acoustic spectrograms, industrial telemetry vectors, or image patches — a single mean $\\mu$ and covariance matrix $\\Sigma$ cannot describe the shape of normal data. An <strong>autoencoder</strong> replaces the explicit density formula with a learned compression bottleneck (Hinton &amp; Salakhutdinov, 2006)."
+            id: 'blk-024',
+            type: 'paragraph',
+            content:
+              'When normal behavior lies on a curved, nonlinear, high-dimensional manifold — acoustic spectrograms, industrial telemetry vectors, or image patches — a single mean $\\mu$ and covariance matrix $\\Sigma$ cannot describe the shape of normal data. An <strong>autoencoder</strong> replaces the explicit density formula with a learned compression bottleneck (Hinton &amp; Salakhutdinov, 2006).',
           },
           {
-            "id": "blk-025",
-            "type": "paragraph",
-            "content": "An encoder network $f$ maps the input $x \\in \\mathbb{R}^d$ to a low-dimensional latent code $z = f(x) \\in \\mathbb{R}^k$ with $k \\ll d$, and a decoder network $g$ maps the code back to a reconstruction $\\hat{x} = g(z) \\in \\mathbb{R}^d$. Trained exclusively on normal examples, the bottleneck only has capacity to preserve the regularities of normal inputs. The anomaly score is the squared $L_2$ reconstruction error across all $d$ coordinates:"
+            id: 'blk-025',
+            type: 'paragraph',
+            content:
+              'An encoder network $f$ maps the input $x \\in \\mathbb{R}^d$ to a low-dimensional latent code $z = f(x) \\in \\mathbb{R}^k$ with $k \\ll d$, and a decoder network $g$ maps the code back to a reconstruction $\\hat{x} = g(z) \\in \\mathbb{R}^d$. Trained exclusively on normal examples, the bottleneck only has capacity to preserve the regularities of normal inputs. The anomaly score is the squared $L_2$ reconstruction error across all $d$ coordinates:',
           },
           {
-            "id": "blk-026",
-            "type": "paragraph",
-            "content": "$$e(x) = \\|x - \\hat{x}\\|<em>2^2 = \\sum</em>{i=1}^{d} (x_i - \\hat{x}_i)^2, \\qquad e(x) &gt; \\tau \\implies \\text{anomaly}$$"
+            id: 'blk-026',
+            type: 'paragraph',
+            content:
+              '$$e(x) = \\|x - \\hat{x}\\|<em>2^2 = \\sum</em>{i=1}^{d} (x_i - \\hat{x}_i)^2, \\qquad e(x) &gt; \\tau \\implies \\text{anomaly}$$',
           },
           {
-            "id": "blk-027",
-            "type": "paragraph",
-            "content": "When a point $x$ conforms to the learned manifold, $\\hat{x} \\approx x$ and $e(x)$ stays small. When an anomalous pattern arrives, projecting it through $z = f(x)$ strips away the out-of-distribution structure, producing a large residual $\\|x - \\hat{x}\\|_2^2$."
+            id: 'blk-027',
+            type: 'paragraph',
+            content:
+              'When a point $x$ conforms to the learned manifold, $\\hat{x} \\approx x$ and $e(x)$ stays small. When an anomalous pattern arrives, projecting it through $z = f(x)$ strips away the out-of-distribution structure, producing a large residual $\\|x - \\hat{x}\\|_2^2$.',
           },
           {
-            "id": "blk-028",
-            "type": "paragraph",
-            "content": "Experiment with the <strong>Autoencoder Reconstruction Simulator</strong> below to see how input deviation and bottleneck compression capacity shape $e(x)$:"
+            id: 'blk-028',
+            type: 'paragraph',
+            content:
+              'Experiment with the <strong>Autoencoder Reconstruction Simulator</strong> below to see how input deviation and bottleneck compression capacity shape $e(x)$:',
           },
           {
-            "id": "blk-029",
-            "type": "article-simulator",
-            "content": "Adjust structural deviation, bottleneck compression, and threshold τ to inspect per-dimension residuals (xᵢ − x̂ᵢ)².",
-            "props": {
-              "simulatorId": "autoencoder-reconstruction",
-              "title": "3. Reconstruction Error (Autoencoder) Interactive Simulator",
-              "caption": "Adjust structural deviation, bottleneck compression, and threshold τ to inspect per-dimension residuals (xᵢ − x̂ᵢ)²."
-            }
+            id: 'blk-029',
+            type: 'article-simulator',
+            content:
+              'Adjust structural deviation, bottleneck compression, and threshold τ to inspect per-dimension residuals (xᵢ − x̂ᵢ)².',
+            props: {
+              simulatorId: 'autoencoder-reconstruction',
+              title: '3. Reconstruction Error (Autoencoder) Interactive Simulator',
+              caption:
+                'Adjust structural deviation, bottleneck compression, and threshold τ to inspect per-dimension residuals (xᵢ − x̂ᵢ)².',
+            },
           },
           {
-            "id": "blk-030",
-            "type": "paragraph",
-            "content": "The engineering trade-off sits inside the bottleneck dimension $k$. If $k$ is too large, the autoencoder learns an identity mapping and reconstructs anomalies almost as well as normal points; if $k$ is too small, even normal variations suffer high reconstruction error."
+            id: 'blk-030',
+            type: 'paragraph',
+            content:
+              'The engineering trade-off sits inside the bottleneck dimension $k$. If $k$ is too large, the autoencoder learns an identity mapping and reconstructs anomalies almost as well as normal points; if $k$ is too small, even normal variations suffer high reconstruction error.',
           },
           {
-            "id": "blk-031",
-            "type": "heading-2",
-            "content": "Isolation-Based Anomaly Score (Isolation Forest)",
-            "props": {
-              "anchorId": "isolation-based-anomaly-score-isolation-forest"
-            }
+            id: 'blk-031',
+            type: 'heading-2',
+            content: 'Isolation-Based Anomaly Score (Isolation Forest)',
+            props: {
+              anchorId: 'isolation-based-anomaly-score-isolation-forest',
+            },
           },
           {
-            "id": "blk-032",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "isolation-based-anomaly-score-isolation-forest",
-              "stop": 4,
-              "locus": "ml-mathematics/anomaly-detection-mathematics/04",
-              "room": "Partition-gate archive",
-              "setting": "archive",
-              "cast": "leo",
-              "supportCast": "ness",
-              "interaction": "Ness records the short branch depth h=2 on the root ledger while Leo continues subdividing the crowded cluster of normal marbles.",
-              "art": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-04.webp",
-              "action": "drops two wooden divider slats across a sorting table, isolating a lone red marble at depth two while a dense blue cluster needs many more cuts.",
-              "meaning": "Isolation Forest isolates rare, distinct points in very few random splits, producing a short average path length E[h(x)] and an anomaly score s(x) close to 1.",
-              "probe": "Why does the lone red marble stop after only two divider slats?",
-              "beat": "Isolate by random cuts",
-              "connection": "The wooden partition gates invert density estimation by measuring how few random splits isolate a sparse point near the tree root."
-            }
+            id: 'blk-032',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'isolation-based-anomaly-score-isolation-forest',
+              stop: 4,
+              locus: 'ml-mathematics/anomaly-detection-mathematics/04',
+              room: 'Partition-gate archive',
+              setting: 'archive',
+              cast: 'leo',
+              supportCast: 'ness',
+              interaction:
+                'Ness records the short branch depth h=2 on the root ledger while Leo continues subdividing the crowded cluster of normal marbles.',
+              art: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-04.webp',
+              action:
+                'drops two wooden divider slats across a sorting table, isolating a lone red marble at depth two while a dense blue cluster needs many more cuts.',
+              meaning:
+                'Isolation Forest isolates rare, distinct points in very few random splits, producing a short average path length E[h(x)] and an anomaly score s(x) close to 1.',
+              probe: 'Why does the lone red marble stop after only two divider slats?',
+              beat: 'Isolate by random cuts',
+              connection:
+                'The wooden partition gates invert density estimation by measuring how few random splits isolate a sparse point near the tree root.',
+            },
           },
           {
-            "id": "blk-033",
-            "type": "paragraph",
-            "content": "The first three lenses profile what <strong>normal</strong> looks like and flag anything that deviates from that profile. In 2008, Fei Tony Liu, Kai Ming Ting, and Zhi-Hua Zhou inverted the question: instead of modeling dense normal regions, <strong>Isolation Forest</strong> measures how easy it is to isolate a point by random axis-aligned splits."
+            id: 'blk-033',
+            type: 'paragraph',
+            content:
+              'The first three lenses profile what <strong>normal</strong> looks like and flag anything that deviates from that profile. In 2008, Fei Tony Liu, Kai Ming Ting, and Zhi-Hua Zhou inverted the question: instead of modeling dense normal regions, <strong>Isolation Forest</strong> measures how easy it is to isolate a point by random axis-aligned splits.',
           },
           {
-            "id": "blk-034",
-            "type": "paragraph",
-            "content": "An Isolation Tree (<code>iTree</code>) recursively partitions a subsample of size $n$ by picking a random feature $x_j$ and a uniform random split value $t$ between that feature's minimum and maximum. Because anomalies are both <strong>few</strong> and <strong>different</strong>, they land in sparse regions and are isolated near the root in very few splits (short path length $h(x)$). Normal points sit inside dense clusters and require many splits before they are separated (large $h(x)$)."
+            id: 'blk-034',
+            type: 'paragraph',
+            content:
+              "An Isolation Tree (<code>iTree</code>) recursively partitions a subsample of size $n$ by picking a random feature $x_j$ and a uniform random split value $t$ between that feature's minimum and maximum. Because anomalies are both <strong>few</strong> and <strong>different</strong>, they land in sparse regions and are isolated near the root in very few splits (short path length $h(x)$). Normal points sit inside dense clusters and require many splits before they are separated (large $h(x)$).",
           },
           {
-            "id": "blk-035",
-            "type": "paragraph",
-            "content": "To compare path lengths across different subsample sizes $n$, Isolation Forest normalizes the expected path length $\\mathbb{E}[h(x)]$ across an ensemble of trees by $c(n)$, the average path length of an unsuccessful search in a Binary Search Tree of size $n$:"
+            id: 'blk-035',
+            type: 'paragraph',
+            content:
+              'To compare path lengths across different subsample sizes $n$, Isolation Forest normalizes the expected path length $\\mathbb{E}[h(x)]$ across an ensemble of trees by $c(n)$, the average path length of an unsuccessful search in a Binary Search Tree of size $n$:',
           },
           {
-            "id": "blk-036",
-            "type": "paragraph",
-            "content": "$$s(x) = 2^{-\\frac{\\mathbb{E}[h(x)]}{c(n)}}$$"
+            id: 'blk-036',
+            type: 'paragraph',
+            content: '$$s(x) = 2^{-\\frac{\\mathbb{E}[h(x)]}{c(n)}}$$',
           },
           {
-            "id": "blk-037",
-            "type": "paragraph",
-            "content": "This maps every observation into $(0, 1]$:"
+            id: 'blk-037',
+            type: 'paragraph',
+            content: 'This maps every observation into $(0, 1]$:',
           },
           {
-            "id": "blk-038",
-            "type": "bullet-list",
-            "content": "When $\\mathbb{E}[h(x)] \\ll c(n)$ (isolated near the root), $s(x) \\to 1$, signaling a strong anomaly."
+            id: 'blk-038',
+            type: 'bullet-list',
+            content:
+              'When $\\mathbb{E}[h(x)] \\ll c(n)$ (isolated near the root), $s(x) \\to 1$, signaling a strong anomaly.',
           },
           {
-            "id": "blk-039",
-            "type": "bullet-list",
-            "content": "When $\\mathbb{E}[h(x)] \\approx c(n)$, $s(x) \\approx 0.5$, indicating an ordinary interior point."
+            id: 'blk-039',
+            type: 'bullet-list',
+            content:
+              'When $\\mathbb{E}[h(x)] \\approx c(n)$, $s(x) \\approx 0.5$, indicating an ordinary interior point.',
           },
           {
-            "id": "blk-040",
-            "type": "bullet-list",
-            "content": "When $\\mathbb{E}[h(x)] \\gg c(n)$ (deep inside a dense cluster), $s(x) \\to 0$."
+            id: 'blk-040',
+            type: 'bullet-list',
+            content:
+              'When $\\mathbb{E}[h(x)] \\gg c(n)$ (deep inside a dense cluster), $s(x) \\to 0$.',
           },
           {
-            "id": "blk-041",
-            "type": "paragraph",
-            "content": "Explore how tree depth $h(x)$ and subsample size $n$ drive both the paper score $s(x)$ and scikit-learn's shifted score in the <strong>Isolation Forest Simulator</strong>:"
+            id: 'blk-041',
+            type: 'paragraph',
+            content:
+              "Explore how tree depth $h(x)$ and subsample size $n$ drive both the paper score $s(x)$ and scikit-learn's shifted score in the <strong>Isolation Forest Simulator</strong>:",
           },
           {
-            "id": "blk-042",
-            "type": "article-simulator",
-            "content": "Decrease average path length E[h(x)] to isolate a point near the root and watch s(x) approach 1.",
-            "props": {
-              "simulatorId": "isolation-forest",
-              "title": "4. Isolation-Based Anomaly Score Interactive Simulator",
-              "caption": "Decrease average path length E[h(x)] to isolate a point near the root and watch s(x) approach 1."
-            }
+            id: 'blk-042',
+            type: 'article-simulator',
+            content:
+              'Decrease average path length E[h(x)] to isolate a point near the root and watch s(x) approach 1.',
+            props: {
+              simulatorId: 'isolation-forest',
+              title: '4. Isolation-Based Anomaly Score Interactive Simulator',
+              caption:
+                'Decrease average path length E[h(x)] to isolate a point near the root and watch s(x) approach 1.',
+            },
           },
           {
-            "id": "blk-043",
-            "type": "article-callout",
-            "content": "In Liu et al.'s original formula $s(x) = 2^{-\\mathbb{E}[h(x)]/c(n)}$, <strong>higher values mean more anomalous</strong> ($s(x) \\to 1$). In <code>scikit-learn</code>'s <code>IsolationForest</code>, <code>score_samples(X)</code> returns the <strong>opposite</strong> sign convention (<code>-s(x)</code>), and <code>decision_function(X)</code> shifts that value by an offset so that <strong>lower (negative) scores are more anomalous</strong> and <code>predict(X)</code> returns <code>-1</code> for anomalies and <code>1</code> for normal points. Mixing the two conventions inversions your alert queue!",
-            "props": {
-              "tone": "myth",
-              "title": "Sign convention trap: Paper s(x) vs. scikit-learn score_samples()",
-              "anchorId": "sign-convention-trap-paper-s-x-vs-scikit-learn-score-samples",
-              "items": []
-            }
+            id: 'blk-043',
+            type: 'article-callout',
+            content:
+              "In Liu et al.'s original formula $s(x) = 2^{-\\mathbb{E}[h(x)]/c(n)}$, <strong>higher values mean more anomalous</strong> ($s(x) \\to 1$). In <code>scikit-learn</code>'s <code>IsolationForest</code>, <code>score_samples(X)</code> returns the <strong>opposite</strong> sign convention (<code>-s(x)</code>), and <code>decision_function(X)</code> shifts that value by an offset so that <strong>lower (negative) scores are more anomalous</strong> and <code>predict(X)</code> returns <code>-1</code> for anomalies and <code>1</code> for normal points. Mixing the two conventions inversions your alert queue!",
+            props: {
+              tone: 'myth',
+              title: 'Sign convention trap: Paper s(x) vs. scikit-learn score_samples()',
+              anchorId: 'sign-convention-trap-paper-s-x-vs-scikit-learn-score-samples',
+              items: [],
+            },
           },
           {
-            "id": "blk-044",
-            "type": "heading-2",
-            "content": "Thresholding and Python Implementation",
-            "props": {
-              "anchorId": "thresholding-and-python-implementation"
-            }
+            id: 'blk-044',
+            type: 'heading-2',
+            content: 'Thresholding and Python Implementation',
+            props: {
+              anchorId: 'thresholding-and-python-implementation',
+            },
           },
           {
-            "id": "blk-045",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "thresholding-and-python-implementation",
-              "stop": 5,
-              "locus": "ml-mathematics/anomaly-detection-mathematics/05",
-              "room": "Calibration weir observatory",
-              "setting": "observatory",
-              "cast": "ness",
-              "supportCast": "bruno",
-              "interaction": "Bruno sets the five-percent contamination dial on the Python control drum while Ness adjusts the horizontal threshold weir bar tau.",
-              "art": "/articles/scenes/ml-mathematics/anomaly-detection-mathematics-05.webp",
-              "action": "raises and lowers a horizontal brass weir bar across a vertical glass tube of floating beads to separate top-scoring coral beads from blue ones.",
-              "meaning": "Thresholding converts continuous anomaly scores into binary decisions using a percentile budget, a mean-plus-k-sigma cutoff, or a validation F1 maximum.",
-              "probe": "What changes when Ness moves the brass weir bar up or down without moving the beads?",
-              "beat": "Calibrate the cutoff",
-              "connection": "The adjustable brass weir bar turns any continuous anomaly score into a concrete decision rule governed by contamination or F1."
-            }
+            id: 'blk-045',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'thresholding-and-python-implementation',
+              stop: 5,
+              locus: 'ml-mathematics/anomaly-detection-mathematics/05',
+              room: 'Calibration weir observatory',
+              setting: 'observatory',
+              cast: 'ness',
+              supportCast: 'bruno',
+              interaction:
+                'Bruno sets the five-percent contamination dial on the Python control drum while Ness adjusts the horizontal threshold weir bar tau.',
+              art: '/articles/scenes/ml-mathematics/anomaly-detection-mathematics-05.webp',
+              action:
+                'raises and lowers a horizontal brass weir bar across a vertical glass tube of floating beads to separate top-scoring coral beads from blue ones.',
+              meaning:
+                'Thresholding converts continuous anomaly scores into binary decisions using a percentile budget, a mean-plus-k-sigma cutoff, or a validation F1 maximum.',
+              probe:
+                'What changes when Ness moves the brass weir bar up or down without moving the beads?',
+              beat: 'Calibrate the cutoff',
+              connection:
+                'The adjustable brass weir bar turns any continuous anomaly score into a concrete decision rule governed by contamination or F1.',
+            },
           },
           {
-            "id": "blk-046",
-            "type": "paragraph",
-            "content": "Whether you compute $|z|$, $D^2$, $e(x)$, or $s(x)$, a continuous anomaly score only orders your data from least surprising to most surprising. Converting that ranking into an operational alert requires a threshold $\\tau$:"
+            id: 'blk-046',
+            type: 'paragraph',
+            content:
+              'Whether you compute $|z|$, $D^2$, $e(x)$, or $s(x)$, a continuous anomaly score only orders your data from least surprising to most surprising. Converting that ranking into an operational alert requires a threshold $\\tau$:',
           },
           {
-            "id": "blk-047",
-            "type": "paragraph",
-            "content": "$$\\text{flag}(x) = \\begin{cases} \\text{anomaly} &amp; \\text{if } s(x) \\ge \\tau \\\\ \\text{normal} &amp; \\text{if } s(x) &lt; \\tau \\end{cases}$$"
+            id: 'blk-047',
+            type: 'paragraph',
+            content:
+              '$$\\text{flag}(x) = \\begin{cases} \\text{anomaly} &amp; \\text{if } s(x) \\ge \\tau \\\\ \\text{normal} &amp; \\text{if } s(x) &lt; \\tau \\end{cases}$$',
           },
           {
-            "id": "blk-048",
-            "type": "paragraph",
-            "content": "In practice, teams choose $\\tau$ using one of three strategies:"
+            id: 'blk-048',
+            type: 'paragraph',
+            content: 'In practice, teams choose $\\tau$ using one of three strategies:',
           },
           {
-            "id": "blk-049",
-            "type": "numbered-list",
-            "content": "<strong>Percentile (contamination budget)</strong> — flag the top $1\\%$ to $5\\%$ of scores when downstream review capacity or expected outlier proportion is fixed."
+            id: 'blk-049',
+            type: 'numbered-list',
+            content:
+              '<strong>Percentile (contamination budget)</strong> — flag the top $1\\%$ to $5\\%$ of scores when downstream review capacity or expected outlier proportion is fixed.',
           },
           {
-            "id": "blk-050",
-            "type": "numbered-list",
-            "content": "<strong>Parametric tail ($\\mu_s + k\\sigma_s$)</strong> — set $\\tau$ at $k$ standard deviations above the mean score (for example, $k = 3$) when score distributions are stable and unimodal."
+            id: 'blk-050',
+            type: 'numbered-list',
+            content:
+              '<strong>Parametric tail ($\\mu_s + k\\sigma_s$)</strong> — set $\\tau$ at $k$ standard deviations above the mean score (for example, $k = 3$) when score distributions are stable and unimodal.',
           },
           {
-            "id": "blk-051",
-            "type": "numbered-list",
-            "content": "<strong>Validation set optimization</strong> — when a small labeled validation set is available, sweep $\\tau$ to maximize $F_1$ or precision at a minimum recall floor."
+            id: 'blk-051',
+            type: 'numbered-list',
+            content:
+              '<strong>Validation set optimization</strong> — when a small labeled validation set is available, sweep $\\tau$ to maximize $F_1$ or precision at a minimum recall floor.',
           },
           {
-            "id": "blk-052",
-            "type": "paragraph",
-            "content": "Use the <strong>Thresholding &amp; Calibration Simulator</strong> below to slide $\\tau$ and observe the live confusion counts (TP, FP, FN) and $F_1$ score across the cohort:"
+            id: 'blk-052',
+            type: 'paragraph',
+            content:
+              'Use the <strong>Thresholding &amp; Calibration Simulator</strong> below to slide $\\tau$ and observe the live confusion counts (TP, FP, FN) and $F_1$ score across the cohort:',
           },
           {
-            "id": "blk-053",
-            "type": "article-simulator",
-            "content": "Slide τ across the scored cohort to balance false alarms (FP) against missed anomalies (FN) and maximize F1.",
-            "props": {
-              "simulatorId": "anomaly-thresholding",
-              "title": "5. Thresholding & Operational Decision Simulator",
-              "caption": "Slide τ across the scored cohort to balance false alarms (FP) against missed anomalies (FN) and maximize F1."
-            }
+            id: 'blk-053',
+            type: 'article-simulator',
+            content:
+              'Slide τ across the scored cohort to balance false alarms (FP) against missed anomalies (FN) and maximize F1.',
+            props: {
+              simulatorId: 'anomaly-thresholding',
+              title: '5. Thresholding & Operational Decision Simulator',
+              caption:
+                'Slide τ across the scored cohort to balance false alarms (FP) against missed anomalies (FN) and maximize F1.',
+            },
           },
           {
-            "id": "blk-054",
-            "type": "paragraph",
-            "content": "In Python's <code>scikit-learn</code> (Pedregosa et al., 2011), <code>IsolationForest</code> couples the ensemble scorer with a percentile threshold governed by the <code>contamination</code> hyperparameter:"
+            id: 'blk-054',
+            type: 'paragraph',
+            content:
+              "In Python's <code>scikit-learn</code> (Pedregosa et al., 2011), <code>IsolationForest</code> couples the ensemble scorer with a percentile threshold governed by the <code>contamination</code> hyperparameter:",
           },
           {
-            "id": "blk-055",
-            "type": "code",
-            "content": "from sklearn.ensemble import IsolationForest\n\n# X: numerical feature matrix of shape (n_samples, n_features)\nmodel = IsolationForest(\n    contamination=0.05,  # sets expected outlier proportion (top 5%)\n    random_state=42,\n)\n\n# Fit the trees and apply the learned threshold:\n# -1: anomaly, 1: normal\nlabels = model.fit_predict(X)\n\n# Raw continuous scores (Note: in sklearn, lower = more anomalous)\nraw_scores = model.score_samples(X)",
-            "props": {
-              "language": "python"
-            }
+            id: 'blk-055',
+            type: 'code',
+            content:
+              'from sklearn.ensemble import IsolationForest\n\n# X: numerical feature matrix of shape (n_samples, n_features)\nmodel = IsolationForest(\n    contamination=0.05,  # sets expected outlier proportion (top 5%)\n    random_state=42,\n)\n\n# Fit the trees and apply the learned threshold:\n# -1: anomaly, 1: normal\nlabels = model.fit_predict(X)\n\n# Raw continuous scores (Note: in sklearn, lower = more anomalous)\nraw_scores = model.score_samples(X)',
+            props: {
+              language: 'python',
+            },
           },
           {
-            "id": "blk-056",
-            "type": "paragraph",
-            "content": "Notice the two practical details highlighted in the code: <code>contamination=0.05</code> sets the expected outlier proportion on the training distribution (it is a percentile cutoff, not a guarantee on future batches), and <code>score_samples(X)</code> follows scikit-learn's lower-is-more-anomalous convention."
+            id: 'blk-056',
+            type: 'paragraph',
+            content:
+              "Notice the two practical details highlighted in the code: <code>contamination=0.05</code> sets the expected outlier proportion on the training distribution (it is a percentile cutoff, not a guarantee on future batches), and <code>score_samples(X)</code> follows scikit-learn's lower-is-more-anomalous convention.",
           },
           {
-            "id": "blk-057",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "<strong>Z-score ($z = (x - \\mu)/\\sigma$)</strong> is fast and interpretable for a single feature, but blind to multivariate correlation.",
-                "<strong>Mahalanobis distance ($D^2 = (x - \\mu)^T \\Sigma^{-1} (x - \\mu)$)</strong> accounts for linear feature correlations via the inverse covariance matrix $\\Sigma^{-1}$.",
-                "<strong>Autoencoder reconstruction error ($e(x) = \\|x - \\hat{x}\\|_2^2$)</strong> captures nonlinear manifolds by compressing through a bottleneck $z = f(x)$ and measuring what fails to reconstruct.",
+            id: 'blk-057',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                '<strong>Z-score ($z = (x - \\mu)/\\sigma$)</strong> is fast and interpretable for a single feature, but blind to multivariate correlation.',
+                '<strong>Mahalanobis distance ($D^2 = (x - \\mu)^T \\Sigma^{-1} (x - \\mu)$)</strong> accounts for linear feature correlations via the inverse covariance matrix $\\Sigma^{-1}$.',
+                '<strong>Autoencoder reconstruction error ($e(x) = \\|x - \\hat{x}\\|_2^2$)</strong> captures nonlinear manifolds by compressing through a bottleneck $z = f(x)$ and measuring what fails to reconstruct.',
                 "<strong>Isolation Forest ($s(x) = 2^{-\\mathbb{E}[h(x)]/c(n)}$)</strong> isolates rare, distinct points in few random splits without estimating density; remember that <code>sklearn</code>'s <code>score_samples()</code> reverses the sign so lower values indicate anomalies.",
-                "<strong>Thresholding ($s(x) \\ge \\tau$)</strong> is a policy decision — choose $\\tau$ by percentile budget, $\\mu + k\\sigma$, or validation $F_1$."
-              ]
-            }
+                '<strong>Thresholding ($s(x) \\ge \\tau$)</strong> is a policy decision — choose $\\tau$ by percentile budget, $\\mu + k\\sigma$, or validation $F_1$.',
+              ],
+            },
           },
           {
-            "id": "blk-058",
-            "type": "article-callout",
-            "content": "Open the <strong>Mahalanobis Distance Simulator</strong> in Section 2 and click <strong>Add to Canvas</strong>, then also add the <strong>Isolation Forest Simulator</strong> from Section 4 to the same Ideas Board. Compare how a correlated off-diagonal point behaves under covariance whitening versus random axis-aligned tree splits.",
-            "props": {
-              "tone": "try",
-              "title": "Try this today",
-              "anchorId": "try-this-today",
-              "items": []
-            }
+            id: 'blk-058',
+            type: 'article-callout',
+            content:
+              'Open the <strong>Mahalanobis Distance Simulator</strong> in Section 2 and click <strong>Add to Canvas</strong>, then also add the <strong>Isolation Forest Simulator</strong> from Section 4 to the same Ideas Board. Compare how a correlated off-diagonal point behaves under covariance whitening versus random axis-aligned tree splits.',
+            props: {
+              tone: 'try',
+              title: 'Try this today',
+              anchorId: 'try-this-today',
+              items: [],
+            },
           },
           {
-            "id": "blk-059",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
-                "Grubbs, F. E. (1969). Procedures for detecting outlying observations in samples. Technometrics, 11(1), 1–21.",
-                "Mahalanobis, P. C. (1936). On the generalized distance in statistics. Proceedings of the National Institute of Sciences of India, 2(1), 49–55.",
-                "Hinton, G. E., &amp; Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. Science, 313(5786), 504–507.",
-                "Liu, F. T., Ting, K. M., &amp; Zhou, Z.-H. (2008). Isolation Forest. Proceedings of the 2008 Eighth IEEE International Conference on Data Mining (ICDM), 413–422.",
-                "Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine Learning Research, 12, 2825–2830.",
-                "Chandola, V., Banerjee, A., &amp; Kumar, V. (2009). Anomaly detection: A survey. ACM Computing Surveys, 41(3), Article 15."
-              ]
-            }
-          }
-        ]
-      }
-    }
-  ]
+            id: 'blk-059',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
+                'Grubbs, F. E. (1969). Procedures for detecting outlying observations in samples. Technometrics, 11(1), 1–21.',
+                'Mahalanobis, P. C. (1936). On the generalized distance in statistics. Proceedings of the National Institute of Sciences of India, 2(1), 49–55.',
+                'Hinton, G. E., &amp; Salakhutdinov, R. R. (2006). Reducing the dimensionality of data with neural networks. Science, 313(5786), 504–507.',
+                'Liu, F. T., Ting, K. M., &amp; Zhou, Z.-H. (2008). Isolation Forest. Proceedings of the 2008 Eighth IEEE International Conference on Data Mining (ICDM), 413–422.',
+                'Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine Learning Research, 12, 2825–2830.',
+                'Chandola, V., Banerjee, A., &amp; Kumar, V. (2009). Anomaly detection: A survey. ACM Computing Surveys, 41(3), Article 15.',
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
 };
 
 export default series;

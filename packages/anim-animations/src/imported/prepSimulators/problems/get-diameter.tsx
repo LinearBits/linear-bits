@@ -204,15 +204,6 @@ function Inspector({ frame }: InspectorProps<DiameterState>) {
 export const manifestId = 'prep-trees-get-diameter';
 export const title = 'Get diameter';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-get-diameter');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

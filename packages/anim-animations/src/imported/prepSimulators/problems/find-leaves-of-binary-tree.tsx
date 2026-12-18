@@ -53,7 +53,7 @@ function record({ tree }: LeavesInput): Frame<LeavesState>[] {
   emit(
     'INIT',
     `${visited.length} placed`,
-    'A node\'s height is one more than its taller child. Equal heights leave in the same round.',
+    "A node's height is one more than its taller child. Equal heights leave in the same round.",
     { active: null, removedLayer: null, done: false },
   );
 
@@ -117,9 +117,7 @@ function View({ frame }: PluginViewProps<LeavesState>) {
   const layerItems = s.layers.map((l, idx) =>
     railItem(`L${idx}[${l.join(',')}]`, idx === s.removedLayer ? 'accent' : undefined),
   );
-  const resultLabel = s.done
-    ? s.layers.map((l) => `[${l.join(',')}]`).join('') || '[]'
-    : undefined;
+  const resultLabel = s.done ? s.layers.map((l) => `[${l.join(',')}]`).join('') || '[]' : undefined;
   const rail = (
     <>
       <RailGroup label="node">
@@ -163,15 +161,6 @@ function Inspector({ frame }: InspectorProps<LeavesState>) {
 export const manifestId = 'prep-trees-find-leaves-of-binary-tree';
 export const title = 'Find Leaves of Binary Tree';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -188,7 +177,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: '4 has been placed at height 0, and the left child of 2 is missing. What is 2\'s height?',
+    prompt:
+      "4 has been placed at height 0, and the left child of 2 is missing. What is 2's height?",
     choices: [
       { label: '1. The first round is still only 4 until 3 is placed', correct: true },
       { label: '0. A parent leaves with its child' },

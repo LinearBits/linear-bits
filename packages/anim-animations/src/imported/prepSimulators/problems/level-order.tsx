@@ -200,15 +200,6 @@ function Inspector({ frame }: InspectorProps<LevelOrderState>) {
 export const manifestId = 'prep-trees-level-order';
 export const title = 'Level order';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-level-order');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

@@ -56,23 +56,23 @@ export const quiz: QuizQuestion[] = [
 /** Ordered decomposition of the Go solution for the Code Studio reassemble drill. */
 export const codePieces: CodePiece[] = [
   {
-    id: "sig",
-    code: "func search(nums []int, target int) int {\n\tlo, hi := 0, len(nums)-1\n\tfor lo <= hi {",
-    role: "signature — return the index of target, or -1 if absent",
+    id: 'sig',
+    code: 'func search(nums []int, target int) int {\n\tlo, hi := 0, len(nums)-1\n\tfor lo <= hi {',
+    role: 'signature — return the index of target, or -1 if absent',
   },
   {
-    id: "core-a",
-    code: "\t\tmid := lo + (hi-lo)/2\n\t\tswitch {\n\t\tcase nums[mid] == target:\n\t\t\treturn mid",
-    role: "compare midpoint to target; return on exact match",
+    id: 'core-a',
+    code: '\t\tmid := lo + (hi-lo)/2\n\t\tswitch {\n\t\tcase nums[mid] == target:\n\t\t\treturn mid',
+    role: 'compare midpoint to target; return on exact match',
   },
   {
-    id: "core-b",
-    code: "\t\tcase nums[mid] < target:\n\t\t\tlo = mid + 1\n\t\tdefault:\n\t\t\thi = mid - 1\n\t\t}",
-    role: "shrink the search window left or right",
+    id: 'core-b',
+    code: '\t\tcase nums[mid] < target:\n\t\t\tlo = mid + 1\n\t\tdefault:\n\t\t\thi = mid - 1\n\t\t}',
+    role: 'shrink the search window left or right',
   },
   {
-    id: "close",
-    code: "\t}\n\treturn -1\n}",
-    role: "lo passed hi with no match → target is absent",
+    id: 'close',
+    code: '\t}\n\treturn -1\n}',
+    role: 'lo passed hi with no match → target is absent',
   },
 ];

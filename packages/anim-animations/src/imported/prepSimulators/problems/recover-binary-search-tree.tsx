@@ -179,16 +179,9 @@ function Inspector({ frame }: InspectorProps<RecoverState>) {
 export const manifestId = 'prep-trees-recover-binary-search-tree';
 export const title = 'Recover Binary Search Tree';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-recover-binary-search-tree');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-recover-binary-search-tree',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

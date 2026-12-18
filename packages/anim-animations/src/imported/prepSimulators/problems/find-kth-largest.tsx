@@ -215,7 +215,10 @@ function View({ frame }: PluginViewProps<KthState>) {
       value,
       tone,
       ...(index === s.target
-        ? { sub: s.done ? ordinal(s.k) : 'n−k', subTone: s.done ? ('good' as const) : ('look' as const) }
+        ? {
+            sub: s.done ? ordinal(s.k) : 'n−k',
+            subTone: s.done ? ('good' as const) : ('look' as const),
+          }
         : {}),
     };
   });
@@ -314,14 +317,6 @@ function computeKth(nums: number[], k: number): number {
   return a[lo]!;
 }
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -340,7 +335,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Easy',
     prompt: 'The pivot 4 lands at index 3, and the target index is 4. What is next?',
     choices: [
-      { label: 'Search indexes 4 through 5. The next pivot is 5, and it lands on index 4', correct: true },
+      {
+        label: 'Search indexes 4 through 5. The next pivot is 5, and it lands on index 4',
+        correct: true,
+      },
       { label: 'Recurse on indices 0..2 because the target sits in the smaller left part' },
       { label: 'Return 4. A pivot that misses the target is still the answer' },
       { label: 'Restart on the whole array. A miss means the partition is discarded' },
@@ -352,7 +350,10 @@ const practiceQuiz: QuizQuestion[] = [
     difficulty: 'Medium',
     prompt: '4 has been placed at index 3. What stays true?',
     choices: [
-      { label: '1, 2, and 3 sit to the left of 4. Index 4 is still in the active range', correct: true },
+      {
+        label: '1, 2, and 3 sit to the left of 4. Index 4 is still in the active range',
+        correct: true,
+      },
       { label: 'The search is finished. The first pivot is always the kth largest' },
       { label: '4 moves again on the next pass. A placed pivot can still change sides' },
       { label: 'Index 4 is discarded. The target is thrown away with the larger values' },
@@ -374,7 +375,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each partition places one pivot and shrinks the active range, with no extra array. What is the cost?',
+    prompt:
+      'Each partition places one pivot and shrinks the active range, with no extra array. What is the cost?',
     choices: [
       { label: 'O(n) average time and O(1) space', correct: true },
       { label: 'O(n) average time and O(n) space — the whole array is sorted into a copy' },

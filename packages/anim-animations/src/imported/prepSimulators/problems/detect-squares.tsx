@@ -8,20 +8,10 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type SqOp = { kind: 'add'; point: [number, number] } | { kind: 'count'; point: [number, number] };
@@ -174,10 +164,12 @@ function View({ frame, previousFrame }: PluginViewProps<SqState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('add(p) increments counts[(x,y)]',
+      steps={dkSteps(
+        'add(p) increments counts[(x,y)]',
         'scan stored p where px != qx && |dx| == |dy|',
         'ways += cnt[px,py] * cnt[px,qy] * cnt[qx,py]',
-        'return sum of ways',)}
+        'return sum of ways',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -192,7 +184,11 @@ function View({ frame, previousFrame }: PluginViewProps<SqState>) {
           sig={s.op ? `${s.op}${s.result !== null ? ` → ${s.result}` : ''}` : 'DetectSquares()'}
           tone={s.done || (s.result !== null && s.result > 0) ? 'good' : 'now'}
           pills={[
-            { label: 'points', value: `${s.points.length} (${Object.keys(s.counts).length} unique)`, tone: 'mem' },
+            {
+              label: 'points',
+              value: `${s.points.length} (${Object.keys(s.counts).length} unique)`,
+              tone: 'mem',
+            },
             ...(isCount && qx !== null && qy !== null
               ? [{ label: 'query corner', value: `(${qx}, ${qy})`, tone: 'now' as const }]
               : []),
@@ -212,7 +208,9 @@ function View({ frame, previousFrame }: PluginViewProps<SqState>) {
           </Pane>
           <Pane
             label="Diagonal Corner Products — |dx| == |dy| & px != qx"
-            tag={isCount ? `${squareProducts.length} diagonal candidate(s)` : 'awaiting count(qx, qy)'}
+            tag={
+              isCount ? `${squareProducts.length} diagonal candidate(s)` : 'awaiting count(qx, qy)'
+            }
             tagTone={s.result && s.result > 0 ? 'good' : 'look'}
           >
             <KVMap

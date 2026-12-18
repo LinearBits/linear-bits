@@ -85,7 +85,10 @@ export function reviewPages({
   ]);
   const add = (path, options) => {
     if (pages.has(path)) throw new Error(`Duplicate course page ${path}`);
-    pages.set(path, htmlPage({ ...options, courseId: studyData.courseId, accent: navigation.accent?.c1, math }));
+    pages.set(
+      path,
+      htmlPage({ ...options, courseId: studyData.courseId, accent: navigation.accent?.c1, math }),
+    );
   };
   const studio = (id) =>
     escapeHtml(new URL(`/learn/studio?item=${encodeURIComponent(id)}`, appOrigin));

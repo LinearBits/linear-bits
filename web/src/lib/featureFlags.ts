@@ -4,7 +4,14 @@ import { hasOwn } from '@/lib/runtime/hasOwn';
 import { isPackFeatureFlagEnabled } from './featureFlags/extensions';
 
 export type FeatureFlagGroup =
-  'core' | 'learning' | 'interviews' | 'jobs' | 'commerce' | 'platform' | 'labs' | 'external';
+  | 'core'
+  | 'learning'
+  | 'interviews'
+  | 'jobs'
+  | 'commerce'
+  | 'platform'
+  | 'labs'
+  | 'external';
 
 /**
  * Release stage. Shared vocabulary with the Go catalog — `internal/platform/featureflags`

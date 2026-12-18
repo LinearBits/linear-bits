@@ -106,10 +106,15 @@ function record(input: DijkstraInput): Frame<BellmanState>[] {
     { active: null, edge: null },
   );
   distance[input.src] = 0;
-  emit('SOURCE', `distance[${input.src}]=0`, `The source ${input.src} costs nothing to reach: distance[${input.src}] = 0.`, {
-    active: input.src,
-    edge: null,
-  });
+  emit(
+    'SOURCE',
+    `distance[${input.src}]=0`,
+    `The source ${input.src} costs nothing to reach: distance[${input.src}] = 0.`,
+    {
+      active: input.src,
+      edge: null,
+    },
+  );
 
   for (pass = 1; pass < n; pass++) {
     changed = false;
@@ -263,13 +268,7 @@ function View({ frame }: PluginViewProps<BellmanState>) {
         <ArrayRow
           values={s.distance.map(fmt)}
           cellTone={(i) =>
-            onPath.has(i)
-              ? 'found'
-              : s.edge?.[1] === i
-                ? 'lo'
-                : i === s.active
-                  ? 'hi'
-                  : ''
+            onPath.has(i) ? 'found' : s.edge?.[1] === i ? 'lo' : i === s.active ? 'hi' : ''
           }
           label={(i) => `dist[${i}]`}
           pointerSpace={false}
@@ -286,7 +285,10 @@ function Inspector({ frame }: InspectorProps<BellmanState>) {
     <VizInspector>
       <VizStatRow k="source" v={s.src} />
       <VizStatRow k="target" v={s.target} />
-      <VizStatRow k="pass" v={s.pass === 0 ? '—' : `${Math.min(s.pass, s.maxPass)} / ${s.maxPass}`} />
+      <VizStatRow
+        k="pass"
+        v={s.pass === 0 ? '—' : `${Math.min(s.pass, s.maxPass)} / ${s.maxPass}`}
+      />
       <VizStatRow k="changed" v={String(s.changed)} />
       <VizStatRow k="edge checks" v={s.checks} />
       <VizStatRow k="distance" v={distList(s.distance)} />

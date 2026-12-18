@@ -123,7 +123,16 @@ export function useRealtimeProfile(): RealtimeProfile {
 }
 
 function useRoomCommsState(): RoomComms {
-  const { self, players, spectators, send, subscribe, role, room, welcomeEpoch = 0 } = useGameRoom();
+  const {
+    self,
+    players,
+    spectators,
+    send,
+    subscribe,
+    role,
+    room,
+    welcomeEpoch = 0,
+  } = useGameRoom();
   const { userId } = useRealtimeProfile();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);

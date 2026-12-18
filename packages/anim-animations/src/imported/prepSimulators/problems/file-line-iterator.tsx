@@ -146,26 +146,20 @@ function Inspector({ frame }: InspectorProps<FileLineState>) {
 export const manifestId = 'prep-streams-io-file-line-iterator';
 export const title = 'File line iterator';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The file is "alpha\\nbeta\\ngamma" and nothing is parked. What does the first hasNext do?',
+    prompt:
+      'The file is "alpha\\nbeta\\ngamma" and nothing is parked. What does the first hasNext do?',
     choices: [
       { label: 'Return "alpha". hasNext yields the line' },
       { label: 'Park "alpha" and return true. The line is not yielded yet', correct: true },
       { label: 'Scan through beta. hasNext reads two lines ahead' },
       { label: 'Return false. The file has not been opened' },
     ],
-    explain: 'Nothing is parked, so Scan reads "alpha" and parks it. hasNext only reports that a line is waiting.',
+    explain:
+      'Nothing is parked, so Scan reads "alpha" and parks it. hasNext only reports that a line is waiting.',
   },
   {
     id: 'easy-goal',
@@ -189,7 +183,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '"alpha\\n". The newline stays on the line' },
       { label: 'true. next only reports that a line remains' },
     ],
-    explain: 'next hands over the parked text and clears the park. The newline is not part of the line.',
+    explain:
+      'next hands over the parked text and clears the park. The newline is not part of the line.',
   },
   {
     id: 'medium-edge',
@@ -197,7 +192,10 @@ const practiceQuiz: QuizQuestion[] = [
     prompt: 'The file is "alpha\\n\\nbeta\\n". How many lines are yielded?',
     choices: [
       { label: '2. A blank line and a trailing newline are both ignored' },
-      { label: '3 lines ["alpha", "", "beta"]: blank middle counts, final LF does not', correct: true },
+      {
+        label: '3 lines ["alpha", "", "beta"]: blank middle counts, final LF does not',
+        correct: true,
+      },
       { label: '4. The trailing newline is an extra empty line' },
       { label: '1. Only lines with letters count' },
     ],

@@ -31,7 +31,9 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 function record({ coins, amount }: CoinIIInput): Frame<MemoState>[] {
   const k = coins.length;
-  const grid: number[][] = Array.from({ length: k + 1 }, () => new Array<number>(amount + 1).fill(-1));
+  const grid: number[][] = Array.from({ length: k + 1 }, () =>
+    new Array<number>(amount + 1).fill(-1),
+  );
   const memo = new Map<string, number>();
   const stack: [number, number][] = [];
   let cur: DpCoord | null = null;
@@ -62,7 +64,13 @@ function record({ coins, amount }: CoinIIInput): Frame<MemoState>[] {
       {},
     );
     answer = 1;
-    emit('DONE', waysLabel(1), 'Return 1: there is exactly 1 way to make amount 0, the empty selection.', {}, 'good');
+    emit(
+      'DONE',
+      waysLabel(1),
+      'Return 1: there is exactly 1 way to make amount 0, the empty selection.',
+      {},
+      'good',
+    );
     return frames;
   }
 
@@ -132,7 +140,13 @@ function record({ coins, amount }: CoinIIInput): Frame<MemoState>[] {
     memo.set(key, total);
     grid[index]![remaining] = total;
     cur = [index, remaining];
-    kids = remaining - coin >= 0 ? [[index + 1, remaining], [index, remaining - coin]] : [[index + 1, remaining]];
+    kids =
+      remaining - coin >= 0
+        ? [
+            [index + 1, remaining],
+            [index, remaining - coin],
+          ]
+        : [[index + 1, remaining]];
     skip = skipWays;
     use = useWays;
     emit(
@@ -214,8 +228,18 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
       />
       <Choice
         options={[
-          { id: 'skip', label: 'skip', value: s.skip === null ? '—' : String(s.skip), picked: s.skip !== null },
-          { id: 'use', label: 'use', value: s.use === null ? '—' : String(s.use), picked: s.use !== null },
+          {
+            id: 'skip',
+            label: 'skip',
+            value: s.skip === null ? '—' : String(s.skip),
+            picked: s.skip !== null,
+          },
+          {
+            id: 'use',
+            label: 'use',
+            value: s.use === null ? '—' : String(s.use),
+            picked: s.use !== null,
+          },
         ]}
       />
       <div className="ac-chips" aria-label="call stack">

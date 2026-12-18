@@ -1,4 +1,11 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from './cn';
 import { chromeText } from './chromeTypography';
@@ -109,13 +116,15 @@ function WorkspaceHeaderTabList({
                 focusRing,
                 chromeText.xs,
                 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-1.5 font-medium no-underline transition-colors motion-reduce:transition-none pointer-coarse:min-h-11',
-                active
-                  ? 'border-accent text-ink'
-                  : 'border-transparent text-ink3 hover:text-ink',
+                active ? 'border-accent text-ink' : 'border-transparent text-ink3 hover:text-ink',
                 item.disabled && 'pointer-events-none opacity-50',
               )}
             >
-              {item.icon ? <span aria-hidden="true" className="shrink-0 [&>svg]:size-3.5">{item.icon}</span> : null}
+              {item.icon ? (
+                <span aria-hidden="true" className="shrink-0 [&>svg]:size-3.5">
+                  {item.icon}
+                </span>
+              ) : null}
               <span>{item.label}</span>
               {item.badge !== undefined ? (
                 <span className="rounded bg-panel2 px-1.5 py-0.5 text-xs leading-none tabular-nums text-ink3">
@@ -194,12 +203,14 @@ function WorkspaceHeaderTabList({
               focusRing,
               chromeText.xs,
               'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-1.5 font-medium transition-colors motion-reduce:transition-none pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-50',
-              active
-                ? 'border-accent text-ink'
-                : 'border-transparent text-ink3 hover:text-ink',
+              active ? 'border-accent text-ink' : 'border-transparent text-ink3 hover:text-ink',
             )}
           >
-            {item.icon ? <span aria-hidden="true" className="shrink-0 [&>svg]:size-3.5">{item.icon}</span> : null}
+            {item.icon ? (
+              <span aria-hidden="true" className="shrink-0 [&>svg]:size-3.5">
+                {item.icon}
+              </span>
+            ) : null}
             <span>{item.label}</span>
             {item.badge !== undefined ? (
               <span className="rounded-full bg-panel2 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-ink3">

@@ -40,7 +40,8 @@ import { focusWasLost, useDiscardGuard, usePageKey } from './viewerHooks';
 
 /** `opened` is the draft as the form opened, so leaving asks only when something changed. */
 type EditorState = { draft: ResourceDraft; opened: ResourceDraft } & (
-  { mode: 'create' } | { mode: 'edit'; id: string }
+  | { mode: 'create' }
+  | { mode: 'edit'; id: string }
 );
 
 const DISCARD_QUESTION = 'Discard your changes to this link?';

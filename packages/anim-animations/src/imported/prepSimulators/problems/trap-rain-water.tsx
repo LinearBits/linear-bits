@@ -160,7 +160,8 @@ function View({ frame }: PluginViewProps<TrapState>) {
         <div className="ac-bars" style={{ ['--n' as string]: Math.max(s.height.length, 1) }}>
           {s.height.map((height, index) => {
             const water = s.water[index] ?? 0;
-            const tone = !s.done && (index === s.l || index === s.r) ? 'is-now' : water > 0 ? 'is-window' : '';
+            const tone =
+              !s.done && (index === s.l || index === s.r) ? 'is-now' : water > 0 ? 'is-window' : '';
             return (
               <div key={index} className={`ac-col ${tone}`}>
                 <div className="shaft">
@@ -200,15 +201,6 @@ function Inspector({ frame }: InspectorProps<TrapState>) {
 
 export const manifestId = 'prep-arrays-trap-rain-water';
 export const title = 'Trap rain water';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-trap-rain-water');
 export const simulator: ProblemSimulator = {

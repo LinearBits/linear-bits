@@ -117,14 +117,6 @@ function Inspector({ frame }: InspectorProps<MissingState>) {
 export const manifestId = 'prep-math-find-missing-number';
 export const title = 'Find missing number';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-find-missing-number');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

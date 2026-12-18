@@ -3,7 +3,15 @@ import { createRecorder } from '@linear-anim/runtime';
 import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import type { AlternativeSimulator } from '../types';
-import { Cell, Cells, DpCanvas, Hopper, Lane, Track, useReplacedValues } from '../problems/dp-canvas';
+import {
+  Cell,
+  Cells,
+  DpCanvas,
+  Hopper,
+  Lane,
+  Track,
+  useReplacedValues,
+} from '../problems/dp-canvas';
 
 interface SplitInput {
   s: string;
@@ -144,7 +152,10 @@ function View({ frame, previousFrame }: PluginViewProps<SplitState>) {
   const type = frame.move.type;
   const letters = s.s.split('');
   const values = shown(s.cost);
-  const replaced = useReplacedValues(values, previousFrame ? shown(previousFrame.state.cost) : null);
+  const replaced = useReplacedValues(
+    values,
+    previousFrame ? shown(previousFrame.state.cost) : null,
+  );
   const step = s.done ? 2 : type === 'INIT' || type === 'COUNT' ? 0 : 1;
   const story = s.done
     ? `${s.best} deletions`
@@ -202,7 +213,9 @@ function View({ frame, previousFrame }: PluginViewProps<SplitState>) {
                       : value === s.best
                         ? 'is-good'
                         : '';
-              return <Cell key={k} i={k} value={value} tone={tone} prev={replaced[k]} indexOutside />;
+              return (
+                <Cell key={k} i={k} value={value} tone={tone} prev={replaced[k]} indexOutside />
+              );
             })}
           </Cells>
           <Hopper at={s.split} label="cut" tone={s.done ? 'good' : 'accent'} />

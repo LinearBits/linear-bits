@@ -333,16 +333,9 @@ const SAMPLE_NODES: NaryNode[] = [
   { label: '8', children: [] }, // 7
 ];
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-nary-tree-distance-of-two-nodes');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-nary-tree-distance-of-two-nodes',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

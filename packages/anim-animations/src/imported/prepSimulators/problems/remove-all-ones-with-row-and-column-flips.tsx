@@ -181,15 +181,9 @@ function Inspector({ frame }: InspectorProps<RemoveOnesState>) {
 export const manifestId = 'prep-matrices-remove-all-ones-with-row-and-column-flips';
 export const title = 'Remove All Ones With Row and Column Flips';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-matrices-remove-all-ones-with-row-and-column-flips');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-matrices-remove-all-ones-with-row-and-column-flips',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -119,7 +119,8 @@ function actualCancelled(nums: readonly number[], through: number, index: number
 export function expectedChipRole(state: DupMissState, value: number): DupMissChipRole {
   if (state.missing !== null && value === state.missing) return 'miss';
   if (state.liveExpect === value) return 'seek';
-  if (state.foldedActual > 0 && expectCancelled(state.nums, state.foldedActual, value)) return 'gone';
+  if (state.foldedActual > 0 && expectCancelled(state.nums, state.foldedActual, value))
+    return 'gone';
   if (state.foldedActual === state.n && state.hole === value) return 'hole';
   if (state.foldedExpect >= value) return 'folded';
   return 'plain';
@@ -129,7 +130,8 @@ export function actualChipRole(state: DupMissState, index: number): DupMissChipR
   const value = state.nums[index]!;
   if (state.dup !== null && value === state.dup) return 'dup';
   if (state.liveActual === index) return 'seek';
-  if (index < state.foldedActual) return actualCancelled(state.nums, state.foldedActual, index) ? 'gone' : 'extra';
+  if (index < state.foldedActual)
+    return actualCancelled(state.nums, state.foldedActual, index) ? 'gone' : 'extra';
   return 'plain';
 }
 
@@ -193,9 +195,14 @@ export function record({ nums }: DupMissInput): Frame<DupMissState>[] {
     emit(type, note, caption, current, tone);
   };
 
-  step('INIT', `n=${n}`, `1..${n} should each appear once in [${nums.join(', ')}]. Start xorAll = 0, then fold in every expected value and every array value.`, {
-    phase: 'init',
-  });
+  step(
+    'INIT',
+    `n=${n}`,
+    `1..${n} should each appear once in [${nums.join(', ')}]. Start xorAll = 0, then fold in every expected value and every array value.`,
+    {
+      phase: 'init',
+    },
+  );
 
   let xorAll = 0;
   for (let value = 1; value <= n; value++) {
@@ -227,9 +234,7 @@ export function record({ nums }: DupMissInput): Frame<DupMissState>[] {
         foldedActual: index + 1,
         liveActual: index,
         liveExpect: null,
-        ...(finished && pair
-          ? { cancelled: true, extra: pair.extra, hole: pair.hole }
-          : {}),
+        ...(finished && pair ? { cancelled: true, extra: pair.extra, hole: pair.hole } : {}),
       },
     );
   }
@@ -360,7 +365,9 @@ function boardStory(state: DupMissState): string {
     return `^ nums[${state.liveActual}] = ${state.xorAll}`;
   }
   if (state.phase === 'split' && state.rightBit !== null) {
-    return state.rightBit === 1 ? 'rightBit 1 splits even and odd' : `rightBit ${state.rightBit} splits the pair`;
+    return state.rightBit === 1
+      ? 'rightBit 1 splits even and odd'
+      : `rightBit ${state.rightBit} splits the pair`;
   }
   if (state.phase === 'bucket' && state.bucketSide === 'x' && state.liveExpect !== null) {
     return `${state.liveExpect} → bucket X = ${state.x}`;
@@ -376,9 +383,12 @@ function boardStory(state: DupMissState): string {
   }
   if (state.phase === 'decide' && state.dup === null && state.liveActual !== null) {
     const value = state.nums[state.liveActual];
-    return value === state.x ? `nums[${state.liveActual}] = ${state.x}` : `nums[${state.liveActual}] ≠ ${state.x}`;
+    return value === state.x
+      ? `nums[${state.liveActual}] = ${state.x}`
+      : `nums[${state.liveActual}] ≠ ${state.x}`;
   }
-  if (state.dup !== null && state.missing !== null) return `dup ${state.dup} · miss ${state.missing}`;
+  if (state.dup !== null && state.missing !== null)
+    return `dup ${state.dup} · miss ${state.missing}`;
   return '';
 }
 
@@ -418,7 +428,10 @@ function BucketMark() {
         strokeWidth="1.8"
         strokeLinecap="round"
       />
-      <path d="M5.2 8.2h13.6a1 1 0 0 1 1 1.15l-1.35 11.1a1.3 1.3 0 0 1-1.28 1.15H6.83a1.3 1.3 0 0 1-1.28-1.15L4.2 9.35a1 1 0 0 1 1-1.15z" fill="currentColor" />
+      <path
+        d="M5.2 8.2h13.6a1 1 0 0 1 1 1.15l-1.35 11.1a1.3 1.3 0 0 1-1.28 1.15H6.83a1.3 1.3 0 0 1-1.28-1.15L4.2 9.35a1 1 0 0 1 1-1.15z"
+        fill="currentColor"
+      />
     </svg>
   );
 }
@@ -477,7 +490,8 @@ function View({ frame }: PluginViewProps<DupMissState>) {
       state.phase === 'bucket' ||
       state.phase === 'decide' ||
       state.phase === 'done');
-  const showBuckets = state.phase === 'bucket' || state.phase === 'decide' || state.phase === 'done';
+  const showBuckets =
+    state.phase === 'bucket' || state.phase === 'decide' || state.phase === 'done';
   const story = boardStory(state);
   const expected = Array.from({ length: state.n }, (_, index) => index + 1);
   const dot = (value: number): 'set' | 'clear' | null => {
@@ -537,7 +551,9 @@ function View({ frame }: PluginViewProps<DupMissState>) {
           </div>
         </div>
 
-        <p key={story} className="dup-miss-story">{story}</p>
+        <p key={story} className="dup-miss-story">
+          {story}
+        </p>
 
         <div className="dup-miss-buckets">
           <BucketLane
@@ -561,7 +577,10 @@ function View({ frame }: PluginViewProps<DupMissState>) {
             <span className="dup-miss-lane__rail" aria-hidden="true" />
             <span>duplicate</span>
             <span className="dup-miss-members" />
-            <Figure tick={state.dup === null ? 'dup-wait' : `dup:${state.dup}`} value={state.dup ?? '…'} />
+            <Figure
+              tick={state.dup === null ? 'dup-wait' : `dup:${state.dup}`}
+              value={state.dup ?? '…'}
+            />
           </div>
           <div className={`dup-miss-lane${state.missing !== null ? ' is-miss' : ''}`}>
             <span className="dup-miss-lane__rail" aria-hidden="true" />
@@ -615,14 +634,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'The array is [1, 2, 2, 4]. Which value is repeated, and which value from 1..4 is absent?',
+    prompt:
+      'The array is [1, 2, 2, 4]. Which value is repeated, and which value from 1..4 is absent?',
     choices: [
       { label: '[2, 3]. 2 is the duplicate and 3 is missing', correct: true },
       { label: '[3, 2]. The missing value is reported first' },
       { label: '[2, 4]. The last value is treated as missing' },
       { label: '[1, 3]. The first value is the duplicate' },
     ],
-    explain: '1 and 4 cancel against 1..4. 2 is left over from the extra copy, and 3 was never in the array.',
+    explain:
+      '1 and 4 cancel against 1..4. 2 is left over from the extra copy, and 3 was never in the array.',
   },
   {
     id: 'easy-goal',
@@ -658,12 +679,14 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[4, 3]. The missing value is reported as the duplicate' },
       { label: '[5, 4]. The largest value is the duplicate' },
     ],
-    explain: 'The array is unsorted. 3 is the value that occurs, and 4 is the value from 1..5 that does not.',
+    explain:
+      'The array is unsorted. 3 is the value that occurs, and 4 is the value from 1..5 that does not.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'The array is scanned a constant number of times, and only a few integers are stored. What is the cost?',
+    prompt:
+      'The array is scanned a constant number of times, and only a few integers are stored. What is the cost?',
     choices: [
       { label: 'O(n) time and O(1) space', correct: true },
       { label: 'O(n log n) time and O(n) space — the array is sorted first' },

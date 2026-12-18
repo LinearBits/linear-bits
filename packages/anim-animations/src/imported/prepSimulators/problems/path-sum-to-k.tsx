@@ -133,7 +133,8 @@ function pathLooks(s: PathSumState, move: string): TreeLooks {
   // Before the DFS starts nothing is finished; after it, everything is.
   const curPos = cur === null ? (s.done ? Number.POSITIVE_INFINITY : -1) : (order.get(cur) ?? 0);
   // Backtracking out of a node means its whole subtree is explored.
-  const explored = (i: number) => move === 'UNDO' && cur !== null && i !== cur && ancestry(i).includes(cur);
+  const explored = (i: number) =>
+    move === 'UNDO' && cur !== null && i !== cur && ancestry(i).includes(cur);
   const sumAt = (i: number) => ancestry(i).reduce((acc, j) => acc + value(j), 0);
   // On a hit, every ancestor prefix equal to sum − k starts a path down to here.
   const good = new Set<number>();
@@ -153,10 +154,19 @@ function pathLooks(s: PathSumState, move: string): TreeLooks {
   return {
     node: (i) => {
       const live = i === cur;
-      const finished = s.done || explored(i) || (!onPath.has(i) && !live && (order.get(i) ?? 0) < curPos);
+      const finished =
+        s.done || explored(i) || (!onPath.has(i) && !live && (order.get(i) ?? 0) < curPos);
       const showSum = onPath.has(i) || (live && move !== 'UNDO');
       return {
-        tone: good.has(i) ? 'good' : live ? 'now' : onPath.has(i) ? 'path' : finished ? 'done' : 'idle',
+        tone: good.has(i)
+          ? 'good'
+          : live
+            ? 'now'
+            : onPath.has(i)
+              ? 'path'
+              : finished
+                ? 'done'
+                : 'idle',
         badge: showSum ? `Σ${sumAt(i)}` : undefined,
         badgeTone: lookedUp.has(i) ? 'look' : good.has(i) ? 'good' : live ? 'now' : 'mem',
       };
@@ -230,7 +240,11 @@ function View({ frame, previousFrame }: PluginViewProps<PathSumState>) {
                     : undefined,
               ...(diff.was.has(sum) ? { was: diff.was.get(sum) as number } : {}),
             }))}
-            gone={diff.gone.map(([sum, times]) => ({ id: String(sum), k: sum, v: times as number }))}
+            gone={diff.gone.map(([sum, times]) => ({
+              id: String(sum),
+              k: sum,
+              v: times as number,
+            }))}
           />
         }
       />
@@ -256,15 +270,6 @@ function Inspector({ frame }: InspectorProps<PathSumState>) {
 
 export const manifestId = 'prep-trees-path-sum-to-k';
 export const title = 'Path sum to K';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-path-sum-to-k');
 export const simulator: ProblemSimulator = {

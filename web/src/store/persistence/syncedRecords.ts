@@ -110,7 +110,8 @@ function rowsToSet(rows: readonly SyncedRecordRow[]): Record<string, SyncedRecor
 }
 
 type PushOp =
-  { kind: 'put'; row: SyncedRecordRow; t: number } | { kind: 'delete'; row: SyncedRecordDeleteRow };
+  | { kind: 'put'; row: SyncedRecordRow; t: number }
+  | { kind: 'delete'; row: SyncedRecordDeleteRow };
 
 interface RecordCollectionSync {
   engine: ServerSync<SyncedRecordSet>;

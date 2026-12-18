@@ -11,13 +11,7 @@ import { workedPrepPracticeQuiz } from '../workedPrepPracticeQuizzes.ts';
 import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  diffMap,
-  HashRow,
-  MapShelf,
-  type RowCell,
-  type TileTone,
-} from './hash-family-kit';
+import { diffMap, HashRow, MapShelf, type RowCell, type TileTone } from './hash-family-kit';
 
 interface PopulationInput {
   years: [number, number][]; // [birth, death] intervals
@@ -202,7 +196,10 @@ function View({ frame, previousFrame }: PluginViewProps<PopulationState>) {
       index: String(yr),
       tone: best ? 'good' : now ? 'now' : done ? 'dim' : '',
       ...(pop !== null && pop !== undefined
-        ? { sub: `Σ${pop}`, subTone: best ? ('good' as const) : now ? ('now' as const) : ('mem' as const) }
+        ? {
+            sub: `Σ${pop}`,
+            subTone: best ? ('good' as const) : now ? ('now' as const) : ('mem' as const),
+          }
         : {}),
     };
   });
@@ -236,8 +233,14 @@ function View({ frame, previousFrame }: PluginViewProps<PopulationState>) {
       ) : (
         <HashRow
           cells={years}
-          pointers={[{ at: s.i, label: 'i', ...(move === 'PEAK' ? { tone: 'good' as const } : {}) }]}
-          spans={done && bestIdx >= 0 ? [{ l: bestIdx, r: bestIdx, tone: 'good', label: `peak ${s.bestPop}` }] : []}
+          pointers={[
+            { at: s.i, label: 'i', ...(move === 'PEAK' ? { tone: 'good' as const } : {}) },
+          ]}
+          spans={
+            done && bestIdx >= 0
+              ? [{ l: bestIdx, r: bestIdx, tone: 'good', label: `peak ${s.bestPop}` }]
+              : []
+          }
         />
       )}
       <MapShelf
@@ -282,15 +285,9 @@ function Inspector({ frame }: InspectorProps<PopulationState>) {
 export const manifestId = 'prep-hash-maps-find-year-with-most-population';
 export const title = 'Find year with most population';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-hash-maps-find-year-with-most-population');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-hash-maps-find-year-with-most-population',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

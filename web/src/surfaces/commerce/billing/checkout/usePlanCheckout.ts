@@ -223,7 +223,8 @@ function readStoredCheckoutIntent(): Omit<PendingCheckout, 'planName' | 'fallbac
 }
 
 export type PlanCheckoutOutcome =
-  { ok: true } | { ok: false; error: string; reason?: 'pricing_changed' | 'promo_rejected' };
+  | { ok: true }
+  | { ok: false; error: string; reason?: 'pricing_changed' | 'promo_rejected' };
 
 /**
  * A pricing surface's applied promo code, handed to {@link usePlanCheckout}.

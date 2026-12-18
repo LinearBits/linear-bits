@@ -4,7 +4,13 @@
  * `@linearbits/sdk/plugin` next to the full pack contract (`definePluginPack`).
  */
 
-export type PluginKind = 'course' | 'content' | 'animations' | 'encyclopedia' | 'editorial' | 'pack';
+export type PluginKind =
+  | 'course'
+  | 'content'
+  | 'animations'
+  | 'encyclopedia'
+  | 'editorial'
+  | 'pack';
 
 export interface PluginManifest<TContent = unknown> {
   readonly id: string;
@@ -65,7 +71,10 @@ export function validatePlugin(candidate: unknown): PluginValidationResult {
   if (p.kind !== undefined && (typeof p.kind !== 'string' || !PLUGIN_KINDS.has(p.kind))) {
     errors.push(`kind must be one of: ${[...PLUGIN_KINDS].join(', ')}`);
   }
-  if (p.requires !== undefined && (!Array.isArray(p.requires) || p.requires.some((r) => typeof r !== 'string' || !r.trim()))) {
+  if (
+    p.requires !== undefined &&
+    (!Array.isArray(p.requires) || p.requires.some((r) => typeof r !== 'string' || !r.trim()))
+  ) {
     errors.push('requires must be an array of non-empty module IDs');
   }
   return { ok: errors.length === 0, errors };

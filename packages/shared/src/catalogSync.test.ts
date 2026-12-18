@@ -25,7 +25,9 @@ describe('catalogSync', () => {
       source: 'linear-pad-catalog',
     });
     expect(close).toHaveBeenCalled();
-    expect(new MockBroadcastChannel(CATALOG_BROADCAST_CHANNEL).name).toBe(CATALOG_BROADCAST_CHANNEL);
+    expect(new MockBroadcastChannel(CATALOG_BROADCAST_CHANNEL).name).toBe(
+      CATALOG_BROADCAST_CHANNEL,
+    );
   });
 
   it('rejects unsigned catalog broadcasts', () => {

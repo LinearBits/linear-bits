@@ -93,7 +93,8 @@ export function EntityRefPicker({
 
   const filterKey = useMemo(() => (filter ? JSON.stringify(filter) : ''), [filter]);
   const stableFilter = useMemo(
-    () => (filterKey ? (JSON.parse(filterKey) as Record<string, string | number | boolean>) : undefined),
+    () =>
+      filterKey ? (JSON.parse(filterKey) as Record<string, string | number | boolean>) : undefined,
     [filterKey],
   );
 

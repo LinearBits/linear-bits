@@ -161,7 +161,10 @@ describe('GameRoomProvider publishState hand-off', () => {
     const { room, socket, unmount } = connectedRoom();
     socket.open();
     socket.welcome('host');
-    act(() => { room().publishState(1); room().publishState(2); });
+    act(() => {
+      room().publishState(1);
+      room().publishState(2);
+    });
     act(() => socket.onmessage?.({ data: JSON.stringify({ t: 'state', d: 1 }) }));
     expect(room().sharedState).toBe(2);
     act(() => socket.onmessage?.({ data: JSON.stringify({ t: 'state', d: 2 }) }));

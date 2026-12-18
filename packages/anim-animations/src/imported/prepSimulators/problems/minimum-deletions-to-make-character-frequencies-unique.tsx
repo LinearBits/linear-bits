@@ -178,15 +178,9 @@ function Inspector({ frame }: InspectorProps<MinDelState>) {
 export const manifestId = 'prep-sorting-minimum-deletions-to-make-character-frequencies-unique';
 export const title = 'Minimum Deletions to Make Character Frequencies Unique';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-sorting-minimum-deletions-to-make-character-frequencies-unique');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-sorting-minimum-deletions-to-make-character-frequencies-unique',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

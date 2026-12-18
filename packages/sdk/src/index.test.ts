@@ -34,7 +34,9 @@ describe('@linearbits/sdk unified module contract', () => {
     expect(PLATFORM_CATEGORIES).toContain('Finance');
     expect(ERP_SUITES).toContain('kernel');
     expect(normalizeErpSuiteId('crmops')).toBe('crm-ops');
-    expect(parseErpSuitesProfile('commerce,supply')).toEqual(new Set(['kernel', 'commerce', 'supply']));
+    expect(parseErpSuitesProfile('commerce,supply')).toEqual(
+      new Set(['kernel', 'commerce', 'supply']),
+    );
   });
 
   it('validates unified modules with pages, entities, or contributions', () => {
@@ -194,7 +196,9 @@ describe('@linearbits/sdk unified module contract', () => {
   });
 
   it('resolves moduleHomePath across explicit href, basePath, personal, and company modes', () => {
-    expect(moduleHomePath('study-journal', { workspaceMode: 'personal' })).toBe('/ext/study-journal');
+    expect(moduleHomePath('study-journal', { workspaceMode: 'personal' })).toBe(
+      '/ext/study-journal',
+    );
     expect(
       moduleHomePath('study-journal', { workspaceMode: 'company', query: 'item=two-sum' }),
     ).toBe('/erp/study-journal?item=two-sum');
@@ -264,7 +268,13 @@ describe('@linearbits/sdk unified module contract', () => {
           return new Response(JSON.stringify({ id: 'n-1', title: 'Created' }), { status: 201 });
         }
         return new Response(
-          JSON.stringify({ items: [{ id: 'n-1', title: 'Created' }], total: 1, page: 1, size: 25, hasMore: false }),
+          JSON.stringify({
+            items: [{ id: 'n-1', title: 'Created' }],
+            total: 1,
+            page: 1,
+            size: 25,
+            hasMore: false,
+          }),
           { status: 200 },
         );
       },
@@ -300,7 +310,7 @@ describe('@linearbits/sdk unified module contract', () => {
         calls += 1;
         await Promise.resolve();
         if (shouldFail) throw new Error('storage unavailable');
-        return ([{ id: 'c1', title: 'Recovered from cloud' }] as unknown) as T;
+        return [{ id: 'c1', title: 'Recovered from cloud' }] as unknown as T;
       },
       async writeCloud(key: string, value: unknown): Promise<boolean> {
         cloud.set(key, value);

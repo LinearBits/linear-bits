@@ -31,9 +31,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 10,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 0,
         "itemId": "arr-1",
@@ -42,9 +40,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 10,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 0,
         "itemId": "arr-2",
@@ -78,10 +74,7 @@
           "count": 2
         }
       ],
-      "warnings": [
-        "relaxed_recent",
-        "underfilled"
-      ]
+      "warnings": ["relaxed_recent", "underfilled"]
     }
   },
   {
@@ -116,12 +109,8 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 10,
-        "skillIds": [
-          "arrays"
-        ],
-        "prereqItemIds": [
-          "arr-gate"
-        ],
+        "skillIds": ["arrays"],
+        "prereqItemIds": ["arr-gate"],
         "sortOrder": 0,
         "itemId": "arr-1",
         "categoryId": "arrays"
@@ -129,12 +118,8 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 10,
-        "skillIds": [
-          "arrays"
-        ],
-        "prereqItemIds": [
-          "arr-gate"
-        ],
+        "skillIds": ["arrays"],
+        "prereqItemIds": ["arr-gate"],
         "sortOrder": 0,
         "itemId": "arr-2",
         "categoryId": "arrays"
@@ -167,10 +152,7 @@
           "count": 2
         }
       ],
-      "warnings": [
-        "relaxed_locked",
-        "underfilled"
-      ]
+      "warnings": ["relaxed_locked", "underfilled"]
     }
   },
   {
@@ -180,9 +162,7 @@
       "budgetMinutes": 40,
       "seed": "seed-r4",
       "now": 1784937600000,
-      "focusCategories": [
-        "arrays"
-      ]
+      "focusCategories": ["arrays"]
     },
     "signals": {
       "dueReviewItemIds": [],
@@ -203,9 +183,7 @@
       {
         "difficulty": "Easy",
         "estimatedMinutes": 8,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 0,
         "itemId": "arr-a",
@@ -214,9 +192,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 0,
         "itemId": "str-a",
@@ -225,9 +201,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 0,
         "itemId": "str-b",
@@ -236,9 +210,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 0,
         "itemId": "str-c",
@@ -283,10 +255,7 @@
           "count": 2
         }
       ],
-      "warnings": [
-        "focus_relaxed",
-        "underfilled"
-      ]
+      "warnings": ["focus_relaxed", "underfilled"]
     }
   },
   {
@@ -298,9 +267,7 @@
       "now": 1784937600000
     },
     "signals": {
-      "dueReviewItemIds": [
-        "arr-ghost"
-      ],
+      "dueReviewItemIds": ["arr-ghost"],
       "masteryBySkill": {
         "arrays": 65
       },
@@ -310,9 +277,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "arr-m1",
@@ -321,9 +286,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "arr-m2",
@@ -332,9 +295,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 3,
         "itemId": "arr-m3",
@@ -343,9 +304,7 @@
       {
         "difficulty": "Hard",
         "estimatedMinutes": 25,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 4,
         "itemId": "arr-h1",
@@ -386,9 +345,7 @@
           "count": 3
         }
       ],
-      "warnings": [
-        "underfilled"
-      ]
+      "warnings": ["underfilled"]
     }
   },
   {
@@ -400,9 +357,7 @@
       "now": 1784937600000
     },
     "signals": {
-      "dueReviewItemIds": [
-        "arr-ghost"
-      ],
+      "dueReviewItemIds": ["arr-ghost"],
       "masteryBySkill": {
         "arrays": 72
       },
@@ -412,9 +367,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "arr-m1",
@@ -423,9 +376,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "arr-m2",
@@ -434,9 +385,7 @@
       {
         "difficulty": "Hard",
         "estimatedMinutes": 25,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 3,
         "itemId": "arr-h1",
@@ -489,9 +438,7 @@
       "now": 1784937600000
     },
     "signals": {
-      "dueReviewItemIds": [
-        "arr-due"
-      ],
+      "dueReviewItemIds": ["arr-due"],
       "masteryBySkill": {
         "arrays": 50,
         "strings": 55
@@ -502,9 +449,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "arr-due",
@@ -513,9 +458,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "arr-a",
@@ -524,9 +467,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 3,
         "itemId": "arr-b",
@@ -535,9 +476,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "str-a",
@@ -546,9 +485,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "str-b",
@@ -615,9 +552,7 @@
       "now": 1784937600000
     },
     "signals": {
-      "dueReviewItemIds": [
-        "arr-due"
-      ],
+      "dueReviewItemIds": ["arr-due"],
       "masteryBySkill": {
         "arrays": 50,
         "strings": 55
@@ -628,9 +563,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "arr-due",
@@ -639,9 +572,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "arr-a",
@@ -650,9 +581,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 3,
         "itemId": "arr-b",
@@ -661,9 +590,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "str-a",
@@ -672,9 +599,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "str-b",
@@ -741,9 +666,7 @@
       "now": 1784937600000
     },
     "signals": {
-      "dueReviewItemIds": [
-        "arr-due"
-      ],
+      "dueReviewItemIds": ["arr-due"],
       "masteryBySkill": {
         "arrays": 50,
         "strings": 55
@@ -754,9 +677,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 12,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "arr-due",
@@ -765,9 +686,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "arr-a",
@@ -776,9 +695,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "arrays"
-        ],
+        "skillIds": ["arrays"],
         "prereqItemIds": [],
         "sortOrder": 3,
         "itemId": "arr-b",
@@ -787,9 +704,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 1,
         "itemId": "str-a",
@@ -798,9 +713,7 @@
       {
         "difficulty": "Medium",
         "estimatedMinutes": 15,
-        "skillIds": [
-          "strings"
-        ],
+        "skillIds": ["strings"],
         "prereqItemIds": [],
         "sortOrder": 2,
         "itemId": "str-b",

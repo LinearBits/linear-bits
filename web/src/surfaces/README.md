@@ -6,11 +6,11 @@ workspace framing. Self-contained extension manifests live in `src/modules/<doma
 
 ## Sealed surfaces (`SEALED_APPS`)
 
-| Surface | Alias | Route | Entry |
-| --- | --- | --- | --- |
-| `platform/admin/` | `@admin` | `/admin` | `AdminConsole.tsx` |
-| `../../linear-job/web/apps/jobs` | `@jobs` | `/jobs` | `JobsApp.tsx` (sibling repo overlay) |
-| `../../linear-erp/web/apps/erp` | `@erp` | `/erp` | `ErpApp.tsx` (sibling private repo overlay) |
+| Surface                          | Alias    | Route    | Entry                                       |
+| -------------------------------- | -------- | -------- | ------------------------------------------- |
+| `platform/admin/`                | `@admin` | `/admin` | `AdminConsole.tsx`                          |
+| `../../linear-job/web/apps/jobs` | `@jobs`  | `/jobs`  | `JobsApp.tsx` (sibling repo overlay)        |
+| `../../linear-erp/web/apps/erp`  | `@erp`   | `/erp`   | `ErpApp.tsx` (sibling private repo overlay) |
 
 A sealed surface may import the host app's seams (`@/lib`, `@/platform`, `@/design`,
 `@/shell/<slice>`, `@/surfaces/<domain>/<slice>`). Nothing outside it may import it

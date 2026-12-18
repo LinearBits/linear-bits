@@ -187,16 +187,9 @@ function Inspector({ frame }: InspectorProps<PalinState>) {
 export const manifestId = 'prep-strings-min-insertions-to-form-palin';
 export const title = 'Minimum Insertions to Form a Palindrome';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-min-insertions-to-form-palin');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-strings-min-insertions-to-form-palin',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

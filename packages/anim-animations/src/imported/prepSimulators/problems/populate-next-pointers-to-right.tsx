@@ -106,7 +106,7 @@ function record({ tree }: PopulateInput): Frame<PopulateState>[] {
     emit(
       'INIT',
       'no root',
-      'Populate Next Pointers: wire each node to the node on its immediate right, level by level, reusing the current level\'s next-links instead of a queue. First check that a root exists.',
+      "Populate Next Pointers: wire each node to the node on its immediate right, level by level, reusing the current level's next-links instead of a queue. First check that a root exists.",
       {},
     );
     emit(
@@ -338,16 +338,9 @@ function Inspector({ frame }: InspectorProps<PopulateState>) {
 export const manifestId = 'prep-trees-populate-next-pointers-to-right';
 export const title = 'Populate next pointers to right';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-populate-next-pointers-to-right');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-populate-next-pointers-to-right',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

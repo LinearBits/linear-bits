@@ -30,7 +30,9 @@ describe('ArrayRow', () => {
         ]}
       />,
     );
-    expect(html).toContain('long above label ▼</span><span class="arow-ptr ptr-accent above">next ▼');
+    expect(html).toContain(
+      'long above label ▼</span><span class="arow-ptr ptr-accent above">next ▼',
+    );
     expect(html).toContain('class="arow-ptr ptr-accent below">below ▲');
     expect(html).not.toContain('hidden pointer');
   });

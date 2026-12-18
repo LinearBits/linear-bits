@@ -67,9 +67,19 @@ function record({ s1, s2 }: OSEInput): Frame<BfsState>[] {
       seenKeys.add(key);
       seen.push(state);
       queue.push(state);
-      emit('PUSH', fmt(state), `${why} → ${fmt(state)} is new: mark it seen and add it to the queue (${queue.length - popped} waiting).`, {});
+      emit(
+        'PUSH',
+        fmt(state),
+        `${why} → ${fmt(state)} is new: mark it seen and add it to the queue (${queue.length - popped} waiting).`,
+        {},
+      );
     } else {
-      emit('SEEN', fmt(state), `${why} → ${fmt(state)} was already seen, so enqueue does nothing.`, {});
+      emit(
+        'SEEN',
+        fmt(state),
+        `${why} → ${fmt(state)} was already seen, so enqueue does nothing.`,
+        {},
+      );
     }
   };
 
@@ -79,7 +89,12 @@ function record({ s1, s2 }: OSEInput): Frame<BfsState>[] {
     cur = state;
     next = null;
     popped = head + 1;
-    emit('POP', fmt(state), `Take ${fmt(state)} from the front of the queue: i = ${i}, j = ${j}, diff = ${diff}.`, {});
+    emit(
+      'POP',
+      fmt(state),
+      `Take ${fmt(state)} from the front of the queue: i = ${i}, j = ${j}, diff = ${diff}.`,
+      {},
+    );
     if (i === m && j === n) {
       if (diff === 0) {
         answer = true;
@@ -92,7 +107,13 @@ function record({ s1, s2 }: OSEInput): Frame<BfsState>[] {
         );
         return frames;
       }
-      emit('ENDSKIP', `diff ${diff}`, `Both strings are used up but diff = ${diff} ≠ 0 — the lengths disagree. Skip it (continue) and take the next state.`, {}, 'bad');
+      emit(
+        'ENDSKIP',
+        `diff ${diff}`,
+        `Both strings are used up but diff = ${diff} ≠ 0 — the lengths disagree. Skip it (continue) and take the next state.`,
+        {},
+        'bad',
+      );
       continue;
     }
     let moves = 0;
@@ -134,7 +155,13 @@ function record({ s1, s2 }: OSEInput): Frame<BfsState>[] {
             : diff < 0
               ? `diff = ${diff} < 0 but s1 has no letter left to cover`
               : 'one string is used up while the other is not';
-      emit('STUCK', fmt(state), `${reason}: no rule applies, so ${fmt(state)} adds nothing to the queue.`, {}, 'bad');
+      emit(
+        'STUCK',
+        fmt(state),
+        `${reason}: no rule applies, so ${fmt(state)} adds nothing to the queue.`,
+        {},
+        'bad',
+      );
     }
   }
 
@@ -160,10 +187,18 @@ const BFS_STEPS = [
 function cellsFor(s: BfsState) {
   const m = s.s1.length;
   const n = s.s2.length;
-  const diffs: number[][][] = Array.from({ length: m + 1 }, () => Array.from({ length: n + 1 }, () => []));
+  const diffs: number[][][] = Array.from({ length: m + 1 }, () =>
+    Array.from({ length: n + 1 }, () => []),
+  );
   for (const [i, j, diff] of s.seen) diffs[i]![j]!.push(diff);
   return diffs.map((row) =>
-    row.map((list) => (list.length === 0 ? '·' : list.length <= 2 ? list.join(',') : `${list.slice(0, 2).join(',')}…`)),
+    row.map((list) =>
+      list.length === 0
+        ? '·'
+        : list.length <= 2
+          ? list.join(',')
+          : `${list.slice(0, 2).join(',')}…`,
+    ),
   );
 }
 
@@ -216,7 +251,9 @@ function View({ frame }: PluginViewProps<BfsState>) {
             <i
               key={index}
               className={
-                s.next && type === 'PUSH' && state.join(',') === s.next.join(',') ? 'is-good' : undefined
+                s.next && type === 'PUSH' && state.join(',') === s.next.join(',')
+                  ? 'is-good'
+                  : undefined
               }
             >
               ({state[0]},{state[1]},{state[2]})

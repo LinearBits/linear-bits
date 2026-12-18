@@ -205,74 +205,68 @@ function Inspector({ frame }: InspectorProps<PowState>) {
 export const manifestId = 'prep-math-powx-n';
 export const title = 'Pow(x, n)';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
-    id: "easy-pattern",
-    difficulty: "Easy",
-    prompt: "2^10. Bit 0 is 0, so res stays 1 and the base squares to 4. Bit 1 is 1. What is res after that multiply?",
+    id: 'easy-pattern',
+    difficulty: 'Easy',
+    prompt:
+      '2^10. Bit 0 is 0, so res stays 1 and the base squares to 4. Bit 1 is 1. What is res after that multiply?',
     choices: [
-      { label: "2 — multiplied by the original base" },
-      { label: "4 — 1 × 4", correct: true },
-      { label: "8 — added the bit index" },
-      { label: "16 — squared res instead of the base" },
+      { label: '2 — multiplied by the original base' },
+      { label: '4 — 1 × 4', correct: true },
+      { label: '8 — added the bit index' },
+      { label: '16 — squared res instead of the base' },
     ],
-    explain: "The base is already 4 when the first set bit arrives. res becomes 1 × 4.",
+    explain: 'The base is already 4 when the first set bit arrives. res becomes 1 × 4.',
   },
   {
-    id: "easy-goal",
-    difficulty: "Easy",
-    prompt: "2^10 continues. After bit 1, res is 4 and the base squares through 16 to 256. Bit 3 is 1. What is the answer?",
+    id: 'easy-goal',
+    difficulty: 'Easy',
+    prompt:
+      '2^10 continues. After bit 1, res is 4 and the base squares through 16 to 256. Bit 3 is 1. What is the answer?',
     choices: [
-      { label: "256 — the last base replaces res" },
-      { label: "20 — ten additions of 2" },
-      { label: "1024 — 4 × 256", correct: true },
-      { label: "512 — dropped the earlier factor of 4" },
+      { label: '256 — the last base replaces res' },
+      { label: '20 — ten additions of 2' },
+      { label: '1024 — 4 × 256', correct: true },
+      { label: '512 — dropped the earlier factor of 4' },
     ],
-    explain: "Bit 3 multiplies the running product: 4 × 256 = 1024.",
+    explain: 'Bit 3 multiplies the running product: 4 × 256 = 1024.',
   },
   {
-    id: "medium-core",
-    difficulty: "Medium",
-    prompt: "2^-3. What has to happen before the bits of 3 are read?",
+    id: 'medium-core',
+    difficulty: 'Medium',
+    prompt: '2^-3. What has to happen before the bits of 3 are read?',
     choices: [
-      { label: "Return 1. A negative exponent is defined as the empty product." },
-      { label: "Compute 2^3 = 8 and stop." },
-      { label: "Flip the base to 1/2, then read |n| = 3.", correct: true },
-      { label: "Square 2 three times and never multiply." },
+      { label: 'Return 1. A negative exponent is defined as the empty product.' },
+      { label: 'Compute 2^3 = 8 and stop.' },
+      { label: 'Flip the base to 1/2, then read |n| = 3.', correct: true },
+      { label: 'Square 2 three times and never multiply.' },
     ],
-    explain: "A negative n starts from 1/x. Bits of 3 then make 0.5 × 0.25 = 0.125.",
+    explain: 'A negative n starts from 1/x. Bits of 3 then make 0.5 × 0.25 = 0.125.',
   },
   {
-    id: "medium-edge",
-    difficulty: "Medium",
-    prompt: "n = -2147483648. Why is a 32-bit negation wrong?",
+    id: 'medium-edge',
+    difficulty: 'Medium',
+    prompt: 'n = -2147483648. Why is a 32-bit negation wrong?',
     choices: [
-      { label: "It stays negative, the loop never runs, and 1 comes back.", correct: true },
-      { label: "It becomes zero, so the answer is defined as 0 immediately." },
-      { label: "It becomes 2147483647, off by one, and the answer is still exact." },
-      { label: "Signed and unsigned negation are the same at that width." },
+      { label: 'It stays negative, the loop never runs, and 1 comes back.', correct: true },
+      { label: 'It becomes zero, so the answer is defined as 0 immediately.' },
+      { label: 'It becomes 2147483647, off by one, and the answer is still exact.' },
+      { label: 'Signed and unsigned negation are the same at that width.' },
     ],
-    explain: "|n| = 2147483648 needs 64 bits. The true power underflows a double to 0.",
+    explain: '|n| = 2147483648 needs 64 bits. The true power underflows a double to 0.',
   },
   {
-    id: "hard-complexity",
-    difficulty: "Hard",
-    prompt: "How many steps does one exponent take, and how much extra memory?",
+    id: 'hard-complexity',
+    difficulty: 'Hard',
+    prompt: 'How many steps does one exponent take, and how much extra memory?',
     choices: [
-      { label: "O(n) time and O(1) space — one multiply per unit of the exponent" },
-      { label: "O(log n) time and O(log n) space — one frame per bit" },
-      { label: "O(log n) time and O(1) space — one bit per step, two numbers live", correct: true },
-      { label: "O(1) time and O(1) space — a single multiply" },
+      { label: 'O(n) time and O(1) space — one multiply per unit of the exponent' },
+      { label: 'O(log n) time and O(log n) space — one frame per bit' },
+      { label: 'O(log n) time and O(1) space — one bit per step, two numbers live', correct: true },
+      { label: 'O(1) time and O(1) space — a single multiply' },
     ],
-    explain: "Each step drops one bit of |n|. res and the base are the only extra values.",
+    explain: 'Each step drops one bit of |n|. res and the base are the only extra values.',
   },
 ];
 export const simulator: ProblemSimulator = {

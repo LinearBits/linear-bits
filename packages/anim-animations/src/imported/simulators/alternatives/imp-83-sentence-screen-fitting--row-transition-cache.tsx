@@ -203,7 +203,8 @@ function View({ frame }: PluginViewProps<CacheState>) {
   const pointers: ArrayPointer[] = [];
   if (caching && s.start !== null) {
     pointers.push({ i: s.start, label: 'start', tone: 'accent', place: 'above' });
-    if (s.index !== null) pointers.push({ i: s.index, label: 'index', tone: 'warn', place: 'below' });
+    if (s.index !== null)
+      pointers.push({ i: s.index, label: 'index', tone: 'warn', place: 'below' });
   } else if (s.phase === 'rows' && s.rowStart !== null) {
     pointers.push({ i: s.rowStart, label: 'start', tone: 'accent', place: 'above' });
   }
@@ -254,7 +255,10 @@ function Inspector({ frame }: InspectorProps<CacheState>) {
   return (
     <VizInspector>
       <VizStatRow k="screen" v={`${s.rows}×${s.cols}`} />
-      <VizStatRow k="phase" v={s.phase === 'cache' ? 'building cache' : s.phase === 'rows' ? 'walking rows' : 'done'} />
+      <VizStatRow
+        k="phase"
+        v={s.phase === 'cache' ? 'building cache' : s.phase === 'rows' ? 'walking rows' : 'done'}
+      />
       <VizStatRow k="start word" v={s.phase === 'cache' ? (s.start ?? '—') : (s.rowStart ?? '—')} />
       <VizStatRow k="used" v={s.phase === 'cache' ? s.used : '—'} />
       <VizStatRow k="total" v={s.total} />

@@ -3,10 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import {
-  CodeLanguageDetectorContext,
-  type CodeLanguageDetector,
-} from '../pasteLanguageSuggestion';
+import { CodeLanguageDetectorContext, type CodeLanguageDetector } from '../pasteLanguageSuggestion';
 import { CalloutBlock, CodeBlock, codeLineCount, ToggleBlock } from './TextBlocks';
 import { blocksFromJson } from '../serialize';
 import { blocksEqual } from '../utils';

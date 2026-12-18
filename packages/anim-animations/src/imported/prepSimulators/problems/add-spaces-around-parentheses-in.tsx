@@ -123,8 +123,8 @@ function record({ s }: AddSpacesInput): Frame<AddSpacesState>[] {
     out === ''
       ? 'Scan complete. The builder is empty — the input had no character other than spaces — so the answer is the empty string.'
       : out.endsWith(' ')
-      ? `Scan complete. The builder ends with the space the last ${s.trimEnd().endsWith(')') || s.trimEnd().endsWith('(') ? 'paren' : 'input space'} left behind; \`strings.TrimSpace\` drops it. Nothing was padded in front, because \`prevSpace\` started true.`
-      : `Scan complete. The builder ends with a non-space byte and never starts with a space (\`prevSpace\` started true), so \`strings.TrimSpace\` has nothing to remove.`,
+        ? `Scan complete. The builder ends with the space the last ${s.trimEnd().endsWith(')') || s.trimEnd().endsWith('(') ? 'paren' : 'input space'} left behind; \`strings.TrimSpace\` drops it. Nothing was padded in front, because \`prevSpace\` started true.`
+        : `Scan complete. The builder ends with a non-space byte and never starts with a space (\`prevSpace\` started true), so \`strings.TrimSpace\` has nothing to remove.`,
     { out, result },
   );
   emit(
@@ -178,14 +178,6 @@ function Inspector({ frame }: InspectorProps<AddSpacesState>) {
 export const manifestId = 'prep-streams-io-add-spaces-around-parentheses-in';
 export const title = 'Add Spaces Around Parentheses in a String';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -197,7 +189,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '"( a( b) c )". A paren gets a space on one side only' },
       { label: '" ( a ( b ) c ) ". A space is written before the first paren' },
     ],
-    explain: 'prevSpace starts true, so the first "(" has no leading space. Every later paren is separated, and the trailing space is trimmed.',
+    explain:
+      'prevSpace starts true, so the first "(" has no leading space. Every later paren is separated, and the trailing space is trimmed.',
   },
   {
     id: 'easy-goal',
@@ -209,7 +202,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Two spaces, then "("' },
       { label: 'Nothing. An inner paren is skipped' },
     ],
-    explain: 'The letter a cleared prevSpace, so the next paren needs a space in front and one after.',
+    explain:
+      'The letter a cleared prevSpace, so the next paren needs a space in front and one after.',
   },
   {
     id: 'medium-core',
@@ -221,19 +215,24 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'The second paren replaces the space' },
       { label: 'The scan stops. Nested parens are invalid' },
     ],
-    explain: 'prevSpace is already true after a paren, so a touching paren does not add another space.',
+    explain:
+      'prevSpace is already true after a paren, so a touching paren does not add another space.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
     prompt: 'The input is "f((x))  (y) ". Which ending is wrong?',
     choices: [
-      { label: '"f ( ( x ) )  ( y )": both the double space and trailing space remain', correct: true },
+      {
+        label: '"f ( ( x ) )  ( y )": both the double space and trailing space remain',
+        correct: true,
+      },
       { label: '"f ( ( x ) ) ( y )". One space between parens, and the end is trimmed' },
       { label: 'A run of spaces collapses to one' },
       { label: 'The trailing space is trimmed' },
     ],
-    explain: 'Touching parens get one space. The two spaces before (y) collapse, and TrimSpace drops the end.',
+    explain:
+      'Touching parens get one space. The two spaces before (y) collapse, and TrimSpace drops the end.',
   },
   {
     id: 'hard-complexity',

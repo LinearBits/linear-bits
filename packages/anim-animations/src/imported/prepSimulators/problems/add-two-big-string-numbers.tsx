@@ -177,19 +177,12 @@ function Inspector({ frame }: InspectorProps<AddState>) {
 export const manifestId = 'prep-math-add-two-big-string-numbers';
 export const title = 'Add two big string numbers';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: '"456" + "77". The columns are 6+7, then 5+7 plus carry, then 4 plus carry. What is the sum?',
+    prompt:
+      '"456" + "77". The columns are 6+7, then 5+7 plus carry, then 4 plus carry. What is the sum?',
     choices: [
       { label: '"533". Each column writes one digit and may carry 1', correct: true },
       { label: '"45677". The strings are concatenated' },
@@ -232,7 +225,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'It keeps only the last 18 digits' },
       { label: 'It drops the carry and returns the longer input' },
     ],
-    explain: 'Both operands are past the 64-bit range. The column walk does not need a machine integer.',
+    explain:
+      'Both operands are past the 64-bit range. The column walk does not need a machine integer.',
   },
   {
     id: 'hard-complexity',
@@ -244,7 +238,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'O(n^2) time — each carry rescans the string' },
       { label: 'O(max(len)) time and O(1) space — the answer reuses input a' },
     ],
-    explain: 'The walk is one pass over the longer string, and the result holds every emitted digit.',
+    explain:
+      'The walk is one pass over the longer string, and the result holds every emitted digit.',
   },
 ];
 export const simulator: ProblemSimulator = {

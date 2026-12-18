@@ -28,7 +28,9 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 function record({ a, b }: LCSInput): Frame<MemoState>[] {
   const m = a.length;
   const n = b.length;
-  const memo: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(EMPTY));
+  const memo: number[][] = Array.from({ length: m + 1 }, () =>
+    new Array<number>(n + 1).fill(EMPTY),
+  );
   const stack: [number, number][] = [];
   let cur: [number, number] | null = null;
   let calls = 0;

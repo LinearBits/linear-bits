@@ -4,18 +4,14 @@
  * secret Reveal toggle, and trailing inline actions.
  */
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
-import {
-  forwardRef,
-  useEffect,
-  useState,
-  type InputHTMLAttributes,
-  type ReactNode,
-} from 'react';
+import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 import { focusRing, RADIUS_CTRL } from './typography';
 
-export interface DataInputProps
-  extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'prefix'> {
+export interface DataInputProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'size' | 'prefix'
+> {
   readonly icon?: ReactNode;
   readonly prefix?: ReactNode;
   readonly copy?: boolean | undefined;
@@ -67,11 +63,7 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
 
   const handleCopy = () => {
     const raw =
-      value !== undefined
-        ? String(value)
-        : defaultValue !== undefined
-          ? String(defaultValue)
-          : '';
+      value !== undefined ? String(value) : defaultValue !== undefined ? String(defaultValue) : '';
     if (!raw) return;
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(raw).then(

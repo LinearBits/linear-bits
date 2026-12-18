@@ -117,7 +117,9 @@ export function checkMemberMetadata(
   }
   for (const expKey of expectedExports ?? []) {
     if (!pkg.exports?.[expKey]) {
-      violations.push(`[metadata] ${relDir}/package.json must declare exports[${JSON.stringify(expKey)}]`);
+      violations.push(
+        `[metadata] ${relDir}/package.json must declare exports[${JSON.stringify(expKey)}]`,
+      );
     }
   }
   for (const peerDep of requiredPeerDeps ?? []) {
@@ -129,7 +131,9 @@ export function checkMemberMetadata(
   }
   for (const reqFile of requiredFiles ?? []) {
     if (!Array.isArray(pkg.files) || !pkg.files.includes(reqFile)) {
-      violations.push(`[metadata] ${relDir}/package.json files must include ${JSON.stringify(reqFile)}`);
+      violations.push(
+        `[metadata] ${relDir}/package.json files must include ${JSON.stringify(reqFile)}`,
+      );
     }
   }
   if (
@@ -160,7 +164,9 @@ export function checkMemberMetadata(
     violations.push(`[layout] ${relDir}/dev-packs must not exist (use root dev-packs/)`);
   }
   if (existsSync(join(dir, 'package-lock.json'))) {
-    violations.push(`[layout] ${relDir}/package-lock.json must not exist (use root package-lock.json)`);
+    violations.push(
+      `[layout] ${relDir}/package-lock.json must not exist (use root package-lock.json)`,
+    );
   }
 
   if (checkLicense) {
@@ -183,10 +189,7 @@ export function checkMemberMetadata(
 }
 
 /** Validates shrink-only legacy file-size ratchets against tracked files on disk. */
-export function checkRatchetEntries(
-  rootDir,
-  { trackedFiles, ratchets, maxLoc = 600, violations },
-) {
+export function checkRatchetEntries(rootDir, { trackedFiles, ratchets, maxLoc = 600, violations }) {
   for (const [ratchetRel, baseline] of Object.entries(ratchets)) {
     if (!trackedFiles.has(ratchetRel)) {
       violations.push(

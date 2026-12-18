@@ -6,14 +6,7 @@
  * - `MetricCard` compound card with loading skeleton context, link chevron, and sparkline.
  */
 import { ChevronRight } from 'lucide-react';
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useState,
-  type HTMLAttributes,
-} from 'react';
+import { createContext, useContext, useEffect, useId, useState, type HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
 import { SparklineSvg } from './MicroViz';
@@ -57,7 +50,13 @@ function formatIsoPart(date: Date, timeZone?: string): string {
   }
 }
 
-function CopyableTimestampRow({ label, value }: { readonly label: string; readonly value: string }) {
+function CopyableTimestampRow({
+  label,
+  value,
+}: {
+  readonly label: string;
+  readonly value: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -85,11 +84,10 @@ function CopyableTimestampRow({ label, value }: { readonly label: string; readon
       )}
     >
       <span className="shrink-0 text-ink3">{label}</span>
+      <span aria-hidden="true" className="h-px min-w-3 flex-1 border-b border-dashed border-edge" />
       <span
-        aria-hidden="true"
-        className="h-px min-w-3 flex-1 border-b border-dashed border-edge"
-      />
-      <span className={cn('shrink-0 tabular-nums', copied ? 'font-medium text-accent' : 'text-ink')}>
+        className={cn('shrink-0 tabular-nums', copied ? 'font-medium text-accent' : 'text-ink')}
+      >
         {copied ? 'Copied!' : value}
       </span>
     </button>
@@ -133,12 +131,7 @@ export function TimestampInfo({
   const rel = relativeTime(iso) || utcFormatted;
 
   const triggerText =
-    label ??
-    (displayAs === 'utc'
-      ? utcFormatted
-      : displayAs === 'relative'
-        ? rel
-        : localFormatted);
+    label ?? (displayAs === 'utc' ? utcFormatted : displayAs === 'relative' ? rel : localFormatted);
 
   return (
     <>
@@ -239,12 +232,7 @@ export interface MetricCardProps extends HTMLAttributes<HTMLDivElement> {
   readonly isLoading?: boolean | undefined;
 }
 
-export function MetricCard({
-  isLoading = false,
-  className,
-  children,
-  ...props
-}: MetricCardProps) {
+export function MetricCard({ isLoading = false, className, children, ...props }: MetricCardProps) {
   return (
     <MetricCardContext.Provider value={{ isLoading }}>
       <div
@@ -333,7 +321,9 @@ export function MetricCardContent({
   orientation = 'vertical',
   className,
   ...props
-}: HTMLAttributes<HTMLDivElement> & { readonly orientation?: 'horizontal' | 'vertical' | undefined }) {
+}: HTMLAttributes<HTMLDivElement> & {
+  readonly orientation?: 'horizontal' | 'vertical' | undefined;
+}) {
   return (
     <div
       data-slot="metric-card-content"
@@ -347,13 +337,20 @@ export function MetricCardContent({
   );
 }
 
-export function MetricCardValue({ className, children, ...props }: HTMLAttributes<HTMLSpanElement>) {
+export function MetricCardValue({
+  className,
+  children,
+  ...props
+}: HTMLAttributes<HTMLSpanElement>) {
   const { isLoading } = useContext(MetricCardContext);
   if (isLoading) return <Skeleton className="h-6 w-24 rounded-[4px]" />;
   return (
     <span
       data-slot="metric-card-value"
-      className={cn('text-xl font-semibold leading-tight tracking-tight tabular-nums text-ink', className)}
+      className={cn(
+        'text-xl font-semibold leading-tight tracking-tight tabular-nums text-ink',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -376,11 +373,7 @@ export function MetricCardDifferential({
       data-slot="metric-card-differential"
       className={cn(
         'font-mono text-xs font-medium tabular-nums',
-        variant === 'positive'
-          ? 'text-good'
-          : variant === 'negative'
-            ? 'text-bad'
-            : 'text-ink3',
+        variant === 'positive' ? 'text-good' : variant === 'negative' ? 'text-bad' : 'text-ink3',
         className,
       )}
       {...props}

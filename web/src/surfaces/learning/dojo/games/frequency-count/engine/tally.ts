@@ -67,7 +67,10 @@ export interface TallyState {
 }
 
 export type TallyMove =
-  { kind: 'touch'; cell: number } | { kind: 'yes' } | { kind: 'no' } | { kind: 'stop' };
+  | { kind: 'touch'; cell: number }
+  | { kind: 'yes' }
+  | { kind: 'no' }
+  | { kind: 'stop' };
 
 type TallyMoveError =
   | 'done'

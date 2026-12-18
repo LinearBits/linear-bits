@@ -9,7 +9,10 @@ export const quiz: QuizQuestion[] = [
       'On [1, 2, 4, 6, 8, 9, 11] the target is 14. The pointers sit on 1 and 11, and the sum is 12. Which pointer moves?',
     choices: [
       { label: 'The right pointer. 12 is short, so drop the large end' },
-      { label: 'The left pointer. 11 is still the best partner, and 1 is too small', correct: true },
+      {
+        label: 'The left pointer. 11 is still the best partner, and 1 is too small',
+        correct: true,
+      },
       { label: 'Both. A short sum means the window is in the wrong place' },
       { label: 'Neither. Scan every pair from the left' },
     ],
@@ -18,14 +21,16 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'easy-goal',
     difficulty: 'Easy',
-    prompt: 'Same array, target 14. The pointers are on 4 and 11, and the sum is 15. Which step is legal?',
+    prompt:
+      'Same array, target 14. The pointers are on 4 and 11, and the sum is 15. Which step is legal?',
     choices: [
       { label: 'Move the left pointer onto 6. 15 is too big' },
       { label: 'Move the right pointer onto 9. 11 is too big to pair with 4', correct: true },
       { label: 'Return [3, 7], the 1-based ends' },
       { label: 'Move both pointers inward' },
     ],
-    explain: 'A long sum discards the right value. With left already at 4, every remaining left value paired with 11 sums to at least 15.',
+    explain:
+      'A long sum discards the right value. With left already at 4, every remaining left value paired with 11 sums to at least 15.',
   },
   {
     id: 'medium-core',
@@ -55,23 +60,23 @@ export const quiz: QuizQuestion[] = [
 
 export const codePieces: CodePiece[] = [
   {
-    id: "sig",
-    code: "func twoSum(nums []int, target int) []int {\n\tleft, right := 0, len(nums)-1",
-    role: "return 1-based positions of the two numbers that sum to target",
+    id: 'sig',
+    code: 'func twoSum(nums []int, target int) []int {\n\tleft, right := 0, len(nums)-1',
+    role: 'return 1-based positions of the two numbers that sum to target',
   },
   {
-    id: "core-a",
-    code: "\tfor left < right {\n\t\tsum := nums[left] + nums[right]",
-    role: "compare the current pair sum against the target",
+    id: 'core-a',
+    code: '\tfor left < right {\n\t\tsum := nums[left] + nums[right]',
+    role: 'compare the current pair sum against the target',
   },
   {
-    id: "core-b",
-    code: "\t\tif sum == target {\n\t\t\treturn []int{left + 1, right + 1}\n\t\t}\n\t\tif sum < target {\n\t\t\tleft++\n\t\t} else {\n\t\t\tright--\n\t\t}",
-    role: "return on a hit; otherwise move the pointer that can still improve the sum",
+    id: 'core-b',
+    code: '\t\tif sum == target {\n\t\t\treturn []int{left + 1, right + 1}\n\t\t}\n\t\tif sum < target {\n\t\t\tleft++\n\t\t} else {\n\t\t\tright--\n\t\t}',
+    role: 'return on a hit; otherwise move the pointer that can still improve the sum',
   },
   {
-    id: "close",
-    code: "\t}\n\treturn nil\n}",
-    role: "no valid pair",
+    id: 'close',
+    code: '\t}\n\treturn nil\n}',
+    role: 'no valid pair',
   },
 ];

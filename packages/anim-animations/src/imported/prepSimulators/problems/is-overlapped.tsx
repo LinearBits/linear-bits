@@ -286,14 +286,6 @@ function Inspector({ frame }: InspectorProps<OverlapState>) {
 export const manifestId = 'prep-intervals-is-overlapped';
 export const title = 'Is overlapped';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-intervals-is-overlapped');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

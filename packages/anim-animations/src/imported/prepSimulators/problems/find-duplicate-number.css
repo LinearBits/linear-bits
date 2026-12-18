@@ -330,9 +330,15 @@
   background: color-mix(in srgb, var(--lane) 16%, transparent);
 }
 
-.floyd-array-board .floyd-answer > div:nth-child(1) { --lane: var(--good, #4fdc9b); }
-.floyd-array-board .floyd-answer > div:nth-child(2) { --lane: var(--accent, #f5c451); }
-.floyd-array-board .floyd-answer > div:nth-child(3) { --lane: var(--team2-stroke, #a98bff); }
+.floyd-array-board .floyd-answer > div:nth-child(1) {
+  --lane: var(--good, #4fdc9b);
+}
+.floyd-array-board .floyd-answer > div:nth-child(2) {
+  --lane: var(--accent, #f5c451);
+}
+.floyd-array-board .floyd-answer > div:nth-child(3) {
+  --lane: var(--team2-stroke, #a98bff);
+}
 
 .floyd-array-board .floyd-answer > div::before {
   position: absolute;

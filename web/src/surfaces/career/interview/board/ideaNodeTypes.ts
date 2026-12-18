@@ -89,7 +89,8 @@ export interface IdeaNodeEnv {
   reveal: (id: string) => void;
   /** Bring a board area into view, zooming out when it does not fit. */
   revealArea?:
-    ((area: { x: number; y: number; width: number; height: number }) => void) | undefined;
+    | ((area: { x: number; y: number; width: number; height: number }) => void)
+    | undefined;
   /** The board's flow runner (play the cards as a timed agenda). */
   run?:
     | {
@@ -130,7 +131,14 @@ export interface IdeaNodeBodyProps {
 }
 
 export type IdeaNodeActionGroup =
-  'edit' | 'convert' | 'create' | 'session' | 'team' | 'app' | 'share' | 'page';
+  | 'edit'
+  | 'convert'
+  | 'create'
+  | 'session'
+  | 'team'
+  | 'app'
+  | 'share'
+  | 'page';
 
 export interface IdeaNodeAction {
   id: string;

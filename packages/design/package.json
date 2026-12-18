@@ -2,34 +2,28 @@
   "name": "@linearbits/design",
   "version": "1.0.1",
   "description": "Token-bound React UI primitives, typography scales, accessible focus/popover hooks, and design tokens.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/design#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/design#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/design"
   },
-  "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits/issues"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=24.19.0"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "sideEffects": [
-    "**/*.css"
-  ],
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "files": [
     "LICENSE",
     "README.md",
     "dist"
   ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -296,6 +290,9 @@
       "import": "./dist/*.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -315,6 +312,9 @@
     "react": "^18.3.1 || ^19.0.0",
     "react-dom": "^18.3.1 || ^19.0.0",
     "tailwind-merge": "^3.7.3"
+  },
+  "engines": {
+    "node": ">=24.19.0"
   },
   "linearbits": {
     "kind": "lib",

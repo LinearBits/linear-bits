@@ -175,15 +175,6 @@ function Inspector({ frame }: InspectorProps<IsBstState>) {
 export const manifestId = 'prep-trees-is-bst';
 export const title = 'Is BST';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-is-bst');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

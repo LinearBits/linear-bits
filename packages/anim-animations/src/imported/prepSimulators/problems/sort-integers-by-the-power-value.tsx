@@ -182,15 +182,9 @@ function Inspector({ frame }: InspectorProps<PowerValueState>) {
 export const manifestId = 'prep-sorting-sort-integers-by-the-power-value';
 export const title = 'Sort Integers by The Power Value';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-sorting-sort-integers-by-the-power-value');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-sorting-sort-integers-by-the-power-value',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -27,7 +27,13 @@
 export type StepLanguage = 'java' | 'python';
 
 type StepIssueRule =
-  'empty' | 'order' | 'duplicate' | 'brackets' | 'indent' | 'chain' | 'empty-block';
+  | 'empty'
+  | 'order'
+  | 'duplicate'
+  | 'brackets'
+  | 'indent'
+  | 'chain'
+  | 'empty-block';
 
 export type StepIssue = Readonly<{
   /** Index of the offending snippet; null for a room-level rule. */

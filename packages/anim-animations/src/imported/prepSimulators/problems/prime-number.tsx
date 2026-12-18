@@ -208,14 +208,6 @@ function Inspector({ frame }: InspectorProps<PrimeState>) {
 export const manifestId = 'prep-math-prime-number';
 export const title = 'Prime number';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-math-prime-number');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

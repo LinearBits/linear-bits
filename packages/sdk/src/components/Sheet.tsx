@@ -217,11 +217,13 @@ export function ConfirmDialog({
   readonly busyLabel?: string | undefined;
   readonly tone?: 'danger' | 'primary' | undefined;
   /** Optional edge-to-edge Admonition band below the dialog header. */
-  readonly alert?: {
-    readonly type?: AdmonitionType | undefined;
-    readonly title?: ReactNode;
-    readonly description?: ReactNode;
-  } | undefined;
+  readonly alert?:
+    | {
+        readonly type?: AdmonitionType | undefined;
+        readonly title?: ReactNode;
+        readonly description?: ReactNode;
+      }
+    | undefined;
   readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
   readonly busy?: boolean;
   /** Focus lands here on close when the trigger is gone or disabled. */

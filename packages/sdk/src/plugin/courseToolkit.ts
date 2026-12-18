@@ -232,7 +232,9 @@ export function validateCourseToolkit(toolkit: CourseToolkit): { ok: boolean; er
     for (const drill of clinic.drills ?? []) {
       const correctCount = drill.choices.filter((c) => c.correct).length;
       if (correctCount !== 1) {
-        errors.push(`refactorClinic ${clinic.id}/${drill.id}: expected 1 correct choice, got ${correctCount}`);
+        errors.push(
+          `refactorClinic ${clinic.id}/${drill.id}: expected 1 correct choice, got ${correctCount}`,
+        );
       }
     }
   }

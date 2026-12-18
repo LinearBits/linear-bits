@@ -8,7 +8,14 @@ import {
 import type { ProblemSimulator } from '../types';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import { diffMap, HashRow, MapShelf, type RowCell, type ShelfProbe, type Tone } from './hash-family-kit';
+import {
+  diffMap,
+  HashRow,
+  MapShelf,
+  type RowCell,
+  type ShelfProbe,
+  type Tone,
+} from './hash-family-kit';
 import { workedPrepPracticeQuiz } from '../workedPrepPracticeQuizzes.ts';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import { ArrayPatternInspector, VizEmpty, type TreeNode } from '@linear-anim/runtime';

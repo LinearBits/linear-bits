@@ -136,7 +136,14 @@ export interface ContentValidationResult {
 }
 
 export type LearningEventSource =
-  'lesson' | 'practice' | 'quiz' | 'run' | 'reflect' | 'review' | 'checkpoint' | 'recommendation';
+  | 'lesson'
+  | 'practice'
+  | 'quiz'
+  | 'run'
+  | 'reflect'
+  | 'review'
+  | 'checkpoint'
+  | 'recommendation';
 
 /**
  * Privacy-safe telemetry envelope. Identity is intentionally absent: the
@@ -194,7 +201,11 @@ export interface SimilarItem {
 
 /** Server emits overdue_review | weak_skill | coverage; guest/local may still use the others. */
 export type RecommendationReasonCode =
-  'overdue_review' | 'weak_skill' | 'coverage' | 'prerequisite_repair' | 'next_core_activity';
+  | 'overdue_review'
+  | 'weak_skill'
+  | 'coverage'
+  | 'prerequisite_repair'
+  | 'next_core_activity';
 
 export type RecommendationFeedback = 'helpful' | 'not_helpful' | 'too_easy' | 'too_hard';
 
@@ -354,7 +365,11 @@ export interface LearningAIResponse {
   citations: LearningAICitation[];
   fallback: boolean;
   fallbackReason?:
-    'not_opted_in' | 'not_grounded' | 'quota_exceeded' | 'solution_leakage' | 'unavailable';
+    | 'not_opted_in'
+    | 'not_grounded'
+    | 'quota_exceeded'
+    | 'solution_leakage'
+    | 'unavailable';
   policyVersion: typeof LEARNING_AI_POLICY_VERSION;
   canPublish: false;
   canCertifyMastery: false;

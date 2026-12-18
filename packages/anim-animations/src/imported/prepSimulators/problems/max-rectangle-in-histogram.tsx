@@ -171,17 +171,18 @@ function View({ frame }: PluginViewProps<HistogramState>) {
         <div className="ac-bars" style={{ ['--n' as string]: s.heights.length }}>
           {s.heights.map((height, index) => {
             const inSpan = span && index >= span[0]! && index <= span[1]!;
-            const tone = s.done && index === s.bestIdx
-              ? 'is-good'
-              : index === s.top
-                ? 'is-bad'
-                : index === s.i
-                  ? 'is-now'
-                  : inSpan
-                    ? 'is-window'
-                    : s.stack.includes(index)
-                      ? 'is-good'
-                      : '';
+            const tone =
+              s.done && index === s.bestIdx
+                ? 'is-good'
+                : index === s.top
+                  ? 'is-bad'
+                  : index === s.i
+                    ? 'is-now'
+                    : inSpan
+                      ? 'is-window'
+                      : s.stack.includes(index)
+                        ? 'is-good'
+                        : '';
             return (
               <div key={index} className={`ac-col ${tone}`}>
                 <div className="shaft">
@@ -218,16 +219,9 @@ function Inspector({ frame }: InspectorProps<HistogramState>) {
 export const manifestId = 'prep-arrays-max-rectangle-in-histogram';
 export const title = 'Max rectangle in histogram';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-max-rectangle-in-histogram');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-arrays-max-rectangle-in-histogram',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

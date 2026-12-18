@@ -23,7 +23,9 @@ describe('duplicating effects', () => {
       move: { type: 'step', note: String(i), caption: '' },
       state: i,
     }));
-    expect(applyEffect('fast', manyFrames, { factor: 2 }).map((f) => f.state)).toEqual([0, 2, 4, 5]);
+    expect(applyEffect('fast', manyFrames, { factor: 2 }).map((f) => f.state)).toEqual([
+      0, 2, 4, 5,
+    ]);
   });
 
   it('generates a palindrome sequence mirroring all frames except the head', () => {

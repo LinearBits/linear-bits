@@ -56,8 +56,15 @@ export function recordBoundedFrames<I, S>(plugin: ProblemPlugin<I, S>, input: I)
   const count = Math.min(frames.length, MAX_EFFECT_FRAMES);
   for (let index = 0; index < count; index++) {
     const frame = frames[index];
-    if (!frame || typeof frame !== 'object' || !('state' in frame) || typeof frame.move?.type !== 'string') {
-      throw new TypeError(`Plugin "${plugin.meta?.id ?? 'unknown'}" returned an invalid frame at index ${index}.`);
+    if (
+      !frame ||
+      typeof frame !== 'object' ||
+      !('state' in frame) ||
+      typeof frame.move?.type !== 'string'
+    ) {
+      throw new TypeError(
+        `Plugin "${plugin.meta?.id ?? 'unknown'}" returned an invalid frame at index ${index}.`,
+      );
     }
   }
   assertActiveRecordingFits(frames as Frame<S>[]);

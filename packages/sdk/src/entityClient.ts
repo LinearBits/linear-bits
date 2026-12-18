@@ -1,4 +1,10 @@
-import type { EntityApi, EntityListParams, EntityPage, ModuleStateStore, PlatformHost } from './host';
+import type {
+  EntityApi,
+  EntityListParams,
+  EntityPage,
+  ModuleStateStore,
+  PlatformHost,
+} from './host';
 import type { EntityRecord } from './module';
 
 export interface StateEntityApiOptions {
@@ -209,10 +215,7 @@ export function createStateEntityApi<R extends EntityRecord = EntityRecord>(
     return run;
   };
 
-  const ensureHydrated = async (
-    signal?: AbortSignal,
-    requireHydrated = false,
-  ): Promise<R[]> => {
+  const ensureHydrated = async (signal?: AbortSignal, requireHydrated = false): Promise<R[]> => {
     syncScope();
     if (signal?.aborted) {
       throw createAbortError(signal);
@@ -266,11 +269,7 @@ export function createStateEntityApi<R extends EntityRecord = EntityRecord>(
     return state.getLocal<R[]>(storageKey, []);
   };
 
-  const persist = async (
-    next: R[],
-    signal?: AbortSignal,
-    removedId?: string,
-  ): Promise<void> => {
+  const persist = async (next: R[], signal?: AbortSignal, removedId?: string): Promise<void> => {
     syncScope();
     const gen = scopeGeneration;
     if (!state.available) {

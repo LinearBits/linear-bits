@@ -170,10 +170,7 @@ function Inspector({ frame }: InspectorProps<RainState>) {
     <VizInspector>
       <VizStatRow k="l" v={s.l ?? '—'} />
       <VizStatRow k="r" v={s.r ?? '—'} />
-      <VizStatRow
-        k="height[l]"
-        v={s.l !== null && s.l < s.height.length ? s.height[s.l]! : '—'}
-      />
+      <VizStatRow k="height[l]" v={s.l !== null && s.l < s.height.length ? s.height[s.l]! : '—'} />
       <VizStatRow k="height[r]" v={s.r !== null && s.r >= 0 ? s.height[s.r]! : '—'} />
       <VizStatRow k="maxL" v={s.maxL} />
       <VizStatRow k="maxR" v={s.maxR} />
@@ -185,16 +182,9 @@ function Inspector({ frame }: InspectorProps<RainState>) {
 export const manifestId = 'prep-stacks-queues-trapping-rain-water';
 export const title = 'Trapping Rain Water';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-trapping-rain-water');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-stacks-queues-trapping-rain-water',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

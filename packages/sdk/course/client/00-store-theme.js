@@ -1,11 +1,15 @@
 function esc(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[ch]);
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[ch],
+  );
 }
 
 const courseData = window.__LINEAR_COURSE_DATA__ || null;
@@ -50,10 +54,14 @@ function loadStore(raw) {
       try {
         const [section, id] = JSON.parse(key.slice(prefix.length));
         applyEntry(result, section, id, JSON.parse(localStorage.getItem(key)));
-      } catch { /* A malformed entry must not discard the rest of the course. */ }
+      } catch {
+        /* A malformed entry must not discard the rest of the course. */
+      }
     }
     for (const entry of pending.values()) applyEntry(result, ...entry);
-  } catch { /* The current page can still be used without browser storage. */ }
+  } catch {
+    /* The current page can still be used without browser storage. */
+  }
   return result;
 }
 
@@ -61,30 +69,38 @@ let store = loadStore();
 
 function showSaveError(failed) {
   let message = document.querySelector('[data-study-save-error]');
-  if (!failed) { message?.remove(); return; }
+  if (!failed) {
+    message?.remove();
+    return;
+  }
   if (message) return;
   message = document.createElement('p');
   message.dataset.studySaveError = '';
   message.setAttribute('role', 'status');
-  message.textContent = 'Could not save your study changes on this device. Keep this page open and free up browser storage.';
+  message.textContent =
+    'Could not save your study changes on this device. Keep this page open and free up browser storage.';
   (document.querySelector('main') || document.body).prepend(message);
 }
 
 function saveStore(section, id = '') {
-  const value = section === 'theme' ? store.theme : store[section][id] ?? null;
+  const value = section === 'theme' ? store.theme : (store[section][id] ?? null);
   try {
     const latest = localStorage.getItem(storageKey);
     if (latest !== baseText) {
       store = loadStore(latest);
       applyEntry(store, section, id, value);
     }
-  } catch { /* The write below reports unavailable storage. */ }
+  } catch {
+    /* The write below reports unavailable storage. */
+  }
   pending.set(JSON.stringify([section, id]), [section, id, value]);
   for (const [key, entry] of pending) {
     try {
       localStorage.setItem(entryPrefix() + key, JSON.stringify(entry[2]));
       pending.delete(key);
-    } catch { /* Keep this entry for the next save. */ }
+    } catch {
+      /* Keep this entry for the next save. */
+    }
   }
   showSaveError(pending.size > 0);
   if (section === 'completed' || section === 'bookmarks') refreshProgressUi();
@@ -95,8 +111,12 @@ function resetProgress() {
   const next = { ...emptyStore(), theme: store.theme, revision: nextRevision };
   const oldPrefix = entryPrefix();
   const serialized = JSON.stringify(next);
-  try { localStorage.setItem(storageKey, serialized); }
-  catch { showSaveError(true); return; }
+  try {
+    localStorage.setItem(storageKey, serialized);
+  } catch {
+    showSaveError(true);
+    return;
+  }
   baseText = serialized;
   revision = nextRevision;
   pending.clear();
@@ -121,7 +141,9 @@ window.addEventListener('storage', (event) => {
     try {
       [section, id] = JSON.parse(key);
       applyEntry(store, section, id, JSON.parse(event.newValue));
-    } catch { return; }
+    } catch {
+      return;
+    }
   }
   if (!section || section === 'theme') applyTheme(store.theme);
   if (!section || section === 'completed' || section === 'bookmarks') refreshProgressUi();

@@ -1,4 +1,9 @@
-import { type Frame, type InspectorProps, type PluginViewProps, type SortInput } from '@linear-anim/runtime';
+import {
+  type Frame,
+  type InspectorProps,
+  type PluginViewProps,
+  type SortInput,
+} from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import { ArrayBars, type BarTone } from '@linear-anim/runtime';
 import {
@@ -177,7 +182,11 @@ function View({ frame }: PluginViewProps<ShakerState>) {
           </RailGroup>
           <RailGroup label="round">
             <RailStat k="round" v={s.round || '—'} />
-            <RailStat k="sweep" v={s.dir === 'up' ? 'up →' : s.dir === 'down' ? '← down' : '—'} tone="accent" />
+            <RailStat
+              k="sweep"
+              v={s.dir === 'up' ? 'up →' : s.dir === 'down' ? '← down' : '—'}
+              tone="accent"
+            />
             <RailStat k="span" v={s.done ? '∅' : `[${s.left}, ${s.right}]`} />
             <RailStat k="swapped" v={s.round ? (s.swapped ? 'yes' : 'no') : '—'} />
           </RailGroup>

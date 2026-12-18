@@ -18,7 +18,13 @@ import { ALTERNATIVE_APPROACHES, alternativeForGoFile } from './alternativeAppro
 import { completeJavaSource } from './javaSource';
 import { problemSummaryFor } from './problemSummaries';
 import { cn } from '@linear-anim/runtime';
-import { VizStatRow, VizInspector, VizEmpty, vizText, CollapsibleDetails } from '@linear-anim/runtime';
+import {
+  VizStatRow,
+  VizInspector,
+  VizEmpty,
+  vizText,
+  CollapsibleDetails,
+} from '@linear-anim/runtime';
 
 /** Imported categories that have hand-authored step-by-step simulators. */
 export const SIMULATED_CATEGORIES = new Set([
@@ -249,20 +255,20 @@ export function makeImportedPluginWithSimulator(
   const extraCode: PluginCode[] = p.variants
     .filter((v) => !replacedGoFiles.has(v.file))
     .map((v) => {
-    const alternative = alternativeForGoFile(p.id, v.file);
-    const support = /(?:^|[._-])test(?:[._-]|$)|_test\.go$/i.test(v.file);
-    if (support) {
-      return { text: v.text, lang: 'go', file: `variants/${v.file}`, role: 'support' as const };
-    }
-    return {
-      text: alternative?.go ?? v.text,
-      lang: 'go',
-      file: `variants/${v.file}`,
-      approachId: alternative?.id ?? v.file.replace(/\.[^.]+$/, ''),
-      approachLabel: alternative?.label ?? 'Alternative implementation',
-      role: 'alternative' as const,
-    };
-  });
+      const alternative = alternativeForGoFile(p.id, v.file);
+      const support = /(?:^|[._-])test(?:[._-]|$)|_test\.go$/i.test(v.file);
+      if (support) {
+        return { text: v.text, lang: 'go', file: `variants/${v.file}`, role: 'support' as const };
+      }
+      return {
+        text: alternative?.go ?? v.text,
+        lang: 'go',
+        file: `variants/${v.file}`,
+        approachId: alternative?.id ?? v.file.replace(/\.[^.]+$/, ''),
+        approachLabel: alternative?.label ?? 'Alternative implementation',
+        role: 'alternative' as const,
+      };
+    });
 
   // Story overlay: additional verified language ports surface as extra Code tabs.
   const ports = PROBLEM_PORTS[p.id];

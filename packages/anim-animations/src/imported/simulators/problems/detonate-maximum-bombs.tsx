@@ -73,8 +73,14 @@ function squeezeAxis(values: number[], cap: number): Map<number, number> {
  */
 export function scalePositions(bombs: [number, number, number][]): [number, number][] {
   const cap = Math.max(1, ...bombs.map((b) => b[2]));
-  const xs = squeezeAxis(bombs.map((b) => b[0]), cap);
-  const ys = squeezeAxis(bombs.map((b) => b[1]), cap);
+  const xs = squeezeAxis(
+    bombs.map((b) => b[0]),
+    cap,
+  );
+  const ys = squeezeAxis(
+    bombs.map((b) => b[1]),
+    cap,
+  );
   const spanX = Math.max(...xs.values());
   const spanY = Math.max(...ys.values());
   const rim = 30;

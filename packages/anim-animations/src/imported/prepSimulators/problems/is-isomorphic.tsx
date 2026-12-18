@@ -206,15 +206,6 @@ function Inspector({ frame }: InspectorProps<IsIsomorphicState>) {
 export const manifestId = 'prep-strings-is-isomorphic';
 export const title = 'Is isomorphic';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-strings-is-isomorphic');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

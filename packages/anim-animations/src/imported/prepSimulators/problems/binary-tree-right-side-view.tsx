@@ -144,15 +144,6 @@ function Inspector({ frame }: InspectorProps<RightViewState>) {
 export const manifestId = 'prep-trees-binary-tree-right-side-view';
 export const title = 'Binary Tree Right Side View';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -164,7 +155,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '[1, 2, 5]. The left child is visited first' },
       { label: '[1, 3]. The left subtree is never opened' },
     ],
-    explain: 'Right-first reaches 1, then 3, then 4. Node 5 is also at depth 2, so it stays hidden.',
+    explain:
+      'Right-first reaches 1, then 3, then 4. Node 5 is also at depth 2, so it stays hidden.',
   },
   {
     id: 'easy-goal',
@@ -181,19 +173,22 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: '3 is already recorded at depth 1. The walk reaches node 2 at the same depth. What happens?',
+    prompt:
+      '3 is already recorded at depth 1. The walk reaches node 2 at the same depth. What happens?',
     choices: [
       { label: '2 is visited and not recorded. Depth 1 stays 3', correct: true },
       { label: '3 is replaced by 2' },
       { label: 'Both 3 and 2 are recorded' },
       { label: '2 is skipped and its children are skipped too' },
     ],
-    explain: 'The first node at a depth is the rightmost. Later nodes at that depth are hidden, but their children are still visited.',
+    explain:
+      'The first node at a depth is the rightmost. Later nodes at that depth are hidden, but their children are still visited.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The tree is [1, 2, 3, 4]. Depth 2 holds only 4, the left child of 2. What is the view?',
+    prompt:
+      'The tree is [1, 2, 3, 4]. Depth 2 holds only 4, the left child of 2. What is the view?',
     choices: [
       { label: '[1, 3, 4]. Following only right children stops at [1, 3]', correct: true },
       { label: '[1, 3]. A left child is never visible' },
@@ -205,7 +200,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each node is visited once and the recursion holds one root-to-leaf chain. What is the cost?',
+    prompt:
+      'Each node is visited once and the recursion holds one root-to-leaf chain. What is the cost?',
     choices: [
       { label: 'O(n) time and O(h) space', correct: true },
       { label: 'O(n^2) time — the walk restarts at every depth' },

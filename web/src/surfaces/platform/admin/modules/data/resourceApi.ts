@@ -1,7 +1,15 @@
 import { platformAuthRequest, platformFetchStatus } from '@linearbits/shared/api/client';
 
 type FieldType =
-  'text' | 'int' | 'bool' | 'timestamptz' | 'date' | 'uuid' | 'jsonb' | 'text[]' | 'bigint';
+  | 'text'
+  | 'int'
+  | 'bool'
+  | 'timestamptz'
+  | 'date'
+  | 'uuid'
+  | 'jsonb'
+  | 'text[]'
+  | 'bigint';
 
 export interface ResourceField {
   name: string;

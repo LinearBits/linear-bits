@@ -213,7 +213,8 @@ export const ProgressBlock = ({ block, onUpdate }: BlockComponentProps) => {
  */
 export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
   const metrics: Record<string, string>[] = (block.props?.metrics as
-    Record<string, string>[] | undefined) || [
+    | Record<string, string>[]
+    | undefined) || [
     { label: 'Total Views', value: '12,543', change: '+12%', icon: 'eye' },
     { label: 'Revenue', value: '$45,231', change: '+8%', icon: 'dollar' },
   ];

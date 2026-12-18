@@ -147,7 +147,12 @@ function View({ frame, previousFrame }: PluginViewProps<SelfExcludeState>) {
         <Track n={s.nums.length}>
           <Cells n={s.nums.length}>
             {s.nums.map((value, index) => (
-              <Cell key={index} i={index} value={value} tone={index === s.i ? 'is-now' : index === s.ref ? 'is-pick' : ''} />
+              <Cell
+                key={index}
+                i={index}
+                value={value}
+                tone={index === s.i ? 'is-now' : index === s.ref ? 'is-pick' : ''}
+              />
             ))}
           </Cells>
           <Hopper at={s.i} label="i" />
@@ -163,7 +168,15 @@ function View({ frame, previousFrame }: PluginViewProps<SelfExcludeState>) {
                 value={value ?? '·'}
                 prev={replaced[index]}
                 indexOutside
-                tone={s.done ? 'is-good' : index === s.i ? 'is-now' : value !== null ? 'is-window' : 'is-dim'}
+                tone={
+                  s.done
+                    ? 'is-good'
+                    : index === s.i
+                      ? 'is-now'
+                      : value !== null
+                        ? 'is-window'
+                        : 'is-dim'
+                }
               />
             ))}
           </Cells>
@@ -193,15 +206,6 @@ function Inspector({ frame }: InspectorProps<SelfExcludeState>) {
 
 export const manifestId = 'prep-arrays-self-exclude-product';
 export const title = 'Self exclude product';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-arrays-self-exclude-product');
 export const simulator: ProblemSimulator = {

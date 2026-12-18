@@ -26,7 +26,15 @@ export type AdminPermission = {
 export type AdminAction = 'list' | 'show' | 'create' | 'edit' | 'delete';
 
 export type AdminResource =
-  'content' | 'news' | 'jobs' | 'users' | 'billing' | 'config' | 'pages' | 'data' | 'feedback';
+  | 'content'
+  | 'news'
+  | 'jobs'
+  | 'users'
+  | 'billing'
+  | 'config'
+  | 'pages'
+  | 'data'
+  | 'feedback';
 
 /**
  * `owner` is the platform admin — the tier that grants and revokes admin access.

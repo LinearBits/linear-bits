@@ -30,18 +30,12 @@ export function Toc({
   if (items.length === 0) return null;
 
   return (
-    <nav
-      aria-label={title}
-      data-slot="toc"
-      className={cn('min-w-0 text-xs', className)}
-      {...props}
-    >
+    <nav aria-label={title} data-slot="toc" className={cn('min-w-0 text-xs', className)} {...props}>
       <p className="mb-2.5 mt-0 heading-meta text-foreground-lighter">{title}</p>
       <ul className="m-0 flex list-none flex-col border-s border-border-default p-0">
         {items.map((item) => {
           const isActive = item.id === activeId;
-          const indent =
-            item.level === 4 ? 'ps-6' : item.level === 3 ? 'ps-4' : 'ps-3';
+          const indent = item.level === 4 ? 'ps-6' : item.level === 3 ? 'ps-4' : 'ps-3';
           return (
             <li key={item.id} className="-ms-px">
               <a

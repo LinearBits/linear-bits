@@ -193,15 +193,6 @@ function Inspector({ frame }: InspectorProps<SimplifyPathState>) {
 export const manifestId = 'prep-stacks-queues-simplify-path';
 export const title = 'Simplify Path';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-simplify-path');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

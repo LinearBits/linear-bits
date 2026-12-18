@@ -29,7 +29,10 @@ const variants: Record<string, { animations: string[] }> = loadVariants();
  * Kahn's queue and a DFS post-order agree on validity, not on one order. Both
  * replays still have to end on a correct answer.
  */
-const MANY_RIGHT_ANSWERS = new Set(['imp-0-08-topological-sort-with-dfs', 'imp-20-course-schedule']);
+const MANY_RIGHT_ANSWERS = new Set([
+  'imp-0-08-topological-sort-with-dfs',
+  'imp-20-course-schedule',
+]);
 const rows = new Map(manifest.animations.map((row) => [row.id, row]));
 
 describe('alternate-solution replay ids', () => {

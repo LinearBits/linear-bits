@@ -102,7 +102,12 @@ function record({ n }: AttInput): Frame<SplitState>[] {
     w[2] = 4;
     shownUpTo = 2;
     at = 2;
-    emit('BASE', 'W[2]=4', `W[2] = 4: PP, PL, LP and LL, since two L's in a row are still allowed.`, {});
+    emit(
+      'BASE',
+      'W[2]=4',
+      `W[2] = 4: PP, PL, LP and LL, since two L's in a row are still allowed.`,
+      {},
+    );
   }
 
   const fillCaption = (len: number) =>
@@ -200,12 +205,15 @@ function View({ frame }: PluginViewProps<SplitState>) {
         <>
           <RailGroup label={splitting ? 'one A' : 'no A'}>
             <RailStat k="n" v={s.n} />
+            <RailStat k={splitting ? 'A at' : 'len'} v={s.at ?? '—'} tone="accent" />
             <RailStat
-              k={splitting ? 'A at' : 'len'}
-              v={s.at ?? '—'}
-              tone="accent"
+              k="splits"
+              v={
+                s.phase === 'fill'
+                  ? '—'
+                  : `${s.splitRows.length ? s.splitRows[s.splitRows.length - 1]!.before + 1 : 0}/${s.n}`
+              }
             />
-            <RailStat k="splits" v={s.phase === 'fill' ? '—' : `${s.splitRows.length ? s.splitRows[s.splitRows.length - 1]!.before + 1 : 0}/${s.n}`} />
           </RailGroup>
           <RailResult
             label="total"
@@ -226,7 +234,10 @@ function Inspector({ frame }: InspectorProps<SplitState>) {
   return (
     <VizInspector>
       <VizStatRow k="n" v={s.n} />
-      <VizStatRow k="phase" v={s.phase === 'fill' ? 'W table' : s.phase === 'split' ? 'placing the A' : 'done'} />
+      <VizStatRow
+        k="phase"
+        v={s.phase === 'fill' ? 'W table' : s.phase === 'split' ? 'placing the A' : 'done'}
+      />
       <VizStatRow k="at" v={s.at ?? '—'} />
       <VizStatRow k="total" v={s.total ?? '—'} />
       <VizStatRow k="answer" v={s.answer !== null ? `${s.answer} records` : '…'} />

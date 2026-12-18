@@ -8,15 +8,18 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { Pane } from './hash-family-kit';
-import { DualHeapScale, OpBanner, ServerRackGrid, dkMeta, dkSteps, type ServerRackItem } from './design-family-kit';
+import {
+  DualHeapScale,
+  OpBanner,
+  ServerRackGrid,
+  dkMeta,
+  dkSteps,
+  type ServerRackItem,
+} from './design-family-kit';
 
 interface MeetInput {
   n: number;
@@ -181,16 +184,20 @@ function View({ frame }: PluginViewProps<MeetState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('sort meetings by start; release end <= start',
+      steps={dkSteps(
+        'sort meetings by start; release end <= start',
         'if avail non-empty: pop lowest room id',
         'else delay into earliest-ending room (end + dur)',
-        'return room with max meetings (lowest tie)',)}
+        'return room with max meetings (lowest tie)',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
         { k: 'rooms', v: s.n, tone: 'look' },
         { k: 'op', v: s.op || 'init', tone: 'now' },
-        ...(s.winner !== null ? [{ k: 'winner', v: `room ${s.winner}`, tone: 'good' as const }] : []),
+        ...(s.winner !== null
+          ? [{ k: 'winner', v: `room ${s.winner}`, tone: 'good' as const }]
+          : []),
       ])}
     >
       <div className="hk-split">
@@ -267,14 +274,6 @@ function Inspector({ frame }: InspectorProps<MeetState>) {
 
 export const manifestId = 'prep-design-meeting-rooms-iii';
 export const title = 'Meeting Rooms III';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('meeting-rooms-iii');
 export const simulator: ProblemSimulator = {

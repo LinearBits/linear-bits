@@ -4,13 +4,17 @@
 
   // === 00-store-theme.js ===
   function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    })[ch]);
+    return String(value ?? '').replace(
+      /[&<>"']/g,
+      (ch) =>
+        ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        })[ch],
+    );
   }
 
   const courseData = window.__LINEAR_COURSE_DATA__ || null;
@@ -55,10 +59,14 @@
         try {
           const [section, id] = JSON.parse(key.slice(prefix.length));
           applyEntry(result, section, id, JSON.parse(localStorage.getItem(key)));
-        } catch { /* A malformed entry must not discard the rest of the course. */ }
+        } catch {
+          /* A malformed entry must not discard the rest of the course. */
+        }
       }
       for (const entry of pending.values()) applyEntry(result, ...entry);
-    } catch { /* The current page can still be used without browser storage. */ }
+    } catch {
+      /* The current page can still be used without browser storage. */
+    }
     return result;
   }
 
@@ -66,30 +74,38 @@
 
   function showSaveError(failed) {
     let message = document.querySelector('[data-study-save-error]');
-    if (!failed) { message?.remove(); return; }
+    if (!failed) {
+      message?.remove();
+      return;
+    }
     if (message) return;
     message = document.createElement('p');
     message.dataset.studySaveError = '';
     message.setAttribute('role', 'status');
-    message.textContent = 'Could not save your study changes on this device. Keep this page open and free up browser storage.';
+    message.textContent =
+      'Could not save your study changes on this device. Keep this page open and free up browser storage.';
     (document.querySelector('main') || document.body).prepend(message);
   }
 
   function saveStore(section, id = '') {
-    const value = section === 'theme' ? store.theme : store[section][id] ?? null;
+    const value = section === 'theme' ? store.theme : (store[section][id] ?? null);
     try {
       const latest = localStorage.getItem(storageKey);
       if (latest !== baseText) {
         store = loadStore(latest);
         applyEntry(store, section, id, value);
       }
-    } catch { /* The write below reports unavailable storage. */ }
+    } catch {
+      /* The write below reports unavailable storage. */
+    }
     pending.set(JSON.stringify([section, id]), [section, id, value]);
     for (const [key, entry] of pending) {
       try {
         localStorage.setItem(entryPrefix() + key, JSON.stringify(entry[2]));
         pending.delete(key);
-      } catch { /* Keep this entry for the next save. */ }
+      } catch {
+        /* Keep this entry for the next save. */
+      }
     }
     showSaveError(pending.size > 0);
     if (section === 'completed' || section === 'bookmarks') refreshProgressUi();
@@ -100,8 +116,12 @@
     const next = { ...emptyStore(), theme: store.theme, revision: nextRevision };
     const oldPrefix = entryPrefix();
     const serialized = JSON.stringify(next);
-    try { localStorage.setItem(storageKey, serialized); }
-    catch { showSaveError(true); return; }
+    try {
+      localStorage.setItem(storageKey, serialized);
+    } catch {
+      showSaveError(true);
+      return;
+    }
     baseText = serialized;
     revision = nextRevision;
     pending.clear();
@@ -126,7 +146,9 @@
       try {
         [section, id] = JSON.parse(key);
         applyEntry(store, section, id, JSON.parse(event.newValue));
-      } catch { return; }
+      } catch {
+        return;
+      }
     }
     if (!section || section === 'theme') applyTheme(store.theme);
     if (!section || section === 'completed' || section === 'bookmarks') refreshProgressUi();
@@ -179,13 +201,27 @@
   // --- Canvas Scene Renderer ---
   function scenePalette() {
     const dark = store.theme === 'dark' || (!store.theme && systemDark?.matches);
-    return dark ? {
-      pink: '#ff94c5', blue: '#91c5ff', orange: '#ffc083', green: '#66d2a0',
-      purple: '#cbb0ff', teal: '#66d2ce', yellow: '#fbd26c', red: '#ff9294',
-    } : {
-      pink: '#a12664', blue: '#285fa1', orange: '#934607', green: '#06734d',
-      purple: '#7344ae', teal: '#106865', yellow: '#795400', red: '#b03551',
-    };
+    return dark
+      ? {
+          pink: '#ff94c5',
+          blue: '#91c5ff',
+          orange: '#ffc083',
+          green: '#66d2a0',
+          purple: '#cbb0ff',
+          teal: '#66d2ce',
+          yellow: '#fbd26c',
+          red: '#ff9294',
+        }
+      : {
+          pink: '#a12664',
+          blue: '#285fa1',
+          orange: '#934607',
+          green: '#06734d',
+          purple: '#7344ae',
+          teal: '#106865',
+          yellow: '#795400',
+          red: '#b03551',
+        };
   }
 
   function draw(canvas) {
@@ -237,7 +273,9 @@
     const fill = (points, tone) => {
       if (points.length < 3) return;
       context.beginPath();
-      points.forEach(([x, y], index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
+      points.forEach(([x, y], index) =>
+        index === 0 ? context.moveTo(x, y) : context.lineTo(x, y),
+      );
       context.closePath();
       context.globalAlpha = 0.18;
       context.fillStyle = tone;
@@ -266,7 +304,8 @@
 
   function drawPlotScene(scene, frame, ctx) {
     const { width, height, context, color, text, line, fill, dot } = ctx;
-    const x = (value) => 42 + ((value - scene.x.min) / (scene.x.max - scene.x.min || 1)) * (width - 88);
+    const x = (value) =>
+      42 + ((value - scene.x.min) / (scene.x.max - scene.x.min || 1)) * (width - 88);
     const y = (value) =>
       height - 36 - ((value - scene.y.min) / (scene.y.max - scene.y.min || 1)) * (height - 72);
     const point = ([px, py]) => [x(px), y(py)];
@@ -361,7 +400,10 @@
   function drawGridScene(scene, frame, ctx) {
     const { width, height, context, color, text } = ctx;
     const rows =
-      scene.rows ?? (scene.cells ? scene.cells.map((values, i) => ({ label: scene.rowLabels?.[i], values })) : [{ values: scene.values ?? [] }]);
+      scene.rows ??
+      (scene.cells
+        ? scene.cells.map((values, i) => ({ label: scene.rowLabels?.[i], values }))
+        : [{ values: scene.values ?? [] }]);
     const grid = frame.values
       ? Array.isArray(frame.values[0])
         ? frame.values
@@ -440,13 +482,17 @@
     for (const [index, frame] of frames.entries()) {
       const label = frame.querySelector('figcaption')?.textContent;
       select.append(
-        new Option(label ? `${index + 1}/${frames.length}: ${label}` : `Frame ${index + 1}/${frames.length}`, String(index)),
+        new Option(
+          label ? `${index + 1}/${frames.length}: ${label}` : `Frame ${index + 1}/${frames.length}`,
+          String(index),
+        ),
       );
     }
 
     const speed = document.createElement('select');
     speed.setAttribute('aria-label', 'Playback speed');
-    speed.innerHTML = '<option value="1600">0.5x</option><option value="950" selected>1x</option><option value="500">2x</option>';
+    speed.innerHTML =
+      '<option value="1600">0.5x</option><option value="950" selected>1x</option><option value="500">2x</option>';
 
     let timer = null;
     const setIndex = (idx) => {
@@ -474,11 +520,23 @@
       }, Number(speed.value));
     };
 
-    prevBtn.addEventListener('click', () => { stop(); setIndex(Number(select.value) - 1); });
-    nextBtn.addEventListener('click', () => { stop(); setIndex(Number(select.value) + 1); });
+    prevBtn.addEventListener('click', () => {
+      stop();
+      setIndex(Number(select.value) - 1);
+    });
+    nextBtn.addEventListener('click', () => {
+      stop();
+      setIndex(Number(select.value) + 1);
+    });
     playBtn.addEventListener('click', togglePlay);
-    select.addEventListener('change', () => { stop(); setIndex(Number(select.value)); });
-    slider.addEventListener('input', () => { stop(); setIndex(Number(slider.value)); });
+    select.addEventListener('change', () => {
+      stop();
+      setIndex(Number(select.value));
+    });
+    slider.addEventListener('input', () => {
+      stop();
+      setIndex(Number(slider.value));
+    });
     speed.addEventListener('change', () => {
       if (timer) {
         stop();
@@ -543,8 +601,14 @@
       });
       syncGuided();
     });
-    prevStep.addEventListener('click', () => { activeIdx = Math.max(0, activeIdx - 1); syncGuided(); });
-    nextStep.addEventListener('click', () => { activeIdx = Math.min(detailsList.length - 1, activeIdx + 1); syncGuided(); });
+    prevStep.addEventListener('click', () => {
+      activeIdx = Math.max(0, activeIdx - 1);
+      syncGuided();
+    });
+    nextStep.addEventListener('click', () => {
+      activeIdx = Math.min(detailsList.length - 1, activeIdx + 1);
+      syncGuided();
+    });
     bar.append(deckBtn, expandBtn, prevStep, nextStep, stepCounter);
     sec.querySelector('h2')?.after(bar);
   }
@@ -567,7 +631,9 @@
       try {
         await navigator.clipboard.writeText(raw);
         copyBtn.textContent = 'Copied!';
-        setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1300);
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1300);
       } catch {
         copyBtn.textContent = 'Copy';
       }
@@ -750,7 +816,8 @@
     const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
 
     for (const pill of document.querySelectorAll('[data-progress-pill]')) {
-      pill.textContent = total > 0 ? `${pct}% mastered (${doneCount}/${total})` : `${doneCount} completed`;
+      pill.textContent =
+        total > 0 ? `${pct}% mastered (${doneCount}/${total})` : `${doneCount} completed`;
     }
     for (const btn of document.querySelectorAll('[data-toggle-done]')) {
       const id = btn.dataset.toggleDone;
@@ -769,7 +836,9 @@
         const bar = document.querySelector(`[data-topic-meter="${unit.id}"]`);
         if (!bar) continue;
         const doneInTopic = unit.itemIds.filter((id) => store.completed[id]).length;
-        const unitPct = unit.itemIds.length ? Math.round((doneInTopic / unit.itemIds.length) * 100) : 0;
+        const unitPct = unit.itemIds.length
+          ? Math.round((doneInTopic / unit.itemIds.length) * 100)
+          : 0;
         bar.style.width = `${unitPct}%`;
       }
     }
@@ -825,9 +894,12 @@
     daysSelect?.addEventListener('change', updatePace);
 
     document.querySelector('[data-export-progress]')?.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ courseId, exportedAt: new Date().toISOString(), ...store }, null, 2)], {
-        type: 'application/json',
-      });
+      const blob = new Blob(
+        [JSON.stringify({ courseId, exportedAt: new Date().toISOString(), ...store }, null, 2)],
+        {
+          type: 'application/json',
+        },
+      );
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -937,7 +1009,10 @@
         dueAt: Date.now() + (intervals[rating] || 86_400_000),
       };
       saveStore('cards', card.id);
-      if (queueSel.value === 'due' || (queueSel.value === 'hard' && ['good', 'easy'].includes(rating))) {
+      if (
+        queueSel.value === 'due' ||
+        (queueSel.value === 'hard' && ['good', 'easy'].includes(rating))
+      ) {
         deck.splice(idx, 1);
         idx = deck.length ? idx % deck.length : 0;
       } else {
@@ -979,7 +1054,12 @@
         '#html:true',
         `#deck:${courseData.courseTitle}`,
         ...courseData.flashcards.map(
-          (c) => `${esc(c.front).replace(/\t/g, ' ').replace(/\r\n?|\n/g, '<br>')}\t${esc(c.back).replace(/\t/g, ' ').replace(/\r\n?|\n/g, '<br>')}\t${courseId} ${c.topicId}`,
+          (c) =>
+            `${esc(c.front)
+              .replace(/\t/g, ' ')
+              .replace(/\r\n?|\n/g, '<br>')}\t${esc(c.back)
+              .replace(/\t/g, ' ')
+              .replace(/\r\n?|\n/g, '<br>')}\t${courseId} ${c.topicId}`,
         ),
       ];
       const blob = new Blob([lines.join('\n')], { type: 'text/tab-separated-values' });
@@ -1047,7 +1127,8 @@
           <div class="roadmap-head"><strong>Q${qi + 1}. ${esc(q.prompt)}</strong><small class="badge">${esc(q.topicTitle)}</small></div>
           ${q.choices
             .map(
-              (c, ci) => `<label class="exam-choice"><input type="radio" name="eq-${qi}" value="${ci}"> <span>${esc(c.label)}</span></label>`,
+              (c, ci) =>
+                `<label class="exam-choice"><input type="radio" name="eq-${qi}" value="${ci}"> <span>${esc(c.label)}</span></label>`,
             )
             .join('')}
           <p class="answer-note" data-eq-explain hidden>${esc(q.explanation)}</p>
@@ -1181,14 +1262,34 @@
       const heapIdx = Math.min(count - 1, num('heapNode', 3));
       return {
         metrics: [
-          { label: 'Hash Buckets (pow2)', value: String(buckets), sub: `Load α = ${alpha.toFixed(2)}` },
-          { label: 'Linear-Probe Avg Lookups', value: `${probeExpected} probes`, sub: alpha > 0.8 ? 'High clustering risk' : 'Healthy cache line probe' },
-          { label: `Heap Node [${heapIdx}] Family`, value: `L=${2 * heapIdx + 1}, R=${2 * heapIdx + 2}`, sub: heapIdx > 0 ? `Parent=${Math.floor((heapIdx - 1) / 2)}` : 'Root node (no parent)' },
-          { label: 'Balanced BST Height', value: `${Math.ceil(Math.log2(count + 1))} levels`, sub: `Worst skewed list: ${count}` },
+          {
+            label: 'Hash Buckets (pow2)',
+            value: String(buckets),
+            sub: `Load α = ${alpha.toFixed(2)}`,
+          },
+          {
+            label: 'Linear-Probe Avg Lookups',
+            value: `${probeExpected} probes`,
+            sub: alpha > 0.8 ? 'High clustering risk' : 'Healthy cache line probe',
+          },
+          {
+            label: `Heap Node [${heapIdx}] Family`,
+            value: `L=${2 * heapIdx + 1}, R=${2 * heapIdx + 2}`,
+            sub: heapIdx > 0 ? `Parent=${Math.floor((heapIdx - 1) / 2)}` : 'Root node (no parent)',
+          },
+          {
+            label: 'Balanced BST Height',
+            value: `${Math.ceil(Math.log2(count + 1))} levels`,
+            sub: `Worst skewed list: ${count}`,
+          },
         ],
         bars: [
           { label: 'Array idx O(1)', ratio: 0.08, ok: true },
-          { label: 'Hash lookup', ratio: Math.min(1, Number(probeExpected) / 10), ok: alpha <= 0.78 },
+          {
+            label: 'Hash lookup',
+            ratio: Math.min(1, Number(probeExpected) / 10),
+            ok: alpha <= 0.78,
+          },
           { label: 'BST / Heap O(log N)', ratio: Math.min(1, Math.log2(count + 1) / 24), ok: true },
           { label: 'Linked scan O(N)', ratio: 0.95, ok: false },
         ],
@@ -1206,13 +1307,33 @@
       const yearlyTb = dailyTb * 365;
       return {
         metrics: [
-          { label: 'Avg / Peak Read QPS', value: `${readQps.toLocaleString()} / ${peakReadQps.toLocaleString()}`, sub: 'Read:Write = ' + Math.round(readsPerUser / Math.max(1, writesPerUser)) + ':1' },
-          { label: 'Avg Write QPS', value: `${writeQps.toLocaleString()} writes/s`, sub: writeQps > 5000 ? 'Partition/shard writes' : 'Single primary viable' },
-          { label: 'New Storage / Year', value: `${yearlyTb.toFixed(1)} TB/yr`, sub: `${dailyTb > 0 && dailyTb < 0.01 ? dailyTb.toPrecision(2) : dailyTb.toFixed(2)} TB/day raw` },
-          { label: '20% Hot Cache RAM', value: `${Math.max(1, Math.round(dailyTb * 1024 * 0.2))} GB`, sub: '80/20 Pareto working set' },
+          {
+            label: 'Avg / Peak Read QPS',
+            value: `${readQps.toLocaleString()} / ${peakReadQps.toLocaleString()}`,
+            sub: 'Read:Write = ' + Math.round(readsPerUser / Math.max(1, writesPerUser)) + ':1',
+          },
+          {
+            label: 'Avg Write QPS',
+            value: `${writeQps.toLocaleString()} writes/s`,
+            sub: writeQps > 5000 ? 'Partition/shard writes' : 'Single primary viable',
+          },
+          {
+            label: 'New Storage / Year',
+            value: `${yearlyTb.toFixed(1)} TB/yr`,
+            sub: `${dailyTb > 0 && dailyTb < 0.01 ? dailyTb.toPrecision(2) : dailyTb.toFixed(2)} TB/day raw`,
+          },
+          {
+            label: '20% Hot Cache RAM',
+            value: `${Math.max(1, Math.round(dailyTb * 1024 * 0.2))} GB`,
+            sub: '80/20 Pareto working set',
+          },
         ],
         bars: [
-          { label: 'Read QPS load', ratio: Math.min(1, peakReadQps / 200000), ok: peakReadQps < 80000 },
+          {
+            label: 'Read QPS load',
+            ratio: Math.min(1, peakReadQps / 200000),
+            ok: peakReadQps < 80000,
+          },
           { label: 'Write QPS load', ratio: Math.min(1, writeQps / 30000), ok: writeQps < 10000 },
           { label: 'Annual storage', ratio: Math.min(1, yearlyTb / 500), ok: yearlyTb < 200 },
         ],
@@ -1222,18 +1343,42 @@
       const hopCount = num('syncHops', 4);
       const perServiceSla = num('serviceNines', 99.9) / 100;
       const parallelRedundancy = str('redundancy', 'none');
-      const effectiveHop = parallelRedundancy === 'active-active' ? 1 - (1 - perServiceSla) ** 2 : perServiceSla;
+      const effectiveHop =
+        parallelRedundancy === 'active-active' ? 1 - (1 - perServiceSla) ** 2 : perServiceSla;
       const composite = effectiveHop ** hopCount;
       const downMinutesYear = ((1 - composite) * 525600).toFixed(1);
       return {
         metrics: [
-          { label: 'Composite SLA', value: `${(composite * 100).toFixed(4)}%`, sub: `${hopCount} serial critical dependencies` },
-          { label: 'Allowed Downtime / Year', value: `${downMinutesYear} min/yr`, sub: `${(Number(downMinutesYear) / 12).toFixed(1)} min/month` },
-          { label: 'Topology Mode', value: parallelRedundancy, sub: parallelRedundancy === 'active-active' ? 'Quadratic failure reduction' : 'Every hop multiplies risk' },
+          {
+            label: 'Composite SLA',
+            value: `${(composite * 100).toFixed(4)}%`,
+            sub: `${hopCount} serial critical dependencies`,
+          },
+          {
+            label: 'Allowed Downtime / Year',
+            value: `${downMinutesYear} min/yr`,
+            sub: `${(Number(downMinutesYear) / 12).toFixed(1)} min/month`,
+          },
+          {
+            label: 'Topology Mode',
+            value: parallelRedundancy,
+            sub:
+              parallelRedundancy === 'active-active'
+                ? 'Quadratic failure reduction'
+                : 'Every hop multiplies risk',
+          },
         ],
         bars: [
-          { label: 'Availability', ratio: Math.max(0.05, (composite - 0.98) / 0.02), ok: composite >= 0.999 },
-          { label: 'Error budget burn', ratio: Math.min(1, Number(downMinutesYear) / 600), ok: Number(downMinutesYear) <= 52.6 },
+          {
+            label: 'Availability',
+            ratio: Math.max(0.05, (composite - 0.98) / 0.02),
+            ok: composite >= 0.999,
+          },
+          {
+            label: 'Error budget burn',
+            ratio: Math.min(1, Number(downMinutesYear) / 600),
+            ok: Number(downMinutesYear) <= 52.6,
+          },
         ],
       };
     },
@@ -1254,9 +1399,24 @@
       }
       return {
         metrics: [
-          { label: 'Final Slice Header', value: `len=${len}, cap=${cap}`, sub: `Slack slots: ${cap - len}` },
-          { label: 'Backing Reallocations', value: `${allocs} allocs`, sub: copied === 0 ? 'No elements copied' : `${copied} ${copied === 1 ? 'element' : 'elements'} copied` },
-          { label: 'Slice Aliasing Risk', value: cap > len ? 'High (shared spare cap)' : 'Safe (next append allocates)', sub: 'Use s[:len:len] full-slice expr to isolate' },
+          {
+            label: 'Final Slice Header',
+            value: `len=${len}, cap=${cap}`,
+            sub: `Slack slots: ${cap - len}`,
+          },
+          {
+            label: 'Backing Reallocations',
+            value: `${allocs} allocs`,
+            sub:
+              copied === 0
+                ? 'No elements copied'
+                : `${copied} ${copied === 1 ? 'element' : 'elements'} copied`,
+          },
+          {
+            label: 'Slice Aliasing Risk',
+            value: cap > len ? 'High (shared spare cap)' : 'Safe (next append allocates)',
+            sub: 'Use s[:len:len] full-slice expr to isolate',
+          },
         ],
         bars: [
           { label: 'Capacity utilization', ratio: cap ? len / cap : 0, ok: true },
@@ -1277,9 +1437,24 @@
       const ratio = (bytes / bytesMap['int-array']).toFixed(1);
       return {
         metrics: [
-          { label: 'Total Heap Footprint', value: `${(bytes / 1024).toFixed(1)} KB`, sub: `${bytes.toLocaleString()} bytes for ${count.toLocaleString()} ints` },
-          { label: 'Overhead vs int[]', value: `${ratio}x memory`, sub: kind === 'int-array' ? 'Contiguous unboxed primitives' : 'Includes 12–16B object headers + refs' },
-          { label: 'Integer Cache [-128..127]', value: kind === 'int-array' ? 'N/A (unboxed)' : 'Active only via valueOf', sub: 'Always compare boxed values with .equals()' },
+          {
+            label: 'Total Heap Footprint',
+            value: `${(bytes / 1024).toFixed(1)} KB`,
+            sub: `${bytes.toLocaleString()} bytes for ${count.toLocaleString()} ints`,
+          },
+          {
+            label: 'Overhead vs int[]',
+            value: `${ratio}x memory`,
+            sub:
+              kind === 'int-array'
+                ? 'Contiguous unboxed primitives'
+                : 'Includes 12–16B object headers + refs',
+          },
+          {
+            label: 'Integer Cache [-128..127]',
+            value: kind === 'int-array' ? 'N/A (unboxed)' : 'Active only via valueOf',
+            sub: 'Always compare boxed values with .equals()',
+          },
         ],
         bars: Object.entries(bytesMap).map(([label, b]) => ({
           label,
@@ -1296,7 +1471,11 @@
       const fns = {
         x2: { f: (x) => x * x, df: (x) => 2 * x, label: 'f(x) = x²' },
         sin: { f: (x) => Math.sin(x) * 2, df: (x) => Math.cos(x) * 2, label: 'f(x) = 2 sin(x)' },
-        cubic: { f: (x) => 0.25 * x ** 3 - x, df: (x) => 0.75 * x * x - 1, label: 'f(x) = 0.25x³ - x' },
+        cubic: {
+          f: (x) => 0.25 * x ** 3 - x,
+          df: (x) => 0.75 * x * x - 1,
+          label: 'f(x) = 0.25x³ - x',
+        },
       };
       const chosen = fns[fnName] || fns.x2;
       const secant = (chosen.f(x0 + h) - chosen.f(x0)) / (h || 0.0001);
@@ -1310,8 +1489,16 @@
         plot: { fn: chosen.f, x0, h, secant, exact, rects, a, b, label: chosen.label },
         metrics: [
           { label: 'Secant Slope Δy/Δx', value: secant.toFixed(4), sub: `h = ${h}` },
-          { label: "Exact Derivative f'(x₀)", value: exact.toFixed(4), sub: `|error| = ${Math.abs(secant - exact).toFixed(4)}` },
-          { label: `Midpoint Riemann [0,2] (${rects} bars)`, value: riemann.toFixed(4), sub: `Δx = ${dx.toFixed(3)}` },
+          {
+            label: "Exact Derivative f'(x₀)",
+            value: exact.toFixed(4),
+            sub: `|error| = ${Math.abs(secant - exact).toFixed(4)}`,
+          },
+          {
+            label: `Midpoint Riemann [0,2] (${rects} bars)`,
+            value: riemann.toFixed(4),
+            sub: `Δx = ${dx.toFixed(3)}`,
+          },
         ],
         bars: [],
       };
@@ -1325,13 +1512,29 @@
       const speedup = Math.max(1, Math.round(listSteps / Math.max(1, dequeSetSteps)));
       return {
         metrics: [
-          { label: 'list.pop(0) + `x in list`', value: `${Math.round(listSteps).toLocaleString()} ops`, sub: 'O(N) pointer memmove + linear scan' },
-          { label: 'deque.popleft() + `x in set`', value: `${dequeSetSteps.toLocaleString()} ops`, sub: 'O(1) doubly-linked block + hash table' },
-          { label: 'Algorithmic Speedup', value: `${speedup.toLocaleString()}x faster`, sub: speedup > 50 ? 'Critical bottleneck eliminated' : 'Small-N regime' },
+          {
+            label: 'list.pop(0) + `x in list`',
+            value: `${Math.round(listSteps).toLocaleString()} ops`,
+            sub: 'O(N) pointer memmove + linear scan',
+          },
+          {
+            label: 'deque.popleft() + `x in set`',
+            value: `${dequeSetSteps.toLocaleString()} ops`,
+            sub: 'O(1) doubly-linked block + hash table',
+          },
+          {
+            label: 'Algorithmic Speedup',
+            value: `${speedup.toLocaleString()}x faster`,
+            sub: speedup > 50 ? 'Critical bottleneck eliminated' : 'Small-N regime',
+          },
         ],
         bars: [
           { label: 'deque + set O(1)', ratio: 0.08, ok: true },
-          { label: 'list O(N) shifts/scans', ratio: Math.min(1, Math.log10(listSteps + 1) / 8), ok: speedup < 20 },
+          {
+            label: 'list O(N) shifts/scans',
+            ratio: Math.min(1, Math.log10(listSteps + 1) / 8),
+            ok: speedup < 20,
+          },
         ],
       };
     },
@@ -1368,7 +1571,10 @@
               ${node.context ? `<p class="muted">${esc(node.context)}</p>` : ''}
               <div class="stack-list">
                 ${node.options
-                  .map((opt, idx) => `<button type="button" class="dt-option" data-dt-opt="${idx}">${esc(opt.label)}</button>`)
+                  .map(
+                    (opt, idx) =>
+                      `<button type="button" class="dt-option" data-dt-opt="${idx}">${esc(opt.label)}</button>`,
+                  )
                   .join('')}
               </div>
             </div>
@@ -1414,13 +1620,17 @@
               ${calc.inputs
                 .map((inp) => {
                   if (inp.kind === 'select') {
-                    return `<label>${esc(inp.label)}<select data-calc-input="${esc(inp.id)}">${(inp.options ?? [])
+                    return `<label>${esc(inp.label)}<select data-calc-input="${esc(inp.id)}">${(
+                      inp.options ?? []
+                    )
                       .map(
-                        (o) => `<option value="${esc(o.value)}"${String(o.value) === String(inp.defaultValue) ? ' selected' : ''}>${esc(o.label)}</option>`,
+                        (o) =>
+                          `<option value="${esc(o.value)}"${String(o.value) === String(inp.defaultValue) ? ' selected' : ''}>${esc(o.label)}</option>`,
                       )
                       .join('')}</select></label>`;
                   }
-                  const safeKind = inp.kind === 'range' || inp.kind === 'number' ? inp.kind : 'range';
+                  const safeKind =
+                    inp.kind === 'range' || inp.kind === 'number' ? inp.kind : 'range';
                   const safeMin = Number.isFinite(Number(inp.min)) ? Number(inp.min) : 0;
                   const safeMax = Number.isFinite(Number(inp.max)) ? Number(inp.max) : 100;
                   const safeStep = Number.isFinite(Number(inp.step)) ? Number(inp.step) : 1;
@@ -1451,12 +1661,14 @@
             const result = evaluateCalculator(calc, vals);
             panel.querySelector('[data-calc-metrics]').innerHTML = result.metrics
               .map(
-                (m) => `<article><strong>${esc(m.label)}</strong><p class="metric-big">${esc(m.value)}</p><small class="muted">${esc(m.sub)}</small></article>`,
+                (m) =>
+                  `<article><strong>${esc(m.label)}</strong><p class="metric-big">${esc(m.value)}</p><small class="muted">${esc(m.sub)}</small></article>`,
               )
               .join('');
             panel.querySelector('[data-calc-bars]').innerHTML = result.bars
               .map(
-                (b) => `<div class="bar-row"><small>${esc(b.label)}</small><div class="meter-track"><div class="meter-fill ${b.ok ? '' : 'warn'}" style="width:${Math.round(b.ratio * 100)}%"></div></div></div>`,
+                (b) =>
+                  `<div class="bar-row"><small>${esc(b.label)}</small><div class="meter-track"><div class="meter-fill ${b.ok ? '' : 'warn'}" style="width:${Math.round(b.ratio * 100)}%"></div></div></div>`,
               )
               .join('');
             const plotCanvas = panel.querySelector('[data-calc-canvas]');
@@ -1481,7 +1693,9 @@
             <table><thead><tr><th>Option</th><th>Category</th>${mat.columns.map((c) => `<th>${esc(c)}</th>`).join('')}<th>Engineering Takeaway</th></tr></thead>
             <tbody>${mat.rows
               .map(
-                (r) => `<tr data-mat-row="${esc(`${r.name} ${r.category} ${r.values.join(' ')} ${r.takeaway}`.toLowerCase())}">
+                (
+                  r,
+                ) => `<tr data-mat-row="${esc(`${r.name} ${r.category} ${r.values.join(' ')} ${r.takeaway}`.toLowerCase())}">
                 <td><strong>${esc(r.name)}</strong></td>
                 <td><small class="badge">${esc(r.category)}</small></td>
                 ${r.values.map((v) => `<td><code>${esc(v)}</code></td>`).join('')}
@@ -1562,24 +1776,39 @@
             stepIdx = Math.max(0, Math.min(sc.steps.length - 1, stepIdx));
             const st = sc.steps[stepIdx];
             panel.querySelector('[data-mem-code]').textContent = sc.code;
-            panel.querySelector('[data-mem-step-label]').textContent = `Step ${stepIdx + 1}/${sc.steps.length}: ${st.label}`;
+            panel.querySelector('[data-mem-step-label]').textContent =
+              `Step ${stepIdx + 1}/${sc.steps.length}: ${st.label}`;
             panel.querySelector('[data-mem-explain]').textContent = st.explanation;
             panel.querySelector('[data-mem-stack]').innerHTML = st.stack
               .map(
-                (v) => `<article><code>${esc(v.name)} = ${esc(v.value)}</code>${v.targetId ? ` <small class="badge">→ ${esc(v.targetId)}</small>` : ''}</article>`,
+                (v) =>
+                  `<article><code>${esc(v.name)} = ${esc(v.value)}</code>${v.targetId ? ` <small class="badge">→ ${esc(v.targetId)}</small>` : ''}</article>`,
               )
               .join('');
             panel.querySelector('[data-mem-heap]').innerHTML = st.heap
               .map(
-                (h) => `<article><strong>${esc(h.id)} (${esc(h.kind)})</strong>${h.header ? ` <small>${esc(h.header)}</small>` : ''}<ul>${h.fields
-                  .map((f) => `<li><code>${esc(f.label)}: ${esc(f.value)}</code>${f.highlight ? ' ★' : ''}</li>`)
-                  .join('')}</ul></article>`,
+                (h) =>
+                  `<article><strong>${esc(h.id)} (${esc(h.kind)})</strong>${h.header ? ` <small>${esc(h.header)}</small>` : ''}<ul>${h.fields
+                    .map(
+                      (f) =>
+                        `<li><code>${esc(f.label)}: ${esc(f.value)}</code>${f.highlight ? ' ★' : ''}</li>`,
+                    )
+                    .join('')}</ul></article>`,
               )
               .join('');
           };
-          sel?.addEventListener('change', () => { stepIdx = 0; paint(); });
-          panel.querySelector('[data-mem-prev]')?.addEventListener('click', () => { stepIdx -= 1; paint(); });
-          panel.querySelector('[data-mem-next]')?.addEventListener('click', () => { stepIdx += 1; paint(); });
+          sel?.addEventListener('change', () => {
+            stepIdx = 0;
+            paint();
+          });
+          panel.querySelector('[data-mem-prev]')?.addEventListener('click', () => {
+            stepIdx -= 1;
+            paint();
+          });
+          panel.querySelector('[data-mem-next]')?.addEventListener('click', () => {
+            stepIdx += 1;
+            paint();
+          });
           paint();
         });
       },
@@ -1599,7 +1828,8 @@
                 <p><strong>${esc(d.prompt)}</strong></p>
                 ${d.choices
                   .map(
-                    (c, ci) => `<button type="button" class="dt-option" data-drill-choice="${ci}" data-correct="${Boolean(c.correct)}" data-feedback="${esc(c.feedback)}" data-fixed="${esc(c.fixedCode ?? '')}">${esc(c.label)}</button>`,
+                    (c, ci) =>
+                      `<button type="button" class="dt-option" data-drill-choice="${ci}" data-correct="${Boolean(c.correct)}" data-feedback="${esc(c.feedback)}" data-fixed="${esc(c.fixedCode ?? '')}">${esc(c.label)}</button>`,
                   )
                   .join('')}
                 <div data-drill-feedback hidden></div>
@@ -1735,7 +1965,9 @@
   // === 80-palette-shortcuts.js ===
   // --- 12. Global Command Palette (⌘K / /) & Shortcuts Help (?) ---
   function resolveFromRoot(targetHref) {
-    const assetLink = document.querySelector('link[href*="course.css"]')?.getAttribute('href') || 'assets/course.css';
+    const assetLink =
+      document.querySelector('link[href*="course.css"]')?.getAttribute('href') ||
+      'assets/course.css';
     const rootPrefix = assetLink.replace(/assets\/course\.css$/, '');
     return `${rootPrefix}${targetHref}`;
   }
@@ -1753,17 +1985,26 @@
         <input type="search" data-palette-input placeholder="Search topics, lessons, problems, glossary, workbench…">
         <ul class="palette-results" data-palette-list></ul>`;
       document.body.append(paletteDialog);
-      paletteDialog.querySelector('[data-close-dialog]')?.addEventListener('click', () => paletteDialog.close());
+      paletteDialog
+        .querySelector('[data-close-dialog]')
+        ?.addEventListener('click', () => paletteDialog.close());
       const inp = paletteDialog.querySelector('[data-palette-input]');
       const listEl = paletteDialog.querySelector('[data-palette-list]');
       const paintResults = () => {
         const q = inp.value.trim().toLowerCase();
         const matches = courseData.searchIndex
-          .filter((entry) => !q || `${entry.title} ${entry.summary ?? ''} ${entry.keywords ?? ''} ${entry.topicTitle ?? ''}`.toLowerCase().includes(q))
+          .filter(
+            (entry) =>
+              !q ||
+              `${entry.title} ${entry.summary ?? ''} ${entry.keywords ?? ''} ${entry.topicTitle ?? ''}`
+                .toLowerCase()
+                .includes(q),
+          )
           .slice(0, 20);
         listEl.innerHTML = matches
           .map(
-            (m) => `<li><a href="${esc(resolveFromRoot(m.href))}"><strong>${esc(m.title)}</strong> <small class="badge">${esc(m.kind)} · ${esc(m.topicTitle)}</small></a></li>`,
+            (m) =>
+              `<li><a href="${esc(resolveFromRoot(m.href))}"><strong>${esc(m.title)}</strong> <small class="badge">${esc(m.kind)} · ${esc(m.topicTitle)}</small></a></li>`,
           )
           .join('');
       };
@@ -1788,13 +2029,17 @@
           <li><code>?</code> — Show this shortcut guide</li>
         </ul>`;
       document.body.append(shortcutsDialog);
-      shortcutsDialog.querySelector('[data-close-sc]')?.addEventListener('click', () => shortcutsDialog.close());
+      shortcutsDialog
+        .querySelector('[data-close-sc]')
+        ?.addEventListener('click', () => shortcutsDialog.close());
     }
     shortcutsDialog.showModal();
   }
 
-  for (const btn of document.querySelectorAll('[data-open-palette]')) btn.addEventListener('click', openPalette);
-  for (const btn of document.querySelectorAll('[data-open-shortcuts]')) btn.addEventListener('click', openShortcuts);
+  for (const btn of document.querySelectorAll('[data-open-palette]'))
+    btn.addEventListener('click', openPalette);
+  for (const btn of document.querySelectorAll('[data-open-shortcuts]'))
+    btn.addEventListener('click', openShortcuts);
 
   for (const navigation of document.querySelectorAll('.suite-bar > .suite-nav')) {
     const current = navigation.querySelector('[aria-current="page"]');

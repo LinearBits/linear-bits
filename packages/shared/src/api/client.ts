@@ -57,7 +57,8 @@ export async function isArcadeConfigured(): Promise<boolean> {
 }
 
 export type FetchResult<T> =
-  { ok: true; status: number; data: T } | { ok: false; status: number; error: string };
+  | { ok: true; status: number; data: T }
+  | { ok: false; status: number; error: string };
 
 async function request<T>(
   path: string,

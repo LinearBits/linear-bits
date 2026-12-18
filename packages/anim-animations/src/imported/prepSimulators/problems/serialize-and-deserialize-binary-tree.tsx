@@ -223,16 +223,9 @@ function Inspector({ frame }: InspectorProps<SerializeState>) {
 export const manifestId = 'prep-trees-serialize-and-deserialize-binary-tree';
 export const title = 'Serialize and Deserialize Binary Tree';
 
-
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-serialize-and-deserialize-binary-tree');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-trees-serialize-and-deserialize-binary-tree',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

@@ -57,7 +57,8 @@ export async function updateCanvasResult(
 }
 
 export type ListCanvasesResult =
-  { ok: true; items: SavedCanvasSummary[] } | { ok: false; error: string; status: number };
+  | { ok: true; items: SavedCanvasSummary[] }
+  | { ok: false; error: string; status: number };
 
 function mapCanvasListRow(r: CanvasListRow): SavedCanvasSummary {
   return {

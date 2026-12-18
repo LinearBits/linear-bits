@@ -174,11 +174,7 @@ function View({ frame }: PluginViewProps<LrsState>) {
       <RailGroup label="scan">
         <RailStat k="order" v={s.sorted ? 'sorted' : 'by index'} />
         <RailStat k="pair" v={s.pair !== null ? `${s.pair - 1} · ${s.pair}` : '—'} />
-        <RailStat
-          k="lcp"
-          v={s.pair !== null ? String(s.lcps[s.pair] ?? 0) : '—'}
-          tone="accent"
-        />
+        <RailStat k="lcp" v={s.pair !== null ? String(s.lcps[s.pair] ?? 0) : '—'} tone="accent" />
       </RailGroup>
       <RailResult
         label="longest repeat"
@@ -238,11 +234,11 @@ function Inspector({ frame }: InspectorProps<LrsState>) {
   return (
     <VizInspector>
       <VizStatRow k="string" v={quoted(s.str)} />
-      <VizStatRow k="suffixes" v={`${s.suffixes.length} (${s.sorted ? 'sorted' : 'index order'})`} />
       <VizStatRow
-        k="pair"
-        v={prev && cur ? `${quoted(prev.text)} · ${quoted(cur.text)}` : '—'}
+        k="suffixes"
+        v={`${s.suffixes.length} (${s.sorted ? 'sorted' : 'index order'})`}
       />
+      <VizStatRow k="pair" v={prev && cur ? `${quoted(prev.text)} · ${quoted(cur.text)}` : '—'} />
       <VizStatRow k="lcp" v={s.pair !== null ? (s.lcps[s.pair] ?? 0) : '—'} />
       <VizStatRow k="longest repeat" v={quoted(s.best)} />
     </VizInspector>
@@ -252,15 +248,9 @@ function Inspector({ frame }: InspectorProps<LrsState>) {
 export const manifestId = 'prep-tries-longest-repeated-substring';
 export const title = 'Longest repeated substring';
 
-
-
-
-
-
-
-
-
-const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-tries-longest-repeated-substring');
+const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz(
+  'prep-tries-longest-repeated-substring',
+);
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },
   inputs: [

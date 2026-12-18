@@ -360,12 +360,20 @@ describe('typeAlongEngine — helpers', () => {
   });
 
   it('keeps a braceless guard and a Python block to their own lines in chunk mode', () => {
-    const js = ['if (!root) return 0;', 'const left = depth(root.left);', 'return left + 1;'].join('\n');
+    const js = ['if (!root) return 0;', 'const left = depth(root.left);', 'return left + 1;'].join(
+      '\n',
+    );
     expect(splitUnits(js, 'chunk')).toEqual([
       'if (!root) return 0;',
       'const left = depth(root.left);\nreturn left + 1;',
     ]);
-    const py = ['for x in xs:', '    if x in seen:', '        return True', '    seen.add(x)', 'return False'].join('\n');
+    const py = [
+      'for x in xs:',
+      '    if x in seen:',
+      '        return True',
+      '    seen.add(x)',
+      'return False',
+    ].join('\n');
     expect(splitUnits(py, 'chunk')).toEqual([
       'for x in xs:\n    if x in seen:\n        return True\n    seen.add(x)',
       'return False',

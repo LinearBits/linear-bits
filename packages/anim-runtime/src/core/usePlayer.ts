@@ -97,8 +97,8 @@ export function usePlayer(total: number, sequenceKey?: unknown): Player {
     setPlaying(false);
     setLoopStart(null);
     setLoopEnd(null);
-    setBreakpoints((old) => old.size ? new Set<number>() : old);
-    setBookmarks((old) => old.size ? new Map<number, string>() : old);
+    setBreakpoints((old) => (old.size ? new Set<number>() : old));
+    setBookmarks((old) => (old.size ? new Map<number, string>() : old));
     setReversed(false);
   }, [frameTotal, sequenceKey, clear]);
 

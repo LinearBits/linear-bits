@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { IntervalTrack, OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type RangeOp =
@@ -207,10 +197,12 @@ function View({ frame, previousFrame }: PluginViewProps<RangeState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('addRange coalesces overlapping/touching',
+      steps={dkSteps(
+        'addRange coalesces overlapping/touching',
         'queryRange binary searches single cover',
         'removeRange clips/splits overlaps',
-        'maintain sorted disjoint list',)}
+        'maintain sorted disjoint list',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -313,14 +305,6 @@ function Inspector({ frame }: InspectorProps<RangeState>) {
 
 export const manifestId = 'prep-design-range-module';
 export const title = 'Range Module';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('range-module');
 export const simulator: ProblemSimulator = {

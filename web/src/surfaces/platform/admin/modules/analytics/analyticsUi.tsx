@@ -450,7 +450,11 @@ export function ActiveFilter({
 }
 
 export type RoomRankMetric =
-  'uniqueVisitors' | 'visits' | 'repeatVisits' | 'interactions' | 'verifiedSolvesAfterRoom';
+  | 'uniqueVisitors'
+  | 'visits'
+  | 'repeatVisits'
+  | 'interactions'
+  | 'verifiedSolvesAfterRoom';
 
 export const ROOM_SECTION_INFO = {
   summary:

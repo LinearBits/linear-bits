@@ -37,7 +37,9 @@ const ADDON_KIND_SET = new Set<string>(ADDON_KINDS);
 export function defineAddon<TPayload>(manifest: AddonManifest<TPayload>): AddonManifest<TPayload> {
   const check = validateAddon(manifest);
   if (!check.ok) {
-    throw new Error(`Invalid addon manifest "${String((manifest as { id?: unknown })?.id ?? '')}":\n- ${check.errors.join('\n- ')}`);
+    throw new Error(
+      `Invalid addon manifest "${String((manifest as { id?: unknown })?.id ?? '')}":\n- ${check.errors.join('\n- ')}`,
+    );
   }
   return Object.freeze({ ...manifest });
 }

@@ -5,7 +5,9 @@ import type {
   AuthoredLesson as LessonDef,
 } from './courseAuthoring.js';
 
-export type MicroCodingConceptSources = Readonly<Record<string, Partial<Record<MicroCodingLanguage, string[]>>>>;
+export type MicroCodingConceptSources = Readonly<
+  Record<string, Partial<Record<MicroCodingLanguage, string[]>>>
+>;
 export type MicroCodingLanguage = 'java' | 'python';
 
 type MicroCodingFacet =
@@ -181,9 +183,14 @@ export function buildMicroCodingLessons(
   sources: MicroCodingConceptSources,
 ): LessonDef[] {
   const byFacet = new Map<MicroCodingFacet, string[]>();
-  for (const { conceptKey, facet, sourceProblemIds } of microCodingConceptCoverage(language, sources)) {
+  for (const { conceptKey, facet, sourceProblemIds } of microCodingConceptCoverage(
+    language,
+    sources,
+  )) {
     const evidence = byFacet.get(facet) ?? [];
-    evidence.push(`**${conceptLabel(conceptKey)}:** ${sourceProblemIds.map((id) => `\`${id}\``).join(', ')}`);
+    evidence.push(
+      `**${conceptLabel(conceptKey)}:** ${sourceProblemIds.map((id) => `\`${id}\``).join(', ')}`,
+    );
     byFacet.set(facet, evidence);
   }
   return specs.map((spec) => ({
@@ -192,7 +199,12 @@ export function buildMicroCodingLessons(
     summary: spec.summary,
     estimatedMinutes: spec.estimatedMinutes,
     tags: [language, 'micro-coding', ...(spec.tags ?? [])],
-    blocks: blocksFor(language, displayLanguage, spec, spec.facet ? byFacet.get(spec.facet) ?? [] : []),
+    blocks: blocksFor(
+      language,
+      displayLanguage,
+      spec,
+      spec.facet ? (byFacet.get(spec.facet) ?? []) : [],
+    ),
   }));
 }
 

@@ -2,37 +2,28 @@
   "name": "@linearbits/shared",
   "version": "1.0.1",
   "description": "Shared TypeScript API contracts, catalog asset URLs, block document schema, billing/entitlement helpers, and pure UI primitives for LinearBits.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/shared#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
   "license": "MIT",
   "author": "Ahmed Abdelmaaboud",
-  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/shared#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LinearBits/linear-bits.git",
     "directory": "packages/shared"
   },
-  "bugs": {
-    "url": "https://github.com/LinearBits/linear-bits/issues"
-  },
-  "type": "module",
-  "engines": {
-    "node": ">=24.19.0"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "sideEffects": [
-    "**/*.css"
-  ],
-  "linearPad": {
-    "pack": false
-  },
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "files": [
     "LICENSE",
     "README.md",
     "dist"
   ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -82,6 +73,9 @@
       "import": "./dist/*.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -90,6 +84,9 @@
     "copy-assets": "node -e \"const fs=require('node:fs'),p=require('node:path');for(const rel of ['feedback/feedback.css','feedback/feedbackLauncher.css','assets/catalog-image-variants.json','assets/catalog-manifest-runtime.json','assets/catalog-manifest.json','assets/memory-room-local-overrides.json','assets/problem-room-runtime-selections.json','assets/problem-room-selections.json']){const dst=p.join('dist',rel);fs.mkdirSync(p.dirname(dst),{recursive:true});fs.copyFileSync(p.join('src',rel),dst);}\"",
     "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && npm run copy-assets",
     "prepack": "npm run build"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "@linearbits/design": ">=1.0.0",
@@ -102,11 +99,14 @@
     "react-dom": "^18.3.1 || ^19.0.0",
     "tailwind-merge": "^3.7.3"
   },
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "linearPad": {
+    "pack": false
+  },
   "linearbits": {
     "kind": "lib",
     "pack": false
-  },
-  "dependencies": {
-    "zod": "4.6.7"
   }
 }

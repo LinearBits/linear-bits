@@ -43,11 +43,7 @@ function HoverHarness({
       data-collapsed={String(state.isCollapsed)}
       {...state.pointerHandlers}
     >
-      <SidebarControlMenu
-        value={behavior}
-        onChange={setBehavior}
-        autoCollapsed={autoCollapse}
-      />
+      <SidebarControlMenu value={behavior} onChange={setBehavior} autoCollapsed={autoCollapse} />
     </aside>
   );
 }
@@ -141,11 +137,7 @@ describe('SidebarControlMenu', () => {
 
     const menu = screen.getByRole('menu', { name: 'Sidebar control' });
     const radios = within(menu).getAllByRole('menuitemradio');
-    expect(radios.map((el) => el.getAttribute('aria-checked'))).toEqual([
-      'false',
-      'false',
-      'true',
-    ]);
+    expect(radios.map((el) => el.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
     expect(within(menu).getByText('Auto-collapsed on this view')).toBeTruthy();
 
     fireEvent.click(within(menu).getByRole('menuitemradio', { name: /Collapsed/ }));

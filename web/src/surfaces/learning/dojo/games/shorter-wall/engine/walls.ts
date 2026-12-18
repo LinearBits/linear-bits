@@ -46,7 +46,11 @@ export interface WallsState {
 }
 
 export type WallsMove =
-  { kind: 'left' } | { kind: 'right' } | { kind: 'stamp' } | { kind: 'fill' } | { kind: 'raise' };
+  | { kind: 'left' }
+  | { kind: 'right' }
+  | { kind: 'stamp' }
+  | { kind: 'fill' }
+  | { kind: 'raise' };
 
 type WallsMoveError =
   | 'done'

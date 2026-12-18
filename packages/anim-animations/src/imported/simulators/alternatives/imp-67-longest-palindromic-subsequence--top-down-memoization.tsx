@@ -166,7 +166,11 @@ function View({ frame, previousFrame }: PluginViewProps<MemoState>) {
             [i + 1, j],
             [i, j - 1],
           ];
-  const step = done ? 2 : type === 'STORE' || type === 'HIT' || type === 'EMPTY' || type === 'SINGLE' ? 1 : 0;
+  const step = done
+    ? 2
+    : type === 'STORE' || type === 'HIT' || type === 'EMPTY' || type === 'SINGLE'
+      ? 1
+      : 0;
   const story = done
     ? `LPS = ${st.answer}`
     : st.cur === null

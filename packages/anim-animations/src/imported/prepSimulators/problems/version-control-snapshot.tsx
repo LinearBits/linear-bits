@@ -8,11 +8,7 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem, Pane } from './hash-family-kit';
@@ -146,10 +142,12 @@ function View({ frame, previousFrame }: PluginViewProps<VcState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('v0 starts as empty map {}',
+      steps={dkSteps(
+        'v0 starts as empty map {}',
         'set(k, v) clones latest map, writes k=v, appends v(n)',
         'get(k, ver) bounds-checks ver & reads history[ver][k]',
-        'currentVersion() = len(history) - 1',)}
+        'currentVersion() = len(history) - 1',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -168,7 +166,17 @@ function View({ frame, previousFrame }: PluginViewProps<VcState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.found === false ? 'MISS' : isGet ? 'GET' : isSet ? 'COPY-ON-WRITE' : 'INIT'}
+          badge={
+            s.done
+              ? 'DONE'
+              : s.found === false
+                ? 'MISS'
+                : isGet
+                  ? 'GET'
+                  : isSet
+                    ? 'COPY-ON-WRITE'
+                    : 'INIT'
+          }
           sig={
             s.op
               ? `${s.op}${s.found !== null ? ` → ${s.found ? `[${s.result}, true]` : '[0, false]'}` : ''}`
@@ -196,8 +204,7 @@ function View({ frame, previousFrame }: PluginViewProps<VcState>) {
         >
           <div className="dk-snap-lanes">
             {s.history.map((snap, vIdx) => {
-              const isRowActive =
-                (isGet && queryVer === vIdx) || (!isGet && vIdx === s.version);
+              const isRowActive = (isGet && queryVer === vIdx) || (!isGet && vIdx === s.version);
               const entries = Object.entries(snap);
               return (
                 <div
@@ -206,7 +213,8 @@ function View({ frame, previousFrame }: PluginViewProps<VcState>) {
                   data-active={isRowActive ? 'true' : undefined}
                 >
                   <span className="dk-snap-lane__label">
-                    v{vIdx}{vIdx === s.version ? ' (latest)' : ''}
+                    v{vIdx}
+                    {vIdx === s.version ? ' (latest)' : ''}
                   </span>
                   <div className="dk-snap-chain">
                     {entries.length === 0 ? (
@@ -220,7 +228,13 @@ function View({ frame, previousFrame }: PluginViewProps<VcState>) {
                           <span
                             key={k}
                             className="dk-pill"
-                            data-tone={isHitKey ? 'good' : isChangedInVer && vIdx === s.version && isSet ? 'now' : 'mem'}
+                            data-tone={
+                              isHitKey
+                                ? 'good'
+                                : isChangedInVer && vIdx === s.version && isSet
+                                  ? 'now'
+                                  : 'mem'
+                            }
                           >
                             <span className="dk-pill__k">{k}:</span>
                             <span>{val}</span>
@@ -261,14 +275,6 @@ function Inspector({ frame }: InspectorProps<VcState>) {
 
 export const manifestId = 'prep-design-version-control-snapshot';
 export const title = 'Version control snapshot';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('version-control-snapshot');
 export const simulator: ProblemSimulator = {

@@ -232,15 +232,6 @@ function Inspector({ frame }: InspectorProps<InfixState>) {
 export const manifestId = 'prep-stacks-queues-calculate-infix';
 export const title = 'Calculate infix';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -276,19 +267,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '1. The digits of 10 are added separately' },
       { label: '15. The minus applies before the times' },
     ],
-    explain: 'Times binds tighter than plus. Plus and minus have equal precedence, so they reduce left to right.',
+    explain:
+      'Times binds tighter than plus. Plus and minus have equal precedence, so they reduce left to right.',
   },
   {
     id: 'hard-pitfall',
     difficulty: 'Hard',
-    prompt: 'The expression is "20 - 9 / 2 / 2 - 3". The second divide meets a pending divide and is not flushed. What value appears?',
+    prompt:
+      'The expression is "20 - 9 / 2 / 2 - 3". The second divide meets a pending divide and is not flushed. What value appears?',
     choices: [
       { label: '14, but left-to-right reduction is 15', correct: true },
       { label: '15. Equal operators can wait' },
       { label: '15.5. Division stays a fraction' },
       { label: '2. The spaces split 20 into 2 and 0' },
     ],
-    explain: 'Equal precedence flushes: 9 / 2 = 4, 4 / 2 = 2, and 20 - 2 - 3 = 15. Waiting makes the minuses bind the other way and returns 14.',
+    explain:
+      'Equal precedence flushes: 9 / 2 = 4, 4 / 2 = 2, and 20 - 2 - 3 = 15. Waiting makes the minuses bind the other way and returns 14.',
   },
   {
     id: 'hard-complexity',

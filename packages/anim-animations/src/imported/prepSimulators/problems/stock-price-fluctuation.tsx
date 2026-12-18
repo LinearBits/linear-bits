@@ -8,20 +8,10 @@ import {
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
 import { designPracticeQuiz } from '../designPracticeQuizzes';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
-import {
-  KVMap,
-  type KVSpec,
-  OutputPill,
-  type OutputItem,
-  Pane,
-} from './hash-family-kit';
+import { KVMap, type KVSpec, OutputPill, type OutputItem, Pane } from './hash-family-kit';
 import { DualHeapScale, OpBanner, dkMeta, dkSteps } from './design-family-kit';
 
 type StockOp =
@@ -84,7 +74,9 @@ function record({ ops }: StockInput): Frame<StockState>[] {
     const ghosts: string[] = [];
     while (h.length > 0 && records[h[0]!.timestamp] !== h[0]!.price) {
       const ghost = h.shift()!;
-      ghosts.push(`${ghost.price}@${ghost.timestamp} (t${ghost.timestamp} now holds ${records[ghost.timestamp]!})`);
+      ghosts.push(
+        `${ghost.price}@${ghost.timestamp} (t${ghost.timestamp} now holds ${records[ghost.timestamp]!})`,
+      );
     }
     return ghosts;
   };
@@ -157,7 +149,15 @@ function View({ frame, previousFrame }: PluginViewProps<StockState>) {
   const sortedMax = [...s.maxH].sort((a, b) => b.price - a.price);
   const sortedMin = [...s.minH].sort((a, b) => a.price - b.price);
 
-  const step = s.done ? 3 : s.highlightMax || s.highlightMin ? 2 : s.op === 'current' ? 2 : s.op ? 1 : 0;
+  const step = s.done
+    ? 3
+    : s.highlightMax || s.highlightMin
+      ? 2
+      : s.op === 'current'
+        ? 2
+        : s.op
+          ? 1
+          : 0;
 
   const recordEntries: KVSpec[] = Object.entries(s.records)
     .sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -186,10 +186,12 @@ function View({ frame, previousFrame }: PluginViewProps<StockState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('records[t] = price (ground truth)',
+      steps={dkSteps(
+        'records[t] = price (ground truth)',
         'push (price, t) to maxHeap & minHeap',
         'lazily pop stale tops where records[t] != price',
-        'return current / max / min',)}
+        'return current / max / min',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -209,13 +211,17 @@ function View({ frame, previousFrame }: PluginViewProps<StockState>) {
               value: s.latestTime ? `t=${s.latestTime} ($${s.records[s.latestTime]})` : '—',
               tone: 'look',
             },
-            ...(s.result !== null ? [{ label: 'return', value: s.result, tone: 'good' as const }] : []),
+            ...(s.result !== null
+              ? [{ label: 'return', value: s.result, tone: 'good' as const }]
+              : []),
           ]}
         />
 
         <DualHeapScale
           leftTitle="Max-Heap (price desc · stale ghosts crossed out)"
-          leftBadge={sortedMax[0] ? `top: $${sortedMax[0].price}@t${sortedMax[0].timestamp}` : 'empty'}
+          leftBadge={
+            sortedMax[0] ? `top: $${sortedMax[0].price}@t${sortedMax[0].timestamp}` : 'empty'
+          }
           leftHighlight={s.highlightMax}
           leftItems={sortedMax.slice(0, 6).map((e, i) => {
             const stale = s.records[e.timestamp] !== e.price;
@@ -229,7 +235,9 @@ function View({ frame, previousFrame }: PluginViewProps<StockState>) {
             };
           })}
           rightTitle="Min-Heap (price asc · stale ghosts crossed out)"
-          rightBadge={sortedMin[0] ? `top: $${sortedMin[0].price}@t${sortedMin[0].timestamp}` : 'empty'}
+          rightBadge={
+            sortedMin[0] ? `top: $${sortedMin[0].price}@t${sortedMin[0].timestamp}` : 'empty'
+          }
           rightHighlight={s.highlightMin}
           rightItems={sortedMin.slice(0, 6).map((e, i) => {
             const stale = s.records[e.timestamp] !== e.price;
@@ -279,14 +287,6 @@ function Inspector({ frame }: InspectorProps<StockState>) {
 
 export const manifestId = 'prep-design-stock-price-fluctuation';
 export const title = 'Stock Price Fluctuation';
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = designPracticeQuiz('stock-price-fluctuation');
 export const simulator: ProblemSimulator = {

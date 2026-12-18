@@ -1,6 +1,10 @@
 import type { ProblemPlugin } from '@linear-anim/runtime';
 import type { CourseDef, ItemDef, TopicDef } from '../content/types';
-import { makeImportedPlugin, makeImportedPluginWithSimulator, type ImportedProblem } from './factory';
+import {
+  makeImportedPlugin,
+  makeImportedPluginWithSimulator,
+  type ImportedProblem,
+} from './factory';
 import { IMPORTED_DATA } from './manifest';
 
 /** Every imported problem as a generic ProblemPlugin (concept view + real Go code). */

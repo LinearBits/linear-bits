@@ -40,7 +40,15 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.5"
           />
           <path d="M14 28H106" stroke="var(--edge, currentColor)" strokeWidth="1.5" />
-          <rect x="22" y="19" width="20" height="4" rx="2" fill="var(--accent, currentColor)" fillOpacity="0.8" />
+          <rect
+            x="22"
+            y="19"
+            width="20"
+            height="4"
+            rx="2"
+            fill="var(--accent, currentColor)"
+            fillOpacity="0.8"
+          />
           <rect x="48" y="19" width="24" height="4" rx="2" fill="currentColor" fillOpacity="0.24" />
           <rect x="78" y="19" width="18" height="4" rx="2" fill="currentColor" fillOpacity="0.24" />
           <rect x="22" y="36" width="52" height="4" rx="2" fill="currentColor" fillOpacity="0.2" />
@@ -59,8 +67,20 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.25"
             strokeDasharray="3 3"
           />
-          <circle cx="96" cy="56" r="9" fill="var(--panel, #fff)" stroke="var(--accent, currentColor)" strokeWidth="1.6" />
-          <path d="M96 52V60M92 56H100" stroke="var(--accent, currentColor)" strokeWidth="1.8" strokeLinecap="round" />
+          <circle
+            cx="96"
+            cy="56"
+            r="9"
+            fill="var(--panel, #fff)"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M96 52V60M92 56H100"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
         </>
       );
     case 'empty-search':
@@ -96,7 +116,12 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="2.8"
             strokeLinecap="round"
           />
-          <path d="M74 42H82" stroke="var(--accent, currentColor)" strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M74 42H82"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
         </>
       );
     case 'empty-inbox':
@@ -116,7 +141,14 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.5"
             strokeLinejoin="round"
           />
-          <circle cx="60" cy="28" r="11" fill="var(--panel, #fff)" stroke="var(--good, var(--accent, currentColor))" strokeWidth="1.75" />
+          <circle
+            cx="60"
+            cy="28"
+            r="11"
+            fill="var(--panel, #fff)"
+            stroke="var(--good, var(--accent, currentColor))"
+            strokeWidth="1.75"
+          />
           <path
             d="M55 28L58.5 31.5L65.5 24.5"
             fill="none"
@@ -164,7 +196,12 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.6"
             strokeDasharray="3 2.5"
           />
-          <path d="M78 22V34M72 28H84" stroke="var(--accent, currentColor)" strokeWidth="1.8" strokeLinecap="round" />
+          <path
+            d="M78 22V34M72 28H84"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
         </>
       );
     case 'empty-board':
@@ -184,7 +221,15 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
                 strokeOpacity={idx === 1 ? '0.65' : '1'}
                 strokeWidth="1.4"
               />
-              <rect x={x + 4} y="20" width="14" height="3.5" rx="1.75" fill="currentColor" fillOpacity="0.28" />
+              <rect
+                x={x + 4}
+                y="20"
+                width="14"
+                height="3.5"
+                rx="1.75"
+                fill="currentColor"
+                fillOpacity="0.28"
+              />
               <rect
                 x={x + 4}
                 y="28"
@@ -228,12 +273,36 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.5"
           />
           <path d="M20 31H100" stroke="var(--edge, currentColor)" strokeWidth="1.5" />
-          <path d="M38 13V22M82 13V22" stroke="var(--accent, currentColor)" strokeWidth="2.2" strokeLinecap="round" />
+          <path
+            d="M38 13V22M82 13V22"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
           {[30, 48, 66, 84].map((x) => (
-            <rect key={`r1-${x}`} x={x - 4} y="38" width="10" height="8" rx="2" fill="currentColor" fillOpacity="0.14" />
+            <rect
+              key={`r1-${x}`}
+              x={x - 4}
+              y="38"
+              width="10"
+              height="8"
+              rx="2"
+              fill="currentColor"
+              fillOpacity="0.14"
+            />
           ))}
           <rect x="26" y="52" width="10" height="8" rx="2" fill="currentColor" fillOpacity="0.14" />
-          <rect x="44" y="52" width="28" height="8" rx="2" fill="var(--accent, currentColor)" fillOpacity="0.28" stroke="var(--accent, currentColor)" strokeWidth="1.2" />
+          <rect
+            x="44"
+            y="52"
+            width="28"
+            height="8"
+            rx="2"
+            fill="var(--accent, currentColor)"
+            fillOpacity="0.28"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="1.2"
+          />
           <rect x="80" y="52" width="10" height="8" rx="2" fill="currentColor" fillOpacity="0.14" />
         </>
       );
@@ -250,11 +319,23 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.5"
             strokeDasharray="4 3"
           />
-          <circle cx="60" cy="42" r="18" fill="var(--panel, #fff)" stroke="var(--accent, currentColor)" strokeWidth="1.6" />
+          <circle
+            cx="60"
+            cy="42"
+            r="18"
+            fill="var(--panel, #fff)"
+            stroke="var(--accent, currentColor)"
+            strokeWidth="1.6"
+          />
           <polygon points="60,29 65,42 60,46 55,42" fill="var(--accent, currentColor)" />
           <polygon points="60,55 55,42 60,38 65,42" fill="currentColor" fillOpacity="0.22" />
           <circle cx="60" cy="42" r="2.2" fill="var(--panel, #fff)" />
-          <path d="M20 64L30 56M90 28L100 20" stroke="var(--edge, currentColor)" strokeWidth="1.5" strokeLinecap="round" />
+          <path
+            d="M20 64L30 56M90 28L100 20"
+            stroke="var(--edge, currentColor)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </>
       );
     case 'error-state':
@@ -268,7 +349,12 @@ function renderScene(name: SpotIllustrationName): JSX.Element {
             strokeWidth="1.75"
             strokeLinejoin="round"
           />
-          <path d="M60 33V48" stroke="var(--bad, #ef4444)" strokeWidth="2.6" strokeLinecap="round" />
+          <path
+            d="M60 33V48"
+            stroke="var(--bad, #ef4444)"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+          />
           <circle cx="60" cy="56" r="2.2" fill="var(--bad, #ef4444)" />
         </>
       );

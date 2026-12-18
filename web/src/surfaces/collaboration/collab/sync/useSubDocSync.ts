@@ -227,7 +227,8 @@ export function useSubDocSync(kind: SubDocKind): SubDocSyncResult {
   const editRole = useLatchedHostRole(role, sharedDoc);
   const canEdit = canEditSubDoc({ role: editRole, session, isCollaborating: inRoom }, kind);
   const nodeData = getNode(nodeId)?.data as
-    { subDoc?: { kind: string; rev: number; payload: unknown } } | undefined;
+    | { subDoc?: { kind: string; rev: number; payload: unknown } }
+    | undefined;
   const persisted =
     nodeData?.subDoc?.kind === kind ? (nodeData.subDoc.payload as SubDocPayload) : undefined;
 

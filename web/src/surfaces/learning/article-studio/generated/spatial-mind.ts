@@ -7,3361 +7,3645 @@
 import type { ArticleSeries } from '../types';
 
 const series: ArticleSeries = {
-  "id": "spatial-mind",
-  "title": "The Spatial Mind",
-  "tagline": "What research says about memory, maps, and retrieval cues",
-  "description": "A familiar route can help cue an idea you want to recall. Six parts examine memory research, the limits of spatial analogies, and a practical method of loci supported by controlled studies.",
-  "accent": "mint",
-  "status": "complete",
-  "plannedParts": 6,
-  "category": "Memory science",
-  "emblem": "brain",
-  "articles": [
+  id: 'spatial-mind',
+  title: 'The Spatial Mind',
+  tagline: 'What research says about memory, maps, and retrieval cues',
+  description:
+    'A familiar route can help cue an idea you want to recall. Six parts examine memory research, the limits of spatial analogies, and a practical method of loci supported by controlled studies.',
+  accent: 'mint',
+  status: 'complete',
+  plannedParts: 6,
+  category: 'Memory science',
+  emblem: 'brain',
+  articles: [
     {
-      "slug": "why-you-remember-the-road",
-      "seriesId": "spatial-mind",
-      "part": 1,
-      "title": "Why a Familiar Route Can Outlast a New Number",
-      "dek": "A familiar route may come back more readily than a new string of digits. The contrast raises a useful question: which cues help you find an idea again?",
-      "question": "What can a familiar route teach us about cues for a new fact?",
-      "bigIdea": "Repeated experience and rich cues help make a familiar route retrievable; a deliberate spatial cue can also help recover newly learned material.",
-      "cover": {
-        "src": "/articles/covers/why-you-remember-the-road.webp",
-        "alt": "Tya fixes a loose page to a hook on a library route as Ness hands her another page and Leo tends a clock.",
-        "room": "Library threshold",
-        "probe": "What new cue does Tya give the page by placing it?",
-        "lead": "tya",
-        "support": [
-          "ness",
-          "leo"
-        ],
-        "glimpses": [
-          2,
-          3,
-          6
-        ]
+      slug: 'why-you-remember-the-road',
+      seriesId: 'spatial-mind',
+      part: 1,
+      title: 'Why a Familiar Route Can Outlast a New Number',
+      dek: 'A familiar route may come back more readily than a new string of digits. The contrast raises a useful question: which cues help you find an idea again?',
+      question: 'What can a familiar route teach us about cues for a new fact?',
+      bigIdea:
+        'Repeated experience and rich cues help make a familiar route retrievable; a deliberate spatial cue can also help recover newly learned material.',
+      cover: {
+        src: '/articles/covers/why-you-remember-the-road.webp',
+        alt: 'Tya fixes a loose page to a hook on a library route as Ness hands her another page and Leo tends a clock.',
+        room: 'Library threshold',
+        probe: 'What new cue does Tya give the page by placing it?',
+        lead: 'tya',
+        support: ['ness', 'leo'],
+        glimpses: [2, 3, 6],
       },
-      "highlight": {
-        "src": "/articles/scenes/spatial-mind/why-you-remember-the-road-06.webp",
-        "alt": "Exit key room: Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook.",
-        "room": "Exit key room"
+      highlight: {
+        src: '/articles/scenes/spatial-mind/why-you-remember-the-road-06.webp',
+        alt: 'Exit key room: Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook.',
+        room: 'Exit key room',
       },
-      "readingMinutes": 9,
-      "sceneCount": 6,
-      "category": "Memory science",
-      "date": "2026-09-04",
-      "tags": [
-        "memory",
-        "neuroscience",
-        "learning",
-        "cognitive-science"
-      ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/why-you-remember-the-road.svg",
-        "alt": "A glowing dotted path winding through the floor plan of a childhood home, beside a phone number fading into the dark"
+      readingMinutes: 9,
+      sceneCount: 6,
+      category: 'Memory science',
+      date: '2026-09-04',
+      tags: ['memory', 'neuroscience', 'learning', 'cognitive-science'],
+      video: null,
+      hero: {
+        src: '/articles/heroes/why-you-remember-the-road.svg',
+        alt: 'A glowing dotted path winding through the floor plan of a childhood home, beside a phone number fading into the dark',
       },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
           {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "Close your eyes and picture a home you know well."
+            id: 'blk-001',
+            type: 'paragraph',
+            content: 'Close your eyes and picture a home you know well.',
           },
           {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "You may remember which way the front door swings, a noisy stair, or the route to the kitchen. You may also miss a detail or reconstruct it incorrectly. Repeated visits gave you many chances to learn the place and many cues for finding your way through it."
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'You may remember which way the front door swings, a noisy stair, or the route to the kitchen. You may also miss a detail or reconstruct it incorrectly. Repeated visits gave you many chances to learn the place and many cues for finding your way through it.',
           },
           {
-            "id": "blk-003",
-            "type": "paragraph",
-            "content": "Now read this number once and look away: <strong>4 7 2 9 1 6 3 8 5</strong>."
+            id: 'blk-003',
+            type: 'paragraph',
+            content: 'Now read this number once and look away: <strong>4 7 2 9 1 6 3 8 5</strong>.',
           },
           {
-            "id": "blk-004",
-            "type": "paragraph",
-            "content": "Can you still produce it? Some readers will; others will lose part of it quickly. The comparison is imperfect: a familiar route has been revisited for years, while the digits are new and arbitrary. That difference makes a useful question possible: what cue could help you find the digits, or a new idea, later?"
+            id: 'blk-004',
+            type: 'paragraph',
+            content:
+              'Can you still produce it? Some readers will; others will lose part of it quickly. The comparison is imperfect: a familiar route has been revisited for years, while the digits are new and arbitrary. That difference makes a useful question possible: what cue could help you find the digits, or a new idea, later?',
           },
           {
-            "id": "blk-005",
-            "type": "image",
-            "content": "A reflection prompt: familiar routes have repeated practice behind them, while new details do not.",
-            "props": {
-              "url": "/articles/figures/01-the-asymmetry.svg",
-              "alt": "Two columns of examples: familiar places and details that may be harder to produce",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 570
-            }
+            id: 'blk-005',
+            type: 'image',
+            content:
+              'A reflection prompt: familiar routes have repeated practice behind them, while new details do not.',
+            props: {
+              url: '/articles/figures/01-the-asymmetry.svg',
+              alt: 'Two columns of examples: familiar places and details that may be harder to produce',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 570,
+            },
           },
           {
-            "id": "blk-006",
-            "type": "heading-2",
-            "content": "This series, in one sentence",
-            "props": {
-              "anchorId": "this-series-in-one-sentence"
-            }
+            id: 'blk-006',
+            type: 'heading-2',
+            content: 'This series, in one sentence',
+            props: {
+              anchorId: 'this-series-in-one-sentence',
+            },
           },
           {
-            "id": "blk-007",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "this-series-in-one-sentence",
-              "stop": 1,
-              "locus": "spatial-mind/why-you-remember-the-road/01",
-              "room": "Turnstile hall",
-              "setting": "hall",
-              "cast": "tya",
-              "art": "/articles/scenes/spatial-mind/why-you-remember-the-road-01.webp",
-              "action": "pins a loose fact to the road under the turnstile, and the road keeps it in place.",
-              "meaning": "The series tests whether spatial addresses help recover ideas that otherwise have no retrieval cue.",
-              "probe": "What does the road give the loose fact?",
-              "beat": "The puzzle",
-              "connection": "The road poses the article's question by giving a loose fact a place to return to."
-            }
+            id: 'blk-007',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'this-series-in-one-sentence',
+              stop: 1,
+              locus: 'spatial-mind/why-you-remember-the-road/01',
+              room: 'Turnstile hall',
+              setting: 'hall',
+              cast: 'tya',
+              art: '/articles/scenes/spatial-mind/why-you-remember-the-road-01.webp',
+              action:
+                'pins a loose fact to the road under the turnstile, and the road keeps it in place.',
+              meaning:
+                'The series tests whether spatial addresses help recover ideas that otherwise have no retrieval cue.',
+              probe: 'What does the road give the loose fact?',
+              beat: 'The puzzle',
+              connection:
+                "The road poses the article's question by giving a loose fact a place to return to.",
+            },
           },
           {
-            "id": "blk-008",
-            "type": "paragraph",
-            "content": "Over six parts I am going to argue something specific, and then show you how to use it:"
+            id: 'blk-008',
+            type: 'paragraph',
+            content:
+              'Over six parts I am going to argue something specific, and then show you how to use it:',
           },
           {
-            "id": "blk-009",
-            "type": "article-callout",
-            "content": "A familiar place can give new material a deliberate retrieval cue. Putting an idea on a route is one mnemonic strategy, not a complete account of how memory works or a definition of abstract knowledge.",
-            "props": {
-              "tone": "key",
-              "title": "The argument of this series",
-              "anchorId": "the-argument-of-this-series",
-              "items": []
-            }
+            id: 'blk-009',
+            type: 'article-callout',
+            content:
+              'A familiar place can give new material a deliberate retrieval cue. Putting an idea on a route is one mnemonic strategy, not a complete account of how memory works or a definition of abstract knowledge.',
+            props: {
+              tone: 'key',
+              title: 'The argument of this series',
+              anchorId: 'the-argument-of-this-series',
+              items: [],
+            },
           },
           {
-            "id": "blk-010",
-            "type": "paragraph",
-            "content": "The following articles examine where that strategy helps, where other forms of practice matter, and what spatial-memory research can and cannot tell us about ideas."
+            id: 'blk-010',
+            type: 'paragraph',
+            content:
+              'The following articles examine where that strategy helps, where other forms of practice matter, and what spatial-memory research can and cannot tell us about ideas.',
           },
           {
-            "id": "blk-011",
-            "type": "paragraph",
-            "content": "This first part is about the phenomenon. Parts 2 and 3 are the machinery. Parts 4 and 5 are the discovery that broke the field open. Part 6 is the training protocol."
+            id: 'blk-011',
+            type: 'paragraph',
+            content:
+              'This first part is about the phenomenon. Parts 2 and 3 are the machinery. Parts 4 and 5 are the discovery that broke the field open. Part 6 is the training protocol.',
           },
           {
-            "id": "blk-012",
-            "type": "heading-2",
-            "content": "Two tests, two different limits",
-            "props": {
-              "anchorId": "two-tests-two-different-limits"
-            }
+            id: 'blk-012',
+            type: 'heading-2',
+            content: 'Two tests, two different limits',
+            props: {
+              anchorId: 'two-tests-two-different-limits',
+            },
           },
           {
-            "id": "blk-013",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "two-tests-two-different-limits",
-              "stop": 2,
-              "locus": "spatial-mind/why-you-remember-the-road/02",
-              "room": "Keyless library",
-              "setting": "study",
-              "cast": "ness",
-              "supportCast": "tya",
-              "interaction": "Tya opens an empty key box while Ness reaches for the locked full shelves; the stored books are present but the way in is missing.",
-              "art": "/articles/scenes/spatial-mind/why-you-remember-the-road-02.webp",
-              "action": "reaches a crowded library whose shelves are full but whose only key has vanished.",
-              "meaning": "A small working-memory span does not set the limit for long-term recognition; a cue can help when material is difficult to retrieve.",
-              "probe": "What is missing when the shelves are already full?",
-              "beat": "Compare the tests",
-              "connection": "The full library shows why a short-term span cannot stand in for long-term recognition, then turns toward retrieval cues."
-            }
+            id: 'blk-013',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'two-tests-two-different-limits',
+              stop: 2,
+              locus: 'spatial-mind/why-you-remember-the-road/02',
+              room: 'Keyless library',
+              setting: 'study',
+              cast: 'ness',
+              supportCast: 'tya',
+              interaction:
+                'Tya opens an empty key box while Ness reaches for the locked full shelves; the stored books are present but the way in is missing.',
+              art: '/articles/scenes/spatial-mind/why-you-remember-the-road-02.webp',
+              action:
+                'reaches a crowded library whose shelves are full but whose only key has vanished.',
+              meaning:
+                'A small working-memory span does not set the limit for long-term recognition; a cue can help when material is difficult to retrieve.',
+              probe: 'What is missing when the shelves are already full?',
+              beat: 'Compare the tests',
+              connection:
+                'The full library shows why a short-term span cannot stand in for long-term recognition, then turns toward retrieval cues.',
+            },
           },
           {
-            "id": "blk-014",
-            "type": "paragraph",
-            "content": "If the number was difficult to hold, limited immediate capacity is one possible reason. But that limit does not tell us how much can be recognized after learning."
+            id: 'blk-014',
+            type: 'paragraph',
+            content:
+              'If the number was difficult to hold, limited immediate capacity is one possible reason. But that limit does not tell us how much can be recognized after learning.',
           },
           {
-            "id": "blk-015",
-            "type": "paragraph",
-            "content": "The famous number is George Miller's &quot;seven, plus or minus two,&quot; from 1956. It has been on posters for seventy years. Miller himself wrote about being &quot;persecuted by an integer,&quot; noticing a coincidence across experiments rather than announcing one universal limit."
+            id: 'blk-015',
+            type: 'paragraph',
+            content:
+              "The famous number is George Miller's &quot;seven, plus or minus two,&quot; from 1956. It has been on posters for seventy years. Miller himself wrote about being &quot;persecuted by an integer,&quot; noticing a coincidence across experiments rather than announcing one universal limit.",
           },
           {
-            "id": "blk-016",
-            "type": "paragraph",
-            "content": "Nelson Cowan's 2001 review argued that tasks designed to limit chunking and rehearsal often reveal a focus of attention of about <strong>four chunks</strong>. That estimate depends on the task; it is not a fixed quota for everything you can remember."
+            id: 'blk-016',
+            type: 'paragraph',
+            content:
+              "Nelson Cowan's 2001 review argued that tasks designed to limit chunking and rehearsal often reveal a focus of attention of about <strong>four chunks</strong>. That estimate depends on the task; it is not a fixed quota for everything you can remember.",
           },
           {
-            "id": "blk-017",
-            "type": "paragraph",
-            "content": "Four."
+            id: 'blk-017',
+            type: 'paragraph',
+            content: 'Four.',
           },
           {
-            "id": "blk-018",
-            "type": "paragraph",
-            "content": "Now put that against Lionel Standing's 1973 experiment. He showed people <strong>10,000 photographs</strong>, once each. Later he tested them: had you seen this one, or this other one? People got it right about <strong>83% of the time</strong>."
+            id: 'blk-018',
+            type: 'paragraph',
+            content:
+              "Now put that against Lionel Standing's 1973 experiment. He showed people <strong>10,000 photographs</strong>, once each. Later he tested them: had you seen this one, or this other one? People got it right about <strong>83% of the time</strong>.",
           },
           {
-            "id": "blk-019",
-            "type": "paragraph",
-            "content": "That is not a fluke of coarse gist memory, either. In 2008, Brady, Konkle, Alvarez and Oliva showed people <strong>2,500 objects</strong> for three seconds apiece, then asked the cruel version of the question — not &quot;did you see a coffee mug?&quot; but &quot;did you see <em>this</em> coffee mug or its near-identical twin?&quot; People scored <strong>87.6%</strong>. Asked whether they had seen the same object in the same pose: <strong>87.2%</strong>."
+            id: 'blk-019',
+            type: 'paragraph',
+            content:
+              'That is not a fluke of coarse gist memory, either. In 2008, Brady, Konkle, Alvarez and Oliva showed people <strong>2,500 objects</strong> for three seconds apiece, then asked the cruel version of the question — not &quot;did you see a coffee mug?&quot; but &quot;did you see <em>this</em> coffee mug or its near-identical twin?&quot; People scored <strong>87.6%</strong>. Asked whether they had seen the same object in the same pose: <strong>87.2%</strong>.',
           },
           {
-            "id": "blk-020",
-            "type": "image",
-            "content": "Thousands of images, seen once, later recognized with detail. Recognition and holding digits in mind are different tests.",
-            "props": {
-              "url": "/articles/figures/03-recognition-capacity.svg",
-              "alt": "Bar chart of recognition accuracy across large image-memory experiments compared with working-memory span",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 610
-            }
+            id: 'blk-020',
+            type: 'image',
+            content:
+              'Thousands of images, seen once, later recognized with detail. Recognition and holding digits in mind are different tests.',
+            props: {
+              url: '/articles/figures/03-recognition-capacity.svg',
+              alt: 'Bar chart of recognition accuracy across large image-memory experiments compared with working-memory span',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 610,
+            },
           },
           {
-            "id": "blk-021",
-            "type": "paragraph",
-            "content": "These studies compare immediate maintenance with later recognition. They cannot isolate one bottleneck or prove that memories are stored as spatial maps. They do show why a short-term span should not be mistaken for a ceiling on what people can learn and recognize."
+            id: 'blk-021',
+            type: 'paragraph',
+            content:
+              'These studies compare immediate maintenance with later recognition. They cannot isolate one bottleneck or prove that memories are stored as spatial maps. They do show why a short-term span should not be mistaken for a ceiling on what people can learn and recognize.',
           },
           {
-            "id": "blk-022",
-            "type": "paragraph",
-            "content": "When you need to recall an idea without seeing it again, <strong>retrieval cues</strong> become part of the problem. A photograph can be distinctive and meaningful; digits can be grouped or rehearsed. A third tactic is to attach new material to a familiar route, giving yourself a cue you can deliberately revisit. In one controlled study, six weeks of method-of-loci training improved delayed word-list recall compared with control training (Wagner et al., 2021). That is evidence for a useful method on tested tasks, not proof that every memory needs an address."
+            id: 'blk-022',
+            type: 'paragraph',
+            content:
+              'When you need to recall an idea without seeing it again, <strong>retrieval cues</strong> become part of the problem. A photograph can be distinctive and meaningful; digits can be grouped or rehearsed. A third tactic is to attach new material to a familiar route, giving yourself a cue you can deliberately revisit. In one controlled study, six weeks of method-of-loci training improved delayed word-list recall compared with control training (Wagner et al., 2021). That is evidence for a useful method on tested tasks, not proof that every memory needs an address.',
           },
           {
-            "id": "blk-023",
-            "type": "heading-2",
-            "content": "The chart everyone quotes and nobody reads",
-            "props": {
-              "anchorId": "the-chart-everyone-quotes-and-nobody-reads"
-            }
+            id: 'blk-023',
+            type: 'heading-2',
+            content: 'The chart everyone quotes and nobody reads',
+            props: {
+              anchorId: 'the-chart-everyone-quotes-and-nobody-reads',
+            },
           },
           {
-            "id": "blk-024",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-chart-everyone-quotes-and-nobody-reads",
-              "stop": 3,
-              "locus": "spatial-mind/why-you-remember-the-road/03",
-              "room": "Savings clock room",
-              "setting": "workshop",
-              "cast": "leo",
-              "art": "/articles/scenes/spatial-mind/why-you-remember-the-road-03.webp",
-              "action": "turns a clock while faded blank tiles settle back into their original places faster on a second pass.",
-              "meaning": "Ebbinghaus measured savings on relearning nonsense syllables; his curve is not a universal percentage of all memories lost.",
-              "probe": "What did the clock measure besides immediate recall?",
-              "beat": "Measure carefully",
-              "connection": "The clock prevents a false shortcut: relearning savings are not a universal measure of lost content."
-            }
+            id: 'blk-024',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-chart-everyone-quotes-and-nobody-reads',
+              stop: 3,
+              locus: 'spatial-mind/why-you-remember-the-road/03',
+              room: 'Savings clock room',
+              setting: 'workshop',
+              cast: 'leo',
+              art: '/articles/scenes/spatial-mind/why-you-remember-the-road-03.webp',
+              action:
+                'turns a clock while faded blank tiles settle back into their original places faster on a second pass.',
+              meaning:
+                'Ebbinghaus measured savings on relearning nonsense syllables; his curve is not a universal percentage of all memories lost.',
+              probe: 'What did the clock measure besides immediate recall?',
+              beat: 'Measure carefully',
+              connection:
+                'The clock prevents a false shortcut: relearning savings are not a universal measure of lost content.',
+            },
           },
           {
-            "id": "blk-025",
-            "type": "paragraph",
-            "content": "Whenever someone talks about forgetting, the Ebbinghaus curve appears. It is worth getting right, because the popular version is wrong in three separate ways and the correct version is more interesting."
+            id: 'blk-025',
+            type: 'paragraph',
+            content:
+              'Whenever someone talks about forgetting, the Ebbinghaus curve appears. It is worth getting right, because the popular version is wrong in three separate ways and the correct version is more interesting.',
           },
           {
-            "id": "blk-026",
-            "type": "paragraph",
-            "content": "In 1885 Hermann Ebbinghaus memorised lists of nonsense syllables — <em>WUX</em>, <em>ZOL</em>, <em>QAJ</em> — and measured how much he retained over time. His curve is real and it replicates. But:"
+            id: 'blk-026',
+            type: 'paragraph',
+            content:
+              'In 1885 Hermann Ebbinghaus memorised lists of nonsense syllables — <em>WUX</em>, <em>ZOL</em>, <em>QAJ</em> — and measured how much he retained over time. His curve is real and it replicates. But:',
           },
           {
-            "id": "blk-027",
-            "type": "paragraph",
-            "content": "<strong>One.</strong> He was measuring <strong>savings</strong>, not recall. The score is <em>how much less effort relearning took</em>, expressed as a percentage. When you read &quot;you forget 70% of what you learn within 24 hours,&quot; someone has silently converted a relearning-efficiency measure into a content-loss measure. They are not the same quantity."
+            id: 'blk-027',
+            type: 'paragraph',
+            content:
+              '<strong>One.</strong> He was measuring <strong>savings</strong>, not recall. The score is <em>how much less effort relearning took</em>, expressed as a percentage. When you read &quot;you forget 70% of what you learn within 24 hours,&quot; someone has silently converted a relearning-efficiency measure into a content-loss measure. They are not the same quantity.',
           },
           {
-            "id": "blk-028",
-            "type": "paragraph",
-            "content": "<strong>Two.</strong> The subject was Ebbinghaus. One man. Memorising deliberately meaningless syllables under rote conditions designed to strip out everything that makes real material memorable. Generalising that to &quot;how people forget things&quot; is a leap nobody has earned."
+            id: 'blk-028',
+            type: 'paragraph',
+            content:
+              '<strong>Two.</strong> The subject was Ebbinghaus. One man. Memorising deliberately meaningless syllables under rote conditions designed to strip out everything that makes real material memorable. Generalising that to &quot;how people forget things&quot; is a leap nobody has earned.',
           },
           {
-            "id": "blk-029",
-            "type": "paragraph",
-            "content": "<strong>Three.</strong> The curve may not be perfectly smooth. Jaap Murre and Joeri Dros replicated the basic pattern in 2015 with another single subject. Their analysis across several data sets suggested <strong>a possible upward jump in savings at the one-day interval</strong>; their new participant's data alone did not clearly show that boost. The result does not identify what caused it."
+            id: 'blk-029',
+            type: 'paragraph',
+            content:
+              "<strong>Three.</strong> The curve may not be perfectly smooth. Jaap Murre and Joeri Dros replicated the basic pattern in 2015 with another single subject. Their analysis across several data sets suggested <strong>a possible upward jump in savings at the one-day interval</strong>; their new participant's data alone did not clearly show that boost. The result does not identify what caused it.",
           },
           {
-            "id": "blk-030",
-            "type": "paragraph",
-            "content": "Their own reading is careful: sleep research would predict such a jump, but for this particular kind of experiment, they write, that &quot;remains to be established.&quot; Part 2 looks at more direct evidence about consolidation."
+            id: 'blk-030',
+            type: 'paragraph',
+            content:
+              'Their own reading is careful: sleep research would predict such a jump, but for this particular kind of experiment, they write, that &quot;remains to be established.&quot; Part 2 looks at more direct evidence about consolidation.',
           },
           {
-            "id": "blk-031",
-            "type": "image",
-            "content": "A relearning-savings curve, with a possible one-day boost marked. The 2015 participant's data alone did not establish it.",
-            "props": {
-              "url": "/articles/figures/02-forgetting-curve.svg",
-              "alt": "Ebbinghaus's savings curve with the 24-hour discontinuity marked",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 560
-            }
+            id: 'blk-031',
+            type: 'image',
+            content:
+              "A relearning-savings curve, with a possible one-day boost marked. The 2015 participant's data alone did not establish it.",
+            props: {
+              url: '/articles/figures/02-forgetting-curve.svg',
+              alt: "Ebbinghaus's savings curve with the 24-hour discontinuity marked",
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 560,
+            },
           },
           {
-            "id": "blk-032",
-            "type": "article-callout",
-            "content": "That figure silently converts Ebbinghaus's relearning savings into content lost. They are different quantities — and they were measured on one man, learning deliberately meaningless syllables.",
-            "props": {
-              "tone": "myth",
-              "title": "\"You forget 70% of what you learn within a day\"",
-              "anchorId": "you-forget-70-of-what-you-learn-within-a-day",
-              "items": []
-            }
+            id: 'blk-032',
+            type: 'article-callout',
+            content:
+              "That figure silently converts Ebbinghaus's relearning savings into content lost. They are different quantities — and they were measured on one man, learning deliberately meaningless syllables.",
+            props: {
+              tone: 'myth',
+              title: '"You forget 70% of what you learn within a day"',
+              anchorId: 'you-forget-70-of-what-you-learn-within-a-day',
+              items: [],
+            },
           },
           {
-            "id": "blk-033",
-            "type": "heading-2",
-            "content": "Why I care about this, and why you might",
-            "props": {
-              "anchorId": "why-i-care-about-this-and-why-you-might"
-            }
+            id: 'blk-033',
+            type: 'heading-2',
+            content: 'Why I care about this, and why you might',
+            props: {
+              anchorId: 'why-i-care-about-this-and-why-you-might',
+            },
           },
           {
-            "id": "blk-034",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "why-i-care-about-this-and-why-you-might",
-              "stop": 4,
-              "locus": "spatial-mind/why-you-remember-the-road/04",
-              "room": "Polished mirror archive",
-              "setting": "archive",
-              "cast": "link",
-              "supportCast": "tya",
-              "interaction": "Tya reaches behind the mirror with an empty hand while Link holds up the familiar shining book; the book's glow does not put the idea in her hand.",
-              "art": "/articles/scenes/spatial-mind/why-you-remember-the-road-04.webp",
-              "action": "raises a shining book to a mirror that reflects an empty hand.",
-              "meaning": "Familiarity with a text can survive after the ability to reconstruct its argument has gone.",
-              "probe": "Why does the shining book fail the cold test?",
-              "beat": "The lived failure",
-              "connection": "The mirror shows what missing access feels like: a text remains familiar while its argument cannot be produced."
-            }
+            id: 'blk-034',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'why-i-care-about-this-and-why-you-might',
+              stop: 4,
+              locus: 'spatial-mind/why-you-remember-the-road/04',
+              room: 'Polished mirror archive',
+              setting: 'archive',
+              cast: 'link',
+              supportCast: 'tya',
+              interaction:
+                "Tya reaches behind the mirror with an empty hand while Link holds up the familiar shining book; the book's glow does not put the idea in her hand.",
+              art: '/articles/scenes/spatial-mind/why-you-remember-the-road-04.webp',
+              action: 'raises a shining book to a mirror that reflects an empty hand.',
+              meaning:
+                'Familiarity with a text can survive after the ability to reconstruct its argument has gone.',
+              probe: 'Why does the shining book fail the cold test?',
+              beat: 'The lived failure',
+              connection:
+                'The mirror shows what missing access feels like: a text remains familiar while its argument cannot be produced.',
+            },
           },
           {
-            "id": "blk-035",
-            "type": "paragraph",
-            "content": "I got interested in memory the way most people do: by being annoyed."
+            id: 'blk-035',
+            type: 'paragraph',
+            content: 'I got interested in memory the way most people do: by being annoyed.',
           },
           {
-            "id": "blk-036",
-            "type": "paragraph",
-            "content": "Not by forgetting names at parties. By reading something genuinely good — a paper, a chapter, an argument I had worked to understand — and discovering three weeks later that I had kept the <em>feeling</em> of having understood it and none of the content. I could tell you the book was excellent. I could not tell you one thing it said."
+            id: 'blk-036',
+            type: 'paragraph',
+            content:
+              'Not by forgetting names at parties. By reading something genuinely good — a paper, a chapter, an argument I had worked to understand — and discovering three weeks later that I had kept the <em>feeling</em> of having understood it and none of the content. I could tell you the book was excellent. I could not tell you one thing it said.',
           },
           {
-            "id": "blk-037",
-            "type": "paragraph",
-            "content": "That is a specific failure. The feeling of familiarity survived, but I could not reconstruct the argument without the page. Familiarity alone had given me a misleading measure of what I could produce."
+            id: 'blk-037',
+            type: 'paragraph',
+            content:
+              'That is a specific failure. The feeling of familiarity survived, but I could not reconstruct the argument without the page. Familiarity alone had given me a misleading measure of what I could produce.',
           },
           {
-            "id": "blk-038",
-            "type": "paragraph",
-            "content": "Once you start looking, the same failure is everywhere. The student who reread the chapter four times and blanked in the exam. The engineer who has &quot;read about&quot; the thing and cannot use it. The person who has taken a course and retained the syllabus."
+            id: 'blk-038',
+            type: 'paragraph',
+            content:
+              'Once you start looking, the same failure is everywhere. The student who reread the chapter four times and blanked in the exam. The engineer who has &quot;read about&quot; the thing and cannot use it. The person who has taken a course and retained the syllabus.',
           },
           {
-            "id": "blk-039",
-            "type": "paragraph",
-            "content": "None of these examples requires a claim about anyone's hippocampus. They call for a better test: close the source and try to explain the idea. If it is hard to retrieve, a place-based cue may help; so can practicing recall and returning to the idea after a delay."
+            id: 'blk-039',
+            type: 'paragraph',
+            content:
+              "None of these examples requires a claim about anyone's hippocampus. They call for a better test: close the source and try to explain the idea. If it is hard to retrieve, a place-based cue may help; so can practicing recall and returning to the idea after a delay.",
           },
           {
-            "id": "blk-040",
-            "type": "heading-2",
-            "content": "What is coming",
-            "props": {
-              "anchorId": "what-is-coming"
-            }
+            id: 'blk-040',
+            type: 'heading-2',
+            content: 'What is coming',
+            props: {
+              anchorId: 'what-is-coming',
+            },
           },
           {
-            "id": "blk-041",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "what-is-coming",
-              "stop": 5,
-              "locus": "spatial-mind/why-you-remember-the-road/05",
-              "room": "Six-door gallery",
-              "setting": "observatory",
-              "cast": "bruno",
-              "art": "/articles/scenes/spatial-mind/why-you-remember-the-road-05.webp",
-              "action": "opens the first of six doors linked by one continuous floor route.",
-              "meaning": "The series moves from memory mechanisms to spatial maps and finally to a usable scene-building method.",
-              "probe": "Where does this route end?",
-              "beat": "The route ahead",
-              "connection": "The linked doors turn the access problem into a sequence of mechanisms and methods to examine."
-            }
+            id: 'blk-041',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'what-is-coming',
+              stop: 5,
+              locus: 'spatial-mind/why-you-remember-the-road/05',
+              room: 'Six-door gallery',
+              setting: 'observatory',
+              cast: 'bruno',
+              art: '/articles/scenes/spatial-mind/why-you-remember-the-road-05.webp',
+              action: 'opens the first of six doors linked by one continuous floor route.',
+              meaning:
+                'The series moves from memory mechanisms to spatial maps and finally to a usable scene-building method.',
+              probe: 'Where does this route end?',
+              beat: 'The route ahead',
+              connection:
+                'The linked doors turn the access problem into a sequence of mechanisms and methods to examine.',
+            },
           },
           {
-            "id": "blk-042",
-            "type": "paragraph",
-            "content": "Here is the route through the rest of the series."
+            id: 'blk-042',
+            type: 'paragraph',
+            content: 'Here is the route through the rest of the series.',
           },
           {
-            "id": "blk-043",
-            "type": "paragraph",
-            "content": "<strong>Part 2 — How a memory is actually made.</strong> Encoding, consolidation, retrieval, and the fourth stage your textbook probably left out. Patient H.M., what one surgery in 1953 proved, and why remembering something changes it."
+            id: 'blk-043',
+            type: 'paragraph',
+            content:
+              '<strong>Part 2 — How a memory is actually made.</strong> Encoding, consolidation, retrieval, and the fourth stage your textbook probably left out. Patient H.M., what one surgery in 1953 proved, and why remembering something changes it.',
           },
           {
-            "id": "blk-044",
-            "type": "paragraph",
-            "content": "<strong>Part 3 — Recognition is not recall.</strong> Different tests that all feel like &quot;remembering,&quot; and why a familiar page is weaker evidence of learning than producing an answer without it."
+            id: 'blk-044',
+            type: 'paragraph',
+            content:
+              '<strong>Part 3 — Recognition is not recall.</strong> Different tests that all feel like &quot;remembering,&quot; and why a familiar page is weaker evidence of learning than producing an answer without it.',
           },
           {
-            "id": "blk-045",
-            "type": "paragraph",
-            "content": "<strong>Part 4 — Your mind is a map.</strong> Place cells, grid cells, and the evidence for spatial coding, with the limits that headlines often leave out."
+            id: 'blk-045',
+            type: 'paragraph',
+            content:
+              '<strong>Part 4 — Your mind is a map.</strong> Place cells, grid cells, and the evidence for spatial coding, with the limits that headlines often leave out.',
           },
           {
-            "id": "blk-046",
-            "type": "paragraph",
-            "content": "<strong>Part 5 — The map is not only for places.</strong> Researchers observed a grid-like fMRI signal while people navigated a learned, two-dimensional conceptual space (Constantinescu et al., 2016). The finding suggests a way relationships can be represented; it does not make every idea a literal place."
+            id: 'blk-046',
+            type: 'paragraph',
+            content:
+              '<strong>Part 5 — The map is not only for places.</strong> Researchers observed a grid-like fMRI signal while people navigated a learned, two-dimensional conceptual space (Constantinescu et al., 2016). The finding suggests a way relationships can be represented; it does not make every idea a literal place.',
           },
           {
-            "id": "blk-047",
-            "type": "paragraph",
-            "content": "<strong>Part 6 — Engineering memory scenes.</strong> The method, the evidence it works, the six-week protocol, and an honest account of what it will not do for you."
+            id: 'blk-047',
+            type: 'paragraph',
+            content:
+              '<strong>Part 6 — Engineering memory scenes.</strong> The method, the evidence it works, the six-week protocol, and an honest account of what it will not do for you.',
           },
           {
-            "id": "blk-048",
-            "type": "heading-2",
-            "content": "The one thing to take from Part 1",
-            "props": {
-              "anchorId": "the-one-thing-to-take-from-part-1"
-            }
+            id: 'blk-048',
+            type: 'heading-2',
+            content: 'The one thing to take from Part 1',
+            props: {
+              anchorId: 'the-one-thing-to-take-from-part-1',
+            },
           },
           {
-            "id": "blk-049",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-one-thing-to-take-from-part-1",
-              "stop": 6,
-              "locus": "spatial-mind/why-you-remember-the-road/06",
-              "room": "Exit key room",
-              "setting": "gallery",
-              "cast": "tya",
-              "supportCast": "ness",
-              "interaction": "Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook.",
-              "art": "/articles/scenes/spatial-mind/why-you-remember-the-road-06.webp",
-              "action": "fastens an unmoored idea to a permanent hook beside the exit.",
-              "meaning": "A stable place can act as a cue that lets you find and rebuild an idea later.",
-              "probe": "What does the fixed hook supply?",
-              "beat": "The answer",
-              "connection": "The fixed hook resolves the opening puzzle: a reachable place can cue reconstruction of an idea."
-            }
+            id: 'blk-049',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-one-thing-to-take-from-part-1',
+              stop: 6,
+              locus: 'spatial-mind/why-you-remember-the-road/06',
+              room: 'Exit key room',
+              setting: 'gallery',
+              cast: 'tya',
+              supportCast: 'ness',
+              interaction:
+                'Ness passes the next loose page to Tya while Tya fixes one page to the permanent hook.',
+              art: '/articles/scenes/spatial-mind/why-you-remember-the-road-06.webp',
+              action: 'fastens an unmoored idea to a permanent hook beside the exit.',
+              meaning:
+                'A stable place can act as a cue that lets you find and rebuild an idea later.',
+              probe: 'What does the fixed hook supply?',
+              beat: 'The answer',
+              connection:
+                'The fixed hook resolves the opening puzzle: a reachable place can cue reconstruction of an idea.',
+            },
           },
           {
-            "id": "blk-050",
-            "type": "paragraph",
-            "content": "If a fact is hard to retrieve, give it a cue and test whether that cue helps you produce it later. A familiar route is one option; it works best as a deliberate technique, not as a universal theory of memory."
+            id: 'blk-050',
+            type: 'paragraph',
+            content:
+              'If a fact is hard to retrieve, give it a cue and test whether that cue helps you produce it later. A familiar route is one option; it works best as a deliberate technique, not as a universal theory of memory.',
           },
           {
-            "id": "blk-051",
-            "type": "article-simulator",
-            "content": "",
-            "props": {
-              "simulatorId": "road-cue-anchor"
-            }
+            id: 'blk-051',
+            type: 'article-simulator',
+            content: '',
+            props: {
+              simulatorId: 'road-cue-anchor',
+            },
           },
           {
-            "id": "blk-052",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "Some working-memory tasks reveal a span near four chunks; long-term image-recognition experiments reveal much larger capacity on a different task. The comparison does not identify one universal bottleneck.",
-                "A stable place can serve as a <strong>retrieval cue</strong> for material you want to recall without a prompt. Method-of-loci training has improved delayed recall in controlled word-list tasks.",
-                "The famous forgetting curve measures relearning savings in one man learning nonsense syllables — real, but not &quot;you forget 70% in a day&quot;.",
-                "A cue can help you find an idea, but familiarity, recognition, and unaided recall are different outcomes."
-              ]
-            }
+            id: 'blk-052',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                'Some working-memory tasks reveal a span near four chunks; long-term image-recognition experiments reveal much larger capacity on a different task. The comparison does not identify one universal bottleneck.',
+                'A stable place can serve as a <strong>retrieval cue</strong> for material you want to recall without a prompt. Method-of-loci training has improved delayed recall in controlled word-list tasks.',
+                'The famous forgetting curve measures relearning savings in one man learning nonsense syllables — real, but not &quot;you forget 70% in a day&quot;.',
+                'A cue can help you find an idea, but familiarity, recognition, and unaided recall are different outcomes.',
+              ],
+            },
           },
           {
-            "id": "blk-053",
-            "type": "article-callout",
-            "content": "Tonight, picture a familiar route, then try to write the number from the top of this article without looking. If one task feels easier, remember that the route has years of practice behind it. The next five parts examine how to give new material a useful cue and test whether it lasts.",
-            "props": {
-              "tone": "try",
-              "title": "Try this",
-              "anchorId": "try-this",
-              "items": []
-            }
+            id: 'blk-053',
+            type: 'article-callout',
+            content:
+              'Tonight, picture a familiar route, then try to write the number from the top of this article without looking. If one task feels easier, remember that the route has years of practice behind it. The next five parts examine how to give new material a useful cue and test whether it lasts.',
+            props: {
+              tone: 'try',
+              title: 'Try this',
+              anchorId: 'try-this',
+              items: [],
+            },
           },
           {
-            "id": "blk-054",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
-                "Miller, G. A. (1956). The magical number seven, plus or minus two. Psychological Review, 63(2), 81–97.",
-                "Cowan, N. (2001). The magical number 4 in short-term memory. Behavioral and Brain Sciences, 24(1), 87–114.",
-                "Standing, L. (1973). Learning 10,000 pictures. Quarterly Journal of Experimental Psychology, 25(2), 207–222.",
-                "Brady, T. F., Konkle, T., Alvarez, G. A., &amp; Oliva, A. (2008). Visual long-term memory has a massive storage capacity for object details. PNAS, 105(38), 14325–14329.",
-                "Ebbinghaus, H. (1885). Über das Gedächtnis.",
+            id: 'blk-054',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
+                'Miller, G. A. (1956). The magical number seven, plus or minus two. Psychological Review, 63(2), 81–97.',
+                'Cowan, N. (2001). The magical number 4 in short-term memory. Behavioral and Brain Sciences, 24(1), 87–114.',
+                'Standing, L. (1973). Learning 10,000 pictures. Quarterly Journal of Experimental Psychology, 25(2), 207–222.',
+                'Brady, T. F., Konkle, T., Alvarez, G. A., &amp; Oliva, A. (2008). Visual long-term memory has a massive storage capacity for object details. PNAS, 105(38), 14325–14329.',
+                'Ebbinghaus, H. (1885). Über das Gedächtnis.',
                 "Murre, J. M. J., &amp; Dros, J. (2015). Replication and analysis of Ebbinghaus' forgetting curve. PLOS ONE, 10(7), e0120644.",
-                "Wagner, I. C., et al. (2021). Durable memories and efficient neural coding through mnemonic training using the method of loci. Science Advances, 7(10), eabc7606.",
-                "Constantinescu, A. O., O'Reilly, J. X., &amp; Behrens, T. E. J. (2016). Organizing conceptual knowledge in humans with a gridlike code. Science, 352(6292), 1464–1468."
-              ]
-            }
-          }
-        ]
-      }
+                'Wagner, I. C., et al. (2021). Durable memories and efficient neural coding through mnemonic training using the method of loci. Science Advances, 7(10), eabc7606.',
+                "Constantinescu, A. O., O'Reilly, J. X., &amp; Behrens, T. E. J. (2016). Organizing conceptual knowledge in humans with a gridlike code. Science, 352(6292), 1464–1468.",
+              ],
+            },
+          },
+        ],
+      },
     },
     {
-      "slug": "how-a-memory-is-made",
-      "seriesId": "spatial-mind",
-      "part": 2,
-      "title": "A Memory Is Not a Recording. It Is a Build.",
-      "dek": "Encoding, consolidation, retrieval, and sometimes reconsolidation. Mouse experiments, H.M.'s case, and sleep studies show how memory can change, and where the evidence stops.",
-      "question": "What changes when an experience becomes a memory and is later recalled?",
-      "bigIdea": "Memory is built through selective encoding, consolidation, and reconstruction; retrieval can sometimes change what was stored.",
-      "cover": {
-        "src": "/articles/covers/how-a-memory-is-made.webp",
-        "alt": "Ness plants a selected seed in a wooden frame while Leo braces it and Link reopens a seam.",
-        "room": "Memory-making workshop",
-        "probe": "Why is the finished memory something the group builds and later reopens?",
-        "lead": "ness",
-        "support": [
-          "leo",
-          "link"
-        ],
-        "glimpses": [
-          1,
-          2,
-          4
-        ]
+      slug: 'how-a-memory-is-made',
+      seriesId: 'spatial-mind',
+      part: 2,
+      title: 'A Memory Is Not a Recording. It Is a Build.',
+      dek: "Encoding, consolidation, retrieval, and sometimes reconsolidation. Mouse experiments, H.M.'s case, and sleep studies show how memory can change, and where the evidence stops.",
+      question: 'What changes when an experience becomes a memory and is later recalled?',
+      bigIdea:
+        'Memory is built through selective encoding, consolidation, and reconstruction; retrieval can sometimes change what was stored.',
+      cover: {
+        src: '/articles/covers/how-a-memory-is-made.webp',
+        alt: 'Ness plants a selected seed in a wooden frame while Leo braces it and Link reopens a seam.',
+        room: 'Memory-making workshop',
+        probe: 'Why is the finished memory something the group builds and later reopens?',
+        lead: 'ness',
+        support: ['leo', 'link'],
+        glimpses: [1, 2, 4],
       },
-      "highlight": {
-        "src": "/articles/scenes/spatial-mind/how-a-memory-is-made-04.webp",
-        "alt": "Loose-binding archive: Ness catches a loose page and guides it back into the opened binding while Bruno supports the book.",
-        "room": "Loose-binding archive"
+      highlight: {
+        src: '/articles/scenes/spatial-mind/how-a-memory-is-made-04.webp',
+        alt: 'Loose-binding archive: Ness catches a loose page and guides it back into the opened binding while Bruno supports the book.',
+        room: 'Loose-binding archive',
       },
-      "readingMinutes": 9,
-      "sceneCount": 7,
-      "category": "Memory science",
-      "date": "2026-09-05",
-      "tags": [
-        "memory",
-        "neuroscience",
-        "hippocampus",
-        "consolidation",
-        "sleep"
-      ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/how-a-memory-is-made.svg",
-        "alt": "A dashed ring of four glowing stages around a crowd of cells with a few lit, and a crescent moon for the work done in sleep"
+      readingMinutes: 9,
+      sceneCount: 7,
+      category: 'Memory science',
+      date: '2026-09-05',
+      tags: ['memory', 'neuroscience', 'hippocampus', 'consolidation', 'sleep'],
+      video: null,
+      hero: {
+        src: '/articles/heroes/how-a-memory-is-made.svg',
+        alt: 'A dashed ring of four glowing stages around a crowd of cells with a few lit, and a crescent moon for the work done in sleep',
       },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
           {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "The camera metaphor is tempting: capture, store, and play back a faithful copy. It misses much of what the experiments show."
+            id: 'blk-001',
+            type: 'paragraph',
+            content:
+              'The camera metaphor is tempting: capture, store, and play back a faithful copy. It misses much of what the experiments show.',
           },
           {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "Experiences recruit patterns of activity. Some memories become more stable over time, and retrieval can draw on stored information and current cues. Under particular conditions, reactivation can also make a memory vulnerable to change. The stages below are a useful model, not one fixed sequence that every memory follows."
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'Experiences recruit patterns of activity. Some memories become more stable over time, and retrieval can draw on stored information and current cues. Under particular conditions, reactivation can also make a memory vulnerable to change. The stages below are a useful model, not one fixed sequence that every memory follows.',
           },
           {
-            "id": "blk-003",
-            "type": "image",
-            "content": "Four related processes; reconsolidation occurs under particular conditions.",
-            "props": {
-              "url": "/articles/figures/04-memory-pipeline.svg",
-              "alt": "Diagram of the four stages: encode, consolidate, retrieve, and the reconsolidation loop back to the start",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 620
-            }
+            id: 'blk-003',
+            type: 'image',
+            content: 'Four related processes; reconsolidation occurs under particular conditions.',
+            props: {
+              url: '/articles/figures/04-memory-pipeline.svg',
+              alt: 'Diagram of the four stages: encode, consolidate, retrieve, and the reconsolidation loop back to the start',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 620,
+            },
           },
           {
-            "id": "blk-004",
-            "type": "heading-2",
-            "content": "Stage 1 — Encoding: a sparse ensemble",
-            "props": {
-              "anchorId": "stage-1-encoding-a-sparse-ensemble"
-            }
+            id: 'blk-004',
+            type: 'heading-2',
+            content: 'Stage 1 — Encoding: a sparse ensemble',
+            props: {
+              anchorId: 'stage-1-encoding-a-sparse-ensemble',
+            },
           },
           {
-            "id": "blk-005",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "stage-1-encoding-a-sparse-ensemble",
-              "stop": 1,
-              "locus": "spatial-mind/how-a-memory-is-made/01",
-              "room": "Seed-tag study",
-              "setting": "hall",
-              "cast": "ness",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-01.webp",
-              "action": "tags a few seeds on a crowded shelf while the rest stay untouched.",
-              "meaning": "In mouse fear-learning experiments, encoding recruits a sparse dentate-gyrus ensemble rather than every cell at once.",
-              "probe": "How many seeds receive the event tag?",
-              "beat": "Select",
-              "connection": "Sparse tagged seeds begin the build by showing that an event recruits a selected ensemble."
-            }
+            id: 'blk-005',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'stage-1-encoding-a-sparse-ensemble',
+              stop: 1,
+              locus: 'spatial-mind/how-a-memory-is-made/01',
+              room: 'Seed-tag study',
+              setting: 'hall',
+              cast: 'ness',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-01.webp',
+              action: 'tags a few seeds on a crowded shelf while the rest stay untouched.',
+              meaning:
+                'In mouse fear-learning experiments, encoding recruits a sparse dentate-gyrus ensemble rather than every cell at once.',
+              probe: 'How many seeds receive the event tag?',
+              beat: 'Select',
+              connection:
+                'Sparse tagged seeds begin the build by showing that an event recruits a selected ensemble.',
+            },
           },
           {
-            "id": "blk-006",
-            "type": "paragraph",
-            "content": "In some mouse experiments, only a small fraction of dentate-gyrus granule cells become active in a studied context. One estimate is roughly <strong>2–4%</strong>. That number describes a particular cell population and experimental setting, not a fixed share of neurons recruited for every human experience."
+            id: 'blk-006',
+            type: 'paragraph',
+            content:
+              'In some mouse experiments, only a small fraction of dentate-gyrus granule cells become active in a studied context. One estimate is roughly <strong>2–4%</strong>. That number describes a particular cell population and experimental setting, not a fixed share of neurons recruited for every human experience.',
           },
           {
-            "id": "blk-007",
-            "type": "paragraph",
-            "content": "Susumu Tonegawa's lab then tested whether reactivating a tagged population could affect a learned response."
+            id: 'blk-007',
+            type: 'paragraph',
+            content:
+              "Susumu Tonegawa's lab then tested whether reactivating a tagged population could affect a learned response.",
           },
           {
-            "id": "blk-008",
-            "type": "paragraph",
-            "content": "In 2012, Liu and colleagues tagged dentate-gyrus cells active while mice learned to fear one chamber, using a light-sensitive protein. Later, in a different chamber without shocks, the researchers stimulated the tagged cells with light."
+            id: 'blk-008',
+            type: 'paragraph',
+            content:
+              'In 2012, Liu and colleagues tagged dentate-gyrus cells active while mice learned to fear one chamber, using a light-sensitive protein. Later, in a different chamber without shocks, the researchers stimulated the tagged cells with light.',
           },
           {
-            "id": "blk-009",
-            "type": "paragraph",
-            "content": "The mice froze more during stimulation."
+            id: 'blk-009',
+            type: 'paragraph',
+            content: 'The mice froze more during stimulation.',
           },
           {
-            "id": "blk-010",
-            "type": "paragraph",
-            "content": "In this fear-conditioning task, activating a sparse, context-specific ensemble was <strong>sufficient to evoke a learned freezing response</strong>. That is strong causal evidence for the ensemble's role in recall. It does not mean that a complete memory lives in those cells alone or that the same result describes every kind of remembering."
+            id: 'blk-010',
+            type: 'paragraph',
+            content:
+              "In this fear-conditioning task, activating a sparse, context-specific ensemble was <strong>sufficient to evoke a learned freezing response</strong>. That is strong causal evidence for the ensemble's role in recall. It does not mean that a complete memory lives in those cells alone or that the same result describes every kind of remembering.",
           },
           {
-            "id": "blk-011",
-            "type": "paragraph",
-            "content": "A year later, Ramirez and colleagues tagged cells active in one chamber, then stimulated them while mice received shocks in another. The mice later froze in the first chamber, where no shock had occurred. The experiment created a <strong>false context–fear association</strong> in mice; it does not tell us what the animals experienced subjectively."
+            id: 'blk-011',
+            type: 'paragraph',
+            content:
+              'A year later, Ramirez and colleagues tagged cells active in one chamber, then stimulated them while mice received shocks in another. The mice later froze in the first chamber, where no shock had occurred. The experiment created a <strong>false context–fear association</strong> in mice; it does not tell us what the animals experienced subjectively.',
           },
           {
-            "id": "blk-012",
-            "type": "heading-2",
-            "content": "Stage 2 — Consolidation: two clocks, running at once",
-            "props": {
-              "anchorId": "stage-2-consolidation-two-clocks-running-at-once"
-            }
+            id: 'blk-012',
+            type: 'heading-2',
+            content: 'Stage 2 — Consolidation: two clocks, running at once',
+            props: {
+              anchorId: 'stage-2-consolidation-two-clocks-running-at-once',
+            },
           },
           {
-            "id": "blk-013",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "stage-2-consolidation-two-clocks-running-at-once",
-              "stop": 2,
-              "locus": "spatial-mind/how-a-memory-is-made/02",
-              "room": "Two-clock workshop",
-              "setting": "study",
-              "cast": "leo",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-02.webp",
-              "action": "sets one short clock inside a larger slow clock at the workbench.",
-              "meaning": "Synaptic stabilization and longer systems-level change unfold on different timescales.",
-              "probe": "Why are there two clocks?",
-              "beat": "Stabilize",
-              "connection": "The two clocks extend encoding into short synaptic and longer systems-level consolidation."
-            }
+            id: 'blk-013',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'stage-2-consolidation-two-clocks-running-at-once',
+              stop: 2,
+              locus: 'spatial-mind/how-a-memory-is-made/02',
+              room: 'Two-clock workshop',
+              setting: 'study',
+              cast: 'leo',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-02.webp',
+              action: 'sets one short clock inside a larger slow clock at the workbench.',
+              meaning:
+                'Synaptic stabilization and longer systems-level change unfold on different timescales.',
+              probe: 'Why are there two clocks?',
+              beat: 'Stabilize',
+              connection:
+                'The two clocks extend encoding into short synaptic and longer systems-level consolidation.',
+            },
           },
           {
-            "id": "blk-014",
-            "type": "paragraph",
-            "content": "A newly learned association can change at synapses and across wider brain networks, on different timescales. The two clocks are useful ways to organize that evidence."
+            id: 'blk-014',
+            type: 'paragraph',
+            content:
+              'A newly learned association can change at synapses and across wider brain networks, on different timescales. The two clocks are useful ways to organize that evidence.',
           },
           {
-            "id": "blk-015",
-            "type": "paragraph",
-            "content": "<strong>At the synapse (minutes to days).</strong> In 1973 Bliss and Lømo reported that strong stimulation of a hippocampal pathway in rabbits could leave its response potentiated for hours: <strong>long-term potentiation</strong>, or LTP. Later work identified NMDA receptors as coincidence detectors in a well-studied form of hippocampal LTP. Glutamate must bind while the postsynaptic membrane is sufficiently depolarised to relieve a magnesium block; calcium entry can then help trigger lasting changes. This is one plasticity mechanism, not a complete explanation of a memory."
+            id: 'blk-015',
+            type: 'paragraph',
+            content:
+              '<strong>At the synapse (minutes to days).</strong> In 1973 Bliss and Lømo reported that strong stimulation of a hippocampal pathway in rabbits could leave its response potentiated for hours: <strong>long-term potentiation</strong>, or LTP. Later work identified NMDA receptors as coincidence detectors in a well-studied form of hippocampal LTP. Glutamate must bind while the postsynaptic membrane is sufficiently depolarised to relieve a magnesium block; calcium entry can then help trigger lasting changes. This is one plasticity mechanism, not a complete explanation of a memory.',
           },
           {
-            "id": "blk-016",
-            "type": "image",
-            "content": "A schematic of one NMDA-dependent route to synaptic plasticity.",
-            "props": {
-              "url": "/articles/figures/06-ltp-synapse.svg",
-              "alt": "Schematic of a synapse showing the NMDA receptor acting as a coincidence detector, with early and late LTP explained",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 580
-            }
+            id: 'blk-016',
+            type: 'image',
+            content: 'A schematic of one NMDA-dependent route to synaptic plasticity.',
+            props: {
+              url: '/articles/figures/06-ltp-synapse.svg',
+              alt: 'Schematic of a synapse showing the NMDA receptor acting as a coincidence detector, with early and late LTP explained',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 580,
+            },
           },
           {
-            "id": "blk-017",
-            "type": "paragraph",
-            "content": "In some experimental preparations, <strong>early LTP</strong> lasts minutes to a few hours without new protein synthesis, while longer-lasting <strong>late LTP</strong> depends on gene transcription and protein synthesis. Those laboratory phases help researchers study persistence at synapses. They do not by themselves explain why a student's crammed material is forgotten days later."
+            id: 'blk-017',
+            type: 'paragraph',
+            content:
+              "In some experimental preparations, <strong>early LTP</strong> lasts minutes to a few hours without new protein synthesis, while longer-lasting <strong>late LTP</strong> depends on gene transcription and protein synthesis. Those laboratory phases help researchers study persistence at synapses. They do not by themselves explain why a student's crammed material is forgotten days later.",
           },
           {
-            "id": "blk-018",
-            "type": "paragraph",
-            "content": "<strong>Across networks (days to years).</strong> Interactions between hippocampus and cortex also change with time and experience. Standard consolidation theory proposes that some memories become less dependent on the hippocampus. Multiple trace and trace transformation accounts give the hippocampus a continuing role in detailed episodic recollection, even when a more general version can be supported elsewhere."
+            id: 'blk-018',
+            type: 'paragraph',
+            content:
+              '<strong>Across networks (days to years).</strong> Interactions between hippocampus and cortex also change with time and experience. Standard consolidation theory proposes that some memories become less dependent on the hippocampus. Multiple trace and trace transformation accounts give the hippocampus a continuing role in detailed episodic recollection, even when a more general version can be supported elsewhere.',
           },
           {
-            "id": "blk-019",
-            "type": "paragraph",
-            "content": "The models differ on what persists and what changes. Saying that every memory simply &quot;moves to cortex&quot; would hide that open question."
+            id: 'blk-019',
+            type: 'paragraph',
+            content:
+              'The models differ on what persists and what changes. Saying that every memory simply &quot;moves to cortex&quot; would hide that open question.',
           },
           {
-            "id": "blk-020",
-            "type": "heading-2",
-            "content": "What H.M.'s surgery revealed",
-            "props": {
-              "anchorId": "what-h-m-s-surgery-revealed"
-            }
+            id: 'blk-020',
+            type: 'heading-2',
+            content: "What H.M.'s surgery revealed",
+            props: {
+              anchorId: 'what-h-m-s-surgery-revealed',
+            },
           },
           {
-            "id": "blk-021",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "what-h-m-s-surgery-revealed",
-              "stop": 3,
-              "locus": "spatial-mind/how-a-memory-is-made/03",
-              "room": "Old-guest hall",
-              "setting": "workshop",
-              "cast": "link",
-              "supportCast": "ness",
-              "interaction": "Ness carries an old memory book inside the hall while Link closes the entry to new books; the older book remains reachable on the inner shelf.",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-03.webp",
-              "action": "closes the entry to new guests while the old guests remain inside the room.",
-              "meaning": "H.M.'s surgery severely impaired formation of new declarative memories while much older memories and other learning abilities remained.",
-              "probe": "Which guests are blocked, and which remain?",
-              "beat": "Test the boundary",
-              "connection": "The closed entry shows why forming new memories and retaining older ones must be distinguished."
-            }
+            id: 'blk-021',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'what-h-m-s-surgery-revealed',
+              stop: 3,
+              locus: 'spatial-mind/how-a-memory-is-made/03',
+              room: 'Old-guest hall',
+              setting: 'workshop',
+              cast: 'link',
+              supportCast: 'ness',
+              interaction:
+                'Ness carries an old memory book inside the hall while Link closes the entry to new books; the older book remains reachable on the inner shelf.',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-03.webp',
+              action: 'closes the entry to new guests while the old guests remain inside the room.',
+              meaning:
+                "H.M.'s surgery severely impaired formation of new declarative memories while much older memories and other learning abilities remained.",
+              probe: 'Which guests are blocked, and which remain?',
+              beat: 'Test the boundary',
+              connection:
+                'The closed entry shows why forming new memories and retaining older ones must be distinguished.',
+            },
           },
           {
-            "id": "blk-022",
-            "type": "paragraph",
-            "content": "In 1953, surgeon William Scoville removed tissue from both medial temporal lobes of Henry Molaison, later known as H.M., to treat severe epilepsy. Scoville estimated an eight-centimetre resection including the anterior two-thirds of the hippocampus. Later MRI showed a smaller lesion: roughly the anterior half of the hippocampal formation, along with other medial temporal structures, was removed on both sides."
+            id: 'blk-022',
+            type: 'paragraph',
+            content:
+              'In 1953, surgeon William Scoville removed tissue from both medial temporal lobes of Henry Molaison, later known as H.M., to treat severe epilepsy. Scoville estimated an eight-centimetre resection including the anterior two-thirds of the hippocampus. Later MRI showed a smaller lesion: roughly the anterior half of the hippocampal formation, along with other medial temporal structures, was removed on both sides.',
           },
           {
-            "id": "blk-023",
-            "type": "paragraph",
-            "content": "His seizures improved, but he developed profound difficulty forming lasting new declarative memories. He lived with that impairment for the remaining fifty-five years of his life."
+            id: 'blk-023',
+            type: 'paragraph',
+            content:
+              'His seizures improved, but he developed profound difficulty forming lasting new declarative memories. He lived with that impairment for the remaining fifty-five years of his life.',
           },
           {
-            "id": "blk-024",
-            "type": "image",
-            "content": "A broad medial temporal lesion with a selective, severe memory impairment.",
-            "props": {
-              "url": "/articles/figures/05-hippocampus-hm.svg",
-              "alt": "Schematic of H.M.'s medial temporal lesion and examples of impaired and spared abilities",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 640
-            }
+            id: 'blk-024',
+            type: 'image',
+            content: 'A broad medial temporal lesion with a selective, severe memory impairment.',
+            props: {
+              url: '/articles/figures/05-hippocampus-hm.svg',
+              alt: "Schematic of H.M.'s medial temporal lesion and examples of impaired and spared abilities",
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 640,
+            },
           },
           {
-            "id": "blk-025",
-            "type": "paragraph",
-            "content": "He read the same magazines repeatedly without recognising them. After the operation he struggled to find the bathroom on the ward, and months after his family moved he still had not learned the new address. Older memories were better preserved than recent ones, though his retrograde memory was not perfectly intact."
+            id: 'blk-025',
+            type: 'paragraph',
+            content:
+              'He read the same magazines repeatedly without recognising them. After the operation he struggled to find the bathroom on the ward, and months after his family moved he still had not learned the new address. Older memories were better preserved than recent ones, though his retrograde memory was not perfectly intact.',
           },
           {
-            "id": "blk-026",
-            "type": "paragraph",
-            "content": "His general reasoning and language were comparatively preserved. He could hold a short number in mind for minutes if undistracted. In Brenda Milner's mirror-drawing task, he improved across practice sessions despite little explicit memory of having done the task before."
+            id: 'blk-026',
+            type: 'paragraph',
+            content:
+              "His general reasoning and language were comparatively preserved. He could hold a short number in mind for minutes if undistracted. In Brenda Milner's mirror-drawing task, he improved across practice sessions despite little explicit memory of having done the task before.",
           },
           {
-            "id": "blk-027",
-            "type": "paragraph",
-            "content": "That dissociation helped establish that memory is not one faculty: forming new declarative memories and improving a practiced motor skill can depend on different circuits. Because H.M.'s lesion included several structures, his case cannot isolate the hippocampus alone as the cause of every deficit."
+            id: 'blk-027',
+            type: 'paragraph',
+            content:
+              "That dissociation helped establish that memory is not one faculty: forming new declarative memories and improving a practiced motor skill can depend on different circuits. Because H.M.'s lesion included several structures, his case cannot isolate the hippocampus alone as the cause of every deficit.",
           },
           {
-            "id": "blk-028",
-            "type": "heading-2",
-            "content": "Stage 3 — Retrieval, and Stage 4 — Reconsolidation",
-            "props": {
-              "anchorId": "stage-3-retrieval-and-stage-4-reconsolidation"
-            }
+            id: 'blk-028',
+            type: 'heading-2',
+            content: 'Stage 3 — Retrieval, and Stage 4 — Reconsolidation',
+            props: {
+              anchorId: 'stage-3-retrieval-and-stage-4-reconsolidation',
+            },
           },
           {
-            "id": "blk-029",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "stage-3-retrieval-and-stage-4-reconsolidation",
-              "stop": 4,
-              "locus": "spatial-mind/how-a-memory-is-made/04",
-              "room": "Loose-binding archive",
-              "setting": "archive",
-              "cast": "bruno",
-              "supportCast": "ness",
-              "interaction": "Ness catches a loose page and guides it back into the opened binding while Bruno supports the book.",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-04.webp",
-              "action": "pulls an old book from its shelf and its binding briefly loosens.",
-              "meaning": "Retrieval can make a reactivated memory susceptible to updating under particular conditions; recall is not a passive readout.",
-              "probe": "What happens when the old book is opened?",
-              "beat": "Reopen",
-              "connection": "The loosened binding adds retrieval to the build: reactivation can permit updating under particular conditions."
-            }
+            id: 'blk-029',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'stage-3-retrieval-and-stage-4-reconsolidation',
+              stop: 4,
+              locus: 'spatial-mind/how-a-memory-is-made/04',
+              room: 'Loose-binding archive',
+              setting: 'archive',
+              cast: 'bruno',
+              supportCast: 'ness',
+              interaction:
+                'Ness catches a loose page and guides it back into the opened binding while Bruno supports the book.',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-04.webp',
+              action: 'pulls an old book from its shelf and its binding briefly loosens.',
+              meaning:
+                'Retrieval can make a reactivated memory susceptible to updating under particular conditions; recall is not a passive readout.',
+              probe: 'What happens when the old book is opened?',
+              beat: 'Reopen',
+              connection:
+                'The loosened binding adds retrieval to the build: reactivation can permit updating under particular conditions.',
+            },
           },
           {
-            "id": "blk-030",
-            "type": "paragraph",
-            "content": "Retrieval is more than opening a perfectly preserved file. A striking fear-learning experiment showed how a reactivated association can become vulnerable again."
+            id: 'blk-030',
+            type: 'paragraph',
+            content:
+              'Retrieval is more than opening a perfectly preserved file. A striking fear-learning experiment showed how a reactivated association can become vulnerable again.',
           },
           {
-            "id": "blk-031",
-            "type": "paragraph",
-            "content": "In 2000, Nader, Schafe and LeDoux reactivated a previously learned tone–shock association in rats, then infused a protein-synthesis inhibitor into the amygdala."
+            id: 'blk-031',
+            type: 'paragraph',
+            content:
+              'In 2000, Nader, Schafe and LeDoux reactivated a previously learned tone–shock association in rats, then infused a protein-synthesis inhibitor into the amygdala.',
           },
           {
-            "id": "blk-032",
-            "type": "paragraph",
-            "content": "The rats showed much less learned freezing on later tests."
+            id: 'blk-032',
+            type: 'paragraph',
+            content: 'The rats showed much less learned freezing on later tests.',
           },
           {
-            "id": "blk-033",
-            "type": "paragraph",
-            "content": "The same treatment without reactivation did not produce that effect; delaying the infusion by six hours did not either. The result supported <strong>reconsolidation</strong>: under these test conditions, reactivation opened a time-limited window in which the association needed restabilisation."
+            id: 'blk-033',
+            type: 'paragraph',
+            content:
+              'The same treatment without reactivation did not produce that effect; delaying the infusion by six hours did not either. The result supported <strong>reconsolidation</strong>: under these test conditions, reactivation opened a time-limited window in which the association needed restabilisation.',
           },
           {
-            "id": "blk-034",
-            "type": "article-callout",
-            "content": "Reactivating a learned association sometimes makes it susceptible to updating or disruption. It does not follow that every ordinary act of recall rewrites a memory.",
-            "props": {
-              "tone": "key",
-              "title": "Retrieval can open a window for change",
-              "anchorId": "retrieval-can-open-a-window-for-change",
-              "items": []
-            }
+            id: 'blk-034',
+            type: 'article-callout',
+            content:
+              'Reactivating a learned association sometimes makes it susceptible to updating or disruption. It does not follow that every ordinary act of recall rewrites a memory.',
+            props: {
+              tone: 'key',
+              title: 'Retrieval can open a window for change',
+              anchorId: 'retrieval-can-open-a-window-for-change',
+              items: [],
+            },
           },
           {
-            "id": "blk-035",
-            "type": "paragraph",
-            "content": "The finding helps explain why researchers study reminders and updating in both animal and human memory. Reconsolidation has boundary conditions, however; the rat experiment alone does not establish one mechanism for eyewitness errors or a general method for treating traumatic memories."
+            id: 'blk-035',
+            type: 'paragraph',
+            content:
+              'The finding helps explain why researchers study reminders and updating in both animal and human memory. Reconsolidation has boundary conditions, however; the rat experiment alone does not establish one mechanism for eyewitness errors or a general method for treating traumatic memories.',
           },
           {
-            "id": "blk-036",
-            "type": "paragraph",
-            "content": "For learning, the practical lesson is narrower: attempting to retrieve material can reveal what is available and give you another chance to study it. Part 3 examines the evidence for that practice."
+            id: 'blk-036',
+            type: 'paragraph',
+            content:
+              'For learning, the practical lesson is narrower: attempting to retrieve material can reveal what is available and give you another chance to study it. Part 3 examines the evidence for that practice.',
           },
           {
-            "id": "blk-037",
-            "type": "heading-2",
-            "content": "The thing that happens while you are unconscious",
-            "props": {
-              "anchorId": "the-thing-that-happens-while-you-are-unconscious"
-            }
+            id: 'blk-037',
+            type: 'heading-2',
+            content: 'The thing that happens while you are unconscious',
+            props: {
+              anchorId: 'the-thing-that-happens-while-you-are-unconscious',
+            },
           },
           {
-            "id": "blk-038",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-thing-that-happens-while-you-are-unconscious",
-              "stop": 5,
-              "locus": "spatial-mind/how-a-memory-is-made/05",
-              "room": "Night-track observatory",
-              "setting": "observatory",
-              "cast": "tya",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-05.webp",
-              "action": "lays one rope path across the floor as faint footsteps trace it again during sleep.",
-              "meaning": "Hippocampal activity can replay recent experience during sleep, a candidate mechanism in consolidation.",
-              "probe": "Why does the path appear again at night?",
-              "beat": "Replay",
-              "connection": "The sleeping footsteps return to consolidation by echoing a recent path without conscious recall."
-            }
+            id: 'blk-038',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-thing-that-happens-while-you-are-unconscious',
+              stop: 5,
+              locus: 'spatial-mind/how-a-memory-is-made/05',
+              room: 'Night-track observatory',
+              setting: 'observatory',
+              cast: 'tya',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-05.webp',
+              action:
+                'lays one rope path across the floor as faint footsteps trace it again during sleep.',
+              meaning:
+                'Hippocampal activity can replay recent experience during sleep, a candidate mechanism in consolidation.',
+              probe: 'Why does the path appear again at night?',
+              beat: 'Replay',
+              connection:
+                'The sleeping footsteps return to consolidation by echoing a recent path without conscious recall.',
+            },
           },
           {
-            "id": "blk-039",
-            "type": "paragraph",
-            "content": "In 1994, Wilson and McNaughton recorded rat hippocampal cells during spatial exploration and later sleep. Cells active together during exploration tended to be coactive again during sleep. Skaggs and McNaughton later found evidence of ordered reactivation. Some brief sharp-wave ripple events contain spatial sequences compressed to around <strong>twenty times</strong> the animal's movement speed, but not every ripple contains such replay and replay need not run at one speed."
+            id: 'blk-039',
+            type: 'paragraph',
+            content:
+              "In 1994, Wilson and McNaughton recorded rat hippocampal cells during spatial exploration and later sleep. Cells active together during exploration tended to be coactive again during sleep. Skaggs and McNaughton later found evidence of ordered reactivation. Some brief sharp-wave ripple events contain spatial sequences compressed to around <strong>twenty times</strong> the animal's movement speed, but not every ripple contains such replay and replay need not run at one speed.",
           },
           {
-            "id": "blk-040",
-            "type": "paragraph",
-            "content": "Denovellis and colleagues found rat replay events near reward locations that unfolded closer to real-world speed. Such activity is also observed during quiet waking, so the story is broader than &quot;the brain reruns the day while asleep.&quot;"
+            id: 'blk-040',
+            type: 'paragraph',
+            content:
+              'Denovellis and colleagues found rat replay events near reward locations that unfolded closer to real-world speed. Such activity is also observed during quiet waking, so the story is broader than &quot;the brain reruns the day while asleep.&quot;',
           },
           {
-            "id": "blk-041",
-            "type": "image",
-            "content": "An illustrative compressed sequence, not a replay of every waking event.",
-            "props": {
-              "url": "/articles/figures/07-sleep-replay.svg",
-              "alt": "Illustrative two-second rat route and a compressed sharp-wave ripple sequence, alongside sleep-cueing study results",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 620
-            }
+            id: 'blk-041',
+            type: 'image',
+            content: 'An illustrative compressed sequence, not a replay of every waking event.',
+            props: {
+              url: '/articles/figures/07-sleep-replay.svg',
+              alt: 'Illustrative two-second rat route and a compressed sharp-wave ripple sequence, alongside sleep-cueing study results',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 620,
+            },
           },
           {
-            "id": "blk-042",
-            "type": "paragraph",
-            "content": "Then the obvious question: can you steer it?"
+            id: 'blk-042',
+            type: 'paragraph',
+            content: 'Then the obvious question: can you steer it?',
           },
           {
-            "id": "blk-043",
-            "type": "paragraph",
-            "content": "In 2007, Rasch, Büchel, Gais and Born paired a rose scent with learning card locations. In one comparison, the participants recalled <strong>97.2%</strong> of learned card pairs after a night when the scent returned during slow-wave sleep, versus <strong>85.8%</strong> after a control night. Cueing during REM did not show the same benefit in that experiment."
+            id: 'blk-043',
+            type: 'paragraph',
+            content:
+              'In 2007, Rasch, Büchel, Gais and Born paired a rose scent with learning card locations. In one comparison, the participants recalled <strong>97.2%</strong> of learned card pairs after a night when the scent returned during slow-wave sleep, versus <strong>85.8%</strong> after a control night. Cueing during REM did not show the same benefit in that experiment.',
           },
           {
-            "id": "blk-044",
-            "type": "paragraph",
-            "content": "Across Hu, Cheng, Chiu and Paller's 2020 meta-analysis of 91 experiments and 2,004 participants, sleep cueing had an average effect of <strong>Hedges' g = 0.29</strong>. Effects were detectable in non-REM sleep; the analyses did not detect a reliable benefit from cueing during REM sleep or wakefulness. That is a small average benefit under controlled conditions, not a promise that an odour will improve anyone's studying at home."
+            id: 'blk-044',
+            type: 'paragraph',
+            content:
+              "Across Hu, Cheng, Chiu and Paller's 2020 meta-analysis of 91 experiments and 2,004 participants, sleep cueing had an average effect of <strong>Hedges' g = 0.29</strong>. Effects were detectable in non-REM sleep; the analyses did not detect a reliable benefit from cueing during REM sleep or wakefulness. That is a small average benefit under controlled conditions, not a promise that an odour will improve anyone's studying at home.",
           },
           {
-            "id": "blk-045",
-            "type": "paragraph",
-            "content": "In 2025, Chang, Tang and colleagues found, in sleeping mice, that non-REM substates tracked by pupil size were associated with different reactivation patterns for recently learned and older information. Whether human sleep uses the same organisation remains open."
+            id: 'blk-045',
+            type: 'paragraph',
+            content:
+              'In 2025, Chang, Tang and colleagues found, in sleeping mice, that non-REM substates tracked by pupil size were associated with different reactivation patterns for recently learned and older information. Whether human sleep uses the same organisation remains open.',
           },
           {
-            "id": "blk-046",
-            "type": "heading-2",
-            "content": "One myth to bury on the way out",
-            "props": {
-              "anchorId": "one-myth-to-bury-on-the-way-out"
-            }
+            id: 'blk-046',
+            type: 'heading-2',
+            content: 'One myth to bury on the way out',
+            props: {
+              anchorId: 'one-myth-to-bury-on-the-way-out',
+            },
           },
           {
-            "id": "blk-047",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "one-myth-to-bury-on-the-way-out",
-              "stop": 6,
-              "locus": "spatial-mind/how-a-memory-is-made/06",
-              "room": "False-master-key gallery",
-              "setting": "gallery",
-              "cast": "ness",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-06.webp",
-              "action": "removes a supposed master key while the cabinet still opens.",
-              "meaning": "The PKMζ and ZIP findings do not support one unique molecule that alone stores all memories.",
-              "probe": "What does the opening cabinet disprove?",
-              "beat": "Reject one switch",
-              "connection": "The removed master key blocks the tempting claim that one molecule alone stores every memory."
-            }
+            id: 'blk-047',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'one-myth-to-bury-on-the-way-out',
+              stop: 6,
+              locus: 'spatial-mind/how-a-memory-is-made/06',
+              room: 'False-master-key gallery',
+              setting: 'gallery',
+              cast: 'ness',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-06.webp',
+              action: 'removes a supposed master key while the cabinet still opens.',
+              meaning:
+                'The PKMζ and ZIP findings do not support one unique molecule that alone stores all memories.',
+              probe: 'What does the opening cabinet disprove?',
+              beat: 'Reject one switch',
+              connection:
+                'The removed master key blocks the tempting claim that one molecule alone stores every memory.',
+            },
           },
           {
-            "id": "blk-048",
-            "type": "paragraph",
-            "content": "For years, <strong>PKMζ</strong> was proposed as a crucial molecule for maintaining memories. A peptide called ZIP appeared to block it and could disrupt learned responses in animal experiments."
+            id: 'blk-048',
+            type: 'paragraph',
+            content:
+              'For years, <strong>PKMζ</strong> was proposed as a crucial molecule for maintaining memories. A peptide called ZIP appeared to block it and could disrupt learned responses in animal experiments.',
           },
           {
-            "id": "blk-049",
-            "type": "paragraph",
-            "content": "In 2013, Volk and colleagues found that mice lacking PKMζ could still learn, show LTP, and remain sensitive to ZIP. ZIP's effect therefore could not depend only on blocking PKMζ."
+            id: 'blk-049',
+            type: 'paragraph',
+            content:
+              "In 2013, Volk and colleagues found that mice lacking PKMζ could still learn, show LTP, and remain sensitive to ZIP. ZIP's effect therefore could not depend only on blocking PKMζ.",
           },
           {
-            "id": "blk-050",
-            "type": "paragraph",
-            "content": "In 2025, Stokes and colleagues reported that ZIP and other positively charged peptides can remove newly inserted AMPA receptors from potentiated synapses through endophilin-related endocytosis. Their experiments identify an alternative route by which these peptides can disrupt memory in mice; they do not settle every role PKMζ might have in memory."
+            id: 'blk-050',
+            type: 'paragraph',
+            content:
+              'In 2025, Stokes and colleagues reported that ZIP and other positively charged peptides can remove newly inserted AMPA receptors from potentiated synapses through endophilin-related endocytosis. Their experiments identify an alternative route by which these peptides can disrupt memory in mice; they do not settle every role PKMζ might have in memory.',
           },
           {
-            "id": "blk-051",
-            "type": "paragraph",
-            "content": "The episode is a useful calibration exercise: a striking intervention can be real while its first proposed explanation is wrong."
+            id: 'blk-051',
+            type: 'paragraph',
+            content:
+              'The episode is a useful calibration exercise: a striking intervention can be real while its first proposed explanation is wrong.',
           },
           {
-            "id": "blk-052",
-            "type": "heading-2",
-            "content": "Where this leaves us",
-            "props": {
-              "anchorId": "where-this-leaves-us"
-            }
+            id: 'blk-052',
+            type: 'heading-2',
+            content: 'Where this leaves us',
+            props: {
+              anchorId: 'where-this-leaves-us',
+            },
           },
           {
-            "id": "blk-053",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "where-this-leaves-us",
-              "stop": 7,
-              "locus": "spatial-mind/how-a-memory-is-made/07",
-              "room": "Rebuilding threshold",
-              "setting": "hall",
-              "cast": "leo",
-              "art": "/articles/scenes/spatial-mind/how-a-memory-is-made-07.webp",
-              "action": "hooks a fragile pattern to a doorway that can be revisited from outside.",
-              "meaning": "What is attached at encoding and reconstructed at retrieval matters for durable recall.",
-              "probe": "Why is the doorway useful twice?",
-              "beat": "Design the cue",
-              "connection": "The final doorway joins the stages: what was attached during encoding shapes what can be reconstructed later."
-            }
+            id: 'blk-053',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'where-this-leaves-us',
+              stop: 7,
+              locus: 'spatial-mind/how-a-memory-is-made/07',
+              room: 'Rebuilding threshold',
+              setting: 'hall',
+              cast: 'leo',
+              art: '/articles/scenes/spatial-mind/how-a-memory-is-made-07.webp',
+              action: 'hooks a fragile pattern to a doorway that can be revisited from outside.',
+              meaning:
+                'What is attached at encoding and reconstructed at retrieval matters for durable recall.',
+              probe: 'Why is the doorway useful twice?',
+              beat: 'Design the cue',
+              connection:
+                'The final doorway joins the stages: what was attached during encoding shapes what can be reconstructed later.',
+            },
           },
           {
-            "id": "blk-054",
-            "type": "paragraph",
-            "content": "Encoding recruits distributed activity. Synaptic and wider-network processes can stabilise learned information over time, with sleep contributing to some forms of memory. Retrieval can reconstruct details, and under some conditions reactivation opens a window for change."
+            id: 'blk-054',
+            type: 'paragraph',
+            content:
+              'Encoding recruits distributed activity. Synaptic and wider-network processes can stabilise learned information over time, with sleep contributing to some forms of memory. Retrieval can reconstruct details, and under some conditions reactivation opens a window for change.',
           },
           {
-            "id": "blk-055",
-            "type": "paragraph",
-            "content": "That gives you two useful questions for studying: what cues will help you retrieve an idea later, and can you produce it without seeing the answer?"
+            id: 'blk-055',
+            type: 'paragraph',
+            content:
+              'That gives you two useful questions for studying: what cues will help you retrieve an idea later, and can you produce it without seeing the answer?',
           },
           {
-            "id": "blk-056",
-            "type": "paragraph",
-            "content": "Part 3 tests the second question against evidence from retrieval-practice experiments."
+            id: 'blk-056',
+            type: 'paragraph',
+            content:
+              'Part 3 tests the second question against evidence from retrieval-practice experiments.',
           },
           {
-            "id": "blk-057",
-            "type": "article-simulator",
-            "content": "",
-            "props": {
-              "simulatorId": "memory-consolidation-clock"
-            }
+            id: 'blk-057',
+            type: 'article-simulator',
+            content: '',
+            props: {
+              simulatorId: 'memory-consolidation-clock',
+            },
           },
           {
-            "id": "blk-058",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "In mouse fear-learning experiments, reactivating a sparse dentate-gyrus ensemble can evoke a learned response; it is one part of a wider memory system.",
-                "Synaptic plasticity and changes across brain networks operate on different timescales; sleep can support some consolidation processes.",
-                "Reactivation can make some learned associations vulnerable to change, but ordinary recall does not always trigger reconsolidation.",
-                "For study, build useful cues and practice producing the answer without seeing it."
-              ]
-            }
+            id: 'blk-058',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                'In mouse fear-learning experiments, reactivating a sparse dentate-gyrus ensemble can evoke a learned response; it is one part of a wider memory system.',
+                'Synaptic plasticity and changes across brain networks operate on different timescales; sleep can support some consolidation processes.',
+                'Reactivation can make some learned associations vulnerable to change, but ordinary recall does not always trigger reconsolidation.',
+                'For study, build useful cues and practice producing the answer without seeing it.',
+              ],
+            },
           },
           {
-            "id": "blk-059",
-            "type": "article-callout",
-            "content": "Before your next study session ends, close your notes and write down three ideas you can recall. Check what you missed, then revisit those ideas later. This practices retrieval; the sleep experiments above do not prescribe a two-minute bedtime routine.",
-            "props": {
-              "tone": "try",
-              "title": "Try this",
-              "anchorId": "try-this",
-              "items": []
-            }
+            id: 'blk-059',
+            type: 'article-callout',
+            content:
+              'Before your next study session ends, close your notes and write down three ideas you can recall. Check what you missed, then revisit those ideas later. This practices retrieval; the sleep experiments above do not prescribe a two-minute bedtime routine.',
+            props: {
+              tone: 'try',
+              title: 'Try this',
+              anchorId: 'try-this',
+              items: [],
+            },
           },
           {
-            "id": "blk-060",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
-                "Melton, A. W. (1963). Implications of short-term memory for a general theory of memory. JVLVB, 2(1), 1–21.",
-                "Scoville, W. B., &amp; Milner, B. (1957). Loss of recent memory after bilateral hippocampal lesions. J Neurol Neurosurg Psychiatry, 20, 11–21.",
+            id: 'blk-060',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
+                'Melton, A. W. (1963). Implications of short-term memory for a general theory of memory. JVLVB, 2(1), 1–21.',
+                'Scoville, W. B., &amp; Milner, B. (1957). Loss of recent memory after bilateral hippocampal lesions. J Neurol Neurosurg Psychiatry, 20, 11–21.',
                 "Corkin, S., et al. (1997). H. M.'s medial temporal lobe lesion: findings from magnetic resonance imaging. Journal of Neuroscience, 17(10), 3964–3979.",
-                "Milner, B., Corkin, S., &amp; Teuber, H.-L. (1968). Further analysis of the hippocampal amnesic syndrome: 14-year follow-up study of H.M. Neuropsychologia, 6, 215–234.",
-                "Liu, X., Ramirez, S., … Tonegawa, S. (2012). Optogenetic stimulation of a hippocampal engram activates fear memory recall. Nature, 484, 381–385.",
-                "Ramirez, S., et al. (2013). Creating a false memory in the hippocampus. Science, 341(6144), 387–391.",
-                "Bliss, T. V. P., &amp; Lømo, T. (1973). Long-lasting potentiation of synaptic transmission in the dentate area of the anaesthetized rabbit following stimulation of the perforant path. Journal of Physiology, 232(2), 331–356.",
-                "Collingridge, G. L., Kehl, S. J., &amp; McLennan, H. (1983). Excitatory amino acids in synaptic transmission in the Schaffer collateral-commissural pathway of the rat hippocampus. Journal of Physiology, 334, 33–46.",
-                "Frey, U., &amp; Morris, R. G. M. (1997). Synaptic tagging and long-term potentiation. Nature, 385, 533–536.",
-                "Nadel, L., &amp; Moscovitch, M. (1997). Memory consolidation, retrograde amnesia and the hippocampal complex. Current Opinion in Neurobiology, 7(2), 217–227.",
-                "Winocur, G., Moscovitch, M., &amp; Bontempi, B. (2010). Memory formation and long-term retention in humans and animals: convergence towards a transformation account of hippocampal-neocortical interactions. Neuropsychologia, 48(8), 2339–2356.",
-                "Nader, K., Schafe, G. E., &amp; LeDoux, J. E. (2000). Fear memories require protein synthesis in the amygdala for reconsolidation after retrieval. Nature, 406, 722–726.",
-                "Wilson, M. A., &amp; McNaughton, B. L. (1994). Reactivation of hippocampal ensemble memories during sleep. Science, 265(5172), 676–679.",
-                "Skaggs, W. E., &amp; McNaughton, B. L. (1996). Replay of neuronal firing sequences in rat hippocampus during sleep. Science, 271(5257), 1870–1873.",
-                "Denovellis, E. L., et al. (2021). Hippocampal replay of experience at real-world speeds. eLife, 10, e64505.",
-                "Rasch, B., Büchel, C., Gais, S., &amp; Born, J. (2007). Odor cues during slow-wave sleep prompt declarative memory consolidation. Science, 315(5817), 1426–1429.",
-                "Hu, X., Cheng, L. Y., Chiu, M. H., &amp; Paller, K. A. (2020). Promoting memory consolidation during sleep: A meta-analysis of targeted memory reactivation. Psychological Bulletin, 146(3), 218–244.",
-                "Chang, H., Tang, W., et al. (2025). Sleep microstructure organizes memory replay. Nature, 637, 1161–1169.",
-                "Volk, L. J., Bachman, J. L., Johnson, R., Yu, Y., &amp; Huganir, R. L. (2013). PKM-ζ is not required for hippocampal synaptic plasticity, learning and memory. Nature, 493(7432), 420–423.",
-                "Stokes, C., et al. (2025). Cationic peptides cause memory loss through endophilin-mediated endocytosis. Nature, 638, 479–489."
-              ]
-            }
-          }
-        ]
-      }
+                'Milner, B., Corkin, S., &amp; Teuber, H.-L. (1968). Further analysis of the hippocampal amnesic syndrome: 14-year follow-up study of H.M. Neuropsychologia, 6, 215–234.',
+                'Liu, X., Ramirez, S., … Tonegawa, S. (2012). Optogenetic stimulation of a hippocampal engram activates fear memory recall. Nature, 484, 381–385.',
+                'Ramirez, S., et al. (2013). Creating a false memory in the hippocampus. Science, 341(6144), 387–391.',
+                'Bliss, T. V. P., &amp; Lømo, T. (1973). Long-lasting potentiation of synaptic transmission in the dentate area of the anaesthetized rabbit following stimulation of the perforant path. Journal of Physiology, 232(2), 331–356.',
+                'Collingridge, G. L., Kehl, S. J., &amp; McLennan, H. (1983). Excitatory amino acids in synaptic transmission in the Schaffer collateral-commissural pathway of the rat hippocampus. Journal of Physiology, 334, 33–46.',
+                'Frey, U., &amp; Morris, R. G. M. (1997). Synaptic tagging and long-term potentiation. Nature, 385, 533–536.',
+                'Nadel, L., &amp; Moscovitch, M. (1997). Memory consolidation, retrograde amnesia and the hippocampal complex. Current Opinion in Neurobiology, 7(2), 217–227.',
+                'Winocur, G., Moscovitch, M., &amp; Bontempi, B. (2010). Memory formation and long-term retention in humans and animals: convergence towards a transformation account of hippocampal-neocortical interactions. Neuropsychologia, 48(8), 2339–2356.',
+                'Nader, K., Schafe, G. E., &amp; LeDoux, J. E. (2000). Fear memories require protein synthesis in the amygdala for reconsolidation after retrieval. Nature, 406, 722–726.',
+                'Wilson, M. A., &amp; McNaughton, B. L. (1994). Reactivation of hippocampal ensemble memories during sleep. Science, 265(5172), 676–679.',
+                'Skaggs, W. E., &amp; McNaughton, B. L. (1996). Replay of neuronal firing sequences in rat hippocampus during sleep. Science, 271(5257), 1870–1873.',
+                'Denovellis, E. L., et al. (2021). Hippocampal replay of experience at real-world speeds. eLife, 10, e64505.',
+                'Rasch, B., Büchel, C., Gais, S., &amp; Born, J. (2007). Odor cues during slow-wave sleep prompt declarative memory consolidation. Science, 315(5817), 1426–1429.',
+                'Hu, X., Cheng, L. Y., Chiu, M. H., &amp; Paller, K. A. (2020). Promoting memory consolidation during sleep: A meta-analysis of targeted memory reactivation. Psychological Bulletin, 146(3), 218–244.',
+                'Chang, H., Tang, W., et al. (2025). Sleep microstructure organizes memory replay. Nature, 637, 1161–1169.',
+                'Volk, L. J., Bachman, J. L., Johnson, R., Yu, Y., &amp; Huganir, R. L. (2013). PKM-ζ is not required for hippocampal synaptic plasticity, learning and memory. Nature, 493(7432), 420–423.',
+                'Stokes, C., et al. (2025). Cationic peptides cause memory loss through endophilin-mediated endocytosis. Nature, 638, 479–489.',
+              ],
+            },
+          },
+        ],
+      },
     },
     {
-      "slug": "recognition-is-not-recall",
-      "seriesId": "spatial-mind",
-      "part": 3,
-      "title": "Recognition Is Not Recall: Test What You Can Retrieve",
-      "dek": "A familiar page can make knowledge feel close at hand. Learn what recognition and recall each reveal, then use retrieval practice and spaced reviews to check what survives when the answer is hidden.",
-      "question": "Why can studying feel successful while a blank page defeats you?",
-      "bigIdea": "Recognising a supplied answer does not prove you can recall it later; attempt retrieval, check feedback, and revisit after a useful gap.",
-      "cover": {
-        "src": "/articles/covers/recognition-is-not-recall.webp",
-        "alt": "Bruno offers a blank page to Tya as Link holds a glowing book; she tries to write from memory.",
-        "room": "Blank-answer study",
-        "probe": "What can Tya produce before she sees the answer, and what should she check next?",
-        "lead": "tya",
-        "support": [
-          "link",
-          "bruno"
-        ],
-        "glimpses": [
-          3,
-          4,
-          8
-        ]
+      slug: 'recognition-is-not-recall',
+      seriesId: 'spatial-mind',
+      part: 3,
+      title: 'Recognition Is Not Recall: Test What You Can Retrieve',
+      dek: 'A familiar page can make knowledge feel close at hand. Learn what recognition and recall each reveal, then use retrieval practice and spaced reviews to check what survives when the answer is hidden.',
+      question: 'Why can studying feel successful while a blank page defeats you?',
+      bigIdea:
+        'Recognising a supplied answer does not prove you can recall it later; attempt retrieval, check feedback, and revisit after a useful gap.',
+      cover: {
+        src: '/articles/covers/recognition-is-not-recall.webp',
+        alt: 'Bruno offers a blank page to Tya as Link holds a glowing book; she tries to write from memory.',
+        room: 'Blank-answer study',
+        probe: 'What can Tya produce before she sees the answer, and what should she check next?',
+        lead: 'tya',
+        support: ['link', 'bruno'],
+        glimpses: [3, 4, 8],
       },
-      "highlight": {
-        "src": "/articles/scenes/spatial-mind/recognition-is-not-recall-08.webp",
-        "alt": "Empty-hand study: Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce.",
-        "room": "Empty-hand study"
+      highlight: {
+        src: '/articles/scenes/spatial-mind/recognition-is-not-recall-08.webp',
+        alt: 'Empty-hand study: Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce.',
+        room: 'Empty-hand study',
       },
-      "readingMinutes": 9,
-      "sceneCount": 8,
-      "category": "Practice & method",
-      "date": "2026-09-06",
-      "tags": [
-        "memory",
-        "learning",
-        "retrieval-practice",
-        "spacing",
-        "metacognition"
-      ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/recognition-is-not-recall.svg",
-        "alt": "A wall of faint cards with a single card lit up, beside a tall blank page where a cursor waits"
+      readingMinutes: 9,
+      sceneCount: 8,
+      category: 'Practice & method',
+      date: '2026-09-06',
+      tags: ['memory', 'learning', 'retrieval-practice', 'spacing', 'metacognition'],
+      video: null,
+      hero: {
+        src: '/articles/heroes/recognition-is-not-recall.svg',
+        alt: 'A wall of faint cards with a single card lit up, beside a tall blank page where a cursor waits',
       },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
           {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "There is a moment everyone has had. You see a face at a party and think <em>yes, I know this person</em> — but cannot produce a name or recall where you met. You have a feeling of certainty without the details you need."
+            id: 'blk-001',
+            type: 'paragraph',
+            content:
+              'There is a moment everyone has had. You see a face at a party and think <em>yes, I know this person</em> — but cannot produce a name or recall where you met. You have a feeling of certainty without the details you need.',
           },
           {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "You may recognise the face and feel that it is familiar without retrieving the name. Those experiences give you different evidence about what you can produce when the answer is absent."
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'You may recognise the face and feel that it is familiar without retrieving the name. Those experiences give you different evidence about what you can produce when the answer is absent.',
           },
           {
-            "id": "blk-003",
-            "type": "image",
-            "content": "A recognition test supplies a cue. Familiarity and recollection describe ways that cue may feel remembered.",
-            "props": {
-              "url": "/articles/figures/08-three-kinds-of-remembering.svg",
-              "alt": "Recognition is a judgment about a presented item; familiarity and recollection can each support that judgment, while free recall asks for an answer without it",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 640
-            }
+            id: 'blk-003',
+            type: 'image',
+            content:
+              'A recognition test supplies a cue. Familiarity and recollection describe ways that cue may feel remembered.',
+            props: {
+              url: '/articles/figures/08-three-kinds-of-remembering.svg',
+              alt: 'Recognition is a judgment about a presented item; familiarity and recollection can each support that judgment, while free recall asks for an answer without it',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 640,
+            },
           },
           {
-            "id": "blk-004",
-            "type": "heading-2",
-            "content": "A test, a feeling, and an episode",
-            "props": {
-              "anchorId": "a-test-a-feeling-and-an-episode"
-            }
+            id: 'blk-004',
+            type: 'heading-2',
+            content: 'A test, a feeling, and an episode',
+            props: {
+              anchorId: 'a-test-a-feeling-and-an-episode',
+            },
           },
           {
-            "id": "blk-005",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "a-test-a-feeling-and-an-episode",
-              "stop": 1,
-              "locus": "spatial-mind/recognition-is-not-recall/01",
-              "room": "Familiar doorway hall",
-              "setting": "hall",
-              "cast": "link",
-              "supportCast": "tya",
-              "interaction": "Link opens a familiar doorway while Tya carries books and a rolled rug toward it, like details she can bring back herself.",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-01.webp",
-              "action": "opens a familiar doorway while Tya carries books and a rolled rug toward it.",
-              "meaning": "Recognition judges a supplied cue; familiarity and recollection can both support that judgment, while free recall also retrieves facts without an episode.",
-              "probe": "What does the doorway cue, and what do Tya's carried objects stand for?",
-              "beat": "Separate cue from answer",
-              "connection": "The doorway supplies a recognition cue while Tya has to retrieve details; familiarity and recollection can each support recognition."
-            }
+            id: 'blk-005',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'a-test-a-feeling-and-an-episode',
+              stop: 1,
+              locus: 'spatial-mind/recognition-is-not-recall/01',
+              room: 'Familiar doorway hall',
+              setting: 'hall',
+              cast: 'link',
+              supportCast: 'tya',
+              interaction:
+                'Link opens a familiar doorway while Tya carries books and a rolled rug toward it, like details she can bring back herself.',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-01.webp',
+              action:
+                'opens a familiar doorway while Tya carries books and a rolled rug toward it.',
+              meaning:
+                'Recognition judges a supplied cue; familiarity and recollection can both support that judgment, while free recall also retrieves facts without an episode.',
+              probe: "What does the doorway cue, and what do Tya's carried objects stand for?",
+              beat: 'Separate cue from answer',
+              connection:
+                'The doorway supplies a recognition cue while Tya has to retrieve details; familiarity and recollection can each support recognition.',
+            },
           },
           {
-            "id": "blk-006",
-            "type": "paragraph",
-            "content": "<strong>Recognition</strong> is a task: the item is in front of you, and you judge whether you encountered it before. In the photograph experiment from Part 1, people identified previously seen images with about 83% accuracy after viewing 10,000 of them once. That result belongs to that recognition task; it does not tell us what the same people could describe with the images hidden."
+            id: 'blk-006',
+            type: 'paragraph',
+            content:
+              '<strong>Recognition</strong> is a task: the item is in front of you, and you judge whether you encountered it before. In the photograph experiment from Part 1, people identified previously seen images with about 83% accuracy after viewing 10,000 of them once. That result belongs to that recognition task; it does not tell us what the same people could describe with the images hidden.',
           },
           {
-            "id": "blk-007",
-            "type": "paragraph",
-            "content": "<strong>Familiarity</strong> is the party feeling: a sense that the face is old to you, without the circumstances of the earlier encounter. It can support a recognition judgment even when you cannot say where you met."
+            id: 'blk-007',
+            type: 'paragraph',
+            content:
+              '<strong>Familiarity</strong> is the party feeling: a sense that the face is old to you, without the circumstances of the earlier encounter. It can support a recognition judgment even when you cannot say where you met.',
           },
           {
-            "id": "blk-008",
-            "type": "paragraph",
-            "content": "<strong>Recollection</strong> brings back details of a particular encounter: where you were, who else was there, or what happened next. It too can support recognition. But a blank-page answer does not always require an episode: you can recall a learned fact without remembering when you learned it."
+            id: 'blk-008',
+            type: 'paragraph',
+            content:
+              '<strong>Recollection</strong> brings back details of a particular encounter: where you were, who else was there, or what happened next. It too can support recognition. But a blank-page answer does not always require an episode: you can recall a learned fact without remembering when you learned it.',
           },
           {
-            "id": "blk-009",
-            "type": "paragraph",
-            "content": "Tulving's <strong>remember/know</strong> procedure asks people who recognise an item whether they remember its earlier encounter or simply know it was there. Those reports help researchers investigate recognition; they do not by themselves prove two separate brain systems."
+            id: 'blk-009',
+            type: 'paragraph',
+            content:
+              "Tulving's <strong>remember/know</strong> procedure asks people who recognise an item whether they remember its earlier encounter or simply know it was there. Those reports help researchers investigate recognition; they do not by themselves prove two separate brain systems.",
           },
           {
-            "id": "blk-010",
-            "type": "paragraph",
-            "content": "Researchers disagree about how much these reports reflect distinct processes, memory strength, or both. For studying, the safer distinction is between <strong>judging an answer you can see</strong> and <strong>producing one you cannot see</strong>. Success at one does not guarantee success at the other."
+            id: 'blk-010',
+            type: 'paragraph',
+            content:
+              'Researchers disagree about how much these reports reflect distinct processes, memory strength, or both. For studying, the safer distinction is between <strong>judging an answer you can see</strong> and <strong>producing one you cannot see</strong>. Success at one does not guarantee success at the other.',
           },
           {
-            "id": "blk-011",
-            "type": "heading-2",
-            "content": "What the tip of the tongue reveals",
-            "props": {
-              "anchorId": "what-the-tip-of-the-tongue-reveals"
-            }
+            id: 'blk-011',
+            type: 'heading-2',
+            content: 'What the tip of the tongue reveals',
+            props: {
+              anchorId: 'what-the-tip-of-the-tongue-reveals',
+            },
           },
           {
-            "id": "blk-012",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "what-the-tip-of-the-tongue-reveals",
-              "stop": 2,
-              "locus": "spatial-mind/recognition-is-not-recall/02",
-              "room": "Almost-key study",
-              "setting": "workshop",
-              "cast": "bruno",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-02.webp",
-              "action": "reaches toward a key visible through glass but cannot take it.",
-              "meaning": "A tip-of-the-tongue state exposes partial access to a word without full retrieval.",
-              "probe": "What can you know while the key stays out of reach?",
-              "beat": "Partial access",
-              "connection": "The unreachable key shows that feeling close to an answer is still not producing it."
-            }
+            id: 'blk-012',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'what-the-tip-of-the-tongue-reveals',
+              stop: 2,
+              locus: 'spatial-mind/recognition-is-not-recall/02',
+              room: 'Almost-key study',
+              setting: 'workshop',
+              cast: 'bruno',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-02.webp',
+              action: 'reaches toward a key visible through glass but cannot take it.',
+              meaning:
+                'A tip-of-the-tongue state exposes partial access to a word without full retrieval.',
+              probe: 'What can you know while the key stays out of reach?',
+              beat: 'Partial access',
+              connection:
+                'The unreachable key shows that feeling close to an answer is still not producing it.',
+            },
           },
           {
-            "id": "blk-013",
-            "type": "paragraph",
-            "content": "The state is a vivid example of partial access."
+            id: 'blk-013',
+            type: 'paragraph',
+            content: 'The state is a vivid example of partial access.',
           },
           {
-            "id": "blk-014",
-            "type": "paragraph",
-            "content": "In 1966, Brown and McNeill read definitions of uncommon words to 56 students and asked about words that seemed just out of reach."
+            id: 'blk-014',
+            type: 'paragraph',
+            content:
+              'In 1966, Brown and McNeill read definitions of uncommon words to 56 students and asked about words that seemed just out of reach.',
           },
           {
-            "id": "blk-015",
-            "type": "paragraph",
-            "content": "Even without the word, participants sometimes knew its first letter, number of syllables, or sound pattern. They could retrieve pieces without retrieving the whole answer."
+            id: 'blk-015',
+            type: 'paragraph',
+            content:
+              'Even without the word, participants sometimes knew its first letter, number of syllables, or sound pattern. They could retrieve pieces without retrieving the whole answer.',
           },
           {
-            "id": "blk-016",
-            "type": "paragraph",
-            "content": "Retrieval is not always all-or-nothing. A clue can feel close while the answer remains unavailable. That is why a feeling of nearness is a poor substitute for trying to say the word."
+            id: 'blk-016',
+            type: 'paragraph',
+            content:
+              'Retrieval is not always all-or-nothing. A clue can feel close while the answer remains unavailable. That is why a feeling of nearness is a poor substitute for trying to say the word.',
           },
           {
-            "id": "blk-017",
-            "type": "heading-2",
-            "content": "The trap: fluency feels like knowing",
-            "props": {
-              "anchorId": "the-trap-fluency-feels-like-knowing"
-            }
+            id: 'blk-017',
+            type: 'heading-2',
+            content: 'The trap: fluency feels like knowing',
+            props: {
+              anchorId: 'the-trap-fluency-feels-like-knowing',
+            },
           },
           {
-            "id": "blk-018",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-trap-fluency-feels-like-knowing",
-              "stop": 3,
-              "locus": "spatial-mind/recognition-is-not-recall/03",
-              "room": "Shining-page workshop",
-              "setting": "archive",
-              "cast": "tya",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-03.webp",
-              "action": "polishes the same page until it gleams while its argument fades behind it.",
-              "meaning": "Rereading increases fluency and familiarity, which can be mistaken for durable recall.",
-              "probe": "Why is a polished page a weak test?",
-              "beat": "The trap",
-              "connection": "The polished page explains why rereading can reward familiarity while leaving recall untested."
-            }
+            id: 'blk-018',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-trap-fluency-feels-like-knowing',
+              stop: 3,
+              locus: 'spatial-mind/recognition-is-not-recall/03',
+              room: 'Shining-page workshop',
+              setting: 'archive',
+              cast: 'tya',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-03.webp',
+              action: 'polishes the same page until it gleams while its argument fades behind it.',
+              meaning:
+                'Rereading increases fluency and familiarity, which can be mistaken for durable recall.',
+              probe: 'Why is a polished page a weak test?',
+              beat: 'The trap',
+              connection:
+                'The polished page explains why rereading can reward familiarity while leaving recall untested.',
+            },
           },
           {
-            "id": "blk-019",
-            "type": "paragraph",
-            "content": "Now the practical consequence."
+            id: 'blk-019',
+            type: 'paragraph',
+            content: 'Now the practical consequence.',
           },
           {
-            "id": "blk-020",
-            "type": "paragraph",
-            "content": "In a survey of <strong>177 undergraduates</strong> by Karpicke, Butler and Roediger, <strong>54.8%</strong> ranked rereading as their main study strategy; <strong>1.1%</strong> ranked self-testing first. In a forced-choice version answered by 101 students, <strong>57%</strong> chose restudying, while <strong>18%</strong> chose self-testing when it ruled out later restudy. In a different version answered by 76 students, self-testing <em>could</em> be followed by restudy and <strong>42%</strong> chose it. The choices changed with the question, but the survey exposed how easily practice retrieval can be overlooked."
+            id: 'blk-020',
+            type: 'paragraph',
+            content:
+              'In a survey of <strong>177 undergraduates</strong> by Karpicke, Butler and Roediger, <strong>54.8%</strong> ranked rereading as their main study strategy; <strong>1.1%</strong> ranked self-testing first. In a forced-choice version answered by 101 students, <strong>57%</strong> chose restudying, while <strong>18%</strong> chose self-testing when it ruled out later restudy. In a different version answered by 76 students, self-testing <em>could</em> be followed by restudy and <strong>42%</strong> chose it. The choices changed with the question, but the survey exposed how easily practice retrieval can be overlooked.',
           },
           {
-            "id": "blk-021",
-            "type": "paragraph",
-            "content": "This is understandable. Rereading makes text easier to process in the moment."
+            id: 'blk-021',
+            type: 'paragraph',
+            content:
+              'This is understandable. Rereading makes text easier to process in the moment.',
           },
           {
-            "id": "blk-022",
-            "type": "paragraph",
-            "content": "That <strong>fluency</strong> can be mistaken for readiness to recall later. The visible page supplies words, order, and context that a later test may withhold. Reading can help you understand a new idea; smooth rereading alone is a weak check of whether you can retrieve it."
+            id: 'blk-022',
+            type: 'paragraph',
+            content:
+              'That <strong>fluency</strong> can be mistaken for readiness to recall later. The visible page supplies words, order, and context that a later test may withhold. Reading can help you understand a new idea; smooth rereading alone is a weak check of whether you can retrieve it.',
           },
           {
-            "id": "blk-023",
-            "type": "article-callout",
-            "content": "After reading, hide the explanation and try to state its main point. Then compare your attempt with the source and correct what you missed.",
-            "props": {
-              "tone": "key",
-              "title": "Check without the answer in sight",
-              "anchorId": "check-without-the-answer-in-sight",
-              "items": []
-            }
+            id: 'blk-023',
+            type: 'article-callout',
+            content:
+              'After reading, hide the explanation and try to state its main point. Then compare your attempt with the source and correct what you missed.',
+            props: {
+              tone: 'key',
+              title: 'Check without the answer in sight',
+              anchorId: 'check-without-the-answer-in-sight',
+              items: [],
+            },
           },
           {
-            "id": "blk-024",
-            "type": "paragraph",
-            "content": "Retrieval can feel slower and less fluent. The useful part is attempting an answer, seeing the gap, and correcting it. Struggling without feedback or a successful follow-up is not automatically productive."
+            id: 'blk-024',
+            type: 'paragraph',
+            content:
+              'Retrieval can feel slower and less fluent. The useful part is attempting an answer, seeing the gap, and correcting it. Struggling without feedback or a successful follow-up is not automatically productive.',
           },
           {
-            "id": "blk-025",
-            "type": "heading-2",
-            "content": "When the advantage reverses",
-            "props": {
-              "anchorId": "when-the-advantage-reverses"
-            }
+            id: 'blk-025',
+            type: 'heading-2',
+            content: 'When the advantage reverses',
+            props: {
+              anchorId: 'when-the-advantage-reverses',
+            },
           },
           {
-            "id": "blk-026",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "when-the-advantage-reverses",
-              "stop": 4,
-              "locus": "spatial-mind/recognition-is-not-recall/04",
-              "room": "Crossover-scale archive",
-              "setting": "observatory",
-              "cast": "ness",
-              "supportCast": "tya",
-              "interaction": "Tya places a blank-answer card on the delayed-test pan while Ness shifts the scale away from a reread book on the immediate pan.",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-04.webp",
-              "action": "tips a balance from the reread side at five minutes to the retrieval side after a delay.",
-              "meaning": "Restudy can win an immediate test while practice retrieval yields better delayed recall.",
-              "probe": "When does the balance reverse?",
-              "beat": "Delayed evidence",
-              "connection": "The balance tests that trap: restudy may win now, while retrieval practice holds up later."
-            }
+            id: 'blk-026',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'when-the-advantage-reverses',
+              stop: 4,
+              locus: 'spatial-mind/recognition-is-not-recall/04',
+              room: 'Crossover-scale archive',
+              setting: 'observatory',
+              cast: 'ness',
+              supportCast: 'tya',
+              interaction:
+                'Tya places a blank-answer card on the delayed-test pan while Ness shifts the scale away from a reread book on the immediate pan.',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-04.webp',
+              action:
+                'tips a balance from the reread side at five minutes to the retrieval side after a delay.',
+              meaning:
+                'Restudy can win an immediate test while practice retrieval yields better delayed recall.',
+              probe: 'When does the balance reverse?',
+              beat: 'Delayed evidence',
+              connection:
+                'The balance tests that trap: restudy may win now, while retrieval practice holds up later.',
+            },
           },
           {
-            "id": "blk-027",
-            "type": "paragraph",
-            "content": "In Roediger and Karpicke's 2006 first experiment, <strong>120 undergraduates</strong> read short prose passages. For one passage they spent another seven minutes studying; for the other they spent seven minutes recalling it without feedback. Different groups then took the same free-recall test after five minutes, two days, or one week. The scores below are the share of passage ideas recalled in that experiment:"
+            id: 'blk-027',
+            type: 'paragraph',
+            content:
+              "In Roediger and Karpicke's 2006 first experiment, <strong>120 undergraduates</strong> read short prose passages. For one passage they spent another seven minutes studying; for the other they spent seven minutes recalling it without feedback. Different groups then took the same free-recall test after five minutes, two days, or one week. The scores below are the share of passage ideas recalled in that experiment:",
           },
           {
-            "id": "blk-028",
-            "type": "bullet-list",
-            "content": "<strong>Five minutes later:</strong> rereading 81%, testing 75%. Rereading wins."
+            id: 'blk-028',
+            type: 'bullet-list',
+            content:
+              '<strong>Five minutes later:</strong> rereading 81%, testing 75%. Rereading wins.',
           },
           {
-            "id": "blk-029",
-            "type": "bullet-list",
-            "content": "<strong>Two days later:</strong> rereading 54%, testing 68%."
+            id: 'blk-029',
+            type: 'bullet-list',
+            content: '<strong>Two days later:</strong> rereading 54%, testing 68%.',
           },
           {
-            "id": "blk-030",
-            "type": "bullet-list",
-            "content": "<strong>One week later:</strong> rereading 42%, testing <strong>56%</strong>."
+            id: 'blk-030',
+            type: 'bullet-list',
+            content:
+              '<strong>One week later:</strong> rereading 42%, testing <strong>56%</strong>.',
           },
           {
-            "id": "blk-031",
-            "type": "image",
-            "content": "In this free-recall experiment, additional study helped immediately; an initial test helped more after a delay.",
-            "props": {
-              "url": "/articles/figures/09-testing-effect.svg",
-              "alt": "Bar chart of Roediger and Karpicke's first experiment: rereading scored 81%, 54%, and 42% after five minutes, two days, and one week; initial testing scored 75%, 68%, and 56%",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 580
-            }
+            id: 'blk-031',
+            type: 'image',
+            content:
+              'In this free-recall experiment, additional study helped immediately; an initial test helped more after a delay.',
+            props: {
+              url: '/articles/figures/09-testing-effect.svg',
+              alt: "Bar chart of Roediger and Karpicke's first experiment: rereading scored 81%, 54%, and 42% after five minutes, two days, and one week; initial testing scored 75%, 68%, and 56%",
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 580,
+            },
           },
           {
-            "id": "blk-032",
-            "type": "paragraph",
-            "content": "The short-delay result explains why an immediate self-check can flatter rereading. It does not mean rereading is useless, or that every exam and every topic will show these exact percentages. It means that an immediate feeling of ease is not the same as delayed retention."
+            id: 'blk-032',
+            type: 'paragraph',
+            content:
+              'The short-delay result explains why an immediate self-check can flatter rereading. It does not mean rereading is useless, or that every exam and every topic will show these exact percentages. It means that an immediate feeling of ease is not the same as delayed retention.',
           },
           {
-            "id": "blk-033",
-            "type": "paragraph",
-            "content": "In a second experiment, one group had four study periods; another had one study period and three free-recall tests. They read the full passage <strong>14.2</strong> versus <strong>3.4</strong> times on average. After a week, the testing group recalled <strong>61%</strong> of its ideas versus <strong>40%</strong> in the study-only group. Study periods lasted five minutes and test periods ten, so this comparison shows that extra exposure did not secure better delayed recall; it does not isolate effort or total time."
+            id: 'blk-033',
+            type: 'paragraph',
+            content:
+              'In a second experiment, one group had four study periods; another had one study period and three free-recall tests. They read the full passage <strong>14.2</strong> versus <strong>3.4</strong> times on average. After a week, the testing group recalled <strong>61%</strong> of its ideas versus <strong>40%</strong> in the study-only group. Study periods lasted five minutes and test periods ten, so this comparison shows that extra exposure did not secure better delayed recall; it does not isolate effort or total time.',
           },
           {
-            "id": "blk-034",
-            "type": "paragraph",
-            "content": "More rereading did not win this delayed test."
+            id: 'blk-034',
+            type: 'paragraph',
+            content: 'More rereading did not win this delayed test.',
           },
           {
-            "id": "blk-035",
-            "type": "heading-2",
-            "content": "How study methods compare",
-            "props": {
-              "anchorId": "how-study-methods-compare"
-            }
+            id: 'blk-035',
+            type: 'heading-2',
+            content: 'How study methods compare',
+            props: {
+              anchorId: 'how-study-methods-compare',
+            },
           },
           {
-            "id": "blk-036",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "how-study-methods-compare",
-              "stop": 5,
-              "locus": "spatial-mind/recognition-is-not-recall/05",
-              "room": "Tool-bucket observatory",
-              "setting": "gallery",
-              "cast": "leo",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-05.webp",
-              "action": "sorts papers representing study techniques among buckets of different sizes.",
-              "meaning": "Practice testing and distributed practice have the broadest support in this review; low utility does not mean useless in every situation.",
-              "probe": "What does a low general-utility rating leave open?",
-              "beat": "Choose tools",
-              "connection": "The sorted buckets highlight testing and distributed practice while preserving the conditional value of other methods."
-            }
+            id: 'blk-036',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'how-study-methods-compare',
+              stop: 5,
+              locus: 'spatial-mind/recognition-is-not-recall/05',
+              room: 'Tool-bucket observatory',
+              setting: 'gallery',
+              cast: 'leo',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-05.webp',
+              action:
+                'sorts papers representing study techniques among buckets of different sizes.',
+              meaning:
+                'Practice testing and distributed practice have the broadest support in this review; low utility does not mean useless in every situation.',
+              probe: 'What does a low general-utility rating leave open?',
+              beat: 'Choose tools',
+              connection:
+                'The sorted buckets highlight testing and distributed practice while preserving the conditional value of other methods.',
+            },
           },
           {
-            "id": "blk-037",
-            "type": "paragraph",
-            "content": "Dunlosky and colleagues reviewed ten common techniques and rated their <strong>utility across learners, materials, and tasks</strong>:"
+            id: 'blk-037',
+            type: 'paragraph',
+            content:
+              'Dunlosky and colleagues reviewed ten common techniques and rated their <strong>utility across learners, materials, and tasks</strong>:',
           },
           {
-            "id": "blk-038",
-            "type": "bullet-list",
-            "content": "<strong>High utility:</strong> practice testing, distributed practice."
+            id: 'blk-038',
+            type: 'bullet-list',
+            content: '<strong>High utility:</strong> practice testing, distributed practice.',
           },
           {
-            "id": "blk-039",
-            "type": "bullet-list",
-            "content": "<strong>Moderate:</strong> elaborative interrogation, self-explanation, interleaved practice."
+            id: 'blk-039',
+            type: 'bullet-list',
+            content:
+              '<strong>Moderate:</strong> elaborative interrogation, self-explanation, interleaved practice.',
           },
           {
-            "id": "blk-040",
-            "type": "bullet-list",
-            "content": "<strong>Low:</strong> summarisation, highlighting, the keyword mnemonic, imagery for text, <strong>rereading</strong>."
+            id: 'blk-040',
+            type: 'bullet-list',
+            content:
+              '<strong>Low:</strong> summarisation, highlighting, the keyword mnemonic, imagery for text, <strong>rereading</strong>.',
           },
           {
-            "id": "blk-041",
-            "type": "image",
-            "content": "A low general-utility rating does not mean a technique never helps in a particular situation.",
-            "props": {
-              "url": "/articles/figures/10-study-techniques.svg",
-              "alt": "Dunlosky and colleagues rated practice testing and distributed practice high utility, three techniques moderate utility, and five techniques low utility across the evidence reviewed",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 740
-            }
+            id: 'blk-041',
+            type: 'image',
+            content:
+              'A low general-utility rating does not mean a technique never helps in a particular situation.',
+            props: {
+              url: '/articles/figures/10-study-techniques.svg',
+              alt: 'Dunlosky and colleagues rated practice testing and distributed practice high utility, three techniques moderate utility, and five techniques low utility across the evidence reviewed',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 740,
+            },
           },
           {
-            "id": "blk-042",
-            "type": "paragraph",
-            "content": "Practice testing and distributed practice earned high ratings because their benefits generalized broadly in that review. The moderate techniques can also help. Low utility means the evidence was less consistent or less general, not that a technique is worthless: reading can help on a first encounter, and rereading can help when it follows an attempt that revealed a gap."
+            id: 'blk-042',
+            type: 'paragraph',
+            content:
+              'Practice testing and distributed practice earned high ratings because their benefits generalized broadly in that review. The moderate techniques can also help. Low utility means the evidence was less consistent or less general, not that a technique is worthless: reading can help on a first encounter, and rereading can help when it follows an attempt that revealed a gap.',
           },
           {
-            "id": "blk-043",
-            "type": "paragraph",
-            "content": "Robert Bjork calls some useful learning conditions <strong>desirable difficulties</strong>: they can slow immediate performance while helping later retention. The word <em>desirable</em> matters. A retrieval attempt followed by useful feedback can help; confusion left unresolved is simply confusion."
+            id: 'blk-043',
+            type: 'paragraph',
+            content:
+              'Robert Bjork calls some useful learning conditions <strong>desirable difficulties</strong>: they can slow immediate performance while helping later retention. The word <em>desirable</em> matters. A retrieval attempt followed by useful feedback can help; confusion left unresolved is simply confusion.',
           },
           {
-            "id": "blk-044",
-            "type": "heading-2",
-            "content": "How long to wait",
-            "props": {
-              "anchorId": "how-long-to-wait"
-            }
+            id: 'blk-044',
+            type: 'heading-2',
+            content: 'How long to wait',
+            props: {
+              anchorId: 'how-long-to-wait',
+            },
           },
           {
-            "id": "blk-045",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "how-long-to-wait",
-              "stop": 6,
-              "locus": "spatial-mind/recognition-is-not-recall/06",
-              "room": "Widening-calendar gallery",
-              "setting": "hall",
-              "cast": "link",
-              "supportCast": "tya",
-              "interaction": "Tya marks the next review square farther along Link's calendar while Link holds the earlier dated sheet in place.",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-06.webp",
-              "action": "stretches the gaps between marks on a calendar as the target date moves away.",
-              "meaning": "Useful review spacing grows with the intended retention interval; one fixed schedule is not universal.",
-              "probe": "What determines the gap between visits?",
-              "beat": "Set the interval",
-              "connection": "The widening calendar gaps depend on the target date and whether the answer can still be retrieved."
-            }
+            id: 'blk-045',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'how-long-to-wait',
+              stop: 6,
+              locus: 'spatial-mind/recognition-is-not-recall/06',
+              room: 'Widening-calendar gallery',
+              setting: 'hall',
+              cast: 'link',
+              supportCast: 'tya',
+              interaction:
+                "Tya marks the next review square farther along Link's calendar while Link holds the earlier dated sheet in place.",
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-06.webp',
+              action:
+                'stretches the gaps between marks on a calendar as the target date moves away.',
+              meaning:
+                'Useful review spacing grows with the intended retention interval; one fixed schedule is not universal.',
+              probe: 'What determines the gap between visits?',
+              beat: 'Set the interval',
+              connection:
+                'The widening calendar gaps depend on the target date and whether the answer can still be retrieved.',
+            },
           },
           {
-            "id": "blk-046",
-            "type": "paragraph",
-            "content": "Distributed practice is the other high-utility item. Its best gap depends partly on when you need the material again."
+            id: 'blk-046',
+            type: 'paragraph',
+            content:
+              'Distributed practice is the other high-utility item. Its best gap depends partly on when you need the material again.',
           },
           {
-            "id": "blk-047",
-            "type": "paragraph",
-            "content": "Cepeda and colleagues' 2006 review found <strong>839 assessments across 317 experiments</strong> on spaced practice in verbal recall. In a 2008 experiment with <strong>1,354 participants</strong>, they compared <strong>26 combinations</strong> of a gap between two fact-learning sessions and a later test delay. Study gaps reached 3.5 months; final tests were delayed by as much as a year."
+            id: 'blk-047',
+            type: 'paragraph',
+            content:
+              "Cepeda and colleagues' 2006 review found <strong>839 assessments across 317 experiments</strong> on spaced practice in verbal recall. In a 2008 experiment with <strong>1,354 participants</strong>, they compared <strong>26 combinations</strong> of a gap between two fact-learning sessions and a later test delay. Study gaps reached 3.5 months; final tests were delayed by as much as a year.",
           },
           {
-            "id": "blk-048",
-            "type": "paragraph",
-            "content": "For each test delay in that experiment, later recall tended to improve as the learning gap widened, then decline when it became too long. The best gap grew with the target delay, but became a smaller <em>fraction</em> of it: roughly <strong>20–40%</strong> of a one-week delay and <strong>5–10%</strong> of a one-year delay. These are findings for that two-session fact-learning task, not fixed intervals for every future review."
+            id: 'blk-048',
+            type: 'paragraph',
+            content:
+              'For each test delay in that experiment, later recall tended to improve as the learning gap widened, then decline when it became too long. The best gap grew with the target delay, but became a smaller <em>fraction</em> of it: roughly <strong>20–40%</strong> of a one-week delay and <strong>5–10%</strong> of a one-year delay. These are findings for that two-session fact-learning task, not fixed intervals for every future review.',
           },
           {
-            "id": "blk-049",
-            "type": "image",
-            "content": "The curve is a guide to the relationship, not measured data or a universal schedule.",
-            "props": {
-              "url": "/articles/figures/11-spacing-ridgeline.svg",
-              "alt": "Schematic curve of later recall against the gap between two study sessions; an intermediate gap performs best, while the useful gap depends on the target test date",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 560
-            }
+            id: 'blk-049',
+            type: 'image',
+            content:
+              'The curve is a guide to the relationship, not measured data or a universal schedule.',
+            props: {
+              url: '/articles/figures/11-spacing-ridgeline.svg',
+              alt: 'Schematic curve of later recall against the gap between two study sessions; an intermediate gap performs best, while the useful gap depends on the target test date',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 560,
+            },
           },
           {
-            "id": "blk-050",
-            "type": "paragraph",
-            "content": "For practice, choose a gap that makes retrieval possible but requires some work, then adjust from your result. If you cannot produce the answer, use a cue or explanation, correct it, and try again sooner. If you can produce it reliably, widen the next gap. The days-long and multiweek gaps in the experiment are useful examples, not prescriptions."
+            id: 'blk-050',
+            type: 'paragraph',
+            content:
+              'For practice, choose a gap that makes retrieval possible but requires some work, then adjust from your result. If you cannot produce the answer, use a cue or explanation, correct it, and try again sooner. If you can produce it reliably, widen the next gap. The days-long and multiweek gaps in the experiment are useful examples, not prescriptions.',
           },
           {
-            "id": "blk-051",
-            "type": "heading-2",
-            "content": "And where you retrieve matters too",
-            "props": {
-              "anchorId": "and-where-you-retrieve-matters-too"
-            }
+            id: 'blk-051',
+            type: 'heading-2',
+            content: 'And where you retrieve matters too',
+            props: {
+              anchorId: 'and-where-you-retrieve-matters-too',
+            },
           },
           {
-            "id": "blk-052",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "and-where-you-retrieve-matters-too",
-              "stop": 7,
-              "locus": "spatial-mind/recognition-is-not-recall/07",
-              "room": "Matching-door hall",
-              "setting": "study",
-              "cast": "bruno",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-07.webp",
-              "action": "opens a familiar door and finds the same handle shape waiting on the other side.",
-              "meaning": "A cue that overlaps with the encoding context can aid retrieval; it is one support, not a requirement to study only in one place.",
-              "probe": "What makes the second handle helpful?",
-              "beat": "Use the cue",
-              "connection": "The repeated door handle adds cue overlap as a support without making one study context mandatory."
-            }
+            id: 'blk-052',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'and-where-you-retrieve-matters-too',
+              stop: 7,
+              locus: 'spatial-mind/recognition-is-not-recall/07',
+              room: 'Matching-door hall',
+              setting: 'study',
+              cast: 'bruno',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-07.webp',
+              action:
+                'opens a familiar door and finds the same handle shape waiting on the other side.',
+              meaning:
+                'A cue that overlaps with the encoding context can aid retrieval; it is one support, not a requirement to study only in one place.',
+              probe: 'What makes the second handle helpful?',
+              beat: 'Use the cue',
+              connection:
+                'The repeated door handle adds cue overlap as a support without making one study context mandatory.',
+            },
           },
           {
-            "id": "blk-053",
-            "type": "paragraph",
-            "content": "One more piece, because it sets up Part 4."
+            id: 'blk-053',
+            type: 'paragraph',
+            content: 'One more piece, because it sets up Part 4.',
           },
           {
-            "id": "blk-054",
-            "type": "paragraph",
-            "content": "Tulving and Thomson's <strong>encoding specificity principle</strong> says a cue can help when it overlaps with what was present during learning. Godden and Baddeley tested one kind of contextual cue in 1975: scuba divers learned word lists on land or underwater, then recalled them in either environment."
+            id: 'blk-054',
+            type: 'paragraph',
+            content:
+              "Tulving and Thomson's <strong>encoding specificity principle</strong> says a cue can help when it overlaps with what was present during learning. Godden and Baddeley tested one kind of contextual cue in 1975: scuba divers learned word lists on land or underwater, then recalled them in either environment.",
           },
           {
-            "id": "blk-055",
-            "type": "paragraph",
-            "content": "Learned dry, recalled dry: <strong>13.5 words</strong>. Learned dry, recalled wet: <strong>8.6</strong>. Learned wet, recalled wet: <strong>11.4</strong>. Learned wet, recalled dry: <strong>8.4</strong>."
+            id: 'blk-055',
+            type: 'paragraph',
+            content:
+              'Learned dry, recalled dry: <strong>13.5 words</strong>. Learned dry, recalled wet: <strong>8.6</strong>. Learned wet, recalled wet: <strong>11.4</strong>. Learned wet, recalled dry: <strong>8.4</strong>.',
           },
           {
-            "id": "blk-056",
-            "type": "paragraph",
-            "content": "In both learning environments, the matching test setting produced higher average recall than the changed setting."
+            id: 'blk-056',
+            type: 'paragraph',
+            content:
+              'In both learning environments, the matching test setting produced higher average recall than the changed setting.',
           },
           {
-            "id": "blk-057",
-            "type": "paragraph",
-            "content": "The environment helped cue these particular word lists. The result does not imply that learning only works if you return to the same place. You can deliberately practise retrieval with varied cues and settings if you need to use the knowledge elsewhere."
+            id: 'blk-057',
+            type: 'paragraph',
+            content:
+              'The environment helped cue these particular word lists. The result does not imply that learning only works if you return to the same place. You can deliberately practise retrieval with varied cues and settings if you need to use the knowledge elsewhere.',
           },
           {
-            "id": "blk-058",
-            "type": "paragraph",
-            "content": "Part 4 looks more closely at how places and spatial cues can support memory."
+            id: 'blk-058',
+            type: 'paragraph',
+            content: 'Part 4 looks more closely at how places and spatial cues can support memory.',
           },
           {
-            "id": "blk-059",
-            "type": "heading-2",
-            "content": "The takeaway",
-            "props": {
-              "anchorId": "the-takeaway"
-            }
+            id: 'blk-059',
+            type: 'heading-2',
+            content: 'The takeaway',
+            props: {
+              anchorId: 'the-takeaway',
+            },
           },
           {
-            "id": "blk-060",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-takeaway",
-              "stop": 8,
-              "locus": "spatial-mind/recognition-is-not-recall/08",
-              "room": "Empty-hand study",
-              "setting": "workshop",
-              "cast": "tya",
-              "supportCast": "bruno",
-              "interaction": "Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce.",
-              "art": "/articles/scenes/spatial-mind/recognition-is-not-recall-08.webp",
-              "action": "holds out her empty hands as Bruno steadies a glass case containing a model hand.",
-              "meaning": "A cold attempt reveals what is available; feedback and a later retry turn the gap into practice.",
-              "probe": "What can Tya produce while the example stays behind glass?",
-              "beat": "Try, check, return",
-              "connection": "The empty hand closes the argument: attempt the answer, correct the gap, and revisit it later."
-            }
+            id: 'blk-060',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-takeaway',
+              stop: 8,
+              locus: 'spatial-mind/recognition-is-not-recall/08',
+              room: 'Empty-hand study',
+              setting: 'workshop',
+              cast: 'tya',
+              supportCast: 'bruno',
+              interaction:
+                'Bruno keeps the model hand behind glass while Tya reaches forward with her own empty hands to show what she can produce.',
+              art: '/articles/scenes/spatial-mind/recognition-is-not-recall-08.webp',
+              action:
+                'holds out her empty hands as Bruno steadies a glass case containing a model hand.',
+              meaning:
+                'A cold attempt reveals what is available; feedback and a later retry turn the gap into practice.',
+              probe: 'What can Tya produce while the example stays behind glass?',
+              beat: 'Try, check, return',
+              connection:
+                'The empty hand closes the argument: attempt the answer, correct the gap, and revisit it later.',
+            },
           },
           {
-            "id": "blk-061",
-            "type": "paragraph",
-            "content": "Recognising a visible answer, feeling that it is familiar, remembering an episode, and recalling a fact are related experiences. They do not measure the same ability."
+            id: 'blk-061',
+            type: 'paragraph',
+            content:
+              'Recognising a visible answer, feeling that it is familiar, remembering an episode, and recalling a fact are related experiences. They do not measure the same ability.',
           },
           {
-            "id": "blk-062",
-            "type": "paragraph",
-            "content": "To learn for a future task, practise the kind of answer you will need to give. When the answer is hidden, try to retrieve it, check it, and return to it after a gap."
+            id: 'blk-062',
+            type: 'paragraph',
+            content:
+              'To learn for a future task, practise the kind of answer you will need to give. When the answer is hidden, try to retrieve it, check it, and return to it after a gap.',
           },
           {
-            "id": "blk-063",
-            "type": "article-simulator",
-            "content": "",
-            "props": {
-              "simulatorId": "recognition-vs-recall-curve"
-            }
+            id: 'blk-063',
+            type: 'article-simulator',
+            content: '',
+            props: {
+              simulatorId: 'recognition-vs-recall-curve',
+            },
           },
           {
-            "id": "blk-064",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "Recognition judges a supplied item; familiarity and recollection can each support that judgment. Free recall can retrieve facts without an episode.",
+            id: 'blk-064',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                'Recognition judges a supplied item; familiarity and recollection can each support that judgment. Free recall can retrieve facts without an episode.',
                 "In Roediger and Karpicke's prose experiment, extra study helped a five-minute test, while an initial recall test helped the delayed tests.",
                 "Practice testing and distributed practice received the broadest support in Dunlosky and colleagues' review of ten techniques.",
-                "A useful review gap depends on your target date and what you can still retrieve; adjust it from feedback."
-              ]
-            }
+                'A useful review gap depends on your target date and what you can still retrieve; adjust it from feedback.',
+              ],
+            },
           },
           {
-            "id": "blk-065",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "try",
-              "title": "Try this with one idea from this article",
-              "anchorId": "try-this-with-one-idea-from-this-article",
-              "items": [
-                "<strong>Hide the explanation.</strong> In one sentence, explain why a familiar answer may be harder to recall later.",
-                "<strong>Check and correct.</strong> Compare your sentence with the article; add any missing distinction.",
-                "<strong>Return after a gap.</strong> Try again later without looking. Shorten the next gap if you could not recover it; lengthen it if you could."
-              ]
-            }
+            id: 'blk-065',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'try',
+              title: 'Try this with one idea from this article',
+              anchorId: 'try-this-with-one-idea-from-this-article',
+              items: [
+                '<strong>Hide the explanation.</strong> In one sentence, explain why a familiar answer may be harder to recall later.',
+                '<strong>Check and correct.</strong> Compare your sentence with the article; add any missing distinction.',
+                '<strong>Return after a gap.</strong> Try again later without looking. Shorten the next gap if you could not recover it; lengthen it if you could.',
+              ],
+            },
           },
           {
-            "id": "blk-066",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
-                "<a href=\"https://pubmed.ncbi.nlm.nih.gov/4515818/\">Standing, L. (1973). Learning 10,000 pictures.</a> <em>Quarterly Journal of Experimental Psychology</em>, 25(2), 207–222.",
-                "<a href=\"https://doi.org/10.1037/h0080017\">Tulving, E. (1985). Memory and consciousness.</a> <em>Canadian Psychology</em>, 26(1), 1–12.",
-                "<a href=\"https://doi.org/10.1006/jmla.2002.2864\">Yonelinas, A. P. (2002). The nature of recollection and familiarity: a review of 30 years of research.</a> <em>Journal of Memory and Language</em>, 46(3), 441–517.",
-                "<a href=\"https://www.nature.com/articles/nrn2154\">Squire, L. R., Wixted, J. T., &amp; Clark, R. E. (2007). Recognition memory and the medial temporal lobe: a new perspective.</a> <em>Nature Reviews Neuroscience</em>, 8, 872–883.",
-                "<a href=\"https://doi.org/10.1016%2FS0022-5371%2866%2980040-3\">Brown, R., &amp; McNeill, D. (1966). The “tip of the tongue” phenomenon.</a> <em>Journal of Verbal Learning and Verbal Behavior</em>, 5(4), 325–337.",
-                "<a href=\"https://learninglab.psych.purdue.edu/downloads/2009/2009_Karpicke_Butler_Roediger.pdf\">Karpicke, J. D., Butler, A. C., &amp; Roediger, H. L. (2009). Metacognitive strategies in student learning: do students practise retrieval when they study on their own?</a> <em>Memory</em>, 17(4), 471–479.",
-                "<a href=\"https://www.psychologicalscience.org/journals/psychological-science/j.1467-9280.2006.01693.x/\">Roediger, H. L., &amp; Karpicke, J. D. (2006). Test-enhanced learning: taking memory tests improves long-term retention.</a> <em>Psychological Science</em>, 17(3), 249–255.",
-                "<a href=\"https://doi.org/10.1177/1529100612453266\">Dunlosky, J., et al. (2013). Improving students' learning with effective learning techniques.</a> <em>Psychological Science in the Public Interest</em>, 14(1), 4–58.",
-                "<a href=\"https://pubmed.ncbi.nlm.nih.gov/16719566/\">Cepeda, N. J., et al. (2006). Distributed practice in verbal recall tasks.</a> <em>Psychological Bulletin</em>, 132(3), 354–380.",
-                "<a href=\"https://pubmed.ncbi.nlm.nih.gov/19076480/\">Cepeda, N. J., et al. (2008). Spacing effects in learning: a temporal ridgeline of optimal retention.</a> <em>Psychological Science</em>, 19(11), 1095–1102.",
-                "<a href=\"https://doi.org/10.1037/h0020071\">Tulving, E., &amp; Thomson, D. M. (1973). Encoding specificity and retrieval processes in episodic memory.</a> <em>Psychological Review</em>, 80(5), 352–373.",
-                "<a href=\"https://bpspsychub.onlinelibrary.wiley.com/doi/10.1111/j.2044-8295.1975.tb01468.x\">Godden, D. R., &amp; Baddeley, A. D. (1975). Context-dependent memory in two natural environments.</a> <em>British Journal of Psychology</em>, 66(3), 325–331.",
-                "<a href=\"https://direct.mit.edu/books/edited-volume/3931/chapter/164557/Memory-and-Metamemory-Considerations-in-the\">Bjork, R. A. (1994). Memory and metamemory considerations in the training of human beings.</a> In <em>Metacognition: Knowing about knowing</em>, 185–205."
-              ]
-            }
-          }
-        ]
-      }
+            id: 'blk-066',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
+                '<a href="https://pubmed.ncbi.nlm.nih.gov/4515818/">Standing, L. (1973). Learning 10,000 pictures.</a> <em>Quarterly Journal of Experimental Psychology</em>, 25(2), 207–222.',
+                '<a href="https://doi.org/10.1037/h0080017">Tulving, E. (1985). Memory and consciousness.</a> <em>Canadian Psychology</em>, 26(1), 1–12.',
+                '<a href="https://doi.org/10.1006/jmla.2002.2864">Yonelinas, A. P. (2002). The nature of recollection and familiarity: a review of 30 years of research.</a> <em>Journal of Memory and Language</em>, 46(3), 441–517.',
+                '<a href="https://www.nature.com/articles/nrn2154">Squire, L. R., Wixted, J. T., &amp; Clark, R. E. (2007). Recognition memory and the medial temporal lobe: a new perspective.</a> <em>Nature Reviews Neuroscience</em>, 8, 872–883.',
+                '<a href="https://doi.org/10.1016%2FS0022-5371%2866%2980040-3">Brown, R., &amp; McNeill, D. (1966). The “tip of the tongue” phenomenon.</a> <em>Journal of Verbal Learning and Verbal Behavior</em>, 5(4), 325–337.',
+                '<a href="https://learninglab.psych.purdue.edu/downloads/2009/2009_Karpicke_Butler_Roediger.pdf">Karpicke, J. D., Butler, A. C., &amp; Roediger, H. L. (2009). Metacognitive strategies in student learning: do students practise retrieval when they study on their own?</a> <em>Memory</em>, 17(4), 471–479.',
+                '<a href="https://www.psychologicalscience.org/journals/psychological-science/j.1467-9280.2006.01693.x/">Roediger, H. L., &amp; Karpicke, J. D. (2006). Test-enhanced learning: taking memory tests improves long-term retention.</a> <em>Psychological Science</em>, 17(3), 249–255.',
+                '<a href="https://doi.org/10.1177/1529100612453266">Dunlosky, J., et al. (2013). Improving students\' learning with effective learning techniques.</a> <em>Psychological Science in the Public Interest</em>, 14(1), 4–58.',
+                '<a href="https://pubmed.ncbi.nlm.nih.gov/16719566/">Cepeda, N. J., et al. (2006). Distributed practice in verbal recall tasks.</a> <em>Psychological Bulletin</em>, 132(3), 354–380.',
+                '<a href="https://pubmed.ncbi.nlm.nih.gov/19076480/">Cepeda, N. J., et al. (2008). Spacing effects in learning: a temporal ridgeline of optimal retention.</a> <em>Psychological Science</em>, 19(11), 1095–1102.',
+                '<a href="https://doi.org/10.1037/h0020071">Tulving, E., &amp; Thomson, D. M. (1973). Encoding specificity and retrieval processes in episodic memory.</a> <em>Psychological Review</em>, 80(5), 352–373.',
+                '<a href="https://bpspsychub.onlinelibrary.wiley.com/doi/10.1111/j.2044-8295.1975.tb01468.x">Godden, D. R., &amp; Baddeley, A. D. (1975). Context-dependent memory in two natural environments.</a> <em>British Journal of Psychology</em>, 66(3), 325–331.',
+                '<a href="https://direct.mit.edu/books/edited-volume/3931/chapter/164557/Memory-and-Metamemory-Considerations-in-the">Bjork, R. A. (1994). Memory and metamemory considerations in the training of human beings.</a> In <em>Metacognition: Knowing about knowing</em>, 185–205.',
+              ],
+            },
+          },
+        ],
+      },
     },
     {
-      "slug": "your-mind-is-a-map",
-      "seriesId": "spatial-mind",
-      "part": 4,
-      "title": "Your Mind Is a Map: The Positioning System Inside Your Head",
-      "dek": "Recordings in rats revealed cells sensitive to place, direction, and distance. These findings help explain spatial navigation and offer clues about memory, with limits that matter.",
-      "question": "What neural evidence connects memory to navigation?",
-      "bigIdea": "Place, grid, direction, boundary, speed, and time signals support navigation; hippocampal memory is closely tied to this mapping machinery.",
-      "cover": {
-        "src": "/articles/covers/your-mind-is-a-map.webp",
-        "alt": "Ness stands on a position tile as Leo fits a floor grid and Link sets a compass toward a doorway.",
-        "room": "Walkable coordinate hall",
-        "probe": "How does one location become part of a navigable map?",
-        "lead": "ness",
-        "support": [
-          "leo",
-          "link"
-        ],
-        "glimpses": [
-          1,
-          2,
-          3
-        ]
+      slug: 'your-mind-is-a-map',
+      seriesId: 'spatial-mind',
+      part: 4,
+      title: 'Your Mind Is a Map: The Positioning System Inside Your Head',
+      dek: 'Recordings in rats revealed cells sensitive to place, direction, and distance. These findings help explain spatial navigation and offer clues about memory, with limits that matter.',
+      question: 'What neural evidence connects memory to navigation?',
+      bigIdea:
+        'Place, grid, direction, boundary, speed, and time signals support navigation; hippocampal memory is closely tied to this mapping machinery.',
+      cover: {
+        src: '/articles/covers/your-mind-is-a-map.webp',
+        alt: 'Ness stands on a position tile as Leo fits a floor grid and Link sets a compass toward a doorway.',
+        room: 'Walkable coordinate hall',
+        probe: 'How does one location become part of a navigable map?',
+        lead: 'ness',
+        support: ['leo', 'link'],
+        glimpses: [1, 2, 3],
       },
-      "highlight": {
-        "src": "/articles/scenes/spatial-mind/your-mind-is-a-map-02.webp",
-        "alt": "Hexagon archive: Ness plants a brass marker on the active tile while Leo traces the repeating distant positions.",
-        "room": "Hexagon archive"
+      highlight: {
+        src: '/articles/scenes/spatial-mind/your-mind-is-a-map-02.webp',
+        alt: 'Hexagon archive: Ness plants a brass marker on the active tile while Leo traces the repeating distant positions.',
+        room: 'Hexagon archive',
       },
-      "readingMinutes": 8,
-      "sceneCount": 5,
-      "category": "Spatial learning",
-      "date": "2026-09-08",
-      "tags": [
-        "memory",
-        "neuroscience",
-        "place-cells",
-        "grid-cells",
-        "cognitive-map"
-      ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/your-mind-is-a-map.svg",
-        "alt": "Glowing markers form an offset grid in a dark arena, with one gold marker highlighted and a pale path curving across the lower edge"
+      readingMinutes: 8,
+      sceneCount: 5,
+      category: 'Spatial learning',
+      date: '2026-09-08',
+      tags: ['memory', 'neuroscience', 'place-cells', 'grid-cells', 'cognitive-map'],
+      video: null,
+      hero: {
+        src: '/articles/heroes/your-mind-is-a-map.svg',
+        alt: 'Glowing markers form an offset grid in a dark arena, with one gold marker highlighted and a pale path curving across the lower edge',
       },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
           {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "In 1948, Edward Tolman published a paper with the wonderful title <em>Cognitive Maps in Rats and Men</em>."
+            id: 'blk-001',
+            type: 'paragraph',
+            content:
+              'In 1948, Edward Tolman published a paper with the wonderful title <em>Cognitive Maps in Rats and Men</em>.',
           },
           {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "Many psychologists of the time explained learning through stimulus, response, and reward. Tolman pointed to maze experiments by Blodgett and by Tolman and Honzik: rats that had explored without food made many errors, then their error counts dropped sharply after food appeared. The result suggested that the animals had learned something during unrewarded exploration that their earlier performance did not reveal."
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'Many psychologists of the time explained learning through stimulus, response, and reward. Tolman pointed to maze experiments by Blodgett and by Tolman and Honzik: rats that had explored without food made many errors, then their error counts dropped sharply after food appeared. The result suggested that the animals had learned something during unrewarded exploration that their earlier performance did not reveal.',
           },
           {
-            "id": "blk-003",
-            "type": "paragraph",
-            "content": "Tolman proposed a <strong>cognitive map</strong>: knowledge of relationships in the environment, broader than a memorized sequence of turns. His paper also described route-blocking experiments in which rats often chose a path pointing toward the goal's former location, though their choices were not always precise."
+            id: 'blk-003',
+            type: 'paragraph',
+            content:
+              "Tolman proposed a <strong>cognitive map</strong>: knowledge of relationships in the environment, broader than a memorized sequence of turns. His paper also described route-blocking experiments in which rats often chose a path pointing toward the goal's former location, though their choices were not always precise.",
           },
           {
-            "id": "blk-004",
-            "type": "paragraph",
-            "content": "That was a behavioral interpretation, not a recording of a map. Twenty-three years later, neural recordings offered a new kind of evidence about how location can be represented."
+            id: 'blk-004',
+            type: 'paragraph',
+            content:
+              'That was a behavioral interpretation, not a recording of a map. Twenty-three years later, neural recordings offered a new kind of evidence about how location can be represented.',
           },
           {
-            "id": "blk-005",
-            "type": "heading-2",
-            "content": "A cell with a place field",
-            "props": {
-              "anchorId": "a-cell-with-a-place-field"
-            }
+            id: 'blk-005',
+            type: 'heading-2',
+            content: 'A cell with a place field',
+            props: {
+              anchorId: 'a-cell-with-a-place-field',
+            },
           },
           {
-            "id": "blk-006",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "a-cell-with-a-place-field",
-              "stop": 1,
-              "locus": "spatial-mind/your-mind-is-a-map/01",
-              "room": "Single-tile workshop",
-              "setting": "archive",
-              "cast": "ness",
-              "art": "/articles/scenes/spatial-mind/your-mind-is-a-map-01.webp",
-              "action": "steps onto one floor tile and its lamp glows more brightly than neighboring lamps.",
-              "meaning": "A place cell can respond strongly at a particular location in an environment.",
-              "probe": "Why does one lamp glow more brightly?",
-              "beat": "A place",
-              "connection": "One lit tile introduces location-specific activity as the first piece of the map."
-            }
+            id: 'blk-006',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'a-cell-with-a-place-field',
+              stop: 1,
+              locus: 'spatial-mind/your-mind-is-a-map/01',
+              room: 'Single-tile workshop',
+              setting: 'archive',
+              cast: 'ness',
+              art: '/articles/scenes/spatial-mind/your-mind-is-a-map-01.webp',
+              action:
+                'steps onto one floor tile and its lamp glows more brightly than neighboring lamps.',
+              meaning:
+                'A place cell can respond strongly at a particular location in an environment.',
+              probe: 'Why does one lamp glow more brightly?',
+              beat: 'A place',
+              connection:
+                'One lit tile introduces location-specific activity as the first piece of the map.',
+            },
           },
           {
-            "id": "blk-007",
-            "type": "paragraph",
-            "content": "In 1971, John O'Keefe and Jonathan Dostrovsky were recording from single neurons in the hippocampus of a freely moving rat. O'Keefe later described the moment of realising that the cells &quot;weren't particularly interested in what the animal was doing or why it was doing it but rather... where it was in the environment.&quot;"
+            id: 'blk-007',
+            type: 'paragraph',
+            content:
+              "In 1971, John O'Keefe and Jonathan Dostrovsky were recording from single neurons in the hippocampus of a freely moving rat. O'Keefe later described the moment of realising that the cells &quot;weren't particularly interested in what the animal was doing or why it was doing it but rather... where it was in the environment.&quot;",
           },
           {
-            "id": "blk-008",
-            "type": "paragraph",
-            "content": "Some recorded cells fired much more when the rat passed through a particular region than elsewhere in the chamber. The firing was location-sensitive, though not an on-off switch that behaved identically on every visit."
+            id: 'blk-008',
+            type: 'paragraph',
+            content:
+              'Some recorded cells fired much more when the rat passed through a particular region than elsewhere in the chamber. The firing was location-sensitive, though not an on-off switch that behaved identically on every visit.',
           },
           {
-            "id": "blk-009",
-            "type": "paragraph",
-            "content": "They are called <strong>place cells</strong>, and the region where a cell tends to fire is its <strong>place field</strong>. Across a population, their activity carries information about the animal's location in a studied environment."
+            id: 'blk-009',
+            type: 'paragraph',
+            content:
+              "They are called <strong>place cells</strong>, and the region where a cell tends to fire is its <strong>place field</strong>. Across a population, their activity carries information about the animal's location in a studied environment.",
           },
           {
-            "id": "blk-010",
-            "type": "image",
-            "content": "A schematic of location-sensitive firing, not three literal cells recorded in one arena.",
-            "props": {
-              "url": "/articles/figures/12-place-cells.svg",
-              "alt": "Schematic location-sensitive firing fields for three example place cells",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 680
-            }
+            id: 'blk-010',
+            type: 'image',
+            content:
+              'A schematic of location-sensitive firing, not three literal cells recorded in one arena.',
+            props: {
+              url: '/articles/figures/12-place-cells.svg',
+              alt: 'Schematic location-sensitive firing fields for three example place cells',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 680,
+            },
           },
           {
-            "id": "blk-011",
-            "type": "paragraph",
-            "content": "Two details that matter for the rest of this series."
+            id: 'blk-011',
+            type: 'paragraph',
+            content: 'Two details that matter for the rest of this series.',
           },
           {
-            "id": "blk-012",
-            "type": "paragraph",
-            "content": "<strong>Field size is not fixed.</strong> In rats, field size varies along the hippocampus. On an 18-metre track, Kjelstrup and colleagues measured fields from under a metre dorsally to much larger fields ventrally. Different scales can represent location with different spatial detail."
+            id: 'blk-012',
+            type: 'paragraph',
+            content:
+              '<strong>Field size is not fixed.</strong> In rats, field size varies along the hippocampus. On an 18-metre track, Kjelstrup and colleagues measured fields from under a metre dorsally to much larger fields ventrally. Different scales can represent location with different spatial detail.',
           },
           {
-            "id": "blk-013",
-            "type": "paragraph",
-            "content": "<strong>Activity can change with context.</strong> In some environment changes, place fields shift or appear and disappear, a pattern called <strong>global remapping</strong>. In others, firing rates change while field locations remain similar, called <strong>rate remapping</strong>. These are observed patterns, not a fixed rule that every new room or wall colour triggers one particular response."
+            id: 'blk-013',
+            type: 'paragraph',
+            content:
+              '<strong>Activity can change with context.</strong> In some environment changes, place fields shift or appear and disappear, a pattern called <strong>global remapping</strong>. In others, firing rates change while field locations remain similar, called <strong>rate remapping</strong>. These are observed patterns, not a fixed rule that every new room or wall colour triggers one particular response.',
           },
           {
-            "id": "blk-014",
-            "type": "paragraph",
-            "content": "Those findings connect location to context, one reason the hippocampus matters to both navigation and memory. A place cell's firing alone does not tell us how a whole experience is stored."
+            id: 'blk-014',
+            type: 'paragraph',
+            content:
+              "Those findings connect location to context, one reason the hippocampus matters to both navigation and memory. A place cell's firing alone does not tell us how a whole experience is stored.",
           },
           {
-            "id": "blk-015",
-            "type": "article-callout",
-            "content": "Place-cell populations carry location information and can change their firing with experience or context. That connects spatial coding with memory research without making the two processes identical.",
-            "props": {
-              "tone": "key",
-              "title": "Spatial activity is context-sensitive",
-              "anchorId": "spatial-activity-is-context-sensitive",
-              "items": []
-            }
+            id: 'blk-015',
+            type: 'article-callout',
+            content:
+              'Place-cell populations carry location information and can change their firing with experience or context. That connects spatial coding with memory research without making the two processes identical.',
+            props: {
+              tone: 'key',
+              title: 'Spatial activity is context-sensitive',
+              anchorId: 'spatial-activity-is-context-sensitive',
+              items: [],
+            },
           },
           {
-            "id": "blk-016",
-            "type": "heading-2",
-            "content": "The hexagons",
-            "props": {
-              "anchorId": "the-hexagons"
-            }
+            id: 'blk-016',
+            type: 'heading-2',
+            content: 'The hexagons',
+            props: {
+              anchorId: 'the-hexagons',
+            },
           },
           {
-            "id": "blk-017",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-hexagons",
-              "stop": 2,
-              "locus": "spatial-mind/your-mind-is-a-map/02",
-              "room": "Hexagon archive",
-              "setting": "observatory",
-              "cast": "leo",
-              "supportCast": "ness",
-              "interaction": "Ness plants a brass marker on the active tile while Leo traces the repeating distant positions.",
-              "art": "/articles/scenes/spatial-mind/your-mind-is-a-map-02.webp",
-              "action": "points from one active floor tile to the repeating lattice of distant lit tiles.",
-              "meaning": "Grid-cell firing repeats across space in an approximately hexagonal pattern, offering a metric-like code.",
-              "probe": "Why do several separated tiles respond?",
-              "beat": "A metric",
-              "connection": "The repeated lattice expands one place into a patterned code for positions across space."
-            }
+            id: 'blk-017',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-hexagons',
+              stop: 2,
+              locus: 'spatial-mind/your-mind-is-a-map/02',
+              room: 'Hexagon archive',
+              setting: 'observatory',
+              cast: 'leo',
+              supportCast: 'ness',
+              interaction:
+                'Ness plants a brass marker on the active tile while Leo traces the repeating distant positions.',
+              art: '/articles/scenes/spatial-mind/your-mind-is-a-map-02.webp',
+              action:
+                'points from one active floor tile to the repeating lattice of distant lit tiles.',
+              meaning:
+                'Grid-cell firing repeats across space in an approximately hexagonal pattern, offering a metric-like code.',
+              probe: 'Why do several separated tiles respond?',
+              beat: 'A metric',
+              connection:
+                'The repeated lattice expands one place into a patterned code for positions across space.',
+            },
           },
           {
-            "id": "blk-018",
-            "type": "paragraph",
-            "content": "Place-cell activity raises a question: what other signals help an animal track its location? Self-motion and landmarks both matter, and nearby entorhinal regions contain another striking spatial pattern."
+            id: 'blk-018',
+            type: 'paragraph',
+            content:
+              'Place-cell activity raises a question: what other signals help an animal track its location? Self-motion and landmarks both matter, and nearby entorhinal regions contain another striking spatial pattern.',
           },
           {
-            "id": "blk-019",
-            "type": "paragraph",
-            "content": "In 2005, Torkel Hafting, Marianne Fyhn, Sturla Molden, May-Britt Moser, and Edvard Moser recorded from medial entorhinal cortex and described <strong>grid cells</strong>."
+            id: 'blk-019',
+            type: 'paragraph',
+            content:
+              'In 2005, Torkel Hafting, Marianne Fyhn, Sturla Molden, May-Britt Moser, and Edvard Moser recorded from medial entorhinal cortex and described <strong>grid cells</strong>.',
           },
           {
-            "id": "blk-020",
-            "type": "paragraph",
-            "content": "A single cell fired at <strong>multiple locations</strong> that formed an approximately regular triangular pattern across the tested arena. Idealized diagrams show six neighboring fields at 60-degree intervals; actual firing maps are noisier."
+            id: 'blk-020',
+            type: 'paragraph',
+            content:
+              'A single cell fired at <strong>multiple locations</strong> that formed an approximately regular triangular pattern across the tested arena. Idealized diagrams show six neighboring fields at 60-degree intervals; actual firing maps are noisier.',
           },
           {
-            "id": "blk-021",
-            "type": "image",
-            "content": "An idealized grid pattern and several measured grid scales in rats.",
-            "props": {
-              "url": "/articles/figures/13-grid-cells.svg",
-              "alt": "An idealized hexagonal grid-cell firing pattern and illustrative modules at increasing scales",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 640
-            }
+            id: 'blk-021',
+            type: 'image',
+            content: 'An idealized grid pattern and several measured grid scales in rats.',
+            props: {
+              url: '/articles/figures/13-grid-cells.svg',
+              alt: 'An idealized hexagonal grid-cell firing pattern and illustrative modules at increasing scales',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 640,
+            },
           },
           {
-            "id": "blk-022",
-            "type": "paragraph",
-            "content": "Their repeated firing pattern is one component of the brain's spatial representation."
+            id: 'blk-022',
+            type: 'paragraph',
+            content:
+              "Their repeated firing pattern is one component of the brain's spatial representation.",
           },
           {
-            "id": "blk-023",
-            "type": "paragraph",
-            "content": "Grid cells are organized in <strong>modules</strong> with similar spacing and orientation. In rats, Stensola and colleagues reported discrete scales with a <strong>mean ratio of 1.42</strong> between adjacent modules, close to √2. Combining several periodic scales is a proposed way to represent location over a larger range; the measured ratio does not prove a single exact coordinate algorithm for every brain."
+            id: 'blk-023',
+            type: 'paragraph',
+            content:
+              'Grid cells are organized in <strong>modules</strong> with similar spacing and orientation. In rats, Stensola and colleagues reported discrete scales with a <strong>mean ratio of 1.42</strong> between adjacent modules, close to √2. Combining several periodic scales is a proposed way to represent location over a larger range; the measured ratio does not prove a single exact coordinate algorithm for every brain.',
           },
           {
-            "id": "blk-024",
-            "type": "heading-2",
-            "content": "The rest of the committee",
-            "props": {
-              "anchorId": "the-rest-of-the-committee"
-            }
+            id: 'blk-024',
+            type: 'heading-2',
+            content: 'The rest of the committee',
+            props: {
+              anchorId: 'the-rest-of-the-committee',
+            },
           },
           {
-            "id": "blk-025",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-rest-of-the-committee",
-              "stop": 3,
-              "locus": "spatial-mind/your-mind-is-a-map/03",
-              "room": "Compass committee observatory",
-              "setting": "gallery",
-              "cast": "link",
-              "supportCast": "ness",
-              "interaction": "Ness adjusts a boundary gauge on the same navigation table while Link turns the compass and other instruments track place and speed.",
-              "art": "/articles/scenes/spatial-mind/your-mind-is-a-map-03.webp",
-              "action": "turns one compass as different room instruments track direction, boundary, speed, and place.",
-              "meaning": "Navigation depends on several interacting cell types rather than a literal satellite GPS inside the brain.",
-              "probe": "What do the different instruments contribute?",
-              "beat": "A system",
-              "connection": "The room instruments prevent the lattice from becoming a false single-device explanation of navigation."
-            }
+            id: 'blk-025',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-rest-of-the-committee',
+              stop: 3,
+              locus: 'spatial-mind/your-mind-is-a-map/03',
+              room: 'Compass committee observatory',
+              setting: 'gallery',
+              cast: 'link',
+              supportCast: 'ness',
+              interaction:
+                'Ness adjusts a boundary gauge on the same navigation table while Link turns the compass and other instruments track place and speed.',
+              art: '/articles/scenes/spatial-mind/your-mind-is-a-map-03.webp',
+              action:
+                'turns one compass as different room instruments track direction, boundary, speed, and place.',
+              meaning:
+                'Navigation depends on several interacting cell types rather than a literal satellite GPS inside the brain.',
+              probe: 'What do the different instruments contribute?',
+              beat: 'A system',
+              connection:
+                'The room instruments prevent the lattice from becoming a false single-device explanation of navigation.',
+            },
           },
           {
-            "id": "blk-026",
-            "type": "paragraph",
-            "content": "&quot;Inner GPS&quot; is the Nobel Committee's phrase, from the 2014 press release. It is a useful hook, though the cells below were identified largely through animal recordings and do not behave as six separate instruments with one job each:"
+            id: 'blk-026',
+            type: 'paragraph',
+            content:
+              "&quot;Inner GPS&quot; is the Nobel Committee's phrase, from the 2014 press release. It is a useful hook, though the cells below were identified largely through animal recordings and do not behave as six separate instruments with one job each:",
           },
           {
-            "id": "blk-027",
-            "type": "bullet-list",
-            "content": "<strong>Place cells</strong> (hippocampus) show location-sensitive firing."
+            id: 'blk-027',
+            type: 'bullet-list',
+            content: '<strong>Place cells</strong> (hippocampus) show location-sensitive firing.',
           },
           {
-            "id": "blk-028",
-            "type": "bullet-list",
-            "content": "<strong>Grid cells</strong> (entorhinal cortex) show repeated spatial firing fields at several scales."
+            id: 'blk-028',
+            type: 'bullet-list',
+            content:
+              '<strong>Grid cells</strong> (entorhinal cortex) show repeated spatial firing fields at several scales.',
           },
           {
-            "id": "blk-029",
-            "type": "bullet-list",
-            "content": "<strong>Head-direction cells</strong> (including postsubiculum) are sensitive to the direction the head faces."
+            id: 'blk-029',
+            type: 'bullet-list',
+            content:
+              '<strong>Head-direction cells</strong> (including postsubiculum) are sensitive to the direction the head faces.',
           },
           {
-            "id": "blk-030",
-            "type": "bullet-list",
-            "content": "<strong>Border and boundary-vector cells</strong> respond to environmental boundaries or their relative position."
+            id: 'blk-030',
+            type: 'bullet-list',
+            content:
+              '<strong>Border and boundary-vector cells</strong> respond to environmental boundaries or their relative position.',
           },
           {
-            "id": "blk-031",
-            "type": "bullet-list",
-            "content": "<strong>Speed cells</strong> have activity related to the animal's running speed."
+            id: 'blk-031',
+            type: 'bullet-list',
+            content:
+              "<strong>Speed cells</strong> have activity related to the animal's running speed.",
           },
           {
-            "id": "blk-032",
-            "type": "bullet-list",
-            "content": "<strong>Object-vector cells</strong> fire at particular displacements from objects in tested environments."
+            id: 'blk-032',
+            type: 'bullet-list',
+            content:
+              '<strong>Object-vector cells</strong> fire at particular displacements from objects in tested environments.',
           },
           {
-            "id": "blk-033",
-            "type": "image",
-            "content": "Six studied cell classes with spatial signals; this drawing simplifies a coupled system.",
-            "props": {
-              "url": "/articles/figures/14-navigation-cell-types.svg",
-              "alt": "Six cards describing place, grid, head-direction, border, speed and object-vector cells",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 680
-            }
+            id: 'blk-033',
+            type: 'image',
+            content:
+              'Six studied cell classes with spatial signals; this drawing simplifies a coupled system.',
+            props: {
+              url: '/articles/figures/14-navigation-cell-types.svg',
+              alt: 'Six cards describing place, grid, head-direction, border, speed and object-vector cells',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 680,
+            },
           },
           {
-            "id": "blk-034",
-            "type": "paragraph",
-            "content": "The 2014 Nobel Prize in Physiology or Medicine went to O'Keefe and the Mosers &quot;for their discoveries of cells that constitute a positioning system in the brain.&quot;"
+            id: 'blk-034',
+            type: 'paragraph',
+            content:
+              "The 2014 Nobel Prize in Physiology or Medicine went to O'Keefe and the Mosers &quot;for their discoveries of cells that constitute a positioning system in the brain.&quot;",
           },
           {
-            "id": "blk-035",
-            "type": "paragraph",
-            "content": "In 2022, Gardner and colleagues recorded hundreds of grid cells in rats and analyzed the population activity. Individual recorded modules showed a <strong>toroidal</strong> organization, with related structure across the environments and sleep states they tested. This supports models with internally organized network dynamics; it does not settle every source of the grid pattern or show that human thought is arranged on a torus."
+            id: 'blk-035',
+            type: 'paragraph',
+            content:
+              'In 2022, Gardner and colleagues recorded hundreds of grid cells in rats and analyzed the population activity. Individual recorded modules showed a <strong>toroidal</strong> organization, with related structure across the environments and sleep states they tested. This supports models with internally organized network dynamics; it does not settle every source of the grid pattern or show that human thought is arranged on a torus.',
           },
           {
-            "id": "blk-036",
-            "type": "heading-2",
-            "content": "The taxi drivers, told properly",
-            "props": {
-              "anchorId": "the-taxi-drivers-told-properly"
-            }
+            id: 'blk-036',
+            type: 'heading-2',
+            content: 'The taxi drivers, told properly',
+            props: {
+              anchorId: 'the-taxi-drivers-told-properly',
+            },
           },
           {
-            "id": "blk-037",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-taxi-drivers-told-properly",
-              "stop": 4,
-              "locus": "spatial-mind/your-mind-is-a-map/04",
-              "room": "Street-map gallery",
-              "setting": "hall",
-              "cast": "bruno",
-              "art": "/articles/scenes/spatial-mind/your-mind-is-a-map-04.webp",
-              "action": "folds a long street map into the back wall until that wall visibly thickens.",
-              "meaning": "Taxi-driver studies associate extensive navigation experience with posterior hippocampal differences; training evidence supports experience-related change.",
-              "probe": "What does the thicker back wall represent?",
-              "beat": "Experience",
-              "connection": "The thickened wall asks how sustained real navigation relates to change in this system."
-            }
+            id: 'blk-037',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-taxi-drivers-told-properly',
+              stop: 4,
+              locus: 'spatial-mind/your-mind-is-a-map/04',
+              room: 'Street-map gallery',
+              setting: 'hall',
+              cast: 'bruno',
+              art: '/articles/scenes/spatial-mind/your-mind-is-a-map-04.webp',
+              action:
+                'folds a long street map into the back wall until that wall visibly thickens.',
+              meaning:
+                'Taxi-driver studies associate extensive navigation experience with posterior hippocampal differences; training evidence supports experience-related change.',
+              probe: 'What does the thicker back wall represent?',
+              beat: 'Experience',
+              connection:
+                'The thickened wall asks how sustained real navigation relates to change in this system.',
+            },
           },
           {
-            "id": "blk-038",
-            "type": "paragraph",
-            "content": "You have heard about this study. You have probably heard it wrong."
+            id: 'blk-038',
+            type: 'paragraph',
+            content: 'You have heard about this study. You have probably heard it wrong.',
           },
           {
-            "id": "blk-039",
-            "type": "article-callout",
-            "content": "The reported difference was regional: posterior hippocampal volume was larger and anterior volume smaller in one comparison. A later study linked qualification with posterior change and a different memory-test profile.",
-            "props": {
-              "tone": "myth",
-              "title": "\"London taxi drivers grow bigger brains\"",
-              "anchorId": "london-taxi-drivers-grow-bigger-brains",
-              "items": []
-            }
+            id: 'blk-039',
+            type: 'article-callout',
+            content:
+              'The reported difference was regional: posterior hippocampal volume was larger and anterior volume smaller in one comparison. A later study linked qualification with posterior change and a different memory-test profile.',
+            props: {
+              tone: 'myth',
+              title: '"London taxi drivers grow bigger brains"',
+              anchorId: 'london-taxi-drivers-grow-bigger-brains',
+              items: [],
+            },
           },
           {
-            "id": "blk-040",
-            "type": "paragraph",
-            "content": "London cab drivers spend three to four years memorising 25,000 streets to pass a test called the Knowledge. In 2000, Eleanor Maguire's group compared 16 of them to controls."
+            id: 'blk-040',
+            type: 'paragraph',
+            content:
+              "London cab drivers spend three to four years memorising 25,000 streets to pass a test called the Knowledge. In 2000, Eleanor Maguire's group compared 16 of them to controls.",
           },
           {
-            "id": "blk-041",
-            "type": "paragraph",
-            "content": "The finding was regional rather than an overall &quot;bigger hippocampus&quot;: posterior hippocampus was larger and anterior smaller in that sample. Right posterior volume correlated positively with months of driving (r = 0.6); anterior volume correlated negatively (r = −0.6). This cross-sectional comparison could not establish what changed within individuals."
+            id: 'blk-041',
+            type: 'paragraph',
+            content:
+              'The finding was regional rather than an overall &quot;bigger hippocampus&quot;: posterior hippocampus was larger and anterior smaller in that sample. Right posterior volume correlated positively with months of driving (r = 0.6); anterior volume correlated negatively (r = −0.6). This cross-sectional comparison could not establish what changed within individuals.',
           },
           {
-            "id": "blk-042",
-            "type": "image",
-            "content": "Regional differences in a cross-sectional sample, followed by a longitudinal study.",
-            "props": {
-              "url": "/articles/figures/15-taxi-hippocampus.svg",
-              "alt": "Schematic of regional hippocampal differences in London taxi-driver studies, with the study caveats",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 640
-            }
+            id: 'blk-042',
+            type: 'image',
+            content:
+              'Regional differences in a cross-sectional sample, followed by a longitudinal study.',
+            props: {
+              url: '/articles/figures/15-taxi-hippocampus.svg',
+              alt: 'Schematic of regional hippocampal differences in London taxi-driver studies, with the study caveats',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 640,
+            },
           },
           {
-            "id": "blk-043",
-            "type": "paragraph",
-            "content": "The 2011 study adds longitudinal evidence. Woollett and Maguire followed 79 trainees and 31 controls; 39 trainees qualified, 20 did not, and the others did not complete the follow-up. <strong>The qualifiers</strong> showed a significant posterior grey-matter increase, while the nonqualifiers and controls did not show a detected structural change. Because people were not randomly assigned to qualify, this strengthens a learning-related interpretation without isolating every cause."
+            id: 'blk-043',
+            type: 'paragraph',
+            content:
+              'The 2011 study adds longitudinal evidence. Woollett and Maguire followed 79 trainees and 31 controls; 39 trainees qualified, 20 did not, and the others did not complete the follow-up. <strong>The qualifiers</strong> showed a significant posterior grey-matter increase, while the nonqualifiers and controls did not show a detected structural change. Because people were not randomly assigned to qualify, this strengthens a learning-related interpretation without isolating every cause.',
           },
           {
-            "id": "blk-044",
-            "type": "paragraph",
-            "content": "The qualification group also scored below controls on delayed recall of a complex figure at follow-up. That is a difference on one visual memory task, not proof that navigation training damaged their memory."
+            id: 'blk-044',
+            type: 'paragraph',
+            content:
+              'The qualification group also scored below controls on delayed recall of a complex figure at follow-up. That is a difference on one visual memory task, not proof that navigation training damaged their memory.',
           },
           {
-            "id": "blk-045",
-            "type": "paragraph",
-            "content": "The studies were modest in size, and the original driver group was all male. Together they show a more specific picture than a general brain-growth headline: spatial expertise was associated with regional hippocampal differences and a mixed memory-test profile."
+            id: 'blk-045',
+            type: 'paragraph',
+            content:
+              'The studies were modest in size, and the original driver group was all male. Together they show a more specific picture than a general brain-growth headline: spatial expertise was associated with regional hippocampal differences and a mixed memory-test profile.',
           },
           {
-            "id": "blk-046",
-            "type": "heading-2",
-            "content": "Time, as well as space",
-            "props": {
-              "anchorId": "time-as-well-as-space"
-            }
+            id: 'blk-046',
+            type: 'heading-2',
+            content: 'Time, as well as space',
+            props: {
+              anchorId: 'time-as-well-as-space',
+            },
           },
           {
-            "id": "blk-047",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "time-as-well-as-space",
-              "stop": 5,
-              "locus": "spatial-mind/your-mind-is-a-map/05",
-              "room": "Stationary-clock hall",
-              "setting": "study",
-              "cast": "tya",
-              "art": "/articles/scenes/spatial-mind/your-mind-is-a-map-05.webp",
-              "action": "turns a wheel without moving across the floor while lamps fire in sequence.",
-              "meaning": "Hippocampal activity can track elapsed time as well as position.",
-              "probe": "Why do the lamps advance while the room stays still?",
-              "beat": "Time too",
-              "connection": "Sequential lamps show elapsed-time activity while the animal's location stays fixed."
-            }
+            id: 'blk-047',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'time-as-well-as-space',
+              stop: 5,
+              locus: 'spatial-mind/your-mind-is-a-map/05',
+              room: 'Stationary-clock hall',
+              setting: 'study',
+              cast: 'tya',
+              art: '/articles/scenes/spatial-mind/your-mind-is-a-map-05.webp',
+              action: 'turns a wheel without moving across the floor while lamps fire in sequence.',
+              meaning: 'Hippocampal activity can track elapsed time as well as position.',
+              probe: 'Why do the lamps advance while the room stays still?',
+              beat: 'Time too',
+              connection:
+                "Sequential lamps show elapsed-time activity while the animal's location stays fixed.",
+            },
           },
           {
-            "id": "blk-048",
-            "type": "paragraph",
-            "content": "One more piece, and it is the hinge into Part 5."
+            id: 'blk-048',
+            type: 'paragraph',
+            content: 'One more piece, and it is the hinge into Part 5.',
           },
           {
-            "id": "blk-049",
-            "type": "paragraph",
-            "content": "The hippocampus does not only respond to position. In 2008, Pastalkova and colleagues recorded sequences of hippocampal activity while rats ran on a wheel during a delay. In 2011, MacDonald and colleagues reported <strong>time cells</strong> that were active at successive moments within a task delay. Their activity also related to location and behavior, so the result is richer than a pure stopwatch signal."
+            id: 'blk-049',
+            type: 'paragraph',
+            content:
+              'The hippocampus does not only respond to position. In 2008, Pastalkova and colleagues recorded sequences of hippocampal activity while rats ran on a wheel during a delay. In 2011, MacDonald and colleagues reported <strong>time cells</strong> that were active at successive moments within a task delay. Their activity also related to location and behavior, so the result is richer than a pure stopwatch signal.',
           },
           {
-            "id": "blk-050",
-            "type": "paragraph",
-            "content": "Together, the findings show that hippocampal activity can carry spatial and temporal information in these tasks. They help explain why the hippocampus matters to remembering experiences, but they do not reduce an episode to two cell types or establish one indexing mechanism for all memory."
+            id: 'blk-050',
+            type: 'paragraph',
+            content:
+              'Together, the findings show that hippocampal activity can carry spatial and temporal information in these tasks. They help explain why the hippocampus matters to remembering experiences, but they do not reduce an episode to two cell types or establish one indexing mechanism for all memory.',
           },
           {
-            "id": "blk-051",
-            "type": "paragraph",
-            "content": "Which raises the question Part 5 is about."
+            id: 'blk-051',
+            type: 'paragraph',
+            content: 'Which raises the question Part 5 is about.',
           },
           {
-            "id": "blk-052",
-            "type": "paragraph",
-            "content": "If navigation-related circuits can represent physical position and task sequence, <strong>can they also help represent learned relationships with no physical floor?</strong>"
+            id: 'blk-052',
+            type: 'paragraph',
+            content:
+              'If navigation-related circuits can represent physical position and task sequence, <strong>can they also help represent learned relationships with no physical floor?</strong>',
           },
           {
-            "id": "blk-053",
-            "type": "paragraph",
-            "content": "Part 5 tests that question using specific studies of conceptual, social, sound, and odour relationships."
+            id: 'blk-053',
+            type: 'paragraph',
+            content:
+              'Part 5 tests that question using specific studies of conceptual, social, sound, and odour relationships.',
           },
           {
-            "id": "blk-054",
-            "type": "article-simulator",
-            "content": "",
-            "props": {
-              "simulatorId": "hippocampal-place-grid"
-            }
+            id: 'blk-054',
+            type: 'article-simulator',
+            content: '',
+            props: {
+              simulatorId: 'hippocampal-place-grid',
+            },
           },
           {
-            "id": "blk-055",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "Place cells and grid cells show different spatial firing patterns in animal recordings; grid modules have distinct scales.",
-                "Other recorded cell classes carry signals related to direction, boundaries, speed, and objects, often in a coupled system.",
-                "Place-cell activity can change with context, and hippocampal activity can also track sequence and elapsed time in tasks.",
-                "These findings motivate, but do not prove, a general theory of how every experience or idea is stored."
-              ]
-            }
+            id: 'blk-055',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                'Place cells and grid cells show different spatial firing patterns in animal recordings; grid modules have distinct scales.',
+                'Other recorded cell classes carry signals related to direction, boundaries, speed, and objects, often in a coupled system.',
+                'Place-cell activity can change with context, and hippocampal activity can also track sequence and elapsed time in tasks.',
+                'These findings motivate, but do not prove, a general theory of how every experience or idea is stored.',
+              ],
+            },
           },
           {
-            "id": "blk-056",
-            "type": "article-callout",
-            "content": "Next time you walk somewhere familiar, stop safely and point toward where you started before checking. Compare your estimate with the actual direction. The result gives you one small test of your own route knowledge.",
-            "props": {
-              "tone": "try",
-              "title": "Try this",
-              "anchorId": "try-this",
-              "items": []
-            }
+            id: 'blk-056',
+            type: 'article-callout',
+            content:
+              'Next time you walk somewhere familiar, stop safely and point toward where you started before checking. Compare your estimate with the actual direction. The result gives you one small test of your own route knowledge.',
+            props: {
+              tone: 'try',
+              title: 'Try this',
+              anchorId: 'try-this',
+              items: [],
+            },
           },
           {
-            "id": "blk-057",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
-                "Tolman, E. C. (1948). Cognitive maps in rats and men. Psychological Review, 55(4), 189–208.",
+            id: 'blk-057',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
+                'Tolman, E. C. (1948). Cognitive maps in rats and men. Psychological Review, 55(4), 189–208.',
                 "O'Keefe, J., &amp; Dostrovsky, J. (1971). The hippocampus as a spatial map. Brain Research, 34, 171–175.",
                 "O'Keefe, J. (2014). Spatial cells in the hippocampal formation. Nobel Lecture.",
                 "O'Keefe, J., &amp; Nadel, L. (1978). The Hippocampus as a Cognitive Map.",
-                "Leutgeb, S., et al. (2005). Independent codes for spatial and episodic memory in hippocampal neuronal ensembles. Science, 309(5734), 619–623.",
-                "Hafting, T., Fyhn, M., Molden, S., Moser, M.-B., &amp; Moser, E. I. (2005). Microstructure of a spatial map in the entorhinal cortex. Nature, 436, 801–806.",
-                "Stensola, H., et al. (2012). The entorhinal grid map is discretized. Nature, 492, 72–78.",
-                "Taube, J. S., Muller, R. U., &amp; Ranck, J. B. (1990). Head-direction cells. J Neurosci, 10(2), 420–435.",
-                "Solstad, T., et al. (2008). Representation of geometric borders in the entorhinal cortex. Science, 322, 1865–1868.",
-                "Kropff, E., et al. (2015). Speed cells in the medial entorhinal cortex. Nature, 523, 419–424.",
-                "Høydal, Ø. A., et al. (2019). Object-vector coding in the medial entorhinal cortex. Nature, 568, 400–404.",
-                "Gardner, R. J., et al. (2022). Toroidal topology of population activity in grid cells. Nature, 602, 123–128.",
-                "Maguire, E. A., et al. (2000). Navigation-related structural change in the hippocampi of taxi drivers. PNAS, 97(8), 4398–4403.",
+                'Leutgeb, S., et al. (2005). Independent codes for spatial and episodic memory in hippocampal neuronal ensembles. Science, 309(5734), 619–623.',
+                'Hafting, T., Fyhn, M., Molden, S., Moser, M.-B., &amp; Moser, E. I. (2005). Microstructure of a spatial map in the entorhinal cortex. Nature, 436, 801–806.',
+                'Stensola, H., et al. (2012). The entorhinal grid map is discretized. Nature, 492, 72–78.',
+                'Taube, J. S., Muller, R. U., &amp; Ranck, J. B. (1990). Head-direction cells. J Neurosci, 10(2), 420–435.',
+                'Solstad, T., et al. (2008). Representation of geometric borders in the entorhinal cortex. Science, 322, 1865–1868.',
+                'Kropff, E., et al. (2015). Speed cells in the medial entorhinal cortex. Nature, 523, 419–424.',
+                'Høydal, Ø. A., et al. (2019). Object-vector coding in the medial entorhinal cortex. Nature, 568, 400–404.',
+                'Gardner, R. J., et al. (2022). Toroidal topology of population activity in grid cells. Nature, 602, 123–128.',
+                'Maguire, E. A., et al. (2000). Navigation-related structural change in the hippocampi of taxi drivers. PNAS, 97(8), 4398–4403.',
                 "Woollett, K., &amp; Maguire, E. A. (2011). Acquiring &quot;the Knowledge&quot; of London's layout drives structural brain changes. Current Biology, 21(24), 2109–2114.",
-                "Kjelstrup, K. B., et al. (2008). Finite scale of spatial representation in the hippocampus. Science, 321(5885), 140–143.",
-                "Pastalkova, E., et al. (2008). Internally generated cell assembly sequences. Science, 321, 1322–1327.",
-                "MacDonald, C. J., Lepage, K. Q., Eden, U. T., &amp; Eichenbaum, H. (2011). Hippocampal &quot;time cells&quot; bridge the gap in memory for discontiguous events. Neuron, 71(4), 737–749.",
-                "Eichenbaum, H. (2014). Time cells in the hippocampus. Nature Reviews Neuroscience, 15, 732–744.",
-                "The Nobel Prize in Physiology or Medicine 2014. NobelPrize.org."
-              ]
-            }
-          }
-        ]
-      }
+                'Kjelstrup, K. B., et al. (2008). Finite scale of spatial representation in the hippocampus. Science, 321(5885), 140–143.',
+                'Pastalkova, E., et al. (2008). Internally generated cell assembly sequences. Science, 321, 1322–1327.',
+                'MacDonald, C. J., Lepage, K. Q., Eden, U. T., &amp; Eichenbaum, H. (2011). Hippocampal &quot;time cells&quot; bridge the gap in memory for discontiguous events. Neuron, 71(4), 737–749.',
+                'Eichenbaum, H. (2014). Time cells in the hippocampus. Nature Reviews Neuroscience, 15, 732–744.',
+                'The Nobel Prize in Physiology or Medicine 2014. NobelPrize.org.',
+              ],
+            },
+          },
+        ],
+      },
     },
     {
-      "slug": "the-map-is-not-only-for-places",
-      "seriesId": "spatial-mind",
-      "part": 5,
-      "title": "Maps Beyond Places: How Relationships Can Cue Recall",
-      "dek": "Studies find map-like signals while people navigate learned relationships, including bird features and odour mixtures. Those findings suggest a useful analogy for recall, with limits that matter.",
-      "question": "Can the brain map relationships even when there is no physical landscape?",
-      "bigIdea": "In tested tasks, navigation-related regions show map-like signals for learned nonspatial relations; a familiar scene can also be used as a deliberate retrieval cue, without explaining all knowledge.",
-      "cover": {
-        "src": "/articles/covers/the-map-is-not-only-for-places.webp",
-        "alt": "Ness and Leo arrange bird models by shared features while Tya follows the resulting floor route.",
-        "room": "Bird-relation study",
-        "probe": "What lets a bird be found on a map with no landscape?",
-        "lead": "ness",
-        "support": [
-          "leo",
-          "tya"
-        ],
-        "glimpses": [
-          1,
-          2,
-          6
-        ]
+      slug: 'the-map-is-not-only-for-places',
+      seriesId: 'spatial-mind',
+      part: 5,
+      title: 'Maps Beyond Places: How Relationships Can Cue Recall',
+      dek: 'Studies find map-like signals while people navigate learned relationships, including bird features and odour mixtures. Those findings suggest a useful analogy for recall, with limits that matter.',
+      question: 'Can the brain map relationships even when there is no physical landscape?',
+      bigIdea:
+        'In tested tasks, navigation-related regions show map-like signals for learned nonspatial relations; a familiar scene can also be used as a deliberate retrieval cue, without explaining all knowledge.',
+      cover: {
+        src: '/articles/covers/the-map-is-not-only-for-places.webp',
+        alt: 'Ness and Leo arrange bird models by shared features while Tya follows the resulting floor route.',
+        room: 'Bird-relation study',
+        probe: 'What lets a bird be found on a map with no landscape?',
+        lead: 'ness',
+        support: ['leo', 'tya'],
+        glimpses: [1, 2, 6],
       },
-      "highlight": {
-        "src": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-01.webp",
-        "alt": "Bird-grid study: Leo places a second clay bird beside the first by comparing their neck and leg proportions.",
-        "room": "Bird-grid study"
+      highlight: {
+        src: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-01.webp',
+        alt: 'Bird-grid study: Leo places a second clay bird beside the first by comparing their neck and leg proportions.',
+        room: 'Bird-grid study',
       },
-      "readingMinutes": 9,
-      "sceneCount": 6,
-      "category": "Spatial learning",
-      "date": "2026-09-09",
-      "tags": [
-        "memory",
-        "cognitive-map",
-        "grid-cells",
-        "abstraction",
-        "scene-construction"
-      ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/the-map-is-not-only-for-places.svg",
-        "alt": "Imaginary birds that vary in neck and leg length arranged on a grid, crossed by a glowing trajectory under a faint hexagonal pattern"
+      readingMinutes: 9,
+      sceneCount: 6,
+      category: 'Spatial learning',
+      date: '2026-09-09',
+      tags: ['memory', 'cognitive-map', 'grid-cells', 'abstraction', 'scene-construction'],
+      video: null,
+      hero: {
+        src: '/articles/heroes/the-map-is-not-only-for-places.svg',
+        alt: 'Imaginary birds that vary in neck and leg length arranged on a grid, crossed by a glowing trajectory under a faint hexagonal pattern',
       },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
           {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "Part 4 looked at cells involved in spatial navigation. Can a learned set of relationships also be represented in a map-like way, even when nobody moves through a physical room?"
+            id: 'blk-001',
+            type: 'paragraph',
+            content:
+              'Part 4 looked at cells involved in spatial navigation. Can a learned set of relationships also be represented in a map-like way, even when nobody moves through a physical room?',
           },
           {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "Several experiments suggest that this can happen in specific tasks. They also raise a practical question: if a new fact is hard to retrieve, can we give it a familiar relation that helps us find it again?"
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'Several experiments suggest that this can happen in specific tasks. They also raise a practical question: if a new fact is hard to retrieve, can we give it a familiar relation that helps us find it again?',
           },
           {
-            "id": "blk-003",
-            "type": "heading-2",
-            "content": "Birds that do not exist",
-            "props": {
-              "anchorId": "birds-that-do-not-exist"
-            }
+            id: 'blk-003',
+            type: 'heading-2',
+            content: 'Birds that do not exist',
+            props: {
+              anchorId: 'birds-that-do-not-exist',
+            },
           },
           {
-            "id": "blk-004",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "birds-that-do-not-exist",
-              "stop": 1,
-              "locus": "spatial-mind/the-map-is-not-only-for-places/01",
-              "room": "Bird-grid study",
-              "setting": "workshop",
-              "cast": "ness",
-              "supportCast": "leo",
-              "interaction": "Leo places a second clay bird beside the first by comparing their neck and leg proportions.",
-              "art": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-01.webp",
-              "action": "places a clay bird with a long neck and short legs among models whose floor positions match their body proportions.",
-              "meaning": "The bird experiment found grid-like coding while people learned a conceptual space defined by neck and leg length.",
-              "probe": "What are the two directions on this map?",
-              "beat": "A conceptual floor",
-              "connection": "The invented birds put two learned properties into positions, opening the case for a nonphysical map."
-            }
+            id: 'blk-004',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'birds-that-do-not-exist',
+              stop: 1,
+              locus: 'spatial-mind/the-map-is-not-only-for-places/01',
+              room: 'Bird-grid study',
+              setting: 'workshop',
+              cast: 'ness',
+              supportCast: 'leo',
+              interaction:
+                'Leo places a second clay bird beside the first by comparing their neck and leg proportions.',
+              art: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-01.webp',
+              action:
+                'places a clay bird with a long neck and short legs among models whose floor positions match their body proportions.',
+              meaning:
+                'The bird experiment found grid-like coding while people learned a conceptual space defined by neck and leg length.',
+              probe: 'What are the two directions on this map?',
+              beat: 'A conceptual floor',
+              connection:
+                'The invented birds put two learned properties into positions, opening the case for a nonphysical map.',
+            },
           },
           {
-            "id": "blk-005",
-            "type": "paragraph",
-            "content": "In 2016, Alexandra Constantinescu, Jill O'Reilly and Timothy Behrens tested whether people could learn a conceptual space and navigate it without crossing a room."
+            id: 'blk-005',
+            type: 'paragraph',
+            content:
+              "In 2016, Alexandra Constantinescu, Jill O'Reilly and Timothy Behrens tested whether people could learn a conceptual space and navigate it without crossing a room.",
           },
           {
-            "id": "blk-006",
-            "type": "paragraph",
-            "content": "They built a two-dimensional space out of cartoon birds. One axis was <strong>neck length</strong>. The other was <strong>leg length</strong>. Changing either feature moved a bird to a new position in that learned feature space. Participants learned associations between birds and outcomes before the scan."
+            id: 'blk-006',
+            type: 'paragraph',
+            content:
+              'They built a two-dimensional space out of cartoon birds. One axis was <strong>neck length</strong>. The other was <strong>leg length</strong>. Changing either feature moved a bird to a new position in that learned feature space. Participants learned associations between birds and outcomes before the scan.',
           },
           {
-            "id": "blk-007",
-            "type": "paragraph",
-            "content": "Then they were scanned while &quot;moving&quot; between birds."
+            id: 'blk-007',
+            type: 'paragraph',
+            content: 'Then they were scanned while &quot;moving&quot; between birds.',
           },
           {
-            "id": "blk-008",
-            "type": "paragraph",
-            "content": "During the scan, participants evaluated transitions between birds. The researchers looked for a <strong>six-fold modulation</strong> in the fMRI signal by direction of travel through the feature space. This is a population-level signature consistent with grid-like coding; fMRI did not record the firing of individual grid cells. The team also tested whether the estimated orientation held across sessions."
+            id: 'blk-008',
+            type: 'paragraph',
+            content:
+              'During the scan, participants evaluated transitions between birds. The researchers looked for a <strong>six-fold modulation</strong> in the fMRI signal by direction of travel through the feature space. This is a population-level signature consistent with grid-like coding; fMRI did not record the firing of individual grid cells. The team also tested whether the estimated orientation held across sessions.',
           },
           {
-            "id": "blk-009",
-            "type": "paragraph",
-            "content": "They reported grid-like signals in regions including entorhinal and ventromedial prefrontal cortex, with some measures related to task performance. The result supports map-like representation of this learned two-dimensional space. It does not show that every concept uses the same cells or that every idea is stored as a location."
+            id: 'blk-009',
+            type: 'paragraph',
+            content:
+              'They reported grid-like signals in regions including entorhinal and ventromedial prefrontal cortex, with some measures related to task performance. The result supports map-like representation of this learned two-dimensional space. It does not show that every concept uses the same cells or that every idea is stored as a location.',
           },
           {
-            "id": "blk-010",
-            "type": "image",
-            "content": "Nobody crossed a room. The study found a grid-like fMRI signature while people navigated learned bird relationships.",
-            "props": {
-              "url": "/articles/figures/16-concept-space.svg",
-              "alt": "A grid of morphed birds varying in neck and leg length, with a trajectory drawn through the space",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 640
-            }
+            id: 'blk-010',
+            type: 'image',
+            content:
+              'Nobody crossed a room. The study found a grid-like fMRI signature while people navigated learned bird relationships.',
+            props: {
+              url: '/articles/figures/16-concept-space.svg',
+              alt: 'A grid of morphed birds varying in neck and leg length, with a trajectory drawn through the space',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 640,
+            },
           },
           {
-            "id": "blk-011",
-            "type": "paragraph",
-            "content": "There was no physical floor in the task. The measured pattern resembled a spatial-navigation signature, but the experiment tested one carefully designed feature space."
+            id: 'blk-011',
+            type: 'paragraph',
+            content:
+              'There was no physical floor in the task. The measured pattern resembled a spatial-navigation signature, but the experiment tested one carefully designed feature space.',
           },
           {
-            "id": "blk-012",
-            "type": "heading-2",
-            "content": "Related maps, different tests",
-            "props": {
-              "anchorId": "related-maps-different-tests"
-            }
+            id: 'blk-012',
+            type: 'heading-2',
+            content: 'Related maps, different tests',
+            props: {
+              anchorId: 'related-maps-different-tests',
+            },
           },
           {
-            "id": "blk-013",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "related-maps-different-tests",
-              "stop": 2,
-              "locus": "spatial-mind/the-map-is-not-only-for-places/02",
-              "room": "Changing-material workshop",
-              "setting": "archive",
-              "cast": "leo",
-              "supportCast": "ness",
-              "interaction": "Ness fits a new kind of object onto Leo's existing relational grid while Leo lifts a changed surface underneath it.",
-              "art": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-02.webp",
-              "action": "lifts one relational map and reveals different materials fitted to the same layout.",
-              "meaning": "Relational mapping extends beyond literal geography, though the evidence differs across domains.",
-              "probe": "What stays the same when the material changes?",
-              "beat": "Beyond birds",
-              "connection": "The reused layout asks whether relational mapping extends beyond this one experiment."
-            }
+            id: 'blk-013',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'related-maps-different-tests',
+              stop: 2,
+              locus: 'spatial-mind/the-map-is-not-only-for-places/02',
+              room: 'Changing-material workshop',
+              setting: 'archive',
+              cast: 'leo',
+              supportCast: 'ness',
+              interaction:
+                "Ness fits a new kind of object onto Leo's existing relational grid while Leo lifts a changed surface underneath it.",
+              art: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-02.webp',
+              action:
+                'lifts one relational map and reveals different materials fitted to the same layout.',
+              meaning:
+                'Relational mapping extends beyond literal geography, though the evidence differs across domains.',
+              probe: 'What stays the same when the material changes?',
+              beat: 'Beyond birds',
+              connection:
+                'The reused layout asks whether relational mapping extends beyond this one experiment.',
+            },
           },
           {
-            "id": "blk-014",
-            "type": "paragraph",
-            "content": "Other studies tested nonspatial relationships with different tasks and measurements:"
+            id: 'blk-014',
+            type: 'paragraph',
+            content:
+              'Other studies tested nonspatial relationships with different tasks and measurements:',
           },
           {
-            "id": "blk-015",
-            "type": "paragraph",
-            "content": "<strong>Social relationships.</strong> Tavares and colleagues (2015) had people make decisions in a story where characters varied in <strong>power</strong> and <strong>affiliation</strong>. Hippocampal activity tracked aspects of those social relationships. In a separate task, Park, Miller and Boorman (2021) found grid-like fMRI evidence as participants inferred relationships in a learned, two-dimensional social hierarchy. Neither task placed people on a literal floor map."
+            id: 'blk-015',
+            type: 'paragraph',
+            content:
+              '<strong>Social relationships.</strong> Tavares and colleagues (2015) had people make decisions in a story where characters varied in <strong>power</strong> and <strong>affiliation</strong>. Hippocampal activity tracked aspects of those social relationships. In a separate task, Park, Miller and Boorman (2021) found grid-like fMRI evidence as participants inferred relationships in a learned, two-dimensional social hierarchy. Neither task placed people on a literal floor map.',
           },
           {
-            "id": "blk-016",
-            "type": "paragraph",
-            "content": "<strong>Sound.</strong> Aronov, Nevers and Tank (2017) trained rats to change a tone's frequency with a joystick while remaining in place. Some recorded hippocampal and entorhinal neurons had firing fields along the frequency axis. These were direct neuronal recordings in rats, a different kind of evidence from the human fMRI studies."
+            id: 'blk-016',
+            type: 'paragraph',
+            content:
+              "<strong>Sound.</strong> Aronov, Nevers and Tank (2017) trained rats to change a tone's frequency with a joystick while remaining in place. Some recorded hippocampal and entorhinal neurons had firing fields along the frequency axis. These were direct neuronal recordings in rats, a different kind of evidence from the human fMRI studies.",
           },
           {
-            "id": "blk-017",
-            "type": "paragraph",
-            "content": "<strong>Smell.</strong> Bao and colleagues (2019) asked people to navigate a two-dimensional space of odour mixtures. They reported grid-like fMRI signals associated with performance in that task."
+            id: 'blk-017',
+            type: 'paragraph',
+            content:
+              '<strong>Smell.</strong> Bao and colleagues (2019) asked people to navigate a two-dimensional space of odour mixtures. They reported grid-like fMRI signals associated with performance in that task.',
           },
           {
-            "id": "blk-018",
-            "type": "image",
-            "content": "Three examples of relationships organized without a physical route; their evidence is not interchangeable.",
-            "props": {
-              "url": "/articles/figures/17-non-spatial-maps.svg",
-              "alt": "Three panels showing social space, pitch space and odour space",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 660
-            }
+            id: 'blk-018',
+            type: 'image',
+            content:
+              'Three examples of relationships organized without a physical route; their evidence is not interchangeable.',
+            props: {
+              url: '/articles/figures/17-non-spatial-maps.svg',
+              alt: 'Three panels showing social space, pitch space and odour space',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 660,
+            },
           },
           {
-            "id": "blk-019",
-            "type": "paragraph",
-            "content": "Behrens and colleagues' 2018 review proposes a broader idea: map-like representations may help the brain learn and use <strong>relations</strong> across tasks. That is a framework for interpreting varied findings, not evidence that all knowledge uses one code or transfers instantly between domains."
+            id: 'blk-019',
+            type: 'paragraph',
+            content:
+              "Behrens and colleagues' 2018 review proposes a broader idea: map-like representations may help the brain learn and use <strong>relations</strong> across tasks. That is a framework for interpreting varied findings, not evidence that all knowledge uses one code or transfers instantly between domains.",
           },
           {
-            "id": "blk-020",
-            "type": "paragraph",
-            "content": "Bellmund and colleagues titled their review <strong>&quot;Navigating cognition: spatial codes for human thinking.&quot;</strong> The title captures the research direction. The experiments above still differ in species, tasks, and what was measured."
+            id: 'blk-020',
+            type: 'paragraph',
+            content:
+              'Bellmund and colleagues titled their review <strong>&quot;Navigating cognition: spatial codes for human thinking.&quot;</strong> The title captures the research direction. The experiments above still differ in species, tasks, and what was measured.',
           },
           {
-            "id": "blk-021",
-            "type": "paragraph",
-            "content": "The useful conclusion is narrower and more interesting: spatial-navigation circuitry can also participate when some nonspatial relationships are learned or inferred."
+            id: 'blk-021',
+            type: 'paragraph',
+            content:
+              'The useful conclusion is narrower and more interesting: spatial-navigation circuitry can also participate when some nonspatial relationships are learned or inferred.',
           },
           {
-            "id": "blk-022",
-            "type": "heading-2",
-            "content": "What a spatial cue gives an abstract idea",
-            "props": {
-              "anchorId": "what-a-spatial-cue-gives-an-abstract-idea"
-            }
+            id: 'blk-022',
+            type: 'heading-2',
+            content: 'What a spatial cue gives an abstract idea',
+            props: {
+              anchorId: 'what-a-spatial-cue-gives-an-abstract-idea',
+            },
           },
           {
-            "id": "blk-023",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "what-a-spatial-cue-gives-an-abstract-idea",
-              "stop": 3,
-              "locus": "spatial-mind/the-map-is-not-only-for-places/03",
-              "room": "Puzzle-address archive",
-              "setting": "observatory",
-              "cast": "link",
-              "art": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-03.webp",
-              "action": "fits an isolated tile into a larger pattern so its neighbors become reachable.",
-              "meaning": "A relation can serve as a cue for recalling an abstract item.",
-              "probe": "What did the loose tile gain?",
-              "beat": "What a cue can do",
-              "connection": "The fitted tile turns the evidence into a mnemonic design choice: a relation can provide a cue for recall."
-            }
+            id: 'blk-023',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'what-a-spatial-cue-gives-an-abstract-idea',
+              stop: 3,
+              locus: 'spatial-mind/the-map-is-not-only-for-places/03',
+              room: 'Puzzle-address archive',
+              setting: 'observatory',
+              cast: 'link',
+              art: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-03.webp',
+              action:
+                'fits an isolated tile into a larger pattern so its neighbors become reachable.',
+              meaning: 'A relation can serve as a cue for recalling an abstract item.',
+              probe: 'What did the loose tile gain?',
+              beat: 'What a cue can do',
+              connection:
+                'The fitted tile turns the evidence into a mnemonic design choice: a relation can provide a cue for recall.',
+            },
           },
           {
-            "id": "blk-024",
-            "type": "paragraph",
-            "content": "The neuroscience does not redefine <em>abstract</em>. An abstract idea can have rich logical structure without being tied to a picture or a place. The practical question is whether you have a reliable cue for bringing a particular idea back when you need it."
+            id: 'blk-024',
+            type: 'paragraph',
+            content:
+              'The neuroscience does not redefine <em>abstract</em>. An abstract idea can have rich logical structure without being tied to a picture or a place. The practical question is whether you have a reliable cue for bringing a particular idea back when you need it.',
           },
           {
-            "id": "blk-025",
-            "type": "article-callout",
-            "content": "If a new fact is difficult to recall, linking it to a familiar route can give you a deliberate way to ask for it again. That is a mnemonic strategy, not a definition of abstract knowledge or a claim that the brain files every fact by place.",
-            "props": {
-              "tone": "key",
-              "title": "A relation can become a retrieval cue",
-              "anchorId": "a-relation-can-become-a-retrieval-cue",
-              "items": []
-            }
+            id: 'blk-025',
+            type: 'article-callout',
+            content:
+              'If a new fact is difficult to recall, linking it to a familiar route can give you a deliberate way to ask for it again. That is a mnemonic strategy, not a definition of abstract knowledge or a claim that the brain files every fact by place.',
+            props: {
+              tone: 'key',
+              title: 'A relation can become a retrieval cue',
+              anchorId: 'a-relation-can-become-a-retrieval-cue',
+              items: [],
+            },
           },
           {
-            "id": "blk-026",
-            "type": "paragraph",
-            "content": "Related cues can help bring learned material to mind, but a vivid scene does not guarantee understanding or later recall. You have to try retrieving the fact after a delay."
+            id: 'blk-026',
+            type: 'paragraph',
+            content:
+              'Related cues can help bring learned material to mind, but a vivid scene does not guarantee understanding or later recall. You have to try retrieving the fact after a delay.',
           },
           {
-            "id": "blk-027",
-            "type": "paragraph",
-            "content": "Consider one result from Part 4: in rats, Stensola and colleagues measured a mean scale ratio of <strong>1.42</strong> between adjacent grid modules, close to √2."
+            id: 'blk-027',
+            type: 'paragraph',
+            content:
+              'Consider one result from Part 4: in rats, Stensola and colleagues measured a mean scale ratio of <strong>1.42</strong> between adjacent grid modules, close to √2.',
           },
           {
-            "id": "blk-028",
-            "type": "paragraph",
-            "content": "The number may be easy to recognize on a page and hard to produce unaided later. We can give it an extra cue without pretending that the imagined scene is how rat neurons store it."
+            id: 'blk-028',
+            type: 'paragraph',
+            content:
+              'The number may be easy to recognize on a page and hard to produce unaided later. We can give it an extra cue without pretending that the imagined scene is how rat neurons store it.',
           },
           {
-            "id": "blk-029",
-            "type": "paragraph",
-            "content": "Now consider the same fact, placed:"
+            id: 'blk-029',
+            type: 'paragraph',
+            content: 'Now consider the same fact, placed:',
           },
           {
-            "id": "blk-030",
-            "type": "quote",
-            "content": "<em>On your kitchen counter, two people stretch a giant honeycomb until each gap is roughly 1.4 times wider. The bees are furious.</em>"
+            id: 'blk-030',
+            type: 'quote',
+            content:
+              '<em>On your kitchen counter, two people stretch a giant honeycomb until each gap is roughly 1.4 times wider. The bees are furious.</em>',
           },
           {
-            "id": "blk-031",
-            "type": "paragraph",
-            "content": "The kitchen and stretching action can prompt you to recall the ratio. Then you must check the actual claim: <strong>1.42 was a mean measured in rat grid modules</strong>, not a law for every grid or for every type of thought."
+            id: 'blk-031',
+            type: 'paragraph',
+            content:
+              'The kitchen and stretching action can prompt you to recall the ratio. Then you must check the actual claim: <strong>1.42 was a mean measured in rat grid modules</strong>, not a law for every grid or for every type of thought.',
           },
           {
-            "id": "blk-032",
-            "type": "image",
-            "content": "A constructed scene can cue a measured number. Its value must be tested by later recall.",
-            "props": {
-              "url": "/articles/figures/18-address-problem.svg",
-              "alt": "A measured result on a page compared with a familiar-scene retrieval cue and a later recall check",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 660
-            }
+            id: 'blk-032',
+            type: 'image',
+            content:
+              'A constructed scene can cue a measured number. Its value must be tested by later recall.',
+            props: {
+              url: '/articles/figures/18-address-problem.svg',
+              alt: 'A measured result on a page compared with a familiar-scene retrieval cue and a later recall check',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 660,
+            },
           },
           {
-            "id": "blk-033",
-            "type": "paragraph",
-            "content": "A mnemonic scene offers several possible cues: place, action, and relation. It supplements understanding of the source result; it does not replace that understanding or prove a universal spatial index in the brain."
+            id: 'blk-033',
+            type: 'paragraph',
+            content:
+              'A mnemonic scene offers several possible cues: place, action, and relation. It supplements understanding of the source result; it does not replace that understanding or prove a universal spatial index in the brain.',
           },
           {
-            "id": "blk-034",
-            "type": "heading-2",
-            "content": "Build a scene as a cue",
-            "props": {
-              "anchorId": "build-a-scene-as-a-cue"
-            }
+            id: 'blk-034',
+            type: 'heading-2',
+            content: 'Build a scene as a cue',
+            props: {
+              anchorId: 'build-a-scene-as-a-cue',
+            },
           },
           {
-            "id": "blk-035",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "build-a-scene-as-a-cue",
-              "stop": 4,
-              "locus": "spatial-mind/the-map-is-not-only-for-places/04",
-              "room": "Unbuilt-beach observatory",
-              "setting": "gallery",
-              "cast": "bruno",
-              "supportCast": "ness",
-              "interaction": "Ness tries to fit a horizon and shoreline into the scene beyond Bruno's open beach doorway, but the pieces fail to make a coherent place.",
-              "art": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-04.webp",
-              "action": "opens a doorway toward a beach that cannot assemble behind it.",
-              "meaning": "Patients with bilateral hippocampal damage in the cited study struggled to construct coherent imagined scenes.",
-              "probe": "What failed beyond remembering a past event?",
-              "beat": "Construct a scene",
-              "connection": "The failed beach connects a clinical scene-construction finding to the mnemonic, without making every memory a scene."
-            }
+            id: 'blk-035',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'build-a-scene-as-a-cue',
+              stop: 4,
+              locus: 'spatial-mind/the-map-is-not-only-for-places/04',
+              room: 'Unbuilt-beach observatory',
+              setting: 'gallery',
+              cast: 'bruno',
+              supportCast: 'ness',
+              interaction:
+                "Ness tries to fit a horizon and shoreline into the scene beyond Bruno's open beach doorway, but the pieces fail to make a coherent place.",
+              art: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-04.webp',
+              action: 'opens a doorway toward a beach that cannot assemble behind it.',
+              meaning:
+                'Patients with bilateral hippocampal damage in the cited study struggled to construct coherent imagined scenes.',
+              probe: 'What failed beyond remembering a past event?',
+              beat: 'Construct a scene',
+              connection:
+                'The failed beach connects a clinical scene-construction finding to the mnemonic, without making every memory a scene.',
+            },
           },
           {
-            "id": "blk-036",
-            "type": "paragraph",
-            "content": "For the method we are building, a <strong>scene</strong> is a useful working unit: it combines a place, objects, and an action that can be revisited. It is not the fundamental unit of every kind of memory."
+            id: 'blk-036',
+            type: 'paragraph',
+            content:
+              'For the method we are building, a <strong>scene</strong> is a useful working unit: it combines a place, objects, and an action that can be revisited. It is not the fundamental unit of every kind of memory.',
           },
           {
-            "id": "blk-037",
-            "type": "paragraph",
-            "content": "In 2007, Hassabis and colleagues compared patients with bilateral hippocampal damage with matched controls while they imagined new experiences such as a beach or market. The patients were markedly less able to describe coherent settings."
+            id: 'blk-037',
+            type: 'paragraph',
+            content:
+              'In 2007, Hassabis and colleagues compared patients with bilateral hippocampal damage with matched controls while they imagined new experiences such as a beach or market. The patients were markedly less able to describe coherent settings.',
           },
           {
-            "id": "blk-038",
-            "type": "paragraph",
-            "content": "Some details were present, but their imagined scenes were often fragmented and spatially incoherent. The researchers proposed that the hippocampus may help bind elements into a setting. This small clinical study does not show that every memory is a scene or that every person with amnesia imagines in the same way."
+            id: 'blk-038',
+            type: 'paragraph',
+            content:
+              'Some details were present, but their imagined scenes were often fragmented and spatially incoherent. The researchers proposed that the hippocampus may help bind elements into a setting. This small clinical study does not show that every memory is a scene or that every person with amnesia imagines in the same way.',
           },
           {
-            "id": "blk-039",
-            "type": "paragraph",
-            "content": "Their <strong>scene construction hypothesis</strong> links parts of remembering and imagining through a shared constructive process. It is an interpretation of evidence, not a settled account of everything the hippocampus does."
+            id: 'blk-039',
+            type: 'paragraph',
+            content:
+              'Their <strong>scene construction hypothesis</strong> links parts of remembering and imagining through a shared constructive process. It is an interpretation of evidence, not a settled account of everything the hippocampus does.',
           },
           {
-            "id": "blk-040",
-            "type": "paragraph",
-            "content": "Tulving described episodic remembering as a kind of <strong>mental time travel</strong>: the experience of returning to a past event rather than simply knowing a fact about it. That description applies to episodes; it does not make a full scene necessary for semantic knowledge."
+            id: 'blk-040',
+            type: 'paragraph',
+            content:
+              'Tulving described episodic remembering as a kind of <strong>mental time travel</strong>: the experience of returning to a past event rather than simply knowing a fact about it. That description applies to episodes; it does not make a full scene necessary for semantic knowledge.',
           },
           {
-            "id": "blk-041",
-            "type": "image",
-            "content": "Five practical ingredients for a memorable scene, not five required neural parts of every memory.",
-            "props": {
-              "url": "/articles/figures/19-scene-anatomy.svg",
-              "alt": "Diagram of the five components of a memory scene: a place, a viewpoint, objects at positions, an action, and a position in a sequence",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 680
-            }
+            id: 'blk-041',
+            type: 'image',
+            content:
+              'Five practical ingredients for a memorable scene, not five required neural parts of every memory.',
+            props: {
+              url: '/articles/figures/19-scene-anatomy.svg',
+              alt: 'Diagram of the five components of a memory scene: a place, a viewpoint, objects at positions, an action, and a position in a sequence',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 680,
+            },
           },
           {
-            "id": "blk-042",
-            "type": "paragraph",
-            "content": "For your own mnemonic, try five ingredients: <strong>a familiar place</strong>, <strong>a viewpoint</strong>, <strong>objects in positions</strong>, <strong>an action</strong>, and <strong>a position on your route</strong>. Those are design prompts for building a cue. They are not a one-to-one map from this drawing to five cell types."
+            id: 'blk-042',
+            type: 'paragraph',
+            content:
+              'For your own mnemonic, try five ingredients: <strong>a familiar place</strong>, <strong>a viewpoint</strong>, <strong>objects in positions</strong>, <strong>an action</strong>, and <strong>a position on your route</strong>. Those are design prompts for building a cue. They are not a one-to-one map from this drawing to five cell types.',
           },
           {
-            "id": "blk-043",
-            "type": "paragraph",
-            "content": "The scene works only if it later helps you recover and explain the underlying idea without looking at the illustration."
+            id: 'blk-043',
+            type: 'paragraph',
+            content:
+              'The scene works only if it later helps you recover and explain the underlying idea without looking at the illustration.',
           },
           {
-            "id": "blk-044",
-            "type": "heading-2",
-            "content": "The cautionary tale",
-            "props": {
-              "anchorId": "the-cautionary-tale"
-            }
+            id: 'blk-044',
+            type: 'heading-2',
+            content: 'The cautionary tale',
+            props: {
+              anchorId: 'the-cautionary-tale',
+            },
           },
           {
-            "id": "blk-045",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-cautionary-tale",
-              "stop": 5,
-              "locus": "spatial-mind/the-map-is-not-only-for-places/05",
-              "room": "Crowded-threshold gallery",
-              "setting": "hall",
-              "cast": "tya",
-              "art": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-05.webp",
-              "action": "piles perfect boxes of remembered detail until the doorway is blocked.",
-              "meaning": "Luria's single case illustrates that high retention can coexist with difficulty selecting or using what is recalled.",
-              "probe": "Why are accurate boxes still a problem?",
-              "beat": "Selection matters",
-              "connection": "The blocked doorway limits the claim: retaining detail does not guarantee useful abstraction or choice."
-            }
+            id: 'blk-045',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-cautionary-tale',
+              stop: 5,
+              locus: 'spatial-mind/the-map-is-not-only-for-places/05',
+              room: 'Crowded-threshold gallery',
+              setting: 'hall',
+              cast: 'tya',
+              art: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-05.webp',
+              action: 'piles perfect boxes of remembered detail until the doorway is blocked.',
+              meaning:
+                "Luria's single case illustrates that high retention can coexist with difficulty selecting or using what is recalled.",
+              probe: 'Why are accurate boxes still a problem?',
+              beat: 'Selection matters',
+              connection:
+                'The blocked doorway limits the claim: retaining detail does not guarantee useful abstraction or choice.',
+            },
           },
           {
-            "id": "blk-046",
-            "type": "paragraph",
-            "content": "It would be easy to end here with &quot;so remember everything.&quot; So it is worth meeting Solomon Shereshevsky."
+            id: 'blk-046',
+            type: 'paragraph',
+            content:
+              'It would be easy to end here with &quot;so remember everything.&quot; So it is worth meeting Solomon Shereshevsky.',
           },
           {
-            "id": "blk-047",
-            "type": "paragraph",
-            "content": "Shereshevsky was a mnemonist whom Alexander Luria followed for decades. Luria described vivid cross-sensory associations and an elaborate method of loci alongside extraordinary performances on memory tasks."
+            id: 'blk-047',
+            type: 'paragraph',
+            content:
+              'Shereshevsky was a mnemonist whom Alexander Luria followed for decades. Luria described vivid cross-sensory associations and an elaborate method of loci alongside extraordinary performances on memory tasks.',
           },
           {
-            "id": "blk-048",
-            "type": "paragraph",
-            "content": "Luria's case history also describes difficulties that made such memory less straightforwardly useful."
+            id: 'blk-048',
+            type: 'paragraph',
+            content:
+              "Luria's case history also describes difficulties that made such memory less straightforwardly useful.",
           },
           {
-            "id": "blk-049",
-            "type": "paragraph",
-            "content": "Shereshevsky reported trouble deliberately forgetting and recognizing faces across changing expressions; Luria also described difficulty extracting a general meaning from some passages. This is one person's reported experience, not evidence that using mnemonics causes those difficulties."
+            id: 'blk-049',
+            type: 'paragraph',
+            content:
+              "Shereshevsky reported trouble deliberately forgetting and recognizing faces across changing expressions; Luria also described difficulty extracting a general meaning from some passages. This is one person's reported experience, not evidence that using mnemonics causes those difficulties.",
           },
           {
-            "id": "blk-050",
-            "type": "paragraph",
-            "content": "The case is a reminder that retaining details and understanding a general idea are different achievements."
+            id: 'blk-050',
+            type: 'paragraph',
+            content:
+              'The case is a reminder that retaining details and understanding a general idea are different achievements.',
           },
           {
-            "id": "blk-051",
-            "type": "paragraph",
-            "content": "The goal is to <strong>choose</strong> what is worth cueing, then check whether you can use the idea without the cue in front of you."
+            id: 'blk-051',
+            type: 'paragraph',
+            content:
+              'The goal is to <strong>choose</strong> what is worth cueing, then check whether you can use the idea without the cue in front of you.',
           },
           {
-            "id": "blk-052",
-            "type": "heading-2",
-            "content": "Where this leaves us",
-            "props": {
-              "anchorId": "where-this-leaves-us"
-            }
+            id: 'blk-052',
+            type: 'heading-2',
+            content: 'Where this leaves us',
+            props: {
+              anchorId: 'where-this-leaves-us',
+            },
           },
           {
-            "id": "blk-053",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "where-this-leaves-us",
-              "stop": 6,
-              "locus": "spatial-mind/the-map-is-not-only-for-places/06",
-              "room": "Coordinate-lock hall",
-              "setting": "study",
-              "cast": "ness",
-              "art": "/articles/scenes/spatial-mind/the-map-is-not-only-for-places-06.webp",
-              "action": "locks a drifting page to one location on a relational floor map.",
-              "meaning": "A deliberately chosen place offers another cue to try for a newly learned idea.",
-              "probe": "What does the fixed coordinate provide?",
-              "beat": "Give it a place",
-              "connection": "The anchored page completes the route with a deliberate place cue whose value must be tested by later recall."
-            }
+            id: 'blk-053',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'where-this-leaves-us',
+              stop: 6,
+              locus: 'spatial-mind/the-map-is-not-only-for-places/06',
+              room: 'Coordinate-lock hall',
+              setting: 'study',
+              cast: 'ness',
+              art: '/articles/scenes/spatial-mind/the-map-is-not-only-for-places-06.webp',
+              action: 'locks a drifting page to one location on a relational floor map.',
+              meaning:
+                'A deliberately chosen place offers another cue to try for a newly learned idea.',
+              probe: 'What does the fixed coordinate provide?',
+              beat: 'Give it a place',
+              connection:
+                'The anchored page completes the route with a deliberate place cue whose value must be tested by later recall.',
+            },
           },
           {
-            "id": "blk-054",
-            "type": "paragraph",
-            "content": "Five parts in, the evidence supports a bounded argument:"
+            id: 'blk-054',
+            type: 'paragraph',
+            content: 'Five parts in, the evidence supports a bounded argument:',
           },
           {
-            "id": "blk-055",
-            "type": "paragraph",
-            "content": "Some navigation-related regions show map-like activity during specific nonspatial tasks. A familiar route can also be used deliberately as a retrieval cue. Those findings are related, but they do not establish one mechanism for every thought or prove that an abstract idea is a misplaced spatial object."
+            id: 'blk-055',
+            type: 'paragraph',
+            content:
+              'Some navigation-related regions show map-like activity during specific nonspatial tasks. A familiar route can also be used deliberately as a retrieval cue. Those findings are related, but they do not establish one mechanism for every thought or prove that an abstract idea is a misplaced spatial object.',
           },
           {
-            "id": "blk-056",
-            "type": "paragraph",
-            "content": "The practical skill is <strong>building and testing useful cues</strong>. Construct a scene when a place and action help; use other methods when they fit the material better. In either case, verify what you can explain after the source is closed."
+            id: 'blk-056',
+            type: 'paragraph',
+            content:
+              'The practical skill is <strong>building and testing useful cues</strong>. Construct a scene when a place and action help; use other methods when they fit the material better. In either case, verify what you can explain after the source is closed.',
           },
           {
-            "id": "blk-057",
-            "type": "paragraph",
-            "content": "Part 6 examines method-of-loci training, the evidence for it, and its limits."
+            id: 'blk-057',
+            type: 'paragraph',
+            content:
+              'Part 6 examines method-of-loci training, the evidence for it, and its limits.',
           },
           {
-            "id": "blk-058",
-            "type": "article-simulator",
-            "content": "",
-            "props": {
-              "simulatorId": "conceptual-2d-space"
-            }
+            id: 'blk-058',
+            type: 'article-simulator',
+            content: '',
+            props: {
+              simulatorId: 'conceptual-2d-space',
+            },
           },
           {
-            "id": "blk-059",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "Human fMRI studies found grid-like signals in specific conceptual, social, and odour tasks; rat recordings found neurons tuned to a learned sound-frequency axis. These are related findings, not identical measurements.",
-                "A familiar route can supply a cue for a new fact. It does not define abstract knowledge or guarantee recall.",
-                "A <strong>scene</strong> is a useful mnemonic design: place, viewpoint, objects, action, and route position can make a cue easier to revisit.",
-                "Test whether the cue helps you produce and explain the fact after a delay."
-              ]
-            }
+            id: 'blk-059',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                'Human fMRI studies found grid-like signals in specific conceptual, social, and odour tasks; rat recordings found neurons tuned to a learned sound-frequency axis. These are related findings, not identical measurements.',
+                'A familiar route can supply a cue for a new fact. It does not define abstract knowledge or guarantee recall.',
+                'A <strong>scene</strong> is a useful mnemonic design: place, viewpoint, objects, action, and route position can make a cue easier to revisit.',
+                'Test whether the cue helps you produce and explain the fact after a delay.',
+              ],
+            },
           },
           {
-            "id": "blk-060",
-            "type": "article-callout",
-            "content": "Take one fact you keep forgetting. Put it in a familiar place with an action that hints at its meaning. Tomorrow, before checking the source, revisit the scene and write down the fact and its explanation. If either is missing, revise the cue or try another practice method.",
-            "props": {
-              "tone": "try",
-              "title": "Try this",
-              "anchorId": "try-this",
-              "items": []
-            }
+            id: 'blk-060',
+            type: 'article-callout',
+            content:
+              'Take one fact you keep forgetting. Put it in a familiar place with an action that hints at its meaning. Tomorrow, before checking the source, revisit the scene and write down the fact and its explanation. If either is missing, revise the cue or try another practice method.',
+            props: {
+              tone: 'try',
+              title: 'Try this',
+              anchorId: 'try-this',
+              items: [],
+            },
           },
           {
-            "id": "blk-061",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
+            id: 'blk-061',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
                 "Constantinescu, A. O., O'Reilly, J. X., &amp; Behrens, T. E. J. (2016). Organizing conceptual knowledge in humans with a gridlike code. Science, 352(6292), 1464–1468.",
-                "Tavares, R. M., et al. (2015). A map for social navigation in the human brain. Neuron, 87(1), 231–243.",
-                "Park, S. A., Miller, D. S., &amp; Boorman, E. D. (2021). Inferences on a multidimensional social hierarchy use a grid-like code. Nature Neuroscience, 24(9), 1292–1301.",
-                "Aronov, D., Nevers, R., &amp; Tank, D. W. (2017). Mapping of a non-spatial dimension by the hippocampal–entorhinal circuit. Nature, 543, 719–722.",
-                "Bao, X., et al. (2019). Grid-like neural representations support olfactory navigation of a two-dimensional odor space. Neuron, 102(5), 1066–1075.",
-                "Bellmund, J. L. S., Gärdenfors, P., Moser, E. I., &amp; Doeller, C. F. (2018). Navigating cognition: spatial codes for human thinking. Science, 362, eaat6766.",
-                "Behrens, T. E. J., et al. (2018). What is a cognitive map? Neuron, 100(2), 490–509.",
-                "Hassabis, D., Kumaran, D., Vann, S. D., &amp; Maguire, E. A. (2007). Patients with hippocampal amnesia cannot imagine new experiences. PNAS, 104(5), 1726–1731.",
-                "Hassabis, D., &amp; Maguire, E. A. (2007). Deconstructing episodic memory with construction. Trends in Cognitive Sciences, 11(7), 299–306.",
-                "Tulving, E. (1972; 1985). Episodic and semantic memory; Memory and consciousness.",
-                "Stensola, H., et al. (2012). The entorhinal grid map is discretized. Nature, 492, 72–78.",
-                "Luria, A. R. (1968). The Mind of a Mnemonist: A Little Book about a Vast Memory. Basic Books."
-              ]
-            }
-          }
-        ]
-      }
+                'Tavares, R. M., et al. (2015). A map for social navigation in the human brain. Neuron, 87(1), 231–243.',
+                'Park, S. A., Miller, D. S., &amp; Boorman, E. D. (2021). Inferences on a multidimensional social hierarchy use a grid-like code. Nature Neuroscience, 24(9), 1292–1301.',
+                'Aronov, D., Nevers, R., &amp; Tank, D. W. (2017). Mapping of a non-spatial dimension by the hippocampal–entorhinal circuit. Nature, 543, 719–722.',
+                'Bao, X., et al. (2019). Grid-like neural representations support olfactory navigation of a two-dimensional odor space. Neuron, 102(5), 1066–1075.',
+                'Bellmund, J. L. S., Gärdenfors, P., Moser, E. I., &amp; Doeller, C. F. (2018). Navigating cognition: spatial codes for human thinking. Science, 362, eaat6766.',
+                'Behrens, T. E. J., et al. (2018). What is a cognitive map? Neuron, 100(2), 490–509.',
+                'Hassabis, D., Kumaran, D., Vann, S. D., &amp; Maguire, E. A. (2007). Patients with hippocampal amnesia cannot imagine new experiences. PNAS, 104(5), 1726–1731.',
+                'Hassabis, D., &amp; Maguire, E. A. (2007). Deconstructing episodic memory with construction. Trends in Cognitive Sciences, 11(7), 299–306.',
+                'Tulving, E. (1972; 1985). Episodic and semantic memory; Memory and consciousness.',
+                'Stensola, H., et al. (2012). The entorhinal grid map is discretized. Nature, 492, 72–78.',
+                'Luria, A. R. (1968). The Mind of a Mnemonist: A Little Book about a Vast Memory. Basic Books.',
+              ],
+            },
+          },
+        ],
+      },
     },
     {
-      "slug": "engineering-memory-scenes",
-      "seriesId": "spatial-mind",
-      "part": 6,
-      "title": "Engineering Memory Scenes: The Method, the Evidence, and the Limits",
-      "dek": "What controlled memory training actually improved, ten practical prompts for a route, and a six-week practice plan to test for yourself.",
-      "question": "How do you build a useful memory scene without mistaking the method for understanding?",
-      "bigIdea": "Start with a familiar ordered route, make cues that point to the intended ideas, and test recall with checking; judge the method by the tasks it helps you perform.",
-      "cover": {
-        "src": "/articles/covers/engineering-memory-scenes.webp",
-        "alt": "Leo wedges a lamp into a piano by a fixed doorway as Tya braces it and Bruno walks back to test the cue.",
-        "room": "Piano-door observatory",
-        "probe": "Why do the fixed doorway, collision, and return walk belong together?",
-        "lead": "leo",
-        "support": [
-          "tya",
-          "bruno"
+      slug: 'engineering-memory-scenes',
+      seriesId: 'spatial-mind',
+      part: 6,
+      title: 'Engineering Memory Scenes: The Method, the Evidence, and the Limits',
+      dek: 'What controlled memory training actually improved, ten practical prompts for a route, and a six-week practice plan to test for yourself.',
+      question:
+        'How do you build a useful memory scene without mistaking the method for understanding?',
+      bigIdea:
+        'Start with a familiar ordered route, make cues that point to the intended ideas, and test recall with checking; judge the method by the tasks it helps you perform.',
+      cover: {
+        src: '/articles/covers/engineering-memory-scenes.webp',
+        alt: 'Leo wedges a lamp into a piano by a fixed doorway as Tya braces it and Bruno walks back to test the cue.',
+        room: 'Piano-door observatory',
+        probe: 'Why do the fixed doorway, collision, and return walk belong together?',
+        lead: 'leo',
+        support: ['tya', 'bruno'],
+        glimpses: [3, 4, 5],
+      },
+      highlight: {
+        src: '/articles/scenes/spatial-mind/engineering-memory-scenes-04.webp',
+        alt: 'Piano-lamp observatory: Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other.',
+        room: 'Piano-lamp observatory',
+      },
+      readingMinutes: 11,
+      sceneCount: 7,
+      category: 'Practice & method',
+      date: '2026-09-10',
+      tags: ['memory', 'method-of-loci', 'memory-palace', 'training', 'deliberate-practice'],
+      video: null,
+      hero: {
+        src: '/articles/heroes/engineering-memory-scenes.svg',
+        alt: 'A corridor in one-point perspective with numbered loci zig-zagging down the floor toward a glowing vanishing point',
+      },
+      doc: {
+        format: 'linear-blocks',
+        version: 1,
+        blocks: [
+          {
+            id: 'blk-001',
+            type: 'paragraph',
+            content:
+              'The previous lessons found a practical opening: a familiar place can become a cue for material that is hard to recall. That is a strategy to test, not a claim that every memory is filed by location.',
+          },
+          {
+            id: 'blk-002',
+            type: 'paragraph',
+            content:
+              'The <strong>method of loci</strong> is old, and controlled training studies show that people can learn it. The measured gains concern particular recall tasks; the method still has to earn its place in your own study routine.',
+          },
+          {
+            id: 'blk-003',
+            type: 'heading-2',
+            content: 'The origin story is a legend — the method is not',
+            props: {
+              anchorId: 'the-origin-story-is-a-legend-the-method-is-not',
+            },
+          },
+          {
+            id: 'blk-004',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-origin-story-is-a-legend-the-method-is-not',
+              stop: 1,
+              locus: 'spatial-mind/engineering-memory-scenes/01',
+              room: 'Banquet-chair study',
+              setting: 'workshop',
+              cast: 'leo',
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-01.webp',
+              action:
+                'walks past the chairs of a ruined banquet and retrieves each place in order.',
+              meaning:
+                'The Simonides banquet is a later legend, while the ordered-place method itself has a documented long history.',
+              probe: 'Which part is tradition and which is the method?',
+              beat: 'A durable method',
+              connection:
+                'The banquet route distinguishes the documented ordered-place method from its uncertain origin legend.',
+            },
+          },
+          {
+            id: 'blk-005',
+            type: 'paragraph',
+            content:
+              'The traditional tale: at a banquet in ancient Greece, the poet Simonides of Ceos steps outside; the roof collapses; the bodies are unidentifiable; Simonides names every victim by recalling <strong>where each had been sitting</strong>. From this, the art of memory.',
+          },
+          {
+            id: 'blk-006',
+            type: 'paragraph',
+            content:
+              "It is a good story and it is almost certainly not history. It reaches us through Cicero's <em>De Oratore</em>, written around 55 BCE — roughly four centuries after Simonides lived. Frances Yates, whose <em>The Art of Memory</em> is the definitive scholarly account, treats it as tradition rather than record.",
+          },
+          {
+            id: 'blk-007',
+            type: 'paragraph',
+            content:
+              'What <em>is</em> documented is that the technique itself — the <strong>method of loci</strong> — appears in classical rhetoric, survived through medieval and Renaissance memory arts, and is used by many competitive memory athletes.',
+          },
+          {
+            id: 'blk-008',
+            type: 'heading-2',
+            content: 'Three lines of evidence',
+            props: {
+              anchorId: 'three-lines-of-evidence',
+            },
+          },
+          {
+            id: 'blk-009',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'three-lines-of-evidence',
+              stop: 2,
+              locus: 'spatial-mind/engineering-memory-scenes/02',
+              room: 'Athlete-route workshop',
+              setting: 'archive',
+              cast: 'link',
+              supportCast: 'leo',
+              interaction:
+                "Leo anchors one carried word tile to a fixed fixture on Link's familiar floor route while Link carries the next tile forward.",
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-02.webp',
+              action: 'carries nonspatial word tiles around a familiar floor route.',
+              meaning:
+                'Experts often use spatial strategies, and controlled training shows large gains on trained list recall.',
+              probe: 'What did the route do for the word tiles?',
+              beat: 'Evidence of gain',
+              connection:
+                'The carried tiles connect expert strategy and a controlled training comparison to measured word-list recall.',
+            },
+          },
+          {
+            id: 'blk-010',
+            type: 'paragraph',
+            content: '<strong>1. Expert memorizers used spatial strategies.</strong>',
+          },
+          {
+            id: 'blk-011',
+            type: 'paragraph',
+            content:
+              'In 2003, Maguire, Valentine, Wilding and Kapur compared ten leading memorizers with ten matched controls using cognitive tests and brain imaging.',
+          },
+          {
+            id: 'blk-012',
+            type: 'paragraph',
+            content:
+              'The researchers did not find a structural brain difference in this small sample. During the studied learning tasks, the experts recruited regions associated with spatial memory, including parts of the hippocampus and retrosplenial cortex. A null structural finding in ten people does not rule out every anatomical or developmental difference.',
+          },
+          {
+            id: 'blk-013',
+            type: 'paragraph',
+            content: 'And nine of the ten reported using the method of loci.',
+          },
+          {
+            id: 'blk-014',
+            type: 'article-callout',
+            content:
+              'In this sample, the experts engaged spatial-memory regions while learning, and nine of ten reported using the method of loci. The study supports a strategy account without proving that expertise is only strategy.',
+            props: {
+              tone: 'key',
+              title: 'A strategy visible in the task',
+              anchorId: 'a-strategy-visible-in-the-task',
+              items: [],
+            },
+          },
+          {
+            id: 'blk-015',
+            type: 'paragraph',
+            content: '<strong>2. Six weeks of training improved word-list recall.</strong>',
+          },
+          {
+            id: 'blk-016',
+            type: 'paragraph',
+            content:
+              'Martin Dresler and colleagues studied whether novices could improve with training in 2017.',
+          },
+          {
+            id: 'blk-017',
+            type: 'paragraph',
+            content:
+              'They studied 23 elite memory athletes and 51 male novices with no prior mnemonic training. After baseline testing, the novices were <strong>pseudo-randomly assigned</strong> to method-of-loci training, an active control doing working-memory n-back training, or a passive control. The two training groups did <strong>40 sessions of 30 minutes over six weeks</strong>.',
+          },
+          {
+            id: 'blk-018',
+            type: 'paragraph',
+            content: 'The test was free recall of 72 nouns. Everyone started around 26–30 words.',
+          },
+          {
+            id: 'blk-019',
+            type: 'bullet-list',
+            content:
+              "<strong>Method of loci group: +35 words.</strong> Roughly 61 out of 72. (For scale: the elite athletes scored about 71 out of 72; the athletes' matched controls, about 40.)",
+          },
+          {
+            id: 'blk-020',
+            type: 'bullet-list',
+            content: '<strong>Working-memory training group: +11.</strong>',
+          },
+          {
+            id: 'blk-021',
+            type: 'bullet-list',
+            content: '<strong>Passive control: +7.</strong>',
+          },
+          {
+            id: 'blk-022',
+            type: 'image',
+            content:
+              'The gains were measured on recall of 72 nouns after this specific training program.',
+            props: {
+              url: '/articles/figures/22-training-results.svg',
+              alt: 'Bar chart comparing improvement across the three training groups',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 620,
+            },
+          },
+          {
+            id: 'blk-023',
+            type: 'paragraph',
+            content:
+              'At the four-month follow-up, the trained group was still about <strong>22 words above baseline</strong> when participants <strong>re-encoded the baseline word list</strong> and recalled it after 15 minutes. That tests whether a recall advantage remained; it is not a four-month test of untouched memory for the original list.',
+          },
+          {
+            id: 'blk-024',
+            type: 'paragraph',
+            content:
+              'Resting-state functional connectivity shifted toward a pattern observed in the athletes, and the degree of similarity was associated with recall improvement. This is an association measured in this training comparison, not proof that a specific network change caused each word recalled.',
+          },
+          {
+            id: 'blk-025',
+            type: 'paragraph',
+            content:
+              '<strong>3. It shows up across the wider literature — with real uncertainty attached.</strong>',
+          },
+          {
+            id: 'blk-026',
+            type: 'paragraph',
+            content:
+              'A 2025 systematic review and meta-analysis in the <em>British Journal of Psychology</em> included 68 studies. Its qualitative analyses covered roughly 2,600 younger and 2,400 older adults. One quantitative estimate for young adults compared immediate serial recall with rehearsal (<strong>d ≈ 0.42</strong>, 936 participants); a separate older-adult estimate compared performance before and after training (<strong>d ≈ 1.05</strong>, 1,919 participants).',
+          },
+          {
+            id: 'blk-027',
+            type: 'paragraph',
+            content:
+              'Those figures are <strong>not the same comparison</strong> and cannot be read as an age contrast. Both reported confidence intervals touch zero, and the review found substantial heterogeneity and signs of publication bias. It rated the underlying evidence for these groups as very low certainty. Its pooled adult estimate favored the method for immediate serial recall, but the authors warned against treating that number as a dependable promise for every learner or task.',
+          },
+          {
+            id: 'blk-028',
+            type: 'paragraph',
+            content:
+              'The controlled training comparison is encouraging for word-list recall. The broader literature is more variable, and the evidence is narrower than a general memory upgrade.',
+          },
+          {
+            id: 'blk-029',
+            type: 'heading-2',
+            content: 'Build a route you can revisit',
+            props: {
+              anchorId: 'build-a-route-you-can-revisit',
+            },
+          },
+          {
+            id: 'blk-030',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'build-a-route-you-can-revisit',
+              stop: 3,
+              locus: 'spatial-mind/engineering-memory-scenes/03',
+              room: 'Ten-door archive',
+              setting: 'observatory',
+              cast: 'bruno',
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-03.webp',
+              action: 'fixes ten distinct door handles in one unchanging order.',
+              meaning:
+                'Choose distinct, ordered locations to create a reliable route for later retrieval.',
+              probe: 'How does a fixed order help you revisit the doors?',
+              beat: 'Build addresses',
+              connection:
+                'The fixed handles establish an ordered route for placing and later finding the images.',
+            },
+          },
+          {
+            id: 'blk-031',
+            type: 'paragraph',
+            content: 'Start with locations you can reliably bring to mind.',
+          },
+          {
+            id: 'blk-032',
+            type: 'image',
+            content:
+              'An ordered route is a deliberate cue for recalling the items you placed there.',
+            props: {
+              url: '/articles/figures/20-memory-palace.svg',
+              alt: 'A floor plan with ten numbered loci connected by a fixed route',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 750,
+            },
+          },
+          {
+            id: 'blk-033',
+            type: 'paragraph',
+            content:
+              '<strong>Start familiar.</strong> Your flat, commute, or an old school can save you the work of learning a route first. An invented or virtual place may also work if you know it well enough to revisit reliably.',
+          },
+          {
+            id: 'blk-034',
+            type: 'paragraph',
+            content:
+              '<strong>Fix an order.</strong> Choose a starting point and a sequence of stops. This is especially useful when the order of the material matters.',
+          },
+          {
+            id: 'blk-035',
+            type: 'paragraph',
+            content:
+              '<strong>Make stops easy to tell apart.</strong> If two spots blend together in your mind, choose more distinctive landmarks.',
+          },
+          {
+            id: 'blk-036',
+            type: 'paragraph',
+            content:
+              '<strong>Name each stop.</strong> A door, lamp, and table are often easier to distinguish than a row of similar doors.',
+          },
+          {
+            id: 'blk-037',
+            type: 'paragraph',
+            content:
+              '<strong>Watch for interference.</strong> When old and new images compete at the same stop, give the lists different routes or add a clear context cue.',
+          },
+          {
+            id: 'blk-038',
+            type: 'paragraph',
+            content:
+              'Ten stops are enough for a first attempt. Walk the route from memory once or twice before adding content, then check that you can name each stop in order. Walking it backwards is an optional way to inspect how well you know the locations.',
+          },
+          {
+            id: 'blk-039',
+            type: 'heading-2',
+            content: 'Ten prompts for the scene itself',
+            props: {
+              anchorId: 'ten-prompts-for-the-scene-itself',
+            },
+          },
+          {
+            id: 'blk-040',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'ten-prompts-for-the-scene-itself',
+              stop: 4,
+              locus: 'spatial-mind/engineering-memory-scenes/04',
+              room: 'Piano-lamp observatory',
+              setting: 'gallery',
+              cast: 'tya',
+              supportCast: 'bruno',
+              interaction:
+                'Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other.',
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-04.webp',
+              action: 'wedges a lamp beneath a piano lid so the two objects act on each other.',
+              meaning:
+                'A clear action can represent the intended relation; later recall shows whether the cue works.',
+              probe: 'What does the lamp do that a nearby lamp would not?',
+              beat: 'Make contact',
+              connection:
+                'The wedged lamp illustrates a cue design prompt: make the intended relation visible, then test recall.',
+            },
+          },
+          {
+            id: 'blk-041',
+            type: 'paragraph',
+            content:
+              'The method-of-loci evidence supports using an ordered route. The prompts below combine practical design choices with findings about imagery, self-reference, generation, and retrieval; <strong>they have not been tested as one ten-part recipe</strong>.',
+          },
+          {
+            id: 'blk-042',
+            type: 'image',
+            content: '',
+            props: {
+              url: '/articles/figures/21-scene-encoding-rules.svg',
+              alt: 'Ten optional prompts for making a mnemonic scene, with notes on the evidence and practical use',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 850,
+            },
+          },
+          {
+            id: 'blk-043',
+            type: 'paragraph',
+            content:
+              '<strong>1. Choose the stop first.</strong> Decide where the item will go before inventing its image. The stop becomes the cue you will revisit.',
+          },
+          {
+            id: 'blk-044',
+            type: 'paragraph',
+            content:
+              '<strong>2. Begin with one item per stop.</strong> This keeps a first route simple. Later you can combine related items if your own recall stays reliable.',
+          },
+          {
+            id: 'blk-045',
+            type: 'paragraph',
+            content:
+              "<strong>3. Give hard-to-picture ideas a cue.</strong> You can picture a balloon swallowing a shopfront to cue <em>inflation</em>. Paivio's work helps explain why imageable material can be easier to recall, but the image must still point back to the correct definition.",
+          },
+          {
+            id: 'blk-046',
+            type: 'paragraph',
+            content:
+              '<strong>4. Add an action when it helps.</strong> A balloon expanding around the shop suggests a change. An action can make a cue easier to reconstruct; no single action is required by a particular cell type.',
+          },
+          {
+            id: 'blk-047',
+            type: 'paragraph',
+            content:
+              '<strong>5. Show the relation.</strong> If two terms depend on each other, let their images interact in a way that reflects that relationship. Check that the scene prompts the intended idea rather than a different story.',
+          },
+          {
+            id: 'blk-048',
+            type: 'paragraph',
+            content:
+              '<strong>6. Use personal relevance when it fits.</strong> Rogers, Kuiper and Kirker (1977) found a self-reference advantage for judged words. That supports asking how an item relates to you; it does not show that you must physically stand inside every imagined scene.',
+          },
+          {
+            id: 'blk-049',
+            type: 'paragraph',
+            content:
+              '<strong>7. Make the cue yourself, then check it.</strong> The generation effect shows benefits in some tasks when people produce material instead of reading it. It is a reason to try your own image, not proof that every self-made image beats every provided one or that a particular app performs poorly.',
+          },
+          {
+            id: 'blk-050',
+            type: 'paragraph',
+            content:
+              '<strong>8. Make a cue distinctive, not merely strange.</strong> McDaniel and Einstein (1986) found that bizarre imagery can help under some list conditions. An exaggerated feature is useful only if it helps you retrieve the right meaning.',
+          },
+          {
+            id: 'blk-051',
+            type: 'paragraph',
+            content:
+              '<strong>9. Retrieve, then check.</strong> Walk the route without looking, say what each image means, and compare your answer with the source. Retrieval practice can help retention; feedback catches errors before they settle in.',
+          },
+          {
+            id: 'blk-052',
+            type: 'paragraph',
+            content:
+              '<strong>10. Return after a gap.</strong> Try recall later the same day, then on another day, and gradually extend the interval when you succeed. Research on spaced practice supports revisiting material over time; this exact schedule is a starter suggestion, not a tested optimum for loci.',
+          },
+          {
+            id: 'blk-053',
+            type: 'heading-2',
+            content: 'A six-week practice plan to test',
+            props: {
+              anchorId: 'a-six-week-practice-plan-to-test',
+            },
+          },
+          {
+            id: 'blk-054',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'a-six-week-practice-plan-to-test',
+              stop: 5,
+              locus: 'spatial-mind/engineering-memory-scenes/05',
+              room: 'Six-week gallery',
+              setting: 'hall',
+              cast: 'ness',
+              supportCast: 'leo',
+              interaction:
+                "Leo turns the next return dial farther along Ness's six-week row while Ness tests an earlier dial on the same route.",
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-05.webp',
+              action: 'stretches a route across six marked weeks, leaving widening return gaps.',
+              meaning:
+                'This suggested practice plan grows from simple routes to testing useful recall; its exact sequence was not studied as a package.',
+              probe: 'What changes across the six weeks?',
+              beat: 'Train the walk',
+              connection:
+                'The widening visits offer a suggested six-week practice plan whose exact sequence has not been tested.',
+            },
+          },
+          {
+            id: 'blk-055',
+            type: 'image',
+            content: '',
+            props: {
+              url: '/articles/figures/23-training-protocol.svg',
+              alt: 'An illustrative six-week practice plan for routes, cues, self-testing, and adjusting retrieval gaps',
+              width: 100,
+              intrinsicWidth: 960,
+              intrinsicHeight: 700,
+            },
+          },
+          {
+            id: 'blk-056',
+            type: 'paragraph',
+            content:
+              "This is a <strong>starter plan</strong>, not the protocol tested by Dresler's group. Their participants practiced for 40 half-hour sessions, built several routes, and trained on word lists or images. Use the plan below to practice the same broad skill, and measure your own recall before treating it as useful.",
+          },
+          {
+            id: 'blk-057',
+            type: 'paragraph',
+            content:
+              '<strong>Week 1 — build one route.</strong> Choose ten familiar stops in a set order. Walk it from memory until you can name the stops without looking. Try the reverse order if it helps you check distinctness.',
+          },
+          {
+            id: 'blk-058',
+            type: 'paragraph',
+            content:
+              '<strong>Week 2 — put things in it.</strong> Start with ten concrete nouns, one at each stop. Recall later without looking, then check. Try a new list when you can distinguish it from the first; use another route if old images interfere.',
+          },
+          {
+            id: 'blk-059',
+            type: 'paragraph',
+            content:
+              '<strong>Weeks 3–4 — try harder material.</strong> Turn a few abstract terms into scenes that cue their actual definitions. Record both the cue and the explanation so you can check them. Add stops or a second route if recall remains reliable.',
+          },
+          {
+            id: 'blk-060',
+            type: 'paragraph',
+            content:
+              '<strong>Weeks 5–6 — test your use case.</strong> Compare recall and explanation for material you care about with your usual study method. Increase list length or reduce encoding time only if accuracy holds. Record how long encoding and checking take, not just the number recalled.',
+          },
+          {
+            id: 'blk-061',
+            type: 'paragraph',
+            content:
+              '<strong>An example retrieval schedule:</strong> later the same day → next day → three days later → one week later → several weeks later. At each point, walk the route from memory, explain the items, then check the source. Shorten the next gap if recall fails; no study establishes these exact intervals as optimal for this plan.',
+          },
+          {
+            id: 'blk-062',
+            type: 'heading-2',
+            content: 'What this will not do',
+            props: {
+              anchorId: 'what-this-will-not-do',
+            },
+          },
+          {
+            id: 'blk-063',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'what-this-will-not-do',
+              stop: 6,
+              locus: 'spatial-mind/engineering-memory-scenes/06',
+              room: 'Narrow-gate hall',
+              setting: 'study',
+              cast: 'leo',
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-06.webp',
+              action: 'opens a recall gate while a neighboring understanding gate remains closed.',
+              meaning:
+                'Loci training improves some recall tasks, while broad transfer is unproven and comprehension still needs its own work.',
+              probe: 'Which gate still needs its own work?',
+              beat: 'Respect the limit',
+              connection:
+                'The separate gates keep measured recall gains from being mistaken for comprehension or general intelligence.',
+            },
+          },
+          {
+            id: 'blk-064',
+            type: 'paragraph',
+            content: 'I would rather you hear this from me than discover it.',
+          },
+          {
+            id: 'blk-065',
+            type: 'paragraph',
+            content:
+              '<strong>It has not been shown to make you generally smarter.</strong> Li and colleagues (2021) compared loci training with dual n-back on two untrained working-memory tasks. Both groups improved on digit span; only the n-back group improved on change detection in that study. This is limited evidence about transfer, not a verdict on every ability or learner.',
+          },
+          {
+            id: 'blk-066',
+            type: 'paragraph',
+            content:
+              "<strong>The strongest quantitative evidence concerns recall.</strong> The 2025 pooled estimate addresses immediate serial recall against rehearsal, and Dresler's headline result used free recall. Some studies also include recognition, but these findings do not establish a general recognition benefit or a proven lack of one.",
+          },
+          {
+            id: 'blk-067',
+            type: 'paragraph',
+            content:
+              '<strong>It takes preparation.</strong> Building a route and images costs time. For a short-lived list, compare that cost with simpler rehearsal or notes; the method is useful only when the recall benefit is worth it.',
+          },
+          {
+            id: 'blk-068',
+            type: 'paragraph',
+            content:
+              '<strong>It does not remove the need for understanding.</strong> Loci store what you give them. Put in a formula you cannot derive and you will recall a formula you cannot derive.',
+          },
+          {
+            id: 'blk-069',
+            type: 'paragraph',
+            content:
+              '<strong>Interference can happen.</strong> If old scenes compete with new ones at the same stop, change routes or add a clear context cue.',
+          },
+          {
+            id: 'blk-070',
+            type: 'paragraph',
+            content:
+              '<strong>Ceilings vary.</strong> The training effects above are group means with real spread. Some people take to it immediately; others need longer than six weeks.',
+          },
+          {
+            id: 'blk-071',
+            type: 'heading-2',
+            content: 'The end of the road',
+            props: {
+              anchorId: 'the-end-of-the-road',
+            },
+          },
+          {
+            id: 'blk-072',
+            type: 'article-scene',
+            content: '',
+            props: {
+              sectionId: 'the-end-of-the-road',
+              stop: 7,
+              locus: 'spatial-mind/engineering-memory-scenes/07',
+              room: 'Last-hook study',
+              setting: 'workshop',
+              cast: 'link',
+              art: '/articles/scenes/spatial-mind/engineering-memory-scenes-07.webp',
+              action: 'fastens a once-loose idea to the final fixed hook on the route.',
+              meaning:
+                'A familiar place and action can cue a fact; retrieval with checking tests whether the idea remains usable.',
+              probe: 'How will you find this idea next month?',
+              beat: 'Keep the address',
+              connection:
+                'The final hook joins place, action, retrieval, and checking into one testable study routine.',
+            },
+          },
+          {
+            id: 'blk-073',
+            type: 'paragraph',
+            content:
+              'The series began with a map metaphor. The evidence now lets us keep a useful part of it without turning it into a universal theory of memory.',
+          },
+          {
+            id: 'blk-074',
+            type: 'paragraph',
+            content:
+              'Spatial-navigation systems support physical routes, and some experiments report map-like signals in learned nonspatial tasks. Those studies differ in species and measurements. Separately, expert memorizers often use spatial strategies, and one controlled six-week comparison found large gains in <strong>72-word free recall</strong> for novices taught the method of loci. None of this proves that every memory needs a spatial address.',
+          },
+          {
+            id: 'blk-075',
+            type: 'paragraph',
+            content: 'The practical upshot is small enough to hold in one hand.',
+          },
+          {
+            id: 'blk-076',
+            type: 'paragraph',
+            content:
+              '<strong>A familiar place can give a hard-to-recall idea another cue.</strong>',
+          },
+          {
+            id: 'blk-077',
+            type: 'paragraph',
+            content: 'Build one, then test whether it helps you recall and explain what matters.',
+          },
+          {
+            id: 'blk-078',
+            type: 'article-simulator',
+            content: '',
+            props: {
+              simulatorId: 'loci-collision-builder',
+            },
+          },
+          {
+            id: 'blk-079',
+            type: 'article-callout',
+            content: '',
+            props: {
+              tone: 'summary',
+              title: 'What to remember',
+              anchorId: 'what-to-remember',
+              items: [
+                'In a controlled study with pseudo-random assignment, six weeks of loci training produced a mean gain of about 35 words on a 72-word free-recall test; individual results vary.',
+                'Start with a familiar, ordered route and one clear cue per stop, then adapt the scene if it fails to prompt the intended idea.',
+                'Retrieve, check your answer, and revisit it after a gap. The six-week plan above is a practice suggestion, not a tested protocol.',
+                'Evidence for broad transfer is limited, and recalled material still needs to be understood.',
+              ],
+            },
+          },
+          {
+            id: 'blk-080',
+            type: 'article-callout',
+            content:
+              'Choose a place you know and name ten stops along one route. Walk it from memory, then check what you missed. When the stops are easy to distinguish, place a short list and test both the items and what they mean after a delay.',
+            props: {
+              tone: 'try',
+              title: 'Try this',
+              anchorId: 'try-this',
+              items: [],
+            },
+          },
+          {
+            id: 'blk-081',
+            type: 'article-sources',
+            content: '',
+            props: {
+              items: [
+                'Cicero, De Oratore, Book II; Yates, F. A. (1966). The Art of Memory.',
+                'Maguire, E. A., Valentine, E. R., Wilding, J. M., &amp; Kapur, N. (2003). Routes to remembering: the brains behind superior memory. Nature Neuroscience, 6(1), 90–95.',
+                'Dresler, M., et al. (2017). Mnemonic training reshapes brain networks to support superior memory. Neuron, 93(5), 1227–1235.',
+                'Twomey, C., &amp; Kroneisen, M. (2021). The effectiveness of the loci method as a mnemonic device. Quarterly Journal of Experimental Psychology.',
+                'Ondřej, J. (2025). The method of loci in the context of psychological research: a systematic review and meta-analysis. British Journal of Psychology, 116(4), 930–986.',
+                'Paivio, A. (1971). Imagery and Verbal Processes; Paivio, Yuille &amp; Madigan (1968) concreteness norms.',
+                'Rogers, T. B., Kuiper, N. A., &amp; Kirker, W. S. (1977). Self-reference and the encoding of personal information. JPSP, 35(9), 677–688.',
+                'Slamecka, N. J., &amp; Graf, P. (1978). The generation effect. JEP: HLM, 4(6), 592–604.',
+                'McDaniel, M. A., &amp; Einstein, G. O. (1986). Bizarre imagery as an effective memory aid. JEP: LMC, 12(1), 54–65.',
+                'Roediger, H. L., &amp; Karpicke, J. D. (2006). Psychological Science, 17(3), 249–255.',
+                'Cepeda, N. J., et al. (2008). Psychological Science, 19(11), 1095–1102.',
+                'Li, W., Zhang, Q., Qiao, H., Jin, D., Ngetich, R. K., Zhang, J., Jin, Z., &amp; Li, L. (2021). Dual n-back working memory training evinces superior transfer effects compared to the method of loci. Scientific Reports, 11, 3072.',
+              ],
+            },
+          },
         ],
-        "glimpses": [
-          3,
-          4,
-          5
-        ]
       },
-      "highlight": {
-        "src": "/articles/scenes/spatial-mind/engineering-memory-scenes-04.webp",
-        "alt": "Piano-lamp observatory: Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other.",
-        "room": "Piano-lamp observatory"
-      },
-      "readingMinutes": 11,
-      "sceneCount": 7,
-      "category": "Practice & method",
-      "date": "2026-09-10",
-      "tags": [
-        "memory",
-        "method-of-loci",
-        "memory-palace",
-        "training",
-        "deliberate-practice"
-      ],
-      "video": null,
-      "hero": {
-        "src": "/articles/heroes/engineering-memory-scenes.svg",
-        "alt": "A corridor in one-point perspective with numbered loci zig-zagging down the floor toward a glowing vanishing point"
-      },
-      "doc": {
-        "format": "linear-blocks",
-        "version": 1,
-        "blocks": [
-          {
-            "id": "blk-001",
-            "type": "paragraph",
-            "content": "The previous lessons found a practical opening: a familiar place can become a cue for material that is hard to recall. That is a strategy to test, not a claim that every memory is filed by location."
-          },
-          {
-            "id": "blk-002",
-            "type": "paragraph",
-            "content": "The <strong>method of loci</strong> is old, and controlled training studies show that people can learn it. The measured gains concern particular recall tasks; the method still has to earn its place in your own study routine."
-          },
-          {
-            "id": "blk-003",
-            "type": "heading-2",
-            "content": "The origin story is a legend — the method is not",
-            "props": {
-              "anchorId": "the-origin-story-is-a-legend-the-method-is-not"
-            }
-          },
-          {
-            "id": "blk-004",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-origin-story-is-a-legend-the-method-is-not",
-              "stop": 1,
-              "locus": "spatial-mind/engineering-memory-scenes/01",
-              "room": "Banquet-chair study",
-              "setting": "workshop",
-              "cast": "leo",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-01.webp",
-              "action": "walks past the chairs of a ruined banquet and retrieves each place in order.",
-              "meaning": "The Simonides banquet is a later legend, while the ordered-place method itself has a documented long history.",
-              "probe": "Which part is tradition and which is the method?",
-              "beat": "A durable method",
-              "connection": "The banquet route distinguishes the documented ordered-place method from its uncertain origin legend."
-            }
-          },
-          {
-            "id": "blk-005",
-            "type": "paragraph",
-            "content": "The traditional tale: at a banquet in ancient Greece, the poet Simonides of Ceos steps outside; the roof collapses; the bodies are unidentifiable; Simonides names every victim by recalling <strong>where each had been sitting</strong>. From this, the art of memory."
-          },
-          {
-            "id": "blk-006",
-            "type": "paragraph",
-            "content": "It is a good story and it is almost certainly not history. It reaches us through Cicero's <em>De Oratore</em>, written around 55 BCE — roughly four centuries after Simonides lived. Frances Yates, whose <em>The Art of Memory</em> is the definitive scholarly account, treats it as tradition rather than record."
-          },
-          {
-            "id": "blk-007",
-            "type": "paragraph",
-            "content": "What <em>is</em> documented is that the technique itself — the <strong>method of loci</strong> — appears in classical rhetoric, survived through medieval and Renaissance memory arts, and is used by many competitive memory athletes."
-          },
-          {
-            "id": "blk-008",
-            "type": "heading-2",
-            "content": "Three lines of evidence",
-            "props": {
-              "anchorId": "three-lines-of-evidence"
-            }
-          },
-          {
-            "id": "blk-009",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "three-lines-of-evidence",
-              "stop": 2,
-              "locus": "spatial-mind/engineering-memory-scenes/02",
-              "room": "Athlete-route workshop",
-              "setting": "archive",
-              "cast": "link",
-              "supportCast": "leo",
-              "interaction": "Leo anchors one carried word tile to a fixed fixture on Link's familiar floor route while Link carries the next tile forward.",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-02.webp",
-              "action": "carries nonspatial word tiles around a familiar floor route.",
-              "meaning": "Experts often use spatial strategies, and controlled training shows large gains on trained list recall.",
-              "probe": "What did the route do for the word tiles?",
-              "beat": "Evidence of gain",
-              "connection": "The carried tiles connect expert strategy and a controlled training comparison to measured word-list recall."
-            }
-          },
-          {
-            "id": "blk-010",
-            "type": "paragraph",
-            "content": "<strong>1. Expert memorizers used spatial strategies.</strong>"
-          },
-          {
-            "id": "blk-011",
-            "type": "paragraph",
-            "content": "In 2003, Maguire, Valentine, Wilding and Kapur compared ten leading memorizers with ten matched controls using cognitive tests and brain imaging."
-          },
-          {
-            "id": "blk-012",
-            "type": "paragraph",
-            "content": "The researchers did not find a structural brain difference in this small sample. During the studied learning tasks, the experts recruited regions associated with spatial memory, including parts of the hippocampus and retrosplenial cortex. A null structural finding in ten people does not rule out every anatomical or developmental difference."
-          },
-          {
-            "id": "blk-013",
-            "type": "paragraph",
-            "content": "And nine of the ten reported using the method of loci."
-          },
-          {
-            "id": "blk-014",
-            "type": "article-callout",
-            "content": "In this sample, the experts engaged spatial-memory regions while learning, and nine of ten reported using the method of loci. The study supports a strategy account without proving that expertise is only strategy.",
-            "props": {
-              "tone": "key",
-              "title": "A strategy visible in the task",
-              "anchorId": "a-strategy-visible-in-the-task",
-              "items": []
-            }
-          },
-          {
-            "id": "blk-015",
-            "type": "paragraph",
-            "content": "<strong>2. Six weeks of training improved word-list recall.</strong>"
-          },
-          {
-            "id": "blk-016",
-            "type": "paragraph",
-            "content": "Martin Dresler and colleagues studied whether novices could improve with training in 2017."
-          },
-          {
-            "id": "blk-017",
-            "type": "paragraph",
-            "content": "They studied 23 elite memory athletes and 51 male novices with no prior mnemonic training. After baseline testing, the novices were <strong>pseudo-randomly assigned</strong> to method-of-loci training, an active control doing working-memory n-back training, or a passive control. The two training groups did <strong>40 sessions of 30 minutes over six weeks</strong>."
-          },
-          {
-            "id": "blk-018",
-            "type": "paragraph",
-            "content": "The test was free recall of 72 nouns. Everyone started around 26–30 words."
-          },
-          {
-            "id": "blk-019",
-            "type": "bullet-list",
-            "content": "<strong>Method of loci group: +35 words.</strong> Roughly 61 out of 72. (For scale: the elite athletes scored about 71 out of 72; the athletes' matched controls, about 40.)"
-          },
-          {
-            "id": "blk-020",
-            "type": "bullet-list",
-            "content": "<strong>Working-memory training group: +11.</strong>"
-          },
-          {
-            "id": "blk-021",
-            "type": "bullet-list",
-            "content": "<strong>Passive control: +7.</strong>"
-          },
-          {
-            "id": "blk-022",
-            "type": "image",
-            "content": "The gains were measured on recall of 72 nouns after this specific training program.",
-            "props": {
-              "url": "/articles/figures/22-training-results.svg",
-              "alt": "Bar chart comparing improvement across the three training groups",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 620
-            }
-          },
-          {
-            "id": "blk-023",
-            "type": "paragraph",
-            "content": "At the four-month follow-up, the trained group was still about <strong>22 words above baseline</strong> when participants <strong>re-encoded the baseline word list</strong> and recalled it after 15 minutes. That tests whether a recall advantage remained; it is not a four-month test of untouched memory for the original list."
-          },
-          {
-            "id": "blk-024",
-            "type": "paragraph",
-            "content": "Resting-state functional connectivity shifted toward a pattern observed in the athletes, and the degree of similarity was associated with recall improvement. This is an association measured in this training comparison, not proof that a specific network change caused each word recalled."
-          },
-          {
-            "id": "blk-025",
-            "type": "paragraph",
-            "content": "<strong>3. It shows up across the wider literature — with real uncertainty attached.</strong>"
-          },
-          {
-            "id": "blk-026",
-            "type": "paragraph",
-            "content": "A 2025 systematic review and meta-analysis in the <em>British Journal of Psychology</em> included 68 studies. Its qualitative analyses covered roughly 2,600 younger and 2,400 older adults. One quantitative estimate for young adults compared immediate serial recall with rehearsal (<strong>d ≈ 0.42</strong>, 936 participants); a separate older-adult estimate compared performance before and after training (<strong>d ≈ 1.05</strong>, 1,919 participants)."
-          },
-          {
-            "id": "blk-027",
-            "type": "paragraph",
-            "content": "Those figures are <strong>not the same comparison</strong> and cannot be read as an age contrast. Both reported confidence intervals touch zero, and the review found substantial heterogeneity and signs of publication bias. It rated the underlying evidence for these groups as very low certainty. Its pooled adult estimate favored the method for immediate serial recall, but the authors warned against treating that number as a dependable promise for every learner or task."
-          },
-          {
-            "id": "blk-028",
-            "type": "paragraph",
-            "content": "The controlled training comparison is encouraging for word-list recall. The broader literature is more variable, and the evidence is narrower than a general memory upgrade."
-          },
-          {
-            "id": "blk-029",
-            "type": "heading-2",
-            "content": "Build a route you can revisit",
-            "props": {
-              "anchorId": "build-a-route-you-can-revisit"
-            }
-          },
-          {
-            "id": "blk-030",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "build-a-route-you-can-revisit",
-              "stop": 3,
-              "locus": "spatial-mind/engineering-memory-scenes/03",
-              "room": "Ten-door archive",
-              "setting": "observatory",
-              "cast": "bruno",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-03.webp",
-              "action": "fixes ten distinct door handles in one unchanging order.",
-              "meaning": "Choose distinct, ordered locations to create a reliable route for later retrieval.",
-              "probe": "How does a fixed order help you revisit the doors?",
-              "beat": "Build addresses",
-              "connection": "The fixed handles establish an ordered route for placing and later finding the images."
-            }
-          },
-          {
-            "id": "blk-031",
-            "type": "paragraph",
-            "content": "Start with locations you can reliably bring to mind."
-          },
-          {
-            "id": "blk-032",
-            "type": "image",
-            "content": "An ordered route is a deliberate cue for recalling the items you placed there.",
-            "props": {
-              "url": "/articles/figures/20-memory-palace.svg",
-              "alt": "A floor plan with ten numbered loci connected by a fixed route",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 750
-            }
-          },
-          {
-            "id": "blk-033",
-            "type": "paragraph",
-            "content": "<strong>Start familiar.</strong> Your flat, commute, or an old school can save you the work of learning a route first. An invented or virtual place may also work if you know it well enough to revisit reliably."
-          },
-          {
-            "id": "blk-034",
-            "type": "paragraph",
-            "content": "<strong>Fix an order.</strong> Choose a starting point and a sequence of stops. This is especially useful when the order of the material matters."
-          },
-          {
-            "id": "blk-035",
-            "type": "paragraph",
-            "content": "<strong>Make stops easy to tell apart.</strong> If two spots blend together in your mind, choose more distinctive landmarks."
-          },
-          {
-            "id": "blk-036",
-            "type": "paragraph",
-            "content": "<strong>Name each stop.</strong> A door, lamp, and table are often easier to distinguish than a row of similar doors."
-          },
-          {
-            "id": "blk-037",
-            "type": "paragraph",
-            "content": "<strong>Watch for interference.</strong> When old and new images compete at the same stop, give the lists different routes or add a clear context cue."
-          },
-          {
-            "id": "blk-038",
-            "type": "paragraph",
-            "content": "Ten stops are enough for a first attempt. Walk the route from memory once or twice before adding content, then check that you can name each stop in order. Walking it backwards is an optional way to inspect how well you know the locations."
-          },
-          {
-            "id": "blk-039",
-            "type": "heading-2",
-            "content": "Ten prompts for the scene itself",
-            "props": {
-              "anchorId": "ten-prompts-for-the-scene-itself"
-            }
-          },
-          {
-            "id": "blk-040",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "ten-prompts-for-the-scene-itself",
-              "stop": 4,
-              "locus": "spatial-mind/engineering-memory-scenes/04",
-              "room": "Piano-lamp observatory",
-              "setting": "gallery",
-              "cast": "tya",
-              "supportCast": "bruno",
-              "interaction": "Bruno holds the piano lid as Tya braces it with the lamp, making the two objects act on each other.",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-04.webp",
-              "action": "wedges a lamp beneath a piano lid so the two objects act on each other.",
-              "meaning": "A clear action can represent the intended relation; later recall shows whether the cue works.",
-              "probe": "What does the lamp do that a nearby lamp would not?",
-              "beat": "Make contact",
-              "connection": "The wedged lamp illustrates a cue design prompt: make the intended relation visible, then test recall."
-            }
-          },
-          {
-            "id": "blk-041",
-            "type": "paragraph",
-            "content": "The method-of-loci evidence supports using an ordered route. The prompts below combine practical design choices with findings about imagery, self-reference, generation, and retrieval; <strong>they have not been tested as one ten-part recipe</strong>."
-          },
-          {
-            "id": "blk-042",
-            "type": "image",
-            "content": "",
-            "props": {
-              "url": "/articles/figures/21-scene-encoding-rules.svg",
-              "alt": "Ten optional prompts for making a mnemonic scene, with notes on the evidence and practical use",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 850
-            }
-          },
-          {
-            "id": "blk-043",
-            "type": "paragraph",
-            "content": "<strong>1. Choose the stop first.</strong> Decide where the item will go before inventing its image. The stop becomes the cue you will revisit."
-          },
-          {
-            "id": "blk-044",
-            "type": "paragraph",
-            "content": "<strong>2. Begin with one item per stop.</strong> This keeps a first route simple. Later you can combine related items if your own recall stays reliable."
-          },
-          {
-            "id": "blk-045",
-            "type": "paragraph",
-            "content": "<strong>3. Give hard-to-picture ideas a cue.</strong> You can picture a balloon swallowing a shopfront to cue <em>inflation</em>. Paivio's work helps explain why imageable material can be easier to recall, but the image must still point back to the correct definition."
-          },
-          {
-            "id": "blk-046",
-            "type": "paragraph",
-            "content": "<strong>4. Add an action when it helps.</strong> A balloon expanding around the shop suggests a change. An action can make a cue easier to reconstruct; no single action is required by a particular cell type."
-          },
-          {
-            "id": "blk-047",
-            "type": "paragraph",
-            "content": "<strong>5. Show the relation.</strong> If two terms depend on each other, let their images interact in a way that reflects that relationship. Check that the scene prompts the intended idea rather than a different story."
-          },
-          {
-            "id": "blk-048",
-            "type": "paragraph",
-            "content": "<strong>6. Use personal relevance when it fits.</strong> Rogers, Kuiper and Kirker (1977) found a self-reference advantage for judged words. That supports asking how an item relates to you; it does not show that you must physically stand inside every imagined scene."
-          },
-          {
-            "id": "blk-049",
-            "type": "paragraph",
-            "content": "<strong>7. Make the cue yourself, then check it.</strong> The generation effect shows benefits in some tasks when people produce material instead of reading it. It is a reason to try your own image, not proof that every self-made image beats every provided one or that a particular app performs poorly."
-          },
-          {
-            "id": "blk-050",
-            "type": "paragraph",
-            "content": "<strong>8. Make a cue distinctive, not merely strange.</strong> McDaniel and Einstein (1986) found that bizarre imagery can help under some list conditions. An exaggerated feature is useful only if it helps you retrieve the right meaning."
-          },
-          {
-            "id": "blk-051",
-            "type": "paragraph",
-            "content": "<strong>9. Retrieve, then check.</strong> Walk the route without looking, say what each image means, and compare your answer with the source. Retrieval practice can help retention; feedback catches errors before they settle in."
-          },
-          {
-            "id": "blk-052",
-            "type": "paragraph",
-            "content": "<strong>10. Return after a gap.</strong> Try recall later the same day, then on another day, and gradually extend the interval when you succeed. Research on spaced practice supports revisiting material over time; this exact schedule is a starter suggestion, not a tested optimum for loci."
-          },
-          {
-            "id": "blk-053",
-            "type": "heading-2",
-            "content": "A six-week practice plan to test",
-            "props": {
-              "anchorId": "a-six-week-practice-plan-to-test"
-            }
-          },
-          {
-            "id": "blk-054",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "a-six-week-practice-plan-to-test",
-              "stop": 5,
-              "locus": "spatial-mind/engineering-memory-scenes/05",
-              "room": "Six-week gallery",
-              "setting": "hall",
-              "cast": "ness",
-              "supportCast": "leo",
-              "interaction": "Leo turns the next return dial farther along Ness's six-week row while Ness tests an earlier dial on the same route.",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-05.webp",
-              "action": "stretches a route across six marked weeks, leaving widening return gaps.",
-              "meaning": "This suggested practice plan grows from simple routes to testing useful recall; its exact sequence was not studied as a package.",
-              "probe": "What changes across the six weeks?",
-              "beat": "Train the walk",
-              "connection": "The widening visits offer a suggested six-week practice plan whose exact sequence has not been tested."
-            }
-          },
-          {
-            "id": "blk-055",
-            "type": "image",
-            "content": "",
-            "props": {
-              "url": "/articles/figures/23-training-protocol.svg",
-              "alt": "An illustrative six-week practice plan for routes, cues, self-testing, and adjusting retrieval gaps",
-              "width": 100,
-              "intrinsicWidth": 960,
-              "intrinsicHeight": 700
-            }
-          },
-          {
-            "id": "blk-056",
-            "type": "paragraph",
-            "content": "This is a <strong>starter plan</strong>, not the protocol tested by Dresler's group. Their participants practiced for 40 half-hour sessions, built several routes, and trained on word lists or images. Use the plan below to practice the same broad skill, and measure your own recall before treating it as useful."
-          },
-          {
-            "id": "blk-057",
-            "type": "paragraph",
-            "content": "<strong>Week 1 — build one route.</strong> Choose ten familiar stops in a set order. Walk it from memory until you can name the stops without looking. Try the reverse order if it helps you check distinctness."
-          },
-          {
-            "id": "blk-058",
-            "type": "paragraph",
-            "content": "<strong>Week 2 — put things in it.</strong> Start with ten concrete nouns, one at each stop. Recall later without looking, then check. Try a new list when you can distinguish it from the first; use another route if old images interfere."
-          },
-          {
-            "id": "blk-059",
-            "type": "paragraph",
-            "content": "<strong>Weeks 3–4 — try harder material.</strong> Turn a few abstract terms into scenes that cue their actual definitions. Record both the cue and the explanation so you can check them. Add stops or a second route if recall remains reliable."
-          },
-          {
-            "id": "blk-060",
-            "type": "paragraph",
-            "content": "<strong>Weeks 5–6 — test your use case.</strong> Compare recall and explanation for material you care about with your usual study method. Increase list length or reduce encoding time only if accuracy holds. Record how long encoding and checking take, not just the number recalled."
-          },
-          {
-            "id": "blk-061",
-            "type": "paragraph",
-            "content": "<strong>An example retrieval schedule:</strong> later the same day → next day → three days later → one week later → several weeks later. At each point, walk the route from memory, explain the items, then check the source. Shorten the next gap if recall fails; no study establishes these exact intervals as optimal for this plan."
-          },
-          {
-            "id": "blk-062",
-            "type": "heading-2",
-            "content": "What this will not do",
-            "props": {
-              "anchorId": "what-this-will-not-do"
-            }
-          },
-          {
-            "id": "blk-063",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "what-this-will-not-do",
-              "stop": 6,
-              "locus": "spatial-mind/engineering-memory-scenes/06",
-              "room": "Narrow-gate hall",
-              "setting": "study",
-              "cast": "leo",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-06.webp",
-              "action": "opens a recall gate while a neighboring understanding gate remains closed.",
-              "meaning": "Loci training improves some recall tasks, while broad transfer is unproven and comprehension still needs its own work.",
-              "probe": "Which gate still needs its own work?",
-              "beat": "Respect the limit",
-              "connection": "The separate gates keep measured recall gains from being mistaken for comprehension or general intelligence."
-            }
-          },
-          {
-            "id": "blk-064",
-            "type": "paragraph",
-            "content": "I would rather you hear this from me than discover it."
-          },
-          {
-            "id": "blk-065",
-            "type": "paragraph",
-            "content": "<strong>It has not been shown to make you generally smarter.</strong> Li and colleagues (2021) compared loci training with dual n-back on two untrained working-memory tasks. Both groups improved on digit span; only the n-back group improved on change detection in that study. This is limited evidence about transfer, not a verdict on every ability or learner."
-          },
-          {
-            "id": "blk-066",
-            "type": "paragraph",
-            "content": "<strong>The strongest quantitative evidence concerns recall.</strong> The 2025 pooled estimate addresses immediate serial recall against rehearsal, and Dresler's headline result used free recall. Some studies also include recognition, but these findings do not establish a general recognition benefit or a proven lack of one."
-          },
-          {
-            "id": "blk-067",
-            "type": "paragraph",
-            "content": "<strong>It takes preparation.</strong> Building a route and images costs time. For a short-lived list, compare that cost with simpler rehearsal or notes; the method is useful only when the recall benefit is worth it."
-          },
-          {
-            "id": "blk-068",
-            "type": "paragraph",
-            "content": "<strong>It does not remove the need for understanding.</strong> Loci store what you give them. Put in a formula you cannot derive and you will recall a formula you cannot derive."
-          },
-          {
-            "id": "blk-069",
-            "type": "paragraph",
-            "content": "<strong>Interference can happen.</strong> If old scenes compete with new ones at the same stop, change routes or add a clear context cue."
-          },
-          {
-            "id": "blk-070",
-            "type": "paragraph",
-            "content": "<strong>Ceilings vary.</strong> The training effects above are group means with real spread. Some people take to it immediately; others need longer than six weeks."
-          },
-          {
-            "id": "blk-071",
-            "type": "heading-2",
-            "content": "The end of the road",
-            "props": {
-              "anchorId": "the-end-of-the-road"
-            }
-          },
-          {
-            "id": "blk-072",
-            "type": "article-scene",
-            "content": "",
-            "props": {
-              "sectionId": "the-end-of-the-road",
-              "stop": 7,
-              "locus": "spatial-mind/engineering-memory-scenes/07",
-              "room": "Last-hook study",
-              "setting": "workshop",
-              "cast": "link",
-              "art": "/articles/scenes/spatial-mind/engineering-memory-scenes-07.webp",
-              "action": "fastens a once-loose idea to the final fixed hook on the route.",
-              "meaning": "A familiar place and action can cue a fact; retrieval with checking tests whether the idea remains usable.",
-              "probe": "How will you find this idea next month?",
-              "beat": "Keep the address",
-              "connection": "The final hook joins place, action, retrieval, and checking into one testable study routine."
-            }
-          },
-          {
-            "id": "blk-073",
-            "type": "paragraph",
-            "content": "The series began with a map metaphor. The evidence now lets us keep a useful part of it without turning it into a universal theory of memory."
-          },
-          {
-            "id": "blk-074",
-            "type": "paragraph",
-            "content": "Spatial-navigation systems support physical routes, and some experiments report map-like signals in learned nonspatial tasks. Those studies differ in species and measurements. Separately, expert memorizers often use spatial strategies, and one controlled six-week comparison found large gains in <strong>72-word free recall</strong> for novices taught the method of loci. None of this proves that every memory needs a spatial address."
-          },
-          {
-            "id": "blk-075",
-            "type": "paragraph",
-            "content": "The practical upshot is small enough to hold in one hand."
-          },
-          {
-            "id": "blk-076",
-            "type": "paragraph",
-            "content": "<strong>A familiar place can give a hard-to-recall idea another cue.</strong>"
-          },
-          {
-            "id": "blk-077",
-            "type": "paragraph",
-            "content": "Build one, then test whether it helps you recall and explain what matters."
-          },
-          {
-            "id": "blk-078",
-            "type": "article-simulator",
-            "content": "",
-            "props": {
-              "simulatorId": "loci-collision-builder"
-            }
-          },
-          {
-            "id": "blk-079",
-            "type": "article-callout",
-            "content": "",
-            "props": {
-              "tone": "summary",
-              "title": "What to remember",
-              "anchorId": "what-to-remember",
-              "items": [
-                "In a controlled study with pseudo-random assignment, six weeks of loci training produced a mean gain of about 35 words on a 72-word free-recall test; individual results vary.",
-                "Start with a familiar, ordered route and one clear cue per stop, then adapt the scene if it fails to prompt the intended idea.",
-                "Retrieve, check your answer, and revisit it after a gap. The six-week plan above is a practice suggestion, not a tested protocol.",
-                "Evidence for broad transfer is limited, and recalled material still needs to be understood."
-              ]
-            }
-          },
-          {
-            "id": "blk-080",
-            "type": "article-callout",
-            "content": "Choose a place you know and name ten stops along one route. Walk it from memory, then check what you missed. When the stops are easy to distinguish, place a short list and test both the items and what they mean after a delay.",
-            "props": {
-              "tone": "try",
-              "title": "Try this",
-              "anchorId": "try-this",
-              "items": []
-            }
-          },
-          {
-            "id": "blk-081",
-            "type": "article-sources",
-            "content": "",
-            "props": {
-              "items": [
-                "Cicero, De Oratore, Book II; Yates, F. A. (1966). The Art of Memory.",
-                "Maguire, E. A., Valentine, E. R., Wilding, J. M., &amp; Kapur, N. (2003). Routes to remembering: the brains behind superior memory. Nature Neuroscience, 6(1), 90–95.",
-                "Dresler, M., et al. (2017). Mnemonic training reshapes brain networks to support superior memory. Neuron, 93(5), 1227–1235.",
-                "Twomey, C., &amp; Kroneisen, M. (2021). The effectiveness of the loci method as a mnemonic device. Quarterly Journal of Experimental Psychology.",
-                "Ondřej, J. (2025). The method of loci in the context of psychological research: a systematic review and meta-analysis. British Journal of Psychology, 116(4), 930–986.",
-                "Paivio, A. (1971). Imagery and Verbal Processes; Paivio, Yuille &amp; Madigan (1968) concreteness norms.",
-                "Rogers, T. B., Kuiper, N. A., &amp; Kirker, W. S. (1977). Self-reference and the encoding of personal information. JPSP, 35(9), 677–688.",
-                "Slamecka, N. J., &amp; Graf, P. (1978). The generation effect. JEP: HLM, 4(6), 592–604.",
-                "McDaniel, M. A., &amp; Einstein, G. O. (1986). Bizarre imagery as an effective memory aid. JEP: LMC, 12(1), 54–65.",
-                "Roediger, H. L., &amp; Karpicke, J. D. (2006). Psychological Science, 17(3), 249–255.",
-                "Cepeda, N. J., et al. (2008). Psychological Science, 19(11), 1095–1102.",
-                "Li, W., Zhang, Q., Qiao, H., Jin, D., Ngetich, R. K., Zhang, J., Jin, Z., &amp; Li, L. (2021). Dual n-back working memory training evinces superior transfer effects compared to the method of loci. Scientific Reports, 11, 3072."
-              ]
-            }
-          }
-        ]
-      }
-    }
-  ]
+    },
+  ],
 };
 
 export default series;

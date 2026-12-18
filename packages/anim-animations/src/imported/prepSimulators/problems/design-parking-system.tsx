@@ -8,15 +8,17 @@ import {
 } from '@linear-anim/runtime';
 import { createPrepRecorder } from '@linear-anim/runtime';
 import type { ProblemSimulator } from '../types';
-import {
-  VizStatRow,
-  VizInspector,
-  VizEmpty,
-} from '@linear-anim/runtime';
+import { VizStatRow, VizInspector, VizEmpty } from '@linear-anim/runtime';
 import { markAlgorithmCanvasView } from '../../../canvas';
 import { ArrayCanvas } from './array-canvas';
 import { OutputPill, type OutputItem, Pane } from './hash-family-kit';
-import { OpBanner, ServerRackGrid, dkMeta, dkSteps, type ServerRackItem } from './design-family-kit';
+import {
+  OpBanner,
+  ServerRackGrid,
+  dkMeta,
+  dkSteps,
+  type ServerRackItem,
+} from './design-family-kit';
 
 interface ParkingInput {
   big: number;
@@ -132,10 +134,12 @@ function View({ frame, previousFrame }: PluginViewProps<ParkingState>) {
   return (
     <ArrayCanvas
       className="hk-board dk-board"
-      steps={dkSteps('index slots[carType] directly',
+      steps={dkSteps(
+        'index slots[carType] directly',
         'if slots[carType] > 0: decrement & return true',
         'else: return false (never borrow across sizes)',
-        'O(1) time & space',)}
+        'O(1) time & space',
+      )}
       step={step}
       story={frame.move.caption}
       meta={dkMeta([
@@ -146,8 +150,14 @@ function View({ frame, previousFrame }: PluginViewProps<ParkingState>) {
     >
       <div className="hk-split">
         <OpBanner
-          badge={s.done ? 'DONE' : s.allowed === false ? 'FULL' : s.allowed === true ? 'PARKED' : 'INIT'}
-          sig={s.op ? `${s.op} → ${s.allowed}` : `ParkingSystem(${s.slots[1]}, ${s.slots[2]}, ${s.slots[3]})`}
+          badge={
+            s.done ? 'DONE' : s.allowed === false ? 'FULL' : s.allowed === true ? 'PARKED' : 'INIT'
+          }
+          sig={
+            s.op
+              ? `${s.op} → ${s.allowed}`
+              : `ParkingSystem(${s.slots[1]}, ${s.slots[2]}, ${s.slots[3]})`
+          }
           tone={tone}
           pills={[
             { label: 'big', value: s.slots[1], tone: 'look' },

@@ -154,14 +154,6 @@ function Inspector({ frame }: InspectorProps<RomanState>) {
 export const manifestId = 'prep-math-convert-integer-to-roman-numeral';
 export const title = 'Convert Integer to Roman Numeral';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -185,7 +177,8 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'C for 100, leaving the 94 untouched' },
       { label: 'MIM for the remaining 999' },
     ],
-    explain: '900, 90, and 4 are entries in the value table. They are taken before the smaller plain symbols.',
+    explain:
+      '900, 90, and 4 are entries in the value table. They are taken before the smaller plain symbols.',
   },
   {
     id: 'medium-core',
@@ -214,7 +207,8 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'The value table has a fixed number of symbols, and each symbol is tried a bounded number of times. What is the cost?',
+    prompt:
+      'The value table has a fixed number of symbols, and each symbol is tried a bounded number of times. What is the cost?',
     choices: [
       { label: 'O(1) time and O(1) space', correct: true },
       { label: 'O(n) time — a symbol is scanned once per unit' },

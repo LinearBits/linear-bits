@@ -30,7 +30,8 @@ export const quiz: QuizQuestion[] = [
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'Level order of that tree is [4, 2, 6, 1, 3, 5, 7]. 4 was just dequeued. What joins the frontier, and where?',
+    prompt:
+      'Level order of that tree is [4, 2, 6, 1, 3, 5, 7]. 4 was just dequeued. What joins the frontier, and where?',
     choices: [
       { label: '2 then 6, at the back of a queue', correct: true },
       { label: '6 then 2, at the back of a queue' },
@@ -45,7 +46,10 @@ export const quiz: QuizQuestion[] = [
     prompt: 'Which rule changes [4, 2, 6, 1, 3, 5, 7] into [4, 6, 2, 7, 5, 3, 1]?',
     choices: [
       { label: 'Enqueue left then right, dequeue from the front' },
-      { label: 'Push children on a stack and pop, so the right child is visited first', correct: true },
+      {
+        label: 'Push children on a stack and pop, so the right child is visited first',
+        correct: true,
+      },
       { label: 'Skip a null child instead of recording it' },
       { label: 'Record a node only after both subtrees return' },
     ],
@@ -56,23 +60,23 @@ export const quiz: QuizQuestion[] = [
 /** Ordered decomposition of the Go solution for the Code Studio reassemble drill. */
 export const codePieces: CodePiece[] = [
   {
-    id: "node",
-    code: "type Node struct{ Val int; Left, Right *Node }\nfunc inorder(n *Node, out *[]int) {\n\tif n == nil {\n\t\treturn\n\t}",
-    role: "node type — value plus left/right child pointers",
+    id: 'node',
+    code: 'type Node struct{ Val int; Left, Right *Node }\nfunc inorder(n *Node, out *[]int) {\n\tif n == nil {\n\t\treturn\n\t}',
+    role: 'node type — value plus left/right child pointers',
   },
   {
-    id: "core-a",
-    code: "\tinorder(n.Left, out)\n\t*out = append(*out, n.Val)\n\tinorder(n.Right, out)\n}",
-    role: "visit left subtree, current node, then right subtree",
+    id: 'core-a',
+    code: '\tinorder(n.Left, out)\n\t*out = append(*out, n.Val)\n\tinorder(n.Right, out)\n}',
+    role: 'visit left subtree, current node, then right subtree',
   },
   {
-    id: "core-b",
-    code: "func levelOrder(root *Node) []int {\n\tout := []int{}\n\tif root == nil {\n\t\treturn out\n\t}\n\tq := []*Node{root}",
-    role: "start breadth-first traversal with the root in a queue",
+    id: 'core-b',
+    code: 'func levelOrder(root *Node) []int {\n\tout := []int{}\n\tif root == nil {\n\t\treturn out\n\t}\n\tq := []*Node{root}',
+    role: 'start breadth-first traversal with the root in a queue',
   },
   {
-    id: "close",
-    code: "\tfor len(q) > 0 {\n\t\tn := q[0]\n\t\tq = q[1:]\n\t\tout = append(out, n.Val)\n\t\tif n.Left != nil {\n\t\t\tq = append(q, n.Left)\n\t\t}\n\t\tif n.Right != nil {\n\t\t\tq = append(q, n.Right)\n\t\t}\n\t}\n\treturn out\n}",
-    role: "return the breadth-first visit sequence",
+    id: 'close',
+    code: '\tfor len(q) > 0 {\n\t\tn := q[0]\n\t\tq = q[1:]\n\t\tout = append(out, n.Val)\n\t\tif n.Left != nil {\n\t\t\tq = append(q, n.Left)\n\t\t}\n\t\tif n.Right != nil {\n\t\t\tq = append(q, n.Right)\n\t\t}\n\t}\n\treturn out\n}',
+    role: 'return the breadth-first visit sequence',
   },
 ];

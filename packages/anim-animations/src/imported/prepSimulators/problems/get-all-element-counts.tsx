@@ -37,12 +37,7 @@ function record({ a }: CountsInput): Frame<CountsState>[] {
     done: false,
   }));
 
-  emit(
-    'INIT',
-    `n=${a.length}`,
-    `Bump counts[x] by 1. A repeat uses the same key.`,
-    {},
-  );
+  emit('INIT', `n=${a.length}`, `Bump counts[x] by 1. A repeat uses the same key.`, {});
 
   for (let i = 0; i < a.length; i++) {
     const x = a[i]!;
@@ -106,7 +101,15 @@ function View({ frame, previousFrame }: PluginViewProps<CountsState>) {
     const now = index === s.i && !s.done;
     return {
       value,
-      tone: s.done ? 'mem' : now ? 'now' : index === twin ? 'look' : s.i !== null && index < s.i ? 'mem' : '',
+      tone: s.done
+        ? 'mem'
+        : now
+          ? 'now'
+          : index === twin
+            ? 'look'
+            : s.i !== null && index < s.i
+              ? 'mem'
+              : '',
       ...(now
         ? move === 'BUMP'
           ? { sub: `→ ${countOf(value)}`, subTone: 'now' as const }
@@ -189,14 +192,6 @@ function Inspector({ frame }: InspectorProps<CountsState>) {
 export const manifestId = 'prep-hash-maps-get-all-element-counts';
 export const title = 'Get all element counts';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
@@ -249,14 +244,16 @@ const practiceQuiz: QuizQuestion[] = [
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'a has negatives and zeros, length n, d distinct values. What is the cost of the hash-map tally?',
+    prompt:
+      'a has negatives and zeros, length n, d distinct values. What is the cost of the hash-map tally?',
     choices: [
       { label: 'O(n log n) time, because the keys must be sorted' },
       { label: 'O(n) time and O(d) space. One increment per element.', correct: true },
       { label: 'O(n) time and O(1) space, using an array indexed by the value' },
       { label: 'O(d²) time, comparing every pair of distinct keys' },
     ],
-    explain: 'One pass, one hash update each. Negatives cannot live in an array indexed by value, so the map is O(d) space.',
+    explain:
+      'One pass, one hash update each. Negatives cannot live in an array indexed by value, so the map is O(d) space.',
   },
 ];
 export const simulator: ProblemSimulator = {

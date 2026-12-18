@@ -90,13 +90,7 @@ function record({ n }: ParenInput): Frame<ParenState>[] {
     { path: '', open: 0, close: 0 },
   );
 
-  const bt = (
-    path: string,
-    open: number,
-    close: number,
-    parentId: string,
-    depth: number,
-  ) => {
+  const bt = (path: string, open: number, close: number, parentId: string, depth: number) => {
     if (path.length === 2 * n) {
       results.push(path);
       settleDecision(parentId, 'accepted');

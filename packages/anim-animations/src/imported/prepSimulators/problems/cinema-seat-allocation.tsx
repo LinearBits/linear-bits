@@ -235,26 +235,20 @@ function Inspector({ frame }: InspectorProps<CinemaState>) {
 export const manifestId = 'prep-math-cinema-seat-allocation';
 export const title = 'Cinema Seat Allocation';
 
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = [
   {
     id: 'easy-pattern',
     difficulty: 'Easy',
-    prompt: 'n = 3. Reserved seats: (1, 2), (1, 3), (1, 8), (2, 6), (3, 1), (3, 10). How many families sit?',
+    prompt:
+      'n = 3. Reserved seats: (1, 2), (1, 3), (1, 8), (2, 6), (3, 1), (3, 10). How many families sit?',
     choices: [
       { label: '4. Start at 6; row 1 and row 2 each lose one; row 3 keeps both', correct: true },
       { label: '6. Reserved seats never change the starting count' },
       { label: '2. Every reserved row seats nobody' },
       { label: '3. Row 3 loses a family because seats 1 and 10 are taken' },
     ],
-    explain: 'Row 1 keeps only 4-7. Row 2 keeps only 2-5. Seats 1 and 10 sit outside every window, so row 3 stays at 2.',
+    explain:
+      'Row 1 keeps only 4-7. Row 2 keeps only 2-5. Seats 1 and 10 sit outside every window, so row 3 stays at 2.',
   },
   {
     id: 'easy-goal',
@@ -266,19 +260,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: 'Keep 2. The middle window alone seats two families' },
       { label: 'Skip row 1 and inspect row 2 first' },
     ],
-    explain: 'One surviving window seats one family. The row was counted as 2, so the running total falls to 5.',
+    explain:
+      'One surviving window seats one family. The row was counted as 2, so the running total falls to 5.',
   },
   {
     id: 'medium-core',
     difficulty: 'Medium',
-    prompt: 'A row has only seat 8 reserved. Windows 2-5 and 4-7 are both free. How many families does that row seat?',
+    prompt:
+      'A row has only seat 8 reserved. Windows 2-5 and 4-7 are both free. How many families does that row seat?',
     choices: [
       { label: '1. Those windows share seats 4 and 5, so they cannot both be used', correct: true },
       { label: '2. Each free window seats its own family' },
       { label: '0. A reserved seat blocks the whole row' },
       { label: '2. Seat 8 is outside 6-9' },
     ],
-    explain: 'Both outer windows are required for two families. Left and middle overlap, and the right window is blocked.',
+    explain:
+      'Both outer windows are required for two families. Left and middle overlap, and the right window is blocked.',
   },
   {
     id: 'hard-pitfall',
@@ -290,19 +287,22 @@ const practiceQuiz: QuizQuestion[] = [
       { label: '1999999998. Seat 5 blocks every window, and seat 10 closes 6-9' },
       { label: '2. Only the two reserved rows can hold families' },
     ],
-    explain: 'Only reserved rows are examined. Seat 5 leaves 6-9 open. Seat 10 is outside every window.',
+    explain:
+      'Only reserved rows are examined. Seat 5 leaves 6-9 open. Seat 10 is outside every window.',
   },
   {
     id: 'hard-complexity',
     difficulty: 'Hard',
-    prompt: 'Each reserved row is handled once, and untouched rows stay in the starting total. What is the cost?',
+    prompt:
+      'Each reserved row is handled once, and untouched rows stay in the starting total. What is the cost?',
     choices: [
       { label: 'O(reservations) time and O(reserved rows) space', correct: true },
       { label: 'O(n) time — every row is visited, even when n is 1000000000' },
       { label: 'O(reservations) time and O(n) space — store a seat array for every row' },
       { label: 'O(1) time and O(1) space — the answer is always 2n' },
     ],
-    explain: 'The map holds only rows that contain a reservation. Each of those rows updates the count in constant work.',
+    explain:
+      'The map holds only rows that contain a reservation. Each of those rows updates the count in constant work.',
   },
 ];
 export const simulator: ProblemSimulator = {

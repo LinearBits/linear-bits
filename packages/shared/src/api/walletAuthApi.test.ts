@@ -37,7 +37,9 @@ describe('wallet auth', () => {
 
     await expect(signInWithEthereum()).resolves.toMatchObject({ ok: true, status: 200 });
 
-    const signRequest = providerRequest.mock.calls.find(([request]) => request.method === 'personal_sign');
+    const signRequest = providerRequest.mock.calls.find(
+      ([request]) => request.method === 'personal_sign',
+    );
     const message = signRequest?.[0].params?.[0];
     expect(message).toContain('\n\nSign in to LinearBits.\n\n');
     expect(message).not.toContain('Sign in to Linear Bits.');

@@ -180,10 +180,7 @@ function Inspector({ frame }: InspectorProps<HeightState>) {
       <VizStatRow k="active node" v={cur !== null ? s.nodes[cur]!.val : '—'} />
       <VizStatRow k="children" v={cur !== null ? s.nodes[cur]!.children.length || 'leaf' : '—'} />
       <VizStatRow k="best child h" v={cur !== null ? (s.best[cur]! ?? 0) : '—'} />
-      <VizStatRow
-        k="h(node)"
-        v={cur !== null && s.height[cur]! !== null ? s.height[cur]! : '…'}
-      />
+      <VizStatRow k="h(node)" v={cur !== null && s.height[cur]! !== null ? s.height[cur]! : '…'} />
       <VizStatRow k="tree height" v={s.answer !== null ? s.answer : '…'} />
     </VizInspector>
   );
@@ -191,15 +188,6 @@ function Inspector({ frame }: InspectorProps<HeightState>) {
 
 export const manifestId = 'prep-trees-nary-tree-height';
 export const title = 'Get height';
-
-
-
-
-
-
-
-
-
 
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-trees-nary-tree-height');
 export const simulator: ProblemSimulator = {

@@ -331,7 +331,8 @@ function readSubdocPanelMap(
   }
 
   const elementsMap = panelContent(doc, panel, nodeId, 'elements', false) as
-    Y.Map<WhiteboardElement> | undefined;
+    | Y.Map<WhiteboardElement>
+    | undefined;
   const elements = elementsMap ? handOutElements(elementsMap) : [];
 
   let strokes: string[] | undefined;

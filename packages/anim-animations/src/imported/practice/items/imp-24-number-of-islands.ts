@@ -5,8 +5,7 @@ export const bundle: PracticeBundle = {
     {
       id: 'easy-pattern',
       difficulty: 'Easy',
-      prompt:
-        'The grid is [[1,1,0,0],[1,0,0,1],[0,0,1,1],[0,0,0,0]]. How many islands are there?',
+      prompt: 'The grid is [[1,1,0,0],[1,0,0,1],[0,0,1,1],[0,0,0,0]]. How many islands are there?',
       choices: [
         { label: '1. Every land cell touches another by a diagonal' },
         { label: '2. (0,0) starts one island, and (1,3) starts the other', correct: true },
@@ -25,7 +24,8 @@ export const bundle: PracticeBundle = {
         { label: 'A count for (0,0) and another for (0,1)' },
         { label: 'A diagonal island that also takes (1,1)' },
       ],
-      explain: 'An unvisited 1 starts one island. Its 4-connected land is stamped so it is not counted again.',
+      explain:
+        'An unvisited 1 starts one island. Its 4-connected land is stamped so it is not counted again.',
     },
     {
       id: 'medium-core',
@@ -51,7 +51,8 @@ export const bundle: PracticeBundle = {
         { label: '3. Each column of land is its own island' },
         { label: '0. A cup shape is water' },
       ],
-      explain: 'The flood goes down the left arm, along the bottom, and up to (0,2). That cell is already stamped.',
+      explain:
+        'The flood goes down the left arm, along the bottom, and up to (0,2). That cell is already stamped.',
     },
   ],
 };

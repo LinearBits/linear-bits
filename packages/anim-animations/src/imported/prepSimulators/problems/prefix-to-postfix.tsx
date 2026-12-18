@@ -181,15 +181,6 @@ function prefixToPostfix(exp: string): string {
 export const manifestId = 'prep-stacks-queues-prefix-to-postfix';
 export const title = 'Prefix to postfix';
 
-
-
-
-
-
-
-
-
-
 const practiceQuiz: QuizQuestion[] = workedPrepPracticeQuiz('prep-stacks-queues-prefix-to-postfix');
 export const simulator: ProblemSimulator = {
   practice: { quiz: practiceQuiz },

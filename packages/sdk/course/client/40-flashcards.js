@@ -74,7 +74,10 @@ if (fcApp && courseData?.flashcards?.length) {
       dueAt: Date.now() + (intervals[rating] || 86_400_000),
     };
     saveStore('cards', card.id);
-    if (queueSel.value === 'due' || (queueSel.value === 'hard' && ['good', 'easy'].includes(rating))) {
+    if (
+      queueSel.value === 'due' ||
+      (queueSel.value === 'hard' && ['good', 'easy'].includes(rating))
+    ) {
       deck.splice(idx, 1);
       idx = deck.length ? idx % deck.length : 0;
     } else {
@@ -116,7 +119,12 @@ if (fcApp && courseData?.flashcards?.length) {
       '#html:true',
       `#deck:${courseData.courseTitle}`,
       ...courseData.flashcards.map(
-        (c) => `${esc(c.front).replace(/\t/g, ' ').replace(/\r\n?|\n/g, '<br>')}\t${esc(c.back).replace(/\t/g, ' ').replace(/\r\n?|\n/g, '<br>')}\t${courseId} ${c.topicId}`,
+        (c) =>
+          `${esc(c.front)
+            .replace(/\t/g, ' ')
+            .replace(/\r\n?|\n/g, '<br>')}\t${esc(c.back)
+            .replace(/\t/g, ' ')
+            .replace(/\r\n?|\n/g, '<br>')}\t${courseId} ${c.topicId}`,
       ),
     ];
     const blob = new Blob([lines.join('\n')], { type: 'text/tab-separated-values' });

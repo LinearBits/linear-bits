@@ -205,10 +205,7 @@ export function DesignAnimStage({
         <div className="design-anim-controls__playback">
           <button
             type="button"
-            className={cn(
-              'design-anim-controls__btn',
-              playing ? 'is-playing' : 'is-stopped',
-            )}
+            className={cn('design-anim-controls__btn', playing ? 'is-playing' : 'is-stopped')}
             onClick={() => setPlaying((p) => !p)}
             title={playing ? 'Pause' : 'Play'}
             aria-label={playing ? 'Pause animation' : 'Play animation'}
