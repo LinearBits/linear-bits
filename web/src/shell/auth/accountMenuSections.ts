@@ -1,4 +1,5 @@
 import type { NavGroup, NavGroupId, NavItem } from '@/lib/chrome/navTypes';
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 
 /**
  * Re-exported so the menu's own `.tsx` files never name `navItems` in an import
@@ -72,6 +73,19 @@ const SIDEBAR_GROUP_IDS: ReadonlySet<NavGroupId> = new Set<NavGroupId>([
   'support',
 ]);
 
+const ACCOUNT_OMIT_NON_LEARN_IDS: ReadonlySet<string> = new Set([
+  'invite-friends',
+  'store',
+  'pricing',
+  'admin',
+]);
+
+const SUPPORT_OMIT_NON_LEARN_IDS: ReadonlySet<string> = new Set([
+  'replay-walkthrough',
+  'page-tour',
+  'company',
+]);
+
 export function buildAccountMenuSections({
   primary = [],
   sidebar = [],
@@ -79,6 +93,7 @@ export function buildAccountMenuSections({
   excludeIds,
   signedIn = false,
   sidebarCarriesMap = false,
+  mode = 'learn',
 }: {
   /**
    * Primary destinations hidden by the current header layout. A pill with a
@@ -97,7 +112,40 @@ export function buildAccountMenuSections({
    * Off-sidebar routes (Dojo, Articles, BigO City) still get the full set.
    */
   sidebarCarriesMap?: boolean;
+  mode?: ActiveProductMode;
 }): AccountMenuSection[] {
+  if (mode !== 'learn') {
+    const accountItems = groups
+      .filter((group) => group.id === 'account')
+      .flatMap((group) => group.items)
+      .filter(
+        (item) =>
+          (signedIn || !SIGNED_IN_ONLY_IDS.has(item.id)) &&
+          !ACCOUNT_OMIT_NON_LEARN_IDS.has(item.id),
+      );
+    const supportItems = groups
+      .filter((group) => group.id === 'support')
+      .flatMap((group) => group.items)
+      .filter((item) => !SUPPORT_OMIT_NON_LEARN_IDS.has(item.id));
+    const result: AccountMenuSection[] = [];
+    if (accountItems.length > 0) {
+      result.push({
+        id: 'account',
+        label: SECTION_LABEL.account,
+        items: accountItems,
+        submenu: SUBMENU_IDS.has('account'),
+      });
+    }
+    if (supportItems.length > 0) {
+      result.push({
+        id: 'support',
+        label: SECTION_LABEL.support,
+        items: supportItems,
+        submenu: SUBMENU_IDS.has('support'),
+      });
+    }
+    return result;
+  }
   const seen = new Set<string>(excludeIds);
   // First section to claim an id keeps it.
   const take = (items: readonly NavItem[]): NavItem[] =>

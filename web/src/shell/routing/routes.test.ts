@@ -21,9 +21,7 @@ describe('ROUTES feature guards', () => {
     ['interviews', ['interview'], 'Interviews'],
     // Standalone canvas: the product kill switch AND its own surface toggle.
     ['interview', ['interview', 'interview_canvas'], 'Interview canvas'],
-    ['calendly', ['interview'], 'Interviews'],
     ['tech', ['tech'], 'Tech Encyclopedia'],
-    ['store', ['billing'], 'Plans & unlocks'],
     ['pricing', ['billing'], 'Pricing'],
     ['book', ['interview'], 'Booking'],
     ['manage', ['interview'], 'Booking'],
@@ -34,7 +32,6 @@ describe('ROUTES feature guards', () => {
 
   it('walls plan-held routes on the billing feature the admin moves between plans', () => {
     expect(ROUTES.interviews.planFeature).toBe('canvas');
-    expect(ROUTES.calendly.planFeature).toBe('scheduling');
     // Scratch pads save in this browser on every plan (migration 20261122070000).
     expect(ROUTES.scratch.planFeature).toBeUndefined();
     // Free learning routes never wait on a plan.
@@ -79,24 +76,17 @@ describe('ROUTES feature guards', () => {
     expect(ROUTES.home.label).toBe('Home');
   });
 
-  it.each([
-    'home',
-    'erp',
-    'terms',
-    'privacy',
-    'profile',
-    'admin',
-    'blindspot-test',
-    'company-prep',
-    'dojo-duel',
-  ] as const)('route %s has no requiredFlags', (route) => {
-    expect(ROUTES[route].requiredFlags).toBeUndefined();
-  });
+  it.each(['home', 'erp', 'terms', 'privacy', 'profile', 'admin'] as const)(
+    'route %s has no requiredFlags',
+    (route) => {
+      expect(ROUTES[route].requiredFlags).toBeUndefined();
+    },
+  );
 
-  it('closes the Store alias when billing config could not be read', () => {
+  it('closes Pricing when billing config could not be read', () => {
     const config = { featureFlags: {} };
-    expect(routeFeatureAvailability(ROUTES.store, config, true, true)).toBe('available');
-    expect(routeFeatureAvailability(ROUTES.store, config, true, false)).toBe('disabled');
+    expect(routeFeatureAvailability(ROUTES.pricing, config, true, true)).toBe('available');
+    expect(routeFeatureAvailability(ROUTES.pricing, config, true, false)).toBe('disabled');
     expect(routeFeatureAvailability(ROUTES.learn, config, true, false)).toBe('available');
   });
 
@@ -147,8 +137,6 @@ describe('route catalog hydration', () => {
     'certifications',
     'experiments',
     'profile',
-    'store',
-    'calendly',
   ] as const)('hydrates the catalog on %s', (route) => {
     expect(routeNeedsCatalog(route)).toBe(true);
   });
@@ -167,9 +155,6 @@ describe('route catalog hydration', () => {
     'reset-password',
     'not-found',
     'articles',
-    'blindspot-test',
-    'company-prep',
-    'dojo-duel',
   ] as const)('skips catalog hydration on %s', (route) => {
     expect(routeNeedsCatalog(route)).toBe(false);
   });

@@ -208,7 +208,7 @@ function FreePracticeRow() {
  * you, dashed road ahead.
  */
 /** Scroll target for on-page CTAs that mean "the work is in the queue above". */
-export const RUN_QUEUE_ID = 'learn-runq';
+const RUN_QUEUE_ID = 'learn-runq';
 
 export function DashboardRunQueue({
   steps,

@@ -1,6 +1,6 @@
 import { decodeRoutePart, getAppBasePath, getHashBody, pathnameRest } from './appRoute';
 
-export type MemoryHubTab = 'grammar' | 'rooms' | 'worlds' | 'recall';
+export type MemoryHubTab = 'grammar' | 'rooms' | 'worlds' | 'recall' | 'code-to-pattern';
 
 export interface MemoryHubTabMeta {
   readonly id: MemoryHubTab;
@@ -28,6 +28,11 @@ export const MEMORY_HUB_TABS: readonly MemoryHubTabMeta[] = [
     id: 'recall',
     label: 'Mind Maps & Alphabet',
     description: 'Multi-column pattern mind maps & personal 0–9 / A–Z peg studio',
+  },
+  {
+    id: 'code-to-pattern',
+    label: 'Code to Pattern',
+    description: 'Paste code to identify the algorithmic pattern and matching Memory House room',
   },
 ] as const;
 
@@ -87,6 +92,10 @@ export function parseMemoryHubLocation(pathname: string, search = ''): MemoryHub
       ...(recallView ? { recallView } : {}),
       ...(mapId ? { mapId } : {}),
     };
+  }
+
+  if (sub === 'code-to-pattern') {
+    return { tab: 'code-to-pattern' };
   }
 
   if (sub === '' || sub === 'grammar') {

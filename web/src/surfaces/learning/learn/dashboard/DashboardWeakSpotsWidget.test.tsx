@@ -51,7 +51,7 @@ describe('DashboardWeakSpotsWidget', () => {
     enterBlindspotTest.mockClear();
     render(<DashboardWeakSpotsWidget focusAreas={[arrays]} strongest={null} />);
     const link = screen.getByRole('link', { name: /Check Algorithmic Blindspots/ });
-    expect(link.getAttribute('href')).toMatch(/\/blindspot-test$/);
+    expect(link.getAttribute('href')).toMatch(/\/learn\/dojo\/quiz$/);
     fireEvent.click(link);
     expect(enterBlindspotTest).toHaveBeenCalledTimes(1);
     fireEvent.click(link, { metaKey: true });

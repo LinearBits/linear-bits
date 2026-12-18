@@ -1,4 +1,5 @@
 import { platformFetchResult, type PlatformResult } from './platformClient';
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import type { ServerSearchHit } from '@/lib/search/types';
 
 interface SearchApiResponse {
@@ -14,10 +15,16 @@ export async function searchServer(
   query: string,
   limit = 20,
   signal?: AbortSignal,
+  options?: {
+    scope?: ActiveProductMode;
+    tenantId?: string;
+  },
 ): Promise<PlatformResult<ServerSearchHit[]>> {
   const q = query.trim();
   if (q.length < 2) return { ok: true, status: 200, data: [] };
   const params = new URLSearchParams({ q, limit: String(limit) });
+  if (options?.scope) params.set('scope', options.scope);
+  if (options?.tenantId) params.set('tenant_id', options.tenantId);
   const res = await platformFetchResult<SearchApiResponse>(
     `/api/search?${params}`,
     signal ? { signal } : {},

@@ -331,6 +331,8 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
                 aria-hidden="true"
               />
               <input
+                id="curriculum-filter-search"
+                name="curriculumQuery"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}

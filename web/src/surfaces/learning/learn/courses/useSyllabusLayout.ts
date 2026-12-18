@@ -5,9 +5,9 @@ type SyllabusLayout = 'cards' | 'list';
 
 function readLayout(): SyllabusLayout {
   try {
-    return globalThis.localStorage?.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'cards';
+    return globalThis.localStorage?.getItem(LAYOUT_KEY) === 'cards' ? 'cards' : 'list';
   } catch {
-    return 'cards';
+    return 'list';
   }
 }
 

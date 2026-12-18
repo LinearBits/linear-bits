@@ -1,3 +1,4 @@
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { platformFetchResult, type PlatformResult } from './platformClient';
 
 type BuiltInNotificationSource =
@@ -59,6 +60,7 @@ export interface NotificationPreference {
 export async function fetchNotifications(
   opts: {
     sourceModule?: NotificationSourceModule | 'all';
+    scope?: ActiveProductMode;
     unreadOnly?: boolean;
     limit?: number;
     offset?: number;
@@ -68,6 +70,9 @@ export async function fetchNotifications(
   const params = new URLSearchParams();
   if (opts.sourceModule && opts.sourceModule !== 'all') {
     params.set('source_module', opts.sourceModule);
+  }
+  if (opts.scope) {
+    params.set('scope', opts.scope);
   }
   if (opts.unreadOnly) params.set('unread_only', 'true');
   if (opts.limit) params.set('limit', String(opts.limit));

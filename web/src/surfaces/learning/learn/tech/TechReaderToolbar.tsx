@@ -1,17 +1,16 @@
 import {
   ArrowLeft,
   BookOpen,
-  House,
   LayoutGrid,
   List,
   PanelLeftClose,
   PanelLeftOpen,
   Printer,
 } from 'lucide-react';
-import { AppHeaderPageBar } from '@/shell/AppHeaderContext';
 import { cn } from '@/lib/utils/cn';
 
 export function TechReaderToolbar({
+  title,
   skillSelected,
   skillCount,
   categoryCount,
@@ -19,13 +18,13 @@ export function TechReaderToolbar({
   compactReader,
   railCollapsed,
   studyPackCount,
-  onGoHome,
   onClearSelection,
   onShowIndex,
   onShowReader,
   onToggleIndex,
   onOpenStudyPack,
 }: {
+  title: string;
   skillSelected: boolean;
   skillCount: number;
   categoryCount: number;
@@ -33,7 +32,6 @@ export function TechReaderToolbar({
   compactReader: boolean;
   railCollapsed: boolean;
   studyPackCount: number;
-  onGoHome: () => void;
   onClearSelection: () => void;
   onShowIndex: () => void;
   onShowReader: () => void;
@@ -42,17 +40,25 @@ export function TechReaderToolbar({
 }) {
   const IndexIcon = railCollapsed ? PanelLeftOpen : PanelLeftClose;
   return (
-    <AppHeaderPageBar className="tech-page-bar">
+    <header
+      className="tech-page-bar border-b border-edge bg-panel px-3 py-1.5"
+      aria-label="Full-Stack Hub toolbar"
+    >
       <div className="tech-reader-chrome">
-        <button
-          type="button"
-          className="tech-reader-action tech-reader-action--home"
-          aria-label="Back to home"
-          title="Back to home"
-          onClick={onGoHome}
-        >
-          <House className="size-4" aria-hidden />
-        </button>
+        {skillSelected ? (
+          <button
+            type="button"
+            className="tech-reader-action"
+            title="All skills"
+            onClick={onClearSelection}
+          >
+            <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
+            <span className="max-sm:sr-only">All skills</span>
+          </button>
+        ) : null}
+        <h1 id="tech-encyclopedia-title" className="m-0 shrink-0 text-sm font-semibold text-ink">
+          {title}
+        </h1>
         <div className="tech-compact-nav" role="group" aria-label="Encyclopedia panels">
           <button
             type="button"
@@ -84,21 +90,11 @@ export function TechReaderToolbar({
           role="group"
           aria-label="Reader controls"
         >
-          {skillSelected ? (
-            <button
-              type="button"
-              className="tech-reader-action"
-              title="All skills"
-              onClick={onClearSelection}
-            >
-              <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
-              <span className="max-sm:sr-only">All skills</span>
-            </button>
-          ) : (
+          {!skillSelected ? (
             <span className="tech-reader-controls__summary">
               {skillCount} skills · {categoryCount} categories
             </span>
-          )}
+          ) : null}
           <button
             type="button"
             className="tech-reader-action tech-reader-action--wide"
@@ -124,6 +120,6 @@ export function TechReaderToolbar({
           )}
         </div>
       </div>
-    </AppHeaderPageBar>
+    </header>
   );
 }

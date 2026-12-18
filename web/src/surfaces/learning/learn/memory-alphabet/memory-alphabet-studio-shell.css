@@ -1,5 +1,4 @@
-.ma-page,
-.ma-chrome {
+.ma-page {
   --ma-ink: var(--text, #11181c);
   --ma-ink2: var(--text-2, #4d5a53);
   --ma-ink3: var(--text-3, #68736d);

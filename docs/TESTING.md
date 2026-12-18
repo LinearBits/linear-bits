@@ -408,7 +408,7 @@ runs a subset. It includes migration parity, runner attestation, audit, formatti
 content/design/generated checks, shared and realtime tests, both SDKs' unit and public API contracts,
 installed-pack discovery, production-shaped Learn build and budgets, the
 in-repo resume NLP checks (`make resume-ml-check`), and backend verification. Workspace typechecks and SDK checks cover `packages/*` and `extensions/*` in-tree alongside `../linear-erp` and `../linear-mobile`.
-The résumé parser UI is the Linear Jobs screen `/jobs/resume-parser`, covered by the
+The résumé parser UI lives inside the Linear Jobs Résumé Studio (`/jobs/resumes?view=parser`), covered by the
 Jobs tests (`../linear-job/web/apps/jobs/shell/resume-parser`); `make resume-parser-check` installs the NLP runtime and runs `make resume-ml-check`.
 
 Record hosted release evidence from local commands and deployed probes. If the

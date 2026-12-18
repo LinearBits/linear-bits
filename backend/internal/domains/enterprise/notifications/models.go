@@ -78,9 +78,28 @@ type CreateInput struct {
 // ListFilter scopes GET /api/notifications.
 type ListFilter struct {
 	SourceModule string
+	Scope        string
 	UnreadOnly   bool
 	Limit        int
 	Offset       int
+}
+
+// NotificationMatchesScope reports whether a notification source module belongs
+// to the requested product mode scope ('erp', 'jobs', 'learn', or '' / 'all').
+func NotificationMatchesScope(sourceModule, scope string) bool {
+	s := strings.ToLower(strings.TrimSpace(sourceModule))
+	switch strings.ToLower(strings.TrimSpace(scope)) {
+	case "", "all":
+		return true
+	case "erp":
+		return s == "erp" || s == "billing" || s == "support" || s == "system"
+	case "jobs":
+		return s == "jobs" || s == "system"
+	case "learn":
+		return s != "erp" && s != "jobs"
+	default:
+		return true
+	}
 }
 
 // ListResult bundles a page of notifications with totals.

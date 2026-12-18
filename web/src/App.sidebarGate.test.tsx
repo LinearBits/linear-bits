@@ -39,15 +39,12 @@ vi.mock('./shell/config/MaintenanceBanner', () => ({ MaintenanceBanner: () => nu
 // The wallet notice gate reads the token wallet, which a signed-in viewer would
 // fetch; this test is about the rail, and the header that normally pays for
 // that read is stubbed out above.
-vi.mock('@/surfaces/learning/learn/tokens/useWalletStatus', () => ({
+vi.mock('./surfaces/learning/learn/tokens/useWalletStatus', () => ({
   useWalletStatus: () => ({ metered: false, level: 'ok' }),
 }));
 vi.mock('./shell/chrome/AppHeader', () => ({ AppHeader: () => null }));
 vi.mock('./shell/chrome/AppSidebarLearnSections', () => ({
   AppSidebarLearnSections: () => <div data-testid="learn-rail-section" />,
-}));
-vi.mock('./shell/chrome/tabs/AppTabStrip', () => ({
-  AppTabStrip: () => <div data-testid="app-tabs" />,
 }));
 vi.mock('./shell/config/SiteConfigProvider', () => ({
   SiteConfigProvider: ({ children }: { children: ReactNode }) => children,
@@ -257,14 +254,14 @@ describe('AppFrame sidebar gate', () => {
     }
   });
 
-  it('opens the rail collapsed on Dojo and keeps its document tab', async () => {
+  it('opens the rail collapsed on Dojo without mounting a tab strip', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'dojo';
     await renderFrame();
     expect(erpRailMounted()).toBe(true);
     expect(railStartsCollapsed()).toBe(true);
     expect(learnSectionMounted()).toBe(false);
-    expect(tabsMounted()).toBe(true);
+    expect(tabsMounted()).toBe(false);
   });
 
   it('keeps the landing chrome on / and mounts the workspace rail when entering /learn', async () => {
@@ -310,12 +307,12 @@ describe('AppFrame sidebar gate', () => {
     expect(isHeaderNavHidden()).toBe(false);
   });
 
-  it('mounts the unified rail and tab strip for a verified signed-in learner on an app route', async () => {
+  it('mounts the unified rail without a tab strip for a verified signed-in learner', async () => {
     authState.value = SIGNED_IN;
     await renderFrame();
     expect(erpRailMounted()).toBe(true);
     expect(sidebarMounted()).toBe(false);
-    expect(tabsMounted()).toBe(true);
+    expect(tabsMounted()).toBe(false);
     expect(document.querySelector('[data-app-sidebar-frame]')).toBeNull();
   });
 
@@ -396,7 +393,7 @@ describe('AppFrame sidebar gate', () => {
     nav.route = 'learn-memory';
     const view = await renderFrame();
     expect(erpRailMounted()).toBe(false);
-    expect(tabsMounted()).toBe(true);
+    expect(tabsMounted()).toBe(false);
     view.unmount();
 
     chromeState.menuOpen = true;
@@ -405,7 +402,7 @@ describe('AppFrame sidebar gate', () => {
     expect(screen.getByTestId('erp-rail').getAttribute('data-mobile-open')).toBe('true');
   });
 
-  it('keeps the learner rail and the tab strip off Jobs, which navigates from the header', async () => {
+  it('keeps the learner rail and the tab strip off Jobs, which navigates from the rail', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'jobs';
     await renderFrame();
@@ -413,12 +410,12 @@ describe('AppFrame sidebar gate', () => {
     expect(tabsMounted()).toBe(false);
   });
 
-  it('opens rail-free routes like Memory System in the document-tab strip', async () => {
+  it('does not mount a tab strip on rail-free routes like Memory System', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'learn-memory';
     await renderFrame();
     expect(sidebarMounted()).toBe(false);
-    expect(tabsMounted()).toBe(true);
+    expect(tabsMounted()).toBe(false);
   });
 
   it('never mounts the sidebar on marketing or own-chrome routes, even signed in', async () => {
@@ -432,12 +429,12 @@ describe('AppFrame sidebar gate', () => {
     expect(sidebarMounted()).toBe(false);
   });
 
-  it('keeps the tab strip in place while auth is still loading if the last session was signed in', async () => {
+  it('keeps the unified rail mounted while auth is loading without mounting tabs', async () => {
     localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT, '1');
     authState.value = { ...GUEST, loading: true };
     await renderFrame();
     expect(erpRailMounted()).toBe(true);
-    expect(tabsMounted()).toBe(true);
+    expect(tabsMounted()).toBe(false);
   });
 
   it('shows no tab strip while loading when there is no signed-in hint', async () => {
@@ -446,13 +443,12 @@ describe('AppFrame sidebar gate', () => {
     expect(tabsMounted()).toBe(false);
   });
 
-  it('keeps the strip for a hinted learner while the API is unreachable, drops it once verified out', async () => {
+  it('keeps the retired tab strip unmounted even for a hinted learner when the API is unreachable', async () => {
     localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT, '1');
     authState.value = { ...GUEST, authUnavailable: true };
     const { unmount } = await renderFrame();
-    expect(tabsMounted()).toBe(true);
+    expect(tabsMounted()).toBe(false);
     unmount();
-    // The server answered "nobody": the hint is a layout memory, not a session.
     localStorage.removeItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT);
     authState.value = GUEST;
     await renderFrame();

@@ -36,7 +36,7 @@ func defaultSourceSpecs() map[string]extcontract.NotificationSourceSpec {
 				{
 					Event:          "course.completed",
 					Label:          "Course completions & credentials",
-					Description:    "Learn milestones and HR certification sync updates",
+					Description:    "Learn milestones and earned credentials",
 					DefaultEnabled: true,
 				},
 			},
@@ -179,6 +179,14 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid source_module")
 		return
 	}
+	scope := strings.ToLower(strings.TrimSpace(q.Get("scope")))
+	if scope == "all" {
+		scope = ""
+	}
+	if scope != "" && scope != "erp" && scope != "jobs" && scope != "learn" {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid scope")
+		return
+	}
 	unreadOnly := strings.EqualFold(strings.TrimSpace(q.Get("unread_only")), "true") || q.Get("unread_only") == "1"
 	limit := 30
 	if raw := strings.TrimSpace(q.Get("limit")); raw != "" {
@@ -198,6 +206,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.store.List(r.Context(), p.ID, ListFilter{
 		SourceModule: source,
+		Scope:        scope,
 		UnreadOnly:   unreadOnly,
 		Limit:        limit,
 		Offset:       offset,

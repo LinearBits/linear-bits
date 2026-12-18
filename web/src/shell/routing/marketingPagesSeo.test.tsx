@@ -4,11 +4,7 @@ import type { ComponentType } from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { seoRoute, type SeoRouteKey } from '@/lib/seo/routes';
-import { BlindspotQuiz } from '@/surfaces/learning/tools/BlindspotQuiz';
-import { CompanyPortalPage } from '@/surfaces/marketing/company/CompanyPortalPage';
-import { DojoDuelArena } from '@/surfaces/learning/dojo/duel/DojoDuelArena';
 import { StreakBadgePage } from '@/surfaces/learning/tools/StreakBadgePage';
-import { CodeToPatternTool } from '@/surfaces/learning/tools/CodeToPatternTool';
 import { DiscordIntegrationPage } from '@/surfaces/platform/integrations/DiscordIntegrationPage';
 
 /**
@@ -18,11 +14,7 @@ import { DiscordIntegrationPage } from '@/surfaces/platform/integrations/Discord
  * kept the previous page's title after an in-app hop from the footer.
  */
 const PAGES: readonly [SeoRouteKey, ComponentType][] = [
-  ['blindspot-test', BlindspotQuiz],
-  ['company-prep', CompanyPortalPage],
-  ['dojo-duel', DojoDuelArena],
   ['streak-badge', StreakBadgePage],
-  ['code-to-pattern', CodeToPatternTool],
   ['discord-bot', DiscordIntegrationPage],
 ];
 

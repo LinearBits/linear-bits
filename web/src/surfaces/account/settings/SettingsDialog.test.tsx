@@ -57,10 +57,6 @@ vi.mock('@/shell/auth', () => ({ useAuth: () => ({ isAnonymous: authState.isAnon
 vi.mock('@/hooks/usePersonalizationAccess', () => ({
   usePersonalizationAccess: () => personalization,
 }));
-// The tab-strip section follows the strip's own mount predicate.
-vi.mock('@/shell/sidebarViewer', () => ({
-  useTabStripViewer: () => !authState.isAnonymous,
-}));
 vi.mock('@/surfaces/account/settings/useUserSettingsSync', () => ({ saveUserSettings: vi.fn() }));
 const flags = vi.hoisted(() => ({ off: new Set<string>() }));
 vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => ({
@@ -278,20 +274,13 @@ describe('SettingsDialog', () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it('exposes clear tabs on quit under the tab strip controls for signed-in learners', () => {
+  it('keeps retired tab strip controls absent across signed-in and guest sessions', () => {
     authState.isAnonymous = false;
-    chrome.settingsTab = 'workspace';
-    const { dialog } = openDialog();
-    expect(within(dialog).getByText('Clear tabs on quit')).toBeTruthy();
-    authState.isAnonymous = true;
-  });
-
-  it('hides the tab strip controls from guests, who never see the strip', () => {
-    authState.isAnonymous = true;
     chrome.settingsTab = 'workspace';
     const { dialog } = openDialog();
     expect(within(dialog).queryByText('Clear tabs on quit')).toBeNull();
     expect(within(dialog).queryByText('Tab strip')).toBeNull();
+    authState.isAnonymous = true;
   });
 
   it('tells guests their settings stay in this browser until they sign in and go Pro', () => {

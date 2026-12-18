@@ -139,6 +139,35 @@ func categoryForKind(kind string) string {
 	}
 }
 
+func hitMatchesScope(hit Hit, scope string) bool {
+	switch scope {
+	case "", "all":
+		return true
+	case "erp":
+		return hit.Category == "erp" || strings.HasPrefix(hit.Kind, "erp_")
+	case "jobs":
+		return hit.Category == "jobs"
+	case "learn":
+		return !strings.HasPrefix(hit.Kind, "erp_") && hit.Category != "erp" && hit.Category != "jobs"
+	default:
+		return hit.Category == scope
+	}
+}
+
+func filterHits(hits []Hit, scope string) []Hit {
+	filtered := make([]Hit, 0, len(hits))
+	for _, hit := range hits {
+		if hit.Category == "" {
+			hit.Category = categoryForKind(hit.Kind)
+		}
+		if !hitMatchesScope(hit, scope) {
+			continue
+		}
+		filtered = append(filtered, hit)
+	}
+	return filtered
+}
+
 func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if h.auth == nil || h.repo == nil {
@@ -302,17 +331,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 		hits = append(hits, b...)
 	}
 
-	// Filter by explicit scope if provided, normalize category, and sort cleanly.
-	filtered := make([]Hit, 0, len(hits))
-	for _, hit := range hits {
-		if hit.Category == "" {
-			hit.Category = categoryForKind(hit.Kind)
-		}
-		if scope != "" && scope != "all" && hit.Category != scope {
-			continue
-		}
-		filtered = append(filtered, hit)
-	}
+	filtered := filterHits(hits, scope)
 
 	sort.SliceStable(filtered, func(i, j int) bool {
 		if filtered[i].Score != filtered[j].Score {

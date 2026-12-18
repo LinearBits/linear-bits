@@ -56,7 +56,7 @@ vi.mock('@/shell/auth/AuthButton', () => ({
 import CompanySitePage from './CompanySitePage';
 import { Contact } from './sections/Contact';
 
-describe('Studio Command Deck Landing Page (/) & session awareness', () => {
+describe('Artistic Memory-First Landing Showcase (/) & session awareness', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.history.replaceState(null, '', '/');
@@ -74,7 +74,7 @@ describe('Studio Command Deck Landing Page (/) & session awareness', () => {
     vi.restoreAllMocks();
   });
 
-  it('focuses exclusively on the Memory-First technique, all 7 courses + Tech Prep, and interview candidates', async () => {
+  it('showcases the synchronized Triptych, Memory Language, Complexity Stairs, Recall drill, Animations, and all 7 courses', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ enabled: false, plans: [] }), {
         status: 200,
@@ -85,32 +85,57 @@ describe('Studio Command Deck Landing Page (/) & session awareness', () => {
       render(<CompanySitePage />);
     });
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(
-      'Lock every pattern in memory',
-    );
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toContain('Never forget an algorithm.');
+    expect(h1.textContent).toContain('Recall in seconds.');
 
-    // 4 real interview pattern tabs in the hero Studio Workbench (zero Jobs/ERP tabs)
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.textContent)).toEqual([
+    // Hero Triptych 4 algorithm pattern tabs
+    const heroWorkbench = screen.getByTestId('studio-memory-workbench');
+    const heroTabs = heroWorkbench.querySelectorAll('[role="tab"]');
+    expect(Array.from(heroTabs).map((t) => t.textContent)).toEqual([
       'Hash Map',
-      'Two Pointers',
       'BFS Queue',
+      'Two Pointers',
       'Backtracking',
     ]);
 
-    // Interactive Step Trace & Recall check feedback
-    fireEvent.click(screen.getByRole('button', { name: '2. Step Trace' }));
-    fireEvent.click(screen.getByRole('button', { name: /Step frame/i }));
-    expect(screen.getByRole('status').textContent).toContain('Return [0, 1]');
+    // Step animation frame & switch code language to Go
+    fireEvent.click(screen.getByRole('button', { name: 'Step' }));
+    expect(heroWorkbench.textContent).toContain('Frame 2/3');
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+    expect(heroWorkbench.textContent).toContain('func twoSum');
 
-    fireEvent.click(screen.getByRole('button', { name: '3. Recall check' }));
-    fireEvent.click(screen.getByRole('button', { name: /^if \(target - x\) in seen:/i }));
-    expect(screen.getByRole('status').textContent).toContain('Correct');
+    // Interactive Recall mode inside Hero Triptych
+    fireEvent.click(screen.getByRole('button', { name: /Test recall now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^if j, ok := seen\[target-x\]; ok/i }));
+    expect(screen.getAllByRole('status').some((el) => /Locked/i.test(el.textContent ?? ''))).toBe(
+      true,
+    );
 
-    // Switch pattern tab to BFS Queue and test recall feedback
-    fireEvent.click(tabs[2]!);
-    fireEvent.click(screen.getByRole('button', { name: /for _ in range\(len\(queue\)\):/i }));
-    expect(screen.getByRole('status').textContent).toContain('Correct');
+    // Switch pattern tab to BFS Queue and verify Python/Go recall works
+    fireEvent.click(heroTabs[1]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Python' }));
+    fireEvent.click(screen.getByRole('button', { name: /ring_size = len\(q\)/i }));
+    expect(screen.getAllByRole('status').some((el) => /Locked/i.test(el.textContent ?? ''))).toBe(
+      true,
+    );
+
+    // Memory Language Grammar v3.1 decoder & Complexity Staircase
+    fireEvent.click(screen.getByRole('tab', { name: 'Zero-Indegree' }));
+    expect(screen.getByText(/First mismatched index only/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /O\(n!\)/i }));
+    expect(screen.getByText(/3\.6M ops/i)).toBeTruthy();
+
+    // Recall in Seconds speed drill
+    fireEvent.click(screen.getByRole('button', { name: /hi = mid\s+# keep feasible boundary/i }));
+    expect(
+      screen.getAllByRole('status').some((el) => /Recalled in/i.test(el.textContent ?? '')),
+    ).toBe(true);
+
+    // Animation Hub visualizer switcher
+    fireEvent.click(screen.getByRole('button', { name: 'QuickSort Bars' }));
+    expect(screen.getByText(/Pivot 54/i)).toBeTruthy();
 
     // All 7 courses + Full-Stack Tech Prep present & filterable in the Curriculum Command Table
     for (const track of [
@@ -189,7 +214,6 @@ describe('Studio Command Deck Landing Page (/) & session awareness', () => {
     });
 
     const contactDetails = document.getElementById('contact') as HTMLDetailsElement;
-    // Wait a frame for scrollToSectionWhenReady
     await act(async () => {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
     });

@@ -190,7 +190,7 @@ export const CRAWLABLE_NOINDEX_PATHS: readonly string[] = ROUTE_CRAWLABLE_NOINDE
 /**
  * Indexable paths that live under a disallowed prefix and must be allowed back
  * explicitly. `Disallow` is a raw prefix match and the longest match wins, so
- * `/learn/map` needs an `Allow` under `/learn`, as `/company-prep` does under `/company`.
+ * `/learn/map` needs an `Allow` under `/learn`.
  */
 export function reAllowedPaths(): readonly string[] {
   const prefixes = DISALLOWED_PREFIXES.map((entry) => entry.path);

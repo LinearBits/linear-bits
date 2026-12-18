@@ -35,12 +35,7 @@ vi.mock('./shell/chrome/AppHeader', () => ({
   ),
 }));
 
-// Keep sidebar/tabs out of this isolation test so a route throw is the only
-// alert under main.
-vi.mock('./shell/chrome/tabs/AppTabStrip', () => ({
-  AppTabStrip: () => null,
-}));
-
+// Keep sidebar out of this isolation test so a route throw is the only alert under main.
 vi.mock('./shell/routing/routes', () => ({
   ROUTES: {
     learn: { label: 'My Learning' },

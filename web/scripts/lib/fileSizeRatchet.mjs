@@ -7,7 +7,7 @@
 export const MAX_PRODUCTION_FILE_LINES = 600;
 
 export const FILE_SIZE_RATCHET = {
-  'App.tsx': 854,
+  'App.tsx': 824,
   'components/code/CodeRecallEditor.tsx': 854,
   'lib/analytics/posthogClient.ts': 648,
   'lib/analytics/track.ts': 634,
@@ -25,8 +25,8 @@ export const FILE_SIZE_RATCHET = {
   'platform/api/profileIntegrationsApi.ts': 601,
   'shell/auth/AuthPopoverPanel.tsx': 634,
   'shell/auth/AuthProvider.tsx': 1049,
-  'shell/auth/AuthUserMenu.tsx': 741,
-  'shell/search/GlobalSearch.tsx': 912,
+  'shell/auth/AuthUserMenu.tsx': 663,
+  'shell/search/GlobalSearch.tsx': 876,
   'store/persistence/dailyChallenge.ts': 689,
   'store/persistence/learningEventQueue.ts': 842,
   'store/persistence/notes.ts': 1063,
@@ -74,7 +74,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/career/interview/board/useIdeaBoardPlacement.ts': 703,
   'surfaces/career/interview/board/whiteboard/WhiteboardChrome.tsx': 634,
   'surfaces/career/interview/console/ConsoleSettingsSheet.tsx': 671,
-  'surfaces/career/interview/console/panels/ResumeAnalysisPanel.tsx': 738,
+  'surfaces/career/interview/console/panels/ResumeAnalysisPanel.tsx': 652,
   'surfaces/career/interview/console/recording/audioRecorder.ts': 641,
   'surfaces/career/interview/console/recording/recordingLibrary.ts': 904,
   'surfaces/career/interview/console/RecordMenu.tsx': 806,
@@ -110,7 +110,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/dojo/ui/arena/DojoArena.tsx': 609,
   'surfaces/learning/learn/ai/AiCoachPanel.live.tsx': 817,
   'surfaces/learning/learn/courses/CourseSyllabus.tsx': 866,
-  'surfaces/learning/learn/dashboard/LearningCommandCenter.tsx': 699,
+  'surfaces/learning/learn/dashboard/LearningCommandCenter.tsx': 662,
   'surfaces/learning/learn/map/CourseGridBoard.tsx': 1184,
   'surfaces/learning/learn/memory-alphabet/memoryAlphabetLocale.tsx': 602,
   'surfaces/learning/learn/memory-alphabet/PegAuthoredScene.tsx': 723,

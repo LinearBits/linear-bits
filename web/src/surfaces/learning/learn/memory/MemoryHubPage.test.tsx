@@ -19,8 +19,6 @@ vi.mock('@/hooks/useDocumentTitle', () => ({
 
 vi.mock('@/shell/AppHeaderContext', () => ({
   useAppHeader: (opts: unknown) => appHeaderSpy(opts),
-  useAppHeaderModuleNavAvailable: () => false,
-  AppHeaderModuleNav: ({ children }: { children: unknown }) => children,
 }));
 
 vi.mock('@linearbits/rooms-3d/rooms', () => ({
@@ -177,7 +175,7 @@ describe('MemoryHubPage', () => {
     const bible = await screen.findByTestId('hub-bible-view');
     expect(bible.getAttribute('data-chapter')).toBe('');
 
-    const grammarTab = screen.getByRole('button', { name: 'Grammar' });
+    const grammarTab = screen.getByRole('link', { name: 'Grammar' });
     expect(grammarTab.getAttribute('aria-current')).toBe('page');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Chapter 2' }));
@@ -198,14 +196,14 @@ describe('MemoryHubPage', () => {
   it('switches across all 4 consolidated tabs and updates pathname and SEO', async () => {
     render(<MemoryHubPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rooms & Scenes' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Rooms & Scenes' }));
     expect(window.location.pathname).toBe('/learn/memory/rooms');
     expect(await screen.findByTestId('hub-rooms-view')).toBeTruthy();
     expect(pageSeoSpy).toHaveBeenLastCalledWith(
       expect.objectContaining({ path: '/learn/memory/rooms' }),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '2D/3D Worlds' }));
+    fireEvent.click(screen.getByRole('link', { name: '2D/3D Worlds' }));
     expect(window.location.pathname).toBe('/learn/memory/worlds');
     await waitFor(() => expect(screen.getByText('Array City')).toBeTruthy());
 
@@ -218,7 +216,7 @@ describe('MemoryHubPage', () => {
     expect(screen.getByText('Big O City')).toBeTruthy();
     expect(screen.queryByText('Array City')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mind Maps & Alphabet' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Mind Maps & Alphabet' }));
     expect(window.location.pathname).toBe('/learn/memory/recall');
     expect(screen.getByTestId('hub-mind-maps')).toBeTruthy();
 
@@ -226,6 +224,10 @@ describe('MemoryHubPage', () => {
     expect(window.location.pathname).toBe('/learn/memory/recall');
     expect(window.location.search).toBe('?view=alphabet');
     expect(screen.getByTestId('hub-alphabet')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Code to Pattern' }));
+    expect(window.location.pathname).toBe('/learn/memory/code-to-pattern');
+    expect(await screen.findByTestId('code-to-pattern-tool')).toBeTruthy();
   });
 
   it('hydrates deep-linked room slug, world stage, and ?view=alphabet URLs directly', async () => {
@@ -258,9 +260,9 @@ describe('MemoryHubPage', () => {
     flags.memory_alphabet = false;
 
     render(<MemoryHubPage />);
-    expect(screen.getByRole('button', { name: 'Grammar' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: '2D/3D Worlds' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Rooms & Scenes' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Mind Maps & Alphabet' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Grammar' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '2D/3D Worlds' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Rooms & Scenes' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Mind Maps & Alphabet' })).toBeNull();
   });
 });

@@ -3,13 +3,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { AppHeaderProvider, useAppHeaderActionHostRefs } from '@/shell/AppHeaderContext';
 import { ReaderBar } from './ReaderSections';
-
-function HeaderSubbar() {
-  const { setPageBarHost } = useAppHeaderActionHostRefs();
-  return <div data-testid="subbar" ref={setPageBarHost} />;
-}
 
 const bar = {
   title: 'Two pointers',
@@ -21,32 +15,21 @@ const bar = {
 };
 
 describe('ReaderBar', () => {
-  it('rides in the header from the top of the article page', () => {
-    render(
-      <AppHeaderProvider>
-        <HeaderSubbar />
-        <ReaderBar {...bar} visible={false} inHeader />
-      </AppHeaderProvider>,
-    );
+  it('stays visible in place from the top of the article page when pinned', () => {
+    render(<ReaderBar {...bar} visible={false} inHeader />);
 
-    const subbar = screen.getByTestId('subbar');
+    const barEl = document.querySelector('.article-reader__bar');
     const recall = screen.getByRole('button', { name: 'Recall' });
-    expect(subbar.contains(recall)).toBe(true);
+    expect(barEl?.getAttribute('aria-hidden')).toBe('false');
+    expect(barEl?.contains(recall)).toBe(true);
     expect(recall.tabIndex).toBe(0);
-    expect(subbar.textContent).toContain('4 min left');
-    // The header row already carries the title.
-    expect(subbar.textContent).not.toContain('Two pointers');
+    expect(barEl?.textContent).toContain('4 min left');
+    expect(barEl?.textContent).toContain('Two pointers');
   });
 
   it('stays a hidden in-page bar until the hero scrolls away anywhere else', () => {
-    render(
-      <AppHeaderProvider>
-        <HeaderSubbar />
-        <ReaderBar {...bar} visible={false} />
-      </AppHeaderProvider>,
-    );
+    render(<ReaderBar {...bar} visible={false} />);
 
-    expect(screen.getByTestId('subbar').childElementCount).toBe(0);
     const hidden = document.querySelector('.article-reader__bar');
     expect(hidden?.getAttribute('aria-hidden')).toBe('true');
     expect(hidden?.textContent).toContain('Two pointers');

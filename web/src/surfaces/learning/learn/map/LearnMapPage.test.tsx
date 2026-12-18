@@ -31,7 +31,9 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', async () => {
   };
 });
 const requestDataStructureTopicIntro = vi.hoisted(() => vi.fn());
-const dashboardProps = vi.hoisted(() => vi.fn((_props: { labs?: unknown }) => undefined));
+const atlasProps = vi.hoisted(() =>
+  vi.fn((_props: { labs?: unknown; initialView?: string }) => undefined),
+);
 
 const catalogCourses = vi.hoisted(() => ({ withGreedy: false, withPatterns: false }));
 vi.mock('@/content/catalogLive', () => ({
@@ -70,17 +72,16 @@ vi.mock('@/store/workspace', () => {
     useWorkspaceAppearance: () => workspace,
   };
 });
-vi.mock('@/surfaces/learning/learn/courses/CoursesDashboard', () => ({
-  CoursesDashboard: (props: {
-    accessLine: string;
+vi.mock('./CourseAtlas', () => ({
+  CourseAtlas: (props: {
     labs?: unknown;
+    initialView?: string;
     onOpenCourse: (id: string) => void;
   }) => {
-    dashboardProps(props);
+    atlasProps(props);
     return (
       <>
-        <div data-testid="map-scope">atlas</div>
-        <p>{props.accessLine}</p>
+        <div data-testid="map-scope">{`atlas:${props.initialView ?? 'courses'}`}</div>
         <button
           type="button"
           data-testid="reopen-course"
@@ -192,7 +193,7 @@ afterEach(() => {
   catalogState.loading = false;
   catalogState.error = null;
   catalogState.refresh.mockClear();
-  dashboardProps.mockClear();
+  atlasProps.mockClear();
   localStorage.clear();
   catalogCourses.withGreedy = false;
   catalogCourses.withPatterns = false;
@@ -271,13 +272,16 @@ describe('LearnMapPage routing', () => {
   it('tracks programmatic URL writes while the map route stays mounted', () => {
     window.history.replaceState(null, '', '/learn/map');
     render(<LearnMapPage />);
-    expect(screen.getByTestId('map-scope').textContent).toBe('atlas');
+    expect(screen.getByTestId('map-scope').textContent).toBe('atlas:courses');
 
     act(() => pushAppUrl('/learn/map/graphs'));
     expect(screen.getByTestId('map-scope').textContent).toBe('syllabus:graphs');
 
+    act(() => pushAppUrl('/learn/map?view=flowchart'));
+    expect(screen.getByTestId('map-scope').textContent).toBe('atlas:flowchart');
+
     act(() => pushAppUrl('/learn/map'));
-    expect(screen.getByTestId('map-scope').textContent).toBe('atlas');
+    expect(screen.getByTestId('map-scope').textContent).toBe('atlas:courses');
   });
 
   it('reopens the memory room when the open course is selected again', () => {
@@ -316,8 +320,8 @@ describe('LearnMapPage routing', () => {
     window.history.replaceState(null, '', '/learn/map');
     render(<LearnMapPage />);
 
-    expect(dashboardProps).toHaveBeenCalled();
-    expect(dashboardProps.mock.calls[0]?.[0].labs).toEqual([]);
+    expect(atlasProps).toHaveBeenCalled();
+    expect(atlasProps.mock.calls[0]?.[0].labs).toEqual([]);
   });
 
   it('loads lab territories into the dev atlas through a dynamic import', async () => {
@@ -325,7 +329,7 @@ describe('LearnMapPage routing', () => {
     render(<LearnMapPage />);
 
     await waitFor(() =>
-      expect(dashboardProps.mock.lastCall?.[0].labs).toEqual([
+      expect(atlasProps.mock.lastCall?.[0].labs).toEqual([
         expect.objectContaining({ id: 'tokenizers' }),
       ]),
     );

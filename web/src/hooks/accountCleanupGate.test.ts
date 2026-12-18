@@ -39,16 +39,6 @@ import {
   recordGalleryPagerSession,
 } from '@/store/study/galleryPagerSession';
 import { publishPlanScope, readPlanScope } from '@/store/study/planRunSignal';
-import {
-  resetAppTabsClearOnQuitForTests,
-  setClearTabsOnQuitPreference,
-} from '@/shell/chrome/tabs/appTabsClearOnQuitStore';
-import {
-  appTabsStore,
-  resetAppTabsForTests,
-  setClearTabsOnQuit,
-  touchUrl,
-} from '@/shell/chrome/tabs/appTabsStore';
 
 const vaulted = (accountId: string, key: string) => `linear-pad:account-vault:${accountId}:${key}`;
 
@@ -256,24 +246,17 @@ describe('accountCleanupGate', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.INTERVIEW_STUDIO_LAUNCH)).toBeNull();
   });
 
-  it.each([
-    ['durable', false],
-    ['clear-on-quit', true],
-  ])('drops the %s open-tab strip so the next account never sees it', (_mode, onQuit) => {
-    sessionStorage.clear();
-    resetAppTabsClearOnQuitForTests();
-    setClearTabsOnQuitPreference(false);
-    resetAppTabsForTests();
-    if (onQuit) setClearTabsOnQuit(true);
-    touchUrl('/learn', 1);
-    touchUrl('/learn/tech/kubernetes', 2);
-    expect(appTabsStore.get()).toHaveLength(2);
+  it('drops persisted open-tab keys on cleanup so the next account never sees them', () => {
+    localStorage.setItem(STORAGE_KEYS.APP_TABS, JSON.stringify([{ url: '/learn' }]));
+    sessionStorage.setItem(
+      STORAGE_KEYS.APP_TABS,
+      JSON.stringify([{ url: '/learn/tech/kubernetes' }]),
+    );
 
     requestAccountCleanup({ accountId: 'profile-1' });
 
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.APP_TABS) ?? '[]')).toEqual([]);
-    expect(JSON.parse(sessionStorage.getItem(STORAGE_KEYS.APP_TABS) ?? '[]')).toEqual([]);
-    expect(appTabsStore.get()).toEqual([]);
+    expect(localStorage.getItem(STORAGE_KEYS.APP_TABS)).toBeNull();
+    expect(sessionStorage.getItem(STORAGE_KEYS.APP_TABS)).toBeNull();
   });
 
   it('sets a Free account’s tagged learning data aside when no sync module is loaded', () => {

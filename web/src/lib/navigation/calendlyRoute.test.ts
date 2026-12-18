@@ -71,8 +71,9 @@ describe('calendlyRoute', () => {
   });
 
   it('writes through writeAppUrl', () => {
+    window.history.replaceState(null, '', '/interviews/scheduling');
     writeCalendlyHash({ tab: 'bookings', bookingId: 'bk-1' });
-    expect(window.location.pathname).toBe('/calendly');
+    expect(window.location.pathname).toBe('/interviews/scheduling');
     expect(window.location.hash).toBe('#bookings/bk-1');
 
     writeCalendlyHash({ tab: 'bookings' });
@@ -106,7 +107,7 @@ describe('calendlyRoute', () => {
   });
 
   it.each([
-    ['/calendly', '#calendars'],
+    ['/interviews/scheduling', '#calendars'],
     ['/learn', '#scheduling/calendars'],
     ['/jobs/pipeline/scheduler', '#calendars'],
   ])('round-trips the Calendars tab at %s and preserves its search', (pathname, hash) => {

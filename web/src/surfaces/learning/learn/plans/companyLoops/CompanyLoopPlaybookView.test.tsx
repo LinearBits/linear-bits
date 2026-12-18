@@ -107,6 +107,9 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
 
     expect(screen.getByRole('heading', { name: 'Google Hiring Playbook' })).toBeTruthy();
     expect(screen.getByText('Technical Phone Screen')).toBeTruthy();
+    expect(screen.getByText('Topics to practice in order')).toBeTruthy();
+    expect(screen.getByText('Topological sorting')).toBeTruthy();
+    expect(screen.getByText(/Memory Rooms for Google/)).toBeTruthy();
     expect(screen.getByText(/Skipping edge-case dry runs/)).toBeTruthy();
     expect(screen.getByText('Explicit constraints')).toBeTruthy();
 

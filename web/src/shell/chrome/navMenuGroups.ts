@@ -10,14 +10,12 @@ import {
   Info,
   MessageSquarePlus,
   Newspaper,
-  ShoppingBag,
   Signpost,
   Sparkles,
   Tags,
   User,
 } from 'lucide-react';
 import { getCompanyUrl } from '@/lib/appUrls';
-import { STORE_LABEL } from '@/lib/chrome/landingCta';
 import { requestReferralFocus } from '@/lib/navigation/referralFocus';
 import { openShortcutsHelp } from '@/shell/workspace/shortcutsHelpStore';
 import {
@@ -45,7 +43,6 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       enterAnimationHub,
       enterArticles,
       enterProfile,
-      enterStore,
       enterPricing,
       enterLearn,
       enterAbout,
@@ -129,15 +126,6 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
         requestReferralFocus();
         enterProfile();
       }),
-    });
-  }
-  if (navGate('store')) {
-    accountItems.push({
-      id: 'store',
-      label: STORE_LABEL,
-      icon: ShoppingBag,
-      active: navActive('store', route === 'store'),
-      onSelect: navSelect('store', enterStore),
     });
   }
   if (navGate('pricing')) {

@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { NotebookPen } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
 import { readCurrentPage, replaceAppUrl, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { searchWithParams } from '@/lib/navigation/overlayRoute';
 import { plural } from '@/lib/utils/plural';
@@ -65,39 +66,35 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
   const notes = useWrittenNoteCount();
   if (studioFocus) return <h1 className="sr-only">Your scratch pad</h1>;
   return (
-    <header className="scratch-page__bar" {...tourAnchor(TOUR_ANCHORS.scratchTotals)}>
-      <div className="scratch-page__mast">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="scratch-page__eyebrow">
-            <NotebookPen aria-hidden="true" /> My Scratch
-          </p>
-          <CollabSurfaceCapsule variant="toolbar" />
-        </div>
-        <h1>Your scratch pad</h1>
-        <p className="scratch-page__lede">
-          Pads for code, notes, and whiteboards, beside the problems you bookmarked and tagged, your
-          notes, memory rooms, and comments.
-          {accountSyncReady
-            ? ' Bookmarks and tags sync to your account.'
-            : ' Bookmarks and tags stay on this device.'}
-        </p>
-      </div>
-      {/* dt/dd pairs for assistive tech; column-reverse keeps the number on top. */}
-      <dl className="scratch-page__stats" aria-label="Scratch pad totals">
-        <div className="scratch-page__stat">
-          <dt>saved</dt>
-          <dd>{savedTotal}</dd>
-        </div>
-        <div className="scratch-page__stat">
-          <dt>{plural(tagTotal, 'tag')}</dt>
-          <dd>{tagTotal}</dd>
-        </div>
-        <div className="scratch-page__stat">
-          <dt>{plural(notes, 'note')}</dt>
-          <dd>{notes}</dd>
-        </div>
-      </dl>
-    </header>
+    <div {...tourAnchor(TOUR_ANCHORS.scratchTotals)}>
+      <WorkspacePageHeader
+        containerSize="large"
+        icon={<NotebookPen className="h-4 w-4" aria-hidden />}
+        title="Your scratch pad"
+        subtitle={
+          accountSyncReady
+            ? 'Pads for code, notes, and whiteboards. Bookmarks and tags sync to your account.'
+            : 'Pads for code, notes, and whiteboards. Bookmarks and tags stay on this device.'
+        }
+        meta={
+          <dl className="scratch-page__stats" aria-label="Scratch pad totals">
+            <div className="scratch-page__stat">
+              <dt>saved</dt>
+              <dd>{savedTotal}</dd>
+            </div>
+            <div className="scratch-page__stat">
+              <dt>{plural(tagTotal, 'tag')}</dt>
+              <dd>{tagTotal}</dd>
+            </div>
+            <div className="scratch-page__stat">
+              <dt>{plural(notes, 'note')}</dt>
+              <dd>{notes}</dd>
+            </div>
+          </dl>
+        }
+        actions={<CollabSurfaceCapsule variant="toolbar" />}
+      />
+    </div>
   );
 }
 

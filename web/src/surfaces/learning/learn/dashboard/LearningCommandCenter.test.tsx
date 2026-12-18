@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { authoringCatalog as staticCatalog } from '@/plugins/authoringCatalog.testSupport';
@@ -138,13 +138,6 @@ vi.mock('@/surfaces/learning/learn/premium/featurePlanAccess', async (importOrig
   };
 });
 const flagsOff = vi.hoisted(() => new Set<string>());
-const jobsAccess = vi.hoisted(() => ({ allowed: true }));
-vi.mock('@/hooks/useJobsAccess', () => ({ useJobsAccess: () => jobsAccess.allowed }));
-const jobsResume = vi.hoisted(() => ({
-  latest: null as null | { title: string; score: { overallScore: number } },
-  account: undefined as string | null | undefined,
-}));
-// No AuthProvider by default (a guest); one test signs a member in.
 const signedIn = vi.hoisted(() => ({ auth: null as null | Record<string, unknown> }));
 vi.mock('@/platform/session/authContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/platform/session/authContext')>();
@@ -153,12 +146,6 @@ vi.mock('@/platform/session/authContext', async (importOriginal) => {
     useAuthOptional: () => signedIn.auth ?? actual.useAuthOptional(),
   };
 });
-vi.mock('@/surfaces/career/resume/lib/useLatestJobsResume', () => ({
-  useLatestJobsResume: (account: string | null) => {
-    jobsResume.account = account;
-    return account ? jobsResume.latest : null;
-  },
-}));
 vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/platform/config/useSiteConfigFeatures')>();
   return {
@@ -253,7 +240,6 @@ describe('LearningCommandCenter', () => {
     profileState.profile = null;
     welcomeState.firstRun = false;
     flagsOff.clear();
-    jobsAccess.allowed = true;
     planLocks.clear();
     Object.keys(stripProps).forEach((key) => delete stripProps[key as keyof typeof stripProps]);
     vi.mocked(track).mockClear();
@@ -607,47 +593,27 @@ describe('LearningCommandCenter', () => {
     });
   });
 
-  it('badges the latest Jobs résumé’s strength for a member who can open Jobs', () => {
-    renderCenter();
-    // A guest never reads Jobs résumés.
-    expect(jobsResume.account).toBeNull();
-    cleanup();
-
-    signedIn.auth = { userId: 'member-1', isAnonymous: false, profile: null };
-    jobsResume.latest = { title: 'Backend', score: { overallScore: 81 } };
-    // A member's dashboard also asks billing for its catalog; answer "none".
-    const fetchSpy = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => new Response('null', { status: 404 }));
-    try {
-      renderCenter();
-      expect(jobsResume.account).toBe('member-1');
-      expect(screen.getByText('Strength 81/100').getAttribute('title')).toContain('Backend');
-    } finally {
-      fetchSpy.mockRestore();
-      signedIn.auth = null;
-      jobsResume.latest = null;
-    }
-  });
-
-  it('offers only the career and studio links whose routes are switched on', () => {
+  it('offers only Learn study and collaboration links and excludes Jobs data or cards', () => {
     const view = renderCenter();
     const card = () => screen.queryByTestId('career-collab-ai-card');
     const links = () =>
       Array.from(card()?.querySelectorAll('button') ?? []).map((button) =>
         button.textContent?.trim(),
       );
-    expect(links()).toEqual(['Résumé Studio', 'Mock from Resume', 'Collab & Boards', 'ML & Coach']);
+    expect(links()).toEqual([
+      'Practice Plans',
+      'Memory System',
+      'Certifications',
+      'Collab & Boards',
+      'ML & Coach',
+    ]);
+    expect(screen.queryByText(/Strength \d+\/100/)).toBeNull();
+    expect(screen.queryByText('Résumé Studio')).toBeNull();
+    expect(screen.queryByText('Mock from Resume')).toBeNull();
 
-    // The résumé studio is a page of Jobs: it follows Jobs access, not the
-    // interview-room analysis that feeds the mock.
-    jobsAccess.allowed = false;
-    view.rerender(centerElement());
-    expect(links()).toEqual(['Mock from Resume', 'Collab & Boards', 'ML & Coach']);
-
-    jobsAccess.allowed = true;
-    flagsOff.add('jobs');
-    flagsOff.add('resume_studio');
+    flagsOff.add('plans');
+    flagsOff.add('memory_language');
+    flagsOff.add('certifications');
     flagsOff.add('learning_analytics');
     view.rerender(centerElement());
     expect(links()).toEqual(['Collab & Boards']);
@@ -657,22 +623,18 @@ describe('LearningCommandCenter', () => {
     expect(card()).toBeNull();
   });
 
-  it('pins the Pro lock to the canvas-held studio links, keeping their icons', () => {
+  it('pins the Pro lock to canvas-held Collab & Boards while keeping Learn shortcuts open', () => {
     const view = renderCenter();
     const button = (name: RegExp) =>
       within(screen.getByTestId('career-collab-ai-card')).getByRole('button', { name });
-    expect(button(/^Mock from Resume$/).querySelector('[data-pro-lock]')).toBeNull();
     expect(button(/^Collab & Boards$/).querySelector('[data-pro-lock]')).toBeNull();
 
     planLocks.add('canvas');
     view.rerender(centerElement());
-    const mock = button(/^Mock from Resume \(locked\)$/);
-    expect(mock.querySelector('.lucide-sparkles')).toBeTruthy();
-    expect(mock.querySelector('[data-pro-lock]')).toBeTruthy();
     const collab = button(/^Collab & Boards \(locked\)$/);
     expect(collab.querySelector('.lucide-users')).toBeTruthy();
     expect(collab.querySelector('[data-pro-lock]')).toBeTruthy();
-    expect(button(/^Résumé Studio$/).querySelector('[data-pro-lock]')).toBeNull();
+    expect(button(/^Practice Plans$/).querySelector('[data-pro-lock]')).toBeNull();
   });
 
   it('never offers an enabled hero CTA that promises practice on a paywalled item', () => {

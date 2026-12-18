@@ -12,7 +12,6 @@ vi.mock('@/store/workspace', () => ({
 vi.mock('./surfaces/marketing/pages/useCmsPageSlug', () => ({ useCmsPageSlug: () => null }));
 vi.mock('./shell/config/MaintenanceBanner', () => ({ MaintenanceBanner: () => null }));
 vi.mock('./shell/chrome/AppHeader', () => ({ AppHeader: () => null }));
-vi.mock('./shell/chrome/tabs/AppTabStrip', () => ({ AppTabStrip: () => null }));
 
 vi.mock('./shell/routing/routes', () => ({
   ROUTES: { mobile: { label: 'Mobile deck', chrome: 'none' } },

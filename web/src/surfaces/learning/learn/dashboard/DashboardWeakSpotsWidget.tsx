@@ -1,6 +1,6 @@
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { Meter } from '@linearbits/design/components';
-import { pagePath } from '@/lib/navigation/appRoute';
+import { dojoTabHref } from '@/lib/navigation/dojoRoute';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
 import { LearnWidget } from './widgets/LearnWidget';
 import { percentage } from './progressSignals';
@@ -17,7 +17,7 @@ function BlindspotTestLink({ style, children }: { style: CSSProperties; children
     nav.enterBlindspotTest();
   };
   return (
-    <a href={pagePath('blindspot-test')} style={style} onClick={onClick}>
+    <a href={dojoTabHref('quiz')} style={style} onClick={onClick}>
       {children}
     </a>
   );

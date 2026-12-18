@@ -300,9 +300,6 @@ export function WelcomeDock({
                   <button type="button" className="wdock__btn" onClick={onMyLearning}>
                     Go to My Learning
                   </button>
-                  <a href="/jobs/get-started" className="wdock__btn wdock__btn--ghost">
-                    Career Launchpad
-                  </a>
                 </>
               ) : (
                 <>

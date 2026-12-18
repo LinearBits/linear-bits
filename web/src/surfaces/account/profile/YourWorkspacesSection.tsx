@@ -13,6 +13,7 @@ import { plural } from '@/lib/utils/plural';
 import { focusRing } from '@linearbits/design/ui/typography';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { jobsLink } from '@/lib/navigation/jobsRoute';
+import { resolveProfileOriginMode, type ActiveProductMode } from '@/lib/navigation/productMode';
 import { useAuth } from '@/platform/session/authContext';
 import {
   erpWorkspaceHref,
@@ -223,7 +224,11 @@ function ErpWorkspaces({ erp }: { readonly erp: PeopleErp }) {
  * with its linked employee and customer records. A product that is off says
  * nothing; with none on, the card is not drawn.
  */
-export function YourWorkspacesSection() {
+export function YourWorkspacesSection({
+  mode = resolveProfileOriginMode(),
+}: {
+  readonly mode?: ActiveProductMode;
+} = {}) {
   const { userId, isAnonymous, loading: authLoading, identityEpoch } = useAuth();
   const accountId = !authLoading && userId && !isAnonymous ? userId : null;
   const [attempt, setAttempt] = useState(0);
@@ -249,7 +254,23 @@ export function YourWorkspacesSection() {
   if (!accountId) return null;
   const state = loaded?.key === key ? loaded : null;
   const presence = state?.status === 'ready' ? state.presence : null;
-  if (presence && !presence.learn && !presence.jobs && !presence.erp.available) return null;
+  const showErp = mode === 'erp' && Boolean(presence?.erp.available);
+  const showLearn = mode === 'learn' && Boolean(presence?.learn);
+  const showJobs = mode === 'jobs' && Boolean(presence?.jobs);
+  if (presence && !showErp && !showLearn && !showJobs) return null;
+
+  const title =
+    mode === 'erp'
+      ? 'Company workspaces'
+      : mode === 'jobs'
+        ? 'Your Jobs workspace'
+        : 'Your learning activity';
+  const description =
+    mode === 'erp'
+      ? 'ERP workspaces your account belongs to.'
+      : mode === 'jobs'
+        ? 'Your saved résumés and hiring teams in Linear Jobs.'
+        : 'Your active progress in LinearBits Learn.';
 
   return (
     <section
@@ -262,8 +283,8 @@ export function YourWorkspacesSection() {
         icon={Building2}
         solid
         titleId="your-workspaces-title"
-        title="Your workspaces"
-        description="Where this account shows up across LinearBits."
+        title={title}
+        description={description}
       />
       <div className="mt-4">
         {!state ? (
@@ -287,9 +308,9 @@ export function YourWorkspacesSection() {
           </p>
         ) : presence ? (
           <div className="space-y-5">
-            {presence.erp.available ? <ErpWorkspaces erp={presence.erp} /> : null}
-            {presence.learn ? <LearnSummary learn={presence.learn} /> : null}
-            {presence.jobs ? <JobsSummary jobs={presence.jobs} /> : null}
+            {showErp ? <ErpWorkspaces erp={presence.erp} /> : null}
+            {showLearn ? <LearnSummary learn={presence.learn!} /> : null}
+            {showJobs ? <JobsSummary jobs={presence.jobs!} /> : null}
           </div>
         ) : null}
       </div>

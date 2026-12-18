@@ -22,6 +22,15 @@ export function readMapCourseId(): string | null | undefined {
   return id ? canonicalCourseId(legacyCourseChapter(id)?.courseId ?? id) : id;
 }
 
+export type MapRootView = 'courses' | 'roadmap' | 'flowchart';
+
+export function readMapRootView(): MapRootView {
+  if (typeof location === 'undefined') return 'courses';
+  const raw = new URLSearchParams(location.search).get('view');
+  if (raw === 'roadmap' || raw === 'flowchart') return raw;
+  return 'courses';
+}
+
 export function readMapChapterId(): string | null {
   if (typeof location === 'undefined') return null;
   const chapter = new URLSearchParams(location.search).get('chapter');

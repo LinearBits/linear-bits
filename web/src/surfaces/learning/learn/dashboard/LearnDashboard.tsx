@@ -1,6 +1,5 @@
 import { lazy, Suspense } from 'react';
 import { ChevronDown, Terminal } from 'lucide-react';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { LearnArcade } from './arcade/LearnArcade';
@@ -31,8 +30,6 @@ export function LearnDashboard() {
       data-canvas="arcade"
       aria-labelledby="learning-dashboard-title"
     >
-      <LearnClusterBar cluster="today" activeTab="dashboard" />
-
       {pending || (!canMark && planUnresolved) ? (
         <>
           <LearnArcade guest={needsSignIn} />

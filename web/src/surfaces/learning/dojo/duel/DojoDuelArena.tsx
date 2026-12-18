@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { Swords, Trophy, RotateCcw, Flame } from 'lucide-react';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import { FREE_ROOM_HREF, requestWelcomeDock } from '@/surfaces/account/onboarding/freeRoom';
@@ -98,9 +97,7 @@ function isPageHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';
 }
 
-export function DojoDuelArena() {
-  useSeoRoute('dojo-duel');
-
+export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const [roundIndex, setRoundIndex] = useState(0);
   const [playerScore, setPlayerScore] = useState(0);
   const [opponentScore, setOpponentScore] = useState(0);
@@ -211,10 +208,12 @@ export function DojoDuelArena() {
     <div className="duel-page">
       <header className="duel-header">
         <div className="duel-header__inner">
-          <div className="duel-brand">
-            <Swords className="w-5 h-5 text-sky-400" />
-            <h1 className="m-0 text-inherit font-inherit">Dojo Duel</h1>
-          </div>
+          {!embedded ? (
+            <div className="duel-brand">
+              <Swords className="w-5 h-5 text-sky-400" />
+              <h1 className="m-0 text-inherit font-inherit">Dojo Duel</h1>
+            </div>
+          ) : null}
 
           <div className="duel-timer">
             <span className="duel-timer__lbl">Time Remaining</span>

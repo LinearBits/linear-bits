@@ -256,7 +256,7 @@ describe('useAppNavigation canvas variant', () => {
     expect(result.current.route).toBe('workspace');
   });
 
-  it('resets the interview variant when opening Profile or Calendly', () => {
+  it('resets the interview variant when opening Profile or Scheduling', () => {
     const { result } = renderHook(() => useAppNavigation(null));
     act(() => result.current.enterCanvas());
 
@@ -267,8 +267,8 @@ describe('useAppNavigation canvas variant', () => {
     act(() => result.current.enterCanvas());
     act(() => result.current.enterCalendly());
     expect(result.current.canvasVariant).toBe('plain');
-    expect(result.current.route).toBe('calendly');
-    expect(window.location.pathname).toBe('/calendly');
+    expect(result.current.route).toBe('interviews');
+    expect(window.location.pathname).toBe('/interviews/scheduling');
     expect(window.location.hash).toBe('');
   });
 
@@ -286,11 +286,11 @@ describe('useAppNavigation canvas variant', () => {
   });
 
   it('enterLearn replaces the entry when asked (redirect shims)', () => {
-    window.history.replaceState(null, '', '/calendly#availability');
+    window.history.replaceState(null, '', '/interviews/scheduling#availability');
     const { result } = renderHook(() => useAppNavigation(null));
     const before = window.history.length;
     act(() => result.current.enterLearn('scheduling/availability', { replace: true }));
-    expect(window.location.pathname).toBe('/calendly');
+    expect(window.location.pathname).toBe('/interviews/scheduling');
     expect(window.location.hash).toBe('#availability');
     expect(window.history.length).toBe(before);
   });

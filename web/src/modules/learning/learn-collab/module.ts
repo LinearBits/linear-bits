@@ -29,7 +29,7 @@ export default defineModule({
     },
     {
       path: 'scheduling',
-      href: '/calendly',
+      href: '/interviews/scheduling',
       title: 'Scheduling',
       icon: CalendarClock,
       featureFlag: 'interview',

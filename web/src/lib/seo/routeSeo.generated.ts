@@ -5,11 +5,7 @@ import type { SeoRoute } from './routes';
 /** Keys of the pages' own SEO rows. */
 export type RouteSeoKey =
   | 'about'
-  | 'blindspot-test'
-  | 'code-to-pattern'
-  | 'company-prep'
   | 'discord-bot'
-  | 'dojo-duel'
   | 'help'
   | 'home'
   | 'learn-articles'
@@ -30,9 +26,9 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'home',
     path: '/',
-    title: 'LinearBits — Technical interview mastery with Memory Rooms',
+    title: 'LinearBits — Never forget an algorithm. Recall in seconds.',
     description:
-      'Crack coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step animations, and active code recall.',
+      'Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds.',
     summary:
       'LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.',
     changefreq: 'weekly',
@@ -63,50 +59,6 @@ export const ROUTE_SEO_ROWS = [
     priority: 0.9,
     section: 'learn',
     flags: ['learn', 'memory_language'],
-  },
-  {
-    key: 'blindspot-test',
-    path: '/blindspot-test',
-    title: 'Algorithm recall quiz · LinearBits',
-    description:
-      'Choose the next step in five coding problems. Get an explanation after each answer and see which topics to review.',
-    summary: 'A short quiz on pointers, sliding windows, stacks, prefix sums and cycles.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'product',
-  },
-  {
-    key: 'code-to-pattern',
-    path: '/code-to-pattern',
-    title: 'Find a pattern in your code · LinearBits',
-    description:
-      'Paste a code snippet to get a suggested algorithm pattern and a related practice example. The tool matches text and can miss patterns.',
-    summary: 'Text-based suggestions for coding patterns and lessons to practice.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'product',
-  },
-  {
-    key: 'company-prep',
-    path: '/company-prep',
-    title: 'Coding interview practice by company · LinearBits',
-    description:
-      'Explore suggested study plans for Meta, Google, Amazon, Bloomberg and Uber. Pick a topic and practice with a coding example.',
-    summary: 'Suggested topics and examples for coding interview practice by company.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'product',
-  },
-  {
-    key: 'dojo-duel',
-    path: '/dojo/duel',
-    title: 'Dojo duel against a practice bot · LinearBits',
-    description:
-      'Play a timed round against a practice bot. Choose the next line of code for each algorithm and compare your scores.',
-    summary: 'A timed coding practice game against a bot.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'learn',
   },
   {
     key: 'pricing',
@@ -271,12 +223,16 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/admin', reason: 'back-office console — admin-only' },
   { path: '/anki-vs-memory-room', reason: 'Retired essay route redirecting to /home' },
   { path: '/articles', reason: 'Articles — admin preview assets and feed' },
+  { path: '/blindspot-test', reason: 'merged into /learn/dojo/quiz' },
   { path: '/board', reason: 'legacy alias of the interview ideas board' },
   { path: '/book', reason: 'booking flow — per-invitee links' },
-  { path: '/calendly', reason: 'authenticated scheduling' },
+  { path: '/calendly', reason: 'merged into /interviews/scheduling' },
+  { path: '/code-to-pattern', reason: 'merged into /learn/memory/code-to-pattern' },
   { path: '/company', reason: "members' copy of the company landing; canonical at /" },
+  { path: '/company-prep', reason: 'merged into /learn/plans company playbooks' },
   { path: '/connect', reason: 'OAuth consent screen' },
   { path: '/dojo', reason: 'legacy alias of /learn/dojo, which is the indexable one' },
+  { path: '/dojo/duel', reason: 'merged into /learn/dojo/duel' },
   { path: '/embed', reason: 'iframe embed surface — rendered inside external sites' },
   { path: '/erp', reason: 'Linear ERP — signed-in tenant workspaces' },
   { path: '/experiments', reason: 'local-dev sandbox; 404s in production' },
@@ -304,7 +260,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/resume', reason: 'Resume Studio — interactive session workspace' },
   { path: '/spaced-repetition', reason: 'Retired essay route redirecting to /home' },
   { path: '/start', reason: 'onboarding funnel — interactive, session-scoped' },
-  { path: '/store', reason: 'authenticated checkout' },
+  { path: '/store', reason: 'legacy alias of /pricing, which is the indexable one' },
   { path: '/subscribed', reason: 'checkout thank-you — session confirmation, not a marketing URL' },
   { path: '/verify', reason: 'public credential proofs — personal share links' },
   { path: '/vs-coding-drills', reason: 'Retired essay route redirecting to /home' },

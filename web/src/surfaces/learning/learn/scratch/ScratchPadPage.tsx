@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
 import { useAppHeader } from '@/shell/AppHeaderContext';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { RouteFallback } from '@/shell/RouteFallback';
 import { ensureLearnStudioCssLoaded } from '@/styles/ensureWorkspaceCss';
 import './my-scratch-page.css';
@@ -34,7 +33,6 @@ export function ScratchPadPage() {
       className="my-scratch-page flex h-full min-h-0 flex-col bg-studio"
       data-testid="my-scratch-page"
     >
-      <LearnClusterBar cluster="practice" activeTab="scratch" />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Suspense
           fallback={

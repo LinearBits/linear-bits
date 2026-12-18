@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SAMPLE_RESUME } from '@/lib/resume/experienceQuestions';
 import {
@@ -11,13 +11,6 @@ import {
 const mockPatch = vi.fn();
 const mockAddToIdeaBoard = vi.fn();
 const authState = vi.hoisted(() => ({ role: 'admin', impersonating: false }));
-const jobs = vi.hoisted(() => ({ access: false, list: vi.fn(), load: vi.fn() }));
-
-vi.mock('@/hooks/useJobsAccess', () => ({ useJobsAccess: () => jobs.access }));
-vi.mock('@/surfaces/career/resume/lib/jobsResumes', () => ({
-  listJobsResumes: jobs.list,
-  loadJobsResume: jobs.load,
-}));
 
 vi.mock('../hostPanel', () => ({
   hostPanel: (_title: string, Comp: unknown) => Comp,
@@ -66,9 +59,6 @@ describe('ResumeAnalysisPanel', () => {
     mockAddToIdeaBoard.mockClear();
     authState.role = 'admin';
     authState.impersonating = false;
-    jobs.access = false;
-    jobs.list.mockReset().mockResolvedValue([]);
-    jobs.load.mockReset();
   });
 
   afterEach(() => {
@@ -132,40 +122,9 @@ describe('ResumeAnalysisPanel', () => {
     expect(impersonated.container.textContent).toBe('');
   });
 
-  it('offers the viewer’s Jobs résumés and analyses the one picked', async () => {
-    jobs.access = true;
-    jobs.list.mockResolvedValue([{ id: 'r1', title: 'Backend résumé', updatedAt: '2026-11-01' }]);
-    jobs.load.mockResolvedValue({
-      id: 'r1',
-      title: 'Backend résumé',
-      resume: SAMPLE_RESUME,
-      score: {
-        overallScore: 77,
-        contactScore: 0,
-        summaryScore: 0,
-        experienceScore: 0,
-        skillsScore: 0,
-        educationScore: 0,
-        strengths: [],
-        gaps: [],
-        actionableTips: [],
-      },
-    });
-    render(<InterviewResumePanelBody />);
-
-    const picker = (await screen.findByLabelText('Use a résumé from Jobs')) as HTMLSelectElement;
-    expect(picker.options[0]?.textContent).toBe('Load saved résumé…');
-    fireEvent.change(picker, { target: { value: 'r1' } });
-
-    await waitFor(() => expect(screen.getByText(/Alex Rivera · Strength 77\/100/)).toBeTruthy());
-    expect(jobs.load).toHaveBeenCalledWith('r1');
-    expect(screen.getByText('Upload')).toBeTruthy();
-  });
-
-  it('keeps only its own upload for viewers who cannot open Jobs', () => {
+  it('keeps only its own upload and never renders a Jobs résumé picker', () => {
     render(<InterviewResumePanelBody />);
     expect(screen.queryByLabelText('Use a résumé from Jobs')).toBeNull();
-    expect(jobs.list).not.toHaveBeenCalled();
     expect(screen.getByText('Upload')).toBeTruthy();
   });
 });

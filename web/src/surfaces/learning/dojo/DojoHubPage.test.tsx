@@ -156,8 +156,7 @@ describe('DojoHubPage', () => {
     expect(openDojoMock).not.toHaveBeenCalled();
     expect(getDojoDialogState().open).toBe(false);
     expect(document.title).toBe(`${DOJO_HUB_TITLE} · LinearBits`);
-    expect(screen.getByText(DOJO_HUB_TITLE)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Try a game. Keep the move.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: DOJO_HUB_TITLE })).toBeTruthy();
     expect(screen.getByText(DOJO_HUB_PROMISE)).toBeTruthy();
     // The cards read local stores: the hub itself pulls the account's progress,
     // not only an open game.
@@ -182,7 +181,7 @@ describe('DojoHubPage', () => {
       'games',
     );
     expect(screen.queryByLabelText('Dojo games')).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Try a game. Keep the move.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: DOJO_HUB_TITLE })).toBeTruthy();
   });
 
   it('opens free practice while the plan has not loaded', async () => {

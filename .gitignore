@@ -104,3 +104,6 @@ web/src/plugins/_generated/courses.ts
 /web/server/judge/private/
 /web/server/judge/corpus/
 /.release-private/
+
+# Local agent skills
+skills-lock.json

@@ -7,8 +7,6 @@ Allow: /
 # `Disallow:` is a prefix match and the longest match wins, so crawlable
 # pages nested under a disallowed prefix have to be allowed back explicitly.
 Allow: /learn/memory
-Allow: /company-prep
-Allow: /dojo/duel
 Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
@@ -21,18 +19,26 @@ Disallow: /admin
 Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
+# merged into /learn/dojo/quiz
+Disallow: /blindspot-test
 # legacy alias of the interview ideas board
 Disallow: /board
 # booking flow — per-invitee links
 Disallow: /book
-# authenticated scheduling
+# merged into /interviews/scheduling
 Disallow: /calendly
+# merged into /learn/memory/code-to-pattern
+Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
+# merged into /learn/plans company playbooks
+Disallow: /company-prep
 # OAuth consent screen
 Disallow: /connect
 # legacy alias of /learn/dojo, which is the indexable one
 Disallow: /dojo
+# merged into /learn/dojo/duel
+Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
 # Linear ERP — signed-in tenant workspaces
@@ -81,7 +87,7 @@ Disallow: /resume
 Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
-# authenticated checkout
+# legacy alias of /pricing, which is the indexable one
 Disallow: /store
 # checkout thank-you — session confirmation, not a marketing URL
 Disallow: /subscribed
@@ -123,8 +129,6 @@ Allow: /
 # `Disallow:` is a prefix match and the longest match wins, so crawlable
 # pages nested under a disallowed prefix have to be allowed back explicitly.
 Allow: /learn/memory
-Allow: /company-prep
-Allow: /dojo/duel
 Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
@@ -137,18 +141,26 @@ Disallow: /admin
 Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
+# merged into /learn/dojo/quiz
+Disallow: /blindspot-test
 # legacy alias of the interview ideas board
 Disallow: /board
 # booking flow — per-invitee links
 Disallow: /book
-# authenticated scheduling
+# merged into /interviews/scheduling
 Disallow: /calendly
+# merged into /learn/memory/code-to-pattern
+Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
+# merged into /learn/plans company playbooks
+Disallow: /company-prep
 # OAuth consent screen
 Disallow: /connect
 # legacy alias of /learn/dojo, which is the indexable one
 Disallow: /dojo
+# merged into /learn/dojo/duel
+Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
 # Linear ERP — signed-in tenant workspaces
@@ -197,7 +209,7 @@ Disallow: /resume
 Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
-# authenticated checkout
+# legacy alias of /pricing, which is the indexable one
 Disallow: /store
 # checkout thank-you — session confirmation, not a marketing URL
 Disallow: /subscribed
@@ -246,8 +258,6 @@ Allow: /
 # `Disallow:` is a prefix match and the longest match wins, so crawlable
 # pages nested under a disallowed prefix have to be allowed back explicitly.
 Allow: /learn/memory
-Allow: /company-prep
-Allow: /dojo/duel
 Allow: /learn/dojo
 Allow: /learn/map
 Allow: /learn/certifications
@@ -260,18 +270,26 @@ Disallow: /admin
 Disallow: /anki-vs-memory-room
 # Articles — admin preview assets and feed
 Disallow: /articles
+# merged into /learn/dojo/quiz
+Disallow: /blindspot-test
 # legacy alias of the interview ideas board
 Disallow: /board
 # booking flow — per-invitee links
 Disallow: /book
-# authenticated scheduling
+# merged into /interviews/scheduling
 Disallow: /calendly
+# merged into /learn/memory/code-to-pattern
+Disallow: /code-to-pattern
 # members' copy of the company landing; canonical at /
 Disallow: /company
+# merged into /learn/plans company playbooks
+Disallow: /company-prep
 # OAuth consent screen
 Disallow: /connect
 # legacy alias of /learn/dojo, which is the indexable one
 Disallow: /dojo
+# merged into /learn/dojo/duel
+Disallow: /dojo/duel
 # iframe embed surface — rendered inside external sites
 Disallow: /embed
 # Linear ERP — signed-in tenant workspaces
@@ -320,7 +338,7 @@ Disallow: /resume
 Disallow: /spaced-repetition
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
-# authenticated checkout
+# legacy alias of /pricing, which is the indexable one
 Disallow: /store
 # checkout thank-you — session confirmation, not a marketing URL
 Disallow: /subscribed

@@ -132,21 +132,16 @@ describe('AdminShell', () => {
     );
   });
 
-  it('switches the section from the header and updates the current route', () => {
+  it('keeps the top header static across section navigation and routes through the sidebar', () => {
     renderShell('/content');
 
-    const trigger = screen.getByRole('button', {
-      name: 'Admin sections, current page Content Studio',
-    });
-    fireEvent.click(trigger);
-    const menu = screen.getByRole('menu', { name: 'Admin sections' });
-    expect(
-      within(menu).getByRole('menuitem', { name: 'Content Studio' }).getAttribute('aria-current'),
-    ).toBe('page');
-    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Home' }));
+    expect(screen.queryByRole('button', { name: /Admin sections/i })).toBeNull();
+    expect(screen.getByRole('banner').textContent).not.toContain('Content Studio');
+
+    const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Home' }));
     expect(screen.getByText('Launcher canvas')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Admin sections, current page Home' })).toBeTruthy();
-    expect(screen.queryByRole('menu', { name: 'Admin sections' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Admin sections/i })).toBeNull();
   });
 
   it('shows launcher and overview destinations on a module route for admins', () => {

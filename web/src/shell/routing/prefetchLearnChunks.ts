@@ -23,13 +23,11 @@ import {
   prefetchWorkspace,
   type LearnBootTarget,
 } from '@/shell/prefetchRouteChunks';
-import { readSignedInHint } from '@/store/auth/signedInHint';
 
-// Chrome that AppFrame mounts beside the route (sidebar, tab strip, sync hooks),
+// Chrome that AppFrame mounts beside the route (sidebar, sync hooks),
 // plus the Scene Book leaf. main.tsx calls prefetchLearnBoot
 // before React's first render, so catalog and workspace start immediately;
 // signed-in chrome and sync wait for idle so they do not contend with the leaf.
-const prefetchAppTabStrip = memoizedImport(() => import('@/shell/chrome/tabs/AppTabStrip'));
 const prefetchProductSyncHooks = memoizedImport(() => import('@/shell/ProductSyncHooks'));
 const prefetchAppearanceSyncHooks = memoizedImport(() => import('@/shell/AppearanceSyncHooks'));
 
@@ -89,12 +87,6 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn') {
   if (idleChromeScheduled) return;
   idleChromeScheduled = true;
   scheduleIdleLearnChrome(() => {
-    // The rail and the tab strip are signed-in chrome (App.tsx gates them on the
-    // verified viewer); a guest never mounts either, so only warm them when the
-    // last verified session was an account.
-    if (readSignedInHint()) {
-      void prefetchAppTabStrip();
-    }
     void prefetchProductSyncHooks();
     void prefetchAppearanceSyncHooks();
   });

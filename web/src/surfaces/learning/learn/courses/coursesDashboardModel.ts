@@ -361,7 +361,7 @@ export function buildCourseShelves(
 }
 
 export type CourseStateFilter = 'all' | CourseState;
-export type CourseFormatFilter = 'all' | CourseFormat;
+type CourseFormatFilter = 'all' | CourseFormat;
 export type CourseSort = 'path' | 'progress' | 'recent' | 'title';
 
 export interface CourseQuery {

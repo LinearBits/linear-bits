@@ -190,17 +190,6 @@ export function useJobsPublicPage(route: AppRoute | undefined): boolean {
 }
 
 /**
- * Routes that never show the document-tab strip (`chrome.tabs: false`). Every other signed-in app
- * route opens in a tab — including the rail-free immersive surfaces (BigO
- * City, Memory House, Dojo, Articles). The admin console has its own module
- * navigation and stays clear.
- */
-export const TAB_STRIP_FREE_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
-  ...ROUTE_CHROME.tabStripFree,
-  'not-found',
-]);
-
-/**
  * Public marketing pages (`chrome.marketing`): guests get the compact primary pill set here even
  * though the rail is absent — a wall of icon pills above a pricing page is
  * noise, and these pages carry their own in-page navigation.
@@ -228,26 +217,4 @@ export function useSidebarCarriesMap(): boolean {
   const { route, canvasVariant } = useWorkspaceNavigation();
   const mapOnScreen = useLearnMapOnScreen();
   return viewer && mapOnScreen && route != null && !isSidebarFreeSurface(route, canvasVariant);
-}
-
-/**
- * Whether the current visitor is a signed-in learner as far as LAYOUT is
- * concerned — the audience for the document tab strip (a guest reading /pricing
- * must not meet a lone "Pricing ×" tab).
- *
- * Verified session state is the only authority — but AuthProvider boots with
- * `loading` and `isAnonymous` both true, so a signed-in learner's cold load
- * would paint no strip, then mount it once `/api/auth/me` answers, shoving
- * every route element down. While the verdict is still pending (loading, API
- * unreachable, or health check not yet green) the last verified session's
- * layout hint keeps the strip where it was; a wrong hint costs one frame of
- * chrome and nothing else — it never grants data or a route.
- */
-export function useTabStripViewer(): boolean {
-  const auth = useAuthOptional();
-  if (auth == null) return false;
-  const verified = auth.configured && !auth.isAnonymous && auth.profile != null;
-  if (verified) return true;
-  const undecided = auth.loading || auth.authUnavailable || !auth.configured;
-  return undecided && readSignedInHint();
 }

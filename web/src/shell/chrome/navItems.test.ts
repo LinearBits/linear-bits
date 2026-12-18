@@ -572,7 +572,7 @@ describe('useNavItems', () => {
     expect(knowledge?.items.map((item) => item.id)).toContain('experiments');
 
     const account = result.current.groups.find((group) => group.id === 'account');
-    expect(account?.items.map((item) => item.id)).toEqual(['profile', 'store', 'pricing']);
+    expect(account?.items.map((item) => item.id)).toEqual(['profile', 'pricing']);
     expect(account?.items.map((item) => item.id)).not.toContain('admin');
 
     const support = result.current.groups.find((group) => group.id === 'support');

@@ -184,4 +184,29 @@ describe('buildAccountMenuSections', () => {
 
     expect(sections.map((section) => section.id)).toEqual(['study']);
   });
+
+  it('omits Study tools, Explore, Learn billing/invite rows, and tours in erp and jobs modes', () => {
+    for (const mode of ['erp', 'jobs'] as const) {
+      const sections = buildAccountMenuSections({
+        primary: [item('my-learning'), item('courses')],
+        sidebar: [item('scratch')],
+        groups: [
+          group('practice', 'scenes'),
+          group('knowledge', 'problems'),
+          group('account', 'profile', 'invite-friends', 'store', 'pricing', 'admin'),
+          group('support', 'feedback', 'shortcuts', 'replay-walkthrough', 'page-tour', 'about'),
+        ],
+        signedIn: true,
+        mode,
+      });
+
+      expect(sections.map((section) => section.id)).toEqual(['account', 'support']);
+      expect(sections[0]?.items.map((entry) => entry.id)).toEqual(['profile']);
+      expect(sections[1]?.items.map((entry) => entry.id)).toEqual([
+        'feedback',
+        'shortcuts',
+        'about',
+      ]);
+    }
+  });
 });

@@ -33,7 +33,6 @@ import { CompanyLoopRouteHost, useCompanyLoopRoute } from './companyLoops/Compan
 import { useGuestMigrationRefresh } from '@/hooks';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { pageTitle } from '@/lib/seo';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 
 const PlanDetailView = lazy(() =>
   import('./PlanDetailView').then(({ PlanDetailView }) => ({ default: PlanDetailView })),
@@ -659,7 +658,6 @@ function PlansSurfaceBody() {
       data-surface="plans"
       aria-label="Practice"
     >
-      <LearnClusterBar cluster="practice" activeTab="plans" />
       <div className="flex min-h-0 flex-1 flex-col overflow-clip">
         {readyDetailId && (plan.activePlan?.id ?? readyDetailId) === readyDetailId ? (
           <Suspense fallback={<p role="status">Opening practice set…</p>}>

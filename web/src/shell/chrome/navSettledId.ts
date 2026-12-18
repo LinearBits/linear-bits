@@ -63,11 +63,15 @@ export function settledNavIdForRoute({
   if (route === 'tech') return 'tech';
   if (route === 'experiments') return 'experiments';
   if (route === 'animation-hub') return 'animation-hub';
+  if (
+    route === 'interviews' &&
+    (pathname === '/interviews/scheduling' || pathname.startsWith('/interviews/scheduling/'))
+  ) {
+    return 'calendly';
+  }
   if (route === 'interviews' || route === 'interview') return 'interviews';
   if (route === 'jobs') return 'jobs';
-  if (route === 'calendly') return 'calendly';
   if (route === 'profile') return 'profile';
-  if (route === 'store') return 'store';
   if (route === 'pricing') return 'pricing';
   if (route === 'about') return 'about';
   // Without these the settled id stayed null between a problem page and ERP

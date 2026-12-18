@@ -5,15 +5,16 @@ import { countLabel } from '@/lib/utils/plural';
 export function useCourseSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLSpanElement>(null);
+  const inputId = useId();
   const summaryId = useId();
-  return { inputRef, summaryRef, summaryId };
+  return { inputRef, summaryRef, inputId, summaryId };
 }
 
 type SearchControls = ReturnType<typeof useCourseSearch>;
 
 export function CourseSearch({
   label,
-  controls: { inputRef, summaryRef, summaryId },
+  controls: { inputRef, summaryRef, inputId, summaryId },
   query,
   onChange,
 }: {
@@ -58,6 +59,8 @@ export function CourseSearch({
     <div className="courses-search">
       <Search size={15} aria-hidden />
       <input
+        id={inputId}
+        name="course-search"
         ref={inputRef}
         type="search"
         enterKeyHint="search"

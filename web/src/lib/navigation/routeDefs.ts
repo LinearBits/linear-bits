@@ -53,15 +53,7 @@ function fieldByPage<Field extends keyof RouteDef>(field: Field) {
 
 export const PAGE_SEGMENTS: Readonly<Record<AppPage, string>> = fieldByPage('segment');
 
-export const PAGE_LABELS: Readonly<Record<AppPage, string>> = fieldByPage('label');
-
-export const HASH_KEY_SEGMENTS: Readonly<Partial<Record<AppPage, number>>> =
-  fieldByPage('hashKeySegments');
-
 /** Which flags each gated route enforces. */
 export const ROUTE_FLAG_GATES = fieldByPage('flags');
 
 export type GatedRoute = keyof typeof ROUTE_FLAG_GATES;
-
-/** Pages whose content sits behind a plan wall, by the feature that opens them. */
-export const PAGE_PLAN_FEATURE = fieldByPage('planFeature');

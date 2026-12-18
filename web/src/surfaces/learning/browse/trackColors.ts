@@ -21,7 +21,7 @@ const TRACK_COLORS: Record<Exclude<TrackId, 'interview-prep'>, TrackColor> = {
 
 const FALLBACK: TrackColor = { c1: '#21a7ff', c2: '#2f6bff' };
 
-export function trackAccent(id: TrackId): TrackColor | undefined {
+function trackAccent(id: TrackId): TrackColor | undefined {
   return (
     PACK_BROWSE_NAVIGATION.find((navigation) => navigation.courseId === id)?.accent ??
     (Object.hasOwn(TRACK_COLORS, id) ? TRACK_COLORS[id] : undefined)

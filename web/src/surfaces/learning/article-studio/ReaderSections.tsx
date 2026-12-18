@@ -1,6 +1,5 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, Brain, ChevronDown, Eye } from 'lucide-react';
-import { AppHeaderPageBar } from '@/shell/AppHeaderContext';
 import type { ArticleSceneBlock, DocOutlineEntry } from './articleDocFormat';
 import { countOf, formatPercent } from './format';
 import { ShareButton } from './ReaderTools';
@@ -20,10 +19,8 @@ function RecallIcon({ recallMode }: { recallMode: boolean }) {
 }
 
 /**
- * The reader's place, time left and recall switch. On the article page it
- * rides in the app header's page bar, under the article's title, from the
- * top of the page; anywhere else (the studio's preview) it is the slim bar
- * that takes over once the hero scrolls away.
+ * The reader's place, time left and recall switch. Renders in-place as a slim
+ * sticky reading bar; previews hide it until scrolled past the hero.
  */
 export function ReaderBar({
   title,
@@ -43,17 +40,15 @@ export function ReaderBar({
   timeLeft: string | null;
   progress: number;
   onToggleRecall: () => void;
-  /** Draw in the app header (falls back in place when there is none). */
+  /** Pin the bar visible from the top of the article page (previews reveal on scroll). */
   inHeader?: boolean;
-  /** The article's category hue, which the header does not inherit. */
   style?: CSSProperties | undefined;
 }) {
   const visible = inHeader || scrolledPast;
-  const bar = (
+  return (
     <div
       className="article-reader__bar"
       data-visible={visible}
-      data-placement={inHeader ? 'header' : undefined}
       aria-hidden={!visible}
       style={inHeader ? style : undefined}
     >
@@ -62,7 +57,7 @@ export function ReaderBar({
         <span className="sr-only">Back to articles</span>
       </a>
       <div className="article-reader__bar-title">
-        {inHeader ? null : <strong>{title}</strong>}
+        <strong>{title}</strong>
         <span>{status}</span>
       </div>
       {timeLeft ? <span className="article-reader__bar-left">{timeLeft}</span> : null}
@@ -82,11 +77,6 @@ export function ReaderBar({
         <span style={{ transform: `scaleX(${progress})` }} />
       </div>
     </div>
-  );
-  return inHeader ? (
-    <AppHeaderPageBar className="article-studio-chrome">{bar}</AppHeaderPageBar>
-  ) : (
-    bar
   );
 }
 

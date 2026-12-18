@@ -251,8 +251,8 @@ export function useAppNavigation(
     if (!itemId || initialPlanLockOpened.current || billingHoldRef.current) return;
     initialPlanLockOpened.current = true;
     if (!requestPlanUpgrade(itemId, 'locked-problem-deep-link')) {
-      setRoute('store');
-      writeAppUrl('store', '', { replace: true });
+      setRoute('pricing');
+      writeAppUrl('pricing', '', { replace: true });
       return;
     }
     writeShareToUrl({ ...portableShareState(), page: 'gallery' }, { replace: true });
@@ -292,8 +292,8 @@ export function useAppNavigation(
     setProblemFocused(false);
     setHubPage('gallery');
     if (!requestPlanUpgrade(activeItemId, 'locked-problem-catalog-refresh')) {
-      setRoute('store');
-      writeAppUrl('store', '', { replace: true });
+      setRoute('pricing');
+      writeAppUrl('pricing', '', { replace: true });
       return;
     }
     setRoute('workspace');

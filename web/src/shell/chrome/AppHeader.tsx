@@ -1,26 +1,21 @@
-import {
-  ArrowLeft,
-  FolderTree,
-  GraduationCap,
-  Moon,
-  PanelLeft,
-  Search,
-  Sparkles,
-  Sun,
-} from 'lucide-react';
+import { ArrowLeft, FolderTree, Moon, PanelLeft, Search, Sparkles, Sun } from 'lucide-react';
 import {
   lazy,
   Suspense,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
 } from 'react';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
+import {
+  isExplicitModePathname,
+  productModeForPathname,
+  rememberProfileOriginMode,
+} from '@/lib/navigation/productMode';
 import { useNavigationFocusHandoff } from '@/lib/chrome/useNavigationFocusHandoff';
-import { useAppPathname } from '@/lib/navigation/useAppLocation';
+import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { shortcutHint } from '@/lib/utils/keyboard';
 import { useIsMobile, useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { useAuth, AuthButton } from '@/shell/auth';
@@ -37,13 +32,7 @@ import {
   useWorkspaceAppearance,
   useWorkspaceNavigation,
 } from '@/store/workspace';
-import {
-  useAppHeaderActionHostRefs,
-  useAppHeaderModuleNavClaimed,
-  useAppHeaderModuleNavHostRef,
-  useAppHeaderState,
-} from '@/shell/AppHeaderContext';
-import { AppContextIdentitySlot, AppContextSectionsSlot } from './AppContextSlot';
+import { useAppHeaderActionHostRefs, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { HeaderNavigationMark } from './HeaderWayfindingIcons';
 const AppHeaderMobileDrawer = lazy(() =>
   import('./AppHeaderMobileDrawer').then((m) => ({ default: m.AppHeaderMobileDrawer })),
@@ -63,12 +52,9 @@ const ICON_BTN =
   'app-header__icon-btn inline-flex shrink-0 items-center justify-center rounded-lg text-ink2 transition hover:bg-panel2 hover:text-ink';
 
 const GLOBAL_MENU = '[aria-controls="app-header-mobile-drawer"]';
-const APP_CONTEXT_TRIGGER = '.app-context__trigger';
-const APP_CONTEXT_DISCLOSURE = `${APP_CONTEXT_TRIGGER}, .app-context-menu`;
 const HEADER_NAVIGATION = [
   GLOBAL_MENU,
   '#app-header-mobile-drawer',
-  '.app-context-tabs',
   '.app-header-nav',
   '.app-header-memory-menu',
   '.app-header-tools-pill__menu',
@@ -83,7 +69,6 @@ const WIDE_NAV_TARGETS = [
   '.app-header-nav .app-header-nav__pill',
   '.app-header__brand',
 ];
-const APP_CONTEXT_NAV_TARGETS = [APP_CONTEXT_TRIGGER, ...COMPACT_NAV_TARGETS, ...WIDE_NAV_TARGETS];
 
 function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
   return !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0;
@@ -112,26 +97,31 @@ export function AppHeader({
   /** The app switcher, beside the brand on pages that carry the workspace rail. */
   appLauncher?: ReactNode;
 }) {
-  const { onBack, backLabel, title, variant = 'full' } = useAppHeaderState();
-  const { setActionsHost, setPageBarHost } = useAppHeaderActionHostRefs();
-  const setModuleNavHost = useAppHeaderModuleNavHostRef();
-  const moduleNavClaimed = useAppHeaderModuleNavClaimed();
+  const { onBack, backLabel, variant = 'full' } = useAppHeaderState();
+  const { setActionsHost } = useAppHeaderActionHostRefs();
   const nav = useNavRegistry();
   const chrome = useOptionalWorkspaceChrome();
   const sidebarShown = useSidebarCarriesMap();
   const { route, navigateToAppUrl } = useWorkspaceNavigation();
   const pathname = useAppPathname();
+  const search = useAppSearch();
+  const productMode = productModeForPathname(pathname, search);
   const { theme, setTheme } = useWorkspaceAppearance();
   const auth = useAuth();
   const searchEnabled = useFeatureGate()(['global_search']);
-  const inErpRoute = pathname === '/erp' || pathname.startsWith('/erp/');
+  const inErpRoute = productMode === 'erp';
+  const inJobsRoute = productMode === 'jobs';
+
+  useEffect(() => {
+    if (isExplicitModePathname(pathname)) {
+      rememberProfileOriginMode(productMode);
+    }
+  }, [pathname, productMode]);
   const isPhone = useIsMobile();
   const isCompactNavigation = useMediaQuery('(max-width: 1023px)');
   const isNarrowControls = useMediaQuery('(max-width: 1279px)');
-  const inlineSectionsRef = useRef<HTMLDivElement>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [drawerMounted, setDrawerMounted] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const hiddenIds = useMemo(
     () => new Set<string>(sidebarShown ? nav.sidebar.map((item) => item.id) : []),
     [nav.sidebar, sidebarShown],
@@ -139,102 +129,14 @@ export function AppHeader({
 
   const opensWorkspace =
     (isPhone || sidebarHidden) && unifiedRail != null && typeof chrome?.setMenuOpen === 'function';
-  const showGlobalMenu =
-    !opensWorkspace &&
-    (isPhone || ((isCompactNavigation || moduleNavClaimed) && !desktopNavHidden));
+  const showGlobalMenu = !opensWorkspace && (isPhone || (isCompactNavigation && !desktopNavHidden));
   const showDesktopTools = !isPhone && (!showGlobalMenu || !isCompactNavigation);
-  // Where the rail replaces the global pills, the centre holds the current app's sections.
-  const hasAppContext = Boolean(appLauncher) && desktopNavHidden;
-  const appSectionsInline = hasAppContext && !isCompactNavigation && !moduleNavClaimed;
-  const generalFocusTargets =
-    opensWorkspace || showGlobalMenu ? COMPACT_NAV_TARGETS : WIDE_NAV_TARGETS;
-  const focusTargets =
-    hasAppContext && !appSectionsInline ? APP_CONTEXT_NAV_TARGETS : generalFocusTargets;
+  const focusTargets = opensWorkspace || showGlobalMenu ? COMPACT_NAV_TARGETS : WIDE_NAV_TARGETS;
   useNavigationFocusHandoff(HEADER_NAVIGATION, focusTargets);
-
-  useEffect(() => {
-    const sections = inlineSectionsRef.current;
-    const from = document.activeElement;
-    if (!appSectionsInline || !sections || !from?.closest(APP_CONTEXT_DISCLOSURE)) return;
-
-    const focusSection = () => {
-      if (document.activeElement !== from) return true;
-      const target =
-        sections.querySelector<HTMLElement>('[aria-current="page"]') ??
-        sections.querySelector<HTMLElement>('a');
-      if (!target) return false;
-      target.focus({ preventScroll: true });
-      return true;
-    };
-
-    if (focusSection()) return;
-    // The section links may mount after the rest of the header.
-    const observer = new MutationObserver(() => {
-      if (focusSection()) observer.disconnect();
-    });
-    observer.observe(sections, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [appSectionsInline]);
 
   useEffect(() => {
     setMobileDrawerOpen(false);
   }, [pathname, showGlobalMenu]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    setScrolled(false);
-    const primaryScrollerCache = new WeakMap<HTMLElement, boolean>();
-    let mainEl: HTMLElement | null = document.getElementById('main-content');
-    let rafId: number | null = null;
-    let pendingTarget: HTMLElement | null = null;
-
-    const isPrimaryScroller = (target: HTMLElement): boolean => {
-      const cached = primaryScrollerCache.get(target);
-      if (cached !== undefined) return cached;
-      if (!mainEl || !mainEl.isConnected) mainEl = document.getElementById('main-content');
-      if (!mainEl || !mainEl.contains(target)) {
-        primaryScrollerCache.set(target, false);
-        return false;
-      }
-      for (
-        let parent = target.parentElement;
-        parent && parent !== mainEl;
-        parent = parent.parentElement
-      ) {
-        if (/auto|scroll/.test(getComputedStyle(parent).overflowY)) {
-          primaryScrollerCache.set(target, false);
-          return false;
-        }
-      }
-      const primary = /auto|scroll/.test(getComputedStyle(target).overflowY);
-      primaryScrollerCache.set(target, primary);
-      return primary;
-    };
-
-    const flush = () => {
-      rafId = null;
-      const target = pendingTarget;
-      pendingTarget = null;
-      if (!target || !target.isConnected) return;
-      const nextScrolled = target.scrollTop > 8;
-      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
-    };
-
-    const onScroll = (event: Event) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || !isPrimaryScroller(target)) return;
-      pendingTarget = target;
-      if (rafId === null) {
-        rafId = requestAnimationFrame(flush);
-      }
-    };
-
-    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => {
-      document.removeEventListener('scroll', onScroll, true);
-      if (rafId !== null) cancelAnimationFrame(rafId);
-    };
-  }, [pathname]);
 
   if (variant === 'none') return null;
 
@@ -244,7 +146,7 @@ export function AppHeader({
   const frontDoorHref = `${getAppBasePath()}/`;
   const atFrontDoor = (pathname.replace(/\/+$/, '') || '/') === (getAppBasePath() || '/');
   const isMarketingSurface = isLanding || (route ? MARKETING_ROUTES.has(route) : false);
-  const showGuestCta = isMarketingSurface && !signedIn;
+  const showGuestCta = isMarketingSurface && !signedIn && productMode === 'learn';
   const hasSidebarNav = sidebarShown && Boolean(nav.sidebar.length || nav.groups.length);
   // From 768px the unified rail is on screen, so the shelf button has nothing to open.
   const showTabletCourseShelfBtn =
@@ -257,7 +159,17 @@ export function AppHeader({
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
   const surface =
     route === 'jobs' ? 'jobs' : isMarketingSurface && !unifiedRail ? 'landing' : 'app';
-  const locationLabel = workspaceLabel && (title || workspaceLabel);
+  const staticWorkspaceLabel =
+    workspaceLabel ??
+    (unifiedRail === 'learn'
+      ? 'Tech Prep'
+      : unifiedRail === 'apps'
+        ? inJobsRoute
+          ? 'Linear Jobs'
+          : inErpRoute
+            ? 'Linear ERP'
+            : undefined
+        : undefined);
   return (
     <>
       <header
@@ -267,8 +179,7 @@ export function AppHeader({
         data-surface={surface}
         data-chrome-density="ultra"
         data-variant={variant}
-        data-scrolled={scrolled ? '' : undefined}
-        data-workspace={workspaceLabel ? '' : undefined}
+        data-workspace={staticWorkspaceLabel ? '' : undefined}
       >
         <div className="app-header__inner">
           <div className="app-header__left">
@@ -332,22 +243,14 @@ export function AppHeader({
               {appLauncher}
             </div>
 
-            {hasAppContext && <span className="studio-path-divider" aria-hidden="true" />}
-            {!onBack &&
-              !(isPhone && moduleNavClaimed) &&
-              (appLauncher ? (
-                <AppContextIdentitySlot
-                  fallbackLabel={locationLabel}
-                  pageTitle={title}
-                  sectionsInline={appSectionsInline}
-                />
-              ) : (
-                locationLabel && (
-                  <span className="app-header__location" title={locationLabel}>
-                    {locationLabel}
-                  </span>
-                )
-              ))}
+            {!onBack && staticWorkspaceLabel && (
+              <>
+                {appLauncher ? <span className="studio-path-divider" aria-hidden="true" /> : null}
+                <span className="app-header__location" title={staticWorkspaceLabel}>
+                  {staticWorkspaceLabel}
+                </span>
+              </>
+            )}
 
             {onBack && (
               <button
@@ -363,7 +266,7 @@ export function AppHeader({
             )}
           </div>
 
-          {!desktopNavHidden && !moduleNavClaimed && !showGlobalMenu && !isPhone && (
+          {!desktopNavHidden && !showGlobalMenu && !isPhone && (
             <div className="app-header__center flex min-w-0 flex-1 items-center justify-center">
               <AppHeaderNav
                 primary={nav.primary}
@@ -374,38 +277,9 @@ export function AppHeader({
             </div>
           )}
 
-          {appSectionsInline && (
-            <div
-              ref={inlineSectionsRef}
-              className="app-header__center app-header__center--sections"
-            >
-              <AppContextSectionsSlot />
-            </div>
-          )}
-
-          <div ref={setModuleNavHost} className="app-header__center app-header__module-nav" />
           <div ref={setActionsHost} className="app-header__page-actions" />
 
           <div className="app-header__actions">
-            {unifiedRail != null &&
-              !isPhone &&
-              !showGlobalMenu &&
-              (inErpRoute || pathname === '/jobs' || pathname.startsWith('/jobs/')) && (
-                <a
-                  href="/learn"
-                  onClick={(event) => {
-                    if (!isPlainLeftClick(event)) return;
-                    event.preventDefault();
-                    navigateToAppUrl('/learn');
-                  }}
-                  className="app-header__workspace-switch"
-                  aria-label="← Tech Prep"
-                  title="Switch to Tech Prep"
-                >
-                  <GraduationCap className="size-4" aria-hidden="true" />
-                  <span>Tech Prep</span>
-                </a>
-              )}
             <div className="app-header__utility-cluster">
               {searchEnabled &&
                 (isNarrowControls || isPhone ? (
@@ -442,14 +316,11 @@ export function AppHeader({
               {showDesktopTools && <GitHubStarsButton compact iconOnly={isNarrowControls} />}
 
               {/* Keyed by account: a direct A→B switch kept A's badge and preferences. */}
-              {!inErpRoute &&
-                pathname !== '/jobs' &&
-                !pathname.startsWith('/jobs/') &&
-                route !== 'admin' && (
-                  <Suspense fallback={null}>
-                    <CollabHeaderCapsule compact={isPhone} />
-                  </Suspense>
-                )}
+              {!inErpRoute && !inJobsRoute && route !== 'admin' && (
+                <Suspense fallback={null}>
+                  <CollabHeaderCapsule compact={isPhone} />
+                </Suspense>
+              )}
 
               {signedIn && (
                 <Suspense
@@ -474,8 +345,6 @@ export function AppHeader({
             )}
           </div>
         </div>
-
-        <div ref={setPageBarHost} className="app-header__subbar" />
       </header>
 
       {drawerMounted ? (

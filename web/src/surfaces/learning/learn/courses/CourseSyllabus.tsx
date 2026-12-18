@@ -21,7 +21,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
-import type { Course, Difficulty, Item } from '@/content/types';
+import type { Course, Difficulty } from '@/content/types';
 import { isRequiredCurriculumItem } from '@/content/courseCompletion';
 import { microCodingLogo } from '@/content/microCodingLogos';
 import { cn } from '@/lib/utils/cn';
@@ -29,7 +29,6 @@ import { countLabel } from '@/lib/utils/plural';
 import { ContentLockChip } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import type { MapCardData } from '@/domain/learn/mapTypes';
-import { ItemArt } from './courseArt';
 import {
   KIND_LABEL,
   MATERIAL_META,
@@ -37,7 +36,6 @@ import {
   ProgressBar,
   ProgressRing,
   StatePill,
-  trackAccentStyle,
 } from './courseVisuals';
 import {
   MATERIAL_OF_KIND,
@@ -166,7 +164,6 @@ export function CourseSyllabus({
   course,
   summary,
   cards,
-  trackId,
   trackTitle,
   backLabel,
   onBack,
@@ -201,12 +198,6 @@ export function CourseSyllabus({
   useEffect(() => {
     scrollRef.current?.scrollTo?.({ top: 0 });
   }, [course.id]);
-
-  const itemById = useMemo(() => {
-    const map = new Map<string, Item>();
-    for (const topic of course.topics) for (const item of topic.items) map.set(item.id, item);
-    return map;
-  }, [course.topics]);
 
   const sections = useMemo<SyllabusSection[]>(() => {
     const byRef = new Map(cards.map((card) => [card.refId, card]));
@@ -338,7 +329,7 @@ export function CourseSyllabus({
     const target = event.target;
     // Portaled popups (discussion, unlock) bubble through React but are not in this DOM.
     if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
-    if (target.closest('input, select, textarea, [role="dialog"]')) return;
+    if (target.closest('input, select, textarea, [role="dialog"], dialog')) return;
     onBack();
   };
 
@@ -347,7 +338,6 @@ export function CourseSyllabus({
       ref={scrollRef}
       className="course-syllabus"
       data-testid="course-syllabus"
-      style={trackAccentStyle(trackId)}
       onKeyDown={onKeyDown}
     >
       <div className="course-syllabus__inner">
@@ -401,7 +391,9 @@ export function CourseSyllabus({
               <StatePill state={summary.state} />
               <span>{countLabel(summary.sections, 'section')}</span>
               <span>
-                {summary.requiredDone} of {summary.requiredTotal} required steps
+                {summary.requiredTotal > 0
+                  ? `${summary.requiredDone} of ${summary.requiredTotal} required steps`
+                  : 'Extra practice'}
               </span>
               {summary.minutesLeft && summary.state !== 'completed' ? (
                 <span>About {formatMinutes(summary.minutesLeft)} left</span>
@@ -644,7 +636,6 @@ export function CourseSyllabus({
                           key={card.refId}
                           card={card}
                           label={cardLabel(card, lockLabels?.get(card.refId))}
-                          item={itemById.get(card.refId)}
                           material={materialOf(card)}
                           inOptionalSection={section.optional}
                           onOpen={onOpenCard}
@@ -751,11 +742,10 @@ function ItemMeta({ card }: { card: MapCardData }) {
 const SyllabusCard = memo(function SyllabusCard({
   card,
   label,
-  item,
   material,
   inOptionalSection,
   onOpen,
-}: Omit<ItemViewProps, 'verb'> & { item: Item | undefined; material: MaterialKind }) {
+}: Omit<ItemViewProps, 'verb'> & { material: MaterialKind }) {
   const locked = isPrereqLocked(card);
   const meta = MATERIAL_META[material];
   const MIcon = meta.icon;
@@ -778,8 +768,11 @@ const SyllabusCard = memo(function SyllabusCard({
         }}
         aria-label={label}
       >
-        <span className="syllabus-card__art">
-          <ItemArt item={item} material={material} />
+        <span className="syllabus-card__head">
+          <span className="syllabus-card__kind">
+            <MIcon size={12} aria-hidden="true" />
+            {meta.label}
+          </span>
           {card.sequence ? (
             <span className="syllabus-card__index">
               {String(card.sequence.index).padStart(2, '0')}
@@ -790,10 +783,6 @@ const SyllabusCard = memo(function SyllabusCard({
           </span>
         </span>
         <span className="syllabus-card__body">
-          <span className="syllabus-card__kind">
-            <MIcon size={11} aria-hidden="true" />
-            {meta.label}
-          </span>
           <span className="syllabus-card__title">{card.title}</span>
           <span className="syllabus-card__tags">
             <ItemTags card={card} inOptionalSection={inOptionalSection} />

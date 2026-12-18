@@ -56,11 +56,23 @@ export interface BuiltInPaletteCommandDeps {
   setTheme: ReturnType<typeof useWorkspaceAppearance>['setTheme'];
   theme: ReturnType<typeof useWorkspaceAppearance>['theme'];
   themePreset: ReturnType<typeof useWorkspaceAppearance>['themePreset'];
+  productMode?: 'learn' | 'jobs' | 'erp';
+}
+
+const SHARED_COMMAND_IDS = new Set(['settings', 'theme', 'palette', 'nav:shortcuts']);
+
+function isBuiltInCommandInMode(id: string, mode: 'learn' | 'jobs' | 'erp'): boolean {
+  if (SHARED_COMMAND_IDS.has(id)) return true;
+  const isJobsCommand = id.startsWith('nav:jobs') || id === 'nav:resumes' || id === 'nav:apply-kit';
+  if (mode === 'jobs') return isJobsCommand;
+  if (mode === 'erp') return false;
+  return !isJobsCommand;
 }
 
 export function buildBuiltInPaletteCommands(
   deps: BuiltInPaletteCommandDeps,
 ): CommandPaletteCommand[] {
+  const productMode = deps.productMode ?? 'learn';
   const {
     activeItemId,
     canvasAdd,
@@ -404,5 +416,17 @@ export function buildBuiltInPaletteCommands(
     ...buildInterviewCommands(canvasInterview, (message) => pushToast(message, 'error')),
     ...panelCmds,
     ...effectCmds,
-  ].filter((command) => gate(command.flags ?? []));
+  ]
+    .filter(
+      (command) => gate(command.flags ?? []) && isBuiltInCommandInMode(command.id, productMode),
+    )
+    .map((command) =>
+      command.id === 'settings' && productMode !== 'learn'
+        ? {
+            ...command,
+            hint: productMode === 'erp' ? 'ERP settings' : 'Jobs settings',
+            run: () => navigateToAppUrl(productMode === 'erp' ? '/erp/settings' : '/jobs/settings'),
+          }
+        : command,
+    );
 }

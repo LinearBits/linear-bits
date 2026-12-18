@@ -1,18 +1,27 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Settings } from 'lucide-react';
-import { Tooltip } from '@linearbits/design/components';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
+import { Dumbbell, HelpCircle, Settings, Swords } from 'lucide-react';
+import { Tooltip, WorkspacePageHeader } from '@linearbits/design';
 import {
   parseDojoHash,
+  pushAppUrl,
   subscribeAppUrl,
   writeDojoHash,
   type DojoHashTarget,
 } from '@/lib/navigation';
+import { dojoTabHref, readDojoTab, type DojoTab } from '@/lib/navigation/dojoRoute';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
 import { breadcrumbNode, itemListNode, learningResourceNode, webPageNode } from '@/lib/seo';
 import { DOJO_GAMES, isDojoGameAvailableOnMobile } from '@/content/dojo/dojoRegistry';
 import { DOJO_HUB_BREADCRUMB, DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from './dojoHubCopy';
-import { AppHeaderActions, useAppHeader } from '@/shell/AppHeaderContext';
+import { useAppHeader } from '@/shell/AppHeaderContext';
 import {
   closeDojo,
   getDojoDialogState,
@@ -28,7 +37,6 @@ import { planDisplayName } from '@/platform';
 import { dojoGamePageFor } from './dojoGamePages';
 import { DojoSettings } from './ui/DojoSettings';
 import { useDojoMobileViewport } from './useDojoMobileViewport';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './dojo-chrome.css';
 
@@ -37,6 +45,16 @@ import './dojo-chrome.css';
 const LazyDojoHubBrowser = lazy(() =>
   import('./DojoHubBrowser').then((module) => ({
     default: module.DojoHubBrowser,
+  })),
+);
+const LazyDojoDuelArena = lazy(() =>
+  import('./duel/DojoDuelArena').then((module) => ({
+    default: module.DojoDuelArena,
+  })),
+);
+const LazyBlindspotQuiz = lazy(() =>
+  import('./quiz/BlindspotQuiz').then((module) => ({
+    default: module.BlindspotQuiz,
   })),
 );
 
@@ -54,6 +72,7 @@ function DojoHubBrowserPage() {
   const settingsRef = useRef<HTMLDivElement>(null);
   const settingsToggleRef = useRef<HTMLButtonElement>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<DojoTab>(() => readDojoTab());
   // The hub's cards read the local stores only, and only an open game used to
   // pull the account's rows: on a new device, or after a sign-out cleared Dojo
   // progress, every game read as unplayed until one was opened.
@@ -142,6 +161,7 @@ function DojoHubBrowserPage() {
     };
 
     const sync = () => {
+      setActiveTab(readDojoTab());
       const target = readTarget();
       if (openFromTarget(target)) return;
       closeDojo();
@@ -168,38 +188,67 @@ function DojoHubBrowserPage() {
     writeDojoHash(null, { replace: true });
   }, [dialogOpen]);
 
+  const handleTabChange = (nextTabId: string, event: ReactMouseEvent<HTMLElement>) => {
+    const nextTab = nextTabId as DojoTab;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (nextTab === activeTab) return;
+    if (dialogOpen) closeDojo();
+    setSettingsOpen(false);
+    pushAppUrl(dojoTabHref(nextTab));
+    setActiveTab(nextTab);
+  };
+
   return (
     <div
       data-surface="dojo-hub"
       className="vim-dojo-page relative isolate flex h-full w-full flex-col overflow-clip bg-studio"
       aria-label={DOJO_HUB_TITLE}
     >
-      <LearnClusterBar cluster="practice" activeTab="dojo" />
-      <header className="shrink-0 border-b border-edge bg-studio px-4 py-3">
-        <p className="text-[length:var(--fs-2xs,0.625rem)] font-semibold uppercase tracking-[0.14em] text-ink3">
-          {DOJO_HUB_TITLE}
-        </p>
-        <h1 className="mt-1 text-lg font-semibold tracking-tight text-ink">
-          Try a game. Keep the move.
-        </h1>
-        <p className="mt-1 text-xs text-ink3">{promise}</p>
-      </header>
-      <AppHeaderActions>
-        <Tooltip label="Settings">
-          <button
-            ref={settingsToggleRef}
-            type="button"
-            aria-label="Settings"
-            data-header-icon-action=""
-            aria-expanded={settingsOpen}
-            onClick={() => setSettingsOpen((open) => !open)}
-            className="app-header__icon-btn grid place-items-center text-ink2 transition hover:bg-panel2 hover:text-ink"
-            {...tourAnchor(TOUR_ANCHORS.dojoSettings)}
-          >
-            <Settings className="h-4 w-4" aria-hidden />
-          </button>
-        </Tooltip>
-      </AppHeaderActions>
+      <WorkspacePageHeader
+        containerSize="full"
+        icon={<Dumbbell className="h-4 w-4" aria-hidden />}
+        title={DOJO_HUB_TITLE}
+        subtitle={promise}
+        tabsLabel="Dojo practice modes"
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        tabs={[
+          {
+            id: 'arcade',
+            label: 'Arcade',
+            href: dojoTabHref('arcade'),
+            icon: <Dumbbell className="h-3.5 w-3.5" aria-hidden />,
+          },
+          {
+            id: 'duel',
+            label: 'Dojo Duel',
+            href: dojoTabHref('duel'),
+            icon: <Swords className="h-3.5 w-3.5" aria-hidden />,
+          },
+          {
+            id: 'quiz',
+            label: 'Recall Quiz',
+            href: dojoTabHref('quiz'),
+            icon: <HelpCircle className="h-3.5 w-3.5" aria-hidden />,
+          },
+        ]}
+        actions={
+          <Tooltip label="Settings">
+            <button
+              ref={settingsToggleRef}
+              type="button"
+              aria-label="Settings"
+              aria-expanded={settingsOpen}
+              onClick={() => setSettingsOpen((open) => !open)}
+              className="grid h-8 w-8 place-items-center rounded-md border border-edge bg-panel text-ink2 transition hover:bg-panel2 hover:text-ink"
+              {...tourAnchor(TOUR_ANCHORS.dojoSettings)}
+            >
+              <Settings className="h-4 w-4" aria-hidden />
+            </button>
+          </Tooltip>
+        }
+      />
       {settingsOpen ? (
         <div
           ref={settingsRef}
@@ -213,27 +262,55 @@ function DojoHubBrowserPage() {
       <div
         id="dojo-patterns-panel"
         role="region"
-        className="flex min-h-0 flex-1"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto"
         aria-label="Algorithm dojo catalog"
       >
-        {/* Pattern games are the arcade (`games`): the admin moves them between
-            plans, so the panel carries its own wall, not the hub. */}
-        <FeaturePlanGate feature="games">
+        {activeTab === 'arcade' ? (
+          /* Pattern games are the arcade (`games`): the admin moves them between
+             plans, so the panel carries its own wall, not the hub. */
+          <FeaturePlanGate feature="games">
+            <Suspense
+              fallback={
+                <div
+                  className="grid min-h-0 flex-1 place-items-center text-sm text-ink3"
+                  role="status"
+                  aria-busy="true"
+                  data-dojo-catalog-state="loading"
+                >
+                  Loading pattern games…
+                </div>
+              }
+            >
+              <LazyDojoHubBrowser />
+            </Suspense>
+          </FeaturePlanGate>
+        ) : activeTab === 'duel' ? (
           <Suspense
             fallback={
               <div
                 className="grid min-h-0 flex-1 place-items-center text-sm text-ink3"
                 role="status"
-                aria-busy="true"
-                data-dojo-catalog-state="loading"
               >
-                Loading pattern games…
+                Loading Dojo Duel…
               </div>
             }
           >
-            <LazyDojoHubBrowser />
+            <LazyDojoDuelArena embedded />
           </Suspense>
-        </FeaturePlanGate>
+        ) : (
+          <Suspense
+            fallback={
+              <div
+                className="grid min-h-0 flex-1 place-items-center text-sm text-ink3"
+                role="status"
+              >
+                Loading Algorithm Recall Quiz…
+              </div>
+            }
+          >
+            <LazyBlindspotQuiz embedded />
+          </Suspense>
+        )}
       </div>
     </div>
   );

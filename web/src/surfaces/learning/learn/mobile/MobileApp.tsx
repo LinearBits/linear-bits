@@ -1,10 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Layers3, Moon, Sparkles, Sun } from 'lucide-react';
-import {
-  AppHeaderActions,
-  useAppHeader,
-  useAppHeaderPageBarInHeader,
-} from '@/shell/AppHeaderContext';
+import { useAppHeader } from '@/shell/AppHeaderContext';
 import { GlobalCodeLanguageSelect } from '@/shell/chrome/GlobalCodeLanguageSelect';
 import { InstallAppBanner } from './install/InstallAppBanner';
 import { usePwaInstall } from './install/usePwaInstall';
@@ -373,7 +369,6 @@ function MobileAppBody() {
   );
 
   const isBrowseHome = !questMode && !target;
-  const hasAppHeader = useAppHeaderPageBarInHeader();
   const browseTitle = questMode ? 'Pattern quest' : 'Swipe practice';
 
   useAppHeader({
@@ -381,11 +376,7 @@ function MobileAppBody() {
     variant: target || questMode?.kind === 'session' ? 'none' : 'full',
   });
 
-  const browseToolbar = hasAppHeader ? (
-    <AppHeaderActions>
-      <GlobalCodeLanguageSelect className="max-w-[5rem] sm:max-w-full" />
-    </AppHeaderActions>
-  ) : (
+  const browseToolbar = (
     <header className="z-10 flex min-h-12 shrink-0 items-center justify-between gap-4 border-b border-edge bg-[var(--surface-glass)] px-3 py-1 backdrop-blur-xl">
       <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink">
         {questMode ? (

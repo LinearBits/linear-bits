@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { DOJO_HUB_LABEL } from '@/lib/seo/site';
+import { isInterviewsSchedulingPath } from '@/lib/navigation/calendlyRoute';
 import {
   prefetchAnalyticsPage,
   prefetchCertificationsPage,
@@ -186,7 +187,7 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
       menuGroup: 'Mastery & Credentials',
       description: 'Booking links, availability slots & calendar',
       icon: Calendar,
-      active: navActive('calendly', route === 'calendly'),
+      active: navActive('calendly', route === 'interviews' && isInterviewsSchedulingPath()),
       onSelect: navSelect('calendly', enterCalendly),
     });
   }

@@ -41,7 +41,18 @@ export default defineModule({
       icon: Cpu,
       featureFlag: 'tech',
     },
-    { path: 'company-prep', href: '/company-prep', title: 'Company Prep', icon: Building2 },
-    { path: 'duel', href: '/dojo/duel', title: 'Dojo Duel', icon: Swords, featureFlag: 'dojo' },
+    {
+      path: 'company-prep',
+      href: '/learn/plans?practiceView=companies',
+      title: 'Company Prep',
+      icon: Building2,
+    },
+    {
+      path: 'duel',
+      href: '/learn/dojo/duel',
+      title: 'Dojo Duel',
+      icon: Swords,
+      featureFlag: 'dojo',
+    },
   ],
 });

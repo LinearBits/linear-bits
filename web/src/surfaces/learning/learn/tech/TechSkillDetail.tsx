@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import {
   BookmarkPlus,
-  BriefcaseBusiness,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -11,8 +10,6 @@ import {
 } from 'lucide-react';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { useJobsAccess } from '@/hooks/useJobsAccess';
-import { jobsForSkillLink } from '@/lib/navigation/jobsRoute';
 import { enrichTechSkillWithAuthoredExtras } from '@/content/techSkillExtras';
 import type { TechSkillCategoryDef, TechSkillDef } from '@/content/techSkills.data';
 import { TechSkillIcon, TechCategoryIcon, techSkillBrandColor } from './TechSkillIcon';
@@ -92,9 +89,7 @@ export function TechSkillDetail({
 }) {
   const brand = techSkillBrandColor(skill.id);
   const { copied: linkCopied, copy: copyLink } = useTechCopy();
-  const jobsAccess = useJobsAccess();
   const { navigateToAppUrl } = useWorkspaceNavigation();
-  const jobsHref = jobsForSkillLink(skill.name);
   const skillState = controller.skillStateById.get(skill.id);
   const mastery: TechPrepMastery = skillState?.mastery ?? 'not_started';
   const starred = skillState?.starred ?? false;
@@ -190,22 +185,6 @@ export function TechSkillDetail({
               {linkCopied ? <Check className="h-3 w-3" /> : <Link2 className="h-3 w-3" />}
               {linkCopied ? 'Copied' : 'Copy link'}
             </button>
-            {jobsAccess ? (
-              <a
-                href={jobsHref}
-                className="tech-header-action"
-                title={`Open tech jobs that mention ${skill.name}`}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
-                    return;
-                  event.preventDefault();
-                  navigateToAppUrl(jobsHref);
-                }}
-              >
-                <BriefcaseBusiness className="h-3 w-3" />
-                Jobs
-              </a>
-            ) : null}
             <AddToBoardButton
               entity={{ kind: 'app', type: 'skill', id: skill.id, title: skill.name }}
             />

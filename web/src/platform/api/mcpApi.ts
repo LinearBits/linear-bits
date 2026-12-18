@@ -181,7 +181,7 @@ export interface McpOAuthClientInfo {
   scopes_supported?: string[];
 }
 
-export interface McpServerCardTool {
+interface McpServerCardTool {
   name: string;
   title?: string;
   description: string;

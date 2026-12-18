@@ -167,7 +167,7 @@ describe('route-specific SEO shell', () => {
     // Head-only entries (a title and noindex for private app routes) are not pages.
     const paths = Object.keys(routes).filter((path) => !routes[path].robots);
     const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory/grammar/'));
-    assert.equal(paths.length, 88);
+    assert.equal(paths.length, 84);
     assert.equal(chapterPaths.length, 15);
     assert.ok(paths.includes('/mcp'));
     assert.ok(paths.includes('/learn/memory'));
@@ -1505,7 +1505,7 @@ describe('SPA transport status', () => {
     );
     // SEO surface is the shipped indexable set (map courses, Memory System, and core pages).
     // Flag-dark routes such as /learn/tech are intentionally absent.
-    assert.equal(paths.length, 89);
+    assert.equal(paths.length, 85);
     assert.ok(paths.includes('/home'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
     for (const hubPath of [

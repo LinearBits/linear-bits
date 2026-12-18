@@ -1,3 +1,5 @@
+import { BookMarked } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 
 const views = [
@@ -20,25 +22,33 @@ export function PlansHubMasthead({
   sessionCount: number;
 }) {
   return (
-    <header className="plans-hub__masthead" {...tourAnchor(TOUR_ANCHORS.practiceHeader)}>
-      <h1>Practice</h1>
-      <div className="plans-hub__views" role="group" aria-label="Practice views">
-        {views.map(({ id, label, anchor }) =>
-          id === 'companies' && !hasCompanies ? null : (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={view === id}
-              aria-controls={`practice-${id}`}
-              onClick={() => onChange(id)}
-              {...tourAnchor(anchor)}
-            >
-              {label}
-              {id === 'sessions' && sessionCount > 0 && <span aria-hidden>{sessionCount}</span>}
-            </button>
-          ),
-        )}
-      </div>
-    </header>
+    <div {...tourAnchor(TOUR_ANCHORS.practiceHeader)}>
+      <WorkspacePageHeader
+        containerSize="large"
+        icon={<BookMarked className="h-4 w-4" aria-hidden />}
+        title="Practice"
+        subtitle="Company playbooks, curated problem sets, and custom drill sessions"
+        tabsLabel="Practice views"
+        tabs={
+          <div className="plans-hub__views" role="group" aria-label="Practice views">
+            {views.map(({ id, label, anchor }) =>
+              id === 'companies' && !hasCompanies ? null : (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={view === id}
+                  aria-controls={`practice-${id}`}
+                  onClick={() => onChange(id)}
+                  {...tourAnchor(anchor)}
+                >
+                  {label}
+                  {id === 'sessions' && sessionCount > 0 && <span aria-hidden>{sessionCount}</span>}
+                </button>
+              ),
+            )}
+          </div>
+        }
+      />
+    </div>
   );
 }

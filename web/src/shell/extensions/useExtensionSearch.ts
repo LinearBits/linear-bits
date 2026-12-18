@@ -8,6 +8,7 @@ import {
   isExtensionEnabled,
 } from '@/lib/extensions/contributions';
 import { reportExtensionError } from '@/lib/extensions/events';
+import { productModeForPathname, type ActiveProductMode } from '@/lib/navigation/productMode';
 import type { SearchHit } from '@/lib/search';
 import { createPlatformHost } from './createPlatformHost';
 import { useExtensionHostServices } from './ExtensionFrame';
@@ -71,6 +72,12 @@ function validOwnedSearchPath(owner: string, path: string, basePath?: string): s
   return null;
 }
 
+function extensionOwnerMatchesMode(owner: string, mode: ActiveProductMode): boolean {
+  const basePath = getPlatformModuleBasePath(owner);
+  if (basePath) return productModeForPathname(basePath) === mode;
+  return mode === 'learn';
+}
+
 /**
  * Supplies extension & platform-module `⌘K` commands and debounced dynamic
  * search hits, isolating errors per owner so one module never disrupts search.
@@ -79,6 +86,7 @@ export function useExtensionSearch(
   open: boolean,
   query: string,
   timeoutMs: number = SEARCH_PROVIDER_TIMEOUT_MS,
+  mode: ActiveProductMode = 'learn',
 ): {
   extensionCommands: ExtensionPaletteCommand[];
   extensionHits: SearchHit[];
@@ -102,6 +110,7 @@ export function useExtensionSearch(
 
   const extensionCommands = useMemo<ExtensionPaletteCommand[]>(() => {
     return getExtensionCommands().flatMap(({ owner, command }) => {
+      if (!extensionOwnerMatchesMode(owner, mode)) return [];
       if (!isExtensionEnabled(owner, command.featureFlag, servicesRef.current)) return [];
       if (!canAccessExtension([getExtensionModuleAccess(owner), command.access], viewer)) {
         return [];
@@ -121,12 +130,13 @@ export function useExtensionSearch(
         },
       ];
     });
-  }, [viewer]);
+  }, [mode, viewer]);
 
   useEffect(() => {
     const currentServices = servicesRef.current;
     const trimmed = query.trim();
     const providers = getExtensionSearchProviders().filter((entry) => {
+      if (!extensionOwnerMatchesMode(entry.owner, mode)) return false;
       if (!isExtensionEnabled(entry.owner, entry.provider.featureFlag, currentServices))
         return false;
       if (
@@ -176,7 +186,7 @@ export function useExtensionSearch(
       const merged = batches.flat();
       setExtensionHits(merged.length ? merged : EMPTY_EXTENSION_HITS);
     });
-  }, [open, query, viewer, timeoutMs]);
+  }, [open, query, viewer, timeoutMs, mode]);
 
   return { extensionCommands, extensionHits };
 }

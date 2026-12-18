@@ -25,7 +25,6 @@ vi.mock('./shell/config/MaintenanceBanner', () => ({
   },
 }));
 vi.mock('./shell/chrome/AppHeader', () => ({ AppHeader: () => null }));
-vi.mock('./shell/chrome/tabs/AppTabStrip', () => ({ AppTabStrip: () => null }));
 vi.mock('./shell/config/SiteConfigProvider', () => ({
   SiteConfigProvider: ({ children }: { children: ReactNode }) => children,
 }));

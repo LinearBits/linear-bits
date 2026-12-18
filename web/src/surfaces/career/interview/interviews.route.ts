@@ -9,14 +9,19 @@ export default defineRoute({
   path: '/interviews',
   label: 'Collaboration',
   load: () => import('./MyInterviewsPage').then((m) => ({ default: m.MyInterviewsPage })),
+  nested: true,
+  redirects: [{ from: '/calendly', to: '/scheduling', subtree: true }],
   flags: { keys: ['interview'], feature: 'Interviews' },
   plan: 'canvas',
   sync: true,
   core: 'interview',
   analytics: 'interview_hub',
-  nav: { items: ['interviews'] },
+  nav: { items: ['interviews', 'calendly'] },
   seo: {
-    disallow: 'authenticated interview records',
+    disallow: [
+      { reason: 'authenticated interview records' },
+      { path: '/calendly', reason: 'merged into /interviews/scheduling' },
+    ],
     noindexTitle: pageTitle('Collaboration'),
   },
 });

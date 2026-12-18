@@ -238,16 +238,16 @@ describe('CourseSyllabus', () => {
     expect(screen.getByRole('button', { name: /^solve,/ })).toBeTruthy();
   });
 
-  it('draws every item as an illustrated card and remembers the list layout', () => {
+  it('defaults to the structured list layout and remembers switching to cards', () => {
     renderSyllabus();
     const section = screen.getByRole('region', { name: 'Searching' });
-    expect(section.querySelectorAll('.syllabus-card').length).toBe(3);
-    expect(section.querySelectorAll('.syllabus-card svg.course-art__glyph').length).toBe(3);
-
-    fireEvent.click(screen.getByRole('button', { name: 'List' }));
-    expect(localStorage.getItem('linearbits:syllabus-layout')).toBe('list');
-    expect(section.querySelectorAll('.syllabus-card').length).toBe(0);
     expect(section.querySelectorAll('.syllabus-row').length).toBe(3);
+    expect(section.querySelectorAll('.syllabus-card').length).toBe(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cards' }));
+    expect(localStorage.getItem('linearbits:syllabus-layout')).toBe('cards');
+    expect(section.querySelectorAll('.syllabus-row').length).toBe(0);
+    expect(section.querySelectorAll('.syllabus-card').length).toBe(3);
   });
 
   it('filters by difficulty when the course has rated problems', () => {

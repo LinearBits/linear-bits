@@ -1,15 +1,6 @@
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { BarChart3, Award, Download, Layers, ArrowRight, Activity } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -40,24 +31,17 @@ import { useAccountStreak } from '../dashboard/useAccountStreak';
 import { refreshLearningStreak } from '@/platform/api/queries/learningStreakQueries';
 import { MlAndCoachIntelligenceSection } from './MlAndCoachIntelligenceSection';
 import { AnalyticsOverview } from './AnalyticsOverview';
-import { LearnClusterBar } from '@/components/shared/LearnClusterScaffold';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './analytics-page.css';
 
-type AnalyticsSection = 'suite' | 'certificates' | 'pulse';
+type AnalyticsSection = 'suite' | 'pulse';
 
 const AnalyticsPulse = lazy(() =>
   import('./AnalyticsPulseSection').then((m) => ({ default: m.AnalyticsPulseSection })),
 );
-const DashboardCertificates = lazy(() =>
-  import('../dashboard/DashboardCertificates').then((m) => ({
-    default: m.DashboardCertificates,
-  })),
-);
 
 const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof Layers }[] = [
   { id: 'suite', label: 'Deep Visualizers', icon: Layers },
-  { id: 'certificates', label: 'Credentials & Certificates', icon: Award },
   { id: 'pulse', label: 'Ecosystem Pulse', icon: Activity },
 ];
 
@@ -107,22 +91,8 @@ export function AnalyticsPage() {
 
   const [activeSection, setActiveSection] = useState<AnalyticsSection>('suite');
   const tabsId = useId();
-  const tabRefs = useRef<Partial<Record<AnalyticsSection, HTMLButtonElement | null>>>({});
   const tabId = (section: AnalyticsSection) => `${tabsId}-${section}-tab`;
   const panelId = (section: AnalyticsSection) => `${tabsId}-${section}-panel`;
-  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = SECTIONS.findIndex((section) => section.id === activeSection);
-    let next: number | null = null;
-    if (event.key === 'ArrowRight') next = (index + 1) % SECTIONS.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + SECTIONS.length) % SECTIONS.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = SECTIONS.length - 1;
-    const target = next === null ? undefined : SECTIONS[next];
-    if (!target) return;
-    event.preventDefault();
-    setActiveSection(target.id);
-    tabRefs.current[target.id]?.focus();
-  };
 
   const minute = useMinuteTick();
   const localStreak = useMemo(
@@ -191,24 +161,26 @@ export function AnalyticsPage() {
 
   return (
     <div className="analytics-page bg-studio" data-testid="analytics-page">
-      <LearnClusterBar cluster="mastery" activeTab="analytics" />
-      <div className="analytics-page__inner">
-        {/* Hero Header */}
-        <header className="analytics-page__hero">
-          <div className="flex flex-col gap-1 max-w-xl">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-panel border border-edge text-ink2">
-                <BarChart3 className="h-4 w-4" />
-              </span>
-              <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
-                Learning Analytics & Mastery
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-ink3">
-              Track your study activity, review progress and credentials.
-            </p>
-          </div>
-
+      <WorkspacePageHeader
+        containerSize="large"
+        icon={<BarChart3 className="h-4 w-4" aria-hidden />}
+        title="Learning Analytics & Mastery"
+        subtitle="Track your study activity, review progress and credentials."
+        tabsLabel="Analytics Surface Views"
+        tabsDataTour={TOUR_ANCHORS.analyticsViews}
+        activeTab={activeSection}
+        onTabChange={(id) => setActiveSection(id as AnalyticsSection)}
+        tabs={SECTIONS.map((section) => {
+          const Icon = section.icon;
+          return {
+            id: section.id,
+            label: section.label,
+            icon: <Icon className="h-3.5 w-3.5" aria-hidden />,
+            elementId: tabId(section.id),
+            controlsId: panelId(section.id),
+          };
+        })}
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             {scratchEnabled ? (
               <button
@@ -229,8 +201,9 @@ export function AnalyticsPage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
-        </header>
-
+        }
+      />
+      <div className="analytics-page__inner">
         <AnalyticsOverview
           streak={streak}
           days={week}
@@ -239,38 +212,6 @@ export function AnalyticsPage() {
           solved={solvedCount}
           mastered={srsMasteredCount}
         />
-
-        {/* Section Navigation Tabs */}
-        <div
-          role="tablist"
-          aria-label="Analytics Surface Views"
-          className="analytics-page__tabs"
-          {...tourAnchor(TOUR_ANCHORS.analyticsViews)}
-        >
-          {SECTIONS.map((section) => {
-            const Icon = section.icon;
-            const selected = activeSection === section.id;
-            return (
-              <button
-                key={section.id}
-                ref={(node) => {
-                  tabRefs.current[section.id] = node;
-                }}
-                type="button"
-                role="tab"
-                id={tabId(section.id)}
-                aria-selected={selected}
-                aria-controls={panelId(section.id)}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActiveSection(section.id)}
-                onKeyDown={onTabKeyDown}
-              >
-                <Icon className="h-3.5 w-3.5" aria-hidden />
-                <span>{section.label}</span>
-              </button>
-            );
-          })}
-        </div>
 
         {/* Active Content Body */}
         <div
@@ -396,7 +337,7 @@ export function AnalyticsPage() {
                   <button
                     type="button"
                     data-testid="open-verified-credentials-tab-btn"
-                    onClick={() => setActiveSection('certificates')}
+                    onClick={() => enterLearn('certifications')}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1.5 font-semibold text-accent transition hover:bg-accent/25"
                   >
                     <Award className="h-3.5 w-3.5" aria-hidden />
@@ -468,22 +409,10 @@ export function AnalyticsPage() {
             </div>
           )}
 
-          {activeSection === 'certificates' && (
-            <div className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md">
-              <Suspense fallback={null}>
-                <DashboardCertificates />
-              </Suspense>
-            </div>
-          )}
-
           {activeSection === 'pulse' && (
             <div className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md">
               <Suspense fallback={null}>
-                <AnalyticsPulse
-                  onSelectTab={(tab) =>
-                    tab === 'certifications' ? setActiveSection('certificates') : enterLearn(tab)
-                  }
-                />
+                <AnalyticsPulse onSelectTab={(tab) => enterLearn(tab)} />
               </Suspense>
             </div>
           )}

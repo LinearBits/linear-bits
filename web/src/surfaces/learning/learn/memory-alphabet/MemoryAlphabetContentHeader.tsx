@@ -12,7 +12,6 @@ import {
   type StudioText,
 } from './memoryAlphabetContentModel';
 import { ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
-import { AppHeaderPageBar, useAppHeaderPageBarInHeader } from '@/shell/AppHeaderContext';
 import { prefetchPanel } from './MemoryAlphabetContentPanels';
 import { ALL_PEGS } from './pegs';
 
@@ -72,7 +71,6 @@ export function MemoryAlphabetContentHeader({
     document.getElementById(`alphabet-tab-${modes[next]!.id}`)?.focus();
   };
   const saveState = saveStateLabel(t, saveStatus, isSignedIn, draftsDirty);
-  const inHeader = useAppHeaderPageBarInHeader() && !embedded;
   const dir = language === 'ar' ? 'rtl' : 'ltr';
 
   const controls = (
@@ -143,27 +141,22 @@ export function MemoryAlphabetContentHeader({
     </>
   );
 
-  if (!inHeader) {
+  if (embedded) {
     return (
-      <header className="mas-bar">
-        <div className="mas-brand">
-          <span>
-            <BookA aria-hidden />
-          </span>
-          <h1>{t.title}</h1>
-        </div>
+      <div className="mas-bar mas-bar--embedded" lang={language} dir={dir}>
         {controls}
-      </header>
+      </div>
     );
   }
   return (
-    <>
-      <h1 className="mas-clip">{t.title}</h1>
-      <AppHeaderPageBar className="ma-chrome">
-        <div className="mas-bar" data-placement="header" lang={language} dir={dir}>
-          {controls}
-        </div>
-      </AppHeaderPageBar>
-    </>
+    <header className="mas-bar" lang={language} dir={dir}>
+      <div className="mas-brand">
+        <span>
+          <BookA aria-hidden />
+        </span>
+        <h1>{t.title}</h1>
+      </div>
+      {controls}
+    </header>
   );
 }

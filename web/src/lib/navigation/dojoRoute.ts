@@ -1,10 +1,31 @@
 import {
   currentAppHref,
   decodeRoutePart,
+  getAppBasePath,
   getHashBody,
   readCurrentPage,
   writeAppUrl,
 } from './appRoute';
+
+export type DojoTab = 'arcade' | 'duel' | 'quiz';
+
+export function readDojoTab(pathname?: string): DojoTab {
+  const path = pathname ?? (typeof location !== 'undefined' ? location.pathname : '/learn/dojo');
+  if (readCurrentPage(path) !== 'dojo') return 'arcade';
+  const base = getAppBasePath();
+  const stripped = base && path.startsWith(base) ? path.slice(base.length) : path;
+  if (stripped.startsWith('/learn/dojo/duel') || stripped.startsWith('/dojo/duel')) return 'duel';
+  if (stripped.startsWith('/learn/dojo/quiz') || stripped.startsWith('/blindspot-test')) {
+    return 'quiz';
+  }
+  return 'arcade';
+}
+
+export function dojoTabHref(tab: DojoTab): string {
+  const base = `${getAppBasePath()}/learn/dojo`;
+  if (tab === 'arcade') return base;
+  return `${base}/${tab}`;
+}
 
 /** Parsed Dojo Hub deep-link target from the URL hash. */
 export interface DojoHashTarget {

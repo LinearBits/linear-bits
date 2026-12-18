@@ -9,6 +9,7 @@ import {
   Code2,
   Compass,
   Flame,
+  Landmark,
   Layers,
   Loader2,
   Lock,
@@ -17,9 +18,11 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
+import { WorkspacePageHeader } from '@linearbits/design';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
+import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
 import type {
   CompanyInterviewPlaybook,
   CompanyInterviewRound,
@@ -29,6 +32,7 @@ import type {
 import { PremiumFeatureUpsell } from '@/surfaces/learning/learn/premium/PremiumFeatureUpsell';
 import { PREMIUM_CONTENT } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import type { PlanTemplateView } from '../data/planTemplatesApi';
+import { getCompanyPrepPatterns } from './companyPrepPatterns';
 import type { CompanyLoopsController } from './useCompanyLoopsController';
 import './company-loops.css';
 
@@ -177,6 +181,7 @@ export function CompanyLoopPlaybookView({
   }
 
   const busyTemplate = companyTemplate != null && creatingTemplate === companyTemplate.id;
+  const prepPatterns = getCompanyPrepPatterns(companyId);
 
   return (
     <section
@@ -185,13 +190,42 @@ export function CompanyLoopPlaybookView({
       style={{ '--company-practice-color': company.color } as CSSProperties}
     >
       <div className="company-loop-frame">
-        <div className="company-loop-topbar">
-          <button type="button" className="company-loop-back" onClick={onBack}>
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-            Back to Practice
-          </button>
-          <span className="company-loop-timeline">{playbook.typicalTimeline}</span>
-        </div>
+        <WorkspacePageHeader
+          containerSize="large"
+          onBack={onBack}
+          backLabel="Practice Plans"
+          icon={<CompanyAvatar company={company} size="lg" />}
+          title={`${company.name} Hiring Playbook`}
+          subtitle={playbook.headline}
+          meta={playbook.typicalTimeline}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              {companyTemplate ? (
+                <button
+                  type="button"
+                  className="company-loop-primary-btn"
+                  disabled={busyTemplate}
+                  onClick={() => onUseTemplate(companyTemplate)}
+                >
+                  {busyTemplate ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Play className="h-4 w-4" aria-hidden />
+                  )}
+                  Start {company.name} Coding Plan ({companyTemplate.problemCount})
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="company-loop-btn"
+                onClick={() => navigateTo(pagePath('interviews'))}
+              >
+                <Users className="h-3.5 w-3.5" aria-hidden />
+                Open Mock Interview Board
+              </button>
+            </div>
+          }
+        />
 
         {controller.playbooks.length > 1 && onSelectCompany ? (
           <nav className="company-loop-switcher" aria-label="Switch company interview playbook">
@@ -223,59 +257,7 @@ export function CompanyLoopPlaybookView({
           </nav>
         ) : null}
 
-        <header className="company-loop-hero">
-          <div className="company-loop-hero__id">
-            <CompanyAvatar company={company} size="lg" />
-            <div className="min-w-0 flex-1">
-              <span className="company-loop-eyebrow">Level-Calibrated Interview Loop</span>
-              <h1 className="company-loop-hero__title">{company.name} Hiring Playbook</h1>
-              <p className="company-loop-hero__headline">{playbook.headline}</p>
-              <p className="company-loop-hero__summary">{playbook.processSummary}</p>
-            </div>
-          </div>
-
-          <div className="company-loop-hero__actions">
-            {companyTemplate ? (
-              <button
-                type="button"
-                className="company-loop-primary-btn"
-                disabled={busyTemplate}
-                onClick={() => onUseTemplate(companyTemplate)}
-              >
-                {busyTemplate ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                ) : (
-                  <Play className="h-4 w-4" aria-hidden />
-                )}
-                Start {company.name} Coding Plan ({companyTemplate.problemCount})
-              </button>
-            ) : null}
-            <button
-              type="button"
-              className="company-loop-btn"
-              onClick={() => navigateTo(pagePath('interviews'))}
-            >
-              <Users className="h-3.5 w-3.5" aria-hidden />
-              Open Mock Interview Board
-            </button>
-            <button
-              type="button"
-              className="company-loop-btn"
-              onClick={() =>
-                navigateTo(`${pagePath('company-prep')}?company=${encodeURIComponent(company.id)}`)
-              }
-            >
-              DSA Invariants & Sprint
-            </button>
-            <button
-              type="button"
-              className="company-loop-btn"
-              onClick={() => navigateTo(`/jobs/search?q=${encodeURIComponent(company.name)}`)}
-            >
-              Open Roles at {company.name}
-            </button>
-          </div>
-        </header>
+        <p className="company-loop-hero__summary">{playbook.processSummary}</p>
 
         {/* Level selector */}
         <div className="company-loop-levels" role="tablist" aria-label="Target engineering level">
@@ -376,6 +358,80 @@ export function CompanyLoopPlaybookView({
             placeholder={`Track your recruiter dates, weak patterns, and STAR stories for ${company.name}…`}
           />
         </section>
+
+        {prepPatterns ? (
+          <section
+            className="company-loop-notes"
+            aria-label={`${company.name} DSA pattern order and memory rooms`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-ink">Topics to practice in order</h2>
+              <span className="text-2xs text-ink3">{prepPatterns.tagline}</span>
+            </div>
+            <p className="text-xs leading-relaxed text-ink2">{prepPatterns.suggestedFocus}</p>
+            <ol className="grid gap-2 sm:grid-cols-2">
+              {prepPatterns.patterns.map((pat) => (
+                <li
+                  key={pat.name}
+                  className="rounded-lg border border-edge bg-studio p-3 text-xs text-ink2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{pat.name}</span>
+                    <span className="font-mono text-[11px] text-ink3">{pat.note}</span>
+                  </div>
+                  <p className="mt-1 leading-relaxed text-ink3">
+                    <strong className="text-ink2">
+                      {pat.guide} · {pat.district}:
+                    </strong>{' '}
+                    {pat.cue}
+                  </p>
+                </li>
+              ))}
+            </ol>
+
+            <h3 className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink3">
+              Memory Rooms for {company.name}
+            </h3>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {prepPatterns.rooms.map((room) => {
+                const freeRoomHref = freeRoomEntryHref({
+                  company: company.id,
+                  ref: 'company_portal',
+                });
+                return (
+                  <div
+                    key={room.title}
+                    className="flex flex-col justify-between gap-2 rounded-lg border border-edge bg-studio p-3"
+                  >
+                    <div>
+                      <span className="inline-flex items-center gap-1 text-[11px] text-ink3">
+                        <Landmark className="h-3 w-3" aria-hidden />
+                        Guide: {room.guide} · {room.district}
+                      </span>
+                      <h4 className="mt-1 text-xs font-semibold text-ink">{room.title}</h4>
+                      <code className="mt-1.5 block text-[11px] leading-relaxed text-ink2">
+                        {room.invariant}
+                      </code>
+                    </div>
+                    <a
+                      href={freeRoomHref}
+                      className="text-xs font-semibold text-accent no-underline hover:underline"
+                      onClick={(event) => {
+                        const modified =
+                          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+                        if (event.button !== 0 || modified) return;
+                        event.preventDefault();
+                        navigateTo(freeRoomHref);
+                      }}
+                    >
+                      Try the free room: Two Sum →
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
       </div>
     </section>
   );

@@ -80,6 +80,11 @@ export { SwipeHint } from './ui/SwipeHint';
 export { BannerCard } from './ui/BannerCard';
 export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
 export {
+  WorkspacePageHeader,
+  type WorkspaceHeaderTabItem,
+  type WorkspacePageHeaderProps,
+} from './ui/WorkspacePageHeader';
+export {
   PageBreadcrumbs,
   PageBreadcrumbsActions,
   PageBreadcrumbsItem,
