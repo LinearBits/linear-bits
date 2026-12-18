@@ -29,6 +29,9 @@ vi.mock('@/platform/api/learningMistakeApi', () => ({
 vi.mock('@/platform', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform')>()),
   isPlatformConfigured: async () => false,
+}));
+vi.mock('@/platform/api/learningApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/api/learningApi')>()),
   pullFsrsParamsDetail: async () => ({
     ok: true as const,
     status: 200,
@@ -299,7 +302,7 @@ describe('AnalyticsPage', () => {
     expect(screen.getByTestId('mock-certificates')).toBeTruthy();
   });
 
-  it('switches between visualizer suite, certificates, and pulse tabs', () => {
+  it('switches between visualizer suite, certificates, and pulse tabs', async () => {
     render(<AnalyticsPage />);
 
     // Default is visualizer suite
@@ -311,7 +314,7 @@ describe('AnalyticsPage', () => {
 
     // Click pulse tab
     fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
-    expect(screen.getByText(/Ecosystem Pulse/i)).toBeTruthy();
+    expect(await screen.findByText(/Ecosystem Pulse/i)).toBeTruthy();
   });
 
   it('keeps a tag click on the page so the cloud inspector can open', () => {
@@ -323,11 +326,11 @@ describe('AnalyticsPage', () => {
     expect(enterCourseMap).not.toHaveBeenCalled();
   });
 
-  it('sends pulse card actions to their real destinations', () => {
+  it('sends pulse card actions to their real destinations', async () => {
     enterLearn.mockClear();
     render(<AnalyticsPage />);
     fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Manage/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Manage/i }));
     expect(enterLearn).toHaveBeenCalledWith('scheduling');
 
     fireEvent.click(screen.getByRole('button', { name: /View Tracks/i }));
