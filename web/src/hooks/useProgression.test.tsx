@@ -67,7 +67,13 @@ vi.mock('@/platform/api/progression', () => ({
   speculateProgressionReads: speculateMock,
 }));
 
-vi.mock('@/platform/session/authContext', () => ({ useAuth: () => auth.current }));
+vi.mock('@/platform/session/authContext', () => ({
+  useAuth: () => auth.current,
+  useAuthOptional: () => auth.current,
+}));
+vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
+  useOptionalEntitlements: () => ({ can: () => canSave.current }),
+}));
 vi.mock('./useEntitlements', () => ({
   useEntitlements: () => ({ can: () => canSave.current }),
 }));
