@@ -203,7 +203,7 @@ export function ProblemListPickerPopover({
                           className={cn(
                             'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
                             checked
-                              ? 'border-accent bg-accent text-white'
+                              ? 'border-accent bg-accent text-accent-contrast'
                               : 'border-edge bg-studio',
                           )}
                         >
@@ -247,7 +247,7 @@ export function ProblemListPickerPopover({
                 <button
                   type="submit"
                   disabled={!newTitle.trim() || busy}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:opacity-40"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add

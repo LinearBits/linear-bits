@@ -341,8 +341,7 @@
 }
 @container (width < 980px) {
   .mas-tabs button:not([aria-selected='true']) span,
-  .mas-board-modes button:not([aria-checked='true']) span,
-  .mas-bar .mas-button > span {
+  .mas-board-modes button:not([aria-checked='true']) span {
     position: absolute;
     width: 1px;
     height: 1px;

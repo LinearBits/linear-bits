@@ -175,26 +175,78 @@ body {
   --surface-200: var(--surface-2);
   --surface-300: color-mix(in srgb, var(--text) 6%, var(--surface-2));
   --studio: var(--bg);
+  --alternative: var(--surface-75);
+  --overlay: var(--surface);
   --dash-sidebar: var(--sidebar, var(--bg));
-  --field: color-mix(in srgb, var(--text) 2%, var(--surface));
-  --control: var(--surface);
+  --foreground-light: var(--text-2);
+  --foreground-lighter: var(--text-3);
+  --foreground-muted: color-mix(in oklab, var(--text-3) 78%, var(--bg));
+  --tertiary-foreground: var(--foreground-muted);
+  --field: color-mix(in srgb, black 2%, transparent);
+  --control-raised: var(--surface);
+  --control: var(--control-raised);
+  --primary-solid: var(--accent);
+  --primary-solid-hover: oklch(from var(--primary-solid) calc(l - 0.045) c h);
+  --primary-solid-foreground: var(--accent-contrast);
+  --primary-bright: color-mix(in oklab, var(--accent) 85%, white);
+  --brand-default: var(--accent);
+  --brand-600: color-mix(in oklab, var(--accent) 78%, var(--text));
+  --brand-500: var(--accent);
+  --brand-400: color-mix(in oklab, var(--accent) 60%, var(--surface));
+  --brand-300: color-mix(in oklab, var(--accent) 36%, var(--surface));
+  --brand-200: color-mix(in oklab, var(--accent) 18%, var(--surface));
+  --warning-600: color-mix(in oklab, var(--warn) 82%, var(--text));
+  --warning-500: var(--warn);
+  --warning-400: color-mix(in oklab, var(--warn) 58%, var(--surface));
+  --warning-300: color-mix(in oklab, var(--warn) 34%, var(--surface));
+  --warning-200: color-mix(in oklab, var(--warn) 16%, var(--surface));
+  --destructive-default: var(--bad);
+  --destructive-600: color-mix(in oklab, var(--bad) 84%, var(--text));
+  --destructive-500: var(--bad);
+  --destructive-400: color-mix(in oklab, var(--bad) 58%, var(--surface));
+  --destructive-300: color-mix(in oklab, var(--bad) 34%, var(--surface));
+  --destructive-200: color-mix(in oklab, var(--bad) 16%, var(--surface));
+  --secondary-default: oklch(0.65 0.2 280);
+  --secondary-400: color-mix(in oklab, var(--secondary-default) 56%, var(--surface));
+  --secondary-200: color-mix(in oklab, var(--secondary-default) 20%, var(--surface));
   --border-default: var(--border);
   --border-muted: color-mix(in srgb, var(--border) 68%, transparent);
-  --border-control: color-mix(in srgb, var(--text) 58%, var(--border));
-  --border-control-hover: color-mix(in srgb, var(--text) 72%, var(--border));
+  --border-stronger: color-mix(in oklab, var(--text) 24%, var(--border));
+  --border-control: color-mix(in oklab, var(--text) 16%, var(--border));
+  --border-control-hover: color-mix(in oklab, var(--text) 34%, var(--border));
+  --border-overlay: var(--border);
+  --border-brand: color-mix(in oklab, var(--brand-default) 35%, transparent);
+  --border-warning: color-mix(in oklab, var(--warn) 35%, transparent);
+  --border-destructive: color-mix(in oklab, var(--bad) 35%, transparent);
+  --border-info: color-mix(in oklab, var(--secondary-default) 35%, transparent);
   --selection: color-mix(in srgb, var(--text) 7%, var(--surface));
   --focus-ring: color-mix(in oklab, var(--focus, var(--ring)) 55%, var(--text));
   --accent-text: color-mix(in oklab, var(--accent) 33%, var(--text));
   --good-text: color-mix(in oklab, var(--good) 33%, var(--text));
   --warn-text: color-mix(in oklab, var(--warn) 33%, var(--text));
   --bad-text: color-mix(in oklab, var(--bad) 28%, var(--text));
+  --shadow-xs: var(--shadow-sm);
+  --viz-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 :root.dark {
   --surface-75: color-mix(in srgb, var(--surface) 45%, var(--bg));
   --surface-300: color-mix(in srgb, var(--text) 7%, var(--surface-2));
+  --overlay: color-mix(in srgb, var(--surface-2) 65%, var(--surface));
   --field: color-mix(in srgb, black 14%, transparent);
-  --control: color-mix(in srgb, white 5%, var(--surface));
+  --control-raised: color-mix(in srgb, white 4.5%, transparent);
+  --control: var(--control-raised);
+  --primary-solid: oklch(from var(--accent) 0.44 min(c, 0.12) h);
+  --primary-solid-hover: oklch(from var(--primary-solid) 0.49 c h);
+  --primary-solid-foreground: oklch(from var(--accent) 0.97 calc(c * 0.04) h);
+  --border-stronger: color-mix(in oklab, var(--text) 20%, var(--border));
+  --border-control: color-mix(in oklab, var(--text) 14%, var(--border));
+  --border-control-hover: color-mix(in oklab, var(--text) 28%, var(--border));
+  --border-overlay: color-mix(in oklab, var(--text) 8%, var(--border));
+  --border-brand: color-mix(in oklab, var(--brand-default) 32%, transparent);
+  --border-warning: color-mix(in oklab, var(--warn) 32%, transparent);
+  --border-destructive: color-mix(in oklab, var(--bad) 32%, transparent);
+  --border-info: color-mix(in oklab, var(--secondary-default) 32%, transparent);
   --selection: color-mix(in srgb, var(--text) 8%, var(--surface));
 }
 
@@ -392,6 +444,7 @@ canvas {
 :where(body > :not(#root, #consent-root)) {
   /* Display steps above --fs-title (deck/quest headlines), derived so they
      track whichever density rung is active. */
+  --fs-md: var(--fs);
   --fs-lg: calc(var(--fs-title) * 1.0625);
   --fs-xl: calc(var(--fs-title) * 1.1875);
   --fs-2xl: calc(var(--fs-title) * 1.375);

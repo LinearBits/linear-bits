@@ -30,9 +30,16 @@ type capturedError struct {
 	at time.Time
 }
 
+const (
+	// Buffer large enough to absorb backend error spikes (130+ events) without dropping.
+	reporterQueueCapacity = 512
+	// Allow brief Postgres pauses or deploy locks to complete rather than timing out at 1s.
+	persistAttemptTimeout = 5 * time.Second
+)
+
 func NewBackendReporter(store Store) *BackendReporter {
 	ctx, cancel := context.WithCancel(context.Background())
-	r := &BackendReporter{ctx: ctx, cancel: cancel, store: store, queue: make(chan capturedError, 128), done: make(chan struct{})}
+	r := &BackendReporter{ctx: ctx, cancel: cancel, store: store, queue: make(chan capturedError, reporterQueueCapacity), done: make(chan struct{})}
 	safe.GoFunc("clienterror.backend_reporter", r.run)
 	return r
 }
@@ -92,7 +99,7 @@ func (r *BackendReporter) persist(report Report) bool {
 	ctx, cancel := context.WithTimeout(r.ctx, 5*time.Minute)
 	defer cancel()
 	for delay := 100 * time.Millisecond; ; {
-		attempt, stop := context.WithTimeout(ctx, time.Second)
+		attempt, stop := context.WithTimeout(ctx, persistAttemptTimeout)
 		err := r.store.Create(attempt, report, nil, "", "")
 		stop()
 		if err == nil {

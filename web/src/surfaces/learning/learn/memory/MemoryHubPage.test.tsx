@@ -19,6 +19,8 @@ vi.mock('@/hooks/useDocumentTitle', () => ({
 
 vi.mock('@/shell/AppHeaderContext', () => ({
   useAppHeader: (opts: unknown) => appHeaderSpy(opts),
+  useAppHeaderModuleNavAvailable: () => false,
+  AppHeaderModuleNav: ({ children }: { children: unknown }) => children,
 }));
 
 vi.mock('@linearbits/rooms-3d/rooms', () => ({

@@ -152,11 +152,20 @@ function setMeta(html, attribute, key, value) {
 }
 
 /** Inject build-generated, route-specific semantic HTML and head metadata into the SPA shell. */
-export function applySeoRouteShell(shellHtml, pathname, routeShells = SEO_ROUTE_SHELLS) {
+export function applySeoRouteShell(
+  shellHtml,
+  pathname,
+  routeShells = SEO_ROUTE_SHELLS,
+  { forceNoindex = false } = {},
+) {
   const normalized = String(pathname || '/').replace(/\/+$/, '') || '/';
   const route = routeShells[normalized];
   if (!route || typeof route !== 'object') {
-    if (PUBLIC_SITEMAP_PATHS.has(normalized)) return shellHtml;
+    if (!forceNoindex && PUBLIC_SITEMAP_PATHS.has(normalized)) {
+      if (normalized === '/') return shellHtml;
+      // Never stamp the root canonical onto a non-root sitemap page whose shell is missing.
+      return String(shellHtml).replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
+    }
     let html = setMeta(String(shellHtml), 'name', 'robots', 'noindex,nofollow');
     html = html.replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
     return html;
@@ -186,11 +195,11 @@ export function applySeoRouteShell(shellHtml, pathname, routeShells = SEO_ROUTE_
     /<title>[\s\S]*?<\/title>/i,
     () => `<title>${escapeHtmlAttribute(route.title)}</title>`,
   );
-  // A head-only shell (a noindex app route such as /start) carries just its
-  // title and noindex. The landing canonical is dropped — it would claim this
-  // URL is the home page; the body stays the boot shell the app renders over.
-  if (!route.canonical) {
-    html = setMeta(html, 'name', 'robots', route.robots || 'noindex,nofollow');
+  // A head-only shell (a noindex app route such as /start) or a non-canonical
+  // deployment carries just its title and noindex. The landing canonical is
+  // dropped — it would claim this URL is the home page (or index a dev host).
+  if (forceNoindex || !route.canonical) {
+    html = setMeta(html, 'name', 'robots', 'noindex,nofollow');
     return html.replace(/\s*<link\s+rel="canonical"[^>]*>/i, '');
   }
   html = setMeta(html, 'name', 'description', route.description);
@@ -292,9 +301,10 @@ export function isApiPath(pathname) {
 }
 
 /** Which rewritten shell a path receives — the cache key, not the path itself. */
-export function shellVariantKey(pathname) {
+export function shellVariantKey(pathname, forceNoindex = false) {
   const normalized = String(pathname || '/').replace(/\/+$/, '') || '/';
+  const suffix = forceNoindex ? '\u0000forceNoindex' : '';
   const route = SEO_ROUTE_SHELLS[normalized];
-  if (route && typeof route === 'object') return normalized;
-  return PUBLIC_SITEMAP_PATHS.has(normalized) ? '\u0000verbatim' : '\u0000noindex';
+  if (route && typeof route === 'object') return `${normalized}${suffix}`;
+  return `${PUBLIC_SITEMAP_PATHS.has(normalized) ? '\u0000verbatim' : '\u0000noindex'}${suffix}`;
 }

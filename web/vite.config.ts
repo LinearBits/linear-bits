@@ -1236,6 +1236,10 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 target: env.PAD_API_DEV_UPSTREAM?.trim() || 'http://127.0.0.1:8070',
                 changeOrigin: false,
               },
+              '/.well-known': {
+                target: env.PAD_API_DEV_UPSTREAM?.trim() || 'http://127.0.0.1:8070',
+                changeOrigin: false,
+              },
               '/workerz': {
                 target: env.PAD_API_DEV_UPSTREAM?.trim() || 'http://127.0.0.1:8070',
                 changeOrigin: false,

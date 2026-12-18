@@ -6,6 +6,10 @@
 import { ChevronRight } from 'lucide-react';
 import {
   forwardRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
   type ComponentPropsWithoutRef,
   type HTMLAttributes,
   type ReactNode,
@@ -27,23 +31,24 @@ export interface PageContainerProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /** Content-width container (`small` settings/forms, `default` lists/details, `full` dense tables/logs). */
-export const PageContainer = forwardRef<HTMLDivElement, PageContainerProps>(
-  function PageContainer({ size = 'default', className, ...props }, ref) {
-    return (
-      <div
-        ref={ref}
-        data-slot="page-container"
-        data-size={size}
-        className={cn(
-          '@container mx-auto w-full min-w-0 px-4 sm:px-6',
-          PAGE_CONTAINER_SIZE[size],
-          className,
-        )}
-        {...props}
-      />
-    );
-  },
-);
+export const PageContainer = forwardRef<HTMLDivElement, PageContainerProps>(function PageContainer(
+  { size = 'default', className, ...props },
+  ref,
+) {
+  return (
+    <div
+      ref={ref}
+      data-slot="page-container"
+      data-size={size}
+      className={cn(
+        '@container mx-auto w-full min-w-0 px-4 sm:px-6',
+        PAGE_CONTAINER_SIZE[size],
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 
 export interface PageBreadcrumbsProps extends HTMLAttributes<HTMLDivElement> {
   readonly actions?: ReactNode;
@@ -115,9 +120,16 @@ export function PageBreadcrumbsItem({
   );
 }
 
-export function PageBreadcrumbsSeparator({ className }: { readonly className?: string | undefined }) {
+export function PageBreadcrumbsSeparator({
+  className,
+}: {
+  readonly className?: string | undefined;
+}) {
   return (
-    <li aria-hidden="true" className={cn('inline-flex shrink-0 items-center text-ink3/60', className)}>
+    <li
+      aria-hidden="true"
+      className={cn('inline-flex shrink-0 items-center text-ink3/60', className)}
+    >
       <ChevronRight className="size-3 rtl:rotate-180" strokeWidth={1.75} />
     </li>
   );
@@ -149,6 +161,41 @@ export function PageNav({
   children,
   ...props
 }: PageNavProps) {
+  const navRef = useRef<HTMLElement>(null);
+  const [scrollEdge, setScrollEdge] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
+
+  const syncScrollEdge = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const left = el.scrollLeft > 2;
+    const right = maxScroll > 2 && el.scrollLeft < maxScroll - 2;
+    setScrollEdge((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  }, []);
+
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    syncScrollEdge();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(syncScrollEdge);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [children, syncScrollEdge]);
+
+  const maskImage =
+    scrollEdge.left && scrollEdge.right
+      ? 'linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 24px), transparent)'
+      : scrollEdge.right
+        ? 'linear-gradient(to right, #000 calc(100% - 24px), transparent)'
+        : scrollEdge.left
+          ? 'linear-gradient(to right, transparent, #000 18px)'
+          : undefined;
+
   return (
     <div
       data-slot="page-nav"
@@ -159,8 +206,21 @@ export function PageNav({
         size={size}
         className={cn('flex min-h-9 items-stretch', size === 'full' && 'px-4 sm:px-4')}
       >
-        <nav aria-label={label} className="flex min-w-0 flex-1 items-stretch overflow-x-auto">
-          <div className="flex items-stretch gap-1">{children}</div>
+        <nav
+          ref={navRef}
+          aria-label={label}
+          onScroll={syncScrollEdge}
+          style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
+          className="-mx-4 flex min-w-0 flex-1 items-stretch overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
+        >
+          <div
+            className={cn(
+              'flex items-stretch gap-0.5 sm:gap-1',
+              scrollEdge.right && 'pr-6 sm:pr-0',
+            )}
+          >
+            {children}
+          </div>
         </nav>
       </PageContainer>
     </div>
@@ -186,7 +246,7 @@ export function PageNavItem({
 }: PageNavItemProps) {
   const itemClass = cn(
     focusRing,
-    'relative -mb-px inline-flex min-h-9 shrink-0 items-center gap-1.5 border-b-2 px-2.5 text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11',
+    'relative -mb-px inline-flex min-h-9 shrink-0 items-center gap-1 border-b-2 px-2 text-xs font-medium whitespace-nowrap transition-colors pointer-coarse:min-h-11 sm:gap-1.5 sm:px-2.5',
     active
       ? 'border-accent text-ink'
       : 'border-transparent text-ink3 hover:border-edge2/40 hover:text-ink',
@@ -298,7 +358,10 @@ export function PageSectionTitle({ className, ...props }: HTMLAttributes<HTMLHea
   );
 }
 
-export function PageSectionDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {
+export function PageSectionDescription({
+  className,
+  ...props
+}: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
       data-slot="page-section-description"
@@ -473,9 +536,7 @@ export function ScaffoldSection({
       data-slot="scaffold-section"
       className={cn(
         'min-w-0 py-8 first:pt-6',
-        isFullWidth
-          ? 'flex flex-col gap-4'
-          : 'grid gap-4 @3xl:grid-cols-12 @3xl:gap-8',
+        isFullWidth ? 'flex flex-col gap-4' : 'grid gap-4 @3xl:grid-cols-12 @3xl:gap-8',
         className,
       )}
       {...props}

@@ -487,7 +487,7 @@ export function DojoHubBrowser() {
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="hidden min-[375px]:inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold uppercase tracking-wider text-accent-ink">
+                    <span className="hidden min-[375px]:inline-flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-2xs font-bold uppercase tracking-wider text-accent">
                       <Sparkles className="h-2.5 w-2.5" />
                       Spotlight Arena
                     </span>

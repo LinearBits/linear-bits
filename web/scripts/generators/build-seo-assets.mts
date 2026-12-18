@@ -48,6 +48,7 @@ import {
 import { buildCatalogWithPacks } from '@/plugins/authoringCatalog.testSupport';
 import { ALL_ARTICLES, ARTICLE_SERIES } from '@/surfaces/learning/article-studio/catalog';
 import { canonicalItemId } from '@/content/catalog';
+import { packCourseMoves } from '@/lib/content/courseContinuity';
 import { primaryTwinOf } from '@/lib/content/catalogTwins';
 import {
   PUBLIC_STATEMENT_METADATA_SHARD_COUNT,
@@ -350,6 +351,16 @@ function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string,
   map.set('/showcase', '/learn/memory/rooms');
   map.set('/erp/big-o-city', '/learn/memory/worlds');
   map.set('/erp/palaces', '/learn/memory/worlds');
+  for (const move of packCourseMoves) {
+    const courseTarget = `/learn/map/${encodeURIComponent(move.courseId)}`;
+    map.set(`/learn/map/${encodeURIComponent(move.sourceCourseId)}`, courseTarget);
+    for (const topic of move.topics ?? []) {
+      map.set(
+        `/learn/map/${encodeURIComponent(topic.from)}`,
+        `${courseTarget}?chapter=${encodeURIComponent(topic.to)}`,
+      );
+    }
+  }
 
   const redirects = Object.fromEntries([...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   for (const [from, to] of Object.entries(redirects)) {

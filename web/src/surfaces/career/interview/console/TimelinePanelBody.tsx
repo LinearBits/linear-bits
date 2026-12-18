@@ -490,7 +490,7 @@ export function TimelinePanelBody() {
                   setConfirmingClear(false);
                 }}
                 className={cn(
-                  'rounded-theme bg-bad px-2 py-0.5 font-medium text-white',
+                  'rounded-theme bg-bad px-2 py-0.5 font-medium text-bad-foreground',
                   chromeText.xs,
                 )}
               >

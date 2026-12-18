@@ -306,7 +306,7 @@ export function PricingComparison({
                       >
                         <span>
                           {group.name}{' '}
-                          <span className="font-mono text-[10px] font-normal opacity-75">
+                          <span className="font-mono text-[10px] font-normal text-foreground-light">
                             ({group.features.length})
                           </span>
                         </span>

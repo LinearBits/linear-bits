@@ -25,7 +25,12 @@ import {
   type MemoryHubTab,
 } from '@/lib/navigation/memoryHubRoute';
 import { seoRoute } from '@/lib/seo';
-import { useAppHeader } from '@/shell/AppHeaderContext';
+import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
+import {
+  AppHeaderModuleNav,
+  useAppHeader,
+  useAppHeaderModuleNavAvailable,
+} from '@/shell/AppHeaderContext';
 import {
   isMindMapAtlasTabId,
   mindMapAtlasTab,
@@ -136,7 +141,28 @@ export function MemoryHubPage() {
     },
   );
 
+  useEffect(() => {
+    if (activeTab === 'rooms' || activeTab === 'recall') void ensureThemeShellCssLoaded();
+  }, [activeTab]);
+
   useAppHeader({ title: 'Memory' });
+  const moduleNavAvailable = useAppHeaderModuleNavAvailable();
+  const [isDesktopHeader, setIsDesktopHeader] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1120px)').matches
+      : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(min-width: 1120px)');
+    const sync = () => setIsDesktopHeader(mql.matches);
+    sync();
+    mql.addEventListener('change', sync);
+    return () => mql.removeEventListener('change', sync);
+  }, []);
+
+  const portalTabsInHeader = moduleNavAvailable && isDesktopHeader;
 
   const goTab = useCallback((tab: MemoryHubTab) => {
     pushAppUrl(memoryHubPath(tab));
@@ -205,6 +231,29 @@ export function MemoryHubPage() {
   }, []);
 
   const chapterMark = useMemo(() => <ContentMark />, []);
+  const tabNav = (
+    <nav
+      className="flex flex-wrap items-center gap-1 rounded-lg border border-edge bg-studio p-0.5"
+      aria-label="Memory hub sections"
+    >
+      {visibleTabs.map((tab) => {
+        const Icon = TAB_ICONS[tab.id];
+        const active = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            aria-current={active ? 'page' : undefined}
+            onClick={() => goTab(tab.id)}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium text-ink-2 transition hover:text-ink aria-[current=page]:bg-panel aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-xs"
+          >
+            <Icon size={14} aria-hidden="true" />
+            <span>{tab.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
 
   return (
     <div
@@ -212,42 +261,31 @@ export function MemoryHubPage() {
       data-testid="memory-hub-page"
       data-pattern-verse={patternVerseEnabled ? 'on' : 'off'}
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-edge bg-panel px-4 py-2.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="grid size-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent"
-          >
-            <Brain size={17} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold text-ink sm:text-base">Memory System</h1>
-            <p className="truncate text-xs text-ink-2">{activeTabMeta.description}</p>
+      {portalTabsInHeader ? (
+        <>
+          <h1 className="sr-only">Memory System</h1>
+          <AppHeaderModuleNav>{tabNav}</AppHeaderModuleNav>
+        </>
+      ) : (
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-edge bg-panel px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-accent/30 bg-accent/10 text-accent"
+            >
+              <Brain size={17} />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold text-ink sm:text-base">
+                Memory System
+              </h1>
+              <p className="truncate text-xs text-ink-2">{activeTabMeta.description}</p>
+            </div>
           </div>
-        </div>
 
-        <nav
-          className="flex flex-wrap items-center gap-1 rounded-lg border border-edge bg-studio p-1"
-          aria-label="Memory hub sections"
-        >
-          {visibleTabs.map((tab) => {
-            const Icon = TAB_ICONS[tab.id];
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => goTab(tab.id)}
-                className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-ink-2 transition hover:text-ink aria-[current=page]:bg-panel aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-xs"
-              >
-                <Icon size={14} aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </header>
+          {tabNav}
+        </header>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {activeTab === 'rooms' ? (

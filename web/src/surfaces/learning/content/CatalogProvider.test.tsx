@@ -555,6 +555,19 @@ describe('CatalogProvider bootstrap', () => {
     }
   });
 
+  it('settles catalog loading when the backend health check reports down', async () => {
+    mocks.backendHealth = 'down';
+    mocks.loadEnrichedFallbackCatalog.mockResolvedValue(mocks.enrichedCatalog);
+    render(
+      <CatalogProvider>
+        <CatalogProbe />
+      </CatalogProvider>,
+    );
+
+    expect(await screen.findByText('static:ready:Enriched item')).toBeTruthy();
+    expect(mocks.pullContentCatalog).not.toHaveBeenCalled();
+  });
+
   it('keeps exposing the offline catalog after a live bootstrap failure', async () => {
     mocks.pullContentCatalog.mockResolvedValueOnce({
       ok: false,

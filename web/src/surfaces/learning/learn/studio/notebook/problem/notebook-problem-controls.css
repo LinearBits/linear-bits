@@ -248,6 +248,43 @@
   }
 }
 
+@container problem-book (max-width: 520px) {
+  .nb-problem-skin .overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .nb-problem-skin .overview-book-crumb-bar__center {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: center;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .nb-problem-skin .overview-book-crumb-bar__tools {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__folio {
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: end;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions {
+    grid-row: 5;
+  }
+}
+
 /* Two leaves, one header band. Comments is pinned to the bottom of the
    right page. Chips and the remaining actions stay inside the band — a
    negative lift paints them through the page's overflow clip. */

@@ -55,6 +55,11 @@ import {
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { useBackendStatus } from '@/lib/network/useBackendStatus';
 import type { PlatformResult } from '@/platform/api/platformClient';
+import {
+  isCatalogAbortError,
+  isEagerCatalogFallbackPath,
+  isExpectedCatalogCancellation,
+} from './catalogHelpers';
 
 // Seed outside render so useLiveCatalog subscribers (e.g. AppTabStrip) are not
 // updated while CatalogProvider is mounting — setLiveCatalog inside useState
@@ -71,32 +76,6 @@ type BootstrapResult = {
 
 /** Audience whose lock decisions are painted into the module-level API catalog. */
 let liveApiAudienceKey: string | null = null;
-
-function isCatalogAbortError(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : typeof err === 'string' ? err.trim() : '';
-  return (
-    (err instanceof DOMException && (err.name === 'AbortError' || err.name === 'TimeoutError')) ||
-    (err instanceof Error && err.name === 'AbortError') ||
-    /^signal timed out\.?$/i.test(message) ||
-    /^the user aborted a request\.?$/i.test(message)
-  );
-}
-
-function isExpectedCatalogCancellation(result: PlatformResult<unknown>): boolean {
-  return (
-    !result.ok &&
-    (result.reason === 'audience-changed' ||
-      result.reason === 'aborted' ||
-      result.reason === 'timed-out' ||
-      // A plain network drop (status 0, no deadline): the static catalog
-      // serves, and platformClient leaves the same failure unreported.
-      (result.status === 0 && result.reason === undefined) ||
-      // platformClient already reports a real deadline (and mutes one a
-      // backgrounded tab caused); a second catalog crash would double it.
-      result.reason === 'deadline-exceeded' ||
-      isCatalogAbortError(result.error))
-  );
-}
 
 /**
  * Pull live catalog/taxonomy/patterns; fall back to the static snapshot on failure.
@@ -529,10 +508,10 @@ export function CatalogProvider({
           );
         });
     };
-    // Public statement pages have no entry in the thin seed, so load their fallback immediately.
+    // Public statement & deep-linked memory room pages may sit outside the thin seed,
+    // so load their enriched fallback catalog immediately.
     const eagerFallback =
-      typeof window !== 'undefined' &&
-      /^\/learn\/problems\/[^/]+\/?$/.test(window.location.pathname);
+      typeof window !== 'undefined' && isEagerCatalogFallbackPath(window.location.pathname);
     timeoutHandle = setTimeout(
       () => {
         timeoutHandle = null;
@@ -621,13 +600,31 @@ export function CatalogProvider({
   const refreshRef = useRef(refresh);
   refreshRef.current = refresh;
 
+  const settleStaticWhenDown = useCallback(() => {
+    void loadEnrichedFallbackCatalog()
+      .then((enriched) => {
+        if (stateRef.current.source !== 'static') return;
+        setLiveCatalog(enriched, 'static');
+        setState((s) =>
+          s.source === 'static' ? { ...s, catalog: enriched, loading: false, error: null } : s,
+        );
+      })
+      .catch(() => {
+        setState((s) => (s.source === 'static' ? { ...s, loading: false } : s));
+      });
+  }, []);
+
   useEffect(() => {
     // A remount may follow an Admin edit made while this provider was absent.
     // Wait for `/api/auth/me` so the initial pull uses the settled viewer
     // audience instead of starting an anonymous flight that auth hydrate aborts.
-    if (backendHealth !== 'ok' || !authReady) return;
-    void runRefresh({ reuseInFlight: true });
-  }, [authReady, backendHealth, runRefresh]);
+    if (!authReady) return;
+    if (backendHealth === 'ok') {
+      void runRefresh({ reuseInFlight: true });
+      return;
+    }
+    if (backendHealth === 'down') settleStaticWhenDown();
+  }, [authReady, backendHealth, runRefresh, settleStaticWhenDown]);
 
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return;

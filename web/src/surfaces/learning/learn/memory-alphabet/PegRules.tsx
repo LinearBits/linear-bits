@@ -162,7 +162,7 @@ export function PegRules({ chosenCount, readyPictureCount, onAction }: PegRulesP
           {onAction ? (
             <button
               type="button"
-              className="peg-rules__action ma-templates__apply"
+              className="peg-rules__action mas-button mas-button--primary"
               onClick={onAction}
               style={{
                 inlineSize: '100%',

@@ -28,14 +28,14 @@ function QueueRibbon() {
             <span className={cn('font-mono font-bold', i === 0 ? 'text-accent' : 'text-ink2')}>
               #{i + 1}
             </span>
-            <span className="font-mono text-ink3 text-[length:var(--fs-2xs)]">
+            <span className="font-mono text-ink2 text-[length:var(--fs-2xs)]">
               d{state.dist[cell.r]![cell.c]}
             </span>
           </span>
         ))
       )}
       {state.queue.length > 0 ? (
-        <span className="text-[length:var(--fs-2xs)] text-ink3 font-mono">← head (FIFO)</span>
+        <span className="text-[length:var(--fs-2xs)] text-ink2 font-mono">← head (FIFO)</span>
       ) : null}
     </div>
   );

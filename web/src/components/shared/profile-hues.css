@@ -130,7 +130,7 @@
   --ph-soft: color-mix(in srgb, var(--ph, var(--accent)) 8%, var(--surface));
   --ph-soft-2: color-mix(in srgb, var(--ph, var(--accent)) 16%, var(--surface));
   --ph-line: color-mix(in srgb, var(--ph, var(--accent)) 32%, var(--border));
-  --ph-ink: color-mix(in oklch, var(--ph, var(--accent)) 70%, var(--text));
+  --ph-ink: color-mix(in oklch, var(--ph, var(--accent)) 38%, var(--text));
   --ph-glow: color-mix(in srgb, var(--ph, var(--accent)) 22%, transparent);
   /* The fill under --ph-on: deepened on light surfaces so white clears AA on
      every hue, the bright hue on dark ones — the same pair Jobs uses. */
@@ -612,15 +612,15 @@
 }
 :where(.profile-app) .pf-pill[data-tone='good'] {
   background: color-mix(in srgb, var(--good) 13%, var(--surface));
-  color: var(--good);
+  color: var(--good-text);
 }
 :where(.profile-app) .pf-pill[data-tone='bad'] {
   background: color-mix(in srgb, var(--bad) 12%, var(--surface));
-  color: var(--bad);
+  color: var(--bad-text);
 }
 :where(.profile-app) .pf-pill[data-tone='muted'] {
   background: color-mix(in srgb, var(--text) 7%, var(--surface));
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 :where(.profile-app) .pf-stat {

@@ -14,9 +14,9 @@
   container: scene-plate / inline-size;
   margin: 0.45rem 0.3rem 0.1rem;
   padding: 0.45rem 0.45rem 0;
-  border: 1px solid color-mix(in srgb, var(--book-edge) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--book-edge, var(--edge)) 85%, transparent);
   border-radius: 0.55rem;
-  background: color-mix(in srgb, var(--book-paper-lit) 92%, white);
+  background: color-mix(in srgb, var(--book-paper-lit, var(--surface)) 92%, white);
   box-shadow:
     0 1px 0 color-mix(in srgb, white 55%, transparent) inset,
     0 0.9rem 1.6rem -0.9rem rgb(35 24 14 / 0.65);
@@ -53,9 +53,9 @@
   position: relative;
   overflow: hidden;
   aspect-ratio: 320 / 220;
-  border: 1px solid color-mix(in srgb, var(--scene-accent) 24%, var(--book-edge));
+  border: 1px solid color-mix(in srgb, var(--scene-accent) 24%, var(--book-edge, var(--edge)));
   border-radius: 0.4rem;
-  background: var(--book-paper-dim);
+  background: var(--book-paper-dim, var(--surface-2));
 }
 
 .scene-book__art {
@@ -152,10 +152,10 @@
   gap: 0.22rem;
   padding: 0.18rem 0.18rem 0.3rem;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--book-edge) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--book-edge, var(--edge)) 82%, transparent);
   border-radius: 0.5rem;
   color: var(--ink2);
-  background: color-mix(in srgb, var(--book-paper-lit) 86%, transparent);
+  background: color-mix(in srgb, var(--book-paper-lit, var(--surface)) 86%, transparent);
   font-size: var(--fs-2xs);
   font-weight: 720;
   text-align: left;
@@ -163,7 +163,7 @@
 }
 
 .scene-book__sample:hover {
-  border-color: color-mix(in srgb, var(--scene-accent) 52%, var(--book-edge));
+  border-color: color-mix(in srgb, var(--scene-accent) 52%, var(--book-edge, var(--edge)));
   transform: translateY(-1px);
 }
 
@@ -205,7 +205,7 @@
 }
 
 .scene-book__sample[data-locked] > span:not(.scene-book__art) {
-  color: var(--muted, inherit);
+  color: var(--muted-foreground, var(--ink3));
 }
 
 .scene-book__art--thumb {
@@ -233,7 +233,7 @@
       color-mix(in srgb, var(--scene-accent) 12%, transparent),
       transparent 62%
     ),
-    color-mix(in srgb, var(--scene-accent) 5%, var(--book-paper-lit));
+    color-mix(in srgb, var(--scene-accent) 5%, var(--book-paper-lit, var(--surface)));
 }
 
 .scene-book__art--drawn::before,
@@ -253,10 +253,10 @@
   background:
     repeating-linear-gradient(
       135deg,
-      color-mix(in srgb, var(--book-edge) 22%, transparent) 0 6px,
+      color-mix(in srgb, var(--book-edge, var(--edge)) 22%, transparent) 0 6px,
       transparent 6px 13px
     ),
-    color-mix(in srgb, var(--book-edge) 9%, var(--book-paper-lit));
+    color-mix(in srgb, var(--book-edge, var(--edge)) 9%, var(--book-paper-lit, var(--surface)));
 }
 
 .scene-book__art--locked::before,
@@ -267,7 +267,7 @@
 .scene-book__art--locked > svg {
   width: clamp(1.1rem, 18cqi, 2.2rem);
   height: clamp(1.1rem, 18cqi, 2.2rem);
-  color: color-mix(in srgb, var(--scene-accent) 62%, var(--book-ink));
+  color: color-mix(in srgb, var(--scene-accent) 62%, var(--book-ink, var(--ink)));
   opacity: 0.75;
 }
 

@@ -39,13 +39,13 @@ export function Toggle({
         checked={checked}
         onCheckedChange={onChange}
         className={cn(
-          'shell-toggle__switch relative shrink-0 rounded-full bg-edge2 outline-none transition-colors data-[state=checked]:bg-accent',
+          'shell-toggle__switch relative shrink-0 rounded-full bg-surface-300 border border-border-control outline-none transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent',
           dense ? 'h-4 w-7' : 'h-[18px] w-8',
         )}
       >
         <Switch.Thumb
           className={cn(
-            'shell-toggle__thumb block rounded-full bg-white shadow-sm transition-transform duration-200 will-change-transform',
+            'shell-toggle__thumb block rounded-full bg-surface shadow-sm transition-transform duration-200 will-change-transform dark:bg-ink data-[state=checked]:bg-accent-contrast dark:data-[state=checked]:bg-accent-contrast',
             dense
               ? 'h-3 w-3 translate-x-[2px] data-[state=checked]:translate-x-3.5'
               : 'h-3.5 w-3.5 translate-x-[2px] data-[state=checked]:translate-x-4',

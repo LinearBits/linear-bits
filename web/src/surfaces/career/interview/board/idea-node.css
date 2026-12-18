@@ -645,10 +645,10 @@
   justify-content: center;
 }
 
-/* The run bar sits on the left side directly above the left tool rail (.idea-dock). */
+/* The run bar sits on the left side directly above the left tool rail (.idea-dock), below any top inset. */
 .idea-board .idea-run-bar {
   left: 10px;
-  top: 10px;
+  top: calc(var(--idea-top-inset, 0px) + 12px);
   transform: none;
 }
 

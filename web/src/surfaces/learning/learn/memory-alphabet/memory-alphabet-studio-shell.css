@@ -1,3 +1,25 @@
+.ma-page,
+.ma-chrome {
+  --ma-ink: var(--text, #11181c);
+  --ma-ink2: var(--text-2, #4d5a53);
+  --ma-ink3: var(--text-3, #68736d);
+  --ma-surface: var(--surface, #ffffff);
+  --ma-surface2: var(--surface-2, #f4f7f5);
+  --ma-edge: color-mix(in srgb, var(--border, #d0dbd4) 82%, transparent);
+  --ma-edge-soft: color-mix(in srgb, var(--border, #d0dbd4) 48%, transparent);
+  --ma-accent: var(--accent, #5ee09a);
+  --ma-accent-contrast: var(--accent-contrast, #10251c);
+  --ma-accent-ink: var(
+    --accent-text,
+    color-mix(in oklab, var(--accent, #5ee09a) 33%, var(--text, #11181c))
+  );
+  --ma-accent-soft: color-mix(in srgb, var(--accent, #5ee09a) 14%, transparent);
+  --ma-bad: var(--bad, #e05e5e);
+  --ma-tab-ink: #14241d;
+  --ma-radius: 1rem;
+  --ma-glass: color-mix(in srgb, var(--ma-surface) 78%, transparent);
+  --ma-glass-strong: color-mix(in srgb, var(--ma-surface2) 88%, transparent);
+}
 .ma-page--studio {
   overflow: clip;
   background:
@@ -22,6 +44,14 @@
 .ma-page--studio::before {
   display: none;
 }
+.ma-page__inner {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  gap: 0.65rem;
+  padding: 0.7rem;
+}
 .ma-page .ma-studio {
   --peg-ink: var(--ma-ink);
   --peg-muted: var(--ma-ink2);
@@ -35,7 +65,8 @@
   width: min(100%, 1520px);
   margin-inline: auto;
   padding: 12px 18px 14px;
-  overflow: clip;
+  overflow-x: clip;
+  overflow-y: auto;
   gap: 10px;
   color: var(--ma-ink);
   font-size: 13px;
@@ -277,12 +308,13 @@
   background: var(--ma-surface2);
 }
 .mas-button--primary {
-  background: linear-gradient(
+  background-color: var(--ma-accent);
+  background-image: linear-gradient(
     180deg,
     color-mix(in srgb, var(--ma-accent) 92%, white 8%),
     var(--ma-accent)
   );
-  color: var(--accent-contrast, #10251c);
+  color: var(--ma-accent-contrast, #10251c);
   border-color: color-mix(in srgb, var(--ma-accent-ink) 40%, transparent);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.32),
@@ -497,6 +529,13 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.35),
     0 2px 6px rgb(16 22 20 / 0.14);
+}
+.mas-tabs button[data-mode='room'][aria-selected='true'],
+.mas-tabs button[data-mode='stories'][aria-selected='true'],
+.mas-tabs button[data-mode='spell'][aria-selected='true'],
+.mas-tabs button[data-mode='drill'][aria-selected='true'],
+.mas-tabs button[data-mode='rules'][aria-selected='true'] {
+  color: var(--ma-tab-ink);
 }
 .mas-tabs button[data-mode='room'][aria-selected='true'] {
   background: linear-gradient(145deg, #a7c8ff, #8ab4ff);

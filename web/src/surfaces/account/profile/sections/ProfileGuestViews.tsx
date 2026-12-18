@@ -330,7 +330,7 @@ export function GuestProfilePreview({ showToolkit }: { showToolkit: boolean }) {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <AuthButton variant="header" signInLabel="Sign in" signInTab="signup" />
+              <AuthButton variant="default" signInLabel="Sign in" signInTab="signup" />
               {showToolkit ? (
                 <button
                   type="button"

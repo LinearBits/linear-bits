@@ -1,4 +1,4 @@
-import { platformFetchResult } from './platformClient';
+import { platformFetchResult, type PlatformFetchInit } from './platformClient';
 
 export interface McpScopeInfo {
   scope: string;
@@ -224,7 +224,7 @@ export interface McpServerCardResponse {
 
 async function unwrap<T>(
   path: string,
-  init?: RequestInit,
+  init?: PlatformFetchInit,
   fallbackError = 'Request failed',
 ): Promise<T> {
   const res = await platformFetchResult<T>(path, init);
@@ -348,7 +348,7 @@ export function getMcpOAuthClient(clientId: string): Promise<{ client: McpOAuthC
 export function getMcpServerCard(): Promise<McpServerCardResponse> {
   return unwrap<McpServerCardResponse>(
     '/.well-known/mcp/server-card.json',
-    undefined,
+    { credentials: 'omit', auth: false },
     'Could not load MCP server card.',
   );
 }

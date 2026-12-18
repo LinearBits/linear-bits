@@ -838,3 +838,16 @@
 .nb-problem-skin .overview-book-spread__pages:has(.problem-depiction) .nb-masthead__summary {
   top: calc(100% + 2.1rem);
 }
+
+/* Stacked single-column mobile layout: keep summary in document flow so it never
+   floats over the Brief body below the masthead. */
+@container problem-book (max-width: 760px) {
+  .nb-problem-skin .nb-masthead__summary {
+    position: static;
+    max-width: none;
+    margin-top: 0.4rem;
+    text-align: left;
+    transform: none;
+    pointer-events: auto;
+  }
+}

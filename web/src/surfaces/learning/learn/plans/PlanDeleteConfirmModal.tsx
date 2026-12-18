@@ -48,7 +48,7 @@ export function PlanDeleteConfirmModal({
           <button
             type="button"
             onClick={onConfirm}
-            className="product-confirm-modal__danger rounded-xl bg-bad px-4 py-2 text-sm font-semibold text-white shadow-theme-sm transition hover:opacity-90"
+            className="product-confirm-modal__danger rounded-xl bg-bad px-4 py-2 text-sm font-semibold text-bad-foreground shadow-theme-sm transition hover:opacity-90"
           >
             Delete
           </button>

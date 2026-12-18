@@ -93,6 +93,24 @@ export function retryBackgroundHydrate(
   signal?.addEventListener('abort', () => window.clearTimeout(timer), { once: true });
 }
 
+export function reportGuestMigrationIncomplete(
+  importFailure: { status?: number; code?: string } | null,
+  migrationFailed: boolean,
+  criticalResults: boolean[],
+  backgroundResults: boolean[],
+): void {
+  reportCrash(new Error('guest learning migration incomplete'), {
+    where: 'guest-migration-hydrate',
+    extra: {
+      migrationFailed,
+      ...(importFailure?.status !== undefined ? { importStatus: importFailure.status } : {}),
+      ...(importFailure?.code ? { importCode: importFailure.code } : {}),
+      criticalFailedCount: criticalResults.filter((ok) => !ok).length,
+      backgroundFailedCount: backgroundResults.filter((ok) => !ok).length,
+    },
+  });
+}
+
 export async function hydrateSyncEngines(
   engines: ReturnType<typeof allSyncs>,
   mode: 'merge' | 'replace',

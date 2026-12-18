@@ -7,7 +7,7 @@
 
 .idea-board .idea-dock {
   left: 10px;
-  top: 10px;
+  top: calc(var(--idea-top-inset, 0px) + 12px);
   /* Clear of the zoom bar along the foot of the board. */
   bottom: calc(52px + var(--idea-bottom-inset, 0px));
   width: var(--idea-dock-w);
@@ -23,9 +23,9 @@
   transition: top 160ms ease;
 }
 
-/* When the board run button is rendered, it sits at (left: 10px, top: 10px) directly above the left rail. */
+/* When the board run button is rendered, it sits directly above the left rail, both clearing any top inset. */
 .idea-board:has(.idea-run-bar) .idea-dock {
-  top: 56px;
+  top: calc(var(--idea-top-inset, 0px) + 58px);
 }
 
 .idea-dock__panel {
@@ -122,5 +122,16 @@
 @media (max-height: 640px) {
   .idea-board {
     --idea-dock-cell: 26px;
+  }
+}
+
+@media (max-width: 640px) {
+  .idea-board {
+    --idea-dock-w: 32px;
+    --idea-dock-cell: 24px;
+  }
+
+  .idea-board .idea-dock {
+    left: 6px;
   }
 }

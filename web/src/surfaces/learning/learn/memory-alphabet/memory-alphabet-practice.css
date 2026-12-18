@@ -1,3 +1,249 @@
+.peg-drill {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 1px solid var(--ma-edge);
+  border-radius: var(--ma-radius);
+  padding: 0.75rem;
+  background: var(--ma-surface2);
+}
+
+.peg-drill__locked,
+.peg-drill__intro {
+  margin: 0;
+  font-size: var(--fs-xs, 0.76rem);
+  line-height: 1.5;
+  color: var(--ma-ink3);
+}
+
+.peg-drill__start,
+.peg-drill__next {
+  align-self: flex-start;
+  border: 1px solid color-mix(in srgb, var(--ma-accent) 55%, var(--ma-edge));
+  border-radius: 0.6rem;
+  padding: 0.4rem 0.9rem;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--ma-accent) 28%, var(--ma-surface2)),
+    color-mix(in srgb, var(--ma-accent) 14%, var(--ma-surface2))
+  );
+  color: var(--ma-ink);
+  font-size: var(--fs-xs, 0.76rem);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.peg-drill__start:hover,
+.peg-drill__next:hover {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--ma-accent) 40%, var(--ma-surface2)),
+    color-mix(in srgb, var(--ma-accent) 20%, var(--ma-surface2))
+  );
+}
+
+.peg-drill__start:focus-visible,
+.peg-drill__next:focus-visible {
+  outline: 2px solid var(--ma-accent);
+  outline-offset: 1px;
+}
+
+.peg-drill__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.peg-drill__score,
+.peg-drill__streak {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.peg-drill__streak {
+  flex: 1 1 auto;
+}
+
+.peg-drill__score-value,
+.peg-drill__streak-value {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ma-accent-ink);
+}
+
+.peg-drill__streak[data-hot] .peg-drill__streak-value {
+  color: color-mix(in oklab, var(--warn, #ffd166) 60%, var(--ma-ink));
+  text-shadow: 0 0 12px color-mix(in srgb, var(--warn, #ffd166) 55%, transparent);
+}
+
+.peg-drill__score-label {
+  font-size: var(--fs-2xs, 0.68rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ma-ink3);
+}
+
+.peg-drill__best {
+  font-size: var(--fs-2xs, 0.68rem);
+  color: var(--ma-ink3);
+}
+
+.peg-drill__reset {
+  display: grid;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border: 1px solid var(--ma-edge);
+  border-radius: 0.45rem;
+  background: var(--ma-surface);
+  color: var(--ma-ink3);
+  cursor: pointer;
+}
+
+.peg-drill__reset:hover {
+  border-color: color-mix(in srgb, var(--ma-accent) 55%, var(--ma-edge));
+  color: var(--ma-ink);
+}
+
+.peg-drill__reset:focus-visible {
+  outline: 2px solid var(--ma-accent);
+  outline-offset: 1px;
+}
+
+.peg-drill__reset-icon {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+}
+
+.peg-drill__prompt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: var(--fs-sm, 0.85rem);
+  font-weight: 700;
+  color: var(--ma-ink);
+}
+
+.peg-drill__prompt-symbol {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--ma-accent) 18%, var(--ma-surface));
+  box-shadow: inset 0 0 0 1px var(--ma-edge-soft);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ma-accent-ink);
+}
+
+.peg-drill__stage {
+  display: flex;
+  block-size: 8rem;
+}
+
+.peg-drill__choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.peg-drill__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border: 1px solid var(--ma-edge-soft);
+  border-radius: 0.6rem;
+  padding: 0.3rem;
+  background: var(--ma-surface);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.peg-drill__choice:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ma-accent) 45%, var(--ma-edge));
+  transform: translateY(-1px);
+}
+
+.peg-drill__choice:focus-visible {
+  outline: 2px solid var(--ma-accent);
+  outline-offset: 1px;
+}
+
+.peg-drill__choice--right {
+  border-color: var(--ma-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ma-accent) 30%, transparent);
+}
+
+.peg-drill__choice--wrong {
+  border-color: var(--ma-bad);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ma-bad) 26%, transparent);
+}
+
+.peg-drill__choice:disabled {
+  cursor: default;
+}
+
+.peg-drill__choice:disabled:not(.peg-drill__choice--right):not(.peg-drill__choice--wrong) {
+  opacity: 0.42;
+}
+
+.peg-drill__choice-name {
+  overflow: hidden;
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ma-ink2);
+}
+
+.peg-drill__choice-symbol {
+  display: grid;
+  place-items: center;
+  block-size: 3rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--ma-ink);
+}
+
+.peg-drill__result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-block-size: 4rem;
+}
+
+.peg-drill__verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: var(--fs-xs, 0.76rem);
+  font-weight: 700;
+  color: color-mix(in oklab, var(--ma-bad) 45%, var(--ma-ink));
+}
+
+.peg-drill__verdict--right {
+  color: var(--ma-accent-ink);
+}
+
+.peg-drill__verdict-icon {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+}
+
 .peg-drill.peg-drill--session {
   inline-size: 100%;
   gap: 0.65rem;

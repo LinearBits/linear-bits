@@ -299,7 +299,7 @@ export function PlatformInteractiveStage({ viewer }: { readonly viewer: LandingV
         {/* 3-Mode Loop Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
-            className="inline-flex rounded-md border border-border-default bg-surface-75 p-0.5"
+            className="inline-flex max-w-full flex-wrap rounded-md border border-border-default bg-surface-75 p-0.5"
             role="group"
             aria-label="Memory loop stage"
           >

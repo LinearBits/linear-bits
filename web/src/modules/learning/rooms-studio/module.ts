@@ -14,8 +14,8 @@ export default defineModule({
   category: 'Learning',
   order: 86,
   scope: 'personal',
+  access: 'adminTier',
   featureFlag: 'rooms_studio',
-  basePath: '/learn/memory/worlds',
   backendModules: [],
   requires: ['learn'],
   commands: [

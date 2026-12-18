@@ -49,6 +49,7 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "public.tech_prep_quiz_attempts", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.company_loop_progress", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "public.profile_achievements", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "public.learner_study_lists", Column: "profile_id", Action: privacy.ErasureDelete},
 			// Coaching is a relationship between two people. Whichever of them leaves,
 			// the relationship ends — a note about a learner from an educator who no
 			// longer exists cannot be shown to anyone, and a share grant with a missing
@@ -280,6 +281,19 @@ func PrivacyPlan() privacy.Plan {
 				SQL: `select company_id, target_level, completed_round_ids, notes, updated_at
 		                from public.company_loop_progress where profile_id = $1
 		                order by updated_at desc`,
+			},
+			{
+				Key: "study_lists", Table: "public.learner_study_lists",
+				SQL: `select l.title, l.description, l.color, l.created_at, l.updated_at,
+		                     coalesce((
+		                       select jsonb_agg(to_jsonb(i) order by i.position, i.item_id)
+		                       from (
+		                         select item_id, position, added_at
+		                         from public.learner_study_list_items where list_id = l.id
+		                       ) i
+		                     ), '[]'::jsonb) as items
+		                from public.learner_study_lists l where l.profile_id = $1
+		                order by l.updated_at desc`,
 			},
 		},
 		ExportExempt: map[string]string{

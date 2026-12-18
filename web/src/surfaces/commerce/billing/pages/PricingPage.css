@@ -625,12 +625,18 @@
    mock's navy footer, so redefine the app tokens it reads inside the wrapper
    (mirrors `.lp-footer` on `/` — landing.css is not shared with this route). */
 .pxp-footer {
+  --studio: var(--mk-dark);
   --surface: var(--mk-dark);
   --border: var(--mk-cite-rule);
+  --border-default: var(--mk-cite-rule);
   --text: #ffffff;
   --text-2: var(--mk-cite-ink);
   --text-3: var(--mk-cite-ink-2);
+  --foreground-light: var(--mk-cite-ink);
+  --foreground-lighter: var(--mk-cite-ink-2);
   --accent: var(--mk-mint);
+  --brand-default: var(--mk-mint);
+  --accent-text: var(--mk-mint);
   --shadow-sm: none;
   position: relative;
   z-index: 1;
@@ -638,6 +644,6 @@
 }
 
 .pxp-footer footer {
-  border-top: 0;
+  border-top: 1px solid var(--border-default);
   background: var(--mk-dark);
 }

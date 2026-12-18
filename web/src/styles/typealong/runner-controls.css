@@ -524,8 +524,8 @@
 
 .tal-run__problem-info-statement-icon {
   margin-top: 0.18rem;
-  color: var(--ink3);
-  opacity: 0.72;
+  color: var(--ink2);
+  opacity: 0.92;
   transition:
     color 120ms ease,
     opacity 120ms ease;
@@ -662,7 +662,7 @@
   padding: 0.04rem 0.28rem;
   border-radius: 0.28rem;
   background: color-mix(in srgb, var(--accent) 16%, var(--panel));
-  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  color: var(--accent-text);
   font-family: var(--font-sans, ui-sans-serif, sans-serif);
   font-size: 0.75rem;
   font-weight: 700;
@@ -673,7 +673,7 @@
 
 .tal-run__problem-info-example-row--out > span {
   background: color-mix(in srgb, var(--good) 16%, var(--panel));
-  color: color-mix(in srgb, var(--good) 78%, var(--ink));
+  color: var(--good-text);
 }
 
 .tal-run__problem-info-example-row > code {

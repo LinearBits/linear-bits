@@ -476,7 +476,7 @@ export function RecordMenu() {
                   type="button"
                   onClick={stopAudioRecording}
                   className={cn(
-                    'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-theme bg-bad font-medium text-white transition-opacity hover:opacity-90',
+                    'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-theme bg-bad font-medium text-bad-foreground transition-opacity hover:opacity-90',
                     chromeText.xs,
                   )}
                 >
@@ -518,7 +518,7 @@ export function RecordMenu() {
                     }}
                     disabled={rec.status === 'requesting' || recordingBudgetBlocked}
                     className={cn(
-                      'inline-flex h-9 w-full items-center justify-center gap-2 rounded-theme bg-bad font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60',
+                      'inline-flex h-9 w-full items-center justify-center gap-2 rounded-theme bg-bad font-semibold text-bad-foreground transition-opacity hover:opacity-90 disabled:opacity-60',
                       chromeText.sm,
                     )}
                   >

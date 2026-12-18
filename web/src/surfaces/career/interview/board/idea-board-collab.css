@@ -734,6 +734,12 @@ html[data-board-presenting] .idea-collab__panel {
   .idea-collab__bar {
     bottom: calc(56px + var(--idea-bottom-inset, 0px));
   }
+  .idea-board:has(.idea-pages) .idea-collab__bar {
+    bottom: calc(96px + var(--idea-bottom-inset, 0px));
+  }
+  .idea-board--study-dock:has(.idea-pages) .idea-collab__bar {
+    bottom: calc(96px + var(--idea-bottom-inset, 0px) + var(--board-footer-reserve, 0px));
+  }
   .idea-collab__panel {
     top: 60px;
     bottom: 120px;

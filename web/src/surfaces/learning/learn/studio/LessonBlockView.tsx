@@ -371,7 +371,7 @@ function LessonSteps({ block }: { block: Extract<LessonBlock, { kind: 'steps' }>
               <span
                 className={cn(
                   'mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors',
-                  isCurrent ? 'bg-accent text-white' : 'bg-accent/10 text-accent',
+                  isCurrent ? 'bg-accent text-accent-contrast' : 'bg-accent/10 text-accent',
                 )}
               >
                 {i + 1}

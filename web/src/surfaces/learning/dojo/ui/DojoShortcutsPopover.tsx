@@ -64,7 +64,7 @@ export function DojoShortcutsPopover({ steps, guidedKey, className }: DojoShortc
         className={cn(
           'dojo-shortcuts-toggle flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg transition-all',
           open
-            ? 'bg-accent text-white shadow-sm'
+            ? 'bg-accent text-accent-contrast shadow-sm'
             : 'bg-surface/80 hover:bg-surface border border-edge text-ink2 hover:text-ink',
         )}
         onClick={() => {

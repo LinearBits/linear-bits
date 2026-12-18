@@ -161,7 +161,9 @@ export const DojoSettings = memo(function DojoSettings() {
                     ...(active ? { boxShadow: `0 0 0 2px ${accent.color}` } : {}),
                   }}
                 >
-                  {active ? <Check className="h-3.5 w-3.5 text-white" aria-hidden /> : null}
+                  {active ? (
+                    <Check className="h-3.5 w-3.5" style={{ color: accent.contrast }} aria-hidden />
+                  ) : null}
                 </button>
               </Tooltip>
             );
@@ -180,7 +182,7 @@ export const DojoSettings = memo(function DojoSettings() {
             {muted ? (
               <VolumeX className="h-4 w-4 text-ink3" aria-hidden />
             ) : (
-              <Volume2 className="h-4 w-4 text-accent-ink" aria-hidden />
+              <Volume2 className="h-4 w-4 text-accent" aria-hidden />
             )}
             {muted ? 'Sound off' : 'Sound on'}
           </span>

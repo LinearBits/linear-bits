@@ -612,6 +612,12 @@ button.mind-map-puzzle__branch {
   text-transform: uppercase;
 }
 
+.mind-map-puzzle__piece--branch:has(.mind-map-memory-scene-button)
+  .mind-map-puzzle__branch-line:nth-child(2),
+.mind-map-puzzle__piece--branch:has(.mind-map-memory-scene-button) .mind-map-puzzle__examples {
+  padding-inline-end: 2.35rem;
+}
+
 .mind-map-puzzle__examples {
   display: flex;
   flex: none;
@@ -802,7 +808,7 @@ button.mind-map-puzzle__branch {
 @container mm-branch (max-height: 150px) {
   .mind-map-puzzle__branch-body {
     gap: 4px;
-    justify-content: center;
+    justify-content: flex-start;
   }
 
   .mind-map-branch-visual {

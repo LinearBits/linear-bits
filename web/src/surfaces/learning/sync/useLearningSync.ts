@@ -88,6 +88,7 @@ import '@/surfaces/learning/learn/memory-room/study/studySync';
 import {
   hydrateSyncEngines,
   partitionSyncEngines,
+  reportGuestMigrationIncomplete,
   retryBackgroundHydrate,
   scheduleIdle,
 } from '@/hooks/learningSyncHydrator';
@@ -628,6 +629,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       // account gets an atomic upsert instead of only N debounced converge-pushes.
       let migrationFailed = false;
       let importRejected = false;
+      let importFailure: { status?: number; code?: string } | null = null;
       if (migrate) {
         try {
           const imported = await importGuestLearningState();
@@ -652,6 +654,7 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
           if (imported && imported.ok === false) {
             migrationFailed = true;
             importRejected = imported.retryable === false;
+            importFailure = { status: imported.status, code: imported.code };
           }
         } catch (err) {
           // Was swallowed entirely. A guest who used the app for weeks and then
@@ -684,9 +687,12 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
         // which overwrites the guest's still-unmigrated local work with the
         // account's empty state (notes are pruned from the device outright).
         if (migrationFailed || results.some((ok) => !ok)) {
-          reportCrash(new Error('guest learning migration incomplete'), {
-            where: 'guest-migration-hydrate',
-          });
+          reportGuestMigrationIncomplete(
+            importFailure,
+            migrationFailed,
+            criticalResults,
+            backgroundResults,
+          );
           markGuestMigrationRetry('learning');
           inFlightRef.current = null;
           retryLearning(importRejected);

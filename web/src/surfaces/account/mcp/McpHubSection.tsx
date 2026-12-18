@@ -364,7 +364,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                   <p className="font-semibold text-ink">
                     Token created — copy it now. It will not be shown again.
                   </p>
-                  <code className="mt-1.5 block break-all rounded border border-border-control bg-field px-2.5 py-1.5 font-mono text-ink">
+                  <code className="mt-1.5 block overflow-x-auto whitespace-nowrap rounded border border-border-control bg-field px-2.5 py-1.5 font-mono text-ink">
                     {newPlaintextPat}
                   </code>
                 </div>

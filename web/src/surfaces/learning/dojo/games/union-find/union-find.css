@@ -44,14 +44,14 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface-1) 85%, transparent);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
   color: var(--text-2);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .harbor-board__op-chip--current {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface-1));
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
   color: var(--accent);
   box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent);
   animation: harborOpPulse 1.8s ease-in-out infinite;
