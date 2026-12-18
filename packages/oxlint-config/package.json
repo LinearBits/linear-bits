@@ -1,0 +1,25 @@
+{
+  "name": "@linearbits/oxlint-config",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared oxlint configuration and LinearBits domain rules across Learn, ERP, and Jobs.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "exports": {
+    ".": "./shared.mjs",
+    "./plugin": "./plugin.cjs",
+    "./ratchet-rules": "./ratchet-rules.json"
+  },
+  "scripts": {
+    "typecheck": "node --check shared.mjs plugin.cjs rules/*.cjs",
+    "lint": "npm run typecheck",
+    "test": "node --test __tests__/*.test.mjs"
+  },
+  "linearbits": {
+    "kind": "lib",
+    "pack": false
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "@linearbits/maybe-turbo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Runs a workspace script through Turborepo unless already executing inside Turbo.",
+  "type": "module",
+  "bin": {
+    "maybe-turbo": "bin/maybe-turbo.mjs"
+  },
+  "linearbits": {
+    "kind": "tool",
+    "pack": false
+  }
+}

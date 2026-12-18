@@ -45,6 +45,7 @@
     "./boot-imports": "./src/gates/check-boot-imports.mjs",
     "./styles-charter": "./src/gates/check-styles-charter.mjs",
     "./circular": "./src/gates/check-circular.mjs",
+    "./ratchet-rules": "./src/gates/ratchet-rules.mjs",
     "./suite-gate": "./src/gates/suite-gate.mjs",
     "./oss-proof": "./src/oss/check-oss-proof.mjs"
   },

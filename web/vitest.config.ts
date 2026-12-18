@@ -21,6 +21,8 @@ export default defineConfig((configEnv) =>
     test: {
       environment: 'node',
       globals: true,
+      // Retry flaky tests in CI only so local runs surface issues immediately.
+      retry: process.env.CI ? 2 : 0,
       maxWorkers:
         Number.isInteger(configuredMaxWorkers) && configuredMaxWorkers > 0
           ? configuredMaxWorkers

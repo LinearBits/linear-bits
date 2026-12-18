@@ -105,5 +105,8 @@
   "linearbits": {
     "kind": "lib",
     "pack": false
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

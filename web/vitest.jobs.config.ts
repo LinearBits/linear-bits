@@ -19,6 +19,13 @@ export default defineConfig((configEnv) => {
   const testPatterns = sourceRoots.map((directory) => `${directory}/**/*.{test,spec}.{ts,tsx}`);
   return {
     ...config,
+    resolve: {
+      ...config.resolve,
+      alias: {
+        ...(config.resolve?.alias ?? {}),
+        '@test': path.join(here, 'test'),
+      },
+    },
     test: {
       ...config.test,
       include: testPatterns,

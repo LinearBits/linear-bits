@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "all",
+  "tabWidth": 2,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/_generated/**",
+    "**/.generated/**",
+    "**/*.generated.ts",
+    "**/package-lock.json",
+    "web/public/spa-routes.json",
+    "web/public/assets/**",
+    "backend/db/seeds/*.sql",
+    "backend/shared/mail/**",
+    "web/src/shell/landing/LandingHeader.tsx",
+    "web/src/shell/landing/LandingShell.test.tsx",
+    "AGENTS.md",
+    "**/api/linearbits-sdk.api.d.ts",
+    "**/snapshots/**",
+    "**/__snapshots__/**"
+  ]
+}

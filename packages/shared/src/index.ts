@@ -8,6 +8,16 @@ export * from './lessons';
 export { SESSION_COOKIE_NAME, getSessionCookieName, isSignedInHint } from './auth/sessionCookie';
 export { relativeTime } from './ui/relativeTime';
 export { randomId } from './randomId';
+export { EMPTY_ARR, EMPTY_OBJ } from './void';
+export {
+  createSafeStorage,
+  safeLocal,
+  safeLocalStorage,
+  safeSession,
+  safeSessionStorage,
+  type SafeStorage,
+  type StorageKind,
+} from './safeStorage';
 export { sanitizeSvg } from './ui/sanitizeSvg';
 export { setPageSeo, type PageSeoInput } from './ui/pageSeo';
 export {

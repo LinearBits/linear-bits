@@ -18,6 +18,11 @@
 !.agents/hooks.json
 !.agents/scripts/
 !.agents/scripts/format_and_lint.sh
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/telemetry-standards/
+!.agents/skills/safe-sql-execution/
+!.agents/skills/forms/
 
 # Node / Vite
 node_modules/
