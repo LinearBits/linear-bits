@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import WebSocket from 'ws';
 import { assertDirectDevelopmentQaOrigin } from '../lib/development-qa-origin.mjs';
-import { verifyCatalogImage } from '../../../scripts/catalog-runtime.mjs';
+import { verifyCatalogImage } from '../../../scripts/assets/catalog-runtime.mjs';
 import {
   installAndUpdateServiceWorker,
   runWorkerSmoke,

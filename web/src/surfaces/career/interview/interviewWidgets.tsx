@@ -4,7 +4,6 @@
  * (Session / Evaluation) and the sidebar widget registry.
  */
 import { useState, type ComponentType } from 'react';
-import type { CanvasWidget } from '@/lib/canvas/widgetTypes';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { canOpenResumeStudio } from '@/lib/adminAccess';
@@ -115,6 +114,3 @@ export function InterviewSessionPanelBody() {
 export function InterviewEvaluationPanelBody() {
   return <InterviewTabbedNode tabs={EVALUATION_TABS} />;
 }
-
-/** Sidebar widgets moved to the centered 5-section Collaboration Hub modal. */
-export const INTERVIEW_WIDGETS: CanvasWidget[] = [];

@@ -25,7 +25,7 @@ export interface MultiWeekScheduleConfig {
   readonly targetDate?: string;
 }
 
-export interface ScheduleWeekBucket {
+interface ScheduleWeekBucket {
   readonly week: number;
   readonly label: string;
   readonly totalMinutes: number;

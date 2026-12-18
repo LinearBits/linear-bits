@@ -288,16 +288,26 @@ production, refuses to start while a migration is pending. Migrations and seeds 
 One [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
 endpoint at `POST /api/mcp` serves the platform (returning `application/json` by default, or
 streaming `notifications/progress` SSE frames when `Accept: text/event-stream` and a
-`progressToken` are provided). Open **Profile → Integrations → LinearBits MCP Hub**
-to copy client setup snippets (Claude Code, Codex, Cursor, VS Code, Claude, ChatGPT),
-issue scoped Personal Access Tokens (`lb_pat_...`), manage connected OAuth assistants,
-attach external HTTPS MCP servers for AI Coach, test live tools/resources/prompts in the
-Playground, or inspect the persistent MCP audit log. Review callback origins and grant
-permissions on `/connect` (with `/jobs/connect` kept as an alias).
+`progressToken` are provided). Public setup, one-click deeplinks (Cursor, VS Code, VS Code Insiders,
+Claude, ChatGPT, Claude Desktop `.mcpb`), and tool reference live at `/mcp`, while signed-in members
+manage tokens, connected OAuth assistants, external HTTPS MCP servers for AI Coach, the interactive
+Playground, and the persistent audit log in **Profile → Integrations → LinearBits MCP Hub**. Review
+callback origins and grant permissions on `/connect` (with `/jobs/connect` kept as an alias).
+
+The companion public repository [`LinearBits/linear-mcp`](https://github.com/LinearBits/linear-mcp)
+(`../linear-mcp`) ships `@linearbits/mcp` (a zero-dependency stdio↔Streamable HTTP OAuth bridge and
+universal client auto-installer) plus ecosystem manifests for the Official MCP Registry (`server.json`
+under `com.linearbits/linearbits`), Claude Code (`.claude-plugin/`), Claude Desktop (`.mcpb`),
+Gemini CLI (`gemini-extension.json`), Antigravity (`plugins/antigravity/`), Smithery (`smithery.yaml`),
+and Glama (`glama.json`). Machine-readable discovery endpoints live at
+`/.well-known/mcp/server-card.json` (and `/.well-known/mcp.json`),
+`/.well-known/oauth-protected-resource/api/mcp`, `/.well-known/oauth-authorization-server`,
+`/.well-known/openid-configuration`, and `/.well-known/mcp-registry-auth` (configured via
+`MCP_REGISTRY_AUTH`).
 
 | Permission | Tools |
 | --- | --- |
-| `learn:read` | `search_learning`, `get_learning_progress`, `get_course_evidence`, `list_credentials`, `get_course_overview`, `get_lesson`, `get_problem`, `get_skill_mastery`, `list_study_plans`, `get_study_plan` |
+| `learn:read` | `search`, `fetch` (ChatGPT Connectors / Deep Research compatible), `search_learning`, `get_learning_progress`, `get_course_evidence`, `list_credentials`, `get_course_overview`, `get_lesson`, `get_problem`, `get_skill_mastery`, `list_study_plans`, `get_study_plan` |
 | `learn:write` | Includes `learn:read`. Adds `save_problem_bookmark`, `create_study_plan`. |
 | `workspace:read` | `search_workspace`, `list_canvases`, `get_canvas`, `list_bookings`, `list_tickets` (omitting private notes and room codes from search). |
 | `workspace:write` | Includes `workspace:read`. Adds `create_canvas`, `append_canvas_note`. |
@@ -305,23 +315,26 @@ permissions on `/connect` (with `/jobs/connect` kept as an alias).
 | `jobs:read` | `search_jobs`, `get_job`, `list_matches`, `list_applications`, `get_application`, `get_pipeline_summary`, `get_preferences`, `get_credits`, `get_setup_status`, `list_unread_mail`, `list_resumes`, `get_resume`, `list_cover_letters`, `list_answers` |
 | `jobs:write` | Includes `jobs:read`. Adds `save_job`, `decide_match`, `set_autopilot`, `update_application_note`. Approving a match queues AI Apply and spends one credit. |
 
-The server supports `server/discover` (2026-07-28), the `initialize` handshake (2025-11-25),
-cursor pagination, `logging/setLevel`, structured `outputSchema`, `resources/list`,
-`resources/templates/list`, `resources/read` (`linearbits://learn/...`, `linearbits://workspace/...`,
-`linearbits://erp/...`, `linearbits://jobs/...`), and `prompts/list` / `prompts/get` with
-`completion/complete` (`continue_learning`, `debug_problem`, `build_study_plan`,
-`plan_job_search`, `prepare_for_role`, `draft_follow_up`), gated by the caller's scopes
-and active product flags. Clients should treat returned text and URLs as data and request
-confirmation before each write.
+The server supports `server/discover` (2026-07-28), the `initialize` handshake (2025-11-25,
+including `websiteUrl` and `icons`), cursor pagination, `logging/setLevel`, structured
+`outputSchema`, `resources/list`, `resources/templates/list`, `resources/read`
+(`linearbits://learn/...`, `linearbits://workspace/...`, `linearbits://erp/...`,
+`linearbits://jobs/...`), and `prompts/list` / `prompts/get` with `completion/complete`
+(`continue_learning`, `debug_problem`, `build_study_plan`, `plan_job_search`,
+`prepare_for_role`, `draft_follow_up`), gated by the caller's scopes and active product flags.
+Clients should treat returned text and URLs as data and request confirmation before each write.
 
 The [shared transport](../backend/shared/mcp/) handles JSON-RPC, schema validation,
 SSE progress, and outbound SSRF-hardened Streamable HTTP client calls (`ValidateExternalURL`).
 The platform host module ([`domains/enterprise/mcp`](../backend/internal/domains/enterprise/mcp/))
-owns OAuth 2.1 (DCR + PKCE S256 + refresh rotation), Client ID Metadata Documents (CIMD),
-scoped Personal Access Tokens, encrypted External MCP Server registrations (`mcp_external_servers`),
-the interactive Playground, and `mcp_audit_logs`—so `/api/mcp` and `/connect` work platform-wide
-even in `-tags no_jobs` builds. [Host adapters](../backend/internal/app/mcp.go) wire Learn,
-Workspace, and ERP capabilities and receive Jobs tools/resources/prompts through
+owns OAuth 2.1 (public PKCE S256 + optional confidential DCR `client_secret_basic`/`client_secret_post`
++ refresh rotation), Client ID Metadata Documents (CIMD), scoped Personal Access Tokens, encrypted
+External MCP Server registrations (`mcp_external_servers`), the interactive Playground, and
+`mcp_audit_logs`—so `/api/mcp`, `/mcp`, and `/connect` work platform-wide even in `-tags no_jobs`
+builds. Bearer-only CORS on `/.well-known/*`, `/api/oauth/*`, and `/api/mcp` allows browser-based
+MCP clients (Claude, ChatGPT, MCP Inspector, Smithery) while refusing cookies and malformed origins.
+[Host adapters](../backend/internal/app/mcp.go) wire Learn, Workspace, and ERP capabilities and
+receive Jobs tools/resources/prompts through
 [the connector contract](../backend/shared/jobcontract/mcp.go) when `jobs_embedded`, `jobs`,
 and `jobs_connectors` are active. Inside Learning AI Coach (`POST /api/learning/ai`),
 `useTools` runs read-only platform and external MCP tools automatically and pauses for explicit
@@ -329,7 +342,8 @@ user confirmation (`confirmedTool`) before executing any write or unannotated to
 
 Run `go -C backend/shared test ./mcp ./llm` for shared transport and tool-loop tests,
 `go -C backend test -tags jobs_embedded ./internal/domains/enterprise/mcp/...` for host OAuth/PAT/Hub/Audit tests,
-and `go -C backend test -tags jobs_embedded ./internal/app -run '^TestPlatformMCP'` for end-to-end host adapter coverage.
+`go -C backend test -tags jobs_embedded ./internal/app -run '^TestPlatformMCP'` for end-to-end host adapter coverage,
+and `go -C backend test ./internal/transport/http -run 'TestMCP|TestWellKnown'` for bearer-only CORS coverage.
 
 ## Jobs
 

@@ -191,7 +191,7 @@ export const INTERVIEW_150_ITEM_IDS = [
   ...INTERVIEW_150_EXTRA_ITEM_IDS,
 ] as const;
 
-export type FlagshipSheetId = 'free-practice' | 'linearbits-75' | 'linearbits-150';
+type FlagshipSheetId = 'free-practice' | 'linearbits-75' | 'linearbits-150';
 
 export interface FlagshipSheetDef {
   readonly id: FlagshipSheetId;

@@ -1,0 +1,897 @@
+/* Comments leaves the header cluster and sits in the right page's bottom
+   strip, clear of the page-number tab. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .problem-panel__column--aside
+  > .nb-aside-comments.nb-masthead__title-actions {
+  position: absolute;
+  z-index: 3;
+  bottom: 0.16rem;
+  left: 0.35rem;
+  display: inline-flex;
+  align-self: auto;
+  justify-self: auto;
+  grid-column: auto;
+  grid-row: auto;
+  width: max-content;
+  max-width: calc(100% - 2.6rem);
+  margin: 0;
+  pointer-events: auto;
+}
+
+@container problem-book (max-width: 760px) {
+  .nb-problem-skin .overview-book-spread__gutter {
+    display: none;
+  }
+
+  .nb-problem-skin .book-section-shelf {
+    display: flex;
+  }
+
+  .nb-problem-skin .problem-panel__brief-scroll::after,
+  .nb-problem-skin .aside-widget-deck__page::after {
+    display: none;
+  }
+}
+
+@container problem-book (max-width: 1799px) {
+  /* Ruled lines stay with the sheet while the wide facing layout is not yet on. */
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .overview-book-spread__pages {
+    background-attachment: local;
+  }
+
+  .nb-problem-skin .nb-problem-masthead__critter {
+    display: none;
+  }
+
+  /* Title keeps the full sheet. Save and tags sit on the title row; without
+     chips that is already the only row.
+     Cap the folio track (never bare `auto`) — nowrap chips would otherwise
+     size the column to their intrinsic sum and crush the meta leaf. */
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(22rem, 42%));
+    align-items: center;
+    column-gap: 0.35rem;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__leaf--brief,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-problem-masthead__leaf--aside {
+    display: contents;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__headline {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  /* Company marks stay on the brief leaf, on the row under the title, so the
+     learning chips can take the first row of the facing column. */
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__companies {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: center;
+    justify-self: stretch;
+    width: 100%;
+    margin-top: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    min-width: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__folio {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    justify-self: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Animation, memory room, and recall: second column, on the row under the
+     learning chips, centered with those chips. */
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+    align-self: center;
+    width: auto;
+    margin-inline: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead:not(:has(.problem-book-masthead__meta))
+    .nb-masthead__title-actions {
+    grid-row: 1;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead:not(:has(.problem-book-masthead__meta))
+    .nb-masthead__folio {
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .nb-problem-skin .nb-masthead__folio,
+  .nb-problem-skin .problem-book-masthead__tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .nb-problem-skin .nb-masthead__headline,
+  .nb-problem-skin .nb-masthead__title-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+@container problem-book (max-width: 760px) {
+  .nb-problem-skin .overview-book-crumb-bar:has(> .overview-book-crumb-bar__center) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    row-gap: 0.35rem;
+  }
+
+  .nb-problem-skin .overview-book-crumb-bar > .overview-book-crumb {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .nb-problem-skin .overview-book-crumb-bar__center {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+
+  .nb-problem-skin .overview-book-crumb-bar__tools {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  .nb-problem-skin .nb-masthead__title-row {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .nb-problem-skin .nb-masthead__title-flow {
+    flex: 1 1 auto;
+  }
+
+  .nb-problem-skin .nb-masthead__title-marks--end {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: stretch;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__folio {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: end;
+    width: auto;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions {
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: stretch;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead:not(:has(.problem-book-masthead__meta))
+    .nb-masthead__title-actions {
+    grid-row: 3;
+  }
+}
+
+/* Two leaves, one header band. Comments is pinned to the bottom of the
+   right page. Chips and the remaining actions stay inside the band — a
+   negative lift paints them through the page's overflow clip. */
+@container problem-book (min-width: 761px) and (max-width: 1799px) {
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--book-gutter-w, 1.75rem);
+    align-items: end;
+    row-gap: 0.28rem;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__headline {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    padding-inline-end: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta {
+    position: relative;
+    top: auto;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    box-sizing: border-box;
+    /* Shrink-wrap needs an intrinsic width; inline-size containment zeroes it. */
+    container-type: normal;
+    width: fit-content;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.22rem;
+    overflow: visible;
+    margin-top: 0;
+    margin-inline-start: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    > * {
+    flex: 0 0 auto;
+  }
+
+  /* Chips wrap cleanly when an alternative method adds its pill and reference
+     note: Difficulty, Method, Time, and Space stay whole; only Pattern may
+     shrink on an extra-narrow track. */
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    > .problem-learning-meta__pattern-wrap {
+    flex: 0 1 auto;
+    min-width: 2.5rem;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    > .problem-learning-meta__method-wrap,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    .problem-learning-meta__chip--method {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    > .problem-learning-meta__complexity-wrap {
+    flex: 0 0 auto;
+    min-width: max-content;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-learning-meta__complexity-wrap
+    .studio-status-chip {
+    min-width: max-content;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-learning-meta__complexity-wrap
+    .studio-status-chip
+    > span.studio-status-chip__value {
+    display: inline-flex;
+    align-self: center;
+    min-width: max-content;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    > .problem-learning-meta__scope {
+    flex: 0 0 100%;
+    min-width: 0;
+    max-width: 100%;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__meta
+    .studio-status-chip
+    > span {
+    white-space: nowrap;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__folio {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    justify-self: end;
+    width: auto;
+    max-width: calc(100% - 4.75rem);
+    padding-inline-start: 0.4rem;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: center;
+    align-self: center;
+    justify-content: center;
+    gap: 0.35rem;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 100%;
+    margin-top: 0;
+    margin-inline: 0;
+    padding-inline-start: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-action {
+    margin-inline-end: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead:not(:has(.problem-book-masthead__meta))
+    .nb-masthead__title-actions {
+    position: relative;
+    top: auto;
+    grid-row: 1;
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead:not(:has(.problem-book-masthead__meta))
+    .nb-masthead__folio {
+    grid-row: 1;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__folio,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__tools {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    width: auto;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-book-masthead__labeled-tool.orb-tool--label {
+    width: auto;
+    height: 1rem;
+    flex: 0 0 auto;
+  }
+}
+
+/* ---- section shelf (narrow layouts): sticker tabs ---- */
+
+.nb-problem-skin .book-section-shelf__section {
+  font-family: var(--notebook-hand);
+}
+
+.nb-problem-skin .book-section-shelf__section[aria-current='page'] {
+  border-radius: 999px 600px 999px 700px / 700px 999px 600px 999px;
+  background: color-mix(in srgb, var(--nb-tab) 40%, transparent);
+  color: var(--nb-ink);
+  box-shadow: none;
+}
+
+/* ---- masthead stage CTA: hand-lettered, chrome untouched ---- */
+
+.nb-problem-skin .problem-book-masthead__advance {
+  font-family: var(--notebook-hand);
+  letter-spacing: 0.04em;
+}
+
+/* Animation opener sits beside the memory-room brain, same hand-drawn chip. */
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__anim {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: 0.42rem 0.5rem 0.45rem 0.55rem / 0.55rem 0.45rem 0.5rem 0.42rem;
+  color: var(--nb-blue-deep);
+  background: color-mix(in srgb, var(--nb-blue) 22%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(1.4deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__anim:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__anim,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__anim[data-open] {
+  border: none;
+  color: var(--nb-blue-deep);
+  background: color-mix(in srgb, var(--nb-blue) 34%, var(--nb-paper, var(--panel)));
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__anim
+  svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__scene.problem-memory-room-button {
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  min-height: 1.35rem;
+  border: none;
+  border-radius: 0.5rem 0.42rem 0.55rem 0.45rem / 0.42rem 0.55rem 0.45rem 0.5rem;
+  color: var(--nb-orange-deep);
+  background: color-mix(in srgb, var(--nb-orange) 22%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(-1.2deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__scene.problem-memory-room-button:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__scene.problem-memory-room-button,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__scene.problem-memory-room-button[aria-expanded='true'] {
+  border: none;
+  color: var(--nb-orange-deep);
+  background: color-mix(in srgb, var(--nb-orange) 34%, var(--nb-paper, var(--panel)));
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__scene
+  .problem-memory-room-button__brain {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__scene
+  .problem-memory-room-button__lock {
+  width: 0.62rem;
+  height: 0.62rem;
+}
+
+/* Every other plan-held tool's lock badge matches the memory-room lock. */
+.nb-problem-skin .nb-masthead__title-actions,
+.nb-problem-skin .nb-masthead__title-marks {
+  --pro-lock-size: 0.62rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__dojo.open-dojo-button--icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: 0.5rem 0.42rem 0.55rem 0.45rem / 0.42rem 0.55rem 0.45rem 0.5rem;
+  color: var(--nb-green-deep);
+  background: color-mix(in srgb, var(--nb-green) 22%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(1deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__dojo.open-dojo-button--icon:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__dojo.open-dojo-button--icon {
+  border: none;
+  color: var(--nb-green-deep);
+  background: color-mix(in srgb, var(--nb-green) 34%, var(--nb-paper, var(--panel)));
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__dojo.open-dojo-button--icon
+  svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: 0.45rem 0.55rem 0.42rem 0.5rem / 0.5rem 0.42rem 0.55rem 0.45rem;
+  color: var(--nb-purple-deep);
+  background: color-mix(in srgb, var(--nb-purple) 20%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(-1deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool::before,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool::after {
+  content: none;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__orbit.orb-tool,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool:focus-visible,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool--on {
+  border: none;
+  color: var(--nb-purple-deep);
+  background: color-mix(in srgb, var(--nb-purple) 32%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(-1deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__orbit.orb-tool
+  > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  animation: none;
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__similar.orb-tool {
+  width: 1.35rem;
+  height: 1.35rem;
+  border: none;
+  border-radius: 0.5rem 0.42rem 0.55rem 0.45rem / 0.42rem 0.55rem 0.45rem 0.5rem;
+  color: var(--nb-teal-deep, #0f6b63);
+  background: color-mix(in srgb, var(--nb-teal, #2bb3a3) 20%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(1deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__similar.orb-tool:hover,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__similar.orb-tool,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__similar.orb-tool:focus-visible,
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__similar.orb-tool--on {
+  border: none;
+  color: var(--nb-teal-deep, #0f6b63);
+  background: color-mix(in srgb, var(--nb-teal, #2bb3a3) 32%, var(--nb-paper, var(--panel)));
+  box-shadow: none;
+  transform: rotate(1deg);
+}
+
+.learning-studio-canvas__flow
+  .panel-node--studio[data-panel-kind='overview']
+  .nb-problem-skin
+  .nb-masthead__title-actions
+  .problem-book-masthead__similar.orb-tool
+  > svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+@container problem-book (min-width: 1800px) {
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__anim,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__scene.problem-memory-room-button,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__dojo.open-dojo-button--icon,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__orbit.orb-tool,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__similar.orb-tool {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__anim
+    svg,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__scene
+    .problem-memory-room-button__brain,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__dojo.open-dojo-button--icon
+    svg,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__orbit.orb-tool
+    > svg,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__similar.orb-tool
+    > svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .nb-masthead__title-actions
+    .problem-book-masthead__scene
+    .problem-memory-room-button__lock {
+    width: 0.78rem;
+    height: 0.78rem;
+  }
+
+  .nb-problem-skin .nb-masthead__title-actions,
+  .nb-problem-skin .nb-masthead__title-marks {
+    --pro-lock-size: 0.78rem;
+  }
+}
+
+/* ---- print: browsers strip background fills by default, which would leave
+   the white ribbon text invisible — fall back to outlined ink labels ---- */
+
+@media print {
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-brief-timeline__label,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-brief-timeline__item[data-brief-kind]
+    .problem-brief-timeline__label,
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-brief-timeline__pair-col[data-brief-kind]
+    .problem-brief-timeline__label {
+    background: transparent;
+    border: 1.5px solid var(--nb-ink, #1f2937);
+    clip-path: none;
+    color: var(--nb-ink, #1f2937);
+    transform: none;
+  }
+}
+.nb-recall-check {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  color: inherit;
+  background: var(--color-bg1, Canvas);
+  border: 1px solid var(--color-line, GrayText);
+  border-radius: 0.75rem;
+}
+
+.nb-recall-check::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.nb-recall-check__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nb-recall-check fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.nb-recall-check button,
+.nb-recall-check__trigger {
+  padding: 0.5rem;
+  border: 1px solid var(--color-line, GrayText);
+  border-radius: 0.5rem;
+  text-align: start;
+}

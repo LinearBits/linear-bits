@@ -6,7 +6,7 @@ import {
   validateStaleObjectCleanup,
   verifyDeleted,
   wranglerDeleteArgs,
-} from './assets-delete-stale-objects.mjs';
+} from './assets/assets-delete-stale-objects.mjs';
 
 describe('stale catalog object deletion', () => {
   const stale = 'memory-scenes/problems/arrays/example.0123456789ab.webp';
@@ -14,23 +14,25 @@ describe('stale catalog object deletion', () => {
     schemaVersion: 1,
     counts: { staleUnreferencedObjectKeys: 1 },
     removedLogicalPaths: ['memory-scenes/problems/arrays/example/old.webp'],
-    removedObjects: [{
-      logicalPath: 'memory-scenes/problems/arrays/example/old.webp',
-      key: stale,
-    }],
+    removedObjects: [
+      {
+        logicalPath: 'memory-scenes/problems/arrays/example/old.webp',
+        key: stale,
+      },
+    ],
     staleObjectKeys: [stale],
   };
 
   it('accepts only unreferenced content-hashed problem-room objects', () => {
-    const result = validateStaleObjectCleanup(
-      plan,
-      { assets: { 'memory-scenes/keep.webp': { key: 'memory-scenes/keep.aaa.webp' } } },
-    );
+    const result = validateStaleObjectCleanup(plan, {
+      assets: { 'memory-scenes/keep.webp': { key: 'memory-scenes/keep.aaa.webp' } },
+    });
     assert.deepEqual(result.keys, [stale]);
   });
 
   it('accepts versioned alternate names without allowing path traversal', () => {
-    const versioned = 'memory-scenes/problems/arrays/example/alternate/visual-cue-v2.6.0123456789ab.webp';
+    const versioned =
+      'memory-scenes/problems/arrays/example/alternate/visual-cue-v2.6.0123456789ab.webp';
     const versionedPlan = {
       ...plan,
       removedObjects: [{ logicalPath: plan.removedLogicalPaths[0], key: versioned }],
@@ -38,11 +40,18 @@ describe('stale catalog object deletion', () => {
     };
     assert.deepEqual(validateStaleObjectCleanup(versionedPlan, { assets: {} }).keys, [versioned]);
     const traversing = 'memory-scenes/problems/arrays/../escape.0123456789ab.webp';
-    assert.throws(() => validateStaleObjectCleanup({
-      ...versionedPlan,
-      removedObjects: [{ logicalPath: plan.removedLogicalPaths[0], key: traversing }],
-      staleObjectKeys: [traversing],
-    }, { assets: {} }), /unexpected stale object key/);
+    assert.throws(
+      () =>
+        validateStaleObjectCleanup(
+          {
+            ...versionedPlan,
+            removedObjects: [{ logicalPath: plan.removedLogicalPaths[0], key: traversing }],
+            staleObjectKeys: [traversing],
+          },
+          { assets: {} },
+        ),
+      /unexpected stale object key/,
+    );
   });
 
   it('accepts an old key only when the same logical path has a different current key', () => {
@@ -54,20 +63,27 @@ describe('stale catalog object deletion', () => {
       removedObjects: [],
       replacedObjects: [{ logicalPath, oldKey: stale, newKey }],
     };
-    assert.deepEqual(validateStaleObjectCleanup(replacementPlan, {
-      assets: { [logicalPath]: { key: newKey } },
-    }).keys, [stale]);
-    assert.throws(() => validateStaleObjectCleanup(replacementPlan, {
-      assets: { [logicalPath]: { key: 'memory-scenes/problems/arrays/example.other.webp' } },
-    }), /without removed or replaced-room evidence/);
+    assert.deepEqual(
+      validateStaleObjectCleanup(replacementPlan, {
+        assets: { [logicalPath]: { key: newKey } },
+      }).keys,
+      [stale],
+    );
+    assert.throws(
+      () =>
+        validateStaleObjectCleanup(replacementPlan, {
+          assets: { [logicalPath]: { key: 'memory-scenes/problems/arrays/example.other.webp' } },
+        }),
+      /without removed or replaced-room evidence/,
+    );
   });
 
   it('refuses a retained object', () => {
     assert.throws(
-      () => validateStaleObjectCleanup(
-        plan,
-        { assets: { 'memory-scenes/problems/arrays/example.webp': { key: stale } } },
-      ),
+      () =>
+        validateStaleObjectCleanup(plan, {
+          assets: { 'memory-scenes/problems/arrays/example.webp': { key: stale } },
+        }),
       /retained catalog object/,
     );
   });
@@ -75,8 +91,15 @@ describe('stale catalog object deletion', () => {
   it('uses production R2 deletion flags', () => {
     assert.deepEqual(wranglerDeleteArgs(stale).slice(-2), ['--remote', '-y']);
     assert.match(wranglerDeleteArgs(stale).join(' '), /linearbits-assets\/catalog\//);
-    assert.ok(wranglerDeleteArgs(stale, { ASSETS_R2_BUCKET: 'fork-catalog' }).includes(`fork-catalog/catalog/${stale}`));
-    assert.throws(() => wranglerDeleteArgs(stale, { ASSETS_R2_BUCKET: 'bucket/other' }), /bucket name/);
+    assert.ok(
+      wranglerDeleteArgs(stale, { ASSETS_R2_BUCKET: 'fork-catalog' }).includes(
+        `fork-catalog/catalog/${stale}`,
+      ),
+    );
+    assert.throws(
+      () => wranglerDeleteArgs(stale, { ASSETS_R2_BUCKET: 'bucket/other' }),
+      /bucket name/,
+    );
   });
 
   it('proves deletion against the assets Worker and rejects hub aliases', () => {

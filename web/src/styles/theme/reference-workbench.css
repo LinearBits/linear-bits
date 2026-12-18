@@ -1,0 +1,1055 @@
+/* product-auth-gate + resume-preview-sheet live in shell/auth/product-auth-gate.css
+   (imported by ProductAuthGate / ProductPlanGate for standalone routes). */
+
+.pipeline-preview {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.pipeline-preview__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.pipeline-preview__top span:first-child {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pipeline-preview__count {
+  color: var(--text-2);
+  font-size: var(--fs-2xs, 11px);
+  font-weight: 650;
+}
+
+.pipeline-preview__board {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.pipeline-preview__column {
+  display: grid;
+  gap: var(--space-2);
+  flex: 0 0 108px;
+  min-width: 108px;
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--accent) 18%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+
+.pipeline-preview__column-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 16px;
+}
+
+.pipeline-preview__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.pipeline-preview__label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.pipeline-preview__badge {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pipeline-preview__empty {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 1px dashed color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 10px;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.pipeline-preview__card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--accent) 18%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.pipeline-preview__card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pipeline-preview__card-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pipeline-preview__card-copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-preview__card-copy span {
+  overflow: hidden;
+  color: var(--text-3);
+  font-size: 9px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pipeline-preview__note {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 9px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Strudel BaseNode recipe — flat card, soft shadow, theme radius */
+
+.plan-create-form {
+  align-items: stretch;
+}
+
+.plan-create-form__input {
+  min-height: 46px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.plan-create-form__button {
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 72%, var(--ring, var(--accent)))
+  );
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.plan-create-form__button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 38px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.product-confirm-backdrop {
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      color-mix(in srgb, var(--bad) 10%, transparent) 0,
+      transparent 36%
+    ),
+    color-mix(in srgb, var(--bg) 68%, transparent);
+}
+
+.product-confirm-modal {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--bad) 18%, var(--border));
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--bad) 10%, transparent) 0,
+      transparent 36%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, var(--bad) 6%), var(--panel));
+  box-shadow:
+    0 30px 76px color-mix(in srgb, var(--bg) 72%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.product-confirm-modal__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--bad) 34%, var(--border));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bad-bg) 62%, var(--panel));
+  color: var(--bad-text);
+}
+
+.product-confirm-modal__actions {
+  flex-wrap: wrap;
+}
+
+.product-confirm-modal__cancel {
+  border-color: color-mix(in srgb, var(--border) 80%, var(--accent) 20%);
+  background: color-mix(in srgb, var(--panel2) 70%, transparent);
+}
+
+.product-confirm-modal__danger {
+  border: 1px solid color-mix(in srgb, var(--bad) 70%, transparent);
+  background: linear-gradient(135deg, var(--bad), color-mix(in srgb, var(--bad) 76%, #ff8a8a));
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--bad) 20%, transparent);
+}
+
+.plan-runner-bar {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  background:
+    radial-gradient(
+      circle at 8% 50%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 28%
+    ),
+    var(--panel);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--bg) 28%, transparent);
+}
+
+/* Problem Diff / Pattern / Big-O live on the assessment bar so the Run stage
+   does not repeat the same identity row underneath.
+   `.problem-learning-meta` sets wrap later in this file — beat it here. */
+.mock-assessment-bar .mock-assessment-bar__meta {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.28rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mock-assessment-bar .mock-assessment-bar__meta::-webkit-scrollbar {
+  display: none;
+}
+
+.mock-assessment-bar .mock-assessment-bar__meta .studio-status-chip,
+.mock-assessment-bar .mock-assessment-bar__meta .problem-learning-meta__chip--pattern {
+  min-height: 1.25rem;
+  padding-block: 0.05rem;
+  font-size: var(--fs-2xs);
+}
+
+.mock-assessment-bar .mock-assessment-bar__meta > * {
+  flex-shrink: 0;
+}
+
+@media (max-width: 880px) {
+  .mock-assessment-bar .mock-assessment-bar__meta {
+    display: none;
+  }
+}
+
+.plan-runner-bar__badge {
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-bg) 48%, transparent);
+}
+
+.plan-runner-bar__divider {
+  background: color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+}
+
+.plan-runner-bar__nav,
+.plan-runner-bar__exit,
+.plan-runner-bar__complete {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  background: color-mix(in srgb, var(--panel2) 72%, transparent);
+}
+
+.plan-runner-bar__nav:hover,
+.plan-runner-bar__exit:hover {
+  transform: translateY(-1px);
+}
+
+.plan-runner-bar__current span:first-child {
+  letter-spacing: -0.02em;
+}
+
+.plan-tray-desktop,
+.plan-tray-mobile {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    var(--panel);
+}
+
+.plan-tray-desktop {
+  box-shadow: -20px 0 48px color-mix(in srgb, var(--bg) 34%, transparent);
+}
+
+.plan-tray-mobile {
+  box-shadow: 0 -24px 64px color-mix(in srgb, var(--bg) 48%, transparent);
+}
+
+.plan-tray-mobile-backdrop {
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+}
+
+.plan-tray-mobile-pill {
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+}
+
+.plan-tray-head,
+.plan-tray-stats,
+.plan-tray-footer {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+}
+
+.plan-tray-head {
+  background: color-mix(in srgb, var(--panel2) 60%, transparent);
+}
+
+.plan-tray-title {
+  letter-spacing: -0.02em;
+}
+
+.plan-tray-title-input {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+}
+
+.plan-tray-head__close,
+.plan-tray-row__remove {
+  border: 1px solid transparent;
+}
+
+.plan-tray-head__close:hover,
+.plan-tray-row__remove:hover {
+  border-color: color-mix(in srgb, var(--border) 80%, var(--accent) 20%);
+}
+
+.plan-tray-stats {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+.plan-tray-list {
+  padding: var(--space-2);
+}
+
+.plan-tray-row {
+  min-height: 38px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.plan-tray-row:hover {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  background: color-mix(in srgb, var(--panel2) 72%, transparent);
+}
+
+.plan-tray-row__grip {
+  color: color-mix(in srgb, var(--text-3) 78%, var(--accent));
+}
+
+.plan-tray-row__toggle:hover {
+  transform: scale(1.08);
+}
+
+.plan-tray-empty {
+  display: grid;
+  place-items: center;
+  min-height: 130px;
+  margin: var(--space-2);
+  border: 1px dashed color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--panel2) 54%, transparent);
+}
+
+.plan-tray-footer {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+}
+
+.plan-tray-add-current {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 34%, transparent);
+}
+
+.plan-tray-start {
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 72%, var(--ring, var(--accent)))
+  );
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.plan-tray-start:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 38px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+/* Pretty-printed JSON blocks (problem panel, practice, diff, inspectors) */
+.json-block code .hl-json-key {
+  color: var(--json-key);
+}
+.json-block code .hl-json-str {
+  color: var(--json-str);
+}
+.json-block code .hl-json-num {
+  color: var(--json-num);
+}
+.json-block code .hl-json-lit {
+  color: var(--json-lit);
+}
+.json-block code .hl-json-punct {
+  color: var(--json-punct);
+}
+
+/* Reference panel polish: shared learning cards, ladders, glossary, diff, watch. */
+.reference-panel {
+  min-width: 0;
+}
+
+.reference-panel--cheat,
+.reference-panel--hints,
+.reference-panel--glossary,
+.reference-panel--path,
+.reference-panel--diff {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+  box-shadow:
+    0 14px 34px color-mix(in srgb, var(--bg) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.reference-panel__stack {
+  min-width: 0;
+}
+
+.reference-panel .node-section,
+.reference-panel .node-banner,
+.reference-panel .cheat-card,
+.reference-panel .learning-path-row,
+.reference-panel .watch-row {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+}
+
+.reference-panel .node-banner,
+.reference-panel .cheat-card,
+.reference-panel .watch-row {
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 48%, transparent);
+  background-size: 24px 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.reference-panel .cheat-panel__head {
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--surface) 66%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.reference-panel .cheat-panel__head span {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.reference-panel .cheat-card__header,
+.reference-panel .cheat-card__signal {
+  min-width: 0;
+}
+
+.reference-panel .cheat-card__signal {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 46%, transparent);
+}
+
+.reference-panel .learning-path-list {
+  gap: var(--space-1);
+}
+
+.reference-panel .learning-path-row {
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel) 42%, transparent);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.reference-panel .learning-path-row:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 32%, var(--panel));
+}
+
+.reference-panel .learning-path-row.is-current {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    0 0 18px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.reference-panel .learning-path-row.is-mastered {
+  background: color-mix(in srgb, var(--good-bg) 28%, var(--panel));
+}
+
+.reference-panel .learning-path-row.is-locked {
+  opacity: 0.66;
+}
+
+.reference-step-note {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 54%, transparent);
+}
+
+.reference-diff-pair > div {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 44%, transparent);
+}
+
+.reference-panel--watch .node-controls-accordion__body {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 54%, transparent);
+}
+
+.reference-panel .watch-row {
+  padding: var(--space-2);
+}
+
+/* Practice panel polish: mastery, mistakes, edge cases, badges. */
+.practice-panel {
+  min-width: 0;
+}
+
+.practice-panel--mistakes,
+.practice-panel--complexity,
+.practice-panel--mastery,
+.practice-panel--edge-cases,
+.practice-panel--badges {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface) 62%, transparent),
+      color-mix(in srgb, var(--panel) 50%, transparent)
+    );
+  box-shadow:
+    0 14px 34px color-mix(in srgb, var(--bg) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.practice-panel .practice-feedback-card,
+.practice-panel .edge-cases-list {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+}
+
+.practice-panel .mistake-card,
+.practice-panel .badge-course-card {
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.practice-panel .mistake-card:hover,
+.practice-panel .badge-course-card:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+}
+
+.practice-panel .mistake-answer,
+.practice-choice-stack {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 46%, transparent);
+}
+
+.practice-panel .badge-course-card.is-complete {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--good) 10%, transparent) 0,
+      transparent 38%
+    ),
+    color-mix(in srgb, var(--good-bg) 24%, var(--panel));
+}
+
+.practice-panel .badge-course-card__icon {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/*
+ * Problem canvas — a dashboard of channel cards, the same recipe as the
+ * interview console: one flat card per job, a 14% channel band, the stage
+ * as the hero. The node behind them is the board, not another frame.
+ */
+.panel-node.panel-node--dock,
+.panel-node.panel-node--dock.selected {
+  border-radius: 0;
+  background: var(--bg);
+  box-shadow: none;
+}
+
+.panel-node.panel-node--dock .panel-node-header {
+  min-height: 1.75rem;
+  padding: 0.2rem 0.7rem;
+  border-bottom: 0;
+  background: var(--bg);
+}
+
+.panel-node.panel-node--dock .panel-node__body {
+  background: var(--bg);
+}
+
+.panel-node.panel-node--dock .panel-node__body > .workbench {
+  flex: 1 1 auto;
+  height: auto;
+}
+
+/* Problem, visualizer, and code as three interlocking jigsaw pieces.
+   Same latch as the example input/output pair: each piece is inset by one
+   bleed, and each seam is pulled back by two bleeds so the tab seats in the
+   socket and the content edges touch. `--wb-bleed` comes from PUZZLE_BLEED. */
+.workbench {
+  --wb-bleed: 24px;
+  --wb-joint-depth: 22px;
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.workbench--concept-course .workbench-piece--problem {
+  flex-basis: calc(18.5rem + 2 * var(--wb-bleed));
+  max-width: calc(20rem + 2 * var(--wb-bleed));
+}
+
+/* Stage and code are siblings of the problem piece, so each gets the full height. */
+.workbench-stage {
+  display: contents;
+}
+
+.workbench-piece {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  margin-block: calc(var(--wb-bleed) * -1);
+}
+
+.workbench-piece--problem {
+  --wb-channel: var(--accent);
+  flex: 0 1 calc(16.5rem + 2 * var(--wb-bleed));
+  min-width: calc(12.5rem + 2 * var(--wb-bleed));
+  max-width: calc(18rem + 2 * var(--wb-bleed));
+  z-index: 3;
+  margin-left: calc(var(--wb-bleed) * -1);
+}
+
+.workbench-piece--stage {
+  --wb-channel: oklch(0.65 0.14 300);
+  flex: 1 1 auto;
+  min-width: 0;
+  z-index: 2;
+  /* Two pixels past a flush edge lays the tab stroke inside the socket stroke. */
+  margin-left: calc(var(--wb-bleed) * -2 - 2px);
+}
+
+.workbench-piece--code {
+  --wb-channel: var(--ring);
+  flex: 0 1 calc(20rem + 2 * var(--wb-bleed));
+  min-width: calc(14rem + 2 * var(--wb-bleed));
+  max-width: calc(22rem + 2 * var(--wb-bleed));
+  z-index: 1;
+  margin-left: calc(var(--wb-bleed) * -2 - 2px);
+  margin-right: calc(var(--wb-bleed) * -1);
+}
+
+.workbench-piece > .puzzle-piece,
+.workbench-piece > .puzzle-piece > .puzzle-piece__content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+}
+
+.workbench-piece > .puzzle-piece {
+  position: relative;
+  box-sizing: border-box;
+}
+
+.workbench-piece > .puzzle-piece > .puzzle-piece__chrome {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.workbench-piece > .puzzle-piece > .puzzle-piece__chrome .puzzle-piece__fill-start,
+.workbench-piece > .puzzle-piece > .puzzle-piece__chrome .puzzle-piece__fill-end {
+  stop-color: var(--panel);
+}
+
+.workbench-piece > .puzzle-piece > .puzzle-piece__chrome .puzzle-piece__stroke {
+  fill: none;
+  stroke: color-mix(in srgb, var(--wb-channel) 32%, var(--edge));
+  stroke-width: 1.15;
+}
+
+.workbench-piece > .puzzle-piece > .puzzle-piece__chrome .puzzle-piece__rim {
+  fill: none;
+  stroke: var(--wb-channel);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: 0.62;
+}
+
+.workbench-piece > .puzzle-piece > .puzzle-piece__chrome .puzzle-piece__seam {
+  fill: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.workbench-card {
+  --wb-ink: color-mix(in oklab, var(--wb-channel) 42%, var(--text));
+  --wb-line: color-mix(in oklab, var(--wb-channel) 62%, var(--text));
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.workbench-card--problem,
+.workbench-card--stage,
+.workbench-card--code {
+  --wb-channel: inherit;
+}
+
+.workbench-card--stage {
+  position: relative;
+  min-height: 0;
+}
+
+.workbench-card--code {
+  min-height: 0;
+}
+
+.workbench-card__header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--wb-line) 34%, var(--border));
+  background: color-mix(in srgb, var(--wb-channel) 14%, var(--panel));
+  color: var(--wb-ink);
+}
+
+.workbench-card__title {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.workbench-card__icon {
+  display: grid;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--wb-ink);
+}
+
+.workbench-card__icon svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.workbench-card__tools {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+
+.workbench-card__body {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.workbench-card__body--scroll {
+  overflow: auto;
+}
+
+/* A socket is cut into the piece, so the header and body clear the notch.
+   These follow the header's padding shorthand so the inline start survives. */
+.workbench[data-layout='row']
+  .workbench-piece--stage
+  :is(.workbench-card__header, .workbench-card__body),
+.workbench[data-layout='row']
+  .workbench-piece--code
+  :is(.workbench-card__header, .workbench-card__body),
+.workbench[data-layout='stacked']
+  .workbench-piece--stage
+  :is(.workbench-card__header, .workbench-card__body) {
+  padding-inline-start: calc(var(--wb-joint-depth) + 0.4rem);
+}
+
+.workbench[data-layout='stacked'] .workbench-piece--code .workbench-card__header {
+  padding-top: calc(var(--wb-joint-depth) + 0.15rem);
+}
+
+.workbench-section-body--visualizer,
+.workbench-section-body--studio {
+  background: transparent;
+}
+
+.workbench-section-body--visualizer {
+  padding-bottom: 2.75rem;
+}
+
+.workbench-transport-strip {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0.55rem;
+  display: flex;
+  justify-content: center;
+  padding: 0.15rem 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--node-shadow);
+  transform: translateX(-50%);
+}
+
+@media (max-width: 1080px) {
+  .workbench,
+  .workbench--concept-course {
+    display: grid;
+    grid-template-columns: minmax(12rem, 34%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .workbench-stage {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex-direction: column;
+    margin-left: calc(var(--wb-bleed) * -2 - 2px);
+  }
+
+  .workbench-piece {
+    margin: 0;
+  }
+
+  .workbench-piece--problem {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    margin-left: calc(var(--wb-bleed) * -1);
+    margin-block: calc(var(--wb-bleed) * -1);
+  }
+
+  .workbench-piece--stage,
+  .workbench-piece--code {
+    flex: 1 1 0;
+    margin-right: calc(var(--wb-bleed) * -1);
+  }
+
+  .workbench-piece--stage {
+    flex: 1.4 1 0;
+    margin-top: calc(var(--wb-bleed) * -1);
+  }
+
+  .workbench-piece--code {
+    margin-top: calc(var(--wb-bleed) * -2 - 2px);
+    margin-bottom: calc(var(--wb-bleed) * -1);
+    min-height: 11rem;
+  }
+}
+
+/* Code panel polish: input editor, builders, JSON import, source copy. */
+.code-panel {
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 0% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+  box-shadow:
+    0 14px 34px color-mix(in srgb, var(--bg) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.input-builder-tabs,
+.source-panel-toolbar {
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--border) 74%, transparent) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 56%, transparent) !important;
+}
+
+.input-builder-tab {
+  border-radius: 999px !important;
+  letter-spacing: 0.06em;
+}
+
+.input-builder-tab--active {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border)) !important;
+  background: color-mix(in srgb, var(--accent-bg) 72%, var(--surface)) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.input-builder-tab--idle:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border)) !important;
+  background: color-mix(in srgb, var(--panel2) 74%, transparent);
+}
+
+.input-editor-status-row,
+.input-editor-actions,
+.json-import-panel,
+.source-code-frame {
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--panel) 48%, transparent);
+  background-size: 24px 100%;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.input-editor-status-row,
+.input-editor-actions,
+.json-import-panel {
+  padding: var(--space-2);
+}
+
+.json-import-actions {
+  flex-wrap: wrap;
+}
+
+.source-file-pill {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--panel) 62%, transparent) !important;
+  letter-spacing: 0.04em;
+}
+
+.source-code-frame {
+  border-radius: 18px !important;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    color-mix(in srgb, var(--surface) 68%, transparent) !important;
+  background-size: 28px 100% !important;
+  box-shadow:
+    0 14px 34px color-mix(in srgb, var(--bg) 24%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.source-code-frame .highlighted-code {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}

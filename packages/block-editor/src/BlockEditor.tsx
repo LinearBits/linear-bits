@@ -18,10 +18,9 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
-import { createAnimationFrameScheduler } from './internal/animationFrameScheduler';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
-import { BLOCK_TYPES, TEXT_BLOCK_TYPES } from './constants';
+import { BLOCK_TYPES } from './constants';
 import { blockRegistry } from './blockRegistry';
 import { generateBlockId, createBlock, blocksEqual, findBlockElement } from './utils';
 import SlashMenu from './SlashMenu';
@@ -36,255 +35,23 @@ import './BlockEditor.css';
 import './plugins/register';
 import { useSlashMenu } from './hooks/useSlashMenu';
 import { useBlockDragDrop } from './hooks/useBlockDragDrop';
+import { useBlockEditorOverlays } from './hooks/useBlockEditorOverlays';
+import { useBlockKeyDown } from './hooks/useBlockKeyDown';
 import { revokeEmbedBlob } from './plugins/embedFrame';
 import { usePendingEditorChange } from './internal/editorLifecycle';
+import {
+  HISTORY_COALESCE_MS,
+  HISTORY_LIMIT,
+  addsInlineUpload,
+  editKey,
+  editsText,
+  insertPastedHtml,
+  keepComments,
+  pastedTextHtml,
+  sameOutline,
+} from './internal/blockEditorDom';
 
 const DEFAULT_VALUE: BlockType[] = [];
-
-/** Code text before and after a collapsed caret, `<br>` read as a newline. */
-function codeTextAroundCaret(root: HTMLElement): { before: string; after: string } | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return null;
-  const caret = selection.getRangeAt(0);
-  if (!root.contains(caret.startContainer)) return null;
-  const read = (range: Range) => {
-    const box = document.createElement('div');
-    box.appendChild(range.cloneContents());
-    box.querySelectorAll('br').forEach((br) => br.replaceWith('\n'));
-    return box.textContent ?? '';
-  };
-  const before = document.createRange();
-  before.selectNodeContents(root);
-  before.setEnd(caret.startContainer, caret.startOffset);
-  const after = document.createRange();
-  after.selectNodeContents(root);
-  after.setStart(caret.endContainer, caret.endOffset);
-  return { before: read(before), after: read(after) };
-}
-
-/**
- * A new line inside a code block. The browser's own line break keeps native
- * undo, and at the very end it adds the extra break a trailing newline needs to
- * show as a line. Where that command is missing, insert the text by hand.
- */
-function insertCodeLineBreak(root: HTMLElement, atEnd: boolean): void {
-  try {
-    if (document.execCommand('insertLineBreak')) return;
-  } catch {
-    // fall through to the manual insert
-  }
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return;
-  const range = selection.getRangeAt(0);
-  range.deleteContents();
-  const text = document.createTextNode(atEnd ? '\n\n' : '\n');
-  range.insertNode(text);
-  range.setStart(text, 1);
-  range.collapse(true);
-  selection.removeAllRanges();
-  selection.addRange(range);
-  root.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-/**
- * Plain text as block markup, each line break kept as a `<br>`. The browser's
- * own paste brings the source's block markup along (a `<div>` per line from an
- * IDE, `<p>`/`<li>` from a page), and a block keeps only inline markup, so
- * every pasted line ran into one.
- */
-function pastedTextHtml(text: string): string {
-  return text
-    .replace(/\r\n?/g, '\n')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br>');
-}
-
-/** Paste markup the block can keep at the caret. */
-function insertPastedHtml(root: HTMLElement, html: string): void {
-  try {
-    if (document.execCommand('insertHTML', false, html)) return;
-  } catch {
-    // fall through to the manual insert
-  }
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return;
-  const range = selection.getRangeAt(0);
-  if (!root.contains(range.commonAncestorContainer)) return;
-  range.deleteContents();
-  const fragment = range.createContextualFragment(html);
-  const last = fragment.lastChild;
-  range.insertNode(fragment);
-  if (last) {
-    range.setStartAfter(last);
-    range.collapse(true);
-    selection.removeAllRanges();
-    selection.addRange(range);
-  }
-  root.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
-/**
- * Cut what follows the caret (after deleting any selection) out of `root` and
- * return it as markup: '' at the very end, null when the caret is elsewhere.
- */
-function cutAfterCaret(root: HTMLElement): string | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return null;
-  const caret = selection.getRangeAt(0);
-  if (!root.contains(caret.startContainer) || !root.contains(caret.endContainer)) return null;
-  caret.deleteContents();
-  const after = document.createRange();
-  after.selectNodeContents(root);
-  after.setStart(caret.startContainer, caret.startOffset);
-  const box = document.createElement('div');
-  box.appendChild(after.extractContents());
-  return box.textContent ? box.innerHTML : '';
-}
-
-/** The block's text before a collapsed caret, or null when the caret is not in it. */
-function textBeforeCaret(root: HTMLElement): string | null {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return null;
-  const caret = selection.getRangeAt(0);
-  if (!root.contains(caret.startContainer)) return null;
-  const before = caret.cloneRange();
-  before.selectNodeContents(root);
-  before.setEnd(caret.startContainer, caret.startOffset);
-  return before.toString();
-}
-
-/**
- * Props a host stores on a block to rebuild its own node on save: a page's hero
- * or FAQ (`pagePluginId`, `pageNodeId`, `preservedPageNode`, `preservedPageData`),
- * a lesson block the editor can't draw (`preservedLessonBlock`).
- */
-const HOST_PROP = /^(?:pagePluginId|pageNodeId|preserved[A-Z])/;
-
-/**
- * A type change seeds fresh props for the new type (Turn into, the slash menu,
- * markdown shortcuts, Backspace), and replacing `props` wholesale deleted the
- * block's comments with them. Comments, list indentation and a host's own
- * props belong to the block, not its type.
- */
-function keepComments(block: BlockType, updates: Partial<BlockType>): Partial<BlockType> {
-  if (updates.type === undefined || updates.type === block.type || !updates.props) return updates;
-  const comments = block.props?.comments;
-  const indent = block.props?.indent;
-  const preserveComments =
-    Array.isArray(comments) && comments.length > 0 && !('comments' in updates.props);
-  const preserveIndent = typeof indent === 'number' && indent > 0 && !('indent' in updates.props);
-  const hostProps = Object.entries(block.props ?? {}).filter(
-    ([key, value]) => HOST_PROP.test(key) && value !== undefined && !(key in updates.props!),
-  );
-  if (!preserveComments && !preserveIndent && hostProps.length === 0) {
-    return updates;
-  }
-  return {
-    ...updates,
-    props: {
-      ...updates.props,
-      ...Object.fromEntries(hostProps),
-      ...(preserveComments ? { comments } : {}),
-      ...(preserveIndent ? { indent } : {}),
-    },
-  };
-}
-
-/**
- * Whether ArrowUp (or ArrowDown) leaves the block: the caret is on its first
- * (or last) line. A `<br>` on that side is another line; a wrapped line is
- * found by comparing the caret's box with the block's.
- */
-function caretOnEdgeLine(root: HTMLElement, up: boolean): boolean {
-  const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return true;
-  const caret = selection.getRangeAt(0);
-  if (!root.contains(caret.startContainer) || !root.contains(caret.endContainer)) return true;
-  const side = document.createRange();
-  side.selectNodeContents(root);
-  if (up) side.setEnd(caret.startContainer, caret.startOffset);
-  else side.setStart(caret.endContainer, caret.endOffset);
-  const box = document.createElement('div');
-  box.appendChild(side.cloneContents());
-  // The browser keeps a `<br>` at the end of a block; it draws no line of its own.
-  if (!up && box.lastChild?.nodeName === 'BR') box.lastChild.remove();
-  if (box.querySelector('br')) return false;
-  const rect = caret.getBoundingClientRect();
-  if (!rect.height) return true;
-  const outer = root.getBoundingClientRect();
-  return up ? rect.top - outer.top < rect.height : outer.bottom - rect.bottom < rect.height;
-}
-
-/** Puts the caret in a block's line nearest `x`: its last line going up, first going down. */
-function placeCaretInBlock(el: HTMLElement, up: boolean, x: number | null): void {
-  const selection = window.getSelection();
-  if (!selection) return;
-  const box = el.getBoundingClientRect();
-  const y = up ? box.bottom - 2 : box.top + 2;
-  let range: Range | null = null;
-  if (x !== null && box.height) {
-    const doc = document as unknown as {
-      caretRangeFromPoint?: (x: number, y: number) => Range | null;
-      caretPositionFromPoint?: (
-        x: number,
-        y: number,
-      ) => { offsetNode: Node; offset: number } | null;
-    };
-    if (typeof doc.caretRangeFromPoint === 'function') {
-      range = doc.caretRangeFromPoint(x, y);
-    } else if (typeof doc.caretPositionFromPoint === 'function') {
-      const position = doc.caretPositionFromPoint(x, y);
-      if (position) {
-        range = document.createRange();
-        range.setStart(position.offsetNode, position.offset);
-      }
-    }
-    if (range && !el.contains(range.startContainer)) range = null;
-  }
-  if (!range) {
-    range = document.createRange();
-    range.selectNodeContents(el);
-    range.collapse(!up);
-  }
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
-
-/** The floating toolbar's height plus a gap above the selection. */
-const TOOLBAR_OFFSET = 50;
-
-/** Undo steps kept per editor. */
-const HISTORY_LIMIT = 100;
-/** Edits to one block closer together than this undo as one step. */
-const HISTORY_COALESCE_MS = 1000;
-
-/**
- * What changed from `prev` to `next`: undefined for nothing, a key for an edit
- * inside one block (its text, or its own data), null for a structural change
- * (blocks added, removed, moved, merged or turned into another type).
- */
-function editKey(prev: BlockType[], next: BlockType[]): string | null | undefined {
-  if (prev.length !== next.length) return null;
-  let key: string | undefined;
-  for (let i = 0; i < next.length; i += 1) {
-    const before = prev[i]!;
-    const after = next[i]!;
-    if (before === after) continue;
-    if (key !== undefined || before.id !== after.id || before.type !== after.type) return null;
-    key = `${after.id}:${before.content === after.content ? 'data' : 'text'}`;
-  }
-  return key;
-}
-
-/** Same blocks in the same order, each the same type: what list numbering reads. */
-function sameOutline(a: BlockType[], b: BlockType[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((block, i) => block.id === b[i]!.id && block.type === b[i]!.type)
-  );
-}
 
 type BlockHandlers = Required<
   Pick<
@@ -300,49 +67,6 @@ type BlockHandlers = Required<
     | 'onImageUpload'
   >
 >;
-
-/** Input types that take no typed text. */
-const NON_TEXT_INPUTS: ReadonlySet<string> = new Set([
-  'button',
-  'checkbox',
-  'color',
-  'file',
-  'image',
-  'radio',
-  'range',
-  'reset',
-  'submit',
-]);
-
-/** A field where keys type text: an editable block, a textarea, a text input. */
-function editsText(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
-  return target instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(target.type);
-}
-
-/** Drop the empty last line a code block is left by: its break plus the browser's trailing one. */
-function withoutEmptyLastCodeLine(html: string, after: string): string {
-  let out = html;
-  for (let i = after ? 2 : 1; i > 0; i -= 1) out = out.replace(/(?:\n|<br\s*\/?>)$/i, '');
-  return out;
-}
-
-/**
- * An upload inlined into the note (a `data:` file, image or PDF; gallery
- * images). It is saved at once instead of after the typing debounce, so a host
- * that cannot keep it refuses it before it is ever shown.
- */
-function addsInlineUpload(
-  previous: BlockType | undefined,
-  props: Record<string, unknown> | undefined,
-): boolean {
-  if (!previous || !props) return false;
-  const url = props.url;
-  if (typeof url === 'string' && url.startsWith('data:') && url !== previous.props?.url)
-    return true;
-  return Array.isArray(props.images) && props.images !== previous.props?.images;
-}
 
 interface BlockEditorProps {
   value?: BlockType[];
@@ -610,14 +334,14 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
 
   const { handleDragEnd } = useBlockDragDrop(setBlocks);
 
-  const [showToolbar, setShowToolbar] = useState(false);
-  const [toolbarPosition, setToolbarPosition] = useState<{ top: number; left: number } | null>(
-    null,
-  );
-  const [commentBlockId, setCommentBlockId] = useState<string | null>(null);
-  const [commentPosition, setCommentPosition] = useState<{ top: number; left: number } | null>(
-    null,
-  );
+  const {
+    showToolbar,
+    setShowToolbar,
+    toolbarPosition,
+    commentBlockId,
+    setCommentBlockId,
+    commentPosition,
+  } = useBlockEditorOverlays(editorRef, blocks);
 
   // Sync from parent value to internal blocks
   useEffect(() => {
@@ -727,365 +451,20 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
     return stopTimer;
   }, [blocks, readOnly, flushPendingChange, cancel, schedule, stopTimer, onChangeRef]);
 
-  // Track comment popover position
-  const commentFrameRef = useRef<ReturnType<typeof createAnimationFrameScheduler> | null>(null);
-  useEffect(() => {
-    if (!commentBlockId) {
-      setCommentPosition(null);
-      return;
-    }
-
-    const POPOVER_W = 288; // 72rem approx 288px
-    const POPOVER_H = 350;
-
-    const updatePosition = () => {
-      const blockElement = findBlockElement(editorRef.current, commentBlockId);
-      if (!blockElement) return;
-      const rect = blockElement.getBoundingClientRect();
-      // Try to show to the right side of the block
-      const rawTop = rect.top;
-      let rawLeft = rect.right + 16;
-      if (rawLeft + POPOVER_W > window.innerWidth) {
-        rawLeft = rect.right - POPOVER_W - 16;
-      }
-
-      const top = Math.min(rawTop, Math.max(0, window.innerHeight - POPOVER_H - 8));
-      const left = Math.max(0, Math.min(rawLeft, window.innerWidth - POPOVER_W - 8));
-      setCommentPosition((prev) =>
-        prev && prev.top === top && prev.left === left ? prev : { top, left },
-      );
-    };
-
-    updatePosition();
-
-    const findScrollableParent = (el: Element | null): Element | Window => {
-      let current = el;
-      while (current) {
-        const style = window.getComputedStyle(current);
-        if (style.overflowY === 'auto' || style.overflowY === 'scroll') {
-          return current;
-        }
-        current = current.parentElement;
-      }
-      return window;
-    };
-
-    const frame = createAnimationFrameScheduler(updatePosition);
-    commentFrameRef.current = frame;
-    const scrollParent = findScrollableParent(editorRef.current);
-    if (scrollParent && scrollParent !== window) {
-      scrollParent.addEventListener('scroll', frame.schedule, { passive: true });
-    }
-    window.addEventListener('scroll', frame.schedule, { capture: true, passive: true });
-    window.addEventListener('resize', frame.schedule, { passive: true });
-
-    return () => {
-      frame.cancel();
-      commentFrameRef.current = null;
-      if (scrollParent && scrollParent !== window) {
-        scrollParent.removeEventListener('scroll', frame.schedule);
-      }
-      window.removeEventListener('scroll', frame.schedule, true);
-      window.removeEventListener('resize', frame.schedule);
-    };
-  }, [commentBlockId]);
-
-  // Edits can move the commented block; re-measure without rebuilding the listeners.
-  useEffect(() => {
-    commentFrameRef.current?.schedule();
-  }, [blocks]);
-
-  // Text Selection for Floating Toolbar
-  useEffect(() => {
-    const handleSelectionChange = () => {
-      if (
-        document.activeElement instanceof Element &&
-        document.activeElement.closest('[data-block-floating-toolbar]')
-      ) {
-        return;
-      }
-      const selection = window.getSelection();
-      if (!selection || selection.isCollapsed) {
-        setShowToolbar(false);
-        return;
-      }
-
-      let node = selection.anchorNode;
-      let isInside = false;
-      while (node) {
-        if (node === editorRef.current) {
-          isInside = true;
-          break;
-        }
-        node = node.parentNode;
-      }
-
-      if (!isInside) {
-        setShowToolbar(false);
-        return;
-      }
-
-      const range = selection.getRangeAt(0);
-      const rect = range.getBoundingClientRect();
-
-      if (rect.width > 0) {
-        // Above the selection, or below it where there is no room above.
-        const above = rect.top - TOOLBAR_OFFSET;
-        const top = above < 8 ? rect.bottom + 8 : above;
-        const left = rect.left + rect.width / 2;
-        setToolbarPosition((prev) =>
-          prev && prev.top === top && prev.left === left ? prev : { top, left },
-        );
-        setShowToolbar(true);
-      }
-    };
-
-    // Scrolling moves the selection but fires no selectionchange.
-    const frame = createAnimationFrameScheduler(handleSelectionChange);
-    document.addEventListener('selectionchange', handleSelectionChange);
-    window.addEventListener('scroll', frame.schedule, { capture: true, passive: true });
-    window.addEventListener('resize', frame.schedule, { passive: true });
-    return () => {
-      frame.cancel();
-      document.removeEventListener('selectionchange', handleSelectionChange);
-      window.removeEventListener('scroll', frame.schedule, true);
-      window.removeEventListener('resize', frame.schedule);
-    };
-  }, []);
-
   // Event Handlers
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLElement>, block: BlockType) => {
-      if (readOnly) return;
-      // Keys pressed while an IME composes (Enter commits a candidate, arrows
-      // pick one, Space converts) belong to the composition, not the editor.
-      // Safari reports the committing Enter after compositionend, as keyCode 229.
-      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-      // Code is typed literally: `/`, `- `, `# ` and arrow keys belong to the
-      // code (`// comment`, `a / b`, moving between its lines), not the editor.
-      const isCode = block.type === BLOCK_TYPES.CODE;
-      // 1. Slash command menu trigger — only where a command can start (an
-      // empty block, or after a space). Mid-word ("and/or", "10/28",
-      // "https://") the slash is text: opening the menu there swallowed it and
-      // fed the next keys to the filter, and Enter then converted the block.
-      if (e.key === '/' && !isCode) {
-        const before = textBeforeCaret(e.currentTarget) ?? e.currentTarget.textContent ?? '';
-        if (before === '' || /\s$/.test(before)) {
-          e.preventDefault();
-          e.stopPropagation();
-          setSlashMenu({ open: true, filter: '', blockId: block.id, index: 0 });
-          return;
-        }
-      }
-
-      // 2. Tab indentation for lists
-      if (e.key === 'Tab') {
-        const listTypes = [
-          BLOCK_TYPES.BULLET_LIST,
-          BLOCK_TYPES.NUMBERED_LIST,
-          BLOCK_TYPES.CHECK_LIST,
-        ];
-        if (listTypes.includes(block.type)) {
-          e.preventDefault();
-          const currentIndent = typeof block.props?.indent === 'number' ? block.props.indent : 0;
-          if (e.shiftKey) {
-            // Outdent
-            const newIndent = Math.max(0, currentIndent - 1);
-            updateBlock(block.id, {
-              props: { ...block.props, indent: newIndent },
-            });
-          } else {
-            // Indent
-            const newIndent = Math.min(4, currentIndent + 1); // Max 4 levels
-            updateBlock(block.id, {
-              props: { ...block.props, indent: newIndent },
-            });
-          }
-          return;
-        }
-      }
-
-      // 4. Space triggers Markdown auto-conversions — driven by plugin markdownShortcut fields.
-      // Only a paragraph converts, on the text before the caret: a heading or
-      // callout whose text is `#` stays what it is, and words after the caret stay.
-      if (e.key === ' ' && block.type === BLOCK_TYPES.PARAGRAPH) {
-        const text = textBeforeCaret(e.currentTarget) ?? e.currentTarget.textContent ?? '';
-        const matchedPlugin = blockRegistry.getAll().find((plugin) => {
-          if (plugin.scope && plugin.scope !== scope) return false;
-          if (allowedTypes && !allowedTypes.includes(plugin.type)) return false;
-          const shortcuts = Array.isArray(plugin.markdownShortcut)
-            ? plugin.markdownShortcut
-            : plugin.markdownShortcut
-              ? [plugin.markdownShortcut]
-              : [];
-          return shortcuts.includes(text);
-        });
-
-        if (matchedPlugin) {
-          e.preventDefault();
-          const tail = cutAfterCaret(e.currentTarget);
-          const rest = tail ? DOMPurify.sanitize(tail, INLINE_PURIFY) : '';
-          e.currentTarget.innerHTML = '';
-          const takesText =
-            matchedPlugin.type === BLOCK_TYPES.CODE || TEXT_BLOCK_TYPES.has(matchedPlugin.type);
-          updateBlock(block.id, {
-            type: matchedPlugin.type,
-            content: takesText ? rest : '',
-            props: matchedPlugin.props ? structuredClone(matchedPlugin.props) : {},
-          });
-          // A divider has no text to type in: the caret, and any words after
-          // it, go on in a paragraph below.
-          focusBlock(takesText ? block.id : addBlock(block.id, BLOCK_TYPES.PARAGRAPH, rest, {}));
-          return;
-        }
-      }
-
-      // 5. Standard navigation and block changes
-      if (isCode && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        // Inside a block of several lines the arrow moves between its lines;
-        // only from the first (or last) line does it go to the next block.
-        const up = e.key === 'ArrowUp';
-        const idx = blocks.findIndex((b) => b.id === block.id);
-        const target = idx === -1 ? undefined : blocks[up ? idx - 1 : idx + 1];
-        if (!target || !caretOnEdgeLine(e.currentTarget, up)) return;
-        e.preventDefault();
-        const selection = window.getSelection();
-        const caret =
-          selection && selection.rangeCount > 0
-            ? selection.getRangeAt(0).getBoundingClientRect()
-            : null;
-        const x = caret && caret.height ? caret.left : null;
-        scheduleFocusFrame(() => {
-          const el = findBlockElement(editorRef.current, target.id);
-          if (!el) return;
-          el.focus({ preventScroll: true });
-          placeCaretInBlock(el, up, x);
-        });
-      } else if (e.key === 'Enter') {
-        if (isCode) {
-          // Enter is a new line of code. Shift+Enter (or Mod+Enter), or Enter
-          // on an empty last line, leaves the block for a new paragraph.
-          const root = e.currentTarget;
-          const around = codeTextAroundCaret(root);
-          const onEmptyLastLine =
-            !!around &&
-            around.before.endsWith('\n') &&
-            (around.after === '' || around.after === '\n');
-          e.preventDefault();
-          if (!e.shiftKey && !e.metaKey && !e.ctrlKey && !onEmptyLastLine) {
-            insertCodeLineBreak(root, !!around && around.after === '');
-            return;
-          }
-          if (around && onEmptyLastLine) {
-            updateBlock(block.id, {
-              content: DOMPurify.sanitize(
-                withoutEmptyLastCodeLine(root.innerHTML, around.after),
-                INLINE_PURIFY,
-              ),
-            });
-          }
-          focusBlock(addBlock(block.id, BLOCK_TYPES.PARAGRAPH, '', {}));
-          return;
-        }
-        if (!e.shiftKey) {
-          e.preventDefault();
-          const listTypes = [
-            BLOCK_TYPES.NUMBERED_LIST,
-            BLOCK_TYPES.BULLET_LIST,
-            BLOCK_TYPES.CHECK_LIST,
-            BLOCK_TYPES.QUOTE,
-          ];
-          // The browser leaves a `<br>` in an item whose text was deleted.
-          if (listTypes.includes(block.type) && !e.currentTarget.textContent) {
-            updateBlock(block.id, { type: BLOCK_TYPES.PARAGRAPH, props: {} });
-            focusBlock(block.id);
-            return;
-          }
-          // Continue list/quote format or inherit indent level if appropriate
-          const continueType = listTypes.includes(block.type) ? block.type : BLOCK_TYPES.PARAGRAPH;
-          const inheritedProps = listTypes.includes(block.type)
-            ? { indent: typeof block.props?.indent === 'number' ? block.props.indent : 0 }
-            : {};
-          // Enter mid-text splits the block: the words after the caret move
-          // down instead of staying above a new empty line.
-          const sanitize = (html: string) => DOMPurify.sanitize(html, INLINE_PURIFY);
-          const tail = cutAfterCaret(e.currentTarget);
-          if (tail !== null) {
-            updateBlock(block.id, { content: sanitize(e.currentTarget.innerHTML) });
-          }
-          const moved = tail ? sanitize(tail) : '';
-          focusBlock(addBlock(block.id, continueType, moved, inheritedProps));
-        }
-      } else if (e.key === 'Backspace') {
-        const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0 && sel.isCollapsed) {
-          const range = sel.getRangeAt(0);
-          const preCaretRange = range.cloneRange();
-          preCaretRange.selectNodeContents(e.currentTarget);
-          preCaretRange.setEnd(range.startContainer, range.startOffset);
-          if (preCaretRange.toString().length === 0) {
-            e.preventDefault();
-            // If block has an indent, reduce the indent first before deleting
-            const currentIndent = typeof block.props?.indent === 'number' ? block.props.indent : 0;
-            if (currentIndent > 0) {
-              updateBlock(block.id, {
-                props: { ...block.props, indent: currentIndent - 1 },
-              });
-              return;
-            }
-
-            if (block.type !== BLOCK_TYPES.PARAGRAPH) {
-              updateBlock(block.id, { type: BLOCK_TYPES.PARAGRAPH, props: {} });
-              focusBlock(block.id);
-            } else if (blocks.length > 1) {
-              const idx = blocks.findIndex((b) => b.id === block.id);
-              const prevBlock = idx > 0 ? blocks[idx - 1] : undefined;
-              // Merge only into a block that shows text. With nothing to merge
-              // into (the first block, or a divider/table/diagram above), only
-              // an empty paragraph goes: this used to delete a whole first
-              // paragraph, or hide its text in a block that never draws it.
-              if (prevBlock && TEXT_BLOCK_TYPES.has(prevBlock.type)) {
-                const parser = new DOMParser();
-                const merged = parser.parseFromString(
-                  (prevBlock.content || '') + (block.content || ''),
-                  'text/html',
-                );
-                // The caret goes to the join, and the merged block's comments come along.
-                const join =
-                  parser.parseFromString(prevBlock.content || '', 'text/html').body.textContent
-                    ?.length ?? 0;
-                const moved = Array.isArray(block.props?.comments) ? block.props.comments : [];
-                const kept = Array.isArray(prevBlock.props?.comments)
-                  ? prevBlock.props.comments
-                  : [];
-                updateBlock(prevBlock.id, {
-                  content: DOMPurify.sanitize(merged.body.innerHTML, INLINE_PURIFY),
-                  ...(moved.length
-                    ? { props: { ...prevBlock.props, comments: [...kept, ...moved] } }
-                    : {}),
-                });
-                removeBlock(block.id, join);
-              } else if (!e.currentTarget.textContent) {
-                removeBlock(block.id);
-              }
-            }
-          }
-        }
-      }
-    },
-    [
-      blocks,
-      addBlock,
-      removeBlock,
-      updateBlock,
-      focusBlock,
-      setSlashMenu,
-      readOnly,
-      scope,
-      allowedTypes,
-    ],
-  );
+  const handleKeyDown = useBlockKeyDown({
+    blocks,
+    addBlock,
+    removeBlock,
+    updateBlock,
+    focusBlock,
+    setSlashMenu,
+    scheduleFocusFrame,
+    editorRef,
+    readOnly,
+    scope,
+    allowedTypes,
+  });
 
   const handleInput = useCallback(
     (e: React.FormEvent<HTMLElement>, block: BlockType) => {

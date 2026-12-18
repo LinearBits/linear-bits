@@ -1,0 +1,532 @@
+/* ── Panes ─────────────────────────────────────────────────────────────── */
+
+.scratch-pane__body > * {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.scratch-studio__empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--scr-ink3);
+  font-size: 0.86rem;
+}
+
+.scratch-studio__empty svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.scratch-studio__split-stage {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow-y: auto;
+  user-select: none;
+}
+
+.scratch-studio__pane {
+  --scr-pane: var(--scr-pane-1);
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: clamp(22rem, 62vh, 38rem);
+  flex: none;
+  flex-direction: column;
+  border-bottom: 1px solid var(--scr-edge);
+}
+
+.scratch-pane--2 {
+  --scr-pane: var(--scr-pane-2);
+}
+
+.scratch-pane--3 {
+  --scr-pane: var(--scr-pane-3);
+}
+
+/* One pane fills the stage; its section is the same element a split keeps. */
+.scratch-studio__split-stage--single .scratch-studio__pane {
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  border-bottom: 0;
+}
+
+@container scratch-main (min-width: 42rem) {
+  .scratch-studio__split-stage {
+    flex-direction: row;
+    overflow: hidden;
+  }
+
+  .scratch-studio__pane {
+    width: var(--scratch-pane-width);
+    height: auto;
+    min-height: 0;
+    flex: 0 0 var(--scratch-pane-width);
+    border-bottom: 0;
+  }
+
+  .scratch-studio__pane + .scratch-studio__pane {
+    border-left: 1px solid var(--scr-edge);
+  }
+}
+
+@container scratch-main (max-width: 41.99rem) {
+  .scratch-col-divider {
+    display: none !important;
+  }
+}
+
+/* Compact: one pane at a time, the focused one; the bar's title switches. */
+.scratch-ws[data-compact] .scratch-studio__split-stage {
+  overflow: hidden;
+}
+
+.scratch-ws[data-compact] .scratch-studio__pane {
+  height: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  border-bottom: 0;
+}
+
+.scratch-ws[data-compact] .scratch-studio__pane:not([data-pane-focused='true']) {
+  display: none;
+}
+
+.scratch-studio__pane:focus {
+  outline: none;
+}
+
+.scratch-studio__pane:focus-visible {
+  outline: 2px solid var(--ring, var(--scr-accent));
+  outline-offset: -2px;
+}
+
+.scratch-pane__head {
+  display: flex;
+  height: 2.1rem;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--scr-edge);
+  background: color-mix(in srgb, var(--scr-surface2) 60%, var(--scr-surface));
+  box-shadow: inset 0 2px 0 transparent;
+  padding: 0 0.35rem 0 0.55rem;
+  transition: box-shadow 140ms ease;
+}
+
+.scratch-studio__pane[data-focused='true'] .scratch-pane__head {
+  box-shadow: inset 0 2px 0 var(--scr-pane);
+  background: color-mix(in srgb, var(--scr-pane) 7%, var(--scr-surface));
+}
+
+.scratch-pane__title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--scr-ink2);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.scratch-pane__badge {
+  display: inline-flex;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--scr-pane) 22%, transparent);
+  color: color-mix(in oklab, var(--scr-pane) 65%, var(--scr-ink));
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.scratch-pane__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scratch-pane__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.scratch-pane__tools > div {
+  position: relative;
+}
+
+.scratch-pane__tool {
+  display: inline-flex;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: none;
+  color: var(--scr-ink3);
+  cursor: pointer;
+  font-size: 0.7rem;
+}
+
+.scratch-pane__tool--text {
+  padding: 0 0.4rem;
+}
+
+.scratch-pane__tool svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.scratch-pane__tool:hover,
+.scratch-pane__tool[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--scr-ink) 9%, transparent);
+  color: var(--scr-ink);
+}
+
+@container scratch-main (max-width: 40rem) {
+  .scratch-pane__tool-label {
+    display: none;
+  }
+}
+
+.scratch-pane__menu {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  right: 0;
+  z-index: 50;
+  width: 14rem;
+  max-height: 20rem;
+  overflow-y: auto;
+  border: 1px solid var(--scr-edge);
+  border-radius: 0.75rem;
+  background: var(--panel, var(--scr-surface));
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.28);
+  padding: 0.3rem;
+}
+
+.scratch-pane__menu-heading {
+  margin: 0;
+  color: var(--scr-ink3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  padding: 0.35rem 0.45rem 0.2rem;
+  text-transform: uppercase;
+}
+
+.scratch-pane__menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  border-radius: 0.45rem;
+  background: none;
+  color: var(--scr-ink2);
+  cursor: pointer;
+  font-size: 0.76rem;
+  padding: 0.3rem 0.45rem;
+  text-align: left;
+}
+
+.scratch-pane__menu-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scratch-pane__menu-item:hover,
+.scratch-pane__menu-item:focus-visible {
+  background: color-mix(in srgb, var(--scr-ink) 8%, transparent);
+  color: var(--scr-ink);
+  outline: none;
+}
+
+.scratch-pane__menu-item[aria-current='true'] {
+  background: var(--scr-accent-soft);
+  color: var(--scr-accent-ink);
+  font-weight: 600;
+}
+
+.scratch-pane__body {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+  user-select: text;
+}
+
+/* Pads and views inside a pane lose their card chrome; the pane is the card. */
+.scratch-ws .scratch-page__panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.scratch-ws .scratch-page__panel-head {
+  border-bottom-color: color-mix(in srgb, var(--scr-edge) 65%, transparent);
+  padding-inline: 1.05rem;
+}
+
+.scratch-ws .scratch-page__panel-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0.85rem 1rem 1rem;
+}
+
+/* ── Library views ─────────────────────────────────────────────────────── */
+
+.scratch-view {
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+}
+
+.scratch-view__head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--scr-edge) 65%, transparent);
+  padding: 0.75rem 1.05rem 0.65rem;
+}
+
+.scratch-view__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+
+.scratch-view__title svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--scr-accent-ink);
+}
+
+.scratch-view__hint {
+  color: var(--scr-ink3);
+  font-size: 0.74rem;
+}
+
+.scratch-view__toolbar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.55rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--scr-edge) 50%, transparent);
+  padding: 0.55rem 1.05rem 0.6rem;
+}
+
+.scratch-view__toolbar .scratch-page__toolbar {
+  border: 1px solid var(--scr-edge);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--scr-surface2) 45%, transparent);
+  padding: 0.25rem 0.3rem 0.25rem 0.6rem;
+}
+
+.scratch-view__toolbar .scratch-page__toolbar:focus-within {
+  border-color: color-mix(in srgb, var(--scr-accent) 55%, var(--scr-edge));
+  box-shadow: 0 0 0 3px var(--scr-accent-soft);
+}
+
+.scratch-view__body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1.05rem 1.1rem;
+}
+
+.scratch-view__body > .scratch-page__empty:first-child {
+  margin-top: 0;
+}
+
+/* The notes panel brings its own search; the view heads it. */
+.scratch-view--notes .learning-command__panel {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* ── Toast ─────────────────────────────────────────────────────────────── */
+
+/* Fixed: a short window scrolls the page, and a confirmation must not land
+   below the fold. Above the drawer (z 90). */
+.scratch-ws__toast {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 95;
+  pointer-events: none;
+}
+
+.scratch-ws__toast-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--scr-accent) 45%, var(--scr-edge));
+  border-radius: 0.65rem;
+  background: var(--panel, var(--scr-surface));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  color: var(--scr-ink);
+  font-size: 0.78rem;
+  padding: 0.45rem 0.75rem;
+  animation: scratchToastIn 160ms ease-out;
+}
+
+.scratch-ws__toast-body svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--good, #18794e);
+}
+
+@keyframes scratchToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+/* ── Pads (shared with the Run studio skin) ────────────────────────────── */
+
+.scratch-code-workspace {
+  background: var(--scr-surface2);
+}
+
+.scratch-toolbar {
+  border-bottom: 1px solid var(--scr-edge);
+  background: color-mix(in srgb, var(--scr-surface) 65%, transparent);
+}
+
+.scratch-ws .scratch-editor-pane {
+  min-height: 0;
+  background: var(--scr-surface2);
+}
+
+/* ── Quick Scratch drawer ──────────────────────────────────────────────── */
+
+.quick-scratch-drawer-root {
+  animation: scratchDrawerFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.quick-scratch-drawer-panel {
+  max-width: min(76rem, 100%);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.5);
+  /* No fill-mode: a transform left on the panel would make it the containing
+     block of every fixed menu inside it. */
+  animation: scratchDrawerSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes scratchDrawerFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scratchDrawerSlideIn {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+/* ── Problem Scratchpad Button ────────────────────────────────────────── */
+
+.problem-scratch-action,
+.problem-book-masthead__scratch,
+.public-problem-scratch-btn {
+  transition: all 120ms ease;
+}
+
+.problem-scratch-action:hover,
+.problem-book-masthead__scratch:hover,
+.public-problem-scratch-btn:hover {
+  transform: translateY(-0.5px);
+}
+
+/* ── Pane resizer ──────────────────────────────────────────────────────── */
+
+.scratch-col-divider {
+  touch-action: none;
+  user-select: none;
+}
+
+.scratch-col-divider:hover::after,
+.scratch-col-divider:active::after,
+.scratch-col-divider:focus-visible::after {
+  content: '⋮';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--scr-accent);
+  color: var(--scr-bg, #0b0f19);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 28px;
+  text-align: center;
+  box-shadow:
+    0 0 12px var(--scr-accent),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  opacity: 1;
+  pointer-events: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.scratch-col-divider:active::after {
+  transform: translate(-50%, -50%) scale(1.15);
+  box-shadow:
+    0 0 18px var(--scr-accent),
+    0 0 28px var(--scr-accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scratch-ws[data-compact] .scratch-ws__nav-shell,
+  .scratch-ws__toast-body,
+  .quick-scratch-drawer-root,
+  .quick-scratch-drawer-panel {
+    animation: none;
+  }
+
+  .scratch-nav__row,
+  .scratch-pane__head,
+  .scratch-ws__bar-btn {
+    transition: none;
+  }
+}

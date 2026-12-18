@@ -134,7 +134,7 @@ past `MIGRATIONS_APPROVED_THROUGH`.
       Fresh disposable-Postgres migrate/seed passes twice.
 - [ ] Before applying the identity migration (`003_identity_and_access.sql`) to
       each existing database, `PLATFORM_ADMIN_EMAIL` matches one verified active
-      owner and `scripts/check-platform-owner-preflight.sh`
+      owner and `scripts/release/check-platform-owner-preflight.sh`
       passes with the target's `DATABASE_PUBLIC_URL`, without exposing identities.
 - [ ] The production app is deployed with `make ship-image` (the Release image workflow's
       image for this commit, by digest), or with `make ship-prod`

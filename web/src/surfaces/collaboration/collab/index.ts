@@ -5,13 +5,8 @@
  * (QR code, chat, interview layout) this entry pulls in.
  */
 export { CanvasCollabProvider } from './CanvasCollabProvider';
-export {
-  useCanvasCollab,
-  useCanvasCollabOptional,
-  type CanvasCollabApi,
-} from './canvasCollabContext';
+export { useCanvasCollab, type CanvasCollabApi } from './canvasCollabContext';
 export { CanvasCollabOverlays } from './CanvasCollabOverlays';
 export { CommentLayer } from './CommentLayer';
-export { COLLAB_WIDGETS } from './collabWidgets';
 export { SAVED_CANVASES_WIDGET } from './SavedCanvasesWidget';
 export type { CanvasDoc } from './protocol/collabProtocol';

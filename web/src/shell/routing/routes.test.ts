@@ -165,6 +165,7 @@ describe('route catalog hydration', () => {
   it.each([
     'home',
     'about',
+    'mcp',
     'terms',
     'privacy',
     'pattern-verse',

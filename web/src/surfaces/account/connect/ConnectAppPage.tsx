@@ -33,13 +33,13 @@ function readRequest(search: string): ConnectRequest | null {
   if (single.some((key) => params.getAll(key).length > 1) || resource === '') return null;
   const clientId = params.get('client_id');
   const redirectUri = params.get('redirect_uri');
-  const codeChallenge = params.get('code_challenge');
-  const codeChallengeMethod = params.get('code_challenge_method');
+  const codeChallenge = params.get('code_challenge') ?? '';
+  const codeChallengeMethod = params.get('code_challenge_method') ?? '';
+  const hasAnyPkce = Boolean(codeChallenge || codeChallengeMethod);
   if (
     !clientId ||
     !redirectUri ||
-    !codeChallenge ||
-    codeChallengeMethod !== 'S256' ||
+    (hasAnyPkce && (!codeChallenge || codeChallengeMethod !== 'S256')) ||
     (params.get('response_type') ?? 'code') !== 'code'
   ) {
     return null;
@@ -192,8 +192,25 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const submitting = useRef(false);
   const [selected, setSelected] = useState(() => {
-    const initial = request.scope.trim() || 'learn:read workspace:read jobs:read';
+    const initial = request.scope.trim() || 'learn:read workspace:read jobs:read erp:read';
     const scopes = new Set(initial.split(/\s+/).filter(Boolean));
+    for (const passthrough of [
+      'openid',
+      'profile',
+      'email',
+      'offline_access',
+      'mcp',
+      'mcp:tools',
+      'claudeai',
+    ]) {
+      scopes.delete(passthrough);
+    }
+    if (scopes.size === 0) {
+      scopes.add('learn:read');
+      scopes.add('workspace:read');
+      scopes.add('jobs:read');
+      scopes.add('erp:read');
+    }
     if (scopes.delete('jobs:write')) scopes.add('jobs:read');
     if (scopes.delete('learn:write')) scopes.add('learn:read');
     if (scopes.delete('workspace:write')) scopes.add('workspace:read');
@@ -217,6 +234,16 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   ) {
     return (
       <ConnectionError message="This request does not match the app’s registration, so it was stopped." />
+    );
+  }
+  if (
+    client &&
+    !request.codeChallenge &&
+    client.token_endpoint_auth_method !== 'client_secret_basic' &&
+    client.token_endpoint_auth_method !== 'client_secret_post'
+  ) {
+    return (
+      <ConnectionError message="This app must use PKCE with S256 to connect. Start again from your assistant." />
     );
   }
 

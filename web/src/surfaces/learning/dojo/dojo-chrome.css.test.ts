@@ -46,7 +46,15 @@ import { describe, expect, it } from 'vitest';
 const DOJO = dirname(fileURLToPath(import.meta.url));
 const GAMES = join(DOJO, 'games');
 
-const chromeCss = readFileSync(join(DOJO, 'dojo-chrome.css'), 'utf8');
+function readCssBundle(filePath: string): string {
+  const dir = dirname(filePath);
+  return readFileSync(filePath, 'utf8').replace(
+    /^\s*@import\s+['"](\.\/[^'"]+)['"];\s*$/gm,
+    (_m, rel: string) => readCssBundle(join(dir, rel)),
+  );
+}
+
+const chromeCss = readCssBundle(join(DOJO, 'dojo-chrome.css'));
 
 /**
  * Class families the shared chrome is allowed to own.

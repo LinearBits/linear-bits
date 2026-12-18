@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"sync"
@@ -962,5 +964,242 @@ func TestExternalServerUpdateValidationAndPlaygroundNonNilSlices(t *testing.T) {
 	toNone := reqJSON("PATCH", "/api/mcp/servers/"+created.Server.ID, `{"authType":"none"}`)
 	if toNone.Code != 200 {
 		t.Fatalf("bearer -> none failed: %d %s", toNone.Code, toNone.Body.String())
+	}
+}
+
+func TestUniversalLLMClientInteropDiscoveryAndConfidentialDCR(t *testing.T) {
+	profile := &identitykit.Profile{
+		ID:            "33333333-3333-4333-8333-333333333333",
+		Email:         "interop@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+	h := New(Deps{
+		Store:        store,
+		Auth:         fakeAuth{profile},
+		Profiles:     fakeProfiles{profile},
+		AppURL:       "https://linearbits.com",
+		APIPublicURL: "https://linearbits.com",
+		RegistryAuth: "v=MCPv1; k=ed25519; p=dGVzdHB1YmtleQ==",
+		Catalog: func(_ context.Context, _ *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Name: "search", Title: "Search LinearBits documents", Description: "Search learning materials",
+						Scope: ScopeLearnRead, Annotations: mcp.ReadOnly(),
+						InputSchema: mcp.Input(mcp.Fields{"query": mcp.Text("q", 200)}, "query"),
+						Run: func(_ context.Context, args map[string]any) (any, error) {
+							return map[string]any{"results": []map[string]string{{"id": "course:dsa", "title": "DSA", "url": "https://linearbits.com/learn/course/dsa"}}}, nil
+						},
+					},
+				},
+			}
+		},
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	req := func(method, path, body string, headers map[string]string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, path, bytes.NewBufferString(body))
+		for k, v := range headers {
+			r.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		return w
+	}
+
+	// 1. Custom URI schemes for Cursor, VS Code, Windsurf, Claude, Antigravity, Raycast pass; dangerous schemes fail.
+	for _, uri := range []string{
+		"cursor://anysphere.cursor-mcp/oauth/callback",
+		"vscode://vscode.mcp/oauth/callback",
+		"vscode-insiders://vscode.mcp/oauth/callback",
+		"windsurf://codeium.windsurf/oauth/callback",
+		"claude://claude.ai/oauth/callback",
+		"antigravity://oauth/callback",
+		"raycast://oauth/callback",
+		"com.example.app://oauth/cb",
+	} {
+		if !validRedirectURI(uri) {
+			t.Fatalf("expected valid redirect URI: %s", uri)
+		}
+	}
+	for _, bad := range []string{
+		"javascript:alert(1)",
+		"data:text/html,hi",
+		"file:///etc/passwd",
+		"http://evil.example/cb",
+		"chrome-extension://abc/cb",
+	} {
+		if validRedirectURI(bad) {
+			t.Fatalf("expected blocked redirect URI: %s", bad)
+		}
+	}
+
+	// 2. Discovery endpoints: OIDC alias, path-scoped AS metadata, Server Card, and Registry Auth.
+	for _, path := range []string{
+		"/.well-known/oauth-authorization-server",
+		"/.well-known/oauth-authorization-server/api/mcp",
+		"/.well-known/openid-configuration",
+	} {
+		w := req("GET", path, "", nil)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"client_secret_basic"`) || !strings.Contains(w.Body.String(), `"service_documentation":"https://linearbits.com/mcp"`) {
+			t.Fatalf("%s = %d %s", path, w.Code, w.Body.String())
+		}
+	}
+	for _, path := range []string{"/.well-known/mcp/server-card.json", "/.well-known/mcp.json"} {
+		w := req("GET", path, "", nil)
+		if w.Code != 200 || !strings.Contains(w.Body.String(), `"name":"com.linearbits/linearbits"`) || !strings.Contains(w.Body.String(), `"https://linearbits.com/api/mcp"`) || !strings.Contains(w.Body.String(), `"search"`) {
+			t.Fatalf("%s = %d %s", path, w.Code, w.Body.String())
+		}
+	}
+	regAuth := req("GET", "/.well-known/mcp-registry-auth", "", nil)
+	if regAuth.Code != 200 || strings.TrimSpace(regAuth.Body.String()) != "v=MCPv1; k=ed25519; p=dGVzdHB1YmtleQ==" {
+		t.Fatalf("registry auth = %d %q", regAuth.Code, regAuth.Body.String())
+	}
+
+	// 3. RFC 6750 §3.1: unauthenticated /api/mcp omits error="invalid_token" and includes resource_metadata + scope.
+	unauth := req("POST", "/api/mcp", `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, map[string]string{"Content-Type": "application/json"})
+	wwwAuth := unauth.Header().Get("WWW-Authenticate")
+	if unauth.Code != 401 || strings.Contains(wwwAuth, `error="invalid_token"`) || !strings.Contains(wwwAuth, `resource_metadata="https://linearbits.com/.well-known/oauth-protected-resource/api/mcp"`) || !strings.Contains(wwwAuth, `scope="learn:read"`) {
+		t.Fatalf("unauth challenge = %d %q", unauth.Code, wwwAuth)
+	}
+	badTok := req("POST", "/api/mcp", `{"jsonrpc":"2.0","id":1,"method":"initialize"}`, map[string]string{"Content-Type": "application/json", "Authorization": "Bearer lbj_invalid"})
+	if badTok.Code != 401 || !strings.Contains(badTok.Header().Get("WWW-Authenticate"), `error="invalid_token"`) {
+		t.Fatalf("bad token challenge = %d %q", badTok.Code, badTok.Header().Get("WWW-Authenticate"))
+	}
+
+	// 4. Confidential DCR client (client_secret_basic) + passthrough OIDC scopes + trailing-slash resource.
+	regBody := `{"client_name":"Cursor IDE","redirect_uris":["cursor://anysphere.cursor-mcp/oauth/callback"],"token_endpoint_auth_method":"client_secret_basic"}`
+	regRes := req("POST", "/api/oauth/register", regBody, map[string]string{"Content-Type": "application/json"})
+	var regOut oauthRegisterResponse
+	if regRes.Code != 201 || json.Unmarshal(regRes.Body.Bytes(), &regOut) != nil || !strings.HasPrefix(regOut.ClientSecret, "lbs_") {
+		t.Fatalf("confidential register = %d %s", regRes.Code, regRes.Body.String())
+	}
+
+	// Authorize without PKCE is allowed ONLY for confidential clients; passthrough OIDC scopes are stripped cleanly.
+	authPayload, _ := json.Marshal(map[string]string{
+		"clientId":    regOut.ClientID,
+		"redirectUri": "cursor://anysphere.cursor-mcp/oauth/callback",
+		"scope":       "openid offline_access learn:read",
+		"resource":    "https://linearbits.com/api/mcp/",
+	})
+	authRes := req("POST", "/api/mcp/oauth/authorize", string(authPayload), map[string]string{"Content-Type": "application/json"})
+	var authOut oauthAuthorizeResponse
+	if authRes.Code != 200 || json.Unmarshal(authRes.Body.Bytes(), &authOut) != nil {
+		t.Fatalf("confidential authorize = %d %s", authRes.Code, authRes.Body.String())
+	}
+	parsedRedirect, _ := url.Parse(authOut.Redirect)
+	code := parsedRedirect.Query().Get("code")
+
+	// Missing secret must be rejected with 401 invalid_client.
+	form := url.Values{
+		"grant_type":   {"authorization_code"},
+		"code":         {code},
+		"client_id":    {regOut.ClientID},
+		"redirect_uri": {"cursor://anysphere.cursor-mcp/oauth/callback"},
+		"resource":     {"https://linearbits.com/api/mcp/"},
+	}
+	noSecret := req("POST", "/api/oauth/token", form.Encode(), map[string]string{"Content-Type": "application/x-www-form-urlencoded"})
+	if noSecret.Code != 401 {
+		t.Fatalf("missing secret should return 401, got %d %s", noSecret.Code, noSecret.Body.String())
+	}
+
+	// Valid Basic auth succeeds and returns tokens.
+	basicCreds := base64.StdEncoding.EncodeToString([]byte(url.QueryEscape(regOut.ClientID) + ":" + url.QueryEscape(regOut.ClientSecret)))
+	basicForm := url.Values{
+		"grant_type":   {"authorization_code"},
+		"code":         {code},
+		"redirect_uri": {"cursor://anysphere.cursor-mcp/oauth/callback"},
+		"resource":     {"https://linearbits.com/api/mcp/"},
+	}
+	tokRes := req("POST", "/api/oauth/token", basicForm.Encode(), map[string]string{
+		"Content-Type":  "application/x-www-form-urlencoded",
+		"Authorization": "Basic " + basicCreds,
+	})
+	var tokOut issuedTokens
+	if tokRes.Code != 200 || json.Unmarshal(tokRes.Body.Bytes(), &tokOut) != nil || tokOut.Scope != ScopeLearnRead {
+		t.Fatalf("basic token exchange = %d %s", tokRes.Code, tokRes.Body.String())
+	}
+}
+
+func TestLiveCLIInteropAgainstGoServer(t *testing.T) {
+	cliPath := strings.TrimSpace(os.Getenv("LINEAR_MCP_CLI"))
+	if cliPath == "" {
+		t.Skip("set LINEAR_MCP_CLI=/path/to/linear-mcp/bin/linearbits-mcp.js to run cross-repo CLI E2E")
+	}
+	profile := &identitykit.Profile{
+		ID:            "44444444-4444-4444-8444-444444444444",
+		Email:         "cli-e2e@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+	var ts *httptest.Server
+	h := New(Deps{
+		Store:        store,
+		Auth:         fakeAuth{profile},
+		Profiles:     fakeProfiles{profile},
+		RegistryAuth: "v=MCPv1; k=ed25519; p=dGVzdHB1YmtleQ==",
+		Catalog: func(_ context.Context, _ *identitykit.Profile) Catalog {
+			return Catalog{
+				Tools: []mcp.Tool{
+					{
+						Name: "search", Title: "Search LinearBits documents", Description: "Search learning materials",
+						Scope: ScopeLearnRead, Annotations: mcp.ReadOnly(),
+						InputSchema: mcp.Input(mcp.Fields{"query": mcp.Text("q", 200)}, "query"),
+						Run: func(_ context.Context, args map[string]any) (any, error) {
+							return map[string]any{"results": []map[string]string{{"id": "course:dsa", "title": "Algorithms", "url": ts.URL + "/learn/course/dsa"}}}, nil
+						},
+					},
+				},
+			}
+		},
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+	ts = httptest.NewServer(mux)
+	defer ts.Close()
+	h.svc.appURL = ts.URL
+	h.svc.apiPublicURL = ts.URL
+
+	// Mint a real PAT through the Go API
+	patReq, _ := http.NewRequest("POST", ts.URL+"/api/mcp/tokens", strings.NewReader(`{"name":"CLI E2E","scopes":["learn:read"],"expiresInDays":7}`))
+	patReq.Header.Set("Content-Type", "application/json")
+	patResp, err := http.DefaultClient.Do(patReq)
+	if err != nil || patResp.StatusCode != 201 {
+		t.Fatalf("create pat: %v", err)
+	}
+	defer patResp.Body.Close()
+	var patOut createPersonalTokenResponse
+	if err := json.NewDecoder(patResp.Body).Decode(&patOut); err != nil {
+		t.Fatalf("decode pat: %v", err)
+	}
+
+	// 1. Run `linearbits-mcp doctor --json` against the real Go server
+	docCmd := exec.Command("node", cliPath, "doctor", "--json", "--url", ts.URL+"/api/mcp", "--token", patOut.Plaintext)
+	docOut, err := docCmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("doctor failed: %v\n%s", err, string(docOut))
+	}
+	if !strings.Contains(string(docOut), `"ok": true`) || !strings.Contains(string(docOut), `1 tool(s) available`) {
+		t.Fatalf("unexpected doctor output: %s", string(docOut))
+	}
+
+	// 2. Run `linearbits-mcp serve` stdio bridge against the real Go server
+	serveCmd := exec.Command("node", cliPath, "serve", "--url", ts.URL+"/api/mcp", "--token", patOut.Plaintext)
+	serveCmd.Stdin = strings.NewReader(
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}` + "\n" +
+			`{"jsonrpc":"2.0","method":"notifications/initialized"}` + "\n" +
+			`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search","arguments":{"query":"algo"}}}` + "\n",
+	)
+	var stderr bytes.Buffer
+	serveCmd.Stderr = &stderr
+	stdout, err := serveCmd.Output()
+	if err != nil {
+		t.Fatalf("serve failed: %v\nstderr: %s", err, stderr.String())
+	}
+	outStr := string(stdout)
+	if !strings.Contains(outStr, `"websiteUrl":"`+ts.URL+`"`) || !strings.Contains(outStr, `"Algorithms"`) {
+		t.Fatalf("unexpected stdio bridge output: %s", outStr)
 	}
 }

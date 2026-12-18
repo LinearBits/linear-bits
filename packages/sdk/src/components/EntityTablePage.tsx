@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Download,
   Info,
@@ -20,27 +11,21 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { Btn, Field, TextArea, TextInput } from '@linearbits/design/ui/formControls';
+import { Btn, Field, TextInput } from '@linearbits/design/ui/formControls';
 import { SegmentedBarSvg, type SegmentedBarItem } from '@linearbits/design/ui/MicroViz';
 import { Pager } from '@linearbits/design/ui/Pager';
-import { TimestampInfo } from '@linearbits/design/ui/TelemetryPrimitives';
 import { useToast } from '@linearbits/design/ui/toast';
 import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from '@linearbits/design/ui/typography';
-import { useOptionalPlatformHost, type EntityApi, type NotifyTone, type PlatformHost } from '../host';
-import type { EntityAction, EntityField, EntityRecord, EntitySurface } from '../module';
+import { useOptionalPlatformHost, type EntityApi, type NotifyTone } from '../host';
+import type { EntityAction, EntityRecord, EntitySurface } from '../module';
 import type { EntityActionContext } from '../module';
 import { DataTable, type DataTableColumn, type SortValue } from './DataTable';
+import { EntityFormSheet } from './EntityFormSheet';
 import { EntityRefPicker, useSdkRefLabels } from './EntityRefPicker';
-import {
-  checkRows,
-  formatRowsPlainText,
-  parseRowsDraft,
-  rowsDraftText,
-  rowsSpec,
-} from './entityRows';
-import { EntityRowsField, EntityRowsTable, type SdkRowInputProps } from './EntityRowsField';
-import { Badge, Callout, Select, Tabs, type TabItem } from './primitives';
-import { ConfirmDialog, Sheet } from './Sheet';
+import { rowsSpec } from './entityRows';
+import { canDeleteRecord, canEditRecord, downloadCsv, renderFieldCell } from './entityTableHelpers';
+import { Callout, Tabs, type TabItem } from './primitives';
+import { ConfirmDialog } from './Sheet';
 import { moveReviewFocus, RecordInspector } from './RecordReview';
 
 export interface EntityTablePageProps<R extends EntityRecord = EntityRecord> {
@@ -69,289 +54,6 @@ type SheetState<R extends EntityRecord> =
   | { readonly kind: 'detail'; readonly record: R }
   | { readonly kind: 'create' }
   | { readonly kind: 'edit'; readonly record: R };
-
-const FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-function escapeCsvCell(raw: string): string {
-  const safe = FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
-  return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
-}
-
-function downloadCsv(
-  filename: string,
-  fields: readonly EntityField[],
-  rows: readonly EntityRecord[],
-  refLabels?: ReadonlyMap<string, string>,
-) {
-  if (typeof document === 'undefined') return;
-  const header = fields.map((f) => escapeCsvCell(f.label)).join(',');
-  const lines = rows.map((row) =>
-    fields.map((f) => escapeCsvCell(formatPlainValue(f, row, refLabels))).join(','),
-  );
-  const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-let sdkDateFormatter: Intl.DateTimeFormat | null = null;
-let sdkDateTimeFormatter: Intl.DateTimeFormat | null = null;
-let sdkNumberFormatter: Intl.NumberFormat | null = null;
-const sdkCurrencyFormatters = new Map<string, Intl.NumberFormat>();
-
-function getCurrencyFormatter(currency: string): Intl.NumberFormat {
-  let fmt = sdkCurrencyFormatters.get(currency);
-  if (!fmt) {
-    fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency });
-    sdkCurrencyFormatters.set(currency, fmt);
-  }
-  return fmt;
-}
-
-function formatPlainValue(
-  field: EntityField,
-  record: EntityRecord,
-  refLabels?: ReadonlyMap<string, string>,
-): string {
-  const raw = record[field.key];
-  if (raw === null || raw === undefined || raw === '') return '';
-  if (field.type === 'boolean') return raw === true || raw === 'true' ? 'Yes' : 'No';
-  if (field.type === 'enum') {
-    const str = String(raw);
-    return field.options?.find((opt) => opt.value === str)?.label ?? str;
-  }
-  if (field.type === 'ref') {
-    const str = String(raw);
-    return refLabels?.get(str) ?? str;
-  }
-  if (field.type === 'date' || field.type === 'datetime') {
-    const dt = new Date(String(raw));
-    if (!Number.isNaN(dt.getTime())) {
-      if (field.type === 'datetime') {
-        sdkDateTimeFormatter ??= new Intl.DateTimeFormat(undefined, {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        });
-        return sdkDateTimeFormatter.format(dt);
-      }
-      sdkDateFormatter ??= new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-      return sdkDateFormatter.format(dt);
-    }
-  }
-  if (field.type === 'money' || field.type === 'number' || field.type === 'integer') {
-    const num = typeof raw === 'number' ? raw : Number(raw);
-    if (Number.isFinite(num)) {
-      if (field.type === 'money') {
-        const currency =
-          field.currencyField && typeof record[field.currencyField] === 'string'
-            ? String(record[field.currencyField])
-            : 'USD';
-        try {
-          return getCurrencyFormatter(currency).format(num);
-        } catch {
-          return String(num);
-        }
-      }
-      sdkNumberFormatter ??= new Intl.NumberFormat();
-      return sdkNumberFormatter.format(num);
-    }
-  }
-  if (field.type === 'percent') {
-    const num = typeof raw === 'number' ? raw : Number(raw);
-    if (Number.isFinite(num)) return `${num}%`;
-  }
-  if (field.type === 'json') {
-    if (rowsSpec(field)) {
-      return formatRowsPlainText(field, raw, (sub, row) => formatPlainValue(sub, row, refLabels));
-    }
-    if (typeof raw === 'object') return JSON.stringify(raw);
-  }
-  return String(raw);
-}
-
-function renderFieldCell(
-  field: EntityField,
-  record: EntityRecord,
-  refLabels?: ReadonlyMap<string, string>,
-  mode: 'cell' | 'detail' = 'cell',
-): ReactNode {
-  const raw = record[field.key];
-  if (rowsSpec(field)) {
-    if (mode === 'detail') {
-      return (
-        <EntityRowsTable
-          field={field}
-          value={raw}
-          renderSub={(sub, row) => renderFieldCell(sub, row, refLabels, 'cell')}
-          formatSub={(sub, row) => formatPlainValue(sub, row, refLabels)}
-        />
-      );
-    }
-    const summary = formatPlainValue(field, record, refLabels);
-    return summary || <span className="text-ink3">—</span>;
-  }
-  if (raw === null || raw === undefined || raw === '') {
-    return <span className="text-ink3">—</span>;
-  }
-  if (field.type === 'enum') {
-    const str = String(raw);
-    const opt = field.options?.find((o) => o.value === str);
-    return <Badge tone={opt?.tone ?? 'neutral'}>{opt?.label ?? str}</Badge>;
-  }
-  if (field.type === 'boolean') {
-    const yes = raw === true || raw === 'true';
-    return <Badge tone={yes ? 'good' : 'neutral'}>{yes ? 'Yes' : 'No'}</Badge>;
-  }
-  if (mode === 'detail' && field.type === 'datetime') {
-    const dt = new Date(String(raw));
-    if (!Number.isNaN(dt.getTime())) {
-      return <TimestampInfo value={dt} />;
-    }
-  }
-  return formatPlainValue(field, record, refLabels);
-}
-
-function toInputValue(field: EntityField, record?: EntityRecord): string {
-  if (rowsSpec(field)) {
-    return rowsDraftText(field, record ? record[field.key] : field.defaultValue);
-  }
-  const raw = record ? record[field.key] : field.defaultValue;
-  if (raw === null || raw === undefined) {
-    if (field.type === 'enum' && field.required) {
-      return field.options?.find((opt) => opt.selectable !== false)?.value ?? '';
-    }
-    return '';
-  }
-  if (field.type === 'json' && typeof raw === 'object') {
-    return JSON.stringify(raw, null, 2);
-  }
-  if (field.type === 'date' && typeof raw === 'string') {
-    return raw.slice(0, 10);
-  }
-  if (field.type === 'datetime' && typeof raw === 'string') {
-    return raw.slice(0, 16);
-  }
-  return String(raw);
-}
-
-function buildInitialDraft(
-  surface: EntitySurface,
-  mode: 'create' | 'edit',
-  record?: EntityRecord,
-): Record<string, string | boolean> {
-  const draft: Record<string, string | boolean> = {};
-  for (const field of surface.fields) {
-    if (field.type === 'boolean') {
-      const raw = record ? record[field.key] : field.defaultValue;
-      draft[field.key] = Boolean(raw);
-    } else {
-      draft[field.key] = toInputValue(field, record);
-    }
-  }
-  if (mode === 'create' && surface.initialStatus) {
-    const statusKey = surface.statusField ?? 'status';
-    if (!draft[statusKey]) {
-      draft[statusKey] = surface.initialStatus;
-    }
-  }
-  return draft;
-}
-
-function parseFieldPayload(
-  fields: readonly EntityField[],
-  draft: Readonly<Record<string, string | boolean>>,
-  mode: 'create' | 'edit',
-  currentStatus: string,
-): { values: Record<string, unknown>; errors: Record<string, string> } {
-  const values: Record<string, unknown> = {};
-  const errors: Record<string, string> = {};
-
-  for (const field of fields) {
-    if (field.readOnly) continue;
-    if (field.form === false) continue;
-    if (mode === 'edit' && field.form === 'create') continue;
-    if (mode === 'edit' && field.editableIn?.length && !field.editableIn.includes(currentStatus)) {
-      continue;
-    }
-    const raw = draft[field.key];
-    if (field.type === 'boolean') {
-      values[field.key] = Boolean(raw);
-      continue;
-    }
-    if (rowsSpec(field)) {
-      const checked = checkRows(field, parseRowsDraft(typeof raw === 'string' ? raw : '[]'));
-      if (checked.message) {
-        errors[field.key] = checked.message;
-      } else {
-        values[field.key] = checked.value;
-      }
-      continue;
-    }
-    const text = typeof raw === 'string' ? raw.trim() : '';
-    if (!text) {
-      if (field.required) {
-        errors[field.key] = `${field.label} is required`;
-      } else if (mode === 'edit') {
-        values[field.key] = null;
-      }
-      continue;
-    }
-    if (field.type === 'number' || field.type === 'money' || field.type === 'percent' || field.type === 'integer') {
-      const num = Number(text);
-      if (!Number.isFinite(num) || (field.type === 'integer' && !Number.isInteger(num))) {
-        errors[field.key] =
-          field.type === 'integer' ? 'Must be a whole number' : 'Must be a valid number';
-        continue;
-      }
-      values[field.key] = num;
-      continue;
-    }
-    if (field.type === 'json') {
-      try {
-        values[field.key] = JSON.parse(text);
-      } catch {
-        errors[field.key] = 'Must be valid JSON';
-      }
-      continue;
-    }
-    values[field.key] = text;
-  }
-
-  return { values, errors };
-}
-
-function isRecordLocked(surface: EntitySurface, record: EntityRecord): boolean {
-  if (!surface.lockedWhen) return false;
-  return Object.entries(surface.lockedWhen).some(([k, v]) => record[k] === v);
-}
-
-function canEditRecord(
-  surface: EntitySurface,
-  record: EntityRecord,
-  canPerm: (p: string) => boolean,
-): boolean {
-  if (surface.allowEdit === false) return false;
-  if (!canPerm(`${surface.resource}:edit`)) return false;
-  return !isRecordLocked(surface, record);
-}
-
-function canDeleteRecord(
-  surface: EntitySurface,
-  record: EntityRecord,
-  canPerm: (p: string) => boolean,
-): boolean {
-  if (surface.allowDelete === false) return false;
-  if (!canPerm(`${surface.resource}:delete`)) return false;
-  if (isRecordLocked(surface, record)) return false;
-  if (surface.deletableIn?.length) {
-    const status = String(record[surface.statusField ?? 'status'] ?? '');
-    return surface.deletableIn.includes(status);
-  }
-  return true;
-}
 
 /**
  * Ready-made CRUD list + search + filter + sortable table + detail/edit Sheet
@@ -532,7 +234,17 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
         setLoading(false);
       });
     return () => controller.abort();
-  }, [appliedQuery, effectiveApi, listFilter, page, pageSize, refreshTick, sort, surface.searchFields, surface.title]);
+  }, [
+    appliedQuery,
+    effectiveApi,
+    listFilter,
+    page,
+    pageSize,
+    refreshTick,
+    sort,
+    surface.searchFields,
+    surface.title,
+  ]);
 
   const visibleFields = useMemo(
     () => surface.fields.filter((f) => f.column !== false),
@@ -646,14 +358,14 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
   const [showInfo, setShowInfo] = useState(false);
   const statusSegments = useMemo((): readonly SegmentedBarItem[] => {
     if (!surface.statusTabs?.length || rows.length === 0) return [];
-    const statusFieldDef = surface.fields.find((f) => f.key === statusKey);
+    const statusDef = surface.fields.find((f) => f.key === statusKey);
     const counts = new Map<string, number>();
     for (const row of rows) {
       const val = String(row[statusKey] ?? '');
       if (val) counts.set(val, (counts.get(val) ?? 0) + 1);
     }
     return surface.statusTabs.map((status) => {
-      const opt = statusFieldDef?.options?.find((o) => o.value === status);
+      const opt = statusDef?.options?.find((o) => o.value === status);
       const rawTone = opt?.tone;
       const tone =
         rawTone === 'good' || rawTone === 'warn' || rawTone === 'bad' || rawTone === 'accent'
@@ -896,8 +608,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                     aria-label={`Remove ${field.label.toLowerCase()} filter`}
                     data-filter-chip={field.key}
                     onClick={() => {
-                      const neighbour =
-                        activeRefFilters[index + 1] ?? activeRefFilters[index - 1];
+                      const neighbour = activeRefFilters[index + 1] ?? activeRefFilters[index - 1];
                       chipFocusAfter.current = neighbour?.key ?? '';
                       setRefFilters((prev) => {
                         const next = { ...prev };
@@ -1089,8 +800,11 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
           <span className="text-xs text-ink3">
             {total} {total === 1 ? surface.noun.toLowerCase() : surface.title.toLowerCase()}
           </span>
-          <Pager page={page - 1} pageCount={pageCount}
-            onPageChange={(zeroBased) => setPage(zeroBased + 1)} />
+          <Pager
+            page={page - 1}
+            pageCount={pageCount}
+            onPageChange={(zeroBased) => setPage(zeroBased + 1)}
+          />
         </div>
       )}
 
@@ -1135,293 +849,5 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
         onClose={() => setPendingAction(null)}
       />
     </div>
-  );
-}
-
-function SdkFieldInput({
-  host,
-  field,
-  value,
-  onChange,
-  disabled = false,
-  'aria-describedby': describedBy,
-  'aria-invalid': invalid,
-  'aria-required': ariaRequired,
-  nested = false,
-}: SdkRowInputProps & { readonly host: PlatformHost | null; readonly nested?: boolean }) {
-  const NestedInput = useCallback(
-    (props: SdkRowInputProps) => <SdkFieldInput {...props} host={host} nested />,
-    [host],
-  );
-
-  if (field.type === 'boolean') {
-    return (
-      <label className="inline-flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          checked={Boolean(value)}
-          disabled={disabled}
-          aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
-          aria-required={ariaRequired}
-          onChange={(e) => onChange(e.target.checked)}
-          className="accent-[var(--accent)]"
-        />
-        <span>{field.label}</span>
-      </label>
-    );
-  }
-
-  if (field.type === 'enum') {
-    const options = [
-      ...(field.required ? [] : [{ value: '', label: 'Select…' }]),
-      ...(field.options ?? [])
-        .filter((opt) => opt.selectable !== false || opt.value === value)
-        .map((opt) => ({ value: opt.value, label: opt.label })),
-    ];
-    return (
-      <Select
-        options={options}
-        disabled={disabled}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        aria-required={ariaRequired}
-        value={typeof value === 'string' ? value : ''}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  }
-
-  // Rows inside a row are edited as their JSON, which saves exactly what was
-  // typed; the structured editor would hand its untyped drafts to the outer row.
-  if (rowsSpec(field) && !nested) {
-    return (
-      <EntityRowsField
-        field={field}
-        value={typeof value === 'string' ? value : '[]'}
-        disabled={disabled}
-        Input={NestedInput}
-        onChange={onChange}
-      />
-    );
-  }
-
-  if (field.type === 'ref' && field.refEntity && host) {
-    return (
-      <EntityRefPicker
-        host={host}
-        entity={field.refEntity}
-        filter={field.refFilter}
-        name={field.key}
-        label={field.label}
-        value={typeof value === 'string' ? value : ''}
-        required={field.required === true}
-        disabled={disabled}
-        placeholder={field.placeholder}
-        onChange={onChange}
-        aria-describedby={describedBy}
-        aria-invalid={invalid}
-        aria-required={ariaRequired}
-      />
-    );
-  }
-
-  if (field.type === 'longtext' || field.type === 'json') {
-    return (
-      <TextArea
-        disabled={disabled}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        aria-required={ariaRequired}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={field.placeholder}
-        rows={field.type === 'json' ? 5 : 3}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  }
-
-  const inputType =
-    field.type === 'number' ||
-    field.type === 'integer' ||
-    field.type === 'money' ||
-    field.type === 'percent'
-      ? 'number'
-      : field.type === 'date'
-        ? 'date'
-        : field.type === 'datetime'
-          ? 'datetime-local'
-          : field.type === 'email'
-            ? 'email'
-            : field.type === 'phone'
-              ? 'tel'
-              : field.type === 'url'
-                ? 'url'
-                : 'text';
-
-  return (
-    <TextInput
-      type={inputType}
-      disabled={disabled}
-      aria-describedby={describedBy}
-      aria-invalid={invalid || undefined}
-      aria-required={ariaRequired}
-      step={field.type === 'integer' ? '1' : inputType === 'number' ? 'any' : undefined}
-      value={typeof value === 'string' ? value : ''}
-      placeholder={field.placeholder}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  );
-}
-
-function EntityFormSheet<R extends EntityRecord>({
-  mode,
-  surface,
-  record,
-  api,
-  host,
-  restoreFocusTo,
-  onClose,
-  onSaved,
-  onError,
-}: {
-  readonly mode: 'create' | 'edit';
-  readonly surface: EntitySurface;
-  readonly record?: R | undefined;
-  readonly api: EntityApi<R>;
-  readonly host: PlatformHost | null;
-  readonly restoreFocusTo?: React.RefObject<HTMLButtonElement | null> | undefined;
-  readonly onClose: () => void;
-  readonly onSaved: (record: R, verb: 'created' | 'updated') => void;
-  readonly onError: (message: string) => void;
-}) {
-  const [draft, setDraft] = useState(() => buildInitialDraft(surface, mode, record));
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const currentStatus = String(record?.[surface.statusField ?? 'status'] ?? surface.initialStatus ?? '');
-  const RowInput = useCallback(
-    (props: SdkRowInputProps) => <SdkFieldInput {...props} host={host} nested />,
-    [host],
-  );
-
-  const editableFields = useMemo(
-    () =>
-      surface.fields.filter((field) => {
-        if (field.readOnly || field.form === false) return false;
-        if (mode === 'edit' && field.form === 'create') return false;
-        if (mode === 'edit' && field.editableIn?.length && !field.editableIn.includes(currentStatus)) {
-          return false;
-        }
-        return true;
-      }),
-    [currentStatus, mode, surface.fields],
-  );
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const { values, errors: fieldErrors } = parseFieldPayload(
-      surface.fields,
-      draft,
-      mode,
-      currentStatus,
-    );
-    if (Object.keys(fieldErrors).length > 0) {
-      setErrors(fieldErrors);
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const saved =
-        mode === 'create'
-          ? await api.create(values)
-          : await api.update(
-              String(record?.id ?? ''),
-              values,
-              typeof record?.['updatedAt'] === 'string' ? record['updatedAt'] : undefined,
-            );
-      onSaved(saved, mode === 'create' ? 'created' : 'updated');
-    } catch (err) {
-      onError(err instanceof Error ? err.message : `Failed to save ${surface.noun}`);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <Sheet
-      open
-      onClose={onClose}
-      restoreFocusTo={restoreFocusTo}
-      title={mode === 'create' ? `New ${surface.noun}` : `Edit ${surface.noun}`}
-      footer={
-        <>
-          <Btn variant="quiet" size="sm" onClick={onClose} disabled={submitting}>
-            Cancel
-          </Btn>
-          <Btn variant="primary" size="sm" type="submit" form={`entity-form-${surface.id}`} loading={submitting}>
-            {mode === 'create' ? `Create ${surface.noun}` : 'Save changes'}
-          </Btn>
-        </>
-      }
-    >
-      <form
-        id={`entity-form-${surface.id}`}
-        noValidate
-        onSubmit={(e) => void handleSubmit(e)}
-        className="flex flex-col gap-3"
-      >
-        {editableFields.map((field) => {
-          const val = draft[field.key];
-          const setVal = (next: string | boolean) => {
-            setDraft((prev) => ({ ...prev, [field.key]: next }));
-            setErrors((prev) => {
-              if (!prev[field.key]) return prev;
-              const copy = { ...prev };
-              delete copy[field.key];
-              return copy;
-            });
-          };
-
-          if (rowsSpec(field)) {
-            return (
-              <EntityRowsField
-                key={field.key}
-                field={field}
-                value={typeof val === 'string' ? val : '[]'}
-                Input={RowInput}
-                hint={field.hint}
-                error={errors[field.key]}
-                onChange={setVal}
-              />
-            );
-          }
-
-          if (field.type === 'boolean') {
-            return (
-              <Field key={field.key} hint={field.hint} error={errors[field.key]}>
-                <SdkFieldInput host={host} field={field} value={Boolean(val)} onChange={setVal} />
-              </Field>
-            );
-          }
-
-          return (
-            <Field
-              key={field.key}
-              label={field.label}
-              required={field.required}
-              hint={field.hint}
-              error={errors[field.key]}
-            >
-              <SdkFieldInput
-                host={host}
-                field={field}
-                value={typeof val === 'string' ? val : ''}
-                onChange={setVal}
-              />
-            </Field>
-          );
-        })}
-      </form>
-    </Sheet>
   );
 }

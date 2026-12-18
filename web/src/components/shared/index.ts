@@ -1,5 +1,4 @@
 export * from './CategorySelectItems';
-export * from './ConnectionDot';
 export * from './SwipeHint';
 export * from './LanguageCardStrip';
 export * from './MoveLog';

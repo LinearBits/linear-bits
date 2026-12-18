@@ -154,7 +154,7 @@ interface LibraryCompanyCount {
   count: number;
 }
 
-export interface LibraryPatternCount {
+interface LibraryPatternCount {
   label: string;
   count: number;
 }

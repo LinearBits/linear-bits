@@ -81,7 +81,7 @@ export type SubDocCursorPeers = Record<
 >;
 export type SubDocCursorMap = Record<string, SubDocCursorPeers>;
 
-export interface CanvasCommsMessage {
+interface CanvasCommsMessage {
   id: string;
   fromId: string;
   authorKey: string;
@@ -90,7 +90,7 @@ export interface CanvasCommsMessage {
   at: number;
 }
 
-export interface CanvasCommsReaction {
+interface CanvasCommsReaction {
   id: string;
   fromId: string;
   emoji: string;

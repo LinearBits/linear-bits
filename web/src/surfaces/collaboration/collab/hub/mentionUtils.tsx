@@ -7,12 +7,12 @@ export interface MentionCandidate {
 }
 
 /** Extracts active `@query` right before the end of `value`, if typing an @mention. */
-export function activeMentionQuery(value: string): string | null {
+function activeMentionQuery(value: string): string | null {
   const match = /(?:^|\s)@([^\s@]{0,24})$/.exec(value);
   return match ? match[1]! : null;
 }
 
-export function applyMention(value: string, name: string): string {
+function applyMention(value: string, name: string): string {
   return value.replace(/(?:^|\s)@([^\s@]{0,24})$/, (full) => {
     const lead = full.startsWith(' ') || full.startsWith('\n') ? full[0] : '';
     return `${lead}@${name} `;

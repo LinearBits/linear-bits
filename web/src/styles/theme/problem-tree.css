@@ -1,0 +1,1002 @@
+/* Syntax palette for example values. Each hue is mixed toward --ink so it
+   darkens on light paper and lightens on dark, keeping text contrast. */
+.example-io-canvas {
+  --io-tok-num: color-mix(in srgb, #d97706 74%, var(--ink));
+  --io-tok-str: color-mix(in srgb, #059669 74%, var(--ink));
+  --io-tok-key: color-mix(in srgb, #0284c7 72%, var(--ink));
+  --io-tok-ident: color-mix(in srgb, #4f46e5 62%, var(--ink));
+  --io-tok-lit: color-mix(in srgb, #9333ea 70%, var(--ink));
+  --io-tok-op: color-mix(in srgb, #db2777 72%, var(--ink));
+  --io-tok-punct: color-mix(in srgb, var(--ink3) 85%, transparent);
+  --io-bracket-0: color-mix(in srgb, var(--ink) 82%, transparent);
+  --io-bracket-1: color-mix(in srgb, #2563eb 74%, var(--ink));
+  --io-bracket-2: color-mix(in srgb, #0d9488 76%, var(--ink));
+}
+
+.example-io-code {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  font-size: max(0.75rem, 0.95em);
+  font-variant-ligatures: none;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.io-tok--num {
+  color: var(--io-tok-num);
+}
+
+.io-tok--str {
+  color: var(--io-tok-str);
+}
+
+.io-tok--key {
+  color: var(--io-tok-key);
+}
+
+.io-tok--ident {
+  color: var(--io-tok-ident);
+}
+
+.io-tok--lit {
+  color: var(--io-tok-lit);
+  font-style: italic;
+}
+
+.io-tok--op {
+  color: var(--io-tok-op);
+  font-weight: 600;
+}
+
+.io-tok--punct {
+  color: var(--io-tok-punct);
+}
+
+.io-tok--bracket {
+  font-weight: 650;
+}
+
+.io-tok--bracket[data-depth='0'] {
+  color: var(--io-bracket-0);
+}
+
+.io-tok--bracket[data-depth='1'] {
+  color: var(--io-bracket-1);
+}
+
+.io-tok--bracket[data-depth='2'] {
+  color: var(--io-bracket-2);
+}
+
+.example-io-code[data-tone='prose'] .io-tok--num {
+  font-weight: 600;
+}
+
+/* Pretty-printed value: one row per line with a quiet gutter. */
+.example-io-code--block {
+  max-height: 20rem;
+  margin-top: 0.1rem;
+  padding: 0.35rem 0;
+  overflow: hidden auto;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel2) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--edge) 45%, transparent);
+  tab-size: 2;
+}
+
+.example-io-code__line {
+  display: flex;
+  min-width: 0;
+}
+
+.example-io-code__line:hover {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.example-io-code__gutter {
+  flex: 0 0 auto;
+  min-width: calc(var(--io-gutter-ch, 1) * 1ch + 1.1rem);
+  padding: 0 0.55rem 0 0.4rem;
+  color: color-mix(in srgb, var(--ink3) 60%, transparent);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+/* A long row wraps with a hanging indent two columns past its own level, so
+   the wrap never reads as a sibling key. --io-indent is the leading-space count. */
+.example-io-code__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 0.6rem;
+  padding-left: calc((var(--io-indent, 0) + 2) * 1ch);
+  text-indent: calc((var(--io-indent, 0) + 2) * -1ch);
+}
+
+.problem-reference-code {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.problem-reference-code .highlighted-code,
+.problem-reference-code .highlighted-code.piece-code {
+  font-size: var(--pp-fs-code);
+  line-height: var(--pp-lh-code);
+}
+
+.problem-example-index {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: var(--pp-fs-chip, 0.625rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
+.problem-example-index--idle {
+  border-color: color-mix(in srgb, var(--edge) 85%, transparent);
+  background: color-mix(in srgb, var(--panel2) 55%, transparent);
+  color: var(--ink3);
+}
+
+.problem-example-index--active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.problem-tree-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.problem-tree-meta__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.problem-tree-meta__chips .problem-tags {
+  padding: 0;
+}
+
+.problem-tree-meta__summary {
+  margin: 0;
+  font-size: var(--pp-fs-body);
+  font-weight: 450;
+  letter-spacing: -0.005em;
+  line-height: var(--pp-lh-body);
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+
+.problem-tree-example-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* --- Problem outline tree (compact brief) --- */
+.problem-tree {
+  --pt-row: 28px;
+  --pt-indent: 12px;
+  --pt-rail: color-mix(in srgb, var(--edge) 48%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0 0 2px;
+}
+
+.problem-tree-node {
+  position: relative;
+  min-width: 0;
+}
+
+.problem-tree-node--muted > .problem-tree-row {
+  opacity: 0.68;
+}
+
+.problem-tree-node--muted:hover > .problem-tree-row {
+  opacity: 1;
+}
+
+.problem-tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--pt-row);
+  padding: 2px 6px 2px calc(var(--pt-depth, 0) * var(--pt-indent) + 2px);
+  margin-inline: 1px;
+  border-radius: 6px;
+  color: var(--ink);
+  cursor: pointer;
+  outline: none;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.problem-tree-row:hover {
+  background: color-mix(in srgb, var(--accent-bg) 18%, transparent);
+}
+
+.problem-tree-row:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.problem-tree-row--selected,
+.problem-tree-node--selected > .problem-tree-row {
+  background: color-mix(in srgb, var(--accent-bg) 48%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.problem-tree-row--active-path {
+  color: var(--ink);
+}
+
+/* L-shaped guide rails */
+.problem-tree-rail {
+  position: absolute;
+  left: calc(var(--pt-depth, 0) * var(--pt-indent) - 5px);
+  top: 0;
+  bottom: 50%;
+  width: 9px;
+  border-left: 1px solid var(--pt-rail);
+  border-bottom: 1px solid var(--pt-rail);
+  border-bottom-left-radius: 3px;
+  pointer-events: none;
+}
+
+.problem-tree-node > .problem-tree-row > .problem-tree-rail {
+  display: block;
+}
+
+.problem-tree-node--root > .problem-tree-row > .problem-tree-rail {
+  display: none;
+}
+
+/* Continue the vertical guide past mid-row for non-terminal siblings. */
+.problem-tree-node:not(.problem-tree-node--root):not(.problem-tree-node--last)::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--pt-depth, 0) * var(--pt-indent) - 5px);
+  top: calc(var(--pt-row) / 2);
+  bottom: 0;
+  width: 1px;
+  background: var(--pt-rail);
+  pointer-events: none;
+}
+
+.problem-tree-group {
+  position: relative;
+  min-width: 0;
+}
+
+.problem-tree-chevron {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--ink3);
+  transition: transform 0.14s ease;
+}
+
+.problem-tree-chevron--open {
+  transform: rotate(90deg);
+  color: var(--accent-text);
+}
+
+.problem-tree-chevron--spacer {
+  visibility: hidden;
+}
+
+.problem-tree-icon {
+  color: color-mix(in srgb, var(--accent) 62%, var(--ink3));
+  flex-shrink: 0;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.problem-tree-label {
+  font-size: var(--pp-fs-section, 0.6875rem);
+  font-weight: 650;
+  letter-spacing: var(--pp-track-section, 0.04em);
+  line-height: var(--pp-lh-tight, 1.3);
+  text-transform: none;
+}
+
+.problem-tree-row:has(.problem-tree-title) {
+  align-items: flex-start;
+  min-height: 0;
+  padding-top: 0.15rem;
+  padding-bottom: 0.1rem;
+  margin-bottom: 0;
+}
+
+.problem-tree-node--masthead > .problem-tree-row {
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.problem-tree-node--masthead > .problem-tree-row:hover {
+  background: transparent;
+}
+
+.problem-tree-node--masthead > .problem-tree-row .problem-tree-rail,
+.problem-tree-node--masthead > .problem-tree-row .problem-tree-chevron {
+  display: none;
+}
+
+.problem-tree-row .problem-tree-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  font-size: var(--pp-fs-title, 0.9375rem);
+  font-weight: 700;
+  letter-spacing: var(--pp-track-title, -0.02em);
+  line-height: var(--pp-lh-tight, 1.22);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.problem-tree-row:has(.problem-tree-title) .problem-tree-icon {
+  margin-top: 0.15rem;
+  color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+}
+
+.problem-tree-row:has(.problem-tree-title) .problem-tree-chevron {
+  margin-top: 0.2rem;
+}
+
+.problem-tree-badge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
+  background: color-mix(in srgb, var(--panel2) 55%, transparent);
+  padding: 0 4px;
+  min-height: 0.95rem;
+  font-size: var(--pp-fs-chip, 0.625rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--pp-track-meta, 0.02em);
+  line-height: 0.95rem;
+  color: var(--ink3);
+}
+
+.problem-tree-node--selected > .problem-tree-row .problem-tree-badge,
+.problem-tree-row--selected .problem-tree-badge {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--edge));
+  color: var(--ink2);
+}
+
+.problem-tree-flash {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
+  animation: problem-tree-pulse 0.7s ease;
+}
+
+@keyframes problem-tree-pulse {
+  from {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.problem-tree-leaf {
+  min-width: 0;
+  margin: 2px 4px 6px calc(var(--pt-depth, 0) * var(--pt-indent) + 18px);
+  padding: 0.35rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 38%, transparent);
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 58%, transparent), transparent 72%),
+    color-mix(in srgb, var(--panel2) 32%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--surface) 40%, transparent);
+}
+
+.problem-tree-node--masthead > .problem-tree-leaf {
+  margin: 0.05rem 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.problem-tree-node--examples > .problem-tree-leaf {
+  margin: 0.1rem 0 0.22rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.problem-tree-node--active-path > .problem-tree-leaf {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--edge));
+}
+
+.problem-tree-node--masthead.problem-tree-node--active-path > .problem-tree-leaf {
+  border: none;
+}
+
+/* --- Jigsaw connector (studio mosaic) ---------------------------------------
+   The Brief plugs into the design board: a soft glow under a flowing dashed
+   line, with a mini puzzle piece riding the path. Accent arrives via
+   currentColor from the edge component. */
+.puzzle-edge__glow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0.16;
+}
+
+.puzzle-edge__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 7 9;
+  /* A few flows then rest — an infinite dash march repainted an idle canvas
+     every frame until relock. */
+  animation: puzzle-flow 1.2s linear 4;
+}
+
+@keyframes puzzle-flow {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+
+/* Halo via a painted stroke, not filter: drop-shadow — the piece moves every
+   frame, and a filter re-rasterized on each one. */
+.puzzle-edge__piece {
+  fill: currentColor;
+  opacity: 0.95;
+  stroke: color-mix(in srgb, currentColor 35%, transparent);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+/* Invisible edge anchor — the node's jigsaw knob/socket carries the visual. */
+.react-flow__handle.puzzle-anchor {
+  width: 2px !important;
+  height: 2px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+/* Puzzle-piece node: SVG fill owns the silhouette; body is clipped to the
+   jigsaw path so content respects sockets. Fill chrome sits behind the body;
+   outline chrome sits above so the lock stroke isn't covered. Straight border,
+   sheen, and rectangular shadows are suppressed — they would betray the old box. */
+.panel-node--puzzle {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  background-color: transparent !important;
+}
+
+.puzzle-node-chrome {
+  position: absolute;
+  /* Keep in sync with PUZZLE_BLEED in puzzleChrome.tsx (YK+KR + 3 = 22). */
+  inset: -22px;
+  width: calc(100% + 44px);
+  height: calc(100% + 44px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.puzzle-node-chrome--fill {
+  z-index: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.14)) drop-shadow(0 12px 28px rgba(0, 0, 0, 0.18));
+}
+
+/* The silhouette path changes every resize frame; the 28px blur re-rasterized
+   with it. Keep only the contact shadow until the gesture ends. */
+.panel-node--resizing .puzzle-node-chrome--fill {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.14));
+}
+
+.puzzle-node-chrome--outline {
+  z-index: 2;
+}
+
+/* Docked flush: keep lift downward so the partner isn't painted with a
+   sideways shade. No silhouette stroke — joint rims carry the seam cue. */
+.puzzle-node-chrome--fill.is-docked {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.08)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.12));
+}
+
+.puzzle-node-chrome.is-docked .puzzle-node-chrome__stroke {
+  stroke: none;
+}
+
+.puzzle-node-chrome__fill {
+  fill: var(--panel);
+}
+
+.puzzle-node-chrome__stroke {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.panel-node--puzzle.selected .puzzle-node-chrome__stroke {
+  stroke: color-mix(in srgb, var(--accent) 70%, var(--edge));
+  stroke-width: 1.5;
+}
+
+/* Selection must not reintroduce a docked silhouette stroke. */
+.panel-node--puzzle.selected .puzzle-node-chrome.is-docked .puzzle-node-chrome__stroke {
+  stroke: none;
+}
+
+.puzzle-node-chrome__rim {
+  fill: none;
+  /* Open seam: bright connector colour so the joint matches the traveling
+     puzzle edge. (--accent dims on dark panels; --edge-active stays legible.) */
+  stroke: var(--edge-active);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Docked: quiet lock line — dual joints should feel machined, not outlined. */
+.puzzle-node-chrome__rim.is-locked {
+  stroke: color-mix(in srgb, var(--edge) 78%, var(--ink3));
+  stroke-width: 1.6;
+  opacity: 0.92;
+}
+
+/* Pulled apart: the open joint breathes, inviting the piece back. A few breaths
+   (ending on the bright 50% frame, which matches the rest state) rather than
+   forever: the rim sits in a panel-sized SVG, so each frame repaints all of it. */
+.puzzle-node-chrome__rim.is-open {
+  stroke-width: 2;
+  animation: puzzle-breathe 2.4s ease-in-out 3.5;
+}
+
+@keyframes puzzle-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Seam grip — localized to each joint so the rest of the edge stays free for
+   NodeResizer. Body content (nodrag trees, canvases) still covers most pixels. */
+.puzzle-grip {
+  position: absolute;
+  z-index: 10;
+  cursor: grab;
+}
+
+.puzzle-grip:active {
+  cursor: grabbing;
+}
+
+.puzzle-grip--left,
+.puzzle-grip--right {
+  width: 14px;
+}
+
+.puzzle-grip--left {
+  left: 0;
+}
+
+.puzzle-grip--right {
+  right: 0;
+}
+
+.puzzle-grip--top,
+.puzzle-grip--bottom {
+  height: 14px;
+}
+
+.puzzle-grip--top {
+  top: 0;
+}
+
+.puzzle-grip--bottom {
+  bottom: 0;
+}
+
+/* Full-side fallback (non-joint) kept for any legacy callers. */
+.puzzle-grip--left:not(.puzzle-grip--joint),
+.puzzle-grip--right:not(.puzzle-grip--joint) {
+  top: 0;
+  height: 100%;
+}
+
+.puzzle-grip--top:not(.puzzle-grip--joint),
+.puzzle-grip--bottom:not(.puzzle-grip--joint) {
+  left: 0;
+  width: 100%;
+}
+
+/* Dock pop — the piece just snapped home. */
+.panel-node--puzzle-pop {
+  animation: puzzle-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+@keyframes puzzle-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puzzle-edge__piece {
+    display: none;
+  }
+
+  .puzzle-edge__line,
+  .puzzle-node-chrome__rim.is-open,
+  .panel-node--puzzle-pop {
+    animation: none;
+  }
+}
+
+.overview-view-switch {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 58%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.overview-view-tab {
+  border-radius: 999px !important;
+  letter-spacing: 0.04em;
+}
+
+.overview-view-tab--active {
+  background: color-mix(in srgb, var(--accent) 88%, var(--accent-bg)) !important;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.overview-view-tab--idle:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border)) !important;
+}
+
+.problem-overview-stage,
+.overview-content-column--animate {
+  min-width: 0;
+}
+
+.overview-transport-strip {
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent) 28%) !important;
+  background: color-mix(in srgb, var(--surface) 68%, transparent) !important;
+}
+
+/* Studio stage polish: split layout, content cards, arc rail, and footer actions. */
+.studio-split-layout {
+  position: relative;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 6%, transparent) 0,
+      transparent 34%
+    ),
+    transparent;
+}
+
+.studio-content-panel__inner {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 3%, transparent) 0 1px,
+      transparent 1px
+    ),
+    transparent;
+  background-size: 30px 100%;
+}
+
+.studio-content-card {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%) !important;
+  border-radius: 12px !important;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 7%, transparent) 0,
+      transparent 36%
+    ),
+    color-mix(in srgb, var(--surface) 72%, transparent) !important;
+  box-shadow:
+    0 16px 38px color-mix(in srgb, var(--bg) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+.studio-panel-stage-body,
+.studio-assemble-stage-body {
+  min-width: 0;
+}
+
+.studio-split-footer {
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent) 28%) !important;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--surface) 72%, transparent),
+    color-mix(in srgb, var(--panel2) 48%, transparent)
+  ) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px);
+}
+
+.studio-arc-rail {
+  min-width: 0;
+}
+
+.studio-arc-rail__item {
+  min-width: 0;
+}
+
+.studio-arc-rail__sep {
+  color: color-mix(in srgb, var(--text-3) 56%, var(--accent) 18%) !important;
+}
+
+.studio-arc-step {
+  border: 1px solid transparent;
+  letter-spacing: 0.04em;
+}
+
+.studio-arc-step--active {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 74%, var(--surface)) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.studio-arc-step--done {
+  border-color: color-mix(in srgb, var(--good) 28%, var(--border));
+  background: color-mix(in srgb, var(--good-bg) 28%, transparent);
+}
+
+.studio-arc-step--todo {
+  border-color: color-mix(in srgb, var(--border) 56%, transparent);
+  background: color-mix(in srgb, var(--panel) 36%, transparent);
+}
+
+/* Problem interaction polish: collapsed rail, inspector dock. */
+.problem-collapsed-rail {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--surface) 56%, transparent) !important;
+}
+
+.problem-collapsed-rail__button {
+  border-color: color-mix(in srgb, var(--border) 68%, transparent) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--panel) 48%, transparent);
+}
+
+.problem-collapsed-rail__button:hover {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border)) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.problem-collapsed-rail__label {
+  letter-spacing: 0.18em;
+  color: color-mix(in srgb, var(--text-3) 74%, var(--accent) 26%) !important;
+}
+
+/* Study component polish: assemble modes, recall editor shell, toolbar groups. */
+.study-assemble-shell,
+.recall-pane-shell,
+.recall-editor-shell {
+  min-width: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 7%, transparent) 0,
+      transparent 36%
+    ),
+    color-mix(in srgb, var(--surface) 38%, transparent);
+}
+
+.assemble-mode-empty {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 3%, transparent) 0 1px,
+      transparent 1px
+    ),
+    transparent;
+  background-size: 30px 100%;
+}
+
+.studio-recall-toolbar {
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent) 28%) !important;
+  background: color-mix(in srgb, var(--surface) 64%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+}
+
+.recall-toolbar-divider {
+  opacity: 0.65;
+}
+
+.recall-toolbar-menu-panel {
+  min-width: 12rem;
+}
+
+.recall-toolbar-menu-panel__group {
+  border-radius: 0.5rem !important;
+}
+
+.recall-toolbar-menu-panel__body .toolbar-group-btn {
+  height: 1.75rem;
+  min-width: 1.75rem;
+}
+
+.recall-toolbar-menu-panel__header {
+  background: color-mix(in srgb, var(--surface-2) 50%, transparent);
+}
+
+.recall-toolbar-menu-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -2px;
+}
+
+.recall-toolbar-menu-trigger:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1px;
+}
+
+.recall-toolbar-menu-badge {
+  line-height: 1.1;
+}
+
+.assemble-mode-workspace {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--accent) 4%, transparent) 0 1px,
+      transparent 1px
+    ),
+    transparent;
+  background-size: 28px 100%;
+}
+
+.recall-split-editor.recall-editor-shell,
+.recall-pane-shell .recall-split-editor {
+  border-radius: 18px;
+}
+
+.toolbar-group {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%) !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--panel) 50%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+.toolbar-group-btn {
+  border-color: color-mix(in srgb, var(--border) 72%, transparent) !important;
+}
+
+/* Joined-border look: strip the trailing border on the group's last child,
+   whether the button sits directly in the group or inside a tooltip wrapper. */
+.toolbar-group > .toolbar-group-btn:last-child,
+.toolbar-group > :last-child > .toolbar-group-btn {
+  border-right-width: 0;
+}
+
+.toolbar-group-btn--active {
+  background: color-mix(in srgb, var(--accent-bg) 72%, var(--surface)) !important;
+  color: var(--accent) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.toolbar-group-btn--idle:hover {
+  background: color-mix(in srgb, var(--panel2) 72%, var(--accent-bg) 18%) !important;
+}
+
+/* Code Studio header polish: phase stepper, toolbar separators, recall menu icons. */
+.code-studio-phase-stepper {
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface) 58%, transparent) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.code-studio-phase-separator {
+  color: color-mix(in srgb, var(--text-3) 58%, var(--accent) 20%) !important;
+}
+
+.code-studio-phase-step {
+  border: 1px solid transparent;
+  border-radius: 999px !important;
+  letter-spacing: 0.04em;
+}
+
+.code-studio-phase-step--active {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 74%, var(--surface)) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.code-studio-phase-step--done {
+  border-color: color-mix(in srgb, var(--good) 28%, var(--border));
+  background: color-mix(in srgb, var(--good-bg) 28%, transparent);
+}
+
+.code-studio-phase-step--todo:hover {
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+}
+
+.code-studio-phase-glyph {
+  color: currentColor;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 18%, transparent));
+}
+
+.code-studio-toolbar-divider {
+  background: color-mix(in srgb, var(--border) 68%, var(--accent) 32%) !important;
+}
+
+.recall-menu-icon {
+  color: color-mix(in srgb, currentColor 82%, var(--accent) 18%);
+}
+
+/* Assemble drill polish: ordering boards, cloze, blanks, parsons, rush. */
+.assemble-mode,
+.assemble-order-board {
+  min-width: 0;
+}

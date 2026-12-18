@@ -1,0 +1,636 @@
+/* Everyone's typical time, not the learner's own: quieter. */
+.studio-library-table__time-value.is-typical {
+  color: var(--text-3);
+}
+
+.studio-library-table__tags .company-interview-tags {
+  flex-wrap: nowrap;
+}
+
+.studio-library-table__lock {
+  width: 1.15rem;
+  height: 1.15rem;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+.studio-library-table__lock svg {
+  display: block;
+  width: 0.72rem;
+  height: 0.72rem;
+  flex-shrink: 0;
+}
+
+.studio-library-pager {
+  container: library-pager / inline-size;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.5rem 0.25rem;
+  margin: 0.35rem auto 0;
+  border-top: 1px solid color-mix(in srgb, var(--edge) 65%, transparent);
+}
+
+.studio-library-pager__btn {
+  display: grid;
+  min-width: 2.15rem;
+  min-height: 2.15rem;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  padding: 0 0.45rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.studio-library-pager__btn:hover:not([aria-disabled='true']) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  background: var(--surface-2);
+  color: var(--text);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+/* aria-disabled, not disabled: First/Next keep keyboard focus at either end. */
+.studio-library-pager__btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.3;
+  box-shadow: none;
+}
+
+.studio-library-pager__gap {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  padding: 0 0.2rem;
+  font-weight: 600;
+}
+
+.studio-library-pager__btn.is-current {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--edge));
+  background: var(--accent);
+  color: var(--accent-contrast, #fff);
+  font-weight: 700;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.studio-library-pager__jump {
+  display: none;
+}
+
+@container library-pager (max-width: 32rem) {
+  .studio-library-pager__number,
+  .studio-library-pager__gap {
+    display: none;
+  }
+
+  .studio-library-pager__jump {
+    display: block;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--fs-sm);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Game Dojo cell — the row's own hands-on game. */
+.studio-library-game {
+  display: inline-flex;
+  width: 100%;
+  max-width: 100%;
+  min-height: 1.5rem;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  padding: 0.1rem 0.45rem 0.1rem 0.15rem;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.studio-library-game:hover:not(:disabled),
+.studio-library-game:focus-visible {
+  border-color: color-mix(in srgb, var(--library-game-c1) 45%, var(--edge));
+  background: color-mix(in srgb, var(--library-game-c1) 10%, var(--surface));
+  color: var(--text);
+}
+
+.studio-library-game:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.studio-library-game:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.studio-library-game__tile {
+  display: grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 0.35rem;
+  background: linear-gradient(135deg, var(--library-game-c1), var(--library-game-c2));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  /* The tile paints the game's own fixed palette, not a theme surface. */
+  color: white;
+}
+
+.studio-library-game__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-library-game__pips {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.studio-library-game__pip {
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-3) 35%, transparent);
+}
+
+.studio-library-game__pip.is-done {
+  background: var(--library-game-c1);
+}
+
+.studio-library-game.is-aced .studio-library-game__pip {
+  background: var(--good);
+}
+
+.studio-library-game__count {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-library-game.is-compact {
+  width: auto;
+}
+
+.studio-library-game.is-locked {
+  color: var(--text-3);
+}
+
+.studio-library-game.is-locked .studio-library-game__tile {
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--text-3);
+}
+
+/* Progress strip above the table. */
+.studio-library-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 0.45rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  padding: 0.3rem 0.6rem;
+}
+
+.studio-library-progress__lead,
+.studio-library-progress__games {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.studio-library-progress__games {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-library-progress__value {
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 720;
+}
+
+.studio-library-progress__of,
+.studio-library-progress__aside {
+  color: var(--text-3);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-library-progress__label {
+  font-weight: 600;
+}
+
+.studio-library-progress__meter {
+  position: relative;
+  display: block;
+  width: 4.5rem;
+  height: 0.3rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-3) 22%, transparent);
+}
+
+.studio-library-progress__meter::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--library-share, 0%);
+  border-radius: inherit;
+  background: var(--library-meter, var(--accent));
+  content: '';
+  transition: width 200ms ease;
+}
+
+.studio-library-progress__split {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  border-inline-start: 1px solid var(--edge);
+  padding-inline-start: 0.65rem;
+}
+
+.studio-library-progress__diff {
+  display: inline-flex;
+  min-height: 1.4rem;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  padding: 0 0.45rem;
+  cursor: pointer;
+}
+
+.studio-library-progress__diff:hover,
+.studio-library-progress__diff[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--library-meter) 55%, var(--edge));
+  color: var(--text);
+}
+
+.studio-library-progress__diff[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--library-meter) 12%, var(--surface));
+}
+
+.studio-library-progress__diff:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.studio-library-progress__diff .studio-library-progress__meter {
+  width: 2.6rem;
+}
+
+.studio-library-progress__diff--easy {
+  --library-meter: var(--good);
+}
+
+.studio-library-progress__diff--medium {
+  --library-meter: var(--warn);
+}
+
+.studio-library-progress__diff--hard {
+  --library-meter: var(--bad);
+}
+
+.studio-library-progress__diff-count {
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toolbar beside the result count. */
+.studio-library-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-family: var(--sans);
+}
+
+.studio-library-tools__btn {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.45rem;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  padding: 0 0.5rem;
+  cursor: pointer;
+}
+
+.studio-library-tools__btn:hover:not(:disabled),
+.studio-library-tools__btn[aria-pressed='true'],
+.studio-library-tools__btn[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  color: var(--text);
+}
+
+.studio-library-tools__btn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.studio-library-tools__btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.studio-library-tools__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.studio-library-tools__btn--icon {
+  width: 2rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.studio-library-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.studio-library-sort__field {
+  position: relative;
+  padding-inline-end: 0.35rem;
+}
+
+.studio-library-sort__field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+  color: var(--text);
+}
+
+.studio-library-sort__field:has(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.studio-library-sort__label {
+  color: var(--text-3);
+}
+
+.studio-library-sort__select {
+  max-width: 8.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.studio-library-sort__select:focus-visible {
+  outline: none;
+}
+
+.studio-library-keys {
+  position: relative;
+}
+
+.studio-library-keys__panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  width: 15.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.65rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  padding: 0.55rem 0.65rem;
+}
+
+.studio-library-keys__title {
+  margin: 0 0 0.35rem;
+  color: var(--text-3);
+  font-size: 0.62rem;
+  font-weight: 720;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.studio-library-keys__list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+/* Label first, keys flush right; dt still precedes dd in the markup. */
+.studio-library-keys__row {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.studio-library-keys__row dt {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.studio-library-keys__row dd {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+}
+
+.studio-library-keys__row kbd {
+  display: inline-grid;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-bottom-width: 2px;
+  border-radius: 0.28rem;
+  background: var(--bg);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 650;
+  padding: 0 0.2rem;
+}
+
+@media (max-width: 800px) {
+  /* A rail collapsed on a wide screen has no column here: the phone layout
+     shows its Filters bar instead. */
+  .studio-gallery-shell,
+  .studio-gallery-shell.is-rail-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: clip;
+    padding-bottom: calc(0.8rem + var(--plan-tray-dock, 0px));
+  }
+
+  .studio-gallery-main,
+  .studio-gallery-pane {
+    min-height: 0;
+    overflow: clip;
+  }
+
+  .studio-library-table__scroller {
+    overflow: auto;
+  }
+
+  .studio-library-table__tags {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The sort menu needs the width: search gets its own line on a phone. */
+  .studio-gallery-chrome__row {
+    flex-wrap: wrap;
+  }
+
+  .studio-gallery-search {
+    flex-basis: 100%;
+  }
+
+  .studio-gallery-meta {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .studio-library-pager__btn {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+
+  .studio-library-progress__split {
+    display: none;
+  }
+
+  .studio-library-progress__games {
+    margin-inline-start: 0;
+  }
+
+  .studio-library-game {
+    padding-right: 0.3rem;
+  }
+}
+
+@media (max-width: 375px) {
+  .studio-library-tools {
+    width: 100%;
+    gap: 0.125rem;
+  }
+
+  .studio-library-sort {
+    min-width: 0;
+    flex: 1;
+    gap: 0.125rem;
+  }
+
+  .studio-library-sort__field,
+  .studio-library-sort__select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .studio-library-sort__field {
+    gap: 0.125rem;
+    padding-inline: 0.125rem;
+  }
+
+  .studio-library-pager {
+    gap: 0.25rem;
+    padding-inline: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .studio-library-tools__btn,
+  .studio-library-pager__btn {
+    min-height: 2.75rem;
+  }
+
+  .studio-library-tools__btn--icon,
+  .studio-library-pager__btn {
+    min-width: 2.75rem;
+  }
+}
+
+@media (max-width: 800px) and (max-height: 500px) {
+  .studio-gallery-shell {
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .studio-gallery-main,
+  .studio-gallery-pane,
+  .studio-library-table,
+  .studio-library-table__scroller {
+    min-height: auto;
+    flex: none;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-gallery-search__field:focus,
+  .studio-gallery-rail__find input:focus {
+    box-shadow: none;
+  }
+
+  .studio-gallery-rail__caret,
+  .studio-gallery-rail__option,
+  .studio-gallery-rail__segment,
+  .studio-gallery-rail__tile {
+    transition: none;
+  }
+
+  .studio-library-table__sort-mark,
+  .studio-library-game,
+  .studio-library-progress__meter::after {
+    transition: none;
+  }
+}

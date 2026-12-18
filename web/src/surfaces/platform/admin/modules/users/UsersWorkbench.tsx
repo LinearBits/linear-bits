@@ -5,17 +5,8 @@ import {
   ChevronRight,
   Copy,
   Download,
-  Filter,
-  GraduationCap,
   Loader2,
   RefreshCw,
-  Save,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  Trophy,
-  User,
   Users,
   X,
 } from 'lucide-react';
@@ -24,7 +15,6 @@ import { type Profile } from '@linearbits/shared/api/types';
 import {
   getAdminUser,
   listAdminUsers,
-  patchAdminUser,
   type AdminUserDetail,
 } from '@linearbits/shared/api/adminUsersApi';
 import { copyText } from '@linearbits/shared/browser/clipboard';
@@ -32,40 +22,24 @@ import {
   isPlatformOwner,
   profileCanAccessModule,
   resolveAdminRole,
-  type AdminRole,
 } from '@linearbits/shared/permissions';
-import { consoleChrome } from '@admin/shell/console';
-import {
-  btnCls,
-  ErrorRetry,
-  Field,
-  inputCls,
-  primaryBtnCls,
-  useUnsavedChangesWarning,
-  Pager,
-  LoadingLine,
-} from '@admin/shell/forms/adminFormUi';
-import { GuardedLink } from '@admin/shell/navigationGuard';
-import { Popover } from '@admin/shell/overlays';
+import { btnCls, Pager } from '@admin/shell/forms/adminFormUi';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
-import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import type { AdminTableSort } from '@admin/shell/AdminTable';
 import { downloadCsv } from '@admin/lib/csv';
-import { UserAccountOpsPanel } from './UserAccountOpsPanel';
-import { UserLearningPanel } from './UserLearningPanel';
-import { UsersTable, profileInitials } from './UsersTable';
+import { UsersTable } from './UsersTable';
 import { CredentialTrustPanel } from './CredentialTrustPanel';
+import { AccountFilters } from './UserAccountFilters';
+import { UserWorkspacePane, type UserDetailTab } from './UserWorkspacePane';
 import { cn } from '@admin/lib/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useAuth } from '@admin/shell/adminAuth';
 import { useGuardedAction } from '@admin/shell/navigationGuard';
 import { useToast } from '@admin/shell/ToastProvider';
 import { usePlanOptions } from '../billing/usePlanOptions';
-import { isImeComposing } from '@/lib/utils/keyboard';
 import {
   EMPTY_ACCOUNT_FILTERS,
-  SORT_OPTIONS,
   USERS_PAGE_SIZE,
   filterSummary,
   filtersFromParams,
@@ -88,61 +62,7 @@ import { recordConsoleExport } from '@admin/lib/exportAudit';
 
 const PAGE_SIZE = USERS_PAGE_SIZE;
 
-const ADMIN_ROLE_LABELS: Record<AdminRole, string> = {
-  owner: 'Platform owner (everything)',
-  admin: 'Admin (scoped by the access grid)',
-  support: 'Support (users, feedback, community)',
-  editor: 'Editor (content + pages)',
-};
-
 type UsersPageTab = 'accounts' | 'credentials';
-type UserDetailTab = 'profile' | 'security' | 'learning';
-
-const DETAIL_TABS: readonly AdminTabOption<UserDetailTab>[] = [
-  {
-    id: 'profile',
-    label: 'Profile',
-    icon: User,
-    info: {
-      summary: 'Who this account is: XP and level, when it joined, its status and its admin role.',
-      points: [
-        'Rename the account with Save name (Accounts edit).',
-        'See the admin role; the platform owner changes roles and grants in Admin Access.',
-      ],
-      note: 'A suspended account shows the recorded reason here and on Security & activity.',
-    },
-  },
-  {
-    id: 'security',
-    label: 'Security & activity',
-    icon: ShieldCheck,
-    info: {
-      summary:
-        'Account operations, live sessions and the account’s admin activity feed, newest first.',
-      points: [
-        'Adjust XP, send a password reset, suspend or reactivate with a recorded reason.',
-        'Revoke one session or force logout everywhere.',
-        'Write a staff note — an append-only audit row shown in the feed.',
-        'Owners only: view as the user and GDPR anonymization.',
-      ],
-      note: 'Writes need Accounts edit; an account that outranks your role is read-only to you.',
-    },
-  },
-  {
-    id: 'learning',
-    label: 'Learning',
-    icon: GraduationCap,
-    info: {
-      summary:
-        'The account’s learning footprint: progress, effective plan and usage meters, reviews, enrollments, saved items, mail preferences, terms, sign-in providers and referral.',
-      points: [
-        'Refresh re-reads every block.',
-        'A block the server cannot answer shows Unavailable rather than a zero.',
-      ],
-      note: 'Read-only (Accounts view). No mail body, token or unsubscribe link is returned.',
-    },
-  },
-];
 
 export function UsersWorkbench() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -693,71 +613,24 @@ export function UsersWorkbench() {
               </footer>
             </section>
 
-            <section
-              ref={workspaceRef}
-              data-testid="panel-profile"
-              aria-labelledby="account-workspace-title"
-              className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-[var(--radius)] border border-border-default bg-surface-100"
-            >
-              <div className="border-b border-border-default bg-surface-75 px-3 py-2">
-                <h2 id="account-workspace-title" className="truncate heading-default text-ink">
-                  Account workspace
-                </h2>
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3">
-                {detailLoading ? (
-                  <DetailLoadingState />
-                ) : detailError ? (
-                  <ErrorRetry layout="banner" message={detailError} onRetry={reopen} />
-                ) : !detail ? (
-                  <div className={cn(consoleChrome.empty, 'min-h-56 flex-1')}>
-                    <span className="grid size-10 place-items-center rounded-full bg-panel text-ink3 shadow-theme-sm">
-                      <User className="h-4 w-4" />
-                    </span>
-                    <p className="font-semibold text-ink2">Select an account</p>
-                    <p>Profile, security controls, and activity will appear here.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <AccountIdentity user={detail} isSelf={detail.id === profile?.id} />
-                    <AdminTabs
-                      id="user-detail"
-                      label="Account workspace"
-                      tabs={DETAIL_TABS}
-                      value={detailTab}
-                      onValueChange={requestDetailTab}
-                    />
-                    <div
-                      id={`user-detail-panel-${detailTab}`}
-                      role="tabpanel"
-                      aria-labelledby={`user-detail-tab-${detailTab}`}
-                    >
-                      {detailTab === 'profile' ? (
-                        <ProfilePanel
-                          key={`${detail.id}:${profileEditorRevision}`}
-                          detail={detail}
-                          canEditAdminRole={canEditAdminRole}
-                          canEditUsers={canEditUsers}
-                          onChange={onProfileChange}
-                        />
-                      ) : detailTab === 'learning' ? (
-                        <UserLearningPanel userId={detail.id} />
-                      ) : (
-                        <div data-testid="panel-account">
-                          <UserAccountOpsPanel
-                            user={detail}
-                            onUpdated={() => {
-                              void openUser(detail.id);
-                              void load();
-                            }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
+            <UserWorkspacePane
+              workspaceRef={workspaceRef}
+              detailLoading={detailLoading}
+              detailError={detailError}
+              detail={detail}
+              currentProfileId={profile?.id}
+              detailTab={detailTab}
+              profileEditorRevision={profileEditorRevision}
+              canEditAdminRole={canEditAdminRole}
+              canEditUsers={canEditUsers}
+              onRetryDetail={reopen}
+              onDetailTabChange={requestDetailTab}
+              onProfileChange={onProfileChange}
+              onAccountUpdated={(userId) => {
+                void openUser(userId);
+                void load();
+              }}
+            />
           </div>
         ) : (
           <section
@@ -779,487 +652,6 @@ export function UsersWorkbench() {
             />
           </section>
         )}
-      </div>
-    </div>
-  );
-}
-
-function AccountFilters({
-  rangeStart,
-  rangeEnd,
-  total,
-  planIds,
-  draft,
-  appliedSummary,
-  activeFilterCount,
-  clearRevision,
-  sortValue,
-  onSortChange,
-  onApply,
-  onClear,
-}: {
-  rangeStart: number;
-  rangeEnd: number;
-  total: number;
-  planIds: readonly string[];
-  /** Seeds the fields on mount and follows every edit, so a remount keeps them. */
-  draft: { current: AccountFilterValues };
-  appliedSummary: string;
-  activeFilterCount: number;
-  clearRevision: number;
-  sortValue: string;
-  onSortChange: (value: string) => void;
-  onApply: (next: AccountFilterValues) => void;
-  onClear: () => void;
-}) {
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [query, setQuery] = useState(() => draft.current.q);
-  const [planFilter, setPlanFilter] = useState(() => draft.current.plan);
-  const [accountStatusFilter, setAccountStatusFilter] = useState(() => draft.current.accountStatus);
-  const [adminsOnly, setAdminsOnly] = useState(() => draft.current.adminsOnly);
-  const [joinedAfter, setJoinedAfter] = useState(() => draft.current.joinedAfter);
-  const [joinedBefore, setJoinedBefore] = useState(() => draft.current.joinedBefore);
-  const remember = (patch: Partial<AccountFilterValues>) => {
-    draft.current = { ...draft.current, ...patch };
-  };
-  const [seenClearRevision, setSeenClearRevision] = useState(clearRevision);
-  const filterButtonRef = useRef<HTMLButtonElement>(null);
-  if (seenClearRevision !== clearRevision) {
-    // A clear can start outside this form (the table's empty state), and the
-    // drafts must reset in place: a keyed remount would swap the search input
-    // out from under the operator.
-    setSeenClearRevision(clearRevision);
-    setQuery('');
-    setPlanFilter('');
-    setAccountStatusFilter('');
-    setAdminsOnly(false);
-    setJoinedAfter('');
-    setJoinedBefore('');
-    setFiltersOpen(false);
-  }
-  const datesInverted = Boolean(joinedAfter && joinedBefore && joinedAfter > joinedBefore);
-  const apply = () => {
-    if (datesInverted) return;
-    setFiltersOpen(false);
-    onApply({
-      q: query.trim(),
-      plan: planFilter,
-      accountStatus: accountStatusFilter,
-      adminsOnly,
-      joinedAfter,
-      joinedBefore,
-    });
-  };
-  return (
-    <>
-      <div className="border-b border-border-default bg-surface-75 p-3">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 id="accounts-directory-title" className="heading-default text-ink">
-              Account directory
-            </h2>
-            <p className="font-mono text-[11px] tabular-nums text-foreground-lighter">
-              {rangeStart}–{rangeEnd} of {total.toLocaleString()} accounts
-            </p>
-          </div>
-          <form
-            className="flex min-w-0 flex-1 flex-wrap gap-2 lg:max-w-2xl lg:justify-end"
-            onSubmit={(event) => {
-              event.preventDefault();
-              apply();
-            }}
-          >
-            <label className="relative min-w-[12rem] flex-1 lg:max-w-sm">
-              <span className="sr-only">Search accounts</span>
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3" />
-              <input
-                className={cn(inputCls, 'pl-8')}
-                value={query}
-                onChange={(event) => {
-                  remember({ q: event.target.value });
-                  setQuery(event.target.value);
-                }}
-                placeholder="Email, name, or profile id"
-              />
-            </label>
-            <button type="submit" className={primaryBtnCls}>
-              Search
-            </button>
-            <label className="sr-only" htmlFor="accounts-sort">
-              Sort accounts
-            </label>
-            <select
-              id="accounts-sort"
-              className={cn(inputCls, 'w-auto')}
-              value={sortValue}
-              onChange={(event) => onSortChange(event.target.value)}
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <button
-              ref={filterButtonRef}
-              type="button"
-              className={cn(
-                btnCls,
-                activeFilterCount > 0 &&
-                  'border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] text-accent',
-              )}
-              aria-haspopup="dialog"
-              aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" /> Filters
-              {activeFilterCount > 0 ? (
-                <span className="rounded-full bg-accent px-1.5 text-[10px] text-accent-contrast">
-                  {activeFilterCount}
-                </span>
-              ) : null}
-            </button>
-          </form>
-        </div>
-        {appliedSummary ? (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-[4px] border border-border-brand bg-brand-200/25 px-2 py-0.5 font-mono text-[11px] font-medium text-accent">
-              <Filter className="h-3 w-3" /> {appliedSummary}
-            </span>
-            <button
-              type="button"
-              className="text-[11px] font-medium text-foreground-lighter transition-colors hover:text-accent"
-              onClick={onClear}
-            >
-              Clear all
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      <Popover
-        open={filtersOpen}
-        onClose={() => setFiltersOpen(false)}
-        anchorRef={filterButtonRef}
-        label="Account filters"
-        className="w-[min(22rem,calc(100vw-1rem))] p-3"
-      >
-        <div className="mb-3 flex items-start gap-2">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-accent">
-            <Filter className="h-4 w-4" />
-          </span>
-          <div>
-            <p className="text-sm font-bold text-ink">Refine accounts</p>
-            <p className="text-[11px] text-ink3">
-              Combine plan, status, staff access, and signup date.
-            </p>
-          </div>
-        </div>
-        <div className="space-y-3">
-          <Field label="Plan">
-            <select
-              data-popover-autofocus
-              className={inputCls}
-              value={planFilter}
-              onChange={(event) => {
-                remember({ plan: event.target.value });
-                setPlanFilter(event.target.value);
-              }}
-            >
-              <option value="">Any plan</option>
-              {planIds.map((planId) => (
-                <option key={planId} value={planId}>
-                  {planId}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Account status">
-            <select
-              className={inputCls}
-              value={accountStatusFilter}
-              onChange={(event) => {
-                remember({ accountStatus: event.target.value });
-                setAccountStatusFilter(event.target.value);
-              }}
-            >
-              <option value="">Any status</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-            </select>
-          </Field>
-          <div className="grid grid-cols-2 gap-2">
-            <Field label="Joined from">
-              <input
-                type="date"
-                className={inputCls}
-                value={joinedAfter}
-                max={joinedBefore || undefined}
-                onChange={(event) => {
-                  remember({ joinedAfter: event.target.value });
-                  setJoinedAfter(event.target.value);
-                }}
-              />
-            </Field>
-            <Field label="Joined through">
-              <input
-                type="date"
-                className={inputCls}
-                value={joinedBefore}
-                min={joinedAfter || undefined}
-                onChange={(event) => {
-                  remember({ joinedBefore: event.target.value });
-                  setJoinedBefore(event.target.value);
-                }}
-              />
-            </Field>
-          </div>
-          {datesInverted ? (
-            <p className="text-[11px] text-bad" role="alert">
-              The start date is after the end date.
-            </p>
-          ) : null}
-          <label className="flex min-h-10 items-center gap-2 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_50%,transparent)] px-3 text-xs font-semibold text-ink2">
-            <input
-              type="checkbox"
-              checked={adminsOnly}
-              onChange={(event) => {
-                remember({ adminsOnly: event.target.checked });
-                setAdminsOnly(event.target.checked);
-              }}
-            />
-            Admins & staff
-          </label>
-          <div className="flex justify-end gap-2 border-t border-edge pt-3">
-            <button type="button" className={btnCls} onClick={onClear}>
-              Clear
-            </button>
-            <button
-              type="button"
-              className={primaryBtnCls}
-              disabled={datesInverted}
-              onClick={apply}
-            >
-              Apply filters
-            </button>
-          </div>
-        </div>
-      </Popover>
-    </>
-  );
-}
-
-function AccountIdentity({ user, isSelf }: { user: Profile; isSelf: boolean }) {
-  const role = resolveAdminRole(user);
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)] p-3">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-xs font-extrabold uppercase text-accent">
-        {profileInitials(user)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <h3 className="truncate text-sm font-bold text-ink" title={user.display_name}>
-            {user.display_name}
-          </h3>
-          {isSelf ? (
-            <span className="rounded border border-edge px-1 text-[9px] font-semibold uppercase tracking-wider text-ink3">
-              you
-            </span>
-          ) : null}
-        </div>
-        <p className="truncate text-[11px] text-ink3" title={user.email ?? undefined}>
-          {user.email}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className={consoleChrome.badge}>{user.plan_id ?? 'free'}</span>
-          {role ? (
-            <span
-              className={cn(
-                consoleChrome.badge,
-                'border-[color:color-mix(in_srgb,var(--warn)_35%,transparent)] text-warn',
-              )}
-            >
-              {role}
-            </span>
-          ) : null}
-          <span
-            className={cn(
-              consoleChrome.badge,
-              user.account_status === 'suspended'
-                ? 'border-[color:color-mix(in_srgb,var(--bad)_35%,transparent)] text-bad'
-                : 'border-[color:color-mix(in_srgb,var(--good)_35%,transparent)] text-good',
-            )}
-          >
-            {user.account_status === 'suspended' ? 'suspended' : 'active'}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** A count from the record; an older server that omits it reads as zero. */
-function countText(value: number): string {
-  return Number.isFinite(value) ? value.toLocaleString() : '0';
-}
-
-function DetailLoadingState() {
-  return <LoadingLine>Loading user…</LoadingLine>;
-}
-
-function ProfilePanel({
-  detail,
-  canEditAdminRole,
-  canEditUsers,
-  onChange,
-}: {
-  detail: AdminUserDetail;
-  canEditAdminRole: boolean;
-  canEditUsers: boolean;
-  onChange: (p: Profile) => void;
-}) {
-  const { toast } = useToast();
-  const roleValue = resolveAdminRole(detail);
-  const [displayName, setDisplayName] = useState(detail.display_name);
-  const [savingName, setSavingName] = useState(false);
-  // `detail` is refetched in place after an account op — anonymizing rewrites the
-  // name — so the field has to follow the record when it actually moves. Guarded
-  // on the last synced value rather than run bare: a bare sync effect also fires
-  // once on mount, and that redundant `setDisplayName` is queued behind the paint.
-  // A keystroke landing in that window is enqueued first and then overwritten by
-  // the effect, silently swallowing the edit and leaving the dirty guard clean.
-  const syncedName = useRef(detail.display_name);
-  useEffect(() => {
-    if (syncedName.current === detail.display_name) return;
-    syncedName.current = detail.display_name;
-    setDisplayName(detail.display_name);
-  }, [detail.display_name]);
-  const nameDirty = displayName.trim() !== detail.display_name;
-  // Registers with the console's dirty owners so hiding or maximizing the
-  // Profile channel cannot drop a typed name without asking.
-  useUnsavedChangesWarning(nameDirty);
-
-  const commitDisplayName = async () => {
-    const next = displayName.trim();
-    if (next === detail.display_name) return;
-    if (!next) {
-      toast('Display name is required', 'bad');
-      return;
-    }
-    setSavingName(true);
-    try {
-      const res = await patchAdminUser(detail.id, { display_name: next });
-      // `res.data`, not a local merge: the server normalises the name and
-      // returns the rest of the record along with it.
-      if (res.ok) {
-        onChange(res.data);
-        toast('Display name saved', 'good');
-      } else toast(res.error, 'bad');
-    } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not update display name', 'bad');
-    } finally {
-      setSavingName(false);
-    }
-  };
-
-  return (
-    <div className="space-y-3">
-      <StatGrid className="md:grid-cols-2 xl:grid-cols-2">
-        <StatCard
-          label="XP"
-          value={countText(detail.xp)}
-          icon={Sparkles}
-          tone="accent"
-          info={{
-            summary: 'The account’s XP total. Adjust it on Security & activity (Accounts edit).',
-          }}
-        />
-        <StatCard
-          label="Level"
-          value={countText(detail.level)}
-          icon={Trophy}
-          tone="good"
-          info={{ summary: 'The level the learner app derives from XP.' }}
-        />
-      </StatGrid>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 text-[10px] text-ink3">
-        <div className="col-span-full rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2 py-1.5">
-          <p className="font-mono uppercase tracking-wider">Created</p>
-          <p className="text-xs text-ink">{detail.created_at?.slice(0, 10) ?? '—'}</p>
-        </div>
-        <div className="col-span-full rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2 py-1.5">
-          <p className="font-mono uppercase tracking-wider">Account status</p>
-          <p
-            className={cn(
-              'text-xs font-semibold',
-              detail.account_status === 'suspended' ? 'text-bad' : 'text-good',
-            )}
-          >
-            {detail.account_status ?? 'active'}
-          </p>
-          {detail.suspension_reason ? (
-            <p className="mt-1 text-[10px] text-ink3">{detail.suspension_reason}</p>
-          ) : null}
-        </div>
-      </div>
-      {/* Explicit save, not blur: a stray keystroke plus a click elsewhere used
-          to write to production with no way to abandon the edit. */}
-      <Field
-        label="Display name"
-        {...(!canEditUsers
-          ? { hint: 'Requires Accounts edit access' }
-          : nameDirty
-            ? { hint: 'Unsaved — press Save name.' }
-            : {})}
-      >
-        <input
-          className={inputCls}
-          value={displayName}
-          disabled={savingName || !canEditUsers}
-          onChange={(e) => setDisplayName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !isImeComposing(e)) {
-              e.preventDefault();
-              void commitDisplayName();
-            }
-          }}
-        />
-      </Field>
-      <button
-        type="button"
-        className={primaryBtnCls}
-        disabled={!nameDirty || savingName || !canEditUsers}
-        {...(canEditUsers ? {} : { title: 'Requires Accounts edit access' })}
-        onClick={() => void commitDisplayName()}
-      >
-        {savingName ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Save className="h-3.5 w-3.5" />
-        )}
-        Save name
-      </button>
-      <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink3">
-          Admin role
-        </p>
-        <div className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-2">
-          <p className="text-xs font-semibold text-ink">
-            {roleValue ? ADMIN_ROLE_LABELS[roleValue] : 'No admin access'}
-          </p>
-          {canEditAdminRole ? (
-            <GuardedLink
-              to="/admin/access"
-              className="mt-0.5 inline-block text-xs font-medium text-accent hover:underline"
-            >
-              Manage roles and module grants in Admin Access
-            </GuardedLink>
-          ) : (
-            <p className="mt-0.5 text-[10px] text-ink3">
-              Only the platform owner can change roles.
-            </p>
-          )}
-        </div>
       </div>
     </div>
   );

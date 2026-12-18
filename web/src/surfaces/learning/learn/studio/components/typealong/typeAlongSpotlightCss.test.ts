@@ -1,9 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(
+function readCssBundle(url: URL): string {
+  return readFileSync(url, 'utf8').replace(
+    /^\s*@import\s+['"](\.\/[^'"]+)['"];\s*$/gm,
+    (_m, rel: string) => readCssBundle(new URL(rel, url)),
+  );
+}
+
+const css = readCssBundle(
   new URL('../../../../../../styles/typealong.css', import.meta.url),
-  'utf8',
 ).replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Every declaration block whose selector list names `selector` exactly. */

@@ -194,7 +194,10 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
 		mcp := r.URL.Path == "/api/mcp"
-		if mcp && !mcpOriginAllowed(r, allowed) {
+		mcpDiscovery := isMCPDiscoveryPath(r.URL.Path)
+		mcpOAuthPublic := isMCPOAuthPublicPath(r.URL.Path)
+		mcpOpenCORS := mcp || mcpDiscovery || mcpOAuthPublic
+		if mcpOpenCORS && !mcpOriginAllowed(r) {
 			w.Header().Add("Vary", "Origin")
 			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 			return
@@ -206,7 +209,18 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 		}
 		// Set CORS before every exit path so an allowed browser origin can read a
 		// 429/other middleware error instead of receiving an opaque network error.
-		setCORS(w, origin, allowed)
+		if mcpOpenCORS {
+			// Bearer-only / public discovery endpoints never emit Allow-Credentials
+			// so browsers never attach cookies across origins.
+			if mcp && origin != "" {
+				w.Header().Add("Vary", "Origin")
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+			} else {
+				w.Header().Set("Access-Control-Allow-Origin", "*")
+			}
+		} else {
+			setCORS(w, origin, allowed)
+		}
 		// Server-to-server posts authenticate with a shared secret, not a browser
 		// cookie, so they skip the Origin allowlist. The collab relay calls
 		// /api/collab/authz from loopback and may present no allowlisted Origin.
@@ -223,7 +237,7 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 		// Secret-authenticated posts (Stripe webhook, collab authz) never need a
 		// browser Origin. Same-origin GETs from the SPA proxy also omit Origin
 		// — see apiOriginAllowed.
-		if !mcp && !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
+		if !mcpOpenCORS && !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
 			if !apiOriginAllowed(r.Method, origin, allowed) {
 				httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
 				return
@@ -233,6 +247,10 @@ func corsAPI(allowed []string, next http.Handler, apiLimitRate, tokenLimitRate i
 			w.Header().Set("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, MCP-Protocol-Version, Mcp-Method, Mcp-Name, Mcp-Session-Id")
 			w.Header().Set("Access-Control-Expose-Headers", "WWW-Authenticate, Retry-After, X-Request-ID, Mcp-Session-Id")
+		} else if mcpDiscovery || mcpOAuthPublic {
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, MCP-Protocol-Version")
+			w.Header().Set("Access-Control-Expose-Headers", "WWW-Authenticate, Retry-After, X-Request-ID")
 		} else {
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 			headers := "Authorization, Content-Type, Idempotency-Key, If-Match, X-Analytics-Consent, X-LinearBits-Studio-Account"

@@ -33,9 +33,10 @@ type Service struct {
 	canAccess      ConnectorAccessChecker
 	cimdHTTP       *http.Client
 	externalHTTP   *http.Client
-	allowLoopback  bool
-	appURL         string
-	apiPublicURL   string
+	allowLoopback bool
+	appURL        string
+	apiPublicURL  string
+	registryAuth  string
 }
 
 type mcpStore interface {
@@ -290,6 +291,7 @@ func (s *Service) memberServer(ctx context.Context, p *identitykit.Profile, scop
 		Resources:         cat.Resources,
 		ResourceTemplates: cat.ResourceTemplates,
 		Prompts:           cat.Prompts,
+		WebsiteURL:        s.appURL,
 		OnAudit: func(auditCtx context.Context, ev mcp.AuditEvent) {
 			if p == nil {
 				return

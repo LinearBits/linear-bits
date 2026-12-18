@@ -323,7 +323,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if modern {
 		if resp.Error == nil {
 			result["resultType"] = "complete"
-			result["_meta"] = map[string]any{"io.modelcontextprotocol/serverInfo": serverInfo}
+			result["_meta"] = map[string]any{"io.modelcontextprotocol/serverInfo": s.serverInfo()}
 			switch req.Method {
 			case "server/discover", "tools/list", "prompts/list", "resources/list", "resources/templates/list":
 				result["ttlMs"] = 0

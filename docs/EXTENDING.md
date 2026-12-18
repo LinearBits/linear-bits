@@ -877,7 +877,7 @@ applies it at startup when its digest changes. `check-pack-catalog`, part of
 the committed catalog no longer matches the installed packs. Pull requests run
 it with the other content checks against the pinned siblings (the
 `content-pipeline-gates` job in `.github/workflows/pr-checks.yml`), and
-`node scripts/content-gates.mjs --base <ref>` runs the same checks before a
+`node scripts/release/content-gates.mjs --base <ref>` runs the same checks before a
 release whenever the pins, catalog, seeds or content sources changed since
 `<ref>`. The build also
 refuses a checkpoint whose questions changed under the same `contentVersion`,

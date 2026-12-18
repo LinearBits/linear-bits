@@ -14,7 +14,7 @@ import {
   REQUIRED_MIGRATION,
   pollBackendReadiness,
   validateBackendReadiness,
-} from './backend-release-readiness.mjs';
+} from './release/backend-release-readiness.mjs';
 
 const sourceSha = '0123456789abcdef0123456789abcdef01234567';
 const checksum = (prefix) => `${prefix}${'0'.repeat(64 - prefix.length)}`;

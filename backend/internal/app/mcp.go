@@ -42,6 +42,7 @@ type mcpContentGate interface {
 // Keep host tools on the same authenticated transport without giving a
 // product access to another product's database or a caller's HTTP session.
 type platformMCP struct {
+	appURL string
 	flags  featureflags.Gate
 	search interface {
 		SearchKinds(context.Context, string, string, int, []string) ([]search.Hit, error)
@@ -331,6 +332,7 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 	}
 
 	tools = append(tools, h.extendedLearnAndWorkspaceTools(ctx, p)...)
+	tools = append(tools, h.connectorSearchAndFetchTools(ctx, p)...)
 	return tools
 }
 
@@ -344,6 +346,18 @@ func mcpLimit(args map[string]any) int {
 		return int(limit)
 	}
 	return 10
+}
+
+func (h platformMCP) absURL(path string) string {
+	local := localMCPPath(path)
+	base := strings.TrimRight(strings.TrimSpace(h.appURL), "/")
+	if base == "" {
+		base = "https://linearbits.com"
+	}
+	if local == "" {
+		return base
+	}
+	return base + local
 }
 
 func localMCPPath(path string) string {

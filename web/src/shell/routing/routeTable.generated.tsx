@@ -111,6 +111,9 @@ const MemorySystemPage = lazy(() =>
     default: m.MemorySystemPage,
   })),
 );
+const McpLandingPage = lazy(() =>
+  import('@/surfaces/account/mcp/McpLandingPage').then((m) => ({ default: m.McpLandingPage })),
+);
 const MemoryAlphabetPage = lazy(() =>
   prefetchMemoryAlphabetPage().then((m) => ({ default: m.MemoryAlphabetPage })),
 );
@@ -240,6 +243,7 @@ export const GENERATED_ROUTES = {
   learn: { Component: LearnStudioRoute, label: 'My Learning', sync: true },
   'learn-memory': { Component: MemorySystemPage, label: 'Memory System' },
   manage: { Component: PublicBookingPage, label: 'Manage your booking', chrome: 'none' },
+  mcp: { Component: McpLandingPage, label: 'LinearBits MCP Server' },
   'memory-alphabet': {
     Component: MemoryAlphabetPage,
     label: 'Memory alphabet — a picture for every digit and letter',

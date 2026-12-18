@@ -13,7 +13,7 @@
 # 3. takes a pg_dump of the legacy database and restores it into the target,
 #    exactly as the runbook does with a production snapshot;
 # 4. prepare_legacy_schemas.sql, the unified migrations, legacy_to_unified.sql,
-#    the unified seeds (Pad and ERP), verify.sql, scripts/db-schema-audit.sh;
+#    the unified seeds (Pad and ERP), verify.sql, scripts/db/db-schema-audit.sh;
 # 5. prints every step's duration and cleans up, unless --keep.
 #
 # Needs Git, Go and the PostgreSQL client. Use --docker to select the container.
@@ -66,7 +66,7 @@ for tool in git go openssl; do
   command -v "$tool" >/dev/null 2>&1 || { echo "rehearse: $tool is required" >&2; exit 1; }
 done
 
-source "$ROOT/scripts/test-postgres.sh"
+source "$ROOT/scripts/db/test-postgres.sh"
 if (( USE_DOCKER == 0 )); then
   test_postgres_select
   if [[ -z "$test_postgres_bin" ]]; then
@@ -297,7 +297,7 @@ verify() {
 }
 
 schema_audit() {
-  isolated DATABASE_URL="$TARGET_URL" "$ROOT/scripts/db-schema-audit.sh"
+  isolated DATABASE_URL="$TARGET_URL" "$ROOT/scripts/db/db-schema-audit.sh"
 }
 
 # ---------------------------------------------------------------------------

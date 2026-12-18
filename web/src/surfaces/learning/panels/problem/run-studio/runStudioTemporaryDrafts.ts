@@ -1,7 +1,7 @@
 import { readDraftJson } from '@/store/persistence/persistedDraftWriteQueue';
 import { accountScopedMap } from '@/lib/session/accountScopedMap';
 
-export const isString = (value: unknown): value is string => typeof value === 'string';
+const isString = (value: unknown): value is string => typeof value === 'string';
 export const isNullableString = (value: unknown): value is string | null =>
   value === null || isString(value);
 

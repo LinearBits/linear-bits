@@ -1,0 +1,773 @@
+/* Linear YouTube & Articles Studio — Isolated Module Stylesheet */
+
+/* Studio tokens, drawn from the app theme so light and dark both read. */
+.yt-studio {
+  --yt-bg: var(--bg);
+  --yt-surface-1: var(--surface);
+  --yt-surface-2: var(--surface-2);
+  --yt-surface-3: color-mix(in srgb, var(--text) 9%, var(--surface));
+  --yt-surface-hover: color-mix(in srgb, var(--text) 5%, transparent);
+  --yt-border: var(--border);
+  --yt-border-strong: color-mix(in srgb, var(--text) 20%, var(--border));
+  --yt-text: var(--text);
+  --yt-text-2: var(--text-3);
+  --yt-text-3: color-mix(in srgb, var(--text-3) 78%, var(--bg));
+  --yt-accent: var(--accent);
+  --yt-accent-bright: color-mix(in srgb, var(--accent) 72%, var(--text));
+  --yt-accent-ink: var(--accent-contrast);
+  --yt-accent-pale: color-mix(in srgb, var(--accent) 55%, var(--text));
+  --yt-accent-soft: var(--accent-bg);
+  --yt-amber: var(--warn);
+  --yt-amber-soft: var(--warn-bg);
+  --yt-sky: color-mix(in srgb, #0ea5e9 72%, var(--text));
+  --yt-sky-soft: color-mix(in srgb, #0ea5e9 16%, transparent);
+  --yt-violet: color-mix(in srgb, #8b5cf6 72%, var(--text));
+  --yt-violet-soft: color-mix(in srgb, #8b5cf6 16%, transparent);
+  --yt-rose: var(--bad);
+  --yt-rose-soft: var(--bad-bg);
+  background: var(--yt-bg);
+  color: var(--yt-text);
+}
+
+/* Arrows point along the reading direction, so they turn round in right-to-left text. */
+.yt-studio :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-external-link):dir(rtl) {
+  scale: -1 1;
+}
+.yt-studio kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--yt-border);
+  border-radius: 5px;
+  background: var(--yt-surface-2);
+  color: var(--yt-text-3);
+  font: 600 11px/1 var(--mono, ui-monospace, monospace);
+}
+
+.yt-studio :focus-within > kbd {
+  visibility: hidden;
+}
+
+/* ---------- Topbar ---------- */
+
+.yt-topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3rem;
+  padding: 0.125rem max(0.5rem, env(safe-area-inset-right)) 0.125rem
+    max(0.5rem, env(safe-area-inset-left));
+  border-block-end: 1px solid var(--yt-border);
+  background: var(--yt-surface-1);
+}
+
+.yt-topbar h1 {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--yt-text);
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yt-topbar__back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+  padding-inline: 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--yt-text-2);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.yt-topbar__back:hover {
+  background: var(--yt-surface-hover);
+  color: var(--yt-text);
+}
+
+.yt-topbar :is(a, button, select):focus-visible {
+  outline: 2px solid var(--yt-accent);
+  outline-offset: -2px;
+}
+
+.yt-topbar__picker {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .yt-topbar .yt-top-tabs,
+  .yt-topbar__back span {
+    display: none;
+  }
+
+  .yt-topbar__picker {
+    display: block;
+    flex: none;
+    min-block-size: 2.75rem;
+    max-inline-size: 49%;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--yt-border);
+    border-radius: 0.5rem;
+    background: var(--yt-surface-2);
+    color: var(--yt-text);
+    font-size: 0.8125rem;
+    font-weight: 650;
+  }
+}
+
+.yt-top-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.yt-top-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--yt-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.yt-top-tab:hover {
+  background: var(--yt-surface-hover);
+  color: var(--yt-text);
+}
+
+.yt-top-tab.is-active {
+  background: var(--yt-surface-2);
+  border-color: var(--yt-border-strong);
+  color: var(--yt-text);
+}
+
+.yt-top-tab.is-active svg {
+  color: var(--yt-accent-bright);
+}
+
+.yt-top-tab small {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--yt-surface-3);
+  color: var(--yt-text-2);
+}
+
+.yt-article-options > summary,
+.yt-staged-note-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.yt-article-options > summary::-webkit-details-marker,
+.yt-staged-note-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ---------- Buttons & Inputs ---------- */
+.yt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--yt-border-strong);
+  background: var(--yt-surface-2);
+  color: var(--yt-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.yt-btn:hover {
+  background: var(--yt-surface-3);
+}
+
+.yt-btn-accent {
+  background: var(--yt-accent);
+  border-color: transparent;
+  color: var(--yt-accent-ink);
+}
+
+.yt-btn-accent:hover {
+  background: var(--yt-accent-bright);
+  color: var(--yt-accent-ink);
+}
+
+.yt-btn-secondary {
+  background: var(--yt-surface-2);
+}
+
+.yt-btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--yt-text-2);
+}
+
+.yt-btn-ghost:hover {
+  background: var(--yt-surface-hover);
+  color: var(--yt-text);
+}
+
+.yt-btn-sm {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.yt-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--yt-text-2);
+  cursor: pointer;
+}
+
+.yt-icon-btn:hover,
+.yt-icon-btn.is-active {
+  background: var(--yt-surface-3);
+  color: var(--yt-accent-bright);
+}
+
+/* ---------- Body Layout & Hover-to-Open Sidebar ---------- */
+
+/* ---------- Tags & Chips ---------- */
+
+.tag-emerald {
+  background: var(--yt-accent-soft);
+  color: var(--yt-accent-bright);
+  border-color: color-mix(in srgb, var(--yt-accent-bright) 30%, transparent);
+}
+
+.tag-amber {
+  background: var(--yt-amber-soft);
+  color: var(--yt-amber);
+  border-color: color-mix(in srgb, var(--yt-amber) 30%, transparent);
+}
+
+.tag-sky {
+  background: var(--yt-sky-soft);
+  color: var(--yt-sky);
+  border-color: color-mix(in srgb, var(--yt-sky) 30%, transparent);
+}
+
+.tag-violet {
+  background: var(--yt-violet-soft);
+  color: var(--yt-violet);
+  border-color: color-mix(in srgb, var(--yt-violet) 30%, transparent);
+}
+
+.tag-rose {
+  background: var(--yt-rose-soft);
+  color: var(--yt-rose);
+  border-color: color-mix(in srgb, var(--yt-rose) 30%, transparent);
+}
+
+.yt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--yt-surface-2);
+  border: 1px solid var(--yt-border);
+  color: var(--yt-text-2);
+}
+
+/* ---------- Main Area & Scripts Layout ---------- */
+
+/* ---------- Script List Pane ---------- */
+
+.yt-search-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--yt-border);
+  background: var(--yt-surface-1);
+  color: var(--yt-text-3);
+}
+
+.yt-search-field:focus-within {
+  border-color: var(--yt-accent-bright);
+  box-shadow: 0 0 0 2px var(--yt-accent-soft);
+}
+
+.yt-search-field input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--yt-text);
+  font-size: 12.5px;
+}
+
+.yt-select {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--yt-border);
+  background: var(--yt-surface-1);
+  color: var(--yt-text-2);
+  font-size: 12px;
+}
+
+.yt-card-select {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.yt-card-select:focus-visible {
+  outline: 2px solid var(--yt-accent-bright);
+  outline-offset: 3px;
+}
+
+.status-ready,
+.status-published {
+  background: var(--yt-accent-soft);
+  color: var(--yt-accent-bright);
+}
+
+.status-review {
+  background: var(--yt-amber-soft);
+  color: var(--yt-amber);
+}
+
+.status-draft,
+.status-recorded,
+.status-unpublished {
+  background: var(--yt-sky-soft);
+  color: var(--yt-sky);
+}
+
+.yt-card-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid var(--yt-border);
+  background: var(--yt-surface-2);
+  color: var(--yt-text-2);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.yt-card-action-btn:hover {
+  color: var(--yt-text);
+  border-color: var(--yt-border-strong);
+}
+
+.yt-card-action-btn.is-bookmarked,
+.yt-card-action-btn.is-pinned {
+  color: var(--yt-amber);
+  border-color: color-mix(in srgb, var(--yt-amber) 40%, transparent);
+}
+
+/* ---------- 2-Column Script Workspace: Center Reader + Pinned Right Inspector (.yt-ws) ---------- */
+
+/* ---------- Center Transcript Reader (.yt-ws-doc) ---------- */
+
+.yt-capture-error {
+  flex-basis: 100%;
+  color: var(--bad);
+  font-size: 12px;
+}
+
+/* ---------- Transcript Lines ---------- */
+
+/* ---------- Right Column: Inspector (.yt-ws-inspector) ---------- */
+
+/* ---------- Block Editor Shell ---------- */
+
+.yt-editor-save-error {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 9px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--yt-rose) 30%, transparent);
+  background: var(--yt-rose-soft);
+  color: var(--yt-rose);
+  font-size: 12px;
+}
+
+.yt-status-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--yt-surface-2);
+  border: 1px solid var(--yt-border);
+}
+
+.yt-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--yt-text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yt-seg-btn.is-active {
+  background: var(--yt-surface-3);
+  color: var(--yt-text);
+}
+
+.yt-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.yt-form-field span {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--yt-text-3);
+}
+
+.yt-form-field .yt-form-required {
+  margin-inline-start: 3px;
+  color: var(--yt-rose);
+}
+
+.yt-form-field .yt-form-hint {
+  color: var(--yt-text-3);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.yt-form-field [aria-invalid='true'] {
+  border-color: var(--yt-rose);
+}
+
+.yt-form-field input,
+.yt-form-field select,
+.yt-form-field textarea {
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--yt-border-strong);
+  background: var(--yt-bg);
+  color: var(--yt-text);
+  font-size: 12.5px;
+  font-family: inherit;
+}
+
+/* Studio-Dark Styling Overrides for BlockEditor inside YouTube Studio */
+
+/* Stage Cue Callouts ([ON CAMERA] 🎬) — styled as a studio camera cue rather than an error alert */
+
+/* ---------- Articles Studio Top Tab ---------- */
+.yt-articles-tab-shell {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.yt-articles-tab-shell.is-list-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.yt-articles-composer-wrap {
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.yt-articles-list-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border-inline-end: 1px solid var(--yt-border);
+  background: var(--yt-surface-1);
+}
+
+.yt-articles-list-pane.is-collapsed {
+  display: none;
+}
+
+.yt-articles-list-head {
+  padding: 12px;
+  border-bottom: 1px solid var(--yt-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.yt-articles-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.yt-articles-head-top h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.yt-articles-head-top span {
+  font-size: 11px;
+  color: var(--yt-text-3);
+}
+
+.yt-articles-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.yt-status-filter-pill {
+  font-variant-numeric: tabular-nums;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--yt-border);
+  background: var(--yt-surface-2);
+  color: var(--yt-text-2);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yt-status-filter-pill.is-active {
+  background: var(--yt-accent-soft);
+  border-color: var(--yt-accent);
+  color: var(--yt-accent-bright);
+}
+
+.yt-articles-list-view {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--yt-text-3);
+}
+
+.yt-articles-list-view .article-switch {
+  color: var(--yt-text-2);
+  font-size: 11.5px;
+}
+
+.yt-articles-list-scroll[data-compact='true'] .yt-article-card {
+  padding: 8px 10px;
+}
+
+.yt-articles-list-scroll[data-compact='true'] .yt-article-card-title {
+  margin-bottom: 6px;
+}
+
+.yt-articles-list-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.yt-article-card {
+  padding: 11px 12px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  cursor: default;
+}
+
+.yt-article-card:hover {
+  background: var(--yt-surface-2);
+}
+
+.yt-article-card.is-active {
+  background: var(--yt-surface-2);
+  border-color: var(--yt-accent);
+}
+
+.yt-article-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.yt-article-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.yt-article-card-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.yt-article-card-sub {
+  font-size: 12px;
+  color: var(--yt-text-2);
+  margin: 0 0 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.yt-article-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--yt-text-3);
+}
+
+.yt-articles-preview-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--yt-bg);
+}
+
+.yt-articles-editorial-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--yt-border);
+  background: var(--yt-surface-1);
+  flex-shrink: 0;
+}
+
+.yt-editorial-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.yt-editorial-bar-info strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yt-editorial-access-note {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--yt-text-2);
+}
+
+.yt-editorial-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.yt-article-options {
+  position: relative;
+}
+
+.yt-article-options-content {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(70vh, 540px);
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--yt-border-strong);
+  border-radius: 10px;
+  background: var(--yt-surface-2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.yt-article-options-content .yt-status-segmented {
+  width: 100%;
+}
+
+.yt-articles-reader-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------- Tools View ---------- */

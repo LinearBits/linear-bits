@@ -1,0 +1,473 @@
+export const CURATED_CONSTRAINTS_A: Readonly<Record<string, readonly string[]>> = {
+  // Arrays / two pointers / sliding window
+  'prep-arrays-two-sum': [
+    '2 ≤ n ≤ 10⁴',
+    '−10⁹ ≤ nums[i] ≤ 10⁹',
+    '−10⁹ ≤ target ≤ 10⁹',
+    'exactly one valid pair; an element cannot be used twice',
+  ],
+  'two-sum-sorted': [
+    '2 ≤ n ≤ 3·10⁴',
+    'numbers is sorted in non-decreasing order',
+    '−10⁹ ≤ numbers[i], target ≤ 10⁹',
+    'at most one pair sums to target',
+  ],
+  'prep-arrays-find-intersection-of-two-sorted': [
+    '1 ≤ n, m ≤ 10⁴',
+    'both arrays sorted ↑',
+    '−10⁹ ≤ aᵢ, bⱼ ≤ 10⁹',
+  ],
+  'prep-arrays-merge-two-sorted-arrays': [
+    '0 ≤ m, n and 1 ≤ m + n ≤ 200',
+    'a has length m + n (last n slots are placeholders)',
+    'both arrays sorted ↑',
+  ],
+  'prep-arrays-move-all-zeros-to-end': ['1 ≤ n ≤ 10⁴', '−2³¹ ≤ aᵢ ≤ 2³¹−1'],
+  'prep-arrays-remove-duplicates-in-place': [
+    '1 ≤ n ≤ 3·10⁴',
+    '−100 ≤ nums[i] ≤ 100',
+    'nums is sorted in non-decreasing order',
+  ],
+  'prep-arrays-reverse-array': ['1 ≤ n ≤ 10⁵', '−10⁹ ≤ aᵢ ≤ 10⁹'],
+  'prep-arrays-rotate-array': ['1 ≤ n ≤ 10⁵', '0 ≤ k ≤ 10⁵', '−10⁹ ≤ aᵢ ≤ 10⁹'],
+  'prep-arrays-next-permutation': ['1 ≤ n ≤ 100', '0 ≤ aᵢ ≤ 100'],
+  'prep-arrays-max-sum-of-subarray-size-k': ['1 ≤ k ≤ n ≤ 10⁵', '−10⁴ ≤ aᵢ ≤ 10⁴'],
+  'max-subarray-sum-k': ['1 ≤ k ≤ n ≤ 10⁵', '−10⁴ ≤ aᵢ ≤ 10⁴'],
+  'longest-substring': ['0 ≤ n ≤ 5·10⁴', 's consists of English letters, digits, symbols'],
+  'prep-arrays-max-profit-selling-stocks': ['1 ≤ n ≤ 10⁵', '0 ≤ price ≤ 10⁴'],
+  'prep-arrays-jump-game': ['1 ≤ n ≤ 10⁴', '0 ≤ aᵢ ≤ 10⁵'],
+  'prep-arrays-find-majority-element': ['1 ≤ n ≤ 5·10⁴', 'majority element exists'],
+  'prep-arrays-task-scheduler': [
+    '1 ≤ len(tasks) ≤ 10⁴',
+    '0 ≤ n ≤ 100',
+    'each task is an uppercase letter A–Z',
+  ],
+  'prep-arrays-self-exclude-product': [
+    '2 ≤ n ≤ 10⁵',
+    '−30 ≤ nums[i] ≤ 30',
+    'every prefix and suffix product of nums fits in a 32-bit integer',
+  ],
+  'prep-arrays-max-product-of-subarray': [
+    '1 ≤ n ≤ 2·10⁴',
+    '−10 ≤ aᵢ ≤ 10',
+    'every subarray product fits in a 32-bit int',
+  ],
+  'prep-arrays-trap-most-water': ['2 ≤ n ≤ 10⁵', '0 ≤ height ≤ 10⁴'],
+  'prep-arrays-trap-rain-water': ['1 ≤ n ≤ 2·10⁴', '0 ≤ height ≤ 10⁵'],
+  'prep-arrays-max-rectangle-in-histogram': ['1 ≤ n ≤ 10⁵', '0 ≤ height ≤ 10⁴'],
+  'prep-arrays-find-duplicate-and-missing': ['2 ≤ n ≤ 10⁴', 'values in 1…n'],
+  'prep-arrays-find-duplicate-number': [
+    'length n + 1, 1 ≤ n ≤ 10⁵',
+    'values in 1…n',
+    'one value repeats (may appear 2+ times)',
+  ],
+  'bubble-sort': ['1 ≤ n ≤ 10³', '−10⁹ ≤ nums[i] ≤ 10⁹'],
+  'selection-sort': ['1 ≤ n ≤ 10³', '−10⁹ ≤ nums[i] ≤ 10⁹'],
+  'insertion-sort': ['1 ≤ n ≤ 10³', '−10⁹ ≤ nums[i] ≤ 10⁹'],
+  'merge-sort': ['1 ≤ n ≤ 10⁵', '−10⁹ ≤ aᵢ ≤ 10⁹'],
+  'quick-sort': ['1 ≤ n ≤ 10³', '−10⁹ ≤ nums[i] ≤ 10⁹'],
+  'heap-sort': ['1 ≤ n ≤ 10⁵', '−10⁹ ≤ aᵢ ≤ 10⁹'],
+  'binary-search': [
+    '1 ≤ n ≤ 10⁴',
+    'values are distinct and sorted in ascending order',
+    '−10⁴ ≤ values[i], target ≤ 10⁴',
+  ],
+
+  // DP memory hub
+  'climbing-stairs': ['1 ≤ n ≤ 45', 'steps are 1 or 2'],
+  'imp-78-decode-ways': [
+    '1 ≤ s.length ≤ 100',
+    's contains only digits and may start with 0',
+    'the answer fits in a 32-bit signed integer',
+  ],
+  'prep-strings-word-break': ['1 ≤ n ≤ 300', '1 ≤ |dict| ≤ 1000', 'a–z only'],
+  'imp-63-0-1-knapsack': ['1 ≤ n ≤ 100', '1 ≤ W ≤ 10³', '0 ≤ wᵢ, vᵢ ≤ 100'],
+  'imp-59-coin-change': ['1 ≤ coins.length ≤ 12', '1 ≤ coins[i] ≤ 2³¹ − 1', '0 ≤ amount ≤ 10⁴'],
+  'imp-77-unique-paths': ['1 ≤ m, n ≤ 100', 'answer fits 32-bit int'],
+  'imp-74-minimum-path-sum': ['1 ≤ m, n ≤ 200', '0 ≤ cell ≤ 100'],
+  'imp-71-maximal-square': ['1 ≤ m, n ≤ 300', 'cells ∈ {0, 1}'],
+  'imp-65-longest-common-subsequence': ['1 ≤ n, m ≤ 1000', 'a–z / A–Z'],
+  'edit-distance': ['0 ≤ n, m ≤ 500', 'lowercase a–z'],
+  'imp-66-longest-increasing-subsequence': ['1 ≤ n ≤ 2500', '−10⁴ ≤ aᵢ ≤ 10⁴'],
+  'imp-61-edit-distance': ['0 ≤ n, m ≤ 500', 'lowercase a–z'],
+  'imp-76-distinct-subsequences': ['1 ≤ n, m ≤ 1000', 'a–z / A–Z'],
+  'imp-82-regular-expression-matching': [
+    '0 ≤ s.length ≤ 20',
+    '1 ≤ p.length ≤ 20',
+    "s has lowercase letters; p has lowercase letters, '.' and '*'",
+    "every '*' follows a letter or '.'",
+  ],
+  'imp-68-longest-string-chain': ['1 ≤ |words| ≤ 1000', '1 ≤ |word| ≤ 16', 'a–z only'],
+  'imp-75-minimum-deletions-to-make-string-balanced': ['1 ≤ n ≤ 10⁵', 'chars ∈ ab'],
+  'prep-stacks-queues-decode-string': ['1 ≤ n ≤ 30', 'letters, digits, []'],
+  'prep-stacks-queues-basic-calculator': ['1 ≤ |s| ≤ 3·10⁵', 'digits, +, −, spaces, ()'],
+  'prep-math-basic-calculator-ii': [
+    '1 ≤ |s| ≤ 3·10⁵',
+    "s holds digits, '+', '-', '*', '/' and spaces, and is a valid expression",
+    'every integer is in [0, 2³¹ − 1]; the answer fits in a 32-bit integer',
+    'integer division truncates toward zero',
+  ],
+  'prep-stacks-queues-prefix-to-postfix': [
+    '1 ≤ |expression|',
+    'single-character operands',
+    'operators ∈ {+, −, *, /}',
+    'valid binary prefix expression',
+  ],
+  'prep-math-multiply-strings': [
+    '1 ≤ num1.length, num2.length ≤ 200',
+    'num1 and num2 contain digits only',
+    'no leading zeros except "0" itself',
+  ],
+  'prep-math-multiply-string-numbers': [
+    '1 ≤ num1.length, num2.length ≤ 200',
+    'num1 and num2 contain digits only',
+    'no leading zeros except "0" itself',
+  ],
+  'prep-math-add-two-big-string-numbers': [
+    '1 ≤ |a|, |b| ≤ 10⁴',
+    'a and b contain only the digits 0–9',
+    'no leading zeros except the number "0" itself',
+  ],
+  'prep-math-convert-string-to-integer': [
+    '0 ≤ |s| ≤ 200',
+    "s consists of English letters, digits, ' ', '+', '-' and '.'",
+    'the result is clamped to [−2³¹, 2³¹ − 1]',
+  ],
+
+  // Linked list / subsets landmarks
+  'linked-list-cycle': [
+    '0 ≤ nodes ≤ 10⁴',
+    '−10⁵ ≤ val ≤ 10⁵',
+    'loopAt = −1 (the tail ends in null) or 0 ≤ loopAt < nodes (the tail links back to that index)',
+  ],
+  subsets: ['1 ≤ n ≤ 10', '−10 ≤ aᵢ ≤ 10', 'distinct values'],
+
+  // Common string prep
+  'prep-strings-longest-common-prefix': ['1 ≤ |words| ≤ 200', '0 ≤ |word| ≤ 200', 'a–z only'],
+  'prep-strings-ransom-note': ['1 ≤ |ransom|, |magazine| ≤ 10⁵', 'a–z only'],
+  'prep-strings-is-isomorphic': ['1 ≤ n ≤ 5·10⁴', 'same length', 'printable ASCII'],
+  'prep-strings-find-first-unique-character': ['1 ≤ n ≤ 10⁵', 'a–z only'],
+  'prep-strings-reverse-words': [
+    '1 ≤ |s| ≤ 10⁴',
+    's holds English letters, digits and spaces',
+    'leading, trailing and repeated spaces may appear',
+  ],
+  'prep-strings-reverse-words-in-a-string': [
+    '1 ≤ |s| ≤ 10⁴',
+    's holds English letters, digits and spaces',
+    'leading, trailing and repeated spaces may appear',
+  ],
+  'prep-strings-rotate-string': [
+    '1 ≤ |s|, |goal| ≤ 100 (the two lengths may differ)',
+    'lowercase letters a–z only',
+  ],
+  'prep-strings-minimum-add-to-make-parentheses-valid': ['1 ≤ n ≤ 10³', 'chars ∈ ()'],
+  'prep-strings-minimum-remove-to-make-valid-parentheses': ['1 ≤ n ≤ 10⁵', 's = ( ) and letters'],
+  'prep-strings-custom-sort-string': [
+    '1 ≤ order.length ≤ 26',
+    '1 ≤ s.length ≤ 200',
+    'lowercase a–z; the letters of order are distinct',
+  ],
+  'prep-strings-run-length-encoding': ['1 ≤ n ≤ 10⁴', 'letters & digits'],
+
+  // Graph classics
+  'imp-10-word-ladder': [
+    '1 ≤ beginWord.length ≤ 10; endWord and every listed word have that same length',
+    '1 ≤ wordList.length ≤ 5000, all words distinct, lowercase a–z only',
+    'beginWord ≠ endWord (beginWord need not be in wordList)',
+  ],
+  'number-of-islands': ['1 ≤ R, C ≤ 300', 'cells ∈ {"1","0"}'],
+  'prep-database-duplicate-active-emails': [
+    'Users rows have id, email and isActive fields',
+    'ignore inactive users and empty emails',
+    'compare email strings exactly; output order does not matter',
+  ],
+  'prep-database-employee-department-roster': [
+    'Employee.departmentId matches Department.id only when a department exists',
+    'unmatched employees produce no output row',
+    'output row order does not matter',
+  ],
+  'prep-database-latest-order-per-customer': [
+    'Orders rows have id, customerId and ISO YYYY-MM-DD placedAt fields',
+    'choose the latest date per customer; break same-day ties by larger order ID',
+    'output row order does not matter',
+  ],
+  'prep-database-managers-with-two-reports': [
+    'Employee rows have id, name and managerId fields; managerId = 0 marks no manager',
+    'count direct reports only and keep managers with at least two',
+    'output row order does not matter',
+  ],
+  'prep-database-monthly-payment-totals': [
+    'month uses YYYY-MM; status ∈ {paid, refunded, pending}',
+    'amount is a nonnegative integer',
+    'every present month appears once; output row order does not matter',
+  ],
+  // Reviewed against each reference solution (content review)
+  'prep-strings-is-palindrome': [
+    '1 ≤ s.length ≤ 2·10⁵',
+    's consists of printable ASCII characters',
+  ],
+  'prep-strings-count-words-obtained-after-adding-a-letter': [
+    '1 ≤ startWords.length, targetWords.length ≤ 5·10⁴',
+    '1 ≤ word length ≤ 26',
+    'lowercase a–z; no letter repeats within a word',
+  ],
+  'prep-strings-find-all-subset-words': [
+    '1 ≤ words.length ≤ 1000',
+    '1 ≤ text.length, words[i].length ≤ 100',
+    'lowercase a–z',
+  ],
+  'prep-strings-find-anagram-substring-indices': [
+    '1 ≤ s.length, p.length ≤ 3·10⁴',
+    'lowercase a–z',
+  ],
+  'prep-strings-find-and-replace-in-string': [
+    '1 ≤ s.length ≤ 1000',
+    '1 ≤ k ≤ 100; 0 ≤ indices[i] < s.length',
+    '1 ≤ sources[i].length, targets[i].length ≤ 50; lowercase a–z',
+  ],
+  'prep-strings-find-repeated-substrings-size-k': [
+    '1 ≤ s.length ≤ 10⁴',
+    '1 ≤ k ≤ 100',
+    'lowercase a–z',
+  ],
+  'prep-strings-group-anagrams': [
+    '1 ≤ strs.length ≤ 10⁴',
+    '0 ≤ strs[i].length ≤ 100',
+    'strs[i] consists of lowercase English letters',
+  ],
+  'prep-strings-group-shifted-strings': [
+    '1 ≤ strings.length ≤ 200',
+    '1 ≤ strings[i].length ≤ 50',
+    'strings[i] consists of lowercase English letters',
+  ],
+  'prep-strings-is-anagram': [
+    '1 ≤ s.length, t.length ≤ 5·10⁴',
+    's and t consist of lowercase English letters',
+  ],
+  'prep-strings-longest-happy-string': ['0 ≤ a, b, c ≤ 100', 'a + b + c > 0'],
+  'prep-strings-longest-palindromic-substring': [
+    '1 ≤ s.length ≤ 1000',
+    's consists of English letters and digits',
+  ],
+  'prep-strings-longest-substring-with-unique': [
+    '0 ≤ s.length ≤ 5·10⁴',
+    's consists of English letters, digits, symbols and spaces',
+  ],
+  'prep-strings-min-window-substring': [
+    '1 ≤ |s|, |t| ≤ 10⁵',
+    's, t: English letters (case-sensitive)',
+  ],
+  'prep-strings-min-insertions-to-form-palin': ['1 ≤ n ≤ 500', 'a–z only'],
+  'prep-strings-minimum-time-difference': ['2 ≤ n ≤ 2·10⁴', 'times are "HH:MM", 00:00–23:59'],
+  'prep-strings-minimum-time-to-make-rope-colorful': [
+    '1 ≤ n ≤ 10⁵',
+    'colors: a–z only',
+    '1 ≤ neededTime[i] ≤ 10⁴',
+  ],
+  'prep-strings-number-of-matching-subsequences': [
+    '1 ≤ |s| ≤ 5·10⁴',
+    '1 ≤ words ≤ 5000, 1 ≤ |word| ≤ 50',
+    'a–z only',
+  ],
+  'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation': [
+    '1 ≤ |s| ≤ 500',
+    's[i] ∈ {0, 1}, s[0] = 1',
+  ],
+  'prep-strings-shortest-subarray-contains-all': [
+    '1 ≤ n ≤ 10⁵',
+    '1 ≤ nums[i] ≤ 10⁴',
+    '1 ≤ target ≤ 10⁹',
+  ],
+  'prep-strings-shortest-way-to-form-string': [
+    '1 ≤ |source|, |target| ≤ 1000',
+    'lowercase letters a–z only',
+  ],
+  'prep-strings-strings-differ-by-one-character': [
+    '1 ≤ n · L ≤ 10⁵ (total characters)',
+    'every word has the same length L',
+    'words are distinct and use lowercase letters a–z',
+  ],
+  'prep-strings-sum-of-prefix-scores-of-strings': [
+    '1 ≤ words.length ≤ 1000',
+    '1 ≤ words[i].length ≤ 1000',
+    'words[i] consists of lowercase English letters',
+  ],
+  'prep-strings-swap-adjacent-in-lr-string': [
+    '1 ≤ start.length ≤ 10⁴',
+    'target.length == start.length',
+    "start and target contain only 'L', 'R' and 'X'",
+  ],
+  'prep-strings-text-justification': [
+    '1 ≤ words.length ≤ 300',
+    '1 ≤ words[i].length ≤ 20',
+    'words[i].length ≤ maxWidth ≤ 100',
+    'words[i] has no spaces (English letters and symbols)',
+  ],
+  'prep-strings-valid-number': [
+    '1 ≤ s.length ≤ 20',
+    "s contains only English letters, digits 0–9, '+', '-' and '.'",
+  ],
+  'prep-strings-word-wrap': [
+    '1 ≤ words.length ≤ 500',
+    '1 ≤ words[i].length ≤ 1000',
+    '1 ≤ maxWidth ≤ 2000',
+    'words[i] has no spaces; a word longer than maxWidth makes the answer null',
+  ],
+  'prep-hash-maps-find-k-closest-to-center': [
+    '1 ≤ k ≤ n ≤ 10⁴',
+    '−10⁴ ≤ xᵢ, yᵢ ≤ 10⁴',
+    'the k closest points are unique (no tie at the k-th distance); any order is accepted',
+  ],
+  'prep-hash-maps-find-most-popular-cost-books': [
+    '1 ≤ n ≤ 10⁵ books',
+    '0 ≤ cost ≤ 10⁹; ids are non-empty strings',
+    'exactly one cost has the highest count; any order of ids is accepted',
+  ],
+  'prep-hash-maps-find-top-k-frequent-elements': [
+    '1 ≤ n ≤ 10⁵',
+    '−10⁹ ≤ aᵢ ≤ 10⁹',
+    '1 ≤ k ≤ number of distinct values',
+    'the k most frequent values are unique (no tie at the k-th count); any order is accepted',
+  ],
+  'prep-hash-maps-find-top-k-tweet-words-in-last': [
+    '1 ≤ n ≤ 10⁵ tweets, one word each',
+    '0 ≤ timeᵢ, now, window ≤ 10⁹',
+    '1 ≤ k ≤ 10⁵',
+    'window is [now − window, now]; ties rank alphabetically',
+  ],
+  'prep-hash-maps-find-x-to-make-array-sum-to-k': [
+    '1 ≤ n ≤ 10⁵',
+    '1 ≤ aᵢ ≤ 10⁹',
+    '1 ≤ target ≤ Σaᵢ',
+  ],
+  'prep-hash-maps-find-year-with-most-population': [
+    '1 ≤ n ≤ 10⁵ people',
+    '0 ≤ birth ≤ death ≤ 10⁹',
+    'a person is alive in both the birth and the death year',
+  ],
+  'prep-hash-maps-object-as-key': [
+    '1 ≤ n ≤ 10⁵ students',
+    '0 ≤ g ≤ 10⁵ grade rows, at most one per {ID, Name}',
+    '0 ≤ Grade ≤ 100',
+  ],
+  'prep-hash-maps-remove-duplicate-contacts': [
+    '1 ≤ n ≤ 10⁴ contacts',
+    '0 ≤ emails per contact ≤ 10',
+    'contact IDs are unique',
+  ],
+  'prep-hash-maps-sort-pairs': [
+    '1 ≤ n ≤ 10⁵ pairs',
+    'each origin appears once and each stop is a destination at most once',
+    'the pairs form one chain with no cycle',
+  ],
+  'prep-linked-lists-add-two-numbers': [
+    '1 ≤ nodes in each list ≤ 100',
+    '0 ≤ val ≤ 9',
+    'Neither number has leading zeros, except the number 0 itself',
+  ],
+  'prep-linked-lists-copy-list-with-random-pointer': [
+    '0 ≤ nodes ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'random[i] is null or a node index 0 ≤ random[i] < nodes',
+  ],
+  'prep-linked-lists-deep-copy-random-pointers': [
+    '0 ≤ nodes ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'nodes[i].next = i + 1 (null for the last node)',
+    'nodes[i].random is null or a node index 0 ≤ random < nodes',
+  ],
+  'prep-linked-lists-delete-node': [
+    '2 ≤ nodes ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    '0 ≤ target ≤ nodes − 2 (the given node is never the tail)',
+  ],
+  'prep-linked-lists-detect-loop': [
+    '0 ≤ nodes ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'loopAt = −1 (no cycle) or 0 ≤ loopAt < nodes (the tail links back to that index)',
+  ],
+  'prep-linked-lists-delete-every-kth-node-in-dll': [
+    '0 ≤ nodes ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    '1 ≤ k ≤ 10⁴ (k > nodes deletes nothing)',
+  ],
+  'prep-linked-lists-find-intersection-of-two-lists': [
+    '0 ≤ nodes in each list ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'The lists share either no node or one common tail (shared), and neither has a cycle',
+  ],
+  'prep-linked-lists-insert-into-a-sorted-circular-linked-list': [
+    '0 ≤ nodes ≤ 5·10⁴',
+    '−10⁶ ≤ val, insertVal ≤ 10⁶',
+    'circular; non-descending from its smallest node',
+    'head may be any node',
+  ],
+  'prep-linked-lists-last-men-standing': ['1 ≤ n ≤ 500', '1 ≤ k ≤ 500'],
+  'prep-linked-lists-merge-k-sorted-lists': [
+    '0 ≤ k ≤ 10⁴',
+    '0 ≤ total nodes ≤ 10⁴',
+    '−10⁴ ≤ val ≤ 10⁴',
+    'each list sorted ascending',
+  ],
+  'prep-linked-lists-merge-two-sorted-lists': [
+    '0 ≤ nodes in each list ≤ 10⁴',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'both lists sorted non-decreasing',
+  ],
+  'prep-linked-lists-reverse-nodes-in-k-group': [
+    '0 ≤ nodes ≤ 5000',
+    '1 ≤ k ≤ 5000',
+    '−10⁹ ≤ val ≤ 10⁹',
+  ],
+  'prep-stacks-queues-validate-parentheses': ['0 ≤ |s| ≤ 10⁴', 's contains only ( ) [ ] { }'],
+  'prep-stacks-queues-buildings-with-an-ocean-view': ['1 ≤ n ≤ 10⁵', '1 ≤ heights[i] ≤ 10⁹'],
+  'prep-stacks-queues-calculate-infix': [
+    '1 ≤ |exp| ≤ 10⁵',
+    'non-negative integers, + − * / and spaces; no parentheses or unary signs',
+    'no division by zero; every value fits in a signed 64-bit integer',
+  ],
+  'prep-stacks-queues-calculate-postfix': [
+    '1 ≤ tokens.length ≤ 10⁴',
+    'each token is +, −, *, / or an integer in [−200, 200]',
+    'valid expression; no division by zero; values fit in a 32-bit int',
+  ],
+  'prep-stacks-queues-find-max-in-sliding-window': ['1 ≤ k ≤ n ≤ 10⁵', '−10⁴ ≤ nums[i] ≤ 10⁴'],
+  'prep-stacks-queues-find-moving-average-in-sliding': [
+    '1 ≤ k ≤ 10³',
+    '1 ≤ stream length ≤ 10⁴',
+    '−10⁵ ≤ val ≤ 10⁵',
+  ],
+  'prep-stacks-queues-implement-queue-with-max': [
+    '1 ≤ operations ≤ 10⁵',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'dequeue() and max() on an empty queue return 0',
+  ],
+  'prep-stacks-queues-implement-stack-with-min': [
+    '1 ≤ operations ≤ 10⁵',
+    '−10⁹ ≤ val ≤ 10⁹',
+    'pop() and min() on an empty stack return 0',
+  ],
+  'prep-stacks-queues-infix-to-postfix': [
+    '1 ≤ |exp| ≤ 10⁴',
+    'operands are single digits 0–9',
+    'operators ∈ {+, −, *, /}; no parentheses; spaces allowed',
+    'exp is a valid infix expression',
+  ],
+  'prep-stacks-queues-simplify-path': [
+    '1 ≤ |path| ≤ 3000',
+    "path has letters, digits, '.', '/' and '_'",
+    "path is absolute (starts with '/')",
+  ],
+  'prep-stacks-queues-trapping-rain-water': ['1 ≤ n ≤ 2·10⁴', '0 ≤ height[i] ≤ 10⁵'],
+  'tree-traversals': [
+    '0 ≤ number of nodes ≤ 100',
+    '−100 ≤ Node.val ≤ 100',
+    'order is one of "preorder", "inorder", "postorder", "levelorder"',
+  ],
+  trie: [
+    '1 ≤ insert.length ≤ 10⁴',
+    '1 ≤ |word|, |search| ≤ 100',
+    'words and search use lowercase a–z only',
+  ],
+};

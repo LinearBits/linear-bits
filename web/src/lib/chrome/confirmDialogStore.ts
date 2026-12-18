@@ -1,4 +1,4 @@
-export interface ConfirmDialogRequest {
+interface ConfirmDialogRequest {
   readonly kind: 'confirm' | 'alert';
   readonly title: string;
   readonly body: string;

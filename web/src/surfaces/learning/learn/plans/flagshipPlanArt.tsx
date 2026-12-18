@@ -4,7 +4,7 @@ const LINE = 'var(--plan-art-line)';
 const SHAPE = 'var(--plan-art-shape)';
 const PAPER = 'var(--plan-art-paper)';
 
-export function renderCore75Art(bg: ReactNode, sparkles: ReactNode): ReactElement {
+function renderCore75Art(bg: ReactNode, sparkles: ReactNode): ReactElement {
   return (
     <>
       {bg}
@@ -39,7 +39,7 @@ export function renderCore75Art(bg: ReactNode, sparkles: ReactNode): ReactElemen
   );
 }
 
-export function renderInterview150Art(bg: ReactNode, sparkles: ReactNode): ReactElement {
+function renderInterview150Art(bg: ReactNode, sparkles: ReactNode): ReactElement {
   return (
     <>
       {bg}

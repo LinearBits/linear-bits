@@ -8,7 +8,7 @@ exec env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" \
   UV_OFFLINE="${UV_OFFLINE:-false}" GOPROXY="${GOPROXY:-https://proxy.golang.org,direct}" bash <<'BASH'
 set -euo pipefail
 umask 077
-source scripts/test-postgres.sh
+source scripts/db/test-postgres.sh
 test_postgres_select
 if [[ -z "$test_postgres_bin" ]]; then
   echo 'This smoke test requires native PostgreSQL 18. Set LINEAR_TEST_POSTGRES_BIN.' >&2

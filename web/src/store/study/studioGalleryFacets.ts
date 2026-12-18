@@ -6,7 +6,7 @@ import { libraryCompanyIds, libraryPatternLabel } from './libraryPreview';
 
 export type GalleryStatusFacet = 'all' | 'todo' | 'attempted' | 'solved';
 export type GalleryKindFacet = 'all' | ItemKind;
-export type GalleryAccessFacet = 'all' | 'free' | 'pro';
+type GalleryAccessFacet = 'all' | 'free' | 'pro';
 type GalleryGameFacet = 'all' | LibraryGameStage;
 
 export interface GalleryFacets {

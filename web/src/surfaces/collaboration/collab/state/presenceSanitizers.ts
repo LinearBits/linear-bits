@@ -2,7 +2,7 @@ import type { PeerLocationPayload, PeerWire } from '../protocol/collabProtocol';
 import { CURSOR_CHAT_MAX } from '../protocol/collabProtocol';
 
 /** Points of a laser trail sent or drawn; a fast pointer reports far more. */
-export const LASER_MAX_POINTS = 48;
+const LASER_MAX_POINTS = 48;
 
 export const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);

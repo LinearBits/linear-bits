@@ -92,7 +92,7 @@ make community-dev
 
 With Docker Compose, Node, and Go installed, this starts a standalone development stack at http://127.0.0.1:4431 using its own PostgreSQL database and local catalog fixtures. See the [standalone setup](docs/DEVELOPMENT.md#standalone-contributor-setup) for requirements, local admin access, and ports.
 
-The launcher downloads the course and encyclopedia repositories beside this directory. For a manual install, run `node scripts/prepare-courses.mjs` first. Keep the default repository directory names when cloning sibling repositories.
+The launcher downloads the course and encyclopedia repositories beside this directory. For a manual install, run `node scripts/release/prepare-courses.mjs` first. Keep the default repository directory names when cloning sibling repositories.
 
 For local development with the workspace installed, run
 

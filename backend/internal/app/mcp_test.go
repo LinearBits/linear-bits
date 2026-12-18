@@ -376,4 +376,39 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	if !strings.Contains(staleOut, "updated elsewhere") {
 		t.Fatalf("expected StaleCanvasError user error, got: %s", staleOut)
 	}
+
+	// ChatGPT Connectors / Deep Research `search` and `fetch` tools work with full URLs & content gates.
+	connectorHost := host
+	connectorHost.appURL = "https://linearbits.com"
+	connectorHost.search = &mcpSources{}
+	connectorHost.flags = featureflags.StaticGate{
+		featureflags.GlobalSearch: true,
+		featureflags.Learn:        true,
+		featureflags.Plans:        true,
+		featureflags.StudyCanvas:  true,
+	}
+	connectorServer := mcp.Server{
+		Scopes: []string{learnRead},
+		Tools:  connectorHost.catalog(ctx, pro).Tools,
+	}
+	searchOut := callTool(connectorServer, `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"search","arguments":{"query":"data"}}}`)
+	if !strings.Contains(searchOut, `"results"`) || !strings.Contains(searchOut, `"https://linearbits.com/learn/course/data"`) || strings.Contains(searchOut, "private") {
+		t.Fatalf("connector search returned unexpected output: %s", searchOut)
+	}
+	fetchCourse := callTool(connectorServer, `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"course:dsa"}}}`)
+	if !strings.Contains(fetchCourse, `"id":"course:dsa"`) || !strings.Contains(fetchCourse, `"https://linearbits.com/learn/course/dsa"`) {
+		t.Fatalf("connector fetch course returned unexpected output: %s", fetchCourse)
+	}
+	fetchProblem := callTool(connectorServer, `{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:two-sum"}}}`)
+	if !strings.Contains(fetchProblem, `"id":"problem:two-sum"`) || !strings.Contains(fetchProblem, "Two Sum") {
+		t.Fatalf("connector fetch problem returned unexpected output: %s", fetchProblem)
+	}
+	lapsedConnector := mcp.Server{
+		Scopes: []string{learnRead},
+		Tools:  connectorHost.catalog(ctx, &identitykit.Profile{ID: "lapsed-user"}).Tools,
+	}
+	lockedFetch := callTool(lapsedConnector, `{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:two-sum"}}}`)
+	if !strings.Contains(lockedFetch, "active plan upgrade") {
+		t.Fatalf("connector fetch must enforce content gate: %s", lockedFetch)
+	}
 }

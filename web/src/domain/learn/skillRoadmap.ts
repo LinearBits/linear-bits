@@ -28,7 +28,7 @@ export interface RoadmapNodeLayout extends RoadmapNodeSpec {
   readonly status: 'mastered' | 'in-progress' | 'recommended' | 'todo';
 }
 
-export interface RoadmapEdgeLayout {
+interface RoadmapEdgeLayout {
   readonly id: string;
   readonly from: string;
   readonly to: string;
@@ -259,7 +259,7 @@ const SUPPLEMENTAL_ROADMAP_EDGES: ReadonlyArray<readonly [string, string]> = [
   ['sorting', 'math'],
 ];
 
-export const SKILL_ROADMAP_EDGES: ReadonlyArray<readonly [string, string]> = (() => {
+const SKILL_ROADMAP_EDGES: ReadonlyArray<readonly [string, string]> = (() => {
   const seen = new Set<string>();
   const out: Array<readonly [string, string]> = [];
   for (const edge of [...CATEGORY_UNLOCK_EDGES, ...SUPPLEMENTAL_ROADMAP_EDGES]) {

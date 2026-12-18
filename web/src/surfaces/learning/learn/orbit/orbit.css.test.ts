@@ -3,7 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(new URL('./orbit.css', import.meta.url), 'utf8');
+function readCssBundle(url: URL): string {
+  return readFileSync(url, 'utf8').replace(
+    /^\s*@import\s+['"](\.\/[^'"]+)['"];\s*$/gm,
+    (_m, rel: string) => readCssBundle(new URL(rel, url)),
+  );
+}
+
+const css = readCssBundle(new URL('./orbit.css', import.meta.url));
 
 describe('orbit.css chip vs label', () => {
   it('keeps the count chip compact and paints the word as a raised 3D label', () => {

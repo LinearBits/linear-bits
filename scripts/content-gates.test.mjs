@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CONTENT_GATES, runContentGates, touchesContent } from './content-gates.mjs';
+import { CONTENT_GATES, runContentGates, touchesContent } from './release/content-gates.mjs';
 
 test('pins, catalog, seeds and content sources count as content changes', () => {
   for (const file of [
@@ -15,7 +15,10 @@ test('pins, catalog, seeds and content sources count as content changes', () => 
   ]) {
     assert.equal(touchesContent([file]), true, file);
   }
-  assert.equal(touchesContent(['web/src/pages/Home.tsx', '.github/workflows/pr-checks.yml']), false);
+  assert.equal(
+    touchesContent(['web/src/pages/Home.tsx', '.github/workflows/pr-checks.yml']),
+    false,
+  );
 });
 
 function repo(t) {

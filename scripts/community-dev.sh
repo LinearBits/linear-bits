@@ -32,7 +32,7 @@ done
 if [[ -z "$database_url" ]]; then
   # The CI smoke test needs a disposable database, just like backend-integration.
   if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-    source "$root/scripts/test-postgres.sh"
+    source "$root/scripts/db/test-postgres.sh"
     test_postgres_select
     if [[ -n "$test_postgres_bin" ]]; then native_ci=true; fi
   fi
@@ -116,7 +116,7 @@ if [[ "${PAD_DEV_SKIP_INSTALL:-0}" == 1 ]]; then
   [[ -x node_modules/.bin/vite && -d linear-services/hocuspocus/node_modules/@hocuspocus/server ]] ||
     fail "Install workspace and collaboration dependencies before setting PAD_DEV_SKIP_INSTALL=1."
 else
-  "${clean[@]}" node scripts/prepare-courses.mjs
+  "${clean[@]}" node scripts/release/prepare-courses.mjs
   "${learn_env[@]}" npm ci --no-audit --no-fund
   "${clean[@]}" npm ci --prefix linear-services/hocuspocus --no-audit --no-fund
 fi

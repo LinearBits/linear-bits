@@ -237,7 +237,7 @@ export function adoptRetainedHostSession(
 }
 
 /** Shortest room code a join is allowed to attempt; the Join UI gates on it too. */
-export const MIN_ROOM_CODE_LENGTH = 4;
+const MIN_ROOM_CODE_LENGTH = 4;
 
 /**
  * A collaboration board's room: the relay lets only signed-in accounts in.

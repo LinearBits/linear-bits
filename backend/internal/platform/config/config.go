@@ -76,6 +76,10 @@ type Config struct {
 	// code execution metered rather than free for anyone who can load the page.
 	RunnerSessionSecret string
 
+	// MCPRegistryAuth is optional HTTP domain verification text served at
+	// /.well-known/mcp-registry-auth (e.g. `v=MCPv1; k=ed25519; p=<base64>`).
+	MCPRegistryAuth string
+
 	// Embedded Linear Jobs subsystem configuration.
 	// JobsEnabledMode is "true" (must boot), "false" (disabled / lean mode), or
 	// "auto" (default: boots Jobs whenever compiled with -tags jobs_embedded
@@ -207,6 +211,7 @@ func LoadFrom(get Lookup) Config {
 	cfg.RunResultVerifyKeys = strings.TrimSpace(get("RUN_RESULT_VERIFY_KEYS"))
 	cfg.RunnerSessionSecret = strings.TrimSpace(get("RUNNER_SESSION_SECRET"))
 	cfg.CodeRunnerDisabled = envEnabled(get, "CODE_RUNNER_DISABLED")
+	cfg.MCPRegistryAuth = strings.TrimSpace(get("MCP_REGISTRY_AUTH"))
 	cfg.JobsEnabledMode = parseERPEnabledMode(get("JOBS_ENABLED"))
 	cfg.JobsPrivateWorkspace = loadJobsPrivateWorkspace(get)
 	cfg.JobsIngestEnabled = envEnabled(get, "JOBS_INGEST_ENABLED")

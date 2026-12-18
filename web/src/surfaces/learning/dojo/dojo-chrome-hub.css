@@ -1,0 +1,930 @@
+/* ── Dojo Hub ─────────────────────────────────────────────────────────── */
+
+.dojo-hub__grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.dojo-hub__layout {
+  display: flex;
+  gap: 0.125rem;
+  margin-inline-start: auto;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  padding: 0.125rem;
+  background: var(--panel2);
+}
+
+.dojo-hub__layout button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  gap: 0.375rem;
+  padding-inline: 0.625rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--ink2);
+  border: 1px solid transparent;
+}
+
+.dojo-hub__layout button[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: var(--edge);
+  background: var(--panel);
+}
+
+.dojo-hub__layout button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.dojo-hub__grid[data-layout='list'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border: 1px solid var(--edge);
+  border-radius: 0.625rem;
+  overflow: clip;
+  container-type: inline-size;
+}
+
+.dojo-hub__grid[data-layout='list'] .dojo-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 18%) minmax(9rem, 22%);
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  min-height: 4rem;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.dojo-hub__grid[data-layout='list'] .dojo-card:last-child {
+  border-bottom: 0;
+}
+
+.dojo-hub__grid[data-layout='list'] .dojo-card:focus-visible {
+  outline-offset: -3px;
+}
+
+.dojo-hub__grid[data-layout='list'] .dojo-card:hover {
+  background: var(--panel2);
+}
+
+.dojo-hub__grid[data-layout='list'] .dojo-card__concept {
+  margin-top: 0;
+  align-self: center;
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+
+.dojo-hub__grid[data-layout='list'] .dojo-card__stats {
+  margin: 0;
+  padding: 0;
+}
+
+@container (max-width: 40rem) {
+  .dojo-hub__grid[data-layout='list'] .dojo-card {
+    grid-template-columns: minmax(0, 1fr) 9rem;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .dojo-hub__grid[data-layout='list'] .dojo-card__identity {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 19rem) {
+  .dojo-hub__grid[data-layout='list'] .dojo-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .dojo-hub__layout button {
+    min-height: 44px;
+  }
+}
+
+.dojo-hub__spotlight {
+  position: relative;
+  border-radius: 0.625rem;
+  border: 1px solid var(--edge);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--panel);
+  padding: 1.25rem;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+}
+
+.dojo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 7.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  padding: 0.875rem;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 0.08));
+  overflow: hidden;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.dojo-card:hover {
+  border-color: color-mix(in srgb, var(--card-c1, var(--accent)) 55%, var(--edge));
+  box-shadow: 0 3px 12px -6px color-mix(in srgb, var(--card-c1, var(--accent)) 30%, transparent);
+}
+
+.dojo-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dojo-card__icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  color: white;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 4px 12px color-mix(in srgb, var(--card-c1, var(--accent)) 30%, transparent);
+}
+
+.dojo-card__concept {
+  margin-top: 0.625rem;
+  align-self: flex-start;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--card-c1, var(--accent)) 35%, transparent);
+  background: color-mix(in srgb, var(--card-c1, var(--accent)) 10%, var(--panel2));
+  padding: 0.125rem 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: var(--dojo-accent-ink, var(--ink));
+}
+
+@keyframes vimOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vimCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vimStarPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.25) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes vimCursorShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vim-overlay,
+  .vim-overlay-card,
+  .vim-star--pop {
+    animation: none;
+  }
+}
+
+/* ── Dojo Frame — colored stage + collapsible levels sidebar ── */
+
+.dojo-frame {
+  --dojo-c1: var(--accent);
+  --dojo-c2: var(--accent);
+  display: flex;
+  flex-direction: row;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  background: var(--studio, var(--bg));
+}
+
+.dojo-frame__levels {
+  display: flex;
+  width: var(--dojo-rail-w, 16rem);
+  min-width: var(--dojo-rail-w, 16rem);
+  min-height: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--border-default, var(--edge));
+  background: var(--surface-100, var(--surface));
+}
+
+.dojo-frame__levels--collapsed {
+  position: relative;
+  z-index: 20;
+  width: 0;
+  min-width: 0;
+  overflow: visible;
+  border-right: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.dojo-frame__levels-tab {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--dojo-c1) 35%, var(--edge));
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.dojo-frame__levels--collapsed .dojo-frame__levels-tab {
+  position: absolute;
+  top: calc(var(--dojo-gutter, 0.75rem) + 0.5rem);
+  left: calc(var(--dojo-gutter, 0.75rem) + 0.5rem);
+}
+
+.dojo-frame__levels-tab-badge {
+  position: absolute;
+  top: -0.2rem;
+  right: -0.25rem;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--dojo-c1), var(--dojo-c2));
+  color: var(--dojo-on-accent, #fff);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.dojo-frame__levels-head {
+  display: flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.55rem;
+  border-bottom: 1px solid var(--border-default, var(--edge));
+  padding: 0.65rem var(--dojo-rail-pad, 0.85rem);
+}
+
+.dojo-frame__levels-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+  color: var(--dojo-on-accent, #fff);
+  box-shadow: var(--shadow-sm);
+}
+
+.dojo-frame__levels-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 0.5rem 0.55rem;
+}
+
+.dojo-frame__levels-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.dojo-frame__levels-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border-default, var(--edge));
+  background: var(--surface-75, var(--surface-100, var(--surface)));
+  padding: 0.6rem var(--dojo-rail-pad, 0.85rem) 0.7rem;
+}
+
+/* Compact settings / mute / progress strip in the levels sidebar. */
+.dojo-chrome-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.dojo-chrome-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.dojo-chrome-bar__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  flex-shrink: 0;
+  border-radius: var(--radius, 0.375rem);
+  border: 1px solid var(--border-control, var(--border-default, var(--edge)));
+  background: var(--surface-100, var(--surface));
+  color: var(--ink);
+  box-shadow: none;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.dojo-chrome-bar__btn:hover {
+  transform: translateY(-1px);
+}
+
+.dojo-chrome-bar__btn--active,
+.dojo-chrome-bar__btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.dojo-chrome-bar__btn--restart {
+  color: var(--ink2);
+  transition: all 0.16s ease;
+}
+
+.dojo-chrome-bar__btn--restart:hover {
+  color: var(--warn, #f59e0b);
+  border-color: color-mix(in srgb, var(--warn, #f59e0b) 45%, var(--edge));
+  background: color-mix(in srgb, var(--warn, #f59e0b) 12%, var(--surface));
+  transform: translateY(-1px) rotate(-18deg);
+}
+
+.dojo-chrome-bar__btn--restart:active {
+  transform: translateY(1px) rotate(-45deg);
+}
+
+.dojo-chrome-bar__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: auto;
+  font-size: var(--dojo-fs-meta, 0.8125rem);
+  font-weight: 600;
+  color: var(--ink2);
+  line-height: 1;
+}
+
+.dojo-chrome-bar__stars {
+  margin-left: 0;
+}
+
+.dojo-frame__main {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.dojo-frame__stage-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+/*
+ * The region between the two rails. It is a backdrop, not a card: the play
+ * column paints the stage card inside its own gutter, and the keys rail stands
+ * at the right edge exactly as the levels rail stands at the left.
+ */
+.dojo-frame__stage {
+  position: relative;
+  container-type: inline-size;
+  min-height: 0;
+  flex: 1;
+  background:
+    radial-gradient(
+      circle at 14% 0%,
+      color-mix(in srgb, var(--dojo-c1) 9%, transparent),
+      transparent 42%
+    ),
+    radial-gradient(
+      circle at 92% 100%,
+      color-mix(in srgb, var(--dojo-c2) 7%, transparent),
+      transparent 46%
+    ),
+    var(--panel);
+}
+
+.dojo-frame__levels-scrim {
+  display: none;
+}
+
+@media (max-width: 959px), (pointer: coarse) {
+  .dojo-frame__levels-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 19;
+    display: block;
+    border: 0;
+    background: color-mix(in srgb, var(--ink) 18%, transparent);
+    backdrop-filter: blur(2px);
+  }
+
+  .dojo-frame__levels:not(.dojo-frame__levels--collapsed) {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    width: min(var(--dojo-rail-w, 16rem), 82vw);
+    min-width: min(var(--dojo-rail-w, 16rem), 82vw);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.dojo-chrome-popover {
+  position: fixed;
+  z-index: var(--z-modal);
+  display: flex;
+  width: min(280px, calc(100vw - 1rem));
+  max-height: min(360px, calc(100dvh - 1rem));
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.dojo-chrome-popover__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+  padding: 0.625rem 0.75rem;
+}
+
+.dojo-chrome-popover__body {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+/* Dialog host — centered modal over a still-visible learning surface. */
+.dojo-dialog__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, black 56%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.dojo-dialog {
+  --dojo-c1: var(--accent);
+  --dojo-c2: var(--accent);
+  display: flex;
+  width: min(97vw, 82rem);
+  height: min(60rem, calc(100dvh - 1.25rem));
+  max-height: calc(100dvh - 1.25rem);
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius, 0.375rem);
+  border: 1px solid var(--border-default, var(--edge));
+  background: var(--studio, var(--bg));
+  box-shadow: var(--shadow-xl);
+  animation: dojoDialogIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dojo-dialog[data-sheet-size='canvas'] {
+  height: min(62rem, calc(100dvh - 1.25rem));
+}
+
+.dojo-dialog:focus {
+  outline: none;
+}
+
+@keyframes dojoDialogIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 767px) {
+  .dojo-dialog__scrim {
+    padding: 0.75rem;
+  }
+
+  .dojo-dialog {
+    width: min(98vw, 82rem);
+    height: min(60rem, calc(100dvh - 0.75rem));
+    max-height: calc(100dvh - 0.75rem);
+  }
+
+  .dojo-dialog__body {
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+}
+
+@media (pointer: coarse), (any-pointer: coarse), (max-width: 959px) {
+  .dojo-frame__levels-tab {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .dojo-chrome-bar__btn,
+  .dojo-chrome-popover__close,
+  .dojo-dialog__close,
+  .dojo-frame__levels-close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  .dojo-frame__level-tab,
+  .dojo-settings button,
+  .dojo-settings a {
+    min-height: 2.75rem;
+  }
+
+  .dojo-settings__accent {
+    min-width: 2.75rem;
+  }
+
+  .dojo-dialog__game-select {
+    min-height: 2.75rem;
+  }
+}
+
+.dojo-dialog__chrome {
+  position: relative;
+  display: grid;
+  grid-template-areas: 'icon identity reactions switch close';
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 0.65rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--dojo-c1) 20%, var(--edge));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--dojo-c1) 10%, var(--panel)),
+    color-mix(in srgb, var(--dojo-c2) 5%, var(--panel)) 42%,
+    var(--panel)
+  );
+  padding: 0.7rem 1rem;
+}
+
+.dojo-dialog__chrome::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--dojo-c1), var(--dojo-c2));
+}
+
+.dojo-dialog__identity {
+  display: flex;
+  grid-area: identity;
+  min-width: 0;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.dojo-dialog__identity > * {
+  min-width: 0;
+}
+
+/* Reactions live in the dialog chrome, between the identity and the switch,
+   so they never cover the message line or the board. */
+.dojo-dialog__reactions {
+  display: flex;
+  grid-area: reactions;
+  min-width: 0;
+  align-items: center;
+  justify-self: end;
+  margin-right: 0.35rem;
+}
+
+.dojo-dialog__concept {
+  min-width: 0;
+}
+
+.dojo-dialog__game-icon {
+  display: grid;
+  grid-area: icon;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+  color: var(--dojo-on-accent, #fff);
+  box-shadow: var(--shadow-sm);
+}
+
+.dojo-dialog__game-select {
+  grid-area: switch;
+}
+
+.dojo-dialog__close {
+  grid-area: close;
+}
+
+.dojo-dialog__game-select {
+  max-width: 12rem;
+  min-width: 8rem;
+  height: 2.125rem;
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  background: var(--surface);
+  padding: 0 0.6rem;
+  font-size: var(--dojo-fs-meta, 0.8125rem);
+  font-weight: 550;
+  color: var(--ink);
+}
+
+@media (max-width: 767px) {
+  .dojo-dialog__chrome {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.3rem;
+    row-gap: 0.3rem;
+    padding: 0.35rem 3.15rem 0.4rem 0.4rem;
+  }
+
+  .dojo-dialog__game-icon {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .dojo-dialog__identity {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .dojo-dialog__close {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    z-index: 2;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    background: color-mix(in srgb, var(--surface) 88%, var(--panel));
+  }
+
+  .dojo-dialog__game-select {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+
+  .dojo-dialog__reactions {
+    flex: 1 1 100%;
+    justify-content: center;
+    margin-right: 0;
+  }
+
+  .dojo-dialog__reaction-disclosure {
+    position: relative;
+    z-index: 5;
+    flex: 0 0 auto;
+  }
+
+  .dojo-dialog__reaction-disclosure summary {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.75rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--ink2);
+    font-size: var(--dojo-fs-meta, 0.8125rem);
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .dojo-dialog__reaction-disclosure summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .dojo-dialog__reaction-disclosure[open] summary {
+    border-color: var(--dojo-c1);
+    color: var(--ink);
+  }
+
+  .dojo-dialog__reaction-disclosure .dojo-dialog__reactions {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    width: 12rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: 0.5rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.65rem;
+    background: var(--panel);
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+@media (max-width: 640px) {
+  .dojo-dialog__concept {
+    display: none;
+  }
+
+  .dojo-frame__levels-tab {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+.dojo-dialog__game-select:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.dojo-dialog__body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--dojo-c1) 2%, var(--bg));
+}
+
+/* ── GridBoard cells (Vim maze + 2-D boards), ported from frontend theme ── */
+.grid-board {
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  margin: 0 auto;
+}
+.grid-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: var(--viz-cell, 12px);
+  color: var(--text-2);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+.grid-cell.water {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.grid-cell.blocked {
+  background-color: var(--grid-blocked-bg, var(--surface-2));
+  border-color: color-mix(in srgb, var(--border-strong) 80%, var(--text-3));
+  color: transparent;
+  overflow: hidden;
+}
+.grid-cell.land {
+  background: var(--team0-bg);
+  border-color: var(--team0-stroke);
+  color: var(--text);
+}
+.grid-cell.visited {
+  background: var(--team1-bg);
+  border-color: var(--team1-stroke);
+  color: var(--team1-text);
+}
+.grid-cell.active {
+  outline: 3px solid var(--ring);
+  outline-offset: -1px;
+}
+.grid-cell.path {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.grid-cell.fill {
+  background: var(--team2-bg);
+  border-color: var(--team2-stroke);
+  color: var(--team2-text);
+}
+.grid-cell.found {
+  background: var(--found-bg, var(--good-bg));
+  border-color: var(--good);
+  box-shadow: var(--found-ring, none);
+  color: var(--good);
+}
+.grid-cell.bad {
+  background: var(--bad-bg);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.dojo-svg-action:focus {
+  outline: none;
+}
+
+.dojo-svg-action:focus-visible .dojo-svg-action__shape {
+  stroke: var(--ring, var(--accent));
+  stroke-width: 4px;
+}
+
+/* ── Dojo stage — status / board / right-hand command rail ── */
+
+/* Board budget for game grids — resolved against the play surface, not % of frame. */
+.dojo-board-surface,
+.dojo-board-canvas {
+  container-type: inline-size;
+  --dojo-stage-w: 100cqw;
+}
+
+.dojo-stage-stack__play {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--dojo-gutter, 0.75rem);
+  padding: var(--dojo-gutter, 0.75rem);
+}
+
+.dojo-stage-stack__play > .problem-game-touchpad {
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--dojo-c1) 28%, var(--edge));
+  border-radius: 0.9rem;
+}
+
+/* Keyboard focus on the playfield, in the game's own accent. */
+.dojo-stage__playfield {
+  align-items: safe center;
+}
+
+.dojo-stage__playfield:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--dojo-c1) 60%, transparent);
+}
+
+/* The stage card: brief / status / board / message, one elevated surface. */
+.dojo-stage {
+  --dojo-board-max: min(56rem, 100%);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--dojo-c1) 28%, var(--edge));
+  box-shadow: var(--shadow-sm);
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--dojo-c1) 10%, transparent),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at 92% 96%,
+      color-mix(in srgb, var(--dojo-c2) 7%, transparent),
+      transparent 22rem
+    ),
+    var(--panel);
+}

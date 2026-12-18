@@ -22,7 +22,7 @@ import {
   type McpAuditEntry,
   type McpOverviewResponse,
 } from '@/platform/api/mcpApi';
-import { ASSISTANT_CONNECTORS, buildClientSnippets, permissionSummary } from './mcpPermissions';
+import { buildClientSnippets, buildOneClickInstallers, permissionSummary } from './mcpPermissions';
 import { McpPlaygroundPanel } from './McpPlaygroundPanel';
 import { McpAuditLogPanel, McpExternalServersPanel } from './McpServersAndAudit';
 
@@ -171,6 +171,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   }
 
   const snippets = buildClientSnippets(overview.mcpUrl, newPlaintextPat ?? 'YOUR_LINEARBITS_PAT');
+  const installers = buildOneClickInstallers(overview.mcpUrl);
   const activeSnippet = snippets.find((s) => s.id === snippetId) ?? snippets[0]!;
 
   return (
@@ -253,18 +254,27 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <CopyButton value={overview.mcpUrl} label="Copy URL" />
-                {ASSISTANT_CONNECTORS.map((c) => (
-                  <a
-                    key={c.id}
-                    href={c.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
-                  >
-                    Open {c.label}
-                  </a>
-                ))}
+                <a
+                  href="/mcp"
+                  className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
+                >
+                  Public install guide
+                </a>
               </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {installers.map((item) => (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  title={item.hint}
+                  {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  className="inline-flex items-center rounded-md border border-border-control bg-control px-2.5 py-1.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
 
             <div className="mt-4 flex flex-col gap-2">

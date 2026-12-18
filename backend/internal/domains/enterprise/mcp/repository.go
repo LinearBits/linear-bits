@@ -36,11 +36,15 @@ func (r *Repository) CreateOAuthClient(ctx context.Context, c OAuthClient) error
 	if kind == "" {
 		kind = "dcr"
 	}
+	authMethod := c.TokenEndpointAuthMethod
+	if authMethod == "" {
+		authMethod = "none"
+	}
 	_, err := r.db.Pool().Exec(ctx, `
 		INSERT INTO public.mcp_oauth_clients
-			(client_id, client_name, redirect_uris, client_kind, metadata_url, logo_uri, client_uri, refreshed_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		c.ClientID, c.ClientName, c.RedirectURIs, kind, c.MetadataURL, c.LogoURI, c.ClientURI, c.RefreshedAt)
+			(client_id, client_name, redirect_uris, client_kind, token_endpoint_auth_method, client_secret_hash, metadata_url, logo_uri, client_uri, refreshed_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		c.ClientID, c.ClientName, c.RedirectURIs, kind, authMethod, c.ClientSecretHash, c.MetadataURL, c.LogoURI, c.ClientURI, c.RefreshedAt)
 	return err
 }
 
@@ -49,16 +53,18 @@ func (r *Repository) UpsertCIMDClient(ctx context.Context, c OAuthClient) error 
 	now := time.Now().UTC()
 	_, err := r.db.Pool().Exec(ctx, `
 		INSERT INTO public.mcp_oauth_clients
-			(client_id, client_name, redirect_uris, client_kind, metadata_url, logo_uri, client_uri, refreshed_at)
-		VALUES ($1, $2, $3, 'cimd', $4, $5, $6, $7)
+			(client_id, client_name, redirect_uris, client_kind, token_endpoint_auth_method, client_secret_hash, metadata_url, logo_uri, client_uri, refreshed_at)
+		VALUES ($1, $2, $3, 'cimd', 'none', '', $4, $5, $6, $7)
 		ON CONFLICT (client_id) DO UPDATE SET
-			client_name   = EXCLUDED.client_name,
-			redirect_uris = EXCLUDED.redirect_uris,
-			client_kind   = 'cimd',
-			metadata_url  = EXCLUDED.metadata_url,
-			logo_uri      = EXCLUDED.logo_uri,
-			client_uri    = EXCLUDED.client_uri,
-			refreshed_at  = EXCLUDED.refreshed_at`,
+			client_name                = EXCLUDED.client_name,
+			redirect_uris              = EXCLUDED.redirect_uris,
+			client_kind                = 'cimd',
+			token_endpoint_auth_method = 'none',
+			client_secret_hash         = '',
+			metadata_url               = EXCLUDED.metadata_url,
+			logo_uri                   = EXCLUDED.logo_uri,
+			client_uri                 = EXCLUDED.client_uri,
+			refreshed_at               = EXCLUDED.refreshed_at`,
 		c.ClientID, c.ClientName, c.RedirectURIs, c.MetadataURL, c.LogoURI, c.ClientURI, now)
 	return err
 }
@@ -67,10 +73,10 @@ func (r *Repository) UpsertCIMDClient(ctx context.Context, c OAuthClient) error 
 func (r *Repository) GetOAuthClient(ctx context.Context, clientID string) (*OAuthClient, error) {
 	var c OAuthClient
 	err := r.db.Pool().QueryRow(ctx, `
-		SELECT client_id, client_name, redirect_uris, client_kind, metadata_url, logo_uri, client_uri, refreshed_at
+		SELECT client_id, client_name, redirect_uris, client_kind, token_endpoint_auth_method, client_secret_hash, metadata_url, logo_uri, client_uri, refreshed_at
 		FROM public.mcp_oauth_clients
 		WHERE client_id = $1`, clientID).
-		Scan(&c.ClientID, &c.ClientName, &c.RedirectURIs, &c.ClientKind, &c.MetadataURL, &c.LogoURI, &c.ClientURI, &c.RefreshedAt)
+		Scan(&c.ClientID, &c.ClientName, &c.RedirectURIs, &c.ClientKind, &c.TokenEndpointAuthMethod, &c.ClientSecretHash, &c.MetadataURL, &c.LogoURI, &c.ClientURI, &c.RefreshedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

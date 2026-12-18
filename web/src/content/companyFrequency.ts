@@ -4,8 +4,8 @@ import {
   type ProblemCompanyEvidence,
 } from './companyInterviews';
 
-export type CompanyFrequencyTier = 'high' | 'medium' | 'low' | 'none';
-export type CompanyRecencyBucket = 'recent' | 'classic' | 'none';
+type CompanyFrequencyTier = 'high' | 'medium' | 'low' | 'none';
+type CompanyRecencyBucket = 'recent' | 'classic' | 'none';
 
 export interface ProblemCompanyFrequency {
   /** Number of tracked top tech companies reporting this problem (0..14). */

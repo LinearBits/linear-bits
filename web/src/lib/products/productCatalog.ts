@@ -9,20 +9,6 @@ export type ProductLayerId = 'learn' | 'jobs' | 'erp';
 /** Which product route a path resolves against: this app, `/jobs`, or `/erp`. */
 type ProductSurface = 'app' | 'job' | 'erp';
 
-interface ProductLayer {
-  id: ProductLayerId;
-  /** Short layer name shown in headers and strata. */
-  label: string;
-  /** One-line framing shown beside the label. */
-  blurb: string;
-  /** The layer's product name. */
-  product: string;
-  /** Dedicated Level 2 product landing path on this origin. */
-  landingPath: string;
-  /** Direct Level 3 workspace path for signed-in users. */
-  workspacePath: string;
-}
-
 /** An app or flagship capability inside a layer. */
 interface ProductApp {
   id: string;
@@ -36,34 +22,6 @@ interface ProductApp {
   /** Concise one-line value statement used in compact bento cards. */
   summary?: string;
 }
-
-/** Ordered by platform priority: 1. Memorize & Learn, 2. Land the Role, 3. Open ERP. */
-export const PRODUCT_LAYERS: readonly ProductLayer[] = [
-  {
-    id: 'learn',
-    label: 'Learn',
-    blurb: 'Memorize, animate, experiment, and never forget.',
-    product: 'LinearBits Learn',
-    landingPath: '/home',
-    workspacePath: '/learn',
-  },
-  {
-    id: 'jobs',
-    label: 'Jobs',
-    blurb: 'Search roles, tailor résumés, track applications, and apply smarter.',
-    product: 'Linear Jobs',
-    landingPath: '/jobs/overview',
-    workspacePath: '/jobs',
-  },
-  {
-    id: 'erp',
-    label: 'Open ERP',
-    blurb: 'Open, modular ERP for sales, inventory, finance, HR, and workflows.',
-    product: 'Linear ERP',
-    landingPath: '/erp/site',
-    workspacePath: '/erp/workspace',
-  },
-];
 
 export const PRODUCT_APPS: readonly ProductApp[] = [
   {
@@ -229,10 +187,3 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
     summary: 'Employee records, scheduling, payroll runs, and recruitment.',
   },
 ];
-
-/** Same-origin path for a surface-relative path: Jobs under `/jobs`, ERP under `/erp`. */
-export function productPath(surface: ProductSurface, path: string): string {
-  if (surface === 'job') return `/jobs${path}`;
-  if (surface === 'erp') return `/erp${path}`;
-  return path || '/';
-}

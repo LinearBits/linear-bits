@@ -300,6 +300,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 	wireCrossModule(peopleHandler, learnBundle.searchHandler, flagService, learnBundle.learningRepo, credential.NewRepository(db),
 		careerBundle.jobsHub, erpHandler, events)
 	hostMCP := platformMCP{
+		appURL:        cfg.AppURL,
 		flags:         flagService,
 		search:        search.NewRepository(db),
 		learning:      learnBundle.learningRepo,
@@ -323,6 +324,7 @@ func Open(ctx context.Context, cfg config.Config) (*Service, error) {
 		Catalog:      hostMCP.catalog,
 		AppURL:       cfg.AppURL,
 		APIPublicURL: cfg.Origins.APIPublicURL,
+		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
 	defer func() {

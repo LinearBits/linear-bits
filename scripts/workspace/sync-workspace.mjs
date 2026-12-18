@@ -288,7 +288,7 @@ function syncMode(manifest, { onlySet, skipInstall, skipDerived, skipSdkMirror, 
     if (!skipSdkMirror && mirror && (onlySet.size === 0 || onlySet.has(mirror.id))) {
       const mirrorDir = resolveRepoDir(REPO_ROOT, mirror);
       if (existsSync(mirrorDir)) {
-        const args = [join(REPO_ROOT, 'scripts', 'sync-public-runtime.sh'), mirrorDir];
+        const args = [join(REPO_ROOT, 'scripts', 'release', 'sync-public-runtime.sh'), mirrorDir];
         if (worktreeSdk) args.push('--worktree');
         run('bash', args, REPO_ROOT);
       }

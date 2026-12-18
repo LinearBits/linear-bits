@@ -1,0 +1,1103 @@
+/* ---- GridBoard (islands / 2-D DP) ---- */
+.grid-board {
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  margin: 0 auto;
+}
+.grid-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: var(--viz-cell, 12px);
+  color: var(--text-2);
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+.grid-cell.water {
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+.grid-cell.blocked {
+  background-color: var(--grid-blocked-bg, var(--surface-2));
+  background-image: var(--grid-blocked-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-color: color-mix(in srgb, var(--border-strong) 80%, var(--text-3));
+  color: transparent;
+  overflow: hidden;
+}
+.grid-cell.land {
+  background: var(--team0-bg);
+  border-color: var(--team0-stroke);
+  color: var(--text);
+}
+.grid-cell.visited {
+  background: var(--team1-bg);
+  border-color: var(--team1-stroke);
+  color: var(--team1-text);
+}
+.grid-cell.active {
+  outline: 3px solid var(--ring);
+  outline-offset: -1px;
+}
+.grid-cell.path {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.grid-cell.fill {
+  background: var(--team2-bg);
+  border-color: var(--team2-stroke);
+  color: var(--team2-text);
+}
+.grid-cell.found {
+  background: var(--found-bg, var(--good-bg));
+  border-color: var(--good);
+  box-shadow: var(--found-ring, none);
+  color: var(--good-text);
+}
+.grid-cell.bad {
+  background: var(--bad-bg);
+  border-color: var(--bad);
+  color: var(--bad-text);
+}
+
+/* ---- React Flow canvas (algo-canvas) ---- */
+.algo-canvas {
+  /* Keep in sync with NODE_UI_SCALE in nodeTokens.ts (NODE_W / NODE_MIN_W). */
+  --node-ui-scale: 1.25;
+  --canvas-dot-color: color-mix(in srgb, var(--text) 12%, transparent);
+  --canvas-bg: var(--bg);
+  --node-fs: var(--fs);
+  --node-fs-sm: var(--fs-sm);
+  --node-fs-xs: var(--fs-xs);
+  --node-fs-2xs: var(--fs-2xs);
+  --node-fs-tight: var(--fs-tight);
+  --node-fs-title: var(--fs-title);
+  --node-handle: 1.125rem;
+  --node-handle-offset: 0.625rem;
+  --edge-stroke-width: 1.5;
+  --edge-stroke-width-active: 2.5;
+  --xy-edge-stroke-default: var(--edge);
+  --xy-attribution-background-color-default: transparent;
+}
+
+.algo-canvas .react-flow__background {
+  background-color: var(--canvas-bg);
+  color: var(--canvas-dot-color);
+}
+
+/* Hand tool: every drag pans, so the whole board reads as grabbable.
+   React Flow writes `pointer-events: all` inline on each node, so this has to
+   use !important to let a press on a panel reach the pane. */
+.algo-canvas--hand .react-flow__pane,
+.algo-canvas--hand .react-flow__node {
+  cursor: grab;
+}
+.algo-canvas--hand .react-flow__node,
+.algo-canvas--hand .react-flow__handle {
+  pointer-events: none !important;
+}
+.algo-canvas--hand .react-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+/* All canvas panel nodes — scale in-node chrome to match Strudel node width (400 vs 320). */
+.algo-canvas .panel-node {
+  /* Soft shadow only — no outline border on the node shell. */
+  box-shadow: var(--node-shadow);
+  border: 0;
+  --node-fs: calc(var(--fs) * var(--node-ui-scale));
+  --node-fs-sm: calc(var(--fs-sm) * var(--node-ui-scale));
+  --node-fs-xs: calc(var(--fs-xs) * var(--node-ui-scale));
+  --node-fs-2xs: calc(var(--fs-2xs) * var(--node-ui-scale));
+  --node-fs-tight: calc(var(--fs-tight) * var(--node-ui-scale));
+  --node-fs-title: calc(var(--fs-title) * var(--node-ui-scale));
+  /* Strudel p-3 = 0.75rem */
+  --node-px: calc(0.75rem * var(--node-ui-scale));
+  --node-py: calc(0.75rem * var(--node-ui-scale));
+  --node-gap: calc(0.5rem * var(--node-ui-scale));
+  --node-icon: calc(var(--node-icon, 1.125rem) * var(--node-ui-scale));
+  --node-icon-glyph: calc(var(--node-icon) * 0.72);
+  /* Strudel BaseHandle = 15px */
+  --node-handle: 15px;
+  --node-handle-offset: calc(0.5rem * var(--node-ui-scale));
+  transition: box-shadow 0.15s ease;
+}
+.algo-canvas .panel-node:hover {
+  box-shadow: var(--node-shadow-hover);
+}
+.algo-canvas .panel-node.selected {
+  box-shadow: var(--node-shadow-selected);
+}
+/* Base skin selection adds a 1px accent ring — a crisp outline, never a glow.
+   Console/studio/dock skins own their selection; puzzle pieces aren't rectangles. */
+.algo-canvas
+  .panel-node.selected:not(
+    .panel-node--console,
+    .panel-node--studio,
+    .panel-node--puzzle,
+    .panel-node--dock
+  ) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--panel-accent, var(--accent)) 70%, var(--edge)),
+    var(--node-shadow-selected);
+}
+
+/* Kind identity in the base (visualize) skin: a flat 2px top rail reading
+   --panel-accent, so a dense canvas is scannable by colour before reading a
+   title. Studio/console skins carry their own header rail, so exclude them. */
+.algo-canvas .panel-node:not(.panel-node--console):not(.panel-node--studio)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--panel-accent, var(--accent));
+  opacity: 0.55;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.15s ease;
+}
+.algo-canvas .panel-node:hover:not(.panel-node--console):not(.panel-node--studio)::before,
+.algo-canvas .panel-node.selected:not(.panel-node--console):not(.panel-node--studio)::before {
+  opacity: 1;
+}
+
+/* Dragging tier — a picked-up node lifts to the top of the elevation ladder. */
+.algo-canvas .react-flow__node.dragging .panel-node,
+.learning-studio-canvas__flow .react-flow__node.dragging .panel-node {
+  box-shadow: var(--node-shadow-drag);
+}
+.algo-canvas
+  .react-flow__node.dragging
+  .panel-node.selected:not(
+    .panel-node--console,
+    .panel-node--studio,
+    .panel-node--puzzle,
+    .panel-node--dock
+  ) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--panel-accent, var(--accent)) 70%, var(--edge)),
+    var(--node-shadow-drag);
+}
+
+/* Shared keyboard focus ring across every canvas node skin. */
+.algo-canvas .react-flow__node:focus-visible,
+.learning-studio-canvas__flow .react-flow__node:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+/* Programmatic tiling/snap glide — the fill actions set this attribute on the
+   canvas wrapper for ~400ms so panels slide into their cells instead of
+   teleporting. Kept off the base rules so drags stay latency-free. */
+[data-canvas-tiling] .react-flow__node {
+  transition:
+    transform 0.32s cubic-bezier(0.22, 0.9, 0.26, 1),
+    width 0.32s cubic-bezier(0.22, 0.9, 0.26, 1),
+    height 0.32s cubic-bezier(0.22, 0.9, 0.26, 1);
+}
+[data-canvas-tiling] .panel-node {
+  transition:
+    height 0.32s cubic-bezier(0.22, 0.9, 0.26, 1),
+    box-shadow 0.15s ease;
+}
+.algo-canvas .react-flow__controls {
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+}
+.algo-canvas .react-flow__controls-button {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  width: 26px;
+  height: 26px;
+}
+.algo-canvas .react-flow__controls-button:hover {
+  background: var(--surface-2);
+}
+.algo-canvas .react-flow__controls-button svg {
+  fill: var(--text-2);
+}
+.algo-canvas .react-flow__node {
+  font-family: var(--sans);
+  font-size: var(--node-fs, var(--fs, 14px));
+}
+.algo-canvas .react-flow__handle {
+  border: none;
+}
+.algo-canvas .react-flow__handle.handle-dot {
+  z-index: 1;
+}
+/* Ports rest quiet and come forward when their node is hovered, selected, or a
+   wire is being drawn — the 15px disc never changes size, so hit targets hold. */
+.algo-canvas .handle-dot {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  opacity: 0.55;
+  box-shadow: none;
+  transition:
+    opacity 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease;
+}
+.algo-canvas .panel-node:hover .handle-dot,
+.algo-canvas .panel-node.selected .handle-dot,
+.algo-canvas .panel-node.connecting .handle-dot,
+.algo-canvas .react-flow__handle.connectingfrom,
+.algo-canvas .react-flow__handle.connectingto,
+.algo-canvas .react-flow__handle.valid {
+  opacity: 1;
+  background: var(--secondary);
+  border-color: var(--muted-foreground);
+  box-shadow: none;
+}
+.algo-canvas .react-flow__edge-path {
+  stroke-width: var(--edge-stroke-width, 1.5);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition:
+    stroke 0.12s ease,
+    stroke-width 0.12s ease;
+}
+.algo-canvas .react-flow__edge:hover:not(.selected) .react-flow__edge-path,
+.algo-canvas .react-flow__edge:not(.selected) .removable-edge__path--active {
+  stroke: color-mix(in srgb, var(--edge) 55%, var(--text-2)) !important;
+  stroke-width: calc(var(--edge-stroke-width, 1.5) + 0.5);
+}
+.algo-canvas .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--accent) !important;
+  stroke-width: var(--edge-stroke-width-active, 2.5) !important;
+}
+.algo-canvas .react-flow__edge.animated .react-flow__edge-path {
+  stroke-dasharray: 6 4;
+  animation: canvas-edge-flow 0.9s linear infinite;
+}
+.algo-canvas .react-flow__connection-path {
+  stroke: var(--accent);
+  stroke-width: var(--edge-stroke-width-active, 2.5);
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+}
+@keyframes canvas-edge-flow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .algo-canvas .react-flow__edge.animated .react-flow__edge-path {
+    animation: none;
+  }
+}
+.algo-canvas .react-flow__node-toolbar {
+  z-index: 12;
+}
+
+/* ---- Unified right sidebar tabs ---- */
+.unified-right-sidebar .sidebar-tab-bar button {
+  min-width: 0;
+}
+
+/* Edge midpoint pill — optional label at rest, delete button joins on hover/select. */
+.edge-pill {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 20px;
+  padding: 1px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-3);
+  pointer-events: all;
+  transition:
+    border-color 0.12s ease,
+    color 0.12s ease;
+}
+.edge-pill--active {
+  border-color: color-mix(in srgb, var(--edge) 50%, var(--text-3));
+  color: var(--text-2);
+}
+.edge-pill__label {
+  padding: 0 6px;
+  font-family: var(--mono);
+  font-size: var(--fs-2xs);
+  line-height: 16px;
+  white-space: nowrap;
+}
+.edge-delete {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  transition:
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.edge-delete:hover {
+  background: var(--bad-bg);
+  color: var(--bad-text);
+}
+.edge-delete:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .stage {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .code-blueprint-overlay {
+    animation: none;
+  }
+  .code-studio-reassemble .placed-enter .blk,
+  .code-studio-reassemble .next-slot-text,
+  .code-studio-reassemble .assembled-empty-chevron,
+  .code-studio-reassemble .assembled-complete-flash,
+  .code-studio-reassemble .shake-wrong {
+    animation: none;
+  }
+}
+
+.game-swipe-hint {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel2) 58%, transparent);
+}
+
+.settings-dialog-backdrop {
+  background:
+    radial-gradient(
+      circle at 50% 40%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 34%
+    ),
+    rgba(0, 0, 0, 0.5);
+}
+
+.settings-dialog {
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 36%
+    ),
+    linear-gradient(145deg, color-mix(in srgb, var(--surface) 94%, var(--accent) 6%), var(--panel));
+  box-shadow:
+    0 34px 90px color-mix(in srgb, var(--bg) 72%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.settings-dialog__header,
+.settings-dialog__tabs,
+.settings-dialog__footer {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+}
+
+.settings-dialog__header {
+  background: color-mix(in srgb, var(--panel) 78%, transparent);
+}
+
+.settings-dialog__icon,
+.profile-integrations-card__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent-bg) 50%, transparent);
+}
+
+.settings-dialog__close {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid transparent;
+}
+
+.settings-dialog__close:hover {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+}
+
+.settings-dialog__tabs {
+  background: color-mix(in srgb, var(--panel2) 58%, transparent);
+}
+
+.settings-dialog__tab {
+  border: 1px solid transparent;
+}
+
+.settings-dialog__tab.is-active {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.settings-dialog__body {
+  background: color-mix(in srgb, var(--surface) 32%, transparent);
+}
+
+.settings-dialog__section,
+.profile-integrations-card,
+.profile-integrations-empty {
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--accent) 18%);
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 6%, transparent) 0,
+      transparent 36%
+    ),
+    color-mix(in srgb, var(--panel2) 72%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.settings-dialog__section {
+  padding: var(--space-3);
+}
+
+.settings-dialog__section--toggles {
+  margin: 0;
+}
+
+.settings-segmented {
+  gap: var(--space-2);
+}
+
+.settings-segmented__button {
+  min-height: 30px;
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+}
+
+.settings-segmented__button.is-active {
+  background: color-mix(in srgb, var(--accent-bg) 68%, var(--panel));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.settings-dialog__footer {
+  background: color-mix(in srgb, var(--panel) 74%, transparent);
+}
+
+.settings-dialog__cancel,
+.settings-dialog__save,
+.profile-integrations-save {
+  min-height: 34px;
+  border-radius: 999px;
+}
+
+.settings-dialog__save,
+.profile-integrations-save {
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 72%, var(--ring, var(--accent)))
+  );
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.profile-integrations-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.profile-integrations-card {
+  padding: var(--space-3);
+}
+
+.profile-integrations-card__head {
+  align-items: center;
+}
+
+.profile-integrations-card__eyebrow {
+  display: block;
+  color: var(--text-3);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.profile-integrations-card__copy {
+  line-height: 1.55;
+}
+
+.profile-integrations-loading {
+  display: grid;
+  min-height: 84px;
+  place-items: center;
+}
+
+.profile-integrations-status {
+  border-color: color-mix(in srgb, var(--good) 34%, var(--border));
+  background: color-mix(in srgb, var(--good-bg) 58%, transparent);
+}
+
+.profile-integrations-input {
+  min-height: 42px;
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.profile-integrations-input:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.profile-integrations-reveal {
+  border: 1px solid transparent;
+}
+
+.profile-integrations-reveal:hover {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+}
+
+.profile-integrations-actions {
+  flex-wrap: wrap;
+}
+
+.profile-integrations-remove {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--bad) 22%);
+}
+
+.profile-integrations-remove:hover {
+  background: color-mix(in srgb, var(--bad-bg) 46%, transparent);
+}
+
+.profile-integrations-error {
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--bad) 30%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bad-bg) 52%, transparent);
+}
+
+/* Canvas chrome surfaces — flat panel, hairline border, soft lift. One recipe for
+   the floating toolbar, transport bar, and zoom controls. */
+.canvas-toolbar--float,
+.transport-bar,
+.canvas-floating-hud {
+  border-color: var(--border);
+  background: var(--panel);
+  box-shadow:
+    0 12px 32px -4px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.canvas-toolbar--float,
+.canvas-floating-hud {
+  border: 1px solid color-mix(in srgb, var(--border) 70%, var(--accent) 30%);
+}
+
+.canvas-toolbar--float {
+  border-radius: 12px;
+}
+
+.canvas-toolbar__button {
+  border: 0;
+  border-radius: 8px;
+}
+
+.canvas-toolbar__button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.canvas-toolbar__divider {
+  background: var(--border);
+}
+
+.canvas-toolbar__popover {
+  border-color: var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.canvas-toolbar__popover-item {
+  min-height: 32px;
+  border-radius: 6px;
+}
+
+.canvas-floating-hud {
+  overflow: hidden;
+  border-radius: 10px !important;
+  padding: 2px !important;
+}
+
+.canvas-floating-hud button {
+  width: 28px !important;
+  height: 28px !important;
+  border: 0 !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: var(--text-2) !important;
+}
+
+.canvas-floating-hud button:hover {
+  background: var(--panel2) !important;
+  color: var(--text) !important;
+}
+
+.canvas-floating-hud button svg {
+  fill: currentColor !important;
+}
+
+.canvas-floating-hud button:hover {
+  color: var(--text) !important;
+  background: color-mix(in srgb, var(--accent-bg) 62%, transparent) !important;
+}
+
+.transport-bar {
+  border-color: color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+}
+
+.transport-bar--compact {
+  border-radius: 16px;
+}
+
+.transport-bar--vertical {
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 18px;
+  padding-inline: 4px;
+}
+
+.transport-bar__play {
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 72%, var(--ring, var(--accent)))
+  );
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.transport-bar__range,
+.transport-bar__scrubber {
+  background: color-mix(in srgb, var(--panel2) 74%, var(--accent) 10%);
+}
+
+.transport-bar__scrubber {
+  min-height: 5px;
+}
+
+.transport-bar__counter {
+  padding-inline: 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+}
+
+.project-action-btn {
+  min-height: 30px;
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+
+.project-action-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 54%, var(--panel));
+  color: var(--accent-text);
+}
+
+.project-popover,
+.project-dialog {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0,
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--panel) 94%, var(--surface) 6%);
+  box-shadow:
+    0 24px 68px color-mix(in srgb, var(--bg) 68%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.project-popover {
+  border-radius: 18px;
+}
+
+.project-dialog-backdrop {
+  background:
+    radial-gradient(
+      circle at 50% 38%,
+      color-mix(in srgb, var(--accent) 10%, transparent) 0,
+      transparent 32%
+    ),
+    rgba(0, 0, 0, 0.52);
+}
+
+.project-dialog {
+  border-radius: 22px;
+}
+
+.project-dialog__title {
+  font-weight: 700;
+}
+
+.project-dialog__input,
+.project-share__input {
+  min-height: 38px;
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 13px;
+}
+
+.project-dialog__input:focus,
+.project-share__input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.project-dialog__cancel,
+.project-dialog__primary,
+.project-share__copy {
+  min-height: 34px;
+  border-radius: 999px;
+}
+
+.project-dialog__primary,
+.project-share__copy {
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 72%, var(--ring, var(--accent)))
+  );
+  color: var(--accent-contrast, #fff);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.project-preset__panel,
+.workflow-preset__panel {
+  padding: 10px;
+}
+
+.project-preset__item,
+.workflow-preset__item {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 44%, transparent);
+}
+
+.project-preset__item:hover,
+.workflow-preset__item:hover,
+.workflow-preset__item--active {
+  border-color: color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 46%, transparent);
+}
+
+.project-preset__icon {
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: color-mix(in srgb, var(--accent-bg) 58%, transparent);
+}
+
+.project-preset__applied {
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+}
+
+.interview-invite__panel,
+.layout-slot-menu,
+.mobile-transport-sheet,
+.trace-preview__card {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 11%, transparent) 0,
+      transparent 40%
+    ),
+    color-mix(in srgb, var(--panel) 94%, var(--surface) 6%);
+  box-shadow:
+    0 24px 68px color-mix(in srgb, var(--bg) 68%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.interview-invite__title,
+.layout-slot-menu__hint {
+  letter-spacing: 0.01em;
+}
+
+.interview-invite__room-row {
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface) 48%, transparent);
+}
+
+.interview-invite__small-action,
+.interview-invite__copy,
+.trace-preview__action {
+  border: 1px solid transparent;
+}
+
+.interview-invite__small-action:hover,
+.trace-preview__action:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+
+.interview-invite__copy {
+  min-height: 34px;
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--border));
+  border-radius: 999px;
+}
+
+.interview-invite__qr {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+}
+
+.interview-invite__warning {
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--warn-bg) 58%, transparent);
+}
+
+.layout-slot-menu {
+  border-radius: 17px;
+}
+
+.layout-slot-menu__cell {
+  border-radius: 11px;
+}
+
+.layout-slot-menu__cell:hover {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+
+.mobile-transport-sheet__backdrop {
+  background:
+    radial-gradient(
+      circle at 50% 100%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0,
+      transparent 38%
+    ),
+    rgba(0, 0, 0, 0.48);
+}
+
+.mobile-transport-sheet {
+  border-radius: 22px 22px 0 0;
+  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+}
+
+.trace-preview__card {
+  border-radius: 18px;
+}
+
+.trace-preview__header {
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  background: color-mix(in srgb, var(--panel2) 52%, transparent);
+}
+
+.trace-preview__body {
+  background: color-mix(in srgb, var(--surface) 34%, transparent);
+}
+
+.right-sidebar-rail,
+.right-sidebar-panel {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent) 0,
+      transparent 34%
+    ),
+    color-mix(in srgb, var(--panel) 94%, var(--surface) 6%);
+}
+
+.right-sidebar-rail {
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.04);
+}
+
+.right-sidebar-panel {
+  box-shadow:
+    -18px 0 42px color-mix(in srgb, var(--bg) 38%, transparent),
+    inset 1px 0 0 rgba(255, 255, 255, 0.04);
+}
+
+.right-sidebar-panel__header {
+  border-color: color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+  background: color-mix(in srgb, var(--panel2) 50%, transparent);
+}
+
+.right-sidebar-panel__title {
+  letter-spacing: 0.02em;
+}
+
+.right-sidebar-panel__step {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.right-sidebar-panel__modes {
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 40%, transparent);
+}
+
+.right-sidebar-panel__mode {
+  border-radius: 999px;
+}
+
+.right-sidebar-panel__mode--active {
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 70%, var(--ring, var(--accent)))
+  );
+}
+
+.right-sidebar-panel__collapse {
+  border: 1px solid transparent;
+}
+
+.right-sidebar-panel__collapse:hover {
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+
+.right-sidebar-panel__body {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 20%, transparent), transparent 180px),
+    transparent;
+}
+
+.right-sidebar-panel__canvas-tab section,
+.node-properties-empty,
+.node-properties,
+.layout-host-frame {
+  border: 1px solid color-mix(in srgb, var(--border) 82%, var(--accent) 18%);
+  border-radius: 18px;
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--accent) 6%, transparent) 0,
+      transparent 36%
+    ),
+    color-mix(in srgb, var(--panel2) 64%, transparent);
+}
+
+.right-sidebar-panel__canvas-tab section,
+.node-properties,
+.layout-host-frame {
+  padding: var(--space-3);
+}
+
+.node-properties-empty {
+  margin-inline: var(--hpad);
+  padding: var(--space-3);
+  line-height: 1.55;
+}
+
+.node-properties__head {
+  min-height: 30px;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 78%, var(--accent) 22%);
+}
+
+.node-properties__accent {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-bg) 60%, transparent);
+}
+
+.node-properties__locked {
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 999px;
+}
+
+.ins-section {
+  gap: 6px;
+}
+
+.ins-section__title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+
+.ins-field,
+.ins-select {
+  height: 32px;
+  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+}
+
+.ins-field:hover,
+.ins-select:hover,
+.ins-field:focus-within,
+.ins-select:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.ins-field--readonly {
+  box-shadow: none;
+}
+
+.ins-field__icon,
+.ins-field__unit {
+  color: var(--text-3);
+}
+
+.node-properties__range {
+  min-height: 18px;
+}
+
+.node-properties__swatch {
+  width: 22px;
+  height: 22px;
+  border: 2px solid color-mix(in srgb, var(--panel) 80%, transparent);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--bg) 34%, transparent);
+}
+
+.node-properties__fill {
+  min-height: 28px;
+  border-color: color-mix(in srgb, var(--border) 76%, var(--accent) 24%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 52%, transparent);
+}
+
+.node-properties__fill--active {
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.layout-host-frame__hint {
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--border) 74%, var(--accent) 26%);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface) 42%, transparent);
+}

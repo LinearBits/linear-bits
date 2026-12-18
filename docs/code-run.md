@@ -56,7 +56,7 @@ Piston runs on a separate host that supports privileged Docker.
 
 ```sh
 mkdir -p .local
-node scripts/generate-runner-keys.mjs .local/runner-keys
+node scripts/release/generate-runner-keys.mjs .local/runner-keys
 ```
 
 Apply `pad-api.env` to the API and `learn-hub.env` to the Learn server as runtime
@@ -175,7 +175,7 @@ charge. JavaScript still runs in a Worker either way.
 `/readyz` also reports `runner.sandbox`: the hub asks the sandbox for
 `GET /api/v2/runtimes` with the gateway bearer (cached 30 s when healthy, 5 s
 otherwise) and lists any pinned runtime it lacks. It is reported, not gated, so
-a sandbox outage cannot roll back an app deploy; `scripts/learn-doctor.mjs`
+a sandbox outage cannot roll back an app deploy; `scripts/qa/learn-doctor.mjs`
 fails on it. Start Piston with `PISTON_OUTPUT_MAX_SIZE=262144` (the deploy
 script does): its default 1024-character stream cap cuts every judge suite.
 
