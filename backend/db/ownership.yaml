@@ -183,6 +183,8 @@ owners:
     - public.content_reactions
     - public.learner_memory_language_progress
     - public.learner_problem_tags
+    - public.learner_study_list_items
+    - public.learner_study_lists
     - public.learner_synced_records
     - public.learning_activity_days
     - public.learning_activity_time_zones

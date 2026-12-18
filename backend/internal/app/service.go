@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"sync"
 	"time"
 
@@ -52,7 +51,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
-	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -576,24 +574,4 @@ func (s *Service) Close() {
 	if s.db != nil {
 		s.db.Close()
 	}
-}
-
-// MountERPHTTP mounts the embedded Linear ERP chi router (/api/v1/*,
-// /api/platform/*, /openapi.json, /docs, /workerz, /startupz) directly on the
-// outer HTTP mux so ERP WebSocket upgrades and CORS/auth stay native. Without
-// a runtime the ERP API prefixes answer 503 erp_not_mounted.
-func (s *Service) MountERPHTTP(outer *http.ServeMux) {
-	if s == nil || s.erp == nil {
-		return
-	}
-	s.erp.MountERPHTTP(outer)
-}
-
-// InspectERP returns live ERP subsystem diagnostics when mounted (nil otherwise).
-func (s *Service) InspectERP(ctx context.Context) *erp.RuntimeStatus {
-	if s == nil || !s.erp.Mounted() {
-		return nil
-	}
-	st := s.erp.Status(ctx)
-	return &st
 }

@@ -729,7 +729,7 @@ describe('StudioGallery library table', () => {
     render(<StudioGallery query="" />);
     fireEvent.click(screen.getAllByRole('button', { name: /Filter to / })[0]!);
     expect(nav.enterBrowse).toHaveBeenCalled();
-    fireEvent.click(screen.getByText('Valid palindrome').closest('tr')!);
+    fireEvent.click(screen.getByRole('link', { name: /Open Valid palindrome/ }).closest('tr')!);
     expect(nav.openProblem).toHaveBeenCalledWith('valid-palindrome', { returnToLibrary: true });
   });
 
@@ -857,7 +857,9 @@ describe('StudioGallery library features', () => {
     expect(game.closest('tr')?.textContent).toContain('Two sum II (sorted)');
     expect(within(game).getAllByText('Pincer')).toHaveLength(1);
     // A problem with no authored game says so instead of offering a dead button.
-    const palindromeRow = screen.getByText('Valid palindrome').closest('tr')!;
+    const palindromeRow = screen
+      .getByRole('link', { name: /Open Valid palindrome/ })
+      .closest('tr')!;
     expect(within(palindromeRow).getByText('No game')).toBeTruthy();
   });
 
@@ -1061,9 +1063,9 @@ describe('StudioGallery library features', () => {
 
     render(<StudioGallery query="" />);
     expect(screen.getByText('51–51 of 51')).toBeTruthy();
-    expect(screen.getByText('Valid palindrome').closest('tr')?.className).toContain(
-      'is-last-opened',
-    );
+    expect(
+      screen.getByRole('link', { name: /Open Valid palindrome/ }).closest('tr')?.className,
+    ).toContain('is-last-opened');
     // A new filter is a new result set: back to page one.
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Difficulty' })).getByRole('button', {

@@ -38,6 +38,18 @@ type StudyListDTO struct {
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
+type studyListsResponse struct {
+	Lists []StudyListDTO `json:"lists"`
+}
+
+type studyListResponse struct {
+	List StudyListDTO `json:"list"`
+}
+
+type studyListDeletedResponse struct {
+	OK bool `json:"ok"`
+}
+
 // StudyListStore is the persistence interface for learner custom study lists.
 type StudyListStore interface {
 	ListStudyLists(ctx context.Context, ownerID string) ([]StudyListDTO, error)
@@ -135,7 +147,7 @@ func (h *Handler) handleListStudyLists(w http.ResponseWriter, r *http.Request) {
 	if lists == nil {
 		lists = []StudyListDTO{}
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"lists": lists})
+	httputil.WriteJSON(w, http.StatusOK, studyListsResponse{Lists: lists})
 }
 
 func (h *Handler) handleCreateStudyList(w http.ResponseWriter, r *http.Request) {
@@ -185,7 +197,7 @@ func (h *Handler) handleCreateStudyList(w http.ResponseWriter, r *http.Request) 
 		h.writeErr(w, r, err, http.StatusInternalServerError, "could not create study list")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusCreated, map[string]any{"list": created})
+	httputil.WriteJSON(w, http.StatusCreated, studyListResponse{List: created})
 }
 
 func (h *Handler) handleUpdateStudyList(w http.ResponseWriter, r *http.Request) {
@@ -260,7 +272,7 @@ func (h *Handler) handleUpdateStudyList(w http.ResponseWriter, r *http.Request) 
 		h.writeErr(w, r, err, http.StatusInternalServerError, "could not update study list")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"list": updated})
+	httputil.WriteJSON(w, http.StatusOK, studyListResponse{List: updated})
 }
 
 func (h *Handler) handleDeleteStudyList(w http.ResponseWriter, r *http.Request) {
@@ -286,7 +298,7 @@ func (h *Handler) handleDeleteStudyList(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusNotFound, "study list not found")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	httputil.WriteJSON(w, http.StatusOK, studyListDeletedResponse{OK: true})
 }
 
 func (h *Handler) handleMutateStudyListItem(w http.ResponseWriter, r *http.Request) {
@@ -338,5 +350,5 @@ func (h *Handler) handleMutateStudyListItem(w http.ResponseWriter, r *http.Reque
 		h.writeErr(w, r, err, http.StatusInternalServerError, "could not update study list items")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"list": updated})
+	httputil.WriteJSON(w, http.StatusOK, studyListResponse{List: updated})
 }
