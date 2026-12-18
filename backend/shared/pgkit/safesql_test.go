@@ -31,4 +31,16 @@ func TestSafeSQLIdentifiersAndFragments(t *testing.T) {
 	if _, err := Ident("bad\x00ident"); err == nil {
 		t.Fatal("expected error for NUL byte in identifier")
 	}
+
+	unqual, err := QuoteTableRef("invoices")
+	if err != nil || unqual.SQL() != `"invoices"` {
+		t.Fatalf("QuoteTableRef(invoices) = (%q, %v)", unqual.SQL(), err)
+	}
+	qual, err := QuoteTableRef("finance.invoices")
+	if err != nil || qual.SQL() != `"finance"."invoices"` {
+		t.Fatalf("QuoteTableRef(finance.invoices) = (%q, %v)", qual.SQL(), err)
+	}
+	if _, err := QuoteTableRef("a.b.c"); err == nil {
+		t.Fatal("expected error for 3-part table ref")
+	}
 }

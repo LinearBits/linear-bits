@@ -41,9 +41,25 @@
       "types": "./dist/randomId.d.ts",
       "import": "./dist/randomId.js"
     },
+    "./safeStorage": {
+      "types": "./dist/safeStorage.d.ts",
+      "import": "./dist/safeStorage.js"
+    },
+    "./void": {
+      "types": "./dist/void.d.ts",
+      "import": "./dist/void.js"
+    },
     "./api": {
       "types": "./dist/api/index.d.ts",
       "import": "./dist/api/index.js"
+    },
+    "./api/guardedFetch": {
+      "types": "./dist/api/guardedFetch.d.ts",
+      "import": "./dist/api/guardedFetch.js"
+    },
+    "./api/routeRequirements": {
+      "types": "./dist/api/routeRequirements.generated.d.ts",
+      "import": "./dist/api/routeRequirements.generated.js"
     },
     "./errors": {
       "types": "./dist/errors/index.d.ts",

@@ -100,6 +100,10 @@ jobs:
           node scripts/gates/run.mjs --only sdk-lint
           node scripts/gates/run.mjs --only shared-lint
           node scripts/gates/run.mjs --only realtime-lint
+          npm run format:check
+          npm run lint:ratchet
+          npm run lint:ratchet:erp
+          npm run lint:ratchet:jobs
           npm run test:animations
 
   learn-extensibility-gates:
@@ -426,7 +430,7 @@ jobs:
           make jobs-arch
       - name: Check generated API types against the Go wire structs
         run: |
-          GOWORK=off go -C backend run ./cmd/gen-api-types --check
+          npm run check:openapi
           GOWORK=off go -C backend test -tags erp_embedded ./cmd/gen-api-types -count=1
 
   # Database, tagged Yjs, route, and race checks on a disposable Postgres 18

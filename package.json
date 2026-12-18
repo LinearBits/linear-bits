@@ -12,6 +12,7 @@
     "packages/*",
     "extensions/*"
   ],
+  "packageManager": "npm@11.17.0",
   "engines": {
     "node": "24.19.0"
   },

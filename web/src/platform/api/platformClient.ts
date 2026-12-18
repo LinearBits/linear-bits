@@ -9,6 +9,7 @@ import {
   readJson,
   requestAbortScope,
 } from '@linearbits/shared/api';
+import { parseRetryAfterMs } from '@linearbits/shared/errors';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import {
@@ -80,12 +81,7 @@ function retryBackoffMs(attempt: number): number {
 }
 
 function retryAfterHeaderMs(response: Response): number | undefined {
-  const value = response.headers.get('Retry-After')?.trim();
-  if (!value) return undefined;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1_000;
-  const at = Date.parse(value);
-  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
+  return parseRetryAfterMs(response.headers.get('Retry-After'));
 }
 
 function retryDelayMs(response: Response, attempt: number): number {

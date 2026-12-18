@@ -32,6 +32,7 @@ import type {
   SubDocCursorPeers,
 } from './state/collabTypes';
 import { YjsCollabProvider, type YjsCollabApi } from './yjs/YjsCollabContext';
+import { EMPTY_ARR, EMPTY_OBJ } from '@linearbits/shared/void';
 import type { CollabBridgeSnapshot } from './collabBridgeTypes';
 
 export type { CollabBridgeSnapshot };
@@ -42,8 +43,6 @@ const noop = () => {};
 const asyncNull = async () => null;
 const returnFalse = () => false;
 const subscribeNoop = () => noop;
-const EMPTY_ARR: readonly never[] = [];
-const EMPTY_OBJ: Readonly<Record<string, never>> = {};
 const EMPTY_CURSORS: SubDocCursorPeers = {};
 const IDLE_SESSION = defaultSession('solo');
 
