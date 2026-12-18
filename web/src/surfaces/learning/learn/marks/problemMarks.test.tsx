@@ -57,6 +57,12 @@ import {
   setItemTags,
   tagsForItem,
 } from '@/store/persistence/problemTags';
+import {
+  createStudyList,
+  resetStudyListsForTests,
+  toggleStudyListItem,
+} from '@/store/persistence/studyLists';
+import { ProblemListPickerPopover } from './ProblemListPickerPopover';
 import { ProblemSaveButton } from './ProblemSaveButton';
 import { ProblemTagChips } from './ProblemTagChips';
 import { ProblemTagsButton } from './ProblemTagsButton';
@@ -85,6 +91,7 @@ afterEach(() => {
   localStorage.clear();
   setBookmarks([]);
   resetProblemTagsForTests();
+  resetStudyListsForTests();
   authState.value = null;
   flagsOff.clear();
   openAuthDialog.mockReset();
@@ -363,6 +370,30 @@ describe('per-row mark readers', () => {
     expect(counts.button).toBeGreaterThan(before.button ?? 0);
     expect(counts.otherChips).toBe(before.otherChips);
     expect(counts.otherButton).toBe(before.otherButton);
+  });
+
+  it('keeps closed ProblemListPickerPopover rows lazy and re-renders only the toggled item', async () => {
+    const list = await createStudyList({ title: 'Blind 75', itemIds: [] });
+    expect(list).not.toBeNull();
+    const counts: Record<string, number> = {};
+    render(
+      <>
+        {counted('toggled', counts, <ProblemListPickerPopover itemId={itemId} />)}
+        {counted('other', counts, <ProblemListPickerPopover itemId="binary-search" />)}
+      </>,
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const before = { ...counts };
+
+    await act(async () => {
+      await toggleStudyListItem(list!.id, itemId, 'toggle');
+    });
+    expect(counts.toggled).toBeGreaterThan(before.toggled ?? 0);
+    expect(counts.other).toBe(before.other);
+    expect(screen.getByRole('button', { name: 'In 1 list — manage lists' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'In 1 list — manage lists' }));
+    expect(screen.getByRole('dialog', { name: /save to study list/i })).toBeTruthy();
   });
 });
 

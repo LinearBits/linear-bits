@@ -984,7 +984,9 @@ describe('recording tools', () => {
       fireEvent.pointerMove(document.body, { clientX: 300 + i, clientY: 200 + i });
     }
     expect(rootRenders.count).toBe(hovering);
-    expect(screen.getByTestId('recording-reading-guide').style.top).toBe('209px');
+    await waitFor(() => {
+      expect(screen.getByTestId('recording-reading-guide').style.top).toBe('209px');
+    });
   });
 
   it('previews a dragged shape and region in the live layer and commits them on release', async () => {
@@ -1096,5 +1098,66 @@ describe('recording tools', () => {
     expect(document.documentElement.dataset.linearbitsFreezeAnimations).toBe('true');
     unmount();
     expect(document.documentElement.dataset.linearbitsFreezeAnimations).toBeUndefined();
+  });
+
+  it('coalesces high-rate eraser pointermove events per frame and flushes queued erase points on fast pointerUp', () => {
+    render(<RecordingTools showLauncher={false} initialOpen />);
+    const send = (detail: Record<string, unknown>) => {
+      act(() => {
+        window.dispatchEvent(new CustomEvent(RECORDING_TOOLS_COMMAND_EVENT, { detail }));
+      });
+    };
+
+    // Draw two distinct strokes at y=80 and y=180.
+    send({ type: 'select', tool: 'pen' });
+    const capture = () => screen.getByTestId('recording-capture');
+    fireEvent.pointerDown(capture(), {
+      button: 0,
+      buttons: 1,
+      pointerId: 81,
+      clientX: 60,
+      clientY: 80,
+    });
+    fireEvent.pointerUp(capture(), { button: 0, pointerId: 81, clientX: 160, clientY: 80 });
+    fireEvent.pointerDown(capture(), {
+      button: 0,
+      buttons: 1,
+      pointerId: 82,
+      clientX: 60,
+      clientY: 180,
+    });
+    fireEvent.pointerUp(capture(), { button: 0, pointerId: 82, clientX: 160, clientY: 180 });
+    expect(screen.getByTestId('recording-ink').querySelectorAll('polyline')).toHaveLength(2);
+
+    const rafCallbacks: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+
+    try {
+      send({ type: 'select', tool: 'erase' });
+      const beforeEraseRenders = rootRenders.count;
+      // Start above both strokes, sweep across y=80 and y=180, and release below both before RAF runs.
+      fireEvent.pointerDown(capture(), {
+        button: 0,
+        buttons: 1,
+        pointerId: 83,
+        clientX: 110,
+        clientY: 20,
+      });
+      for (let y = 30; y <= 230; y += 10) {
+        fireEvent.pointerMove(capture(), { buttons: 1, pointerId: 83, clientX: 110, clientY: y });
+      }
+      // 21 raw pointerMove events queued only 1 animation frame and caused 0 mid-frame root re-renders!
+      expect(rafCallbacks).toHaveLength(1);
+      expect(rootRenders.count).toBe(beforeEraseRenders);
+
+      // Fast pointerUp before RAF fires flushes every queued intermediate point so neither stroke is missed.
+      fireEvent.pointerUp(capture(), { button: 0, pointerId: 83, clientX: 110, clientY: 240 });
+      expect(screen.queryByTestId('recording-ink')).toBeNull();
+    } finally {
+      rafSpy.mockRestore();
+    }
   });
 });

@@ -280,7 +280,9 @@ func ResolveAIFeatureClient(
 	}
 	isProviderDisabled := func(prov string) bool {
 		prov = strings.ToLower(strings.TrimSpace(prov))
-		return slices.Contains(disabledProviders, prov)
+		return slices.ContainsFunc(disabledProviders, func(d string) bool {
+			return strings.ToLower(strings.TrimSpace(d)) == prov
+		})
 	}
 
 	var staffChecked, staffEligible bool
@@ -344,7 +346,7 @@ func ResolveAIFeatureClient(
 		}
 
 		staffPlatformPreferred := false
-		if fallback != nil && fallback.Enabled() && len(savedProviders) > 0 {
+		if fallback != nil && fallback.Enabled() && !isProviderDisabled(fallback.Provider()) && len(savedProviders) > 0 {
 			if eligibility, ok := profiles.(aiPlatformEligibilityStore); ok {
 				if staff, err := eligibility.IsAIPlatformEligible(ctx, profileID); err == nil {
 					staffChecked = true
@@ -403,7 +405,7 @@ func ResolveAIFeatureClient(
 		}
 	}
 
-	if fallback == nil || !fallback.Enabled() {
+	if fallback == nil || !fallback.Enabled() || isProviderDisabled(fallback.Provider()) {
 		return nil, nil
 	}
 	eligibility, ok := profiles.(aiPlatformEligibilityStore)

@@ -411,6 +411,7 @@ register(
     'TestLinkOwnershipReadsTheJobsPipeline',
     'TestCareerValueCountsOnlyTheMembersLivePipeline',
     'TestDashboardMetricsCountDirectEmployersAndPublishedRoles',
+    'TestCareerSearchHidesPrivateExtensionAndJoblessCompanies',
   ],
 );
 register(
@@ -438,6 +439,7 @@ register(
     'TestApplicationFollowUpCompletionSurvivesReload',
     'TestFollowUpContactUpdatesAreAtomic',
     'TestApplicationUpdateRejectsStaleVersion',
+    'TestRepositoryFollowUpHistoryQueriesPostgres',
     'TestCreditsSnapshotAccountsForOpenRuns',
     'TestPriorityAlertSettingsRespectAccountAndDelivery',
     'TestPrioritySavedSearchAlertsShareHitsAndRetryDueChecks',
@@ -537,6 +539,7 @@ register(
     'TestUpdateResumeReindexesChunksForEveryMappingSave',
     'TestResumeShareLinkLifecycle',
     'TestResumeSnapshotPinCapListAndMalformedIDs',
+    'TestExtensionResumeCatalogAndBatchMappingsIntegration',
   ],
 );
 // 2026-11-16 review fixes: Postgres-backed checks for migrations 418 (AI Apply

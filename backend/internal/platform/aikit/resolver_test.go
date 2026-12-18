@@ -245,3 +245,23 @@ func TestResolveAIFeatureClientBlocksDisabledFallbackProvider(t *testing.T) {
 		t.Fatalf("expected nil when fallback provider %q is disabled, got %#v", platform.Provider(), client)
 	}
 }
+
+func TestResolveAIFeatureClientStaffFallsBackToBYOKWhenPlatformDisabled(t *testing.T) {
+	platform := resumeopenai.NewClientWithKey("platform-key")
+	store := &multiProviderResolverStore{
+		resolverStore: resolverStore{
+			staff:            true,
+			disabledProvider: []string{"openai"},
+		},
+		providers: map[string]AIProviderCredential{
+			"anthropic": {Provider: "anthropic", APIKey: "sk-ant-staff", Model: "claude-sonnet-4-6"},
+		},
+	}
+	client, err := ResolveAIFeatureClient(context.Background(), store, platform, "staff-id", FeatureResume, ModeUser)
+	if err != nil || client == nil {
+		t.Fatalf("expected staff BYOK client when platform provider is disabled, got client=%v err=%v", client, err)
+	}
+	if !client.IsPersonal() || client.Provider() != "anthropic" || client.Model() != "claude-sonnet-4-6" {
+		t.Fatalf("unexpected resolved client: provider=%q model=%q personal=%v", client.Provider(), client.Model(), client.IsPersonal())
+	}
+}

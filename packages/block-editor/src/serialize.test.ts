@@ -115,4 +115,33 @@ describe('block notes serialization', () => {
     expect(blocksFromJson(json).map((block) => block.content)).toEqual(['5', '', undefined]);
     expect(plainTextFromBlocks(json)).toBe('5');
   });
+
+  it('keeps top-level checked and props.checked synchronized with props.checked taking precedence', () => {
+    const json = JSON.stringify([
+      { id: 'c1', type: 'check-list', content: 'Top only', checked: true, props: {} },
+      {
+        id: 'c2',
+        type: 'check-list',
+        content: 'Desynced',
+        checked: false,
+        props: { checked: true },
+      },
+    ]);
+    expect(blocksFromJson(json)).toEqual([
+      {
+        id: 'c1',
+        type: 'check-list',
+        content: 'Top only',
+        checked: true,
+        props: { checked: true },
+      },
+      {
+        id: 'c2',
+        type: 'check-list',
+        content: 'Desynced',
+        checked: true,
+        props: { checked: true },
+      },
+    ]);
+  });
 });

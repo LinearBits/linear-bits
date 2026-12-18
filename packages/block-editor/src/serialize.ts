@@ -91,16 +91,29 @@ function normalizeEditorBlock(raw: Block): Block {
   const normalizedType = Object.prototype.hasOwnProperty.call(LEGACY_BLOCK_TYPE_MAP, raw.type)
     ? (LEGACY_BLOCK_TYPE_MAP[raw.type] ?? raw.type)
     : raw.type;
-  const propsChecked =
-    raw.checked === undefined && typeof raw.props?.checked === 'boolean'
+  const resolvedChecked =
+    typeof raw.props?.checked === 'boolean'
       ? raw.props.checked
-      : raw.checked;
+      : typeof raw.checked === 'boolean'
+        ? raw.checked
+        : undefined;
+  const needsCheckedSync =
+    resolvedChecked !== undefined &&
+    (raw.checked !== resolvedChecked || raw.props?.checked !== resolvedChecked);
   const calloutType = normalizedType === BLOCK_TYPES.CALLOUT ? legacyCalloutType(raw) : undefined;
   // Content is markup every reader calls string methods on; a peer's `5` or `{}` threw there.
   const badContent = raw.content !== undefined && typeof raw.content !== 'string';
-  if (normalizedType === raw.type && propsChecked === raw.checked && !calloutType && !badContent) {
+  if (normalizedType === raw.type && !needsCheckedSync && !calloutType && !badContent) {
     return raw;
   }
+  const nextProps =
+    needsCheckedSync || calloutType
+      ? {
+          ...raw.props,
+          ...(needsCheckedSync ? { checked: resolvedChecked } : {}),
+          ...(calloutType ? { type: calloutType } : {}),
+        }
+      : raw.props;
   return {
     ...raw,
     type: normalizedType,
@@ -112,8 +125,8 @@ function normalizeEditorBlock(raw: Block): Block {
               : '',
         }
       : {}),
-    ...(propsChecked !== undefined ? { checked: propsChecked } : {}),
-    ...(calloutType ? { props: { ...raw.props, type: calloutType } } : {}),
+    ...(resolvedChecked !== undefined ? { checked: resolvedChecked } : {}),
+    ...(nextProps !== raw.props ? { props: nextProps } : {}),
   };
 }
 

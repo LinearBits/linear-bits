@@ -34,8 +34,11 @@ type Handler struct {
 	auth                 identitykit.Authenticator
 	engine               entitlementkit.Resolver
 	youtubeDBSeedMu      sync.Mutex
+	scriptsSeedPassMu    sync.Mutex
+	articlesSeedPassMu   sync.Mutex
 	youtubeDBSeededRoot  string
 	articlesDBSeededRoot string
+	dbHooks              *studioDBHooks
 	studioAIGuard        resumeopenai.SpendGuard
 	studioAIMeter        resumeopenai.UsageMeter
 	studioAIDaily        studioAIDailyCeiling

@@ -6,20 +6,21 @@ import type { weekActivityDays } from '../dashboard/progressSignals';
 
 type Week = ReturnType<typeof weekActivityDays>;
 
+const SHORT_DAY_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const FULL_DAY_FMT = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
+
 function DailyActivity({ days }: { days: Week }) {
   const max = Math.max(1, ...days.map((day) => day.count));
-  const shortDay = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-  const fullDay = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
   return (
     <ol className="analytics-week" aria-label="Activity by day">
       {days.map(({ key, count, date }) => (
-        <li key={date.getTime()} title={fullDay.format(date)}>
+        <li key={date.getTime()} title={FULL_DAY_FMT.format(date)}>
           <span className="analytics-week__value">{count}</span>
           <span className="analytics-week__track" aria-hidden>
             <span style={{ height: `${(count / max) * 100}%` }} />
           </span>
-          <time dateTime={key} aria-label={fullDay.format(date)}>
-            {shortDay.format(date)}
+          <time dateTime={key} aria-label={FULL_DAY_FMT.format(date)}>
+            {SHORT_DAY_FMT.format(date)}
           </time>
         </li>
       ))}

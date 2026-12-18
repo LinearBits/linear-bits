@@ -299,6 +299,41 @@ function trackPendingDocSocket(documentName, ws, request) {
   ws.once('close', cleanup);
 }
 
+function hasActiveOrInFlightDocState(documentName) {
+  return (
+    Boolean(server?.hocuspocus?.documents?.has(documentName)) ||
+    loadingDocs.has(documentName) ||
+    admittingDocs.has(documentName) ||
+    pendingDocSockets.has(documentName)
+  );
+}
+
+function cleanupEvictedIfIdle(documentName) {
+  if (!hasActiveOrInFlightDocState(documentName)) {
+    evictedDocs.delete(documentName);
+    documentRechecks.delete(documentName);
+  }
+}
+
+function closePendingDocSockets(documentName, code, reason, deferMs = 0) {
+  const waiting = pendingDocSockets.get(documentName);
+  if (!waiting) return;
+  pendingDocSockets.delete(documentName);
+  for (const entry of waiting) {
+    entry.ws.off('close', entry.cleanup);
+    postAuth.authenticated(entry.request);
+    if (entry.ws.readyState !== entry.ws.OPEN) continue;
+    if (deferMs > 0) {
+      setTimeout(() => {
+        if (entry.ws.readyState === entry.ws.OPEN) {
+          entry.ws.close(code, reason);
+        }
+      }, deferMs).unref();
+    } else {
+      entry.ws.close(code, reason);
+    }
+  }
+}
 function untrackPendingDocSocket(documentName, request) {
   const set = pendingDocSockets.get(documentName);
   if (!set) return;
@@ -309,6 +344,7 @@ function untrackPendingDocSocket(documentName, request) {
   }
   if (set.size === 0) pendingDocSockets.delete(documentName);
 }
+
 const documentSize = createDocumentSizeGuard({
   maxDocumentBytes,
   measure: (document) => Y.encodeStateAsUpdate(document).byteLength,
@@ -342,8 +378,10 @@ const serverConfiguration = {
     // afterLoadDocument still destroys the Y.Doc and clears Awareness timers.
     {
       async onLoadDocument({ documentName, document }) {
-        evictedDocs.delete(documentName);
         loadingDocs.set(documentName, document);
+        if (evictedDocs.has(documentName)) {
+          throw Object.assign(new Error('document-deleted'), { evicted: true });
+        }
       },
     },
     // Connect/disconnect/destroy only. The defaults also log every Yjs update
@@ -455,13 +493,24 @@ const serverConfiguration = {
           if (left > 0) admittingDocs.set(documentName, left);
           else admittingDocs.delete(documentName);
         }
-        if (!admission.allowed) throw new Error('authorization revoked');
+        if (evictedDocs.has(documentName)) {
+          cleanupEvictedIfIdle(documentName);
+          throw new Error('document-deleted');
+        }
+        if (!admission.allowed) {
+          cleanupEvictedIfIdle(documentName);
+          throw new Error('authorization revoked');
+        }
         readOnly = admission.readOnly ?? user.ro;
         if (admission.deny) user.deny = admission.deny;
       }
       // Hocuspocus builds the Connection from this: sync step 2 and updates from
       // it are answered with a failed sync status and never applied.
       if (readOnly) connectionConfig.readOnly = true;
+    }
+    if (evictedDocs.has(documentName)) {
+      cleanupEvictedIfIdle(documentName);
+      throw new Error('document-deleted');
     }
     // The token checks out, so the socket is off the pre-auth clock and onto
     // the bounded post-auth document-load guard until `connected` runs.
@@ -537,19 +586,20 @@ const serverConfiguration = {
   },
   async afterUnloadDocument({ documentName }) {
     persistence?.forget(documentName);
-    evictedDocs.delete(documentName);
     storeScheduler.documentUnloaded(documentName);
     documentSize.forget(documentName);
     oversizedDocuments.delete(documentName);
     clientOwnership.unloaded(documentName);
-    // Kept while a socket admitted before a re-check has yet to go live.
-    if (!admittingDocs.has(documentName) && !pendingDocSockets.has(documentName)) {
-      documentRechecks.delete(documentName);
-    }
+    cleanupEvictedIfIdle(documentName);
   },
   async connected({ connection, documentName, context }) {
     untrackPendingDocSocket(documentName, connection.request);
     postAuth.authenticated(connection.request);
+    if (evictedDocs.has(documentName)) {
+      connection.close({ code: 4404, reason: 'document-deleted' });
+      cleanupEvictedIfIdle(documentName);
+      return;
+    }
     // A document the relay closes (a refused frame, a revocation) leaves the
     // socket open, and the library queues whatever arrives for it next until a
     // new Auth: back on the pre-auth clock it goes.
@@ -608,10 +658,25 @@ server.hocuspocus.loadDocument = async (documentName, ...rest) => {
   try {
     const document = await originalLoadDocument(documentName, ...rest);
     loadingDocs.delete(documentName);
+    if (evictedDocs.has(documentName)) {
+      server.hocuspocus.documents.delete(documentName);
+      storeScheduler.evict(documentName);
+      persistence?.forget(documentName);
+      if (document && !document.isDestroyed) {
+        try {
+          document.destroy();
+        } catch {
+          /* already destroyed */
+        }
+      }
+      throw Object.assign(new Error('document-deleted'), { evicted: true });
+    }
     return document;
   } catch (err) {
+    const wasEvicted = Boolean(err?.evicted) || evictedDocs.has(documentName);
     const orphan = loadingDocs.get(documentName);
     loadingDocs.delete(documentName);
+    server.hocuspocus.documents.delete(documentName);
     if (orphan && !orphan.isDestroyed) {
       try {
         orphan.destroy();
@@ -619,21 +684,12 @@ server.hocuspocus.loadDocument = async (documentName, ...rest) => {
         /* already destroyed */
       }
     }
-    await serverConfiguration.afterUnloadDocument({ documentName });
-    const waiting = pendingDocSockets.get(documentName);
-    if (waiting) {
-      pendingDocSockets.delete(documentName);
-      for (const entry of waiting) {
-        postAuth.authenticated(entry.request);
-        if (entry.ws.readyState === entry.ws.OPEN) {
-          setTimeout(() => {
-            if (entry.ws.readyState === entry.ws.OPEN) {
-              entry.ws.close(4500, 'document-load-failed');
-            }
-          }, 20).unref();
-        }
-      }
+    if (wasEvicted) {
+      closePendingDocSockets(documentName, 4404, 'document-deleted', 0);
+    } else {
+      closePendingDocSockets(documentName, 4500, 'document-load-failed', 20);
     }
+    await serverConfiguration.afterUnloadDocument({ documentName });
     throw err;
   }
 };
@@ -853,22 +909,20 @@ function refuseBody(request, response) {
  */
 function evictDocument(documentName) {
   evictedDocs.add(documentName);
+  documentRechecks.set(documentName, ++recheckSequence);
   storeScheduler.evict(documentName);
   persistence?.forget(documentName);
+  closePendingDocSockets(documentName, 4404, 'document-deleted', 0);
   const loaded = server.hocuspocus.documents.get(documentName);
   if (loaded) {
     for (const { connection } of loaded.connections.values()) {
       connection.close({ code: 4404, reason: 'document-deleted' });
     }
-    if (loaded.connections.size === 0) {
-      evictedDocs.delete(documentName);
-    }
-  } else {
-    for (const entry of liveConnections.entries(documentName)) {
-      entry.connection.close({ code: 4404, reason: 'document-deleted' });
-    }
-    evictedDocs.delete(documentName);
   }
+  for (const entry of liveConnections.entries(documentName)) {
+    entry.connection.close({ code: 4404, reason: 'document-deleted' });
+  }
+  cleanupEvictedIfIdle(documentName);
 }
 
 /** POST /revoke from the pad API, authenticated with the shared secret. */

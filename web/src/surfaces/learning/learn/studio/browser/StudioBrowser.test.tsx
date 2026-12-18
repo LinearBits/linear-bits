@@ -1267,4 +1267,14 @@ describe('StudioGallery library features', () => {
     expect(nav.enterBrowse).toHaveBeenCalledTimes(1);
     expect(nav.enterBrowse).toHaveBeenCalledWith();
   });
+
+  it('switches to grouped view and updates row bookmark and list badges cleanly', () => {
+    setLiveCatalog(makeArraysCatalog(), 'static');
+    render(<StudioGallery query="" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Group problems by topic' }));
+    const grouped = screen.getByTestId('studio-library-grouped-view');
+    expect(within(grouped).getByText('Two sum II (sorted)')).toBeTruthy();
+    fireEvent.click(within(grouped).getByRole('button', { name: 'Save Valid palindrome' }));
+    expect(bookmarksSnapshot().itemIds).toEqual(['valid-palindrome']);
+  });
 });

@@ -79,14 +79,14 @@ func TestOtherProfilesInvalidationLeavesPendingResolveIntact(t *testing.T) {
 	}
 }
 
-func TestResolveRechecksPlanAndGrantThatExpiredDuringLoad(t *testing.T) {
+func TestResolveDoesNotCachePlanAndGrantThatExpiredDuringLoad(t *testing.T) {
 	for _, expiring := range []string{"comp", "grant"} {
 		t.Run(expiring, func(t *testing.T) {
 			engine := &Engine{}
 			end := time.Now().Add(-time.Second)
 			options := entitlementkit.ResolveOptions{ProfileID: "profile", PlanID: planPro, SubscriptionStatus: "comp", CurrentPeriodEnd: &end}
 			var builds int
-			result, err := engine.resolveCached(t.Context(), options, func(context.Context) (*entitlementkit.Resolved, error) {
+			build := func(context.Context) (*entitlementkit.Resolved, error) {
 				builds++
 				if builds == 1 {
 					if expiring == "grant" {
@@ -95,11 +95,46 @@ func TestResolveRechecksPlanAndGrantThatExpiredDuringLoad(t *testing.T) {
 					return &entitlementkit.Resolved{EffectivePlan: planPro}, nil
 				}
 				return &entitlementkit.Resolved{EffectivePlan: planFree}, nil
-			})
-			if err != nil || result == nil || result.EffectivePlan != planFree || result.Flags[entitlementkit.FlagLearn] || builds != 2 {
-				t.Fatalf("expired resolution returned, builds=%d result=%+v err=%v", builds, result, err)
+			}
+			first, err := engine.resolveCached(t.Context(), options, build)
+			if err != nil || first == nil || builds != 1 {
+				t.Fatalf("first resolve builds=%d result=%+v err=%v", builds, first, err)
+			}
+			if _, _, hit := engine.cachedResolve(options); hit {
+				t.Fatal("expected already-expired resolution not to be cached")
+			}
+			second, err := engine.resolveCached(t.Context(), options, build)
+			if err != nil || second == nil || second.EffectivePlan != planFree || second.Flags[entitlementkit.FlagLearn] || builds != 2 {
+				t.Fatalf("second resolve builds=%d result=%+v err=%v", builds, second, err)
 			}
 		})
+	}
+}
+
+func TestResolveCachedDoesNotSpinUnderClockSkewWhenEarliestExpiryInPast(t *testing.T) {
+	engine := &Engine{}
+	past := time.Now().Add(-50 * time.Millisecond)
+	opts := entitlementkit.ResolveOptions{ProfileID: "profile-skew", PlanID: planFree, SubscriptionStatus: "active"}
+	var builds atomic.Int32
+	resolved, err := engine.resolveCached(t.Context(), opts, func(context.Context) (*entitlementkit.Resolved, error) {
+		builds.Add(1)
+		return &entitlementkit.Resolved{
+			EffectivePlan:  planFree,
+			EarliestExpiry: &past,
+			Flags:          map[string]bool{entitlementkit.FlagLearn: true},
+		}, nil
+	})
+	if err != nil {
+		t.Fatalf("resolveCached error: %v", err)
+	}
+	if got := builds.Load(); got != 1 {
+		t.Fatalf("expected resolveUncached to run once without spinning, ran %d times", got)
+	}
+	if resolved == nil || !resolved.Flags[entitlementkit.FlagLearn] {
+		t.Fatalf("unexpected resolved payload: %+v", resolved)
+	}
+	if _, _, hit := engine.cachedResolve(opts); hit {
+		t.Fatal("expected past EarliestExpiry result not to be stored in cache")
 	}
 }
 

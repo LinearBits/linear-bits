@@ -123,6 +123,8 @@ describe('DataTable scroll region', () => {
 describe('DataTable hideable columns & empty SVG', () => {
   afterEach(() => {
     localStorage.removeItem('lb:dt-cols:test-rooms');
+    localStorage.removeItem('lb:dt-cols:test-invoices');
+    localStorage.removeItem('lb:dt-cols:test-customers');
   });
 
   it('lets users toggle column visibility, persists hidden columns, and dismisses on Escape', () => {
@@ -139,6 +141,56 @@ describe('DataTable hideable columns & empty SVG', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(queryByRole('dialog', { name: 'Visible columns' })).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('isolates hiddenCols across persistKey switches without leaking or overwriting localStorage', () => {
+    const threeCols: readonly DataTableColumn<Row>[] = [
+      ...columns,
+      { key: 'extra', header: 'Extra', render: (row) => `x-${row.id}` },
+    ];
+    localStorage.setItem('lb:dt-cols:test-invoices', '["name"]');
+
+    const { getByRole, getByLabelText, queryByRole, queryByText, rerender } = render(
+      table({ columns: threeCols, hideableColumns: true, persistKey: 'test-invoices' }),
+    );
+    expect(queryByText('Alpha')).toBeNull();
+
+    // Open the picker on test-invoices, then switch persistKey to test-customers.
+    fireEvent.click(getByRole('button', { name: 'Show or hide columns' }));
+    expect(getByRole('dialog', { name: 'Visible columns' })).toBeTruthy();
+
+    rerender(table({ columns: threeCols, hideableColumns: true, persistKey: 'test-customers' }));
+    // Picker closed, Name column restored, and test-customers storage has not been polluted.
+    expect(queryByRole('dialog', { name: 'Visible columns' })).toBeNull();
+    expect(queryByText('Alpha')).toBeTruthy();
+    expect(localStorage.getItem('lb:dt-cols:test-customers')).toBeNull();
+
+    // Toggling Extra on test-customers writes only ["extra"], not ["name","extra"].
+    fireEvent.click(getByRole('button', { name: 'Show or hide columns' }));
+    fireEvent.click(getByLabelText('Extra'));
+    expect(localStorage.getItem('lb:dt-cols:test-customers')).toBe('["extra"]');
+    expect(localStorage.getItem('lb:dt-cols:test-invoices')).toBe('["name"]');
+  });
+
+  it('observes the table element with ResizeObserver even when LoadingLine precedes it', () => {
+    const observed: Element[] = [];
+    const OriginalResizeObserver = globalThis.ResizeObserver;
+    class SpyResizeObserver {
+      observe(target: Element) {
+        observed.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    globalThis.ResizeObserver = SpyResizeObserver as unknown as typeof ResizeObserver;
+    try {
+      const { getByRole } = render(table({ loading: true }));
+      const tableEl = getByRole('table', { name: 'Rooms' });
+      expect(observed).toContain(tableEl);
+      expect(observed.some((el) => el !== tableEl && el !== tableEl.parentElement)).toBe(false);
+    } finally {
+      globalThis.ResizeObserver = OriginalResizeObserver;
+    }
   });
 
   it('renders an empty-table SVG when there are zero rows', () => {

@@ -80,9 +80,23 @@ export function useOrbitPopover(open: boolean, onClose: () => void) {
       setLayout(null);
       return;
     }
+    const isSheetMode = () => window.innerWidth < SHEET_BELOW;
     const apply = () => {
-      const anchor = triggerRef.current?.getBoundingClientRect();
-      if (!anchor) return;
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const anchor = isSheetMode()
+        ? ({
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 0,
+            height: 0,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+          } as DOMRect)
+        : trigger.getBoundingClientRect();
       const next = placeOrbitPop(anchor);
       const key = layoutKey(next);
       if (key === keyRef.current) return;
@@ -91,10 +105,15 @@ export function useOrbitPopover(open: boolean, onClose: () => void) {
     };
     apply();
     // Follow canvas pan without a permanent 60 Hz layout loop. Park after a
-    // few unchanged frames; pointer/resize/scroll kicks it back.
+    // few unchanged frames; active drag/resize/scroll kicks it back.
     let frame = 0;
     let idle = 0;
     const tick = () => {
+      if (isSheetMode()) {
+        apply();
+        frame = 0;
+        return;
+      }
       const before = keyRef.current;
       apply();
       idle = keyRef.current === before ? idle + 1 : 0;
@@ -105,20 +124,32 @@ export function useOrbitPopover(open: boolean, onClose: () => void) {
       frame = 0;
     };
     const kick = () => {
+      if (isSheetMode()) return;
       idle = 0;
       if (frame !== 0) return;
       frame = window.requestAnimationFrame(tick);
     };
-    frame = window.requestAnimationFrame(tick);
-    window.addEventListener('pointermove', kick, { passive: true });
+    const onPointerMove = (event: PointerEvent) => {
+      // Passive cursor hovering never pans the host canvas; only active drags do.
+      if (event.buttons === 0 || isSheetMode()) return;
+      kick();
+    };
+    const onResize = () => {
+      apply();
+      if (!isSheetMode()) kick();
+    };
+    if (!isSheetMode()) {
+      frame = window.requestAnimationFrame(tick);
+    }
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('wheel', kick, { capture: true, passive: true });
-    window.addEventListener('resize', kick);
+    window.addEventListener('resize', onResize);
     window.addEventListener('scroll', kick, { capture: true, passive: true });
     return () => {
       window.cancelAnimationFrame(frame);
-      window.removeEventListener('pointermove', kick);
+      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('wheel', kick, true);
-      window.removeEventListener('resize', kick);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', kick, true);
     };
   }, [open]);

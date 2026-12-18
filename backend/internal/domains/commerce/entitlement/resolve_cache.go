@@ -65,15 +65,15 @@ func (e *Engine) cachedResolve(opts entitlementkit.ResolveOptions) (*entitlement
 	return cloneResolved(ent.resolved), epoch, true
 }
 
-func (e *Engine) storeResolve(opts entitlementkit.ResolveOptions, res *entitlementkit.Resolved, epoch uint64) bool {
+func (e *Engine) storeResolve(opts entitlementkit.ResolveOptions, res *entitlementkit.Resolved, epoch uint64) (stored bool, epochMismatch bool) {
 	if e == nil || strings.TrimSpace(opts.ProfileID) == "" || res == nil || entitlementkit.Bypass(opts) {
-		return false
+		return false, false
 	}
 	key := resolveCacheKey(opts)
 	e.resolveCacheMu.Lock()
 	defer e.resolveCacheMu.Unlock()
 	if e.profileResolveEpochLocked(opts.ProfileID) != epoch {
-		return false
+		return false, true
 	}
 	if e.resolveCache == nil {
 		e.resolveCache = map[string]resolveCacheEntry{}
@@ -87,12 +87,12 @@ func (e *Engine) storeResolve(opts entitlementkit.ResolveOptions, res *entitleme
 		if end.After(now) {
 			expiresAt = *end
 		} else if res.EffectivePlan != EffectivePlanIDAt(opts.PlanID, opts.SubscriptionStatus, end, now) {
-			return false
+			return false, false
 		}
 	}
 	if end := res.EarliestExpiry; end != nil {
 		if !end.After(now) {
-			return false
+			return false, false
 		}
 		if end.Before(expiresAt) {
 			expiresAt = *end
@@ -106,7 +106,7 @@ func (e *Engine) storeResolve(opts entitlementkit.ResolveOptions, res *entitleme
 		e.resolveNextPruneAt = expiresAt
 	}
 	e.scheduleResolvePruneLocked()
-	return true
+	return true, false
 }
 
 func (e *Engine) scheduleResolvePruneLocked() {

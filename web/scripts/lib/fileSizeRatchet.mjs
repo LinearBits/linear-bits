@@ -332,7 +332,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/panels/problem/run-studio/useRunStudioActions.ts': 621,
   'surfaces/learning/panels/scene/SceneCardNodeBody.tsx': 669,
   'surfaces/learning/rooms-studio/rooms/data-structures-cabin/heap/heap.tsx': 872,
-  'surfaces/learning/sync/useLearningSync.ts': 778,
+  'surfaces/learning/sync/useLearningSync.ts': 748,
   'surfaces/platform/admin/modules/analytics/AnalyticsCorePanels.tsx': 906,
   'surfaces/platform/admin/modules/billing/BillingWorkbench.tsx': 1179,
   'surfaces/platform/admin/modules/billing/ContentAccessPanel.tsx': 1038,

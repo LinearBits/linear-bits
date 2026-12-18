@@ -15,10 +15,6 @@ import {
   setLearningEventQueueScope,
   transferLearningEventQueue,
 } from '@/store/persistence/learningEventQueue';
-import {
-  importGuestLearningState,
-  takeGuestImportTrimmedSections,
-} from '@/store/persistence/guestImportLearning';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { useOnPageHidden } from '@/lib/utils/onPageHidden';
 import { allSyncs, marksSyncs, setMarksSyncActive, setSyncActive } from '@/store/persistence/sync';
@@ -90,6 +86,7 @@ import {
   partitionSyncEngines,
   reportGuestMigrationIncomplete,
   retryBackgroundHydrate,
+  runGuestImportBeforeMerge,
   scheduleIdle,
 } from '@/hooks/learningSyncHydrator';
 import { useHydrateRetry } from '@/hooks/useHydrateRetry';
@@ -259,13 +256,6 @@ export { hydrateSyncEngines };
  *
  * Must be called inside <AuthProvider>.
  */
-const GUEST_IMPORT_SPENT_COPY = {
-  guest_import_used:
-    'This account already brought in guest progress once, so this browser’s guest progress was kept here instead.',
-  guest_import_closed:
-    'Guest progress can be brought into an account only in its first 14 days, so this browser’s guest progress was kept here instead.',
-} as const;
-
 export function useLearningSync(opts?: { enabled?: boolean }): void {
   const enabled = opts?.enabled !== false;
   const { push } = useToast();
@@ -631,37 +621,11 @@ export function useLearningSync(opts?: { enabled?: boolean }): void {
       let importRejected = false;
       let importFailure: { status?: number; code?: string } | null = null;
       if (migrate) {
-        try {
-          const imported = await importGuestLearningState();
-          // A non-ok import is a failed migration, not a no-op. Guest-import
-          // is the atomic path for every learning table it carries. The four
-          // engines exempt from that payload each carry the guest's work on
-          // the hydrate below instead — chunked converge push (code drafts),
-          // the settings patch (learn profile), a replayed completion POST
-          // (daily challenge) — or are server-derived (XP). See
-          // engineCoverage.test.ts, which holds each of those routes in place.
-          const trimmed = takeGuestImportTrimmedSections();
-          if (cancelled) return;
-          if (trimmed.length > 0) {
-            push(
-              `Some guest progress was too large to import at once (${trimmed.join(', ')}). We'll finish it on the next sync.`,
-              'info',
-            );
-          }
-          if (imported?.code === 'guest_import_used' || imported?.code === 'guest_import_closed') {
-            push(GUEST_IMPORT_SPENT_COPY[imported.code], 'info');
-          }
-          if (imported && imported.ok === false) {
-            migrationFailed = true;
-            importRejected = imported.retryable === false;
-            importFailure = { status: imported.status, code: imported.code };
-          }
-        } catch (err) {
-          // Was swallowed entirely. A guest who used the app for weeks and then
-          // signed up got a partial migration with no signal to them or to us.
-          migrationFailed = true;
-          reportCrash(err, { where: 'guest-migration-import' });
-        }
+        const importOutcome = await runGuestImportBeforeMerge(push, () => cancelled);
+        if (importOutcome.cancelled) return;
+        migrationFailed = importOutcome.migrationFailed;
+        importRejected = importOutcome.importRejected;
+        importFailure = importOutcome.importFailure;
       }
       if (cancelled) {
         inFlightRef.current = null;

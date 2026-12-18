@@ -528,3 +528,27 @@ def test_nat64_embedded_private_ipv4_is_blocked(monkeypatch: pytest.MonkeyPatch)
     )
     with pytest.raises(ValueError, match=r"private|link-local|metadata"):
         validate_base_url("https://nat64.example.com/v1", "openai-compatible")
+
+
+def test_pinned_https_connection_reuses_cached_ssl_context(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from linearml_resume.parsers import llm_support
+
+    llm_support._default_ssl_context.cache_clear()
+    created = 0
+    real_create = llm_support.ssl.create_default_context
+
+    def counted_context() -> Any:
+        nonlocal created
+        created += 1
+        return real_create()
+
+    monkeypatch.setattr(llm_support.ssl, "create_default_context", counted_context)
+    try:
+        c1 = llm_support._PinnedHTTPSConnection("provider.example", "93.184.216.34", 443, 2.0)
+        c2 = llm_support._PinnedHTTPSConnection("provider.example", "93.184.216.34", 443, 2.0)
+        assert created == 1
+        assert c1._context is c2._context
+    finally:
+        llm_support._default_ssl_context.cache_clear()

@@ -1,4 +1,6 @@
 import { canonicalItemId } from '@/lib/content/itemAliases';
+import { currentAccountSession, registerAccountSessionReset } from '@/lib/session/accountSession';
+import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 import {
   createStudyListApi,
   deleteStudyListApi,
@@ -29,11 +31,19 @@ const LOCAL_STORAGE_KEY = 'linear-pad:study-lists:v1';
 const MAX_LOCAL_LISTS = 40;
 const MAX_ITEMS_PER_LIST = 250;
 
+export const EMPTY_STUDY_LIST_IDS: ReadonlySet<string> = Object.freeze(new Set<string>());
+const EMPTY_MEMBER_INDEX: ReadonlyMap<string, ReadonlySet<string>> = Object.freeze(
+  new Map<string, ReadonlySet<string>>(),
+);
+
 export interface StudyListsState {
   readonly lists: readonly StudyListRecord[];
   readonly hydrated: boolean;
   readonly syncing: boolean;
   readonly source: 'local' | 'cloud';
+  readonly ownerKey: string;
+  readonly requestEpoch: number;
+  readonly memberListsByItem: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 function normalizeIds(ids: readonly string[] | undefined): string[] {
@@ -109,47 +119,175 @@ function makeLocalId(): string {
   return `local-list-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function setsEqual(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a === b) return true;
+  if (a.size !== b.size) return false;
+  for (const id of a) {
+    if (!b.has(id)) return false;
+  }
+  return true;
+}
+
+function buildMemberListsByItem(
+  lists: readonly StudyListRecord[],
+  prev?: ReadonlyMap<string, ReadonlySet<string>>,
+): ReadonlyMap<string, ReadonlySet<string>> {
+  if (lists.length === 0) return EMPTY_MEMBER_INDEX;
+  const next = new Map<string, ReadonlySet<string>>();
+  for (const list of lists) {
+    for (const itemId of list.itemIds) {
+      let set = next.get(itemId) as Set<string> | undefined;
+      if (!set) {
+        set = new Set<string>();
+        next.set(itemId, set);
+      }
+      set.add(list.id);
+    }
+  }
+  if (prev && prev.size > 0) {
+    for (const [itemId, set] of next) {
+      const prevSet = prev.get(itemId);
+      if (prevSet && setsEqual(prevSet, set)) {
+        next.set(itemId, prevSet);
+      }
+    }
+  }
+  return next;
+}
+
+function resolveActiveOwnerKey(requestedOwnerKey?: string): string {
+  if (requestedOwnerKey === 'guest') return 'guest';
+  if (requestedOwnerKey) return requestedOwnerKey;
+  const session = currentAccountSession();
+  if (session.accountId) return `${session.accountId}:${session.identityEpoch}`;
+  return isAccountMarksSyncActive() ? 'cloud' : 'guest';
+}
+
+function isOwnerStillActive(targetOwner: string): boolean {
+  if (!isAccountMarksSyncActive() || targetOwner === 'guest') return false;
+  const session = currentAccountSession();
+  if (session.accountId !== null && targetOwner !== 'cloud') {
+    const ownerAccountId = targetOwner.split(':')[0];
+    if (ownerAccountId !== session.accountId) return false;
+  }
+  return true;
+}
+
 function loadInitialState(): StudyListsState {
+  const lists = readLocalLists();
   return {
-    lists: readLocalLists(),
+    lists,
     hydrated: false,
     syncing: false,
     source: 'local',
+    ownerKey: 'guest',
+    requestEpoch: 0,
+    memberListsByItem: buildMemberListsByItem(lists),
   };
 }
 
-const store = createSyncStore<StudyListsState>(LOCAL_STORAGE_KEY, loadInitialState, (next) =>
-  writeLocalLists(next.lists),
-);
+const store = createSyncStore<StudyListsState>(LOCAL_STORAGE_KEY, loadInitialState, (next) => {
+  if (next.source === 'local' && !isAccountMarksSyncActive()) {
+    writeLocalLists(next.lists);
+  }
+});
+
+function resetStudyListsAccountState(): void {
+  const lists = readLocalLists();
+  store.update((prev) => ({
+    lists,
+    hydrated: false,
+    syncing: false,
+    source: 'local',
+    ownerKey: 'guest',
+    requestEpoch: prev.requestEpoch + 1,
+    memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+  }));
+}
+
+registerAccountSessionReset(resetStudyListsAccountState);
+onAccountStateCleared(resetStudyListsAccountState);
 
 /** Pull server lists for signed-in accounts (free for every signed-in tier). */
-export async function syncStudyLists(force = false): Promise<void> {
+export async function syncStudyLists(force = false, requestedOwnerKey?: string): Promise<void> {
   const current = store.get();
-  if (!isAccountMarksSyncActive()) {
-    if (!current.hydrated || current.source !== 'local') {
-      store.update(() => ({
-        lists: readLocalLists(),
+  if (!isAccountMarksSyncActive() || requestedOwnerKey === 'guest') {
+    if (!current.hydrated || current.source !== 'local' || current.ownerKey !== 'guest') {
+      const lists = readLocalLists();
+      store.update((prev) => ({
+        lists,
         hydrated: true,
         syncing: false,
         source: 'local',
+        ownerKey: 'guest',
+        requestEpoch: prev.requestEpoch + 1,
+        memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
       }));
     }
     return;
   }
-  if (current.hydrated && current.source === 'cloud' && !force) return;
-  if (current.syncing) return;
 
-  store.update((prev) => ({ ...prev, syncing: true }));
+  const targetOwner = resolveActiveOwnerKey(requestedOwnerKey);
+  if (
+    current.hydrated &&
+    current.source === 'cloud' &&
+    current.ownerKey === targetOwner &&
+    !force
+  ) {
+    return;
+  }
+  if (current.syncing && current.ownerKey === targetOwner && !force) return;
+
+  let epoch = 0;
+  store.update((prev) => {
+    epoch = prev.requestEpoch + 1;
+    const keepCurrentLists = prev.source === 'cloud' && prev.ownerKey === targetOwner;
+    const lists = keepCurrentLists ? prev.lists : [];
+    return {
+      lists,
+      hydrated: keepCurrentLists ? prev.hydrated : false,
+      syncing: true,
+      source: 'cloud',
+      ownerKey: targetOwner,
+      requestEpoch: epoch,
+      memberListsByItem: keepCurrentLists ? prev.memberListsByItem : EMPTY_MEMBER_INDEX,
+    };
+  });
+
   try {
     const res = await fetchStudyLists();
+    const latest = store.get();
+    if (
+      latest.requestEpoch !== epoch ||
+      latest.ownerKey !== targetOwner ||
+      !isOwnerStillActive(targetOwner)
+    ) {
+      return;
+    }
     if (res.ok && res.data?.lists) {
       const remote = res.data.lists.map(normalizeRecord);
-      store.update(() => ({ lists: remote, hydrated: true, syncing: false, source: 'cloud' }));
+      store.update((prev) => {
+        if (prev.requestEpoch !== epoch || prev.ownerKey !== targetOwner) return prev;
+        return {
+          ...prev,
+          lists: remote,
+          hydrated: true,
+          syncing: false,
+          source: 'cloud',
+          memberListsByItem: buildMemberListsByItem(remote, prev.memberListsByItem),
+        };
+      });
     } else {
-      store.update((prev) => ({ ...prev, hydrated: true, syncing: false }));
+      store.update((prev) => {
+        if (prev.requestEpoch !== epoch || prev.ownerKey !== targetOwner) return prev;
+        return { ...prev, hydrated: true, syncing: false };
+      });
     }
   } catch {
-    store.update((prev) => ({ ...prev, hydrated: true, syncing: false }));
+    store.update((prev) => {
+      if (prev.requestEpoch !== epoch || prev.ownerKey !== targetOwner) return prev;
+      return { ...prev, hydrated: true, syncing: false };
+    });
   }
 }
 
@@ -164,17 +302,35 @@ export async function createStudyList(
   const now = new Date().toISOString();
 
   if (isAccountMarksSyncActive()) {
-    const res = await createStudyListApi({ title, description, color, itemIds });
-    if (res.ok && res.data?.list) {
-      const created = normalizeRecord(res.data.list);
-      store.update((prev) => ({
+    const epochBefore = store.get().requestEpoch;
+    const targetOwner = resolveActiveOwnerKey();
+    let res: Awaited<ReturnType<typeof createStudyListApi>>;
+    try {
+      res = await createStudyListApi({ title, description, color, itemIds });
+    } catch {
+      return null;
+    }
+    if (store.get().requestEpoch !== epochBefore || !isOwnerStillActive(targetOwner)) {
+      return null;
+    }
+    if (!res.ok || !res.data?.list) {
+      return null;
+    }
+    const created = normalizeRecord(res.data.list);
+    store.update((prev) => {
+      if (prev.requestEpoch !== epochBefore) return prev;
+      const baseLists = prev.source === 'cloud' ? prev.lists : [];
+      const lists = [created, ...baseLists.filter((l) => l.id !== created.id)];
+      return {
         ...prev,
-        lists: [created, ...prev.lists.filter((l) => l.id !== created.id)],
+        lists,
         hydrated: true,
         source: 'cloud',
-      }));
-      return created;
-    }
+        ownerKey: prev.ownerKey === 'guest' ? targetOwner : prev.ownerKey,
+        memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+      };
+    });
+    return created;
   }
 
   if (store.get().lists.length >= MAX_LOCAL_LISTS) return null;
@@ -187,7 +343,15 @@ export async function createStudyList(
     createdAt: now,
     updatedAt: now,
   };
-  store.update((prev) => ({ ...prev, lists: [created, ...prev.lists], hydrated: true }));
+  store.update((prev) => {
+    const lists = [created, ...prev.lists];
+    return {
+      ...prev,
+      lists,
+      hydrated: true,
+      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+    };
+  });
   return created;
 }
 
@@ -205,19 +369,35 @@ export async function updateStudyList(
     ...(patch.itemIds !== undefined ? { itemIds: patch.itemIds } : {}),
     updatedAt: new Date().toISOString(),
   });
-  store.update((prev) => ({
-    ...prev,
-    lists: prev.lists.map((l) => (l.id === id ? nextLocal : l)),
-  }));
+  const epochBefore = store.get().requestEpoch;
+  store.update((prev) => {
+    const lists = prev.lists.map((l) => (l.id === id ? nextLocal : l));
+    return {
+      ...prev,
+      lists,
+      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+    };
+  });
 
   if (isAccountMarksSyncActive() && !id.startsWith('local-list-')) {
+    const targetOwner = resolveActiveOwnerKey();
     const res = await updateStudyListApi(id, patch);
-    if (res.ok && res.data?.list) {
+    if (
+      res.ok &&
+      res.data?.list &&
+      store.get().requestEpoch === epochBefore &&
+      isOwnerStillActive(targetOwner)
+    ) {
       const server = normalizeRecord(res.data.list);
-      store.update((prev) => ({
-        ...prev,
-        lists: prev.lists.map((l) => (l.id === id ? server : l)),
-      }));
+      store.update((prev) => {
+        if (prev.requestEpoch !== epochBefore) return prev;
+        const lists = prev.lists.map((l) => (l.id === id ? server : l));
+        return {
+          ...prev,
+          lists,
+          memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+        };
+      });
       return server;
     }
   }
@@ -227,10 +407,14 @@ export async function updateStudyList(
 export async function deleteStudyList(id: string): Promise<boolean> {
   const exists = store.get().lists.some((l) => l.id === id);
   if (!exists) return false;
-  store.update((prev) => ({
-    ...prev,
-    lists: prev.lists.filter((l) => l.id !== id),
-  }));
+  store.update((prev) => {
+    const lists = prev.lists.filter((l) => l.id !== id);
+    return {
+      ...prev,
+      lists,
+      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+    };
+  });
   if (isAccountMarksSyncActive() && !id.startsWith('local-list-')) {
     await deleteStudyListApi(id);
   }
@@ -263,19 +447,35 @@ export async function toggleStudyListItem(
     itemIds: nextIds,
     updatedAt: new Date().toISOString(),
   };
-  store.update((prev) => ({
-    ...prev,
-    lists: prev.lists.map((l) => (l.id === listId ? optimistic : l)),
-  }));
+  const epochBefore = store.get().requestEpoch;
+  store.update((prev) => {
+    const lists = prev.lists.map((l) => (l.id === listId ? optimistic : l));
+    return {
+      ...prev,
+      lists,
+      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+    };
+  });
 
   if (isAccountMarksSyncActive() && !listId.startsWith('local-list-')) {
+    const targetOwner = resolveActiveOwnerKey();
     const res = await mutateStudyListItemApi(listId, itemId, action);
-    if (res.ok && res.data?.list) {
+    if (
+      res.ok &&
+      res.data?.list &&
+      store.get().requestEpoch === epochBefore &&
+      isOwnerStillActive(targetOwner)
+    ) {
       const server = normalizeRecord(res.data.list);
-      store.update((prev) => ({
-        ...prev,
-        lists: prev.lists.map((l) => (l.id === listId ? server : l)),
-      }));
+      store.update((prev) => {
+        if (prev.requestEpoch !== epochBefore) return prev;
+        const lists = prev.lists.map((l) => (l.id === listId ? server : l));
+        return {
+          ...prev,
+          lists,
+          memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+        };
+      });
       return server;
     }
   }
@@ -320,7 +520,33 @@ export function useStudyLists(): StudyListsState {
   return store.use();
 }
 
+/**
+ * Subscribe in O(1) to only the set of custom study-list IDs containing `canonicalId`.
+ * Untouched problem rows keep their snapshot identity and skip re-rendering.
+ */
+export function useStudyListMemberIds(
+  canonicalId: string,
+  preindexed?: ReadonlySet<string>,
+): ReadonlySet<string> {
+  return store.useSelector(
+    (state) => preindexed ?? state.memberListsByItem.get(canonicalId) ?? EMPTY_STUDY_LIST_IDS,
+    setsEqual,
+  );
+}
+
+export function getStudyListsSnapshot(): StudyListsState {
+  return store.get();
+}
+
 /** Test-only helper to reset the singleton store cleanly between Vitest specs. */
 export function resetStudyListsForTests(): void {
-  store.update(() => ({ lists: [], hydrated: false, syncing: false, source: 'local' }));
+  store.update((prev) => ({
+    lists: [],
+    hydrated: false,
+    syncing: false,
+    source: 'local',
+    ownerKey: 'guest',
+    requestEpoch: prev.requestEpoch + 1,
+    memberListsByItem: EMPTY_MEMBER_INDEX,
+  }));
 }

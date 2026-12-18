@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import http.client
 import ipaddress
 import os
@@ -249,6 +250,11 @@ def _allow_loopback_http(environment: str | None = None) -> bool:
     return resolved in _DEV_ENVIRONMENTS
 
 
+@functools.lru_cache(maxsize=1)
+def _default_ssl_context() -> ssl.SSLContext:
+    return ssl.create_default_context()
+
+
 class _PinnedHTTPSConnection(http.client.HTTPSConnection):
     if False:  # type-checker declarations for stdlib HTTPSConnection internals
         _tunnel_host: str | None
@@ -267,7 +273,7 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
             hostname,
             port=port,
             timeout=timeout,
-            context=ssl.create_default_context(),
+            context=_default_ssl_context(),
         )
         self._connect_ip = connect_ip
 

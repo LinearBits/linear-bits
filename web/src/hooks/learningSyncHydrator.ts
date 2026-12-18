@@ -1,5 +1,16 @@
 import { reportCrash } from '@/lib/telemetry/crashReporter';
+import {
+  importGuestLearningState,
+  takeGuestImportTrimmedSections,
+} from '@/store/persistence/guestImportLearning';
 import { allSyncs } from '@/store/persistence/sync';
+
+const GUEST_IMPORT_SPENT_COPY = {
+  guest_import_used:
+    'This account already brought in guest progress once, so this browser’s guest progress was kept here instead.',
+  guest_import_closed:
+    'Guest progress can be brought into an account only in its first 14 days, so this browser’s guest progress was kept here instead.',
+} as const;
 
 const HYDRATE_CONCURRENCY = 3;
 /** Progress (0), SRS (1), activity + readings (2) — dashboard and first-run tour. Everything else idles. */
@@ -91,6 +102,45 @@ export function retryBackgroundHydrate(
     );
   }, delay);
   signal?.addEventListener('abort', () => window.clearTimeout(timer), { once: true });
+}
+
+export async function runGuestImportBeforeMerge(
+  pushToast: (msg: string, variant: 'info') => void,
+  isCancelled: () => boolean,
+): Promise<{
+  cancelled: boolean;
+  migrationFailed: boolean;
+  importRejected: boolean;
+  importFailure: { status?: number; code?: string } | null;
+}> {
+  let migrationFailed = false;
+  let importRejected = false;
+  let importFailure: { status?: number; code?: string } | null = null;
+  try {
+    const imported = await importGuestLearningState();
+    const trimmed = takeGuestImportTrimmedSections();
+    if (isCancelled()) {
+      return { cancelled: true, migrationFailed, importRejected, importFailure };
+    }
+    if (trimmed.length > 0) {
+      pushToast(
+        `Some guest progress was too large to import at once (${trimmed.join(', ')}). We'll finish it on the next sync.`,
+        'info',
+      );
+    }
+    if (imported?.code === 'guest_import_used' || imported?.code === 'guest_import_closed') {
+      pushToast(GUEST_IMPORT_SPENT_COPY[imported.code], 'info');
+    }
+    if (imported && imported.ok === false) {
+      migrationFailed = true;
+      importRejected = imported.retryable === false;
+      importFailure = { status: imported.status, code: imported.code };
+    }
+  } catch (err) {
+    migrationFailed = true;
+    reportCrash(err, { where: 'guest-migration-import' });
+  }
+  return { cancelled: false, migrationFailed, importRejected, importFailure };
 }
 
 export function reportGuestMigrationIncomplete(

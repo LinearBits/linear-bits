@@ -284,4 +284,70 @@ describe('ideas board gestures', () => {
     fireEvent.pointerCancel(window, { pointerId, ...screenAt(300, 260) });
     expect(noteOf(doc, a)).toMatchObject({ x: 0, y: 0 });
   });
+
+  it('caches stage bounds during a high-rate drag and coalesces pan and link moves into animation frames', () => {
+    const doc = new Y.Doc();
+    const a = addIdeaNote(doc, { x: 0, y: 0 }, 'Host', null, { title: 'A' })!;
+    const b = addIdeaNote(doc, { x: 420, y: 0 }, 'Host', null, { title: 'B' })!;
+    renderBoard(doc);
+
+    const stage = document.querySelector<HTMLElement>('.idea-board__stage')!;
+    const rectSpy = vi
+      .spyOn(stage, 'getBoundingClientRect')
+      .mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 1000, height: 700 }));
+    const rafCallbacks: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafCallbacks.push(cb);
+      return rafCallbacks.length;
+    });
+
+    // 1) High-rate card drag: stage.getBoundingClientRect is read once on pointerDown, not per move.
+    const moveId = ++pointer;
+    fireEvent.pointerDown(card(a), { button: 0, pointerId: moveId, ...screenAt(100, 60) });
+    rectSpy.mockClear();
+    for (let i = 1; i <= 25; i++) {
+      fireEvent.pointerMove(window, {
+        pointerId: moveId,
+        ...screenAt(100 + i * 6, 60 + i * 2),
+      });
+    }
+    expect(rectSpy).not.toHaveBeenCalled();
+    fireEvent.pointerUp(window, { pointerId: moveId, ...screenAt(250, 110) });
+
+    // 2) High-rate pan burst within one frame schedules one RAF and flushes deterministically on pointerUp.
+    const world = document.querySelector<HTMLElement>('.idea-board__world')!;
+    const beforeTransform = world.style.transform;
+    rafCallbacks.length = 0;
+    const panId = ++pointer;
+    fireEvent.pointerDown(stage, { button: 0, pointerId: panId, clientX: 500, clientY: 300 });
+    for (let i = 1; i <= 20; i++) {
+      fireEvent.pointerMove(window, {
+        pointerId: panId,
+        clientX: 500 - i * 5,
+        clientY: 300 - i * 3,
+      });
+    }
+    // Transform has not re-rendered 20 times mid-frame; a single RAF is queued.
+    expect(rafCallbacks).toHaveLength(1);
+    expect(world.style.transform).toBe(beforeTransform);
+    fireEvent.pointerUp(window, { pointerId: panId, clientX: 400, clientY: 240 });
+    expect(world.style.transform).not.toBe(beforeTransform);
+
+    // 3) High-rate link drag coalesces intermediate moves and still connects on synchronous release.
+    rafCallbacks.length = 0;
+    const handle = card(a).querySelector('[data-side="right"]')!;
+    const linkId = ++pointer;
+    fireEvent.pointerDown(handle, { button: 0, pointerId: linkId, ...screenAt(390, 90) });
+    for (let i = 1; i <= 15; i++) {
+      fireEvent.pointerMove(window, {
+        pointerId: linkId,
+        ...screenAt(390 + i * 10, 90),
+      });
+    }
+    expect(rafCallbacks.length).toBeLessThanOrEqual(1);
+    const bRect = card(b);
+    expect(bRect).toBeTruthy();
+    fireEvent.pointerUp(window, { pointerId: linkId, clientX: 400 + 70 + 20, clientY: 240 + 50 });
+    expect(readIdeaBoard(doc).links).toHaveLength(1);
+  });
 });

@@ -91,6 +91,8 @@ const FOCUSABLE_INSIDE =
  */
 function useNeedsScrollStop(
   scrollerRef: RefObject<HTMLDivElement | null>,
+  tableRef: RefObject<HTMLTableElement | null>,
+  hasRows: boolean,
   depsKey: readonly unknown[],
 ): boolean {
   const [needs, setNeeds] = useState(false);
@@ -105,12 +107,13 @@ function useNeedsScrollStop(
   useEffect(measure, [measure, ...depsKey]);
   useEffect(() => {
     const scroller = scrollerRef.current;
+    const table = tableRef.current;
     if (!scroller || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(scroller);
-    if (scroller.firstElementChild) observer.observe(scroller.firstElementChild);
+    if (table) observer.observe(table);
     return () => observer.disconnect();
-  }, [scrollerRef, measure]);
+  }, [scrollerRef, tableRef, hasRows, measure]);
   return needs;
 }
 
@@ -197,10 +200,20 @@ export function DataTable<Row>({
   const sortKey = sort?.replace(/^-/, '');
   const descending = sort?.startsWith('-') ?? false;
   const showSkeleton = loading && rows.length === 0;
-  const [hiddenCols, setHiddenCols] = useState<readonly string[]>(() =>
+  const colScope = hideableColumns ? `1:${persistKey ?? ''}` : '0:';
+  const [syncedScope, setSyncedScope] = useState(colScope);
+  const [hiddenColsState, setHiddenCols] = useState<readonly string[]>(() =>
     hideableColumns ? readHiddenColumnKeys(persistKey) : [],
   );
   const [pickerOpen, setPickerOpen] = useState(false);
+  let hiddenCols = hiddenColsState;
+  if (syncedScope !== colScope) {
+    const fresh = hideableColumns ? readHiddenColumnKeys(persistKey) : [];
+    hiddenCols = fresh;
+    setSyncedScope(colScope);
+    setHiddenCols(fresh);
+    if (pickerOpen) setPickerOpen(false);
+  }
   const pickerId = useId();
   const pickerWrapRef = useRef<HTMLTableCellElement>(null);
   const pickerBtnRef = useRef<HTMLButtonElement>(null);
@@ -254,7 +267,12 @@ export function DataTable<Row>({
     row?.scrollIntoView({ block: 'nearest' });
   }, [activeKey]);
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const scrollStop = useNeedsScrollStop(scrollerRef, [rows, effectiveColumns, loading]);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const scrollStop = useNeedsScrollStop(scrollerRef, tableRef, rows.length > 0, [
+    rows,
+    effectiveColumns,
+    loading,
+  ]);
   const nextSort = (key: string, active: boolean): SortValue => {
     if (!active) return key;
     if (!descending) return `-${key}`;
@@ -275,6 +293,7 @@ export function DataTable<Row>({
         <LoadingLine loading label={`Refreshing ${label}`} className="sticky top-0 z-[3]" />
       ) : null}
       <table
+        ref={tableRef}
         className={cn(chromeText.sm, 'w-full border-collapse text-start')}
         aria-label={label}
         aria-busy={loading}

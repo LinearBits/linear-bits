@@ -3,9 +3,13 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -171,5 +175,108 @@ func TestValidateCustomHeaderAndClientTransportGuards(t *testing.T) {
 	}
 	if _, err := c.doRPC(context.Background(), 1, "initialize", map[string]any{}); err == nil || !strings.Contains(err.Error(), "bearer") {
 		t.Fatalf("expected bearer CRLF rejection, got %v", err)
+	}
+}
+
+func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testing.T) {
+	var initCount atomic.Int32
+	var toolCalls atomic.Int32
+	var connCount atomic.Int32
+
+	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID     int    `json:"id"`
+			Method string `json:"method"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Method {
+		case "initialize":
+			initCount.Add(1)
+			w.Header().Set("Mcp-Session-Id", "sess-reuse-123")
+			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}}}}`))
+		case "notifications/initialized":
+			w.WriteHeader(http.StatusAccepted)
+		case "tools/call":
+			n := toolCalls.Add(1)
+			if got := r.Header.Get("Mcp-Session-Id"); got != "sess-reuse-123" {
+				t.Errorf("missing/wrong Mcp-Session-Id header: %q", got)
+			}
+			if got := r.Header.Get("MCP-Protocol-Version"); got != "2025-11-25" {
+				t.Errorf("missing/wrong MCP-Protocol-Version header: %q", got)
+			}
+			w.Header().Set("Mcp-Session-Id", fmt.Sprintf("sess-reuse-123"))
+			_, _ = fmt.Fprintf(w, `{"jsonrpc":"2.0","id":10,"result":{"isError":false,"content":[{"type":"text","text":"ok-%d"}]}}`, n)
+		default:
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	ts.Config.ConnState = func(_ net.Conn, state http.ConnState) {
+		if state == http.StateNew {
+			connCount.Add(1)
+		}
+	}
+	ts.Start()
+	defer ts.Close()
+
+	client := &Client{
+		Endpoint:      ts.URL,
+		AllowLoopback: true,
+	}
+
+	// 1. Concurrent cold CallTool calls must initialize once and stay race-free.
+	const workers = 16
+	var wg sync.WaitGroup
+	errs := make(chan error, workers)
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			res, err := client.CallTool(context.Background(), "echo", map[string]any{"i": idx})
+			if err != nil {
+				errs <- err
+				return
+			}
+			if res == nil || res.IsError || len(res.Content) != 1 || !strings.HasPrefix(res.Content[0].Text, "ok-") {
+				errs <- fmt.Errorf("unexpected result: %+v", res)
+			}
+		}(i)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatalf("concurrent CallTool failed: %v", err)
+	}
+	if got := initCount.Load(); got != 1 {
+		t.Fatalf("expected 1 initialize handshake, got %d", got)
+	}
+	if got := toolCalls.Load(); got != workers {
+		t.Fatalf("expected %d tool calls, got %d", workers, got)
+	}
+
+	// 2. Sequential follow-up RPCs must reuse the same default *http.Client and keep-alive connection.
+	firstDefault, isCustom := client.httpClient()
+	if isCustom || firstDefault == nil {
+		t.Fatalf("expected cached defaultClient, got custom=%v client=%v", isCustom, firstDefault)
+	}
+	connsBefore := connCount.Load()
+	for i := 0; i < 10; i++ {
+		if _, err := client.CallTool(context.Background(), "echo", map[string]any{"seq": i}); err != nil {
+			t.Fatalf("sequential CallTool %d failed: %v", i, err)
+		}
+	}
+	secondDefault, _ := client.httpClient()
+	if firstDefault != secondDefault {
+		t.Fatal("expected defaultClient instance to be reused across RPCs")
+	}
+	if connsAfter := connCount.Load(); connsAfter > connsBefore+1 {
+		t.Fatalf("expected TCP keep-alive reuse across 10 sequential RPCs, new connections grew from %d to %d", connsBefore, connsAfter)
+	}
+
+	// 3. Toggling AllowLoopback rebuilds defaultClient with updated dial policy.
+	client.AllowLoopback = false
+	rebuiltDefault, _ := client.httpClient()
+	if rebuiltDefault == firstDefault {
+		t.Fatal("expected defaultClient to rebuild when AllowLoopback changes")
 	}
 }

@@ -295,7 +295,7 @@ func reviewDigestWindowAt(
 	location, cached := locations[tz]
 	if !cached {
 		var err error
-		location, err = time.LoadLocation(tz)
+		location, err = notificationemail.LoadLocation(tz)
 		if err != nil {
 			return reviewDigestWindow{}, err
 		}

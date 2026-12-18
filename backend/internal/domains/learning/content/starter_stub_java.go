@@ -5,9 +5,12 @@ import (
 	"strings"
 )
 
+func isJavaIdentByte(c byte) bool {
+	return isGoIdentByte(c) || c == '$'
+}
+
 func containsJavaIdentifier(text, ident string) bool {
-	re := regexp.MustCompile(`(?:^|[^A-Za-z0-9_$])` + regexp.QuoteMeta(ident) + `(?:$|[^A-Za-z0-9_$])`)
-	return re.MatchString(text)
+	return containsBoundedIdent(text, ident, isJavaIdentByte)
 }
 
 func javaDefaultLiteral(returnType string) string {

@@ -147,3 +147,86 @@ func TestLearningAICompactContextRetainsPublicProblemAfterLongLesson(t *testing.
 		t.Fatalf("compact problem context lost or unbounded: %q", got)
 	}
 }
+
+type killSwitchLearningAIStore struct {
+	staff     bool
+	disabled  []string
+	active    aikit.AIProviderCredential
+	hasActive bool
+	saved     map[string]aikit.AIProviderCredential
+	routes    map[string]aikit.AIFeatureRoute
+	legacyKey string
+}
+
+func (s *killSwitchLearningAIStore) GetOpenAIKeyForProfile(context.Context, string) (string, bool, error) {
+	return s.legacyKey, s.legacyKey != "", nil
+}
+
+func (s *killSwitchLearningAIStore) GetActiveAIProviderForProfile(context.Context, string) (aikit.AIProviderCredential, bool, error) {
+	return s.active, s.hasActive, nil
+}
+
+func (s *killSwitchLearningAIStore) ListAIProviderIntegrations(context.Context, string) ([]aikit.AIProviderIntegrationStatus, error) {
+	out := make([]aikit.AIProviderIntegrationStatus, 0, len(s.saved))
+	for prov, cred := range s.saved {
+		out = append(out, aikit.AIProviderIntegrationStatus{
+			Provider:   prov,
+			Configured: strings.TrimSpace(cred.APIKey) != "",
+			Active:     s.hasActive && s.active.Provider == prov,
+			Model:      cred.Model,
+		})
+	}
+	return out, nil
+}
+
+func (s *killSwitchLearningAIStore) GetAIFeatureRoutesForProfile(context.Context, string) (map[string]aikit.AIFeatureRoute, error) {
+	return s.routes, nil
+}
+
+func (s *killSwitchLearningAIStore) GetAIProviderForProfile(_ context.Context, _ string, provider string) (aikit.AIProviderCredential, bool, error) {
+	cred, ok := s.saved[provider]
+	return cred, ok, nil
+}
+
+func (s *killSwitchLearningAIStore) GetPlatformAISettings(context.Context) (aikit.PlatformAISettings, error) {
+	return aikit.PlatformAISettings{DisabledProviders: s.disabled}, nil
+}
+
+func (s *killSwitchLearningAIStore) IsAIPlatformEligible(context.Context, string) (bool, error) {
+	return s.staff, nil
+}
+
+func TestLearningAIKillSwitchBlocksDisabledPlatformFallbackAndFallsBackToStaffBYOK(t *testing.T) {
+	ctx := context.Background()
+	platform := resumeopenai.NewClientWithKey("sk-platform")
+
+	// 1. Disabled platform fallback with no valid BYOK must be blocked.
+	blockedStore := &killSwitchLearningAIStore{
+		staff:    true,
+		disabled: []string{"openai"},
+	}
+	prov := newConfiguredLearningAIProvider(blockedStore, platform)
+	if client, byok, err := prov.ResolveClient(ctx, "staff-1"); err != nil || client != nil || byok {
+		t.Fatalf("expected disabled platform fallback to be blocked, got client=%v byok=%v err=%v", client, byok, err)
+	}
+	if ok, err := prov.Available(ctx, "staff-1"); err != nil || ok {
+		t.Fatalf("expected Available=false when platform provider disabled, got ok=%v err=%v", ok, err)
+	}
+	if _, err := prov.Generate(ctx, LearningAIProviderRequest{OwnerID: "staff-1", Mode: "recall_drill"}); err == nil {
+		t.Fatal("expected Generate to fail when platform fallback provider is disabled")
+	}
+
+	// 2. Staff who left saved providers inactive (preferring platform) must fall back to valid BYOK when platform provider is disabled.
+	staffWithBYOK := &killSwitchLearningAIStore{
+		staff:    true,
+		disabled: []string{"openai"},
+		saved: map[string]aikit.AIProviderCredential{
+			"anthropic": {Provider: "anthropic", APIKey: "sk-ant-staff", Model: "claude-sonnet-4-6"},
+		},
+	}
+	provBYOK := newConfiguredLearningAIProvider(staffWithBYOK, platform)
+	client, byok, err := provBYOK.ResolveClient(ctx, "staff-1")
+	if err != nil || client == nil || !byok || client.Provider() != "anthropic" {
+		t.Fatalf("expected staff fallback to BYOK anthropic when platform openai is disabled, got client=%v byok=%v err=%v", client, byok, err)
+	}
+}

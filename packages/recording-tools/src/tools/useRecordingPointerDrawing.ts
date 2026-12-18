@@ -84,54 +84,24 @@ export function useRecordingPointerDrawing({
   const draftStrokeRef = useRef<Stroke | null>(null);
   const draftPointsAttrRef = useRef('');
   const pendingEndRef = useRef<Point | null>(null);
+  const pendingErasePointsRef = useRef<Point[]>([]);
   const moveFrameRef = useRef<number | null>(null);
 
-  const cancelPendingMove = () => {
-    if (moveFrameRef.current !== null) {
-      window.cancelAnimationFrame(moveFrameRef.current);
-      moveFrameRef.current = null;
-    }
-    pendingEndRef.current = null;
-  };
-
-  const flushPendingMove = () => {
-    moveFrameRef.current = null;
-    const activeDraft = draftStrokeRef.current;
-    if (activeDraft && live.get().draft === activeDraft) {
-      live.set({ draftPointsAttr: draftPointsAttrRef.current });
-      return;
-    }
-    const nextEnd = pendingEndRef.current;
-    pendingEndRef.current = null;
-    if (nextEnd && live.get().start) {
-      live.set({ end: nextEnd });
-    }
-  };
-
-  const scheduleMoveFlush = () => {
-    if (moveFrameRef.current !== null) return;
-    moveFrameRef.current = window.requestAnimationFrame(flushPendingMove);
-  };
-
-  useEffect(() => () => {
-    if (moveFrameRef.current !== null) {
-      window.cancelAnimationFrame(moveFrameRef.current);
-      moveFrameRef.current = null;
-    }
-  }, []);
-
-  const eraseAt = (point: Point) => {
+  const erasePoints = (points: readonly Point[]) => {
+    if (points.length === 0) return;
     setHistory((current) => {
       const remainingStrokes = current.present.strokes.filter(
-        (stroke) => !strokeContains(stroke, point),
+        (stroke) => !points.some((point) => strokeContains(stroke, point)),
       );
       const remainingShapes = current.present.shapes.filter(
-        (shape) => !shapeContains(shape, point),
+        (shape) => !points.some((point) => shapeContains(shape, point)),
       );
       const remainingBadges = current.present.badges.filter(
-        (badge) => !badgeContains(badge, point),
+        (badge) => !points.some((point) => badgeContains(badge, point)),
       );
-      const remainingBlurs = current.present.blurs.filter((rect) => !rectContains(rect, point));
+      const remainingBlurs = current.present.blurs.filter(
+        (rect) => !points.some((point) => rectContains(rect, point)),
+      );
       if (
         remainingStrokes.length === current.present.strokes.length &&
         remainingShapes.length === current.present.shapes.length &&
@@ -152,6 +122,50 @@ export function useRecordingPointerDrawing({
       };
     });
   };
+
+  const cancelPendingMove = () => {
+    if (moveFrameRef.current !== null) {
+      window.cancelAnimationFrame(moveFrameRef.current);
+      moveFrameRef.current = null;
+    }
+    pendingEndRef.current = null;
+    pendingErasePointsRef.current = [];
+  };
+
+  const flushPendingMove = () => {
+    moveFrameRef.current = null;
+    if (pendingErasePointsRef.current.length > 0 && eraseBefore.current) {
+      const batch = pendingErasePointsRef.current;
+      pendingErasePointsRef.current = [];
+      erasePoints(batch);
+      return;
+    }
+    const activeDraft = draftStrokeRef.current;
+    if (activeDraft && live.get().draft === activeDraft) {
+      live.set({ draftPointsAttr: draftPointsAttrRef.current });
+      return;
+    }
+    const nextEnd = pendingEndRef.current;
+    pendingEndRef.current = null;
+    if (nextEnd && live.get().start) {
+      live.set({ end: nextEnd });
+    }
+  };
+
+  const scheduleMoveFlush = () => {
+    if (moveFrameRef.current !== null) return;
+    moveFrameRef.current = window.requestAnimationFrame(flushPendingMove);
+  };
+
+  useEffect(
+    () => () => {
+      if (moveFrameRef.current !== null) {
+        window.cancelAnimationFrame(moveFrameRef.current);
+        moveFrameRef.current = null;
+      }
+    },
+    [],
+  );
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || activePointerId.current !== null) return;
@@ -241,8 +255,9 @@ export function useRecordingPointerDrawing({
     } else if (tool === 'erase') {
       draftStrokeRef.current = null;
       draftPointsAttrRef.current = '';
+      pendingErasePointsRef.current = [];
       eraseBefore.current = history.present;
-      eraseAt(point);
+      erasePoints([point]);
     } else {
       draftStrokeRef.current = null;
       draftPointsAttrRef.current = '';
@@ -264,8 +279,14 @@ export function useRecordingPointerDrawing({
       current.points.push(point);
       draftPointsAttrRef.current += ` ${point.x},${point.y}`;
       scheduleMoveFlush();
-    } else if (tool === 'erase' && eraseBefore.current) eraseAt(point);
-    else if (live.get().start) {
+    } else if (tool === 'erase' && eraseBefore.current) {
+      const queued = pendingErasePointsRef.current;
+      const last = queued[queued.length - 1];
+      if (!last || (point.x - last.x) ** 2 + (point.y - last.y) ** 2 >= 4) {
+        queued.push(point);
+        scheduleMoveFlush();
+      }
+    } else if (live.get().start) {
       pendingEndRef.current = point;
       scheduleMoveFlush();
     }
@@ -274,6 +295,7 @@ export function useRecordingPointerDrawing({
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerId !== activePointerId.current) return;
     activePointerId.current = null;
+    const queuedErase = pendingErasePointsRef.current;
     cancelPendingMove();
     const point = { x: event.clientX, y: event.clientY };
     const { draft: liveDraft, start } = live.get();
@@ -281,7 +303,7 @@ export function useRecordingPointerDrawing({
     draftStrokeRef.current = null;
     draftPointsAttrRef.current = '';
     if (tool === 'erase') {
-      eraseAt(point);
+      erasePoints([...queuedErase, point]);
       finishErase();
       return;
     }

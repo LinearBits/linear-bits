@@ -106,7 +106,7 @@ func TestResolveCacheEntryEndsAtThePeriodEnd(t *testing.T) {
 	e := &Engine{resolveCache: map[string]resolveCacheEntry{}}
 	end := time.Now().Add(10 * time.Second)
 	opts := entitlementkit.ResolveOptions{ProfileID: "p1", PlanID: "pro", SubscriptionStatus: "comp", CurrentPeriodEnd: &end}
-	if !e.storeResolve(opts, &entitlementkit.Resolved{EffectivePlan: "pro"}, e.resolveEpoch) {
+	if stored, _ := e.storeResolve(opts, &entitlementkit.Resolved{EffectivePlan: "pro"}, e.resolveEpoch); !stored {
 		t.Fatal("store refused")
 	}
 	if got := e.resolveCache[resolveCacheKey(opts)].expiresAt; got.After(end) {
