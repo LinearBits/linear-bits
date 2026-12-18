@@ -8,10 +8,11 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Problem access defaults from difficulty: Easy problems are Free, while
-// Medium/Hard/unrated problems open behind a Pro read-tier preview paywall.
-// Operators can override the initial tier via access ("free" | "pro") or
-// adjust paywalls later in Admin → Billing Catalog → Content Access.
+// Problem access defaults to Free for all difficulties: every problem and
+// solution opens to signed-in Free accounts, while signed-out guests retain
+// the curated Easy + Free Practice Plan taster. Operators can still override
+// the initial tier via access ("free" | "pro") or adjust paywalls later in
+// Admin → Billing Catalog → Content Access.
 const (
 	newProblemAccessPro  = "pro"
 	newProblemAccessFree = "free"
@@ -19,15 +20,8 @@ const (
 
 var errNewProblemAccess = errors.New(`access must be "pro" or "free"`)
 
-func isEasyDifficulty(difficulty string) bool {
-	return strings.EqualFold(strings.TrimSpace(difficulty), "Easy")
-}
-
-func defaultAccessForDifficulty(difficulty string) string {
-	if isEasyDifficulty(difficulty) {
-		return newProblemAccessFree
-	}
-	return newProblemAccessPro
+func defaultAccessForDifficulty(_ string) string {
+	return newProblemAccessFree
 }
 
 // resolveNewProblemAccess validates explicit access overrides ("pro" or "free")
@@ -69,14 +63,10 @@ on conflict (ref_type, ref_id) do nothing`, problemID)
 	return err
 }
 
-// syncProblemDifficultyAccess updates the plan-level paywall only when a
-// problem's difficulty actually changes (preserving manual admin overrides when
-// unrelated fields are edited).
-func syncProblemDifficultyAccess(ctx context.Context, tx pgx.Tx, problemID, prevDifficulty, nextDifficulty string) error {
-	if strings.EqualFold(strings.TrimSpace(prevDifficulty), strings.TrimSpace(nextDifficulty)) {
-		return nil
-	}
-	return applyNewProblemAccess(ctx, tx, problemID, "", nextDifficulty)
+// syncProblemDifficultyAccess preserves existing paywalls across difficulty
+// edits now that all difficulties default to Free.
+func syncProblemDifficultyAccess(_ context.Context, _ pgx.Tx, _, _, _ string) error {
+	return nil
 }
 
 func optionalDifficultyValue(difficulty *string) string {

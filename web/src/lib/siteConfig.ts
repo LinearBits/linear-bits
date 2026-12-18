@@ -62,7 +62,12 @@ export const DEFAULT_SITE_ANNOUNCEMENT: Required<SiteAnnouncement> = {
  * authority (it strips the rest); this default only names what a plan adds
  * while the config is in flight.
  */
-export const DEFAULT_FREE_SOLUTION_LANGUAGES: readonly string[] = ['java'];
+export const DEFAULT_FREE_SOLUTION_LANGUAGES: readonly string[] = [
+  'go',
+  'python',
+  'java',
+  'typescript',
+];
 
 /** Lowercased, trimmed, de-duplicated language ids; the default when absent. */
 export function normalizeFreeSolutionLanguages(raw: unknown): string[] {

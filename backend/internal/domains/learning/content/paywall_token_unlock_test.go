@@ -71,12 +71,11 @@ func TestTokenUnlockClearsTheProblemEndpoint(t *testing.T) {
 	if got.Locked {
 		t.Fatalf("a token-unlocked problem must not be locked: %+v", got.Unlock)
 	}
-	// Public problem reads keep non-secret metadata + quiz while redacting full solution code.
-	if got.Narrative == "" || len(got.Solutions) != 0 || len(got.SolutionMeta) == 0 || len(got.Quiz) == 0 {
-		t.Fatalf("unlocked problem metadata was served redacted or leaked code: %+v", got)
+	if got.Narrative == "" || len(got.Solutions) == 0 || len(got.SolutionMeta) == 0 || len(got.Quiz) == 0 {
+		t.Fatalf("unlocked problem metadata or solutions missing: %+v", got)
 	}
 	sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
-	if sols.Locked || len(sols.Solutions) == 0 || !sols.Recorded {
+	if sols.Locked || len(sols.Solutions) == 0 || sols.Recorded {
 		t.Fatalf("token-unlocked /solutions did not open: %+v", sols)
 	}
 }

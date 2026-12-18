@@ -41,14 +41,13 @@ describe('learnBootTargetFromPathname', () => {
   it.each([
     ['/learn', 'learn'],
     ['/learn/', 'learn'],
-    ['/learn/scenes', 'scenes'],
-    ['/learn/scenes/', 'scenes'],
+    ['/learn/memory', 'learn-memory'],
+    ['/learn/memory/rooms', 'learn-memory'],
+    ['/learn/memory/worlds', 'learn-memory'],
+    ['/learn/memory/recall', 'learn-memory'],
+    ['/learn/memory/grammar/search-and-order', 'learn-memory'],
     ['/learn/scratch', 'scratch'],
     ['/learn/scratch/', 'scratch'],
-    ['/learn/pattern-verse', 'pattern-verse'],
-    ['/learn/pattern-verse/', 'pattern-verse'],
-    ['/learn/memory-rooms', 'memory-rooms'],
-    ['/learn/memory-rooms/', 'memory-rooms'],
     ['/learn/map', 'map'],
     ['/learn/map/', 'map'],
     ['/learn/map/algorithms', 'map'],
@@ -56,19 +55,8 @@ describe('learnBootTargetFromPathname', () => {
     ['/learn/dojo/', 'dojo'],
     ['/dojo', 'dojo'],
     ['/dojo/', 'dojo'],
-    ['/learn/mind-maps', 'mind-maps'],
-    ['/learn/mind-maps/', 'mind-maps'],
-    ['/learn/mind-maps/graphs', 'mind-maps'],
     ['/learn/certifications', 'certifications'],
     ['/learn/certifications/', 'certifications'],
-    ['/learn/memory-language', 'memory-language'],
-    ['/learn/memory-language/', 'memory-language'],
-    ['/learn/memory-language/search-and-order', 'memory-language'],
-    ['/learn/memory-alphabet', 'memory-alphabet'],
-    ['/learn/memory-alphabet/', 'memory-alphabet'],
-    ['/learn/problems', 'problems'],
-    ['/learn/problems/', 'problems'],
-    ['/learn/problems/two-sum-sorted', 'problems'],
     ['/learn/plans', 'plans'],
     ['/learn/plans/', 'plans'],
     ['/plans', 'plans'],
@@ -109,19 +97,13 @@ describe('learnBootTargetFromPathname', () => {
       route.prefetchCatalogProvider,
       route.prefetchDojoRouteRoot,
     ]);
-    expect(learnBootRoutePreloads('mind-maps')).toEqual([route.prefetchMindMapsPage]);
     expect(learnBootRoutePreloads('certifications')).toEqual([
       route.prefetchCatalogProvider,
       route.prefetchCertificationsPage,
     ]);
-    expect(learnBootRoutePreloads('memory-alphabet')).toEqual([
-      route.prefetchMemoryAlphabetPage,
-      route.prefetchMemoryAlphabetContent,
-    ]);
-    expect(learnBootRoutePreloads('memory-rooms')).toEqual([
+    expect(learnBootRoutePreloads('learn-memory')).toEqual([
       route.prefetchCatalogProvider,
-      route.prefetchMemoryRoomsPage,
-      route.prefetchMemoryRooms,
+      route.prefetchMemoryHubPage,
     ]);
   });
 });

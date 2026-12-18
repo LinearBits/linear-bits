@@ -43,7 +43,7 @@ staff role, and feature-flag gates so signed-in members never see guest CTAs, de
 redundant pricing pitches.
 
 Use the shared `--studio-*` properties in `web/src/index.css` for workspace navigation.
-The desktop header is 44px high (40px in ultra mode), with 32px controls, 30px navigation
+The desktop header is 40px high, with 30px header controls, 30px navigation
 rows and 28px nested rows. The rail uses `--studio-rail-w` (216px, resizable 180–340px when
 pinned open) or `--studio-icon-rail-w` (48px). On phones and coarse pointers the header grows
 to 48px and interactive rows and controls to 44px. Keep the current workspace visible when space is

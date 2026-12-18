@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { useGameRoom, usePublishState } from '@/surfaces/collaboration/realtime';
+import { usePublishState } from '@/surfaces/collaboration/realtime';
 import { buildSessionRoomState } from '@/surfaces/collaboration/realtime/roomState';
 import { useCanvasCollab } from '../CanvasCollabProvider';
 
@@ -11,15 +11,16 @@ import { useCanvasCollab } from '../CanvasCollabProvider';
  * need only this half of `useCanvasDocSync`.
  */
 export function useRoomSessionPublish(): void {
-  const { role, isCollaborating, session, getSessionMeta, subscribePlayback } = useCanvasCollab();
-  const { publishState } = useGameRoom();
+  const { role, isCollaborating, session, getSessionMeta, subscribePlayback, publishRoomState } =
+    useCanvasCollab();
   const sessionRef = useRef(session);
   sessionRef.current = session;
   // The envelope carries the full session, the host's playback position too;
   // `session` is the consumer view, which leaves that out.
   const publishRef = useRef(() => {});
-  publishRef.current = () =>
-    publishState(buildSessionRoomState(getSessionMeta?.() ?? sessionRef.current));
+  publishRef.current = () => {
+    publishRoomState?.(buildSessionRoomState(getSessionMeta?.() ?? sessionRef.current));
+  };
 
   const interviewSig = useMemo(
     () => (session.interview ? JSON.stringify(session.interview) : ''),

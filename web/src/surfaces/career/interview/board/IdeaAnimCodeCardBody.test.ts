@@ -296,22 +296,14 @@ describe('animation code card access', () => {
     try {
       render(createElement(ANIM_CODE_NODE.Body, props()));
       expect(
-        screen.getByText(/marks your next passing run on this problem as assisted/),
-      ).toBeTruthy();
-      expect(state.platformFetchResult).not.toHaveBeenCalled();
+        screen.queryByText(/marks your next passing run on this problem as assisted/),
+      ).toBeNull();
       expect(state.variants).toHaveBeenLastCalledWith(
         'two-sum',
         expect.anything(),
         'two-sum',
         'two-sum',
-        false,
-      );
-
-      fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
-      await screen.findByText('class RecordedSolution {}');
-      expect(state.platformFetchResult).toHaveBeenCalledWith(
-        '/api/content/problems/two-sum/solutions?itemId=two-sum',
-        expect.objectContaining({ cache: 'no-store' }),
+        true,
       );
     } finally {
       state.auth = null;

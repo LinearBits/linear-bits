@@ -177,7 +177,7 @@ function StudyProblemCardView({
         </div>
         <div className="study-problem__actions">
           <a
-            href={`${pagePath('problems')}/${encodeURIComponent(problem.id)}`}
+            href={`${pagePath('workspace')}?item=${encodeURIComponent(problem.id)}&focus=problem`}
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -210,7 +210,7 @@ function StudyProblemCardView({
           ) : null}
           {hasRoom ? (
             <a
-              href={`${pagePath('memory-rooms')}#p/${encodeURIComponent(problem.id)}`}
+              href={`${pagePath('learn-memory')}/rooms#p/${encodeURIComponent(problem.id)}`}
               target="_blank"
               rel="noopener noreferrer"
             >

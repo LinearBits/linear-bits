@@ -1,0 +1,281 @@
+import { useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Brain, Eye, EyeOff, GitFork, Sparkles } from 'lucide-react';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { countLabel } from '@/lib/utils/plural';
+import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
+import {
+  MIND_MAP_ATLAS_GROUPS,
+  MIND_MAP_ATLAS_TABS,
+  isMindMapAtlasTabId,
+  mindMapAtlasGroup,
+  mindMapAtlasTab,
+  type MindMapAtlasGroupId,
+  type MindMapAtlasTabId,
+} from './mindMapAtlasData';
+import { MindMapBranchVisual } from './MindMapBranchVisual';
+import { MindMapPuzzleBoard } from './puzzle/MindMapPuzzleBoard';
+import './atlasTones.css';
+import './mind-maps-page.css';
+import './mind-maps-flat.css';
+
+const EMPTY_REVEALED: ReadonlySet<string> = new Set<string>([]);
+
+export interface MindMapsAtlasViewProps {
+  readonly activeMapId?: string | undefined;
+  readonly onSelectMap: (mapId: MindMapAtlasTabId | undefined) => void;
+}
+
+export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasViewProps) {
+  const [groupFilter, setGroupFilter] = useState<'all' | MindMapAtlasGroupId>('all');
+  const [query, setQuery] = useState('');
+  const [recallMode, setRecallMode] = useState(false);
+  const [revealedState, setRevealedState] = useState<{
+    tabId: string;
+    recallMode: boolean;
+    ids: ReadonlySet<string>;
+  }>({ tabId: '', recallMode: false, ids: EMPTY_REVEALED });
+
+  const selectedId = activeMapId && isMindMapAtlasTabId(activeMapId) ? activeMapId : undefined;
+  const activeTab = selectedId ? mindMapAtlasTab(selectedId) : null;
+
+  const sameContext =
+    revealedState.tabId === (selectedId ?? '') && revealedState.recallMode === recallMode;
+  const revealedBranches = sameContext ? revealedState.ids : EMPTY_REVEALED;
+
+  const filteredTabs = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return MIND_MAP_ATLAS_TABS.filter((tab) => {
+      if (groupFilter !== 'all' && tab.groupId !== groupFilter) return false;
+      if (!q) return true;
+      return `${tab.title} ${tab.summary} ${tab.core}`.toLowerCase().includes(q);
+    });
+  }, [groupFilter, query]);
+
+  const toggleBranch = (branchId: string) => {
+    if (!recallMode || !selectedId) return;
+    setRevealedState((current) => {
+      const prevIds =
+        current.tabId === selectedId && current.recallMode === recallMode
+          ? current.ids
+          : EMPTY_REVEALED;
+      const next = new Set(prevIds);
+      if (next.has(branchId)) next.delete(branchId);
+      else next.add(branchId);
+      return { tabId: selectedId, recallMode, ids: next };
+    });
+  };
+
+  if (activeTab && selectedId) {
+    const currentIndex = MIND_MAP_ATLAS_TABS.findIndex((t) => t.id === selectedId);
+    const prevTab =
+      MIND_MAP_ATLAS_TABS[
+        (currentIndex - 1 + MIND_MAP_ATLAS_TABS.length) % MIND_MAP_ATLAS_TABS.length
+      ]!;
+    const nextTab = MIND_MAP_ATLAS_TABS[(currentIndex + 1) % MIND_MAP_ATLAS_TABS.length]!;
+    const group = mindMapAtlasGroup(activeTab.groupId);
+    const TopicIcon = courseIcon(activeTab.icon);
+
+    return (
+      <section
+        className="mind-map-deck flex min-h-0 flex-1 flex-col bg-studio"
+        data-atlas-tone={activeTab.tone}
+        data-recall={recallMode || undefined}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge bg-panel px-4 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onSelectMap(undefined)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              <span>All Mind Maps</span>
+            </button>
+            <span className="grid size-7 shrink-0 place-items-center rounded-md border border-edge bg-studio text-accent">
+              <TopicIcon size={15} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+                {group.label} · {countLabel(activeTab.branches.length, 'branch', 'branches')}
+              </p>
+              <h2 className="truncate text-sm font-semibold text-ink">{activeTab.title}</h2>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={recallMode}
+              onClick={() => setRecallMode((v) => !v)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2 aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-accent"
+            >
+              {recallMode ? (
+                <EyeOff size={14} aria-hidden="true" />
+              ) : (
+                <Eye size={14} aria-hidden="true" />
+              )}
+              <span>Recall mode</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateToAppUrl('/learn/map?view=flowchart')}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent hover:bg-accent/20"
+            >
+              <GitFork size={14} aria-hidden="true" />
+              <span>Pattern Flowchart</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectMap(prevTab.id)}
+              aria-label={`Previous: ${prevTab.title}`}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-edge bg-studio px-2 text-xs text-ink-2 hover:text-ink"
+            >
+              <ArrowLeft size={13} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectMap(nextTab.id)}
+              aria-label={`Next: ${nextTab.title}`}
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-edge bg-studio px-2 text-xs text-ink-2 hover:text-ink"
+            >
+              <ArrowRight size={13} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="mind-map-deck__stage">
+            <div className="mind-map-deck__slide" key={selectedId}>
+              <MindMapPuzzleBoard
+                mindMap={activeTab}
+                coreHeadingLevel="h3"
+                recallMode={recallMode}
+                revealedBranches={revealedBranches}
+                onToggleBranch={toggleBranch}
+                BranchVisual={MindMapBranchVisual}
+              />
+            </div>
+          </div>
+          <p className="mt-3 flex items-center justify-center gap-2 text-xs text-ink-3">
+            <Brain size={14} aria-hidden="true" />
+            <span>
+              {recallMode
+                ? 'Recall each branch from memory, then snap it into the core.'
+                : 'Say the four hook verbs, then rebuild each signal → move.'}
+            </span>
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-studio p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-panel p-4">
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="Filter by track"
+        >
+          <button
+            type="button"
+            aria-pressed={groupFilter === 'all'}
+            onClick={() => setGroupFilter('all')}
+            className="rounded-md border border-edge px-2.5 py-1 text-xs font-medium text-ink-2 transition aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-ink"
+          >
+            All ({MIND_MAP_ATLAS_TABS.length})
+          </button>
+          {MIND_MAP_ATLAS_GROUPS.map((group) => {
+            const count = MIND_MAP_ATLAS_TABS.filter((t) => t.groupId === group.id).length;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                aria-pressed={groupFilter === group.id}
+                onClick={() => setGroupFilter(group.id)}
+                className="rounded-md border border-edge px-2.5 py-1 text-xs font-medium text-ink-2 transition aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-ink"
+              >
+                {group.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search mind maps…"
+            aria-label="Search mind maps"
+            className="h-8 w-52 rounded-md border border-edge bg-studio px-2.5 text-xs text-ink placeholder:text-ink-3"
+          />
+          <button
+            type="button"
+            onClick={() => navigateToAppUrl('/learn/map?view=flowchart')}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent hover:bg-accent/20"
+          >
+            <GitFork size={14} aria-hidden="true" />
+            <span>Pattern Flowchart</span>
+          </button>
+        </div>
+      </div>
+
+      {filteredTabs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-edge bg-panel p-10 text-center text-sm text-ink-2">
+          <p>No mind maps match “{query}”.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setGroupFilter('all');
+            }}
+            className="rounded-md border border-edge bg-studio px-3 py-1 text-xs font-medium text-ink"
+          >
+            Reset filters
+          </button>
+        </div>
+      ) : (
+        <ul
+          className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3.5"
+          aria-label="Mind maps atlas"
+        >
+          {filteredTabs.map((tab) => {
+            const group = mindMapAtlasGroup(tab.groupId);
+            const TopicIcon = courseIcon(tab.icon);
+            return (
+              <li key={tab.id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectMap(tab.id)}
+                  className="group flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-edge bg-panel p-4 text-left transition hover:border-accent/60 hover:bg-panel-2"
+                >
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-accent">
+                        <TopicIcon size={13} aria-hidden="true" />
+                        {group.label}
+                      </span>
+                      <span className="rounded-full border border-edge bg-studio px-2 py-0.5 text-[11px] font-medium text-ink-2">
+                        {countLabel(tab.branches.length, 'branch', 'branches')}
+                      </span>
+                    </div>
+                    <h3 className="text-base font-semibold text-ink group-hover:underline">
+                      {tab.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-ink-2">{tab.core}</p>
+                    <p className="line-clamp-2 text-xs text-ink-3">{tab.summary}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+                    <Sparkles size={12} aria-hidden="true" />
+                    Open jigsaw board
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

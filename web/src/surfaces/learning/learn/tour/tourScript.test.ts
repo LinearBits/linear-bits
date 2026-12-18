@@ -55,7 +55,7 @@ describe('LEARN_FIRST_RUN_TOUR', () => {
 describe('isTourRoute', () => {
   it('accepts the routes the script visits', () => {
     expect(isTourRoute('learn')).toBe(true);
-    expect(isTourRoute('memory-rooms')).toBe(true);
+    expect(isTourRoute('learn-memory')).toBe(true);
   });
 
   it('rejects everything else', () => {
@@ -64,7 +64,7 @@ describe('isTourRoute', () => {
   });
 });
 
-const leg = (id: string, route: 'learn' | 'memory-rooms'): TourStep => ({
+const leg = (id: string, route: 'learn' | 'learn-memory'): TourStep => ({
   id,
   route,
   anchor: null,
@@ -78,8 +78,8 @@ describe('leg helpers', () => {
   const steps = [
     leg('a', 'learn'),
     leg('b', 'learn'),
-    leg('c', 'memory-rooms'),
-    leg('d', 'memory-rooms'),
+    leg('c', 'learn-memory'),
+    leg('d', 'learn-memory'),
   ];
 
   it('marks the first step of each screen as the one that opens it', () => {

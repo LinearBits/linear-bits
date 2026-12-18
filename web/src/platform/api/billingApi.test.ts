@@ -199,13 +199,14 @@ describe('FALLBACK_PLANS', () => {
     const pro = FALLBACK_PLANS.find((p) => p.id === 'pro' && p.interval === 'month');
 
     expect(free?.description).toBe(
-      'All Easy problems, lessons, topic checkpoints, Memory Rooms, Doodles, Similarity, and practice saved in this browser, with a daily taste of hosted runs and one live Canvas board.',
+      'The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board.',
     );
     expect(free?.features).not.toContain('personalization');
-    expect(free?.features).not.toContain('premium_content');
+    expect(free?.features).toContain('premium_content');
+    expect(free?.features).toContain('scheduling');
     expect(free?.features).toEqual(expect.arrayContaining(['jobtrace', 'resumes']));
     expect(pro?.description).toBe(
-      'Your progress, notes, drafts, and plans saved to your account on every device, plus every Medium and Hard problem, hosted code runs and verified submissions, AI coaching and solution review, more live Canvas boards and guests, and managed AI Apply.',
+      'Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply.',
     );
     expect(pro?.features).toContain('personalization');
     expect(pro?.features).toContain('premium_content');
@@ -226,10 +227,10 @@ describe('FALLBACK_PLANS', () => {
     expect(minPlanForFeature('printable_packs')).toBe('free');
   });
 
-  it('keeps saved availability and booking links with Pro personalization', () => {
+  it('grants personal availability and one booking link to Free while Pro expands capacity', () => {
     expect(FEATURE_LABELS.scheduling).toBe('Personal availability & booking links');
-    expect(hasFeature('free', 'none', 'scheduling')).toBe(false);
-    expect(minPlanForFeature('scheduling')).toBe('pro');
+    expect(hasFeature('free', 'none', 'scheduling')).toBe(true);
+    expect(minPlanForFeature('scheduling')).toBe('free');
     expect(FALLBACK_PLANS.find((plan) => plan.id === 'pro')?.features).toContain('scheduling');
   });
 });
@@ -291,17 +292,18 @@ describe('premium content flags in the offline fallback', () => {
     expect(hasFeature('pro', 'comp', 'problem_scenes')).toBe(true);
   });
 
-  it('keeps Easy material open; Medium/Hard problems and saving to the account are Pro', () => {
-    for (const feature of ['problem_scenes', 'extra_solutions'] as const) {
+  it('keeps the full learning library open on Free; saving to the account and hosted runs are Pro', () => {
+    for (const feature of [
+      'premium_content',
+      'problem_scenes',
+      'extra_solutions',
+      'scheduling',
+    ] as const) {
       expect(hasFeature('free', 'none', feature)).toBe(true);
       expect(hasFeature('starter', 'active', feature)).toBe(true);
       expect(hasFeature('pro', 'canceled', feature)).toBe(true);
     }
-    expect(hasFeature('free', 'none', 'premium_content')).toBe(false);
-    expect(hasFeature('starter', 'active', 'premium_content')).toBe(false);
-    expect(hasFeature('pro', 'canceled', 'premium_content')).toBe(false);
     expect(hasFeature('pro', 'active', 'premium_content')).toBe(true);
-    expect(hasFeature('starter', 'active', 'scheduling')).toBe(false);
     expect(hasFeature('pro', 'active', 'personalization')).toBe(true);
     // Legacy Starter subscribers keep the grant; Free and a lapsed Pro do not.
     expect(hasFeature('starter', 'active', 'personalization')).toBe(true);
@@ -315,8 +317,8 @@ describe('premium content flags in the offline fallback', () => {
     expect(hasFeature('free', 'none', 'problem_scenes', true)).toBe(true);
   });
 
-  it('upsells Medium & Hard problems and hosted features at Pro while keeping lessons free', () => {
-    expect(minPlanForFeature('premium_content')).toBe('pro');
+  it('upsells saved learning and hosted features at Pro while keeping the problem library free', () => {
+    expect(minPlanForFeature('premium_content')).toBe('free');
     expect(minPlanForFeature('problem_scenes')).toBe('free');
     expect(minPlanForFeature('personalization')).toBe('pro');
     expect(minPlanForFeature('auto_apply')).toBe('pro');
@@ -328,7 +330,7 @@ describe('premium content flags in the offline fallback', () => {
         expect(FEATURE_LABELS[feature], feature).toBeTruthy();
       }
     }
-    expect(FEATURE_LABELS.premium_content).toBe('Medium & Hard problems (complete library)');
+    expect(FEATURE_LABELS.premium_content).toBe('Full problem library (Easy, Medium & Hard)');
     expect(FEATURE_LABELS.problem_scenes).toBe('Memory House rooms');
   });
 });

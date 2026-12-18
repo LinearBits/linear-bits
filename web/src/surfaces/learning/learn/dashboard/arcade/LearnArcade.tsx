@@ -169,7 +169,7 @@ export function LearnArcade({ guest }: { guest: boolean }) {
       onOpen: () => nav.enterPlans(),
     },
   ];
-  if (featureGate(ROUTE_FLAG_GATES['memory-rooms'].keys)) {
+  if (featureGate([...ROUTE_FLAG_GATES['learn-memory'].keys, 'memory_rooms'])) {
     launches.push({
       title: 'Memory House',
       icon: Building2,

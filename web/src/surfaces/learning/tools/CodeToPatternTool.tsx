@@ -7,6 +7,7 @@ import {
   type PatternAnalysisResult,
 } from '@/lib/ast/codeToPattern';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import './codeToPattern.css';
 
 const SAMPLE_SNIPPETS = {
@@ -34,7 +35,7 @@ function roomHref(analysis: PatternAnalysisResult): string {
   const id = encodeURIComponent(analysis.roomSlug);
   return analysis.roomIsLesson
     ? buildAppUrl('workspace', '', `item=${id}`)
-    : buildAppUrl('memory-rooms', `p/${id}`);
+    : `${memoryHubPath('rooms')}#p/${id}`;
 }
 
 export function CodeToPatternTool() {

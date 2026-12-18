@@ -174,4 +174,32 @@ describe('Studio Command Deck Landing Page (/) & session awareness', () => {
     expect(apiMocks.submitCompanyContact).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('alert').textContent).toContain('Could not reach our servers');
   });
+
+  it('scrolls to #curriculum when clicking Explore curriculum and opens #contact details on deep link', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ enabled: false, plans: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    window.history.replaceState(null, '', '/#contact');
+
+    await act(async () => {
+      render(<CompanySitePage />);
+    });
+
+    const contactDetails = document.getElementById('contact') as HTMLDetailsElement;
+    // Wait a frame for scrollToSectionWhenReady
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    });
+    expect(contactDetails.open).toBe(true);
+
+    const curriculumSection = document.getElementById('curriculum')!;
+    const scrollSpy = vi.fn();
+    curriculumSection.scrollIntoView = scrollSpy;
+
+    fireEvent.click(screen.getByRole('link', { name: 'Explore curriculum' }));
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+  });
 });

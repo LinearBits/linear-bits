@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { companySectionFor } from './deepLink';
+import { companySectionFor, companyTargetSection } from './deepLink';
 
 describe('companySectionFor', () => {
   it('maps the old ERP company pages onto sections', () => {
@@ -15,5 +15,14 @@ describe('companySectionFor', () => {
     expect(companySectionFor('/company/')).toBeNull();
     expect(companySectionFor('/company/nope')).toBeNull();
     expect(companySectionFor('/')).toBeNull();
+  });
+
+  it('resolves explicit hash anchors on / and /company ahead of path fallbacks', () => {
+    expect(companyTargetSection('/', '#curriculum')).toBe('curriculum');
+    expect(companyTargetSection('/', '#technique')).toBe('technique');
+    expect(companyTargetSection('/', '#pricing')).toBe('pricing');
+    expect(companyTargetSection('/', '#contact')).toBe('contact');
+    expect(companyTargetSection('/company/services', '#pricing')).toBe('pricing');
+    expect(companyTargetSection('/', '#unknown-anchor')).toBeNull();
   });
 });

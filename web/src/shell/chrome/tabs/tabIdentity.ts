@@ -46,12 +46,7 @@ const NON_TABBABLE_PAGES: ReadonlySet<AppPage> = new Set<AppPage>([
 
 /** Pages whose trailing path segments select the document (`/learn/tech/kubernetes`).
  *  Mind maps are a slide deck — prev/next must update one tab, not fork one per topic. */
-const NESTED_KEY_PAGES: ReadonlySet<AppPage> = new Set<AppPage>([
-  'course',
-  'problems',
-  'tech',
-  'experiments',
-]);
+const NESTED_KEY_PAGES: ReadonlySet<AppPage> = new Set<AppPage>(['course', 'tech', 'experiments']);
 
 export interface AppUrlParts {
   pathname: string;
@@ -147,6 +142,13 @@ export function tabKeyForUrl(url: string): string | null {
   const page = parsePageFromPathname(pathname);
   if (!page || NON_TABBABLE_PAGES.has(page)) return null;
   if (page === 'workspace') return workspaceKey(search);
+  if (page === 'learn-memory') {
+    const tail = nestedTail(page, pathname).split('/').filter(Boolean)[0] ?? 'grammar';
+    if (tail === 'rooms' || tail === 'worlds' || tail === 'recall' || tail === 'grammar') {
+      return `learn-memory:${tail}`;
+    }
+    return 'learn-memory:grammar';
+  }
   if (NESTED_KEY_PAGES.has(page)) {
     const tail = nestedTail(page, pathname);
     return tail ? `${page}:${tail}` : page;
@@ -180,7 +182,7 @@ export function tabItemIdForUrl(url: string): string | null {
     const item = params.get('item')?.trim();
     return item ? canonicalItemId(item) : null;
   }
-  if (page === 'scenes') {
+  if (page === 'learn-memory') {
     const body = getHashBody(hash);
     if (body && !body.includes('=')) {
       const [mark, problem] = body.split('/').filter(Boolean);
@@ -239,24 +241,35 @@ export function fallbackTitleForUrl(url: string): string {
     if (item) return titleize(item) || PAGE_LABELS.workspace;
     return PAGE_LABELS.workspace;
   }
-  if (NESTED_KEY_PAGES.has(page) || page === 'mind-maps') {
-    // Mind maps share one tab key, but the slug still makes a better fallback
-    // label than the page name until the deck publishes the live topic title.
+  if (NESTED_KEY_PAGES.has(page)) {
     const tail = nestedTail(page, pathname).split('/').filter(Boolean).pop();
     if (tail) return titleize(tail) || PAGE_LABELS[page];
     return PAGE_LABELS[page];
   }
-  if (page === 'scenes' || page === 'memory-rooms') {
-    // One tab for the book / the house; the `#p/{id}` slug still labels the
-    // open spread or room.
+  if (page === 'learn-memory') {
+    const parts = nestedTail(page, pathname).split('/').filter(Boolean);
     const body = getHashBody(hash);
-    if (body && !body.includes('=')) {
+    if (parts[0] === 'rooms' && body && !body.includes('=')) {
       const problem = body.split('/').filter(Boolean)[1];
       if (problem) {
         const title = getLiveCatalog().getItem(canonicalItemId(decodeRoutePart(problem)))?.title;
-        if (title) return page === 'memory-rooms' ? `Memory room · ${title}` : title;
+        if (title) return `Memory room · ${title}`;
         return titleize(problem) || PAGE_LABELS[page];
       }
+    }
+    if (parts[0] === 'rooms' && parts[1]) {
+      return `Memory room · ${titleize(parts[1])}`;
+    }
+    if (parts[0] === 'worlds') {
+      return parts[1] ? `2D/3D Worlds · ${titleize(parts[1])}` : '2D/3D Worlds';
+    }
+    if (parts[0] === 'recall') {
+      const view = parseSearchString(search).get('view');
+      if (view === 'alphabet') return 'Memory Alphabet';
+      return parts[1] ? `Mind map · ${titleize(parts[1])}` : 'Mind Maps';
+    }
+    if (parts[0] === 'grammar' && parts[1]) {
+      return `Grammar · ${titleize(parts[1])}`;
     }
     return PAGE_LABELS[page];
   }

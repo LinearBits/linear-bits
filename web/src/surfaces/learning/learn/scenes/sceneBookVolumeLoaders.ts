@@ -4,9 +4,6 @@ import {
   fetchSceneTopicEntries,
   seedSceneTopicCacheForTests,
 } from './sceneBookApi';
-import { SCENE_BOOK_TOPIC_BY_PROBLEM } from './sceneBookIndex';
-
-export { SCENE_BOOK_TOPIC_META } from './sceneBookTopicMeta';
 
 /**
  * Test helper: prime the cache from the sync book so component tests see
@@ -44,24 +41,4 @@ export function loadSceneBookTopicEntries(
   topicId: SceneTopicId,
 ): Promise<readonly SceneBookEntry[]> {
   return fetchSceneTopicEntries(topicId);
-}
-
-/**
- * Deep links need a topic before the volume loads. SCENE_BOOK_TOPIC_BY_PROBLEM is
- * a prose-free id→topic map that ships in the bundle, so resolving a link costs
- * one gated topic fetch instead of the whole book.
- */
-export async function locateSceneBookProblem(
-  problemId: string,
-): Promise<{ topicId: SceneTopicId; spread: number } | null> {
-  const topicId = SCENE_BOOK_TOPIC_BY_PROBLEM[problemId];
-  if (!topicId) return null;
-  const [entries, { buildSceneSpreads }] = await Promise.all([
-    loadSceneBookTopicEntries(topicId),
-    import('./sceneBookSpreads'),
-  ]);
-  const spread = buildSceneSpreads(entries).findIndex((group) =>
-    group.some((entry) => entry.problem.id === problemId),
-  );
-  return spread >= 0 ? { topicId, spread } : null;
 }

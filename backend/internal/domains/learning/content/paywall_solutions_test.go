@@ -150,8 +150,8 @@ func TestExtraSolutionsStripForUnentitledViewers(t *testing.T) {
 			if got.Locked {
 				t.Fatalf("problem must be open (unlock=%+v)", got.Unlock)
 			}
-			if len(got.Solutions) != 0 || len(got.SolutionMeta) != tc.wantSolutions {
-				t.Fatalf("solutions=%d meta=%d want meta=%d (%+v)", len(got.Solutions), len(got.SolutionMeta), tc.wantSolutions, got.SolutionMeta)
+			if len(got.Solutions) != tc.wantSolutions || len(got.SolutionMeta) != tc.wantSolutions {
+				t.Fatalf("solutions=%d meta=%d want=%d (%+v)", len(got.Solutions), len(got.SolutionMeta), tc.wantSolutions, got.SolutionMeta)
 			}
 			sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
 			if len(sols.Solutions) != tc.wantSolutions {
@@ -207,8 +207,8 @@ func TestFreeLearningOpensAuthoredLanguagesAndAlternatesByDefault(t *testing.T) 
 			h.SetEntitlementEngine(extraSolutionsEngine(true))
 			h.SetFreeSet(&stubFreeSet{active: true, ids: []string{"p1"}, tasteCount: 1})
 			got := fetchProblem(t, h, "/api/content/problems/two-sum")
-			if len(got.Solutions) != 0 || len(got.SolutionMeta) != tc.want {
-				t.Fatalf("solutions=%d meta=%d want meta=%d", len(got.Solutions), len(got.SolutionMeta), tc.want)
+			if len(got.Solutions) != tc.want || len(got.SolutionMeta) != tc.want {
+				t.Fatalf("solutions=%d meta=%d want=%d", len(got.Solutions), len(got.SolutionMeta), tc.want)
 			}
 			sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
 			if len(sols.Solutions) != tc.want {
@@ -240,8 +240,8 @@ func TestFreeSolutionLanguagesFollowSiteConfig(t *testing.T) {
 	h.SetFreeSolutionLanguages(func(context.Context) []string { return []string{"go", "python"} })
 
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
-	if len(got.Solutions) != 0 || len(got.SolutionMeta) != 2 {
-		t.Fatalf("expected 2 free solutionMeta (go, python) and empty solutions, got sols=%d meta=%d", len(got.Solutions), len(got.SolutionMeta))
+	if len(got.Solutions) != 2 || len(got.SolutionMeta) != 2 {
+		t.Fatalf("expected 2 free solutions and solutionMeta (go, python), got sols=%d meta=%d", len(got.Solutions), len(got.SolutionMeta))
 	}
 	sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
 	if len(sols.Solutions) != 2 {

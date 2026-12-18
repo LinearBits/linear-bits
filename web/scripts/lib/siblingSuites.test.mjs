@@ -340,6 +340,7 @@ test('every suite has a lazy shell route and a core module switch', () => {
   // may also sit behind a shell page wrapper the table imports eagerly.
   const routes = [
     'src/shell/routing/routeTable.generated.tsx',
+    'src/shell/memoryLanguageChunks.ts',
     ...readdirSync(join(webRoot, 'src/shell/routing/pages')).map(
       (name) => `src/shell/routing/pages/${name}`,
     ),

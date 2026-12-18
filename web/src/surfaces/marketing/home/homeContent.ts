@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { DOJO_HUB_LABEL } from '@/lib/seo/site';
 import { pagePath } from '@/lib/navigation/appRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
 import type { FeatureFlagKey } from '@/lib/siteConfig';
 import { ROUTE_FLAG_GATES, type GatedRoute } from '@/lib/navigation/routeDefs';
@@ -51,11 +52,11 @@ export type HomeFlags = Readonly<Record<HomeFlag, boolean>>;
 const HOME_FLAG_ROUTES: Readonly<Record<Exclude<HomeFlag, 'experiments'>, GatedRoute>> = {
   learn: 'workspace',
   plans: 'plans',
-  rooms: 'memory-rooms',
-  memoryLanguage: 'memory-language',
+  rooms: 'learn-memory',
+  memoryLanguage: 'learn-memory',
   dojo: 'dojo',
   mobile: 'mobile',
-  maps: 'mind-maps',
+  maps: 'learn-memory',
   certs: 'certifications',
   interviews: 'interviews',
   jobs: 'jobs',
@@ -81,6 +82,8 @@ export function homeFlagsFor(
   for (const flag of Object.keys(HOME_FLAG_ROUTES) as Array<Exclude<HomeFlag, 'experiments'>>) {
     flags[flag] = routeOpenWith(flagOn, HOME_FLAG_ROUTES[flag]);
   }
+  flags.rooms = flagOn('learn') && flagOn('memory_rooms');
+  flags.maps = flagOn('learn') && flagOn('mind_maps');
   flags.jobs = flags.jobs && jobsAccess;
   flags.coach = flags.coach && flagOn('ai_coach');
   flags.experiments = isExperimentsEnabled();
@@ -93,18 +96,18 @@ export const HOME_HREFS = {
   library: pagePath('workspace'),
   learn: pagePath('learn'),
   courses: pagePath('course'),
-  animations: pagePath('animation-hub'),
+  animations: FREE_ROOM_REPLAY_HREF,
   experiments: pagePath('experiments'),
-  roomsStudio: pagePath('rooms-studio'),
+  roomsStudio: memoryHubPath('worlds'),
   freeRoom: FREE_ROOM_HREF,
   replay: FREE_ROOM_REPLAY_HREF,
-  rooms: pagePath('memory-rooms'),
-  roomForFreeProblem: `${pagePath('memory-rooms')}#p/${FREE_ROOM_ITEM_ID}`,
-  city: pagePath('memory-language'),
+  rooms: memoryHubPath('rooms'),
+  roomForFreeProblem: `${memoryHubPath('rooms')}#p/${FREE_ROOM_ITEM_ID}`,
+  city: memoryHubPath('grammar'),
   plans: pagePath('plans'),
   dojo: pagePath('dojo'),
   mobile: pagePath('mobile'),
-  maps: pagePath('mind-maps'),
+  maps: memoryHubPath('recall'),
   certs: pagePath('certifications'),
   interviews: pagePath('interviews'),
   analytics: pagePath('analytics'),

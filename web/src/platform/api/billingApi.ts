@@ -75,7 +75,7 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   priority_support: 'Priority support',
   new_features: 'New features as they ship',
   // No number: the live library size is `useSiteStats().problemCount`.
-  premium_content: 'Medium & Hard problems (complete library)',
+  premium_content: 'Full problem library (Easy, Medium & Hard)',
   problem_scenes: 'Memory House rooms',
   debug_trace: 'Debug tracing',
   memorization: 'Spaced review practice',
@@ -98,17 +98,19 @@ const PLAN_NAMES: Record<PlanId, string> = {
 };
 
 const PRO_FALLBACK_DESCRIPTION =
-  'Your progress, notes, drafts, and plans saved to your account on every device, plus every Medium and Hard problem, hosted code runs and verified submissions, AI coaching and solution review, more live Canvas boards and guests, and managed AI Apply.';
+  'Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply.';
 const FREE_FALLBACK_FEATURES: FeatureKey[] = [
   'canvas',
   'learn',
   'games',
   'dojo',
   'plans',
+  'premium_content',
   'problem_scenes',
   'debug_trace',
   'memorization',
   'extra_solutions',
+  'scheduling',
   'printable_packs',
   'timed_assessments',
   'resumes',
@@ -117,9 +119,7 @@ const FREE_FALLBACK_FEATURES: FeatureKey[] = [
 
 const PRO_FALLBACK_FEATURES: FeatureKey[] = [
   ...FREE_FALLBACK_FEATURES,
-  'premium_content',
   'personalization',
-  'scheduling',
   'priority_support',
   'new_features',
   'video_creatives',
@@ -136,9 +136,9 @@ export const FALLBACK_PLANS: BillingPlan[] = [
     interval: 'month',
     // The policy is spelled out rather than imported: this is the `platform`
     // layer, which may not depend on `content`. The Go fallback and migration
-    // 20261214043754_easy_only_free_problems use the same description.
+    // 20261218022800_open_problem_library_and_solutions use the same description.
     description:
-      'All Easy problems, lessons, topic checkpoints, Memory Rooms, Doodles, Similarity, and practice saved in this browser, with a daily taste of hosted runs and one live Canvas board.',
+      'The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board.',
     features: [...FREE_FALLBACK_FEATURES],
   },
   {
@@ -146,8 +146,8 @@ export const FALLBACK_PLANS: BillingPlan[] = [
     name: 'Starter',
     price_cents: 200,
     interval: 'month',
-    description: 'Legacy Starter with hosted execution and live collaboration allowances.',
-    // Existing Starter subscribers keep the saved-learning grant while Easy-only problem access applies.
+    description:
+      'Legacy Starter with the full learning library, saved learning, hosted execution, and live collaboration allowances.',
     features: [...FREE_FALLBACK_FEATURES, 'personalization', 'code_execution'],
   },
   {

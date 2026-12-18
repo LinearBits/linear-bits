@@ -165,11 +165,8 @@ describe('ScribbleExplainerDialog', () => {
     expect(container.textContent).not.toContain('return cap');
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'End' });
     expect(
-      screen.getByText(/marks your next passing run on this problem as assisted/),
-    ).toBeTruthy();
-    expect(pullProblemSolutions).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
+      screen.queryByText(/marks your next passing run on this problem as assisted/),
+    ).toBeNull();
     await waitFor(() => expect(screen.getByText('return cap')).toBeTruthy());
     expect(pullProblemSolutions).toHaveBeenCalledWith(
       KNAPSACK.itemId,

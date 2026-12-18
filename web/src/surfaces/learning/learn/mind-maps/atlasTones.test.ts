@@ -2,7 +2,6 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MIND_MAP_ATLAS_TAB_IDS } from './mindMapAtlasData';
 
 const atlasCss = readFileSync(new URL('./atlasTones.css', import.meta.url), 'utf8');
 const deckCss = readFileSync(new URL('./mind-maps-page.css', import.meta.url), 'utf8');
@@ -29,15 +28,6 @@ function declarations(css: string, selector: string): Record<string, string> {
       match[2]!.trim(),
     ]),
   );
-}
-
-/** First length in a declaration, in px — `min(360px, 70vw)` reads as 360. */
-function px(body: string, property: string): number {
-  const value = body.match(new RegExp(`(?:^|;)\\s*${property}\\s*:([^;]+);`))?.[1];
-  if (value == null) throw new Error(`Missing \`${property}\``);
-  const length = value.match(/(\d+(?:\.\d+)?)px|(?:^|\s)(0)(?:\s|$)/);
-  if (!length) throw new Error(`No px length in \`${property}:${value}\``);
-  return Number(length[1] ?? length[2]);
 }
 
 /** oklch() → sRGB, so the generated theme tokens can be measured as authored. */
@@ -174,36 +164,6 @@ describe('atlas tone contract', () => {
     const fallback = declarations(deckCss, ':where(.mind-map-deck)');
     expect(fallback['atlas-accent']).toBeDefined();
     expect(declarations(deckCss, '.mind-map-deck')['atlas-accent']).toBeUndefined();
-  });
-
-  it('keeps all deck dots on one scrubber row', () => {
-    // The dots read as a scrubber only while they sit on a single row; growing
-    // the hit target without shrinking the gap wrapped 22 dots onto 2-3 rows.
-    const strip = ruleBody(deckCss, '.mind-map-deck__dots');
-    const dot = ruleBody(deckCss, '.mind-map-deck__dot');
-    const inlinePadding = Number(
-      strip.match(/(?:^|;)\s*padding\s*:\s*[\d.]+px\s+([\d.]+)px\s*;/)?.[1] ?? NaN,
-    );
-    const count = MIND_MAP_ATLAS_TAB_IDS.length;
-    const needed =
-      count * px(dot, 'width') + (count - 1) * px(strip, 'gap') + 2 * inlinePadding + 2;
-
-    expect(needed).toBeLessThanOrEqual(px(strip, 'max-width'));
-    expect(px(dot, 'height')).toBeGreaterThanOrEqual(24);
-  });
-
-  it('keeps essential deck copy and controls at the 12px readability floor', () => {
-    for (const selector of [
-      '.mind-map-deck__identity small',
-      '.mind-map-deck__summary',
-      '.mind-map-deck__jump select',
-      '.mind-map-deck__recall',
-      '.mind-map-deck__hint',
-      '.mind-map-deck__pager > span',
-      '.mind-map-deck__pager button',
-    ]) {
-      expect(ruleBody(deckCss, selector), selector).toMatch(/font-size:\s*0\.75rem/);
-    }
   });
 
   it('keeps assembled puzzle labels, chips, and body copy at the 12px floor', () => {

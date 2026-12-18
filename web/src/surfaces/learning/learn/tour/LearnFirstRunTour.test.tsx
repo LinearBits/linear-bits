@@ -27,7 +27,7 @@ function goTo(route: string): void {
 
 const nav = {
   enterLearn: vi.fn(() => goTo('learn')),
-  enterMemoryRooms: vi.fn(() => goTo('memory-rooms')),
+  enterMemoryRooms: vi.fn(() => goTo('learn-memory')),
 };
 const learner = {
   progress: { stats: {} as Record<string, unknown>, mistakes: [] },
@@ -219,7 +219,7 @@ describe('LearnFirstRunTour run', () => {
     render(<LearnFirstRunTour />);
     await screen.findByText(LEARN_FIRST_RUN_TOUR[0]!.title);
 
-    const handOff = LEARN_FIRST_RUN_TOUR.findIndex((step) => step.route === 'memory-rooms');
+    const handOff = LEARN_FIRST_RUN_TOUR.findIndex((step) => step.route === 'learn-memory');
     for (let step = 0; step < handOff; step += 1) {
       const label = LEARN_FIRST_RUN_TOUR[step]!.primaryLabel ?? 'Next';
       fireEvent.click(screen.getByRole('button', { name: label }));
@@ -255,7 +255,7 @@ describe('LearnFirstRunTour run', () => {
     act(() => {
       vi.advanceTimersByTime(50);
     });
-    const handOff = LEARN_FIRST_RUN_TOUR.findIndex((step) => step.route === 'memory-rooms');
+    const handOff = LEARN_FIRST_RUN_TOUR.findIndex((step) => step.route === 'learn-memory');
     for (let step = 0; step < handOff; step += 1) {
       const label = LEARN_FIRST_RUN_TOUR[step]!.primaryLabel ?? 'Next';
       fireEvent.click(screen.getByRole('button', { name: label }));
@@ -278,7 +278,7 @@ describe('LearnFirstRunTour run', () => {
     act(() => {
       vi.advanceTimersByTime(50);
     });
-    const handOff = LEARN_FIRST_RUN_TOUR.findIndex((step) => step.route === 'memory-rooms');
+    const handOff = LEARN_FIRST_RUN_TOUR.findIndex((step) => step.route === 'learn-memory');
     for (let step = 0; step < handOff; step += 1) {
       const label = LEARN_FIRST_RUN_TOUR[step]!.primaryLabel ?? 'Next';
       fireEvent.click(screen.getByRole('button', { name: label }));

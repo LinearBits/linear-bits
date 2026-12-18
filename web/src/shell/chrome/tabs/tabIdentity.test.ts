@@ -26,7 +26,7 @@ describe('splitAppUrl', () => {
   });
 
   it('keeps a question mark inside the hash out of the search', () => {
-    expect(splitAppUrl('/learn/scenes#p/two-sum?x=1').search).toBe('');
+    expect(splitAppUrl('/learn/memory/rooms#p/two-sum?x=1').search).toBe('');
   });
 });
 
@@ -58,15 +58,17 @@ describe('tabKeyForUrl', () => {
     expect(tabKeyForUrl('/learn/studio?item=two-sum&focus=canvas')).toBe('workspace:canvas');
   });
 
-  it('keys nested pages by their trailing segments', () => {
+  it('keys nested pages by their trailing segments or consolidated Memory section', () => {
     expect(tabKeyForUrl('/learn/map')).toBe('course');
     expect(tabKeyForUrl('/learn/map/micro-coding-go')).toBe('course:micro-coding-go');
-    expect(tabKeyForUrl('/learn/problems/two-sum-sorted')).toBe('problems:two-sum-sorted');
     expect(tabKeyForUrl('/learn/tech/kubernetes')).toBe('tech:kubernetes');
     expect(tabKeyForUrl('/experiments/memorize-dp')).toBe('experiments:memorize-dp');
-    // Slide deck: every topic shares one tab so prev/next never forks the strip.
-    expect(tabKeyForUrl('/learn/mind-maps')).toBe('mind-maps');
-    expect(tabKeyForUrl('/learn/mind-maps/graphs')).toBe('mind-maps');
+    // Consolidated Memory sections: one tab per section so topic/chapter navigation reuses it.
+    expect(tabKeyForUrl('/learn/memory')).toBe('learn-memory:grammar');
+    expect(tabKeyForUrl('/learn/memory/grammar/search-and-order')).toBe('learn-memory:grammar');
+    expect(tabKeyForUrl('/learn/memory/recall')).toBe('learn-memory:recall');
+    expect(tabKeyForUrl('/learn/memory/recall/graphs')).toBe('learn-memory:recall');
+    expect(tabKeyForUrl('/learn/memory/worlds')).toBe('learn-memory:worlds');
   });
 
   it('keeps nested experiment subroutes on one tab per lab section', () => {
@@ -75,20 +77,13 @@ describe('tabKeyForUrl', () => {
     );
   });
 
-  it('keeps the scene book on one tab while paging spreads', () => {
-    // Slide deck: every `#p/{id}` shares one tab so turning pages never forks.
-    expect(tabKeyForUrl('/learn/scenes')).toBe('scenes');
-    expect(tabKeyForUrl('/learn/scenes#p/two-sum')).toBe('scenes');
-    expect(tabKeyForUrl('/learn/scenes#p/valid-parens')).toBe('scenes');
-  });
-
   it('keeps the memory house on one tab while walking rooms', () => {
-    // The deep link is a hash body, so every room shares the page's own key —
+    // The deep link is a hash body, so every room shares the rooms section key —
     // walking door to door must never fork a tab per problem.
-    expect(tabKeyForUrl('/learn/memory-rooms')).toBe('memory-rooms');
-    expect(tabKeyForUrl('/learn/memory-rooms#p/two-sum')).toBe('memory-rooms');
-    expect(tabKeyForUrl('/learn/memory-rooms#p/two-sum/vs/three-sum')).toBe('memory-rooms');
-    expect(tabKeyForUrl('/learn/memory-rooms#p/two-sum/code')).toBe('memory-rooms');
+    expect(tabKeyForUrl('/learn/memory/rooms')).toBe('learn-memory:rooms');
+    expect(tabKeyForUrl('/learn/memory/rooms#p/two-sum')).toBe('learn-memory:rooms');
+    expect(tabKeyForUrl('/learn/memory/rooms#p/two-sum/vs/three-sum')).toBe('learn-memory:rooms');
+    expect(tabKeyForUrl('/learn/memory/rooms#p/two-sum/code')).toBe('learn-memory:rooms');
   });
 
   it('keys hash surfaces by their leading hash segments', () => {
@@ -99,8 +94,8 @@ describe('tabKeyForUrl', () => {
   });
 
   it('ignores key=value hashes that carry no document identity', () => {
-    expect(tabKeyForUrl('/learn/scenes#s=abc123')).toBe('scenes');
-    expect(tabKeyForUrl('/learn/scenes#guestToken=xyz')).toBe('scenes');
+    expect(tabKeyForUrl('/learn/memory/rooms#s=abc123')).toBe('learn-memory:rooms');
+    expect(tabKeyForUrl('/learn/memory/rooms#guestToken=xyz')).toBe('learn-memory:rooms');
   });
 
   it('keys flat pages by the page alone', () => {
@@ -167,24 +162,19 @@ describe('tabSurfaceKindForUrl', () => {
     expect(tabSurfaceKindForUrl('/learn/tech/kubernetes')).toBe('page');
   });
 
-  it('keeps the memory house a page so the tab keeps its own glyph', () => {
-    expect(tabSurfaceKindForUrl('/learn/memory-rooms')).toBe('page');
-    expect(tabSurfaceKindForUrl('/learn/memory-rooms#p/two-sum')).toBe('page');
-  });
-
-  it('marks a scene-book spread open on a problem', () => {
-    expect(tabSurfaceKindForUrl('/learn/scenes#p/two-sum')).toBe('problem');
-    expect(tabSurfaceKindForUrl('/learn/scenes')).toBe('page');
+  it('keeps Memory House overview a page and marks a problem room hash as problem', () => {
+    expect(tabSurfaceKindForUrl('/learn/memory/rooms')).toBe('page');
+    expect(tabSurfaceKindForUrl('/learn/memory/rooms#p/two-sum')).toBe('problem');
+    expect(tabSurfaceKindForUrl('/learn/memory')).toBe('page');
   });
 });
 
 describe('tabItemIdForUrl', () => {
-  it('reads the item id from studio and scene URLs', () => {
+  it('reads the item id from studio and memory room hash URLs', () => {
     expect(tabItemIdForUrl('/learn/studio?item=two-sum&mode=run')).toBe('two-sum');
-    expect(tabItemIdForUrl('/learn/scenes#p/valid-palindrome')).toBe('valid-palindrome');
+    expect(tabItemIdForUrl('/learn/memory/rooms#p/valid-palindrome')).toBe('valid-palindrome');
     expect(tabItemIdForUrl('/learn')).toBeNull();
-    // The room walk is not a studio document — it never claims an item id.
-    expect(tabItemIdForUrl('/learn/memory-rooms#p/two-sum')).toBeNull();
+    expect(tabItemIdForUrl('/learn/memory')).toBeNull();
   });
 });
 
@@ -193,25 +183,29 @@ describe('fallbackTitleForUrl', () => {
     expect(fallbackTitleForUrl('/learn/studio?item=two-sum')).toBe('Two Sum');
     expect(fallbackTitleForUrl('/learn/tech/kubernetes')).toBe('Kubernetes');
     expect(fallbackTitleForUrl('/learn/map/micro-coding-go')).toBe('Micro Coding Go');
-    expect(fallbackTitleForUrl('/learn/problems/two-sum-sorted')).toBe('Two Sum Sorted');
     expect(fallbackTitleForUrl('/experiments/pattern-previews/nested-echo')).toBe('Nested Echo');
-    expect(fallbackTitleForUrl('/learn/mind-maps/linked-lists')).toBe('Linked Lists');
-    expect(fallbackTitleForUrl('/learn/scenes#p/two-sum')).toBe('Two Sum');
-    expect(fallbackTitleForUrl('/learn/memory-rooms#p/two-sum')).toBe('Two Sum');
-    expect(fallbackTitleForUrl('/learn/memory-rooms#p/two-sum/code')).toBe('Two Sum');
+    expect(fallbackTitleForUrl('/learn/memory/recall/linked-lists')).toBe(
+      'Mind map · Linked Lists',
+    );
+    expect(fallbackTitleForUrl('/learn/memory/grammar/search-and-order')).toBe(
+      'Grammar · Search And Order',
+    );
+    expect(fallbackTitleForUrl('/learn/memory/rooms#p/two-sum')).toBe('Two Sum');
+    expect(fallbackTitleForUrl('/learn/memory/rooms#p/two-sum/code')).toBe('Two Sum');
     expect(fallbackTitleForUrl('/learn/dojo#g/vim/level-3')).toBe('Vim');
   });
 
-  it('falls back to the page label when nothing identifies the document', () => {
+  it('falls back to the page or section label when nothing identifies the document', () => {
     expect(fallbackTitleForUrl('/learn')).toBe('My Learning Studio');
     expect(fallbackTitleForUrl('/learn/plans')).toBe('Practice');
     expect(fallbackTitleForUrl('/learn/studio')).toBe('Studio');
     expect(fallbackTitleForUrl('/learn/studio?focus=canvas')).toBe('Canvas');
     expect(fallbackTitleForUrl('/learn/map')).toBe('Map');
-    expect(fallbackTitleForUrl('/learn/mind-maps')).toBe('Mind maps');
-    expect(fallbackTitleForUrl('/learn/memory-rooms')).toBe('Memory House');
-    // One tab for the deck, but the slug still labels the open slide.
-    expect(fallbackTitleForUrl('/learn/mind-maps/graphs')).toBe('Graphs');
+    expect(fallbackTitleForUrl('/learn/memory')).toBe('Memory');
+    expect(fallbackTitleForUrl('/learn/memory/rooms')).toBe('Memory');
+    expect(fallbackTitleForUrl('/learn/memory/worlds')).toBe('2D/3D Worlds');
+    expect(fallbackTitleForUrl('/learn/memory/recall')).toBe('Mind Maps');
+    expect(fallbackTitleForUrl('/learn/memory/recall?view=alphabet')).toBe('Memory Alphabet');
     expect(fallbackTitleForUrl('/nope')).toBe('Page');
   });
 
@@ -250,8 +244,8 @@ describe('sanitizeTabUrl', () => {
     expect(
       sanitizeTabUrl('/learn/studio?item=two-sum&memroom=two-sum&plate=p2&scratch=pad-1#notes'),
     ).toBe('/learn/studio?item=two-sum#notes');
-    expect(sanitizeTabUrl('/learn/memory-rooms?house=map#p/two-sum')).toBe(
-      '/learn/memory-rooms#p/two-sum',
+    expect(sanitizeTabUrl('/learn/memory/rooms?house=map#p/two-sum')).toBe(
+      '/learn/memory/rooms#p/two-sum',
     );
   });
 });

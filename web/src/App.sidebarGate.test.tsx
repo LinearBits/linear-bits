@@ -84,8 +84,8 @@ vi.mock('./shell/routing/routes', () => ({
     learn: { label: 'My Learning', sync: true },
     home: { label: 'Landing' },
     onboarding: { label: 'Get started', chrome: 'none' },
-    'memory-rooms': { label: 'Memory rooms' },
-    'memory-language': { label: 'BigO City' },
+    'learn-memory': { label: 'Memory System', sync: true },
+    certifications: { label: 'Certifications' },
     jobs: { label: 'Jobs' },
     erp: { label: 'Linear ERP' },
     dojo: { label: 'Dojo' },
@@ -391,9 +391,9 @@ describe('AppFrame sidebar gate', () => {
     expect(tabsMounted()).toBe(false);
   });
 
-  it('hides the persistent rail to 0px on Tier 1 full-canvas routes like Memory House and opens it on demand', async () => {
+  it('hides the persistent rail to 0px on Tier 1 full-canvas routes like Memory System and opens it on demand', async () => {
     authState.value = SIGNED_IN;
-    nav.route = 'memory-rooms';
+    nav.route = 'learn-memory';
     const view = await renderFrame();
     expect(erpRailMounted()).toBe(false);
     expect(tabsMounted()).toBe(true);
@@ -413,9 +413,9 @@ describe('AppFrame sidebar gate', () => {
     expect(tabsMounted()).toBe(false);
   });
 
-  it('opens rail-free routes like BigO City in the document-tab strip', async () => {
+  it('opens rail-free routes like Memory System in the document-tab strip', async () => {
     authState.value = SIGNED_IN;
-    nav.route = 'memory-language';
+    nav.route = 'learn-memory';
     await renderFrame();
     expect(sidebarMounted()).toBe(false);
     expect(tabsMounted()).toBe(true);

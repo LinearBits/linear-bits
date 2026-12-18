@@ -38,6 +38,7 @@ const PAGE_SCOPED_QUERY_KEYS: Readonly<Record<string, readonly string[]>> = {
   tool: ['interview'],
   pattern: ['onboarding'],
   addProblem: ['workspace'],
+  view: ['interview', 'learn-memory'],
 };
 
 /**
@@ -50,6 +51,11 @@ const PAGE_STATE_KEYS: Readonly<Record<string, string>> = {
   company: 'plans',
   practiceSet: 'plans',
   practiceView: 'plans',
+  chapter: 'learn-memory',
+  drawer: 'learn-memory',
+  world: 'learn-memory',
+  kind: 'learn-memory',
+  map: 'learn-memory',
 };
 
 /**

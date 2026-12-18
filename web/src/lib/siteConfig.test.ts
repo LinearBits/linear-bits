@@ -105,10 +105,25 @@ describe('announcement', () => {
 });
 
 describe('free solution languages', () => {
-  it('defaults to Java until the server says otherwise', () => {
-    expect(DEFAULT_SITE_CONFIG.freeSolutionLanguages).toEqual(['java']);
-    expect(mergeSiteConfig({}).freeSolutionLanguages).toEqual(['java']);
-    expect(mergeSiteConfig(null).freeSolutionLanguages).toEqual(['java']);
+  it('defaults to all four reference languages until the server says otherwise', () => {
+    expect(DEFAULT_SITE_CONFIG.freeSolutionLanguages).toEqual([
+      'go',
+      'python',
+      'java',
+      'typescript',
+    ]);
+    expect(mergeSiteConfig({}).freeSolutionLanguages).toEqual([
+      'go',
+      'python',
+      'java',
+      'typescript',
+    ]);
+    expect(mergeSiteConfig(null).freeSolutionLanguages).toEqual([
+      'go',
+      'python',
+      'java',
+      'typescript',
+    ]);
   });
 
   it('takes the operator list lowercased, trimmed and de-duplicated', () => {
@@ -117,7 +132,7 @@ describe('free solution languages', () => {
     ).toEqual(['go', 'python']);
     // An explicit empty list means no language is free; it is not a missing field.
     expect(mergeSiteConfig({ freeSolutionLanguages: [] }).freeSolutionLanguages).toEqual([]);
-    expect(normalizeFreeSolutionLanguages('go')).toEqual(['java']);
+    expect(normalizeFreeSolutionLanguages('go')).toEqual(['go', 'python', 'java', 'typescript']);
   });
 
   it('carries no client-side plan toggles: plans live in the billing catalog', () => {

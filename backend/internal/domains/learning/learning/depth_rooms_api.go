@@ -75,18 +75,25 @@ func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {
 	if !h.requireReleaseFeature(w, r, featureflags.MemoryRooms) {
 		return
 	}
-	if code, msg := depthRoomDenial(r.Context(), h.engine, h.optionalViewer(r)); code != 0 {
-		httputil.WriteErr(w, code, msg)
-		return
-	}
 	book, err := loadDepthRoomBook()
 	if err != nil {
 		h.writeErr(w, r, err, http.StatusServiceUnavailable, "depth rooms unavailable")
 		return
 	}
-	itemID := r.PathValue("itemId")
+	rawID := r.PathValue("itemId")
+	requestedID := canonicalItemID(rawID)
+	itemID := rawID
 	if owner := book.Aliases[itemID]; owner != "" {
 		itemID = owner
+	} else if owner := book.Aliases[requestedID]; owner != "" {
+		itemID = owner
+	}
+	viewer := h.optionalViewer(r)
+	if code, msg := depthRoomDenial(r.Context(), h.engine, viewer); code != 0 {
+		if !h.memoryRoomItemFree(r.Context(), viewer, requestedID, itemID, rawID) {
+			httputil.WriteErr(w, code, msg)
+			return
+		}
 	}
 	entry, ok := book.Items[itemID]
 	if !ok {

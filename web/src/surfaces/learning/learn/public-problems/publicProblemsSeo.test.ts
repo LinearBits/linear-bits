@@ -4,12 +4,13 @@ import { seoRoute } from '@/lib/seo';
 import { buildPublicProblemsSeo, publicProblemPath } from './publicProblemsSeo';
 
 const ORIGIN = 'https://linearbits.com';
+const TEST_ROUTE = { ...seoRoute('learn-memory'), path: '/learn/problems' };
 
 describe('public problem SEO', () => {
   it('builds an indexable hub with a canonical detail link for every tour room', () => {
     const seo = buildPublicProblemsSeo({
       origin: ORIGIN,
-      route: seoRoute('learn-problems'),
+      route: TEST_ROUTE,
       previews: PUBLIC_PROBLEM_PREVIEWS,
     });
     expect(seo.path).toBe('/learn/problems');
@@ -25,7 +26,7 @@ describe('public problem SEO', () => {
     )!;
     const seo = buildPublicProblemsSeo({
       origin: ORIGIN,
-      route: seoRoute('learn-problems'),
+      route: TEST_ROUTE,
       previews: PUBLIC_PROBLEM_PREVIEWS,
       preview,
     });
@@ -42,7 +43,7 @@ describe('public problem SEO', () => {
     const preview = { ...PUBLIC_PROBLEM_PREVIEWS[0]!, locked: true, room: null };
     const seo = buildPublicProblemsSeo({
       origin: ORIGIN,
-      route: seoRoute('learn-problems'),
+      route: TEST_ROUTE,
       previews: PUBLIC_PROBLEM_PREVIEWS,
       preview,
     });
@@ -58,7 +59,7 @@ describe('public problem SEO', () => {
     expect(
       buildPublicProblemsSeo({
         origin: ORIGIN,
-        route: seoRoute('learn-problems'),
+        route: TEST_ROUTE,
         previews: PUBLIC_PROBLEM_PREVIEWS,
         missing: true,
       }).robots,
@@ -69,7 +70,7 @@ describe('public problem SEO', () => {
     for (const preview of PUBLIC_PROBLEM_PREVIEWS) {
       const seo = buildPublicProblemsSeo({
         origin: ORIGIN,
-        route: seoRoute('learn-problems'),
+        route: TEST_ROUTE,
         previews: PUBLIC_PROBLEM_PREVIEWS,
         preview,
       });

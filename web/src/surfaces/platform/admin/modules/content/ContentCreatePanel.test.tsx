@@ -253,24 +253,24 @@ describe('ContentCreatePanel', () => {
     expect(screen.queryByRole('option', { name: 'Stale course' })).toBeNull();
   });
 
-  it('defaults new problems to Pro and lets editors explicitly open them to Free', async () => {
+  it('defaults new problems to Free and lets editors explicitly restrict them to Pro', async () => {
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: 'item' }));
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Free Easy Problem' } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Custom Pro Problem' } });
     await screen.findByRole('option', { name: 'Course A' });
     fireEvent.change(screen.getByLabelText('Course'), { target: { value: 'course-a' } });
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'topic-a' } });
     const free = screen.getByRole('checkbox', { name: /free problem/i }) as HTMLInputElement;
-    expect(free.checked).toBe(false);
+    expect(free.checked).toBe(true);
     fireEvent.click(free);
     fireEvent.click(screen.getByRole('button', { name: 'Create item' }));
 
     await waitFor(() =>
       expect(createItem).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'free-easy-problem', createProblem: true, access: 'free' }),
+        expect.objectContaining({ id: 'custom-pro-problem', createProblem: true, access: 'pro' }),
       ),
     );
-    await waitFor(() => expect(free.checked).toBe(false));
+    await waitFor(() => expect(free.checked).toBe(true));
   });
 
   it('sends no access field for a reading', async () => {
@@ -335,7 +335,7 @@ describe('ContentCreatePanel', () => {
           id: 'broken-item',
           problemId: 'broken-item',
           createProblem: true,
-          access: 'pro',
+          access: 'free',
         }),
       ),
     );

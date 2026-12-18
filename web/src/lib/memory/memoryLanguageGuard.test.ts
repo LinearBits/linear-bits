@@ -13,9 +13,6 @@ import { MEMORY_ROOM_CHARACTER_IDS } from './memoryRoomCharacters';
 const SRC = resolve(__dirname, '../..');
 
 const GUARDED_ROOTS = [
-  'surfaces/marketing/atlas',
-  'surfaces/marketing/company',
-  'surfaces/marketing/showcase',
   'surfaces/platform/integrations',
   'surfaces/platform/embed',
   'surfaces/learning/dojo/duel',

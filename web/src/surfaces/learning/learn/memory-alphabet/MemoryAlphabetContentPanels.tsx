@@ -1,37 +1,27 @@
-import { Suspense, lazy } from 'react';
-import { Lightbulb, Sparkles } from 'lucide-react';
+import { Suspense, lazy, useEffect } from 'react';
+import { Lightbulb, Sparkles, X } from 'lucide-react';
 import type { MemoryAlphabetMode } from '@/lib/navigation/memoryAlphabetRoute';
 import type {
   MemoryAlphabetChoices,
   MemoryAlphabetLanguage,
 } from '@/store/user-prefs/memoryAlphabetPrefs';
-import type { MemoryAlphabetRoom } from '@/store/user-prefs/memoryAlphabetRoom';
 import type { MemoryAlphabetStory } from '@/store/user-prefs/memoryAlphabetStories';
 import type { StudioText } from './memoryAlphabetContentModel';
 import { ALL_PEGS } from './pegs';
 import { drillPictureCount, drillPool, memoryAlphabetRulesDestination } from './drillQuestions';
-import { MEMORY_HOUSE_TEXT } from './memoryHouseText';
 
 type Mode = MemoryAlphabetMode;
 
 /**
- * Every panel but Build loads the first time its tab is shown (or hovered), so
- * the default tab does not parse the story, room, house, drill and speller
- * modules. A shown panel stays mounted: the story and room drafts live in it.
+ * Every panel besides Build loads the first time its tab is shown (or hovered).
+ * A shown panel stays mounted so story drafts survive tab switches.
  */
 const PANEL_MODULES = {
-  room: () => Promise.all([import('./MemoryHouseStudio'), import('./SpatialRoomStudio')]),
   stories: () => import('./StoryStudio'),
   spell: () => import('./PegSpeller'),
   drill: () => import('./PegDrill'),
   rules: () => import('./PegRules'),
 } satisfies Partial<Record<Mode, () => Promise<unknown>>>;
-const MemoryHouseStudio = lazy(() =>
-  import('./MemoryHouseStudio').then((m) => ({ default: m.MemoryHouseStudio })),
-);
-const SpatialRoomStudio = lazy(() =>
-  import('./SpatialRoomStudio').then((m) => ({ default: m.SpatialRoomStudio })),
-);
 const StoryStudio = lazy(() => import('./StoryStudio').then((m) => ({ default: m.StoryStudio })));
 const PegSpeller = lazy(() => import('./PegSpeller').then((m) => ({ default: m.PegSpeller })));
 const PegDrill = lazy(() => import('./PegDrill').then((m) => ({ default: m.PegDrill })));
@@ -54,14 +44,6 @@ interface MemoryAlphabetContentPanelsProps {
   /** Bumped to remount the draft editors after the document is replaced. */
   editorRevision: number;
   onRequestSave: () => void;
-  selectedId: string;
-  onChooseHousePeg: (pegId: string, anchor: HTMLButtonElement) => void;
-  customRoomOpen: boolean;
-  onCustomRoomOpenChange: (open: boolean) => void;
-  room: MemoryAlphabetRoom;
-  onReplaceRoom: (room: MemoryAlphabetRoom) => boolean;
-  onRoomSavePreparationChange: (prepare: (() => boolean) | null) => void;
-  onRoomDraftDirtyChange: (dirty: boolean) => void;
   stories: readonly MemoryAlphabetStory[];
   onKeepStory: (story: MemoryAlphabetStory) => boolean;
   onRemoveStory: (id: string) => void;
@@ -73,7 +55,7 @@ interface MemoryAlphabetContentPanelsProps {
   onGoToMode: (mode: Mode) => void;
 }
 
-/** The lazily loaded Room, Stories, Spell, Practice and Rules tab panels. */
+/** The lazily loaded Stories, Spell, Drill tabs and the Rules slide-over drawer. */
 export function MemoryAlphabetContentPanels({
   t,
   language,
@@ -84,14 +66,6 @@ export function MemoryAlphabetContentPanels({
   disabled,
   editorRevision,
   onRequestSave,
-  selectedId,
-  onChooseHousePeg,
-  customRoomOpen,
-  onCustomRoomOpenChange,
-  room,
-  onReplaceRoom,
-  onRoomSavePreparationChange,
-  onRoomDraftDirtyChange,
   stories,
   onKeepStory,
   onRemoveStory,
@@ -103,49 +77,19 @@ export function MemoryAlphabetContentPanels({
   onGoToMode,
 }: MemoryAlphabetContentPanelsProps) {
   const readyPictureCount = drillPictureCount(drillPool(ALL_PEGS, choices));
+  const rulesOpen = mode === 'rules';
+
+  useEffect(() => {
+    if (!rulesOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onGoToMode('build');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onGoToMode, rulesOpen]);
+
   return (
     <>
-      <section
-        role="tabpanel"
-        id="alphabet-panel-room"
-        aria-labelledby="alphabet-tab-room"
-        hidden={mode !== 'room'}
-      >
-        {shownModes.has('room') ? (
-          <Suspense fallback={null}>
-            <MemoryHouseStudio
-              requestedPegId={selectedId}
-              choices={choices}
-              language={language}
-              active={mode === 'room'}
-              disabled={disabled}
-              onChoose={onChooseHousePeg}
-            />
-            <details
-              className="memory-house-custom"
-              open={customRoomOpen}
-              onToggle={(event) => onCustomRoomOpenChange(event.currentTarget.open)}
-            >
-              <summary>{MEMORY_HOUSE_TEXT[language].custom}</summary>
-              <p>{MEMORY_HOUSE_TEXT[language].customHint}</p>
-              <SpatialRoomStudio
-                key={editorRevision}
-                active={mode === 'room' && customRoomOpen}
-                room={room}
-                choices={choices}
-                onReplaceRoom={onReplaceRoom}
-                onRequestSave={onRequestSave}
-                isSignedIn={isSignedIn}
-                disabled={disabled}
-                language={language}
-                onSavePreparationChange={onRoomSavePreparationChange}
-                onDraftDirtyChange={onRoomDraftDirtyChange}
-              />
-            </details>
-          </Suspense>
-        ) : null}
-      </section>
-
       <section
         role="tabpanel"
         id="alphabet-panel-stories"
@@ -191,6 +135,7 @@ export function MemoryAlphabetContentPanels({
           </Suspense>
         ) : null}
       </section>
+
       <section
         className="mas-tool-panel"
         role="tabpanel"
@@ -209,36 +154,60 @@ export function MemoryAlphabetContentPanels({
           </Suspense>
         ) : null}
       </section>
-      <section
-        className="mas-tool-panel"
-        role="tabpanel"
-        id="alphabet-panel-rules"
-        aria-labelledby="alphabet-tab-rules"
-        hidden={mode !== 'rules'}
-      >
-        <div className="mas-steps">
-          {[
-            [t.step1, t.step1Detail],
-            [t.step2, t.step2Detail],
-            [t.step3, t.step3Detail],
-          ].map(([title, detail], index) => (
-            <div key={title}>
-              <span>{index + 1}</span>
-              <h2>{title}</h2>
-              <p>{detail}</p>
+
+      {rulesOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) onGoToMode('build');
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.rules}
+            id="alphabet-panel-rules"
+            className="flex h-full w-full max-w-2xl flex-col border-l border-edge bg-studio text-ink shadow-2xl"
+          >
+            <header className="flex items-center justify-between border-b border-edge bg-panel px-4 py-3">
+              <h2 className="text-sm font-semibold text-ink">{t.rules}</h2>
+              <button
+                type="button"
+                aria-label="Close rules drawer"
+                onClick={() => onGoToMode('build')}
+                className="grid size-8 place-items-center rounded-md border border-edge bg-studio text-ink hover:bg-panel-2"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <div className="mas-steps mb-4">
+                {[
+                  [t.step1, t.step1Detail],
+                  [t.step2, t.step2Detail],
+                  [t.step3, t.step3Detail],
+                ].map(([title, detail], index) => (
+                  <div key={title}>
+                    <span>{index + 1}</span>
+                    <h3>{title}</h3>
+                    <p>{detail}</p>
+                  </div>
+                ))}
+              </div>
+              <Suspense fallback={null}>
+                <PegRules
+                  chosenCount={total}
+                  readyPictureCount={readyPictureCount}
+                  onAction={() =>
+                    onGoToMode(memoryAlphabetRulesDestination(total, readyPictureCount))
+                  }
+                />
+              </Suspense>
             </div>
-          ))}
+          </section>
         </div>
-        {shownModes.has('rules') ? (
-          <Suspense fallback={null}>
-            <PegRules
-              chosenCount={total}
-              readyPictureCount={readyPictureCount}
-              onAction={() => onGoToMode(memoryAlphabetRulesDestination(total, readyPictureCount))}
-            />
-          </Suspense>
-        ) : null}
-      </section>
+      ) : null}
     </>
   );
 }

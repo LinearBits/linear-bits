@@ -155,6 +155,57 @@ func (h *Handler) ruleFreeItem(
 	return h.freeSet.RuleFree(ctx, snap.courseByItem[itemID], snap.difficultyByItem[itemID])
 }
 
+// guestTasterSignInHint is the read-tier sign-in prompt served to signed-out
+// guests on Medium/Hard problems outside the curated guest taster. Signed-in
+// Free accounts open the whole problem without a paid plan.
+func guestTasterSignInHint() entitlementkit.UnlockHint {
+	return entitlementkit.UnlockHint{
+		Locked:              true,
+		MinPlan:             "free",
+		RequiredEntitlement: entitlementkit.FlagPremiumContent,
+		RequiresAuth:        true,
+		Preview:             true,
+		Access:              entitlementkit.AccessRead,
+	}
+}
+
+// guestFreeSetGatedItem reports whether an anonymous guest is held to a
+// read-tier preview on itemID by the active guest-taster policy under
+// freeLearningPolicy. Signed-in accounts always bypass it.
+func (h *Handler) guestFreeSetGatedItem(
+	ctx context.Context, opts entitlementkit.ResolveOptions, itemID string,
+) bool {
+	if opts.ProfileID != "" || !h.freeLearningPolicy(ctx) || !h.freeSetActive(ctx) {
+		return false
+	}
+	snap, loaded := h.loadCatalogSnapshot(ctx)
+	if !loaded {
+		snap = nil
+	}
+	return !h.freeSetPracticeable(ctx, opts, itemID, snap)
+}
+
+// guestFreeSetGatedPlacements reports whether every placement of a problem sits
+// outside the active guest taster for an anonymous viewer under
+// freeLearningPolicy. One guest-practiceable placement opens the problem.
+func (h *Handler) guestFreeSetGatedPlacements(
+	ctx context.Context, opts entitlementkit.ResolveOptions, placements []string,
+) bool {
+	if opts.ProfileID != "" || !h.freeLearningPolicy(ctx) || !h.freeSetActive(ctx) || len(placements) == 0 {
+		return false
+	}
+	snap, loaded := h.loadCatalogSnapshot(ctx)
+	if !loaded {
+		snap = nil
+	}
+	for _, id := range placements {
+		if h.freeSetPracticeable(ctx, opts, id, snap) {
+			return false
+		}
+	}
+	return true
+}
+
 // positionalGateApplies keeps a paywall active even when curated configuration
 // is unavailable. Entitlement resolution still admits Pro and admins.
 //

@@ -34,7 +34,6 @@ import { QuotaWarningBanner } from '@/surfaces/commerce/billing/usage/QuotaWarni
 import { StandingLimitsPanel } from '@/surfaces/commerce/billing/usage/StandingLimitsPanel';
 import { StreakFreezeShieldCard } from '../dashboard/mistakes/StreakFreezeShieldCard';
 import { DashboardAnalyticsSuite } from '../dashboard/analytics/DashboardAnalyticsSuite';
-import { DashboardCertificates } from '../dashboard/DashboardCertificates';
 import { DashboardTagCloudWidget } from '../dashboard/cloud/DashboardTagCloudWidget';
 import { weekActivityDays } from '../dashboard/progressSignals';
 import { useAccountStreak } from '../dashboard/useAccountStreak';
@@ -49,6 +48,11 @@ type AnalyticsSection = 'suite' | 'certificates' | 'pulse';
 
 const AnalyticsPulse = lazy(() =>
   import('./AnalyticsPulseSection').then((m) => ({ default: m.AnalyticsPulseSection })),
+);
+const DashboardCertificates = lazy(() =>
+  import('../dashboard/DashboardCertificates').then((m) => ({
+    default: m.DashboardCertificates,
+  })),
 );
 
 const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof Layers }[] = [
@@ -466,7 +470,9 @@ export function AnalyticsPage() {
 
           {activeSection === 'certificates' && (
             <div className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md">
-              <DashboardCertificates />
+              <Suspense fallback={null}>
+                <DashboardCertificates />
+              </Suspense>
             </div>
           )}
 

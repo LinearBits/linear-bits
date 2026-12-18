@@ -4,7 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { buildPublicProblemsSeo } from '@/surfaces/learning/learn/public-problems/publicProblemsSeo';
+import type { UsePageSeoOptions } from '@/hooks/useDocumentTitle';
 import {
   SEO_ROUTES,
   fitPageDescription,
@@ -80,7 +80,7 @@ export function escapeHtml(value: string): string {
 
 export function shellFromSeo(
   origin: string,
-  seo: ReturnType<typeof buildPublicProblemsSeo>,
+  seo: UsePageSeoOptions,
   html: string,
   imageDimensions?: { width: number; height: number },
 ): SeoRouteShell {

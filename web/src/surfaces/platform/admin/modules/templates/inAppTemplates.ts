@@ -47,16 +47,18 @@ export const IN_APP_TEMPLATE_GROUPS: readonly InAppTemplateGroup[] = [
     id: 'plan-templates',
     name: 'Practice plan templates',
     description:
-      'Curated problem sequences a learner can start as their own plan — including the Easy-only Free Practice starter set and company interview tracks. All Easy problems are free to practice; Medium and Hard problems require Pro, and plans save in the browser or to the account with Pro.',
+      'Curated problem sequences a learner can start as their own plan — including the Easy-only Free Practice starter set and company interview tracks. Every problem is free to practice with an account (and Easy problems open without signing in), while plans save in the browser or to the account with Pro.',
     audience: 'learner',
     sourcePath: 'src/surfaces/learning/learn/plans/data/planTemplates.ts',
     editorPath: '/admin/content?section=plans',
     storage:
       'Authored in the database (plan_templates) and edited in Content Studio. The entries listed here are the permanent fallback the app serves whenever the templates API returns empty or fails, so guests, offline sessions, and boot-time renders see exactly this list.',
-    count: 24,
+    count: 26,
     entries: [
       'free-practice',
       'author-beast-plan',
+      'linearbits-75',
+      'linearbits-150',
       'crack-code-signal',
       'big-tech-interview',
       'hard-interview',

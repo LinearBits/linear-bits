@@ -1,6 +1,8 @@
 import { lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { announce } from '@linearbits/sdk/ui';
-import { PALACES, type Palace, type Room } from '@linearbits/rooms-3d/rooms';
+import { PALACES, roomFor, type Palace, type Room } from '@linearbits/rooms-3d/rooms';
+import { countLabel } from '@/lib/utils/plural';
 import './roomsStudio.css';
 import { AUTHORED_ROOMS } from './rooms/index';
 import { anchorForRoom } from './rooms/anchors';
@@ -16,6 +18,7 @@ import { RoomStage } from './RoomStage';
 import { StudioSaveState } from './SaveState';
 import { SceneBoundary } from './SceneBoundary';
 import { StudioHeader } from './StudioHeader';
+import { StudioViewOptions } from './StudioViewOptions';
 import {
   canRender3D,
   useQueryUrlWrite,
@@ -42,7 +45,17 @@ import { useStudioView } from './studioView';
 const loadRoomScene = () => import('./RoomScene').then((module) => ({ default: module.RoomScene }));
 const RoomScene = lazy(loadRoomScene);
 
-export function RoomsStudioContent() {
+export interface RoomsStudioContentProps {
+  readonly forcedWorldId?: string | undefined;
+  readonly onExitWorld?: (() => void) | undefined;
+  readonly focusedStage?: boolean | undefined;
+}
+
+export function RoomsStudioContent({
+  forcedWorldId,
+  onExitWorld,
+  focusedStage = false,
+}: RoomsStudioContentProps = {}) {
   const {
     completedCount,
     lastRoom,
@@ -53,7 +66,16 @@ export function RoomsStudioContent() {
     retry: retryQuestSave,
   } = useRoomsStudioAccountState(QUEST.contentVersion, QUEST.rooms.length);
   const { view, update: updateView, reset: resetView } = useStudioView();
-  const [selection, setSelection] = useState(() => selectedFromUrl(completedCount));
+  const [guideOpen, setGuideOpen] = useState(true);
+  const [selection, setSelection] = useState(() => {
+    const initial = selectedFromUrl(completedCount);
+    if (!forcedWorldId) return initial;
+    const forced = PALACES.find((entry) => entry.id === forcedWorldId);
+    if (!forced) return initial;
+    const chamber = roomFromParams(new URLSearchParams(window.location.search));
+    const room = chamber ? roomFor(forced, chamber) : entryRoom(forced, completedCount);
+    return reachableSelection(forced, room, completedCount);
+  });
   const [query, setQuery] = useState(queryFromUrl);
   const [floorId, setFloorId] = useState(selection.room.floorId);
   const [questAnswer, setQuestAnswer] = useState('');
@@ -159,6 +181,19 @@ export function RoomsStudioContent() {
       return;
     replaceAppUrl(urlWithRoom(palace.id, room.id));
   }, [isQuest, palace.id, questSaveStatus, room.id]);
+
+  useEffect(() => {
+    if (!forcedWorldId) return;
+    const forced = PALACES.find((entry) => entry.id === forcedWorldId);
+    if (!forced || forced.id === selectionRef.current.palace.id) return;
+    const roomTarget = entryRoom(forced, completedCount);
+    const next = reachableSelection(forced, roomTarget, completedCount);
+    selectionRef.current = next;
+    setSelection(next);
+    setFloorId(next.room.floorId);
+    setQuestAnswer('');
+    setQuestPhase('recall');
+  }, [completedCount, forcedWorldId]);
 
   useStudioTitle(isQuest, questCompleted, room, palace);
 
@@ -303,23 +338,88 @@ export function RoomsStudioContent() {
 
   return (
     <div className="rooms-studio" data-density={view.density}>
-      <StudioHeader
-        palaceId={palace.id}
-        onWorld={(world) => {
-          setSearchIndex(false);
-          if (world.id === selectionRef.current.palace.id) changeQuery('');
-          select(world, entryRoom(world, completedCount));
-        }}
-        view={showIndex === view.showIndex ? view : { ...view, showIndex }}
-        onViewChange={(patch) => {
-          if (patch.showIndex !== undefined) setSearchIndex(false);
-          updateView(patch);
-        }}
-        onViewReset={() => {
-          setSearchIndex(false);
-          resetView();
-        }}
-      />
+      {focusedStage ? (
+        <header className="flex min-h-[2.75rem] flex-wrap items-center justify-between gap-2 border-b border-border bg-panel px-3 py-1.5">
+          <div className="flex min-w-0 items-center gap-2">
+            {onExitWorld ? (
+              <button
+                type="button"
+                onClick={onExitWorld}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>All Worlds</span>
+              </button>
+            ) : null}
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold text-ink">{palace.name}</h2>
+              <p className="truncate text-xs text-ink-2">
+                {countLabel(palace.rooms.length, 'room')} · {room.room}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Choose a room"
+              value={room.id}
+              onChange={(event) => {
+                const picked = palace.rooms.find((r) => r.id === event.target.value);
+                if (picked && picked.order <= unlockedOrder) select(palace, picked);
+              }}
+              className="h-8 max-w-full rounded-md border border-edge bg-studio px-2.5 text-xs text-ink"
+            >
+              {palace.rooms.map((entry) => (
+                <option key={entry.id} value={entry.id} disabled={entry.order > unlockedOrder}>
+                  {String(entry.order).padStart(2, '0')} · {entry.room}
+                </option>
+              ))}
+            </select>
+            <StudioViewOptions
+              view={showIndex === view.showIndex ? view : { ...view, showIndex }}
+              onChange={(patch) => {
+                if (patch.showIndex !== undefined) setSearchIndex(false);
+                updateView(patch);
+              }}
+              onReset={() => {
+                setSearchIndex(false);
+                resetView();
+              }}
+              hideIndexOption
+            />
+            <button
+              type="button"
+              aria-pressed={guideOpen}
+              onClick={() => setGuideOpen((open) => !open)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2"
+            >
+              {guideOpen ? (
+                <PanelRightClose size={14} aria-hidden="true" />
+              ) : (
+                <PanelRightOpen size={14} aria-hidden="true" />
+              )}
+              <span>Guide</span>
+            </button>
+          </div>
+        </header>
+      ) : (
+        <StudioHeader
+          palaceId={palace.id}
+          onWorld={(world) => {
+            setSearchIndex(false);
+            if (world.id === selectionRef.current.palace.id) changeQuery('');
+            select(world, entryRoom(world, completedCount));
+          }}
+          view={showIndex === view.showIndex ? view : { ...view, showIndex }}
+          onViewChange={(patch) => {
+            if (patch.showIndex !== undefined) setSearchIndex(false);
+            updateView(patch);
+          }}
+          onViewReset={() => {
+            setSearchIndex(false);
+            resetView();
+          }}
+        />
+      )}
 
       <RoomStage
         headingRef={sceneHeadingRef}
@@ -360,73 +460,77 @@ export function RoomsStudioContent() {
         </SceneBoundary>
       </RoomStage>
 
-      <div className="rooms-studio__workspace" data-index={showIndex ? 'shown' : 'hidden'}>
-        {showIndex ? (
-          <RoomCatalog
-            searchRef={searchRef}
-            palace={palace}
-            room={room}
-            rooms={rooms}
-            isQuest={isQuest}
-            unlockedOrder={unlockedOrder}
-            saveState={saveState}
-            query={query}
-            onQueryChange={changeQuery}
-            onDismissSearch={() => {
-              setSearchIndex(false);
-              const target = previousFocus.current;
-              if (target?.isConnected && target !== document.body) target.focus();
-              else sceneHeadingRef.current?.focus();
-              previousFocus.current = null;
-            }}
-            floorId={floorId}
-            onFloorChange={setFloorId}
-            onSelect={selectInPalace}
-            onMapSelect={selectFromIndexMap}
-          />
-        ) : null}
-
-        <section
-          className="rooms-studio__main"
-          aria-label="Room guide"
-          data-layout={view.guideLayout}
-        >
-          <GuideBar
-            headingRef={guideHeadingRef}
-            title={showGuide ? 'Room guide' : 'Recall challenge'}
-            showIndex={showIndex}
-            onShowIndexChange={changeIndex}
-            saveState={showIndex ? null : saveState}
-            layout={view.guideLayout}
-            onLayoutChange={(guideLayout) => updateView({ guideLayout })}
-          />
-          {isQuest && !questCompleted ? (
-            <QuestCard
+      {!focusedStage || guideOpen ? (
+        <div className="rooms-studio__workspace" data-index={showIndex ? 'shown' : 'hidden'}>
+          {showIndex ? (
+            <RoomCatalog
+              searchRef={searchRef}
+              palace={palace}
               room={room}
-              completedCount={completedCount}
-              roomCount={palace.rooms.length}
-              phase={questPhase}
-              answer={questAnswer}
-              onAnswerChange={setQuestAnswer}
-              onPhaseChange={setQuestPhase}
-              onOpenDoor={completeQuestRoom}
-            />
-          ) : null}
-          {showGuide ? (
-            <RoomGuide
-              room={room}
-              next={next}
-              nextOpen={nextOpen}
-              roomCount={palace.rooms.length}
-              onWalkOn={(target) => {
-                walkedOnRef.current = true;
-                selectInPalace(target);
+              rooms={rooms}
+              isQuest={isQuest}
+              unlockedOrder={unlockedOrder}
+              saveState={saveState}
+              query={query}
+              onQueryChange={changeQuery}
+              onDismissSearch={() => {
+                setSearchIndex(false);
+                const target = previousFocus.current;
+                if (target?.isConnected && target !== document.body) target.focus();
+                else sceneHeadingRef.current?.focus();
+                previousFocus.current = null;
               }}
-              onRestart={() => select(palace, palace.rooms[0]!)}
+              floorId={floorId}
+              onFloorChange={setFloorId}
+              onSelect={selectInPalace}
+              onMapSelect={selectFromIndexMap}
             />
           ) : null}
-        </section>
-      </div>
+
+          <section
+            className="rooms-studio__main"
+            aria-label="Room guide"
+            data-layout={view.guideLayout}
+          >
+            {!focusedStage ? (
+              <GuideBar
+                headingRef={guideHeadingRef}
+                title={showGuide ? 'Room guide' : 'Recall challenge'}
+                showIndex={showIndex}
+                onShowIndexChange={changeIndex}
+                saveState={showIndex ? null : saveState}
+                layout={view.guideLayout}
+                onLayoutChange={(guideLayout) => updateView({ guideLayout })}
+              />
+            ) : null}
+            {isQuest && !questCompleted ? (
+              <QuestCard
+                room={room}
+                completedCount={completedCount}
+                roomCount={palace.rooms.length}
+                phase={questPhase}
+                answer={questAnswer}
+                onAnswerChange={setQuestAnswer}
+                onPhaseChange={setQuestPhase}
+                onOpenDoor={completeQuestRoom}
+              />
+            ) : null}
+            {showGuide ? (
+              <RoomGuide
+                room={room}
+                next={next}
+                nextOpen={nextOpen}
+                roomCount={palace.rooms.length}
+                onWalkOn={(target) => {
+                  walkedOnRef.current = true;
+                  selectInPalace(target);
+                }}
+                onRestart={() => select(palace, palace.rooms[0]!)}
+              />
+            ) : null}
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

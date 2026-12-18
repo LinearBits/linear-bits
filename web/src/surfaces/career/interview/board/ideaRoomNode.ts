@@ -24,7 +24,6 @@ import {
   palaceMemorySceneAssetPath,
   resolveMemorySceneImageId,
 } from '@/lib/memory/palaceMemorySceneAssets';
-import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { memoryRoomsHashBody } from '@/lib/navigation/memoryRoomsRoute';
 import type { Palace, Room } from '@linearbits/rooms-3d/rooms';
 import {
@@ -358,17 +357,15 @@ export function roomHref(note: IdeaNote, view: RoomView, roomsStudio = true): st
   if (studio) return studio;
   const palaceId = roomsStudio && view.sceneId ? palaceForScene(view.sceneId) : null;
   if (palaceId && view.sceneId) {
-    return `/learn/rooms-studio?${new URLSearchParams({ palace: palaceId, chamber: view.sceneId })}`;
+    return `/learn/memory/worlds/${encodeURIComponent(palaceId)}?${new URLSearchParams({ chamber: view.sceneId })}`;
   }
   if (view.problemId) {
-    return buildAppUrl(
-      'memory-rooms',
-      memoryRoomsHashBody({
-        problemId: view.problemId,
-        ...(typeof note.meta.roomId === 'string' ? { roomId: note.meta.roomId } : {}),
-        view: 'room',
-      }),
-    );
+    const body = memoryRoomsHashBody({
+      problemId: view.problemId,
+      ...(typeof note.meta.roomId === 'string' ? { roomId: note.meta.roomId } : {}),
+      view: 'room',
+    });
+    return `/learn/memory/rooms${body ? `#${body}` : ''}`;
   }
   return null;
 }

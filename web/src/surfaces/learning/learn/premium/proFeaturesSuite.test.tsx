@@ -242,7 +242,7 @@ describe('Learner Pro Features suite', () => {
     const showcase = screen.getByTestId('pro-perks-showcase');
     // Rows follow the catalog grants and use the /pricing labels, so a stale
     // catalog display name cannot sell the library as Pro.
-    expect(screen.getByText('Medium & Hard problems (complete library)')).toBeTruthy();
+    expect(screen.getByText('Full problem library (Easy, Medium & Hard)')).toBeTruthy();
     expect(screen.getByText('Memory House & Scene Book')).toBeTruthy();
     expect(screen.queryByText('Pro Library & Insights')).toBeNull();
 

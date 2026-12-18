@@ -109,16 +109,13 @@ export type MemoryHouseAddress = {
 const LANGUAGES = { en: 0, es: 1, fr: 2, ar: 3 } as const;
 const SYMBOLS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-export const MEMORY_HOUSE_ROUTE: readonly MemoryHouseAddress[] = Array.from(
-  SYMBOLS,
-  (symbol, index) => ({
-    index,
-    roomIndex: Math.floor(index / 6),
-    placeIndex: index % 6,
-    pegId: index < 10 ? `n${symbol}` : symbol.toLowerCase(),
-    symbol,
-  }),
-);
+const MEMORY_HOUSE_ROUTE: readonly MemoryHouseAddress[] = Array.from(SYMBOLS, (symbol, index) => ({
+  index,
+  roomIndex: Math.floor(index / 6),
+  placeIndex: index % 6,
+  pegId: index < 10 ? `n${symbol}` : symbol.toLowerCase(),
+  symbol,
+}));
 
 export function memoryHouseAddress(option: PegOption): MemoryHouseAddress {
   const personal = decodeMemoryAlphabetPersonal(option.id);
@@ -130,7 +127,7 @@ export function memoryHouseAddress(option: PegOption): MemoryHouseAddress {
   );
 }
 
-export function memoryHouseRoomName(index: number, language: MemoryAlphabetLanguage): string {
+function memoryHouseRoomName(index: number, language: MemoryAlphabetLanguage): string {
   return MEMORY_HOUSE_ROOMS[index]!.names[LANGUAGES[language]];
 }
 
@@ -143,7 +140,7 @@ const ROOM_RIGHT_PLACES = [
   ['Old trunk', 'Baúl', 'Malle', 'الصندوق القديم'],
 ] as const;
 
-export function memoryHousePlaceName(
+function memoryHousePlaceName(
   index: number,
   language: MemoryAlphabetLanguage,
   roomIndex?: number,
@@ -158,10 +155,4 @@ export function memoryHouseAddressLabel(
   language: MemoryAlphabetLanguage,
 ): string {
   return `${memoryHouseRoomName(address.roomIndex, language)} · ${memoryHousePlaceName(address.placeIndex, language, address.roomIndex)}`;
-}
-
-export function memoryHousePlace(roomIndex: number, placeIndex: number) {
-  const place = MEMORY_HOUSE_PLACES[placeIndex]!;
-  const rightHeight = [128, 128, 128, 183, 213, 192];
-  return placeIndex === 3 ? { ...place, y: rightHeight[roomIndex]! } : place;
 }

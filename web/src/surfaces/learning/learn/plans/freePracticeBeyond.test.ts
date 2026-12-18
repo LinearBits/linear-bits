@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { freePracticeBeyond } from './FreePracticeHero';
 
 describe('freePracticeBeyond', () => {
-  it('names Easy free problems and what Pro adds', () => {
+  it('names the open problem library and what Pro adds', () => {
     expect(freePracticeBeyond()).toBe(
-      'Every Easy problem in the library is free, with progress saved in this browser; Pro opens Medium and Hard problems, adds hosted runs, and saves your progress to your account',
+      'Every problem in the library is free with an account, with progress saved in this browser; Pro adds hosted runs, AI coaching, and saves your progress to your account',
     );
   });
 

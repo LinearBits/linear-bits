@@ -27,12 +27,13 @@ describe('PWA navigation offline fallback', () => {
     }
   });
 
-  it('preserves offline navigation for the landing and interactive Memory Language', () => {
+  it('preserves offline navigation for the landing and interactive Memory System hub', () => {
     for (const path of [
       '/',
       '/?source=book',
-      '/learn/memory-language#memory-language-book',
-      '/learn/memory-language/read-between-the-clues',
+      '/learn/memory',
+      '/learn/memory/grammar/read-between-the-clues',
+      '/learn/memory/rooms#p/two-sum-sorted',
       '/?ref=news.ycombinator.com',
       '/pricing?utm_source=x.com',
     ]) {

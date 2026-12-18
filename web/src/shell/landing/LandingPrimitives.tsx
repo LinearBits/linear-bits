@@ -1,7 +1,12 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
+import {
+  handleLandingLinkClick,
+  isPlainLeftClick,
+  landingHref,
+  type LandingNavigate,
+} from './landingNav';
 
 export interface LandingLinkProps {
   readonly href: string;
@@ -27,7 +32,7 @@ export function LandingLink({
       aria-label={ariaLabel}
       className={className}
       onClick={(event) => {
-        onClick?.();
+        if (isPlainLeftClick(event)) onClick?.();
         handleLandingLinkClick(resolved, event, onNavigate);
       }}
     >

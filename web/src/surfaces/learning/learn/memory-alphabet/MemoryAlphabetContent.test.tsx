@@ -2,10 +2,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMemoryAlphabetPrefsForTests } from '@/store/user-prefs/memoryAlphabetPrefs';
-import {
-  EMPTY_MEMORY_ALPHABET_ROOM,
-  type MemoryAlphabetRoom,
-} from '@/store/user-prefs/memoryAlphabetRoom';
 import { ALL_PEGS } from './pegs';
 const { openAuthDialog, auth, getSettings, mergeSettings } = vi.hoisted(() => ({
   openAuthDialog: vi.fn(),
@@ -73,21 +69,6 @@ const waitForAccount = async () => {
       (screen.getByRole('button', { name: 'Save my alphabet' }) as HTMLButtonElement).disabled,
     ).toBe(false),
   );
-};
-const roomWithCenter: MemoryAlphabetRoom = {
-  ...EMPTY_MEMORY_ALPHABET_ROOM,
-  items: [
-    {
-      id: 'account-center',
-      locus: 'center',
-      cueId: 'inside',
-      pegId: 'n0',
-      optionId: 'n0-ring',
-      memory: 'Account reminder',
-      timeCue: 'noon',
-      time: '12:00',
-    },
-  ],
 };
 describe('Memory Alphabet studio', () => {
   it("keeps a signed-in Free learner's alphabet in this browser and offers Pro for the account", () => {
@@ -297,7 +278,7 @@ describe('Memory Alphabet studio', () => {
     ]);
     expect(localStorage.getItem(LOCAL_CHOICES_KEY)).toBeNull();
   });
-  it('backs up the synchronously staged room and story drafts together', async () => {
+  it('backs up the synchronously staged story drafts together with choices', async () => {
     setSignedIn();
     const createObjectURL = vi
       .spyOn(URL, 'createObjectURL')
@@ -313,14 +294,6 @@ describe('Memory Alphabet studio', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Story title' }), {
       target: { value: 'Backup story' },
     });
-    await showTab('Memory House');
-    fireEvent.click(screen.getByText('Your custom memory room', { exact: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Room name' }), {
-      target: { value: 'Backup kitchen' },
-    });
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
-      target: { value: 'Backup keys' },
-    });
     fireEvent.click(screen.getByRole('button', { name: 'Download backup' }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     const blob = createObjectURL.mock.calls[0]![0] as Blob;
@@ -328,88 +301,7 @@ describe('Memory Alphabet studio', () => {
     expect(document.stories).toEqual([
       expect.objectContaining({ title: 'Backup story', digits: '0010' }),
     ]);
-    expect(document.room).toEqual(
-      expect.objectContaining({
-        title: 'Backup kitchen',
-        items: [expect.objectContaining({ memory: 'Backup keys' })],
-      }),
-    );
     expect(mergeSettings).not.toHaveBeenCalled();
-  });
-  it('stages dirty room edits before merging a guest room and preserves both on the next save', async () => {
-    const view = render(<MemoryAlphabetContent />);
-    await showTab('Memory House');
-    fireEvent.click(screen.getByText('Your custom memory room', { exact: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
-      target: { value: 'Guest keys' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Place item' }));
-    getSettings.mockResolvedValue({ ok: true, data: { memoryAlphabetRoom: roomWithCenter } });
-    setSignedIn();
-    view.rerender(<MemoryAlphabetContent />);
-    await waitForAccount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Center table: Account reminder' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
-      target: { value: 'Edited account reminder' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Use my draft' }));
-    expect(screen.queryByRole('button', { name: 'Use my draft' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Save my alphabet' }));
-    await waitFor(() => expect(mergeSettings).toHaveBeenCalledTimes(1));
-    expect(mergeSettings.mock.calls[0]![0].memoryAlphabetRoom.items).toEqual([
-      expect.objectContaining({ locus: 'entry', memory: 'Guest keys' }),
-      expect.objectContaining({ locus: 'center', memory: 'Edited account reminder' }),
-    ]);
-  });
-  it('leaves the previous Undo available when a guest room import conflicts', async () => {
-    const view = render(<MemoryAlphabetContent />);
-    await showTab('Memory House');
-    fireEvent.click(screen.getByText('Your custom memory room', { exact: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
-      target: { value: 'Guest keys' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Place item' }));
-    getSettings.mockResolvedValue({
-      ok: true,
-      data: {
-        memoryAlphabetRoom: {
-          ...roomWithCenter,
-          items: [{ ...roomWithCenter.items[0]!, locus: 'entry' }],
-        },
-      },
-    });
-    setSignedIn();
-    view.rerender(<MemoryAlphabetContent />);
-    await waitForAccount();
-    fireEvent.click(screen.getByRole('tab', { name: 'My alphabet' }));
-    pick();
-    closePicker();
-    expect(progress()).toBe('1');
-    fireEvent.click(screen.getByRole('button', { name: 'Use my draft' }));
-    expect(screen.getByRole('button', { name: 'Use my draft' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(progress()).toBe('0');
-  });
-  it('stages new room edits before retrying a failed account save', async () => {
-    setSignedIn();
-    mergeSettings.mockResolvedValueOnce(null);
-    render(<MemoryAlphabetContent />);
-    await waitForAccount();
-    await showTab('Memory House');
-    fireEvent.click(screen.getByText('Your custom memory room', { exact: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
-      target: { value: 'First reminder' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Save my alphabet' }));
-    await screen.findByRole('button', { name: 'Try again' });
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
-      target: { value: 'Corrected reminder' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(mergeSettings).toHaveBeenCalledTimes(2));
-    expect(mergeSettings.mock.calls[1]![0].memoryAlphabetRoom.items[0].memory).toBe(
-      'Corrected reminder',
-    );
   });
   it('keeps unsaved account edits while auth re-checks the same session', async () => {
     setSignedIn();
@@ -468,9 +360,7 @@ describe('Memory Alphabet studio', () => {
   });
   it('retries failed account hydration without trying to stage disabled editors', async () => {
     setSignedIn();
-    getSettings
-      .mockResolvedValueOnce({ ok: false })
-      .mockResolvedValueOnce({ ok: true, data: { memoryAlphabetRoom: roomWithCenter } });
+    getSettings.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true, data: {} });
     render(<MemoryAlphabetContent />);
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitForAccount();
@@ -481,9 +371,12 @@ describe('Memory Alphabet studio', () => {
     setSignedIn();
     render(<MemoryAlphabetContent />);
     await waitForAccount();
-    await showTab('Memory House');
-    fireEvent.click(screen.getByText('Your custom memory room', { exact: true }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
+    await showTab('Number stories');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Numbers to remember' }), {
+      target: { value: '0010' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create story' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Story title' }), {
       target: { value: 'Before choosing a backup' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Import backup' }));
@@ -494,21 +387,14 @@ describe('Memory Alphabet studio', () => {
     fireEvent.change(screen.getByLabelText('Import backup'), {
       target: { files: [{ size: 100, text: () => pendingText }] },
     });
-    fireEvent.change(screen.getByRole('textbox', { name: 'What do you want to remember?' }), {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Story title' }), {
       target: { value: 'Edited while the backup loads' },
     });
     await act(async () =>
       resolveText(JSON.stringify({ version: 1, choices: { a: 'a-anchor' }, hooks: {} })),
     );
-    expect(
-      (screen.getByRole('textbox', { name: 'What do you want to remember?' }) as HTMLInputElement)
-        .value,
-    ).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(
-      (screen.getByRole('textbox', { name: 'What do you want to remember?' }) as HTMLInputElement)
-        .value,
-    ).toBe('Edited while the backup loads');
+    expect(progress()).toBe('0');
     expect(mergeSettings).not.toHaveBeenCalled();
   });
   it('imports the current entries of a backup and says how many outdated ones it skipped', async () => {
@@ -582,17 +468,18 @@ describe('Memory Alphabet studio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(progress()).toBe('1');
   });
-  it('supports keyboard tab navigation with matching panels', () => {
+  it('supports keyboard tab navigation with matching panels and Rules drawer', () => {
     render(<MemoryAlphabetContent />);
     fireEvent.keyDown(screen.getByRole('tab', { name: 'My alphabet' }), { key: 'ArrowRight' });
-    const spell = screen.getByRole('tab', { name: 'Memory House' });
-    expect(spell.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(spell);
-    expect(screen.getByRole('tabpanel', { name: 'Memory House' })).toBeTruthy();
-    fireEvent.keyDown(spell, { key: 'End' });
+    const stories = screen.getByRole('tab', { name: 'Number stories' });
+    expect(stories.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(stories);
+    expect(screen.getByRole('tabpanel', { name: 'Number stories' })).toBeTruthy();
+    fireEvent.keyDown(stories, { key: 'End' });
     expect(screen.getByRole('tab', { name: 'How it works' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+    expect(screen.getByRole('dialog', { name: 'How it works' })).toBeTruthy();
   });
   it('localizes the studio and reverses tab navigation in Arabic', () => {
     render(<MemoryAlphabetContent />);
@@ -606,7 +493,7 @@ describe('Memory Alphabet studio', () => {
         ?.getAttribute('dir'),
     ).toBe('rtl');
     fireEvent.keyDown(screen.getByRole('tab', { name: 'أبجديتي' }), { key: 'ArrowLeft' });
-    expect(screen.getByRole('tab', { name: 'بيت الذاكرة' }).getAttribute('aria-selected')).toBe(
+    expect(screen.getByRole('tab', { name: 'حكايات الأرقام' }).getAttribute('aria-selected')).toBe(
       'true',
     );
     expect(localStorage.getItem('linear-pad:memory-alphabet:language:v1')).toBe('"ar"');
@@ -615,27 +502,16 @@ describe('Memory Alphabet studio', () => {
     render(<MemoryAlphabetContent />);
     const build = document.getElementById('alphabet-panel-build');
     const stories = document.getElementById('alphabet-panel-stories');
-    const house = document.getElementById('alphabet-panel-room');
     expect(build?.querySelector('.peg-plate')).toBeTruthy();
     expect(stories?.querySelector('.peg-plate')).toBeNull();
-    expect(house?.querySelector('.memory-house__art')).toBeNull();
 
     await showTab('Number stories');
     expect(build?.querySelector('.peg-plate')).toBeNull();
     expect(stories?.querySelector('.peg-plate')).toBeTruthy();
-    await showTab('Memory House');
-    expect(stories?.querySelector('.peg-plate')).toBeNull();
-    expect(house?.querySelector('.memory-house__art')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'My alphabet' }));
     expect(build?.querySelector('.peg-plate')).toBeTruthy();
     expect(stories?.querySelector('.peg-plate')).toBeNull();
-    expect(house?.querySelector('.memory-house__art')).toBeNull();
-    await showTab('Number stories');
-    expect(stories?.querySelector('.peg-plate')).toBeTruthy();
-    expect(house?.querySelector('.memory-house__art')).toBeNull();
-    await showTab('Memory House');
-    expect(house?.querySelector('.memory-house__art')).toBeTruthy();
   });
   it('releases starter pictures when their details close or their tab is hidden', async () => {
     render(<MemoryAlphabetContent />);

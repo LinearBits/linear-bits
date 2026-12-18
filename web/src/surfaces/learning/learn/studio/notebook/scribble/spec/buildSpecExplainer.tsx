@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ProblemSolutionsView } from '@/platform/api/contentApi';
-import { solutionViewQuery } from '@/platform/api/queries/solutionViewQueries';
-import { useAccountQuery } from '@/platform/api/query/accountQuery';
-import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
 import { useSolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
 import {
@@ -74,15 +71,10 @@ function RedactedCodeSceneView({
   approachId?: string | undefined;
 }) {
   const gate = useSolutionViewGate({ id: itemId });
-  const guestQuery = useAccountQuery(
-    gate.signedIn ? null : solutionViewQuery(problemContentIdForItem({ id: itemId }), itemId),
-  );
-
-  if (gate.signedIn && gate.needsConsent) {
+  if (gate.needsConsent) {
     return <SolutionViewConsent gate={gate} title="Reference solution" />;
   }
-  const view = gate.signedIn ? gate.data : (guestQuery.data ?? null);
-  const code = resolveScribbleCode(view, approachId);
+  const code = resolveScribbleCode(gate.data, approachId);
   if (!code) {
     return (
       <figure className="sx-code" aria-label="Reference code loading">

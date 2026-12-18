@@ -104,9 +104,8 @@ describe('resolvePlanAllowance', () => {
 
   it('uses the current hosted run and trace defaults', () => {
     expect(resolveRunAllowances(null)).toEqual({
-      // Migration 20261122021735_free_hosted_run_taste: a small daily taste.
       freeRuns: { limit: 3, period: 'day' },
-      freeTraces: { limit: 0, period: 'day' },
+      freeTraces: { limit: 3, period: 'day' },
       paidRuns: { limit: 100, period: 'day' },
       paidTraces: { limit: 200, period: 'day' },
     });

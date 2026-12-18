@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authMock = vi.hoisted(() => ({
@@ -110,5 +110,39 @@ describe('LandingShell session & 3-level behavior', () => {
     );
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByTestId('auth-user-menu')).toBeNull();
+  });
+
+  it('scrolls in-page section links and routes learner links to canonical non-404 destinations', () => {
+    window.history.replaceState(null, '', '/');
+    render(
+      <LandingShell level={1} pillar="platform">
+        <section id="technique">Technique section</section>
+        <section id="curriculum">Curriculum section</section>
+      </LandingShell>,
+    );
+
+    const techniqueEl = document.getElementById('technique')!;
+    const scrollSpy = vi.fn();
+    techniqueEl.scrollIntoView = scrollSpy;
+
+    const techniqueLink = screen.getByRole('link', { name: 'Technique' });
+    expect(techniqueLink.getAttribute('href')).toBe('/#technique');
+    fireEvent.click(techniqueLink);
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+
+    // Clicking the same section link again after scrolling away still scrolls
+    fireEvent.click(techniqueLink);
+    expect(scrollSpy).toHaveBeenCalledTimes(2);
+
+    // Canonical Memory Hub, Studio visualizer, and Library URLs for guests/learners
+    expect(screen.getByRole('link', { name: 'BigO City' }).getAttribute('href')).toBe(
+      '/learn/memory',
+    );
+    expect(screen.getByRole('link', { name: 'Animation Hub' }).getAttribute('href')).toBe(
+      '/learn/studio?item=prep-arrays-two-sum&mode=visualize&focus=problem',
+    );
+    expect(screen.getByRole('link', { name: 'Problem Library' }).getAttribute('href')).toBe(
+      '/learn/studio',
+    );
   });
 });

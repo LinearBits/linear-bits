@@ -60,8 +60,8 @@ func TestSignedInAccountsOpenEveryPublishedProblem(t *testing.T) {
 			if got.Locked || got.Unlock.Locked || got.Narrative == "" || got.TimeComplexity == "" || len(got.Quiz) == 0 || len(got.Extra) == 0 {
 				t.Fatalf("core problem fields remain blocked: %+v", got)
 			}
-			if len(got.Solutions) != 0 || len(got.SolutionMeta) != 1 || got.SolutionMeta[0].File != "Solution.java" {
-				t.Fatalf("primary solutionMeta must open and alternate methods remain Pro: %+v", got)
+			if len(got.Solutions) != 1 || got.Solutions[0].File != "Solution.java" || len(got.SolutionMeta) != 1 || got.SolutionMeta[0].File != "Solution.java" {
+				t.Fatalf("primary solution and solutionMeta must open directly: %+v", got)
 			}
 			sols := fetchProblemSolutions(t, h, "/api/content/problems/"+problemID+"/solutions")
 			if len(sols.Solutions) != 1 || sols.Solutions[0].File != "Solution.java" {

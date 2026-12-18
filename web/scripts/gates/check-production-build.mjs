@@ -75,10 +75,10 @@ if (/"imports"\s*:/.test(html)) {
 
 const memoryLanguageAttached = isSiblingMountAttached(resolveSiblingSuites(root), '@memory');
 for (const marker of [
-  "s('/learn/problems')",
-  "s('/learn/memory-language')",
-  "p==='/learn/memory-language'?x[3]:s('/learn/memory-language')?(c.includes(p)?x[8]:x[4])",
-  ...(memoryLanguageAttached ? ['MemoryLanguageChapterPage-'] : []),
+  "s('/learn/memory/grammar')",
+  "s('/learn/memory/rooms')",
+  "p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4])",
+  ...(memoryLanguageAttached ? ['ChapterReaderDrawer-'] : []),
   "p==='/plans'||p==='/learn/plans'?x[6]",
   "l('preload',a,'image')",
   "l('preload',",
@@ -98,10 +98,7 @@ for (const marker of [
 const seoRouteShells = JSON.parse(
   readFileSync(path.join(root, 'public/seo-route-shells.json'), 'utf8'),
 );
-for (const route of [
-  '/learn/problems/prep-arrays-two-sum',
-  '/learn/memory-language/search-and-order',
-]) {
+for (const route of ['/learn/memory/grammar/search-and-order']) {
   const { html: routeHtml, imageSrcSet, imageSizes } = seoRouteShells[route] ?? {};
   if (
     typeof imageSrcSet !== 'string' ||
@@ -110,19 +107,6 @@ for (const route of [
   ) {
     throw new Error(`Production shell is missing the high-priority responsive image for ${route}.`);
   }
-  if (route.startsWith('/learn/problems/')) {
-    const mobileAvif = imageSrcSet.split(' ')[0].replace(/\.webp$/, '.avif');
-    if (
-      !routeHtml.includes(
-        `<source media="(max-width: 540px)" srcset="${mobileAvif}" type="image/avif" />`,
-      )
-    ) {
-      throw new Error(`Production shell is missing the mobile AVIF source for ${route}.`);
-    }
-  }
-}
-if (seoRouteShells['/learn/problems/two-sum-sorted']?.imageSrcSet) {
-  throw new Error('Locked tour route /learn/problems/two-sum-sorted must not expose imageSrcSet.');
 }
 if (!html.includes("if(a&&!Array.isArray(v))l('preload',a,'image')")) {
   throw new Error('Production shell may preload a second size of a responsive image.');

@@ -212,7 +212,7 @@ export function RunStudioStageView({
   const onLockedPractice = isProblemRunLocked ? promptProProblemLock : openPracticeNotice;
   // The inline ghost, type-along and diff highlights reveal the reference like
   // the peek does: a signed-in learner's view is recorded (assisted) first.
-  const localSolutionView = useSolutionViewGate(sharedSolutionView ? null : item);
+  const localSolutionView = useSolutionViewGate(null);
   const solutionView = sharedSolutionView ?? localSolutionView;
   const reveals = gatedReveals(solutionView.needsConsent, {
     ghost: actions.ghostEnabled,

@@ -4,6 +4,7 @@ import "github.com/LinearBits/linear-bits/internal/platform/privacy"
 
 var erasureLearningRules = []privacy.ErasureRule{
 	{Table: "public.problem_memory_cards", Column: "profile_id", Action: privacy.ErasureDelete},
+	{Table: "public.learner_study_lists", Column: "profile_id", Action: privacy.ErasureDelete},
 	{Table: "public.extension_account_storage", Column: "profile_id", Action: privacy.ErasureDelete},
 	{Table: "kernel.users", Column: "pad_profile_id", Action: privacy.ErasureRetain,
 		Reason: "The ERP's member accounts (unified kernel.users). The closure's ERP step " +

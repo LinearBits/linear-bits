@@ -171,7 +171,7 @@ export function applySeoRouteShell(shellHtml, pathname, routeShells = SEO_ROUTE_
     // The prerendered image is visible before the app needs its entry module.
     html = html.replace(
       /<html\b/i,
-      `<html data-lcp-image-shell${normalized.startsWith('/learn/memory-language/') ? ' data-lcp-chapter-shell' : ''}`,
+      `<html data-lcp-image-shell${normalized.startsWith('/learn/memory/grammar/') ? ' data-lcp-chapter-shell' : ''}`,
     );
     html = html.replace(/<script type="module"([^>]*)>/i, (tag, attributes) =>
       attributes.includes('fetchpriority=')

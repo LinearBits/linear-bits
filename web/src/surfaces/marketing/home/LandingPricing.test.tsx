@@ -132,7 +132,7 @@ describe('LandingPricing', () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
-        /free Easy problems.*Pro opens every Medium and Hard problem, saves your progress.*100 hosted runs/,
+        /The full problem library with lessons and Memory Rooms\. Pro saves your progress.*100 hosted runs/,
       ),
     ).toBeTruthy();
 

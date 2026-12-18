@@ -367,10 +367,6 @@ L.push('-- Backend RUN_CONTENT_SEED safely applies this seed to populated catalo
 L.push('');
 L.push('begin;');
 L.push('');
-L.push(`create temp table if not exists pg_temp._pre_seed_problems (id text primary key);
-truncate table pg_temp._pre_seed_problems;
-insert into pg_temp._pre_seed_problems (id) select id from public.problems on conflict do nothing;`);
-L.push('');
 
 const insert = (
   table: string,
@@ -779,18 +775,6 @@ begin
     raise exception 'content seed requires Java and Python solutions for every seeded problem';
   end if;
 end $$;`);
-L.push('');
-L.push(`-- Default non-Easy seeded problems to Pro read-tier preview on fresh insert,
--- preserving existing paywalls and manual overrides on previously present problems.
-insert into billing.paywalls (ref_type, ref_id, required_entitlement, preview)
-select 'problem', p.id, 'premium_content', true
-from public.problems p
-where p.extension_pack_id is null
-  and lower(btrim(coalesce(p.difficulty, ''))) <> 'easy'
-  and not exists (select 1 from pg_temp._pre_seed_problems pre where pre.id = p.id)
-on conflict (ref_type, ref_id) do nothing;
-
-drop table if exists pg_temp._pre_seed_problems;`);
 L.push('');
 L.push('commit;');
 L.push('');

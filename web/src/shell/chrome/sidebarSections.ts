@@ -110,7 +110,7 @@ const TOOL_SOURCE_GROUPS: ReadonlySet<NavGroup['id']> = new Set<NavGroup['id']>(
 ]);
 
 /** Study tools listed on the sidebar rail. */
-const STUDY_TOOL_IDS: ReadonlySet<string> = new Set(['scenes']);
+const STUDY_TOOL_IDS: ReadonlySet<string> = new Set<string>([]);
 
 const TOOL_SECTION_LABEL: Record<SidebarToolSectionId, string> = {
   study: 'Study tools',

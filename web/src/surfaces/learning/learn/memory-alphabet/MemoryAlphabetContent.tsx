@@ -18,7 +18,6 @@ import {
   useMemoryAlphabetLanguage,
   type MemoryAlphabetChoices,
 } from '@/store/user-prefs/memoryAlphabetPrefs';
-import type { MemoryAlphabetRoom } from '@/store/user-prefs/memoryAlphabetRoom';
 import type { MemoryAlphabetStory } from '@/store/user-prefs/memoryAlphabetStories';
 import { ALPHABET_STUDIO_TEXT } from './alphabetStudioText';
 import type { ConnectionFilter } from './memoryAlphabetTools';
@@ -60,7 +59,11 @@ import { MemoryAlphabetContentFooter } from './MemoryAlphabetContentFooter';
 import { MemoryAlphabetContentPrintSheet } from './MemoryAlphabetContentPrintSheet';
 import './memory-alphabet-studio.css';
 
-export function MemoryAlphabetContent() {
+export interface MemoryAlphabetContentProps {
+  readonly embedded?: boolean;
+}
+
+export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetContentProps = {}) {
   const auth = useAuthOptional();
   const { canMark, canSave, savesToAccount, needsSignIn, pending, planUnresolved, requireAccount } =
     usePersonalizationAccess();
@@ -115,12 +118,6 @@ export function MemoryAlphabetContent() {
   const [importError, setImportError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
   const [storyDraftDirty, setStoryDraftDirty] = useState(false);
-  const [roomDraftDirty, setRoomDraftDirty] = useState(false);
-  const [customRoomOpen, setCustomRoomOpen] = useState(false);
-  const roomSavePreparation = useRef<(() => boolean) | null>(null);
-  const registerRoomSave = useCallback((prepare: (() => boolean) | null) => {
-    roomSavePreparation.current = prepare;
-  }, []);
   const storySavePreparation = useRef<(() => boolean) | null>(null);
   const registerStorySave = useCallback((prepare: (() => boolean) | null) => {
     storySavePreparation.current = prepare;
@@ -140,7 +137,7 @@ export function MemoryAlphabetContent() {
   const total = countChosen(ALL_PEGS, choices);
   const busy = prefs.saveStatus === 'loading' || prefs.saveStatus === 'saving';
   const editingDisabled = !prefs.canEdit || Boolean(auth?.impersonating);
-  const draftsDirty = storyDraftDirty || roomDraftDirty;
+  const draftsDirty = storyDraftDirty;
   const template = MEMORY_ALPHABET_TEMPLATES.find((item) => item.id === templateId)!;
   const shown = useMemo(
     () => filterShownPegs(choices, hooks, filter, query, connection),
@@ -161,7 +158,6 @@ export function MemoryAlphabetContent() {
     setStatus('');
     setImportError('');
     setStoryDraftDirty(false);
-    setRoomDraftDirty(false);
   }, [identity]);
 
   useBeforeUnloadWarning(
@@ -238,16 +234,10 @@ export function MemoryAlphabetContent() {
     if (next) select(next.id, true);
   };
   const prepareDrafts = () => {
-    for (const [draftMode, ref] of [
-      ['room', roomSavePreparation],
-      ['stories', storySavePreparation],
-    ] as const) {
-      if (ref.current && !ref.current()) {
-        setPickerMode(null);
-        goToMode(draftMode);
-        if (draftMode === 'room') setCustomRoomOpen(true);
-        return false;
-      }
+    if (storySavePreparation.current && !storySavePreparation.current()) {
+      setPickerMode(null);
+      goToMode('stories');
+      return false;
     }
     return true;
   };
@@ -275,7 +265,6 @@ export function MemoryAlphabetContent() {
   const resetDraftEditors = () => {
     setStoryEditorRevision((revision) => revision + 1);
     setStoryDraftDirty(false);
-    setRoomDraftDirty(false);
     setConfirmUndo(false);
   };
   const importGuestDraft = () => {
@@ -349,19 +338,6 @@ export function MemoryAlphabetContent() {
     setFocusToken((value) => value + 1);
   });
   const requestSaveFromPanel = useLatestHandler(requestSave);
-  const openHousePicker = useCallback((pegId: string, anchor: HTMLButtonElement) => {
-    setSelectedId(pegId);
-    setPickerAnchor(anchor);
-    setPickerMode('room');
-    setFocusToken((value) => value + 1);
-  }, []);
-  const replaceRoom = useLatestHandler((room: MemoryAlphabetRoom) => {
-    const previous = prefs.getDocumentSnapshot();
-    if (!prefs.replaceRoom(room)) return false;
-    if (previous) setUndo(previous);
-    setConfirmReset(false);
-    return true;
-  });
   const keepStory = useLatestHandler((story: MemoryAlphabetStory) => {
     const previous = prefs.getDocumentSnapshot();
     if (!prefs.upsertStory(story)) return false;
@@ -392,207 +368,202 @@ export function MemoryAlphabetContent() {
 
   return (
     <MemoryAlphabetLocaleProvider key={identity} language={language}>
-      <div
-        className="ma-page__inner ma-studio"
-        lang={language}
-        dir={language === 'ar' ? 'rtl' : 'ltr'}
-        data-mode={mode}
-        data-board={boardMode}
-        style={{ '--mas-art-size': `${pictureSize}px` } as CSSProperties}
-      >
-        <MemoryAlphabetContentHeader
-          t={t}
-          language={language}
-          onLanguageChange={setLanguage}
-          mode={mode}
-          onModeChange={switchMode}
-          total={total}
-          saveStatus={prefs.saveStatus}
-          isSignedIn={prefs.isSignedIn}
-          requiresPro={requiresPro}
-          saveLocked={requiresPro}
-          draftsDirty={draftsDirty}
-          busy={busy}
-          saveDisabled={editingDisabled || busy}
-          onSave={requestSave}
-        />
-
-        <MemoryAlphabetContentNotices
-          t={t}
-          prefs={prefs}
-          requiresPro={requiresPro}
-          actionsDisabled={editingDisabled || busy}
-          impersonating={Boolean(auth?.impersonating)}
-          onImportGuestDraft={importGuestDraft}
-          onRetry={retry}
-          importError={importError}
-          status={status}
-          canUndo={Boolean(undo)}
-          onUndo={() => {
-            if (draftsDirty) setConfirmUndo(true);
-            else performUndo();
-          }}
-          confirmUndo={confirmUndo}
-          onCancelUndo={() => setConfirmUndo(false)}
-          onConfirmUndo={performUndo}
-        />
-
-        <div className="mas-stage">
-          <section
-            role="tabpanel"
-            id="alphabet-panel-build"
-            aria-labelledby="alphabet-tab-build"
-            hidden={mode !== 'build'}
-          >
-            <fieldset className="mas-workspace" disabled={editingDisabled}>
-              <legend className="sr-only">{t.build}</legend>
-              <div className="mas-library">
-                <MemoryAlphabetContentToolbar
-                  t={t}
-                  language={language}
-                  boardMode={boardMode}
-                  onBoardModeChange={setBoardMode}
-                  query={query}
-                  onQueryChange={setQuery}
-                  filter={filter}
-                  onFilterChange={setFilter}
-                  connection={connection}
-                  onConnectionChange={setConnection}
-                  pictureSize={pictureSize}
-                  onPictureSizeChange={setPictureSize}
-                  total={total}
-                />
-                <MemoryAlphabetContentStages
-                  t={t}
-                  shownByKind={shownByKind}
-                  choices={choices}
-                  previewChoices={template.choices}
-                  pickerOpen={pickerOpen}
-                  selectedId={selectedId}
-                  onSelect={selectPeg}
-                  query={query}
-                  connection={connection}
-                  boardMode={boardMode}
-                  active={mode === 'build'}
-                  connectNumbersAction={connectNumbersAction}
-                />
-                <MemoryAlphabetContentStarters
-                  t={t}
-                  active={mode === 'build'}
-                  templateId={templateId}
-                  onTemplateChange={setTemplateId}
-                  keepChoices={keepChoices}
-                  onKeepChoicesChange={setKeepChoices}
-                  onApply={applyTemplate}
-                />
-                <MemoryAlphabetContentLibraryFooter
-                  t={t}
-                  empty={shown.length === 0}
-                  onClearSearch={() => {
-                    setQuery('');
-                    setFilter('all');
-                    setConnection('all');
-                  }}
-                  onNextEmpty={nextEmpty}
-                  nextDisabled={total === ALL_PEGS.length || editingDisabled}
-                  resetDisabled={total === 0 && Object.keys(hooks).length === 0}
-                  confirmReset={confirmReset}
-                  onConfirmResetChange={setConfirmReset}
-                  onReset={() => {
-                    rememberUndo();
-                    prefs.clearAll();
-                    setStatus(t.cleared);
-                  }}
-                />
-              </div>
-            </fieldset>
-            <PegPickerPopover
-              open={pickerOpen}
-              onOpenChange={closePicker}
-              anchor={pickerAnchor}
-              disabled={editingDisabled}
-              peg={selected}
-              chosenId={choices[selected.id]}
-              onChoose={choose}
-              onClear={(id) => {
-                rememberUndo();
-                prefs.clearChoice(id);
-              }}
-              onStep={(delta) => {
-                const index = selectedCollection.indexOf(selected);
-                const next = selectedCollection[index + delta];
-                if (next) {
-                  if (mode === 'room' || mode === 'spell') {
-                    setSelectedId(next.id);
-                    setFocusToken((value) => value + 1);
-                  } else select(next.id, true);
-                }
-              }}
-              position={{
-                index: selectedCollection.indexOf(selected),
-                total: selectedCollection.length,
-              }}
-              focusPickerToken={focusToken}
-              hook={hooks[selected.id]}
-              onSaveHook={(id, hook) => {
-                rememberUndo();
-                prefs.setHook(id, hook);
-              }}
-              onClearHook={(id) => {
-                rememberUndo();
-                prefs.clearHook(id);
-              }}
-            />
-          </section>
-
-          <MemoryAlphabetContentPanels
+      <div className="ma-page ma-page--studio flex min-h-0 flex-1 flex-col">
+        <div
+          className="ma-page__inner ma-studio"
+          lang={language}
+          dir={language === 'ar' ? 'rtl' : 'ltr'}
+          data-mode={mode}
+          data-board={boardMode}
+          style={{ '--mas-art-size': `${pictureSize}px` } as CSSProperties}
+        >
+          <MemoryAlphabetContentHeader
             t={t}
             language={language}
+            onLanguageChange={setLanguage}
             mode={mode}
-            shownModes={shownModes}
-            choices={choices}
-            isSignedIn={prefs.isSignedIn}
-            disabled={editingDisabled || busy}
-            editorRevision={storyEditorRevision}
-            onRequestSave={requestSaveFromPanel}
-            selectedId={selectedId}
-            onChooseHousePeg={openHousePicker}
-            customRoomOpen={customRoomOpen}
-            onCustomRoomOpenChange={setCustomRoomOpen}
-            room={prefs.room}
-            onReplaceRoom={replaceRoom}
-            onRoomSavePreparationChange={registerRoomSave}
-            onRoomDraftDirtyChange={setRoomDraftDirty}
-            stories={prefs.stories}
-            onKeepStory={keepStory}
-            onRemoveStory={removeStory}
-            onApplyCast={applyCast}
-            onStorySavePreparationChange={registerStorySave}
-            onStoryDraftDirtyChange={setStoryDraftDirty}
-            onSelectSpelledPeg={selectSpelledPeg}
+            onModeChange={switchMode}
             total={total}
-            onGoToMode={goToMode}
-          />
-          <MemoryAlphabetContentFooter
-            t={t}
-            canSave={prefs.isSignedIn}
+            saveStatus={prefs.saveStatus}
+            isSignedIn={prefs.isSignedIn}
             requiresPro={requiresPro}
-            disabled={editingDisabled || busy}
-            onDownload={download}
-            onBeforeRestore={prepareDrafts}
-            onImport={(event) => void onImport(event)}
-            onPrint={() => {
-              setPrintPlates(true);
-              window.setTimeout(() => window.print(), 0);
+            saveLocked={requiresPro}
+            draftsDirty={draftsDirty}
+            busy={busy}
+            saveDisabled={editingDisabled || busy}
+            onSave={requestSave}
+            embedded={embedded}
+          />
+
+          <MemoryAlphabetContentNotices
+            t={t}
+            prefs={prefs}
+            requiresPro={requiresPro}
+            actionsDisabled={editingDisabled || busy}
+            impersonating={Boolean(auth?.impersonating)}
+            onImportGuestDraft={importGuestDraft}
+            onRetry={retry}
+            importError={importError}
+            status={status}
+            canUndo={Boolean(undo)}
+            onUndo={() => {
+              if (draftsDirty) setConfirmUndo(true);
+              else performUndo();
             }}
+            confirmUndo={confirmUndo}
+            onCancelUndo={() => setConfirmUndo(false)}
+            onConfirmUndo={performUndo}
+          />
+
+          <div className="mas-stage">
+            <section
+              role="tabpanel"
+              id="alphabet-panel-build"
+              aria-labelledby="alphabet-tab-build"
+              hidden={mode !== 'build'}
+            >
+              <fieldset className="mas-workspace" disabled={editingDisabled}>
+                <legend className="sr-only">{t.build}</legend>
+                <div className="mas-library">
+                  <MemoryAlphabetContentToolbar
+                    t={t}
+                    language={language}
+                    boardMode={boardMode}
+                    onBoardModeChange={setBoardMode}
+                    query={query}
+                    onQueryChange={setQuery}
+                    filter={filter}
+                    onFilterChange={setFilter}
+                    connection={connection}
+                    onConnectionChange={setConnection}
+                    pictureSize={pictureSize}
+                    onPictureSizeChange={setPictureSize}
+                    total={total}
+                  />
+                  <MemoryAlphabetContentStages
+                    t={t}
+                    shownByKind={shownByKind}
+                    choices={choices}
+                    previewChoices={template.choices}
+                    pickerOpen={pickerOpen}
+                    selectedId={selectedId}
+                    onSelect={selectPeg}
+                    query={query}
+                    connection={connection}
+                    boardMode={boardMode}
+                    active={mode === 'build'}
+                    connectNumbersAction={connectNumbersAction}
+                  />
+                  <MemoryAlphabetContentStarters
+                    t={t}
+                    active={mode === 'build'}
+                    templateId={templateId}
+                    onTemplateChange={setTemplateId}
+                    keepChoices={keepChoices}
+                    onKeepChoicesChange={setKeepChoices}
+                    onApply={applyTemplate}
+                  />
+                  <MemoryAlphabetContentLibraryFooter
+                    t={t}
+                    empty={shown.length === 0}
+                    onClearSearch={() => {
+                      setQuery('');
+                      setFilter('all');
+                      setConnection('all');
+                    }}
+                    onNextEmpty={nextEmpty}
+                    nextDisabled={total === ALL_PEGS.length || editingDisabled}
+                    resetDisabled={total === 0 && Object.keys(hooks).length === 0}
+                    confirmReset={confirmReset}
+                    onConfirmResetChange={setConfirmReset}
+                    onReset={() => {
+                      rememberUndo();
+                      prefs.clearAll();
+                      setStatus(t.cleared);
+                    }}
+                  />
+                </div>
+              </fieldset>
+              <PegPickerPopover
+                open={pickerOpen}
+                onOpenChange={closePicker}
+                anchor={pickerAnchor}
+                disabled={editingDisabled}
+                peg={selected}
+                chosenId={choices[selected.id]}
+                onChoose={choose}
+                onClear={(id) => {
+                  rememberUndo();
+                  prefs.clearChoice(id);
+                }}
+                onStep={(delta) => {
+                  const index = selectedCollection.indexOf(selected);
+                  const next = selectedCollection[index + delta];
+                  if (next) {
+                    if (mode === 'spell') {
+                      setSelectedId(next.id);
+                      setFocusToken((value) => value + 1);
+                    } else select(next.id, true);
+                  }
+                }}
+                position={{
+                  index: selectedCollection.indexOf(selected),
+                  total: selectedCollection.length,
+                }}
+                focusPickerToken={focusToken}
+                hook={hooks[selected.id]}
+                onSaveHook={(id, hook) => {
+                  rememberUndo();
+                  prefs.setHook(id, hook);
+                }}
+                onClearHook={(id) => {
+                  rememberUndo();
+                  prefs.clearHook(id);
+                }}
+              />
+            </section>
+
+            <MemoryAlphabetContentPanels
+              t={t}
+              language={language}
+              mode={mode}
+              shownModes={shownModes}
+              choices={choices}
+              isSignedIn={prefs.isSignedIn}
+              disabled={editingDisabled || busy}
+              editorRevision={storyEditorRevision}
+              onRequestSave={requestSaveFromPanel}
+              stories={prefs.stories}
+              onKeepStory={keepStory}
+              onRemoveStory={removeStory}
+              onApplyCast={applyCast}
+              onStorySavePreparationChange={registerStorySave}
+              onStoryDraftDirtyChange={setStoryDraftDirty}
+              onSelectSpelledPeg={selectSpelledPeg}
+              total={total}
+              onGoToMode={goToMode}
+            />
+            <MemoryAlphabetContentFooter
+              t={t}
+              canSave={prefs.isSignedIn}
+              requiresPro={requiresPro}
+              disabled={editingDisabled || busy}
+              onDownload={download}
+              onBeforeRestore={prepareDrafts}
+              onImport={(event) => void onImport(event)}
+              onPrint={() => {
+                setPrintPlates(true);
+                window.setTimeout(() => window.print(), 0);
+              }}
+            />
+          </div>
+          <MemoryAlphabetContentPrintSheet
+            title={t.title}
+            choices={choices}
+            hooks={hooks}
+            plates={printPlates}
           />
         </div>
-        <MemoryAlphabetContentPrintSheet
-          title={t.title}
-          choices={choices}
-          hooks={hooks}
-          plates={printPlates}
-        />
       </div>
     </MemoryAlphabetLocaleProvider>
   );

@@ -214,7 +214,7 @@ describe('PlansHub', () => {
     billingHold.unread = true;
     renderHub();
     selectView('Problem sets');
-    expect(screen.getByText(/Every Easy problem in the library is free/)).toBeTruthy();
+    expect(screen.getByText(/Every problem in the library is free with an account/)).toBeTruthy();
     expect(screen.queryByText(/Pro never counts|token opens/)).toBeNull();
   });
 
@@ -516,7 +516,7 @@ describe('PlansHub', () => {
     selectView('Problem sets');
     expect(
       screen.getByText(
-        /Every Easy problem in the library is free, with progress saved in this browser; Pro opens Medium and Hard problems/,
+        /Every problem in the library is free with an account, with progress saved in this browser; Pro adds hosted runs/,
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/Plus Easy problems and System Design/)).toBeNull();

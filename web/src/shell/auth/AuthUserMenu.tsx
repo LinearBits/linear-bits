@@ -592,9 +592,9 @@ export function AuthUserMenu({
             <div className="account-menu__who">
               <p className="account-menu__name">Browsing as a guest</p>
               <p className="account-menu__email account-menu__email--wrap">
-                Every Easy problem and lesson is free, and your progress saves in this browser. Sign
-                in to keep bookmarks and tags; Pro opens Medium and Hard problems and saves your
-                learning to your account.
+                Every Easy problem and lesson opens without signing in, and your progress saves in
+                this browser. Sign in free to open every Medium and Hard problem and keep bookmarks
+                and tags; Pro syncs your learning across devices.
               </p>
             </div>
             {onRequestSignIn ? (

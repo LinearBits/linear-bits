@@ -16,24 +16,16 @@
 }
 
 @media (min-width: 768px) and (pointer: fine), (min-width: 768px) and (pointer: none) {
-  .app-header--compact {
-    --app-header-height: 2.5rem;
-  }
-
+  .app-header,
+  .app-header--compact,
   .app-header[data-chrome-density='ultra'] {
     --app-header-height: 2.5rem;
     --app-header-control: var(--studio-row-h);
   }
 
-  .app-header[data-chrome-density='ultra'] .app-header__inner {
+  .app-header .app-header__inner {
     gap: clamp(0.375rem, 1vw, 0.875rem);
     padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
-  }
-}
-
-@media (max-width: 767px), (pointer: coarse) {
-  .app-header__density {
-    display: none;
   }
 }
 

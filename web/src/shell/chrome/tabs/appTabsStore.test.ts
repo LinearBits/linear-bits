@@ -80,12 +80,12 @@ describe('touchUrl', () => {
     ]);
   });
 
-  it('keeps the scene book on one tab while paging spreads', () => {
-    open('/learn/scenes');
-    open('/learn/scenes#p/two-sum');
-    open('/learn/scenes#p/valid-parens');
-    expect(keys()).toEqual(['scenes']);
-    expect(appTabsStore.get()[0]?.url).toBe('/learn/scenes#p/valid-parens');
+  it('keeps the Memory House on one tab while walking rooms', () => {
+    open('/learn/memory/rooms');
+    open('/learn/memory/rooms#p/two-sum');
+    open('/learn/memory/rooms#p/valid-parens');
+    expect(keys()).toEqual(['learn-memory:rooms']);
+    expect(appTabsStore.get()[0]?.url).toBe('/learn/memory/rooms#p/valid-parens');
   });
 
   it('ignores a repeat visit to the destination already showing', () => {

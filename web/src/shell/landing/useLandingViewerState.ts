@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlagReader } from '@/platform/config/useSiteConfigFeatures';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { useStaffAccess } from '@/store/billing/staffAccess';
 import { readLastItemId } from '@/store/workspace';
 import { PLUGIN_META_SUMMARY } from '@/plugins/_generated/pluginMetaSummary';
+import { canOpenAdminConsole } from '@/lib/adminAccess';
 import { legacyItemIdsFor } from '@/lib/content/itemAliases';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
+import { pagePath } from '@/lib/navigation/appRoute';
 import { ROUTE_FLAG_GATES, type GatedRoute } from '@/lib/navigation/routeDefs';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import type { FeatureFlagKey } from '@/lib/siteConfig';
@@ -46,6 +49,9 @@ export interface LandingViewerState {
   readonly canOpenScratch: boolean;
   readonly canOpenAnalytics: boolean;
   readonly canOpenCoach: boolean;
+  readonly canOpenAnimationHub: boolean;
+  /** Admin animation authoring studio when authorized, otherwise the live Studio animation visualizer. */
+  readonly animationHref: string;
   readonly billingEnabled: boolean;
 }
 
@@ -63,12 +69,19 @@ export function useLandingViewerState(): LandingViewerState {
   const auth = useAuthOptional();
   const entitlements = useOptionalEntitlements();
   const isStaff = useStaffAccess();
+  const { settled = true } = useSiteConfig();
   const readFlag = useFeatureFlagReader();
   const jobsAccess = useJobsAccess();
 
   const loading = Boolean(auth?.loading);
   const signedIn = Boolean(
     auth && !auth.loading && !auth.isAnonymous && (auth.profile || auth.userId),
+  );
+  const isAdminOperator = Boolean(
+    signedIn &&
+    !auth?.authUnavailable &&
+    !auth?.impersonating &&
+    canOpenAdminConsole(auth?.profile ?? null),
   );
   const rawPlan = entitlements?.effectivePlanId ?? entitlements?.planId ?? 'free';
   const currentPlan = signedIn ? String(rawPlan || 'free').toLowerCase() : 'free';
@@ -87,6 +100,11 @@ export function useLandingViewerState(): LandingViewerState {
   return useMemo<LandingViewerState>(() => {
     const canOpenLearn = isRouteOpen(readFlag, 'workspace');
     const canOpenJobs = isRouteOpen(readFlag, 'jobs') && jobsAccess;
+    const canOpenAnimationHub =
+      isAdminOperator && settled && isRouteOpen(readFlag, 'animation-hub');
+    const animationHref = canOpenAnimationHub
+      ? pagePath('animation-hub')
+      : `${pagePath('workspace')}?item=prep-arrays-two-sum&mode=visualize&focus=problem`;
     return {
       loading,
       signedIn,
@@ -98,19 +116,32 @@ export function useLandingViewerState(): LandingViewerState {
       canOpenJobs,
       canOpenErp: true,
       canOpenExperiments: isExperimentsEnabled(),
-      canOpenMemoryLanguage: isRouteOpen(readFlag, 'memory-language'),
-      canOpenMemoryRooms: isRouteOpen(readFlag, 'memory-rooms'),
+      canOpenMemoryLanguage: isRouteOpen(readFlag, 'learn-memory'),
+      canOpenMemoryRooms: isRouteOpen(readFlag, 'learn-memory') && readFlag('memory_rooms'),
       canOpenDojo: isRouteOpen(readFlag, 'dojo'),
       canOpenTech: isRouteOpen(readFlag, 'tech'),
       canOpenPlans: isRouteOpen(readFlag, 'plans'),
       canOpenInterviews: isRouteOpen(readFlag, 'interviews'),
-      canOpenMaps: isRouteOpen(readFlag, 'mind-maps'),
+      canOpenMaps: isRouteOpen(readFlag, 'learn-memory') && readFlag('mind_maps'),
       canOpenCerts: isRouteOpen(readFlag, 'certifications'),
       canOpenMobile: isRouteOpen(readFlag, 'mobile'),
       canOpenScratch: isRouteOpen(readFlag, 'scratch'),
       canOpenAnalytics: isRouteOpen(readFlag, 'analytics'),
       canOpenCoach: canOpenLearn && readFlag('ai_coach'),
-      billingEnabled: isRouteOpen(readFlag, 'pricing'),
+      canOpenAnimationHub,
+      animationHref,
+      billingEnabled: settled && isRouteOpen(readFlag, 'pricing'),
     };
-  }, [loading, signedIn, isPaidOrStaff, isStaff, currentPlan, continueItem, readFlag, jobsAccess]);
+  }, [
+    loading,
+    signedIn,
+    isAdminOperator,
+    isPaidOrStaff,
+    isStaff,
+    currentPlan,
+    continueItem,
+    settled,
+    readFlag,
+    jobsAccess,
+  ]);
 }

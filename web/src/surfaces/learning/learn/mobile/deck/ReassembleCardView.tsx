@@ -138,6 +138,10 @@ export function ReassembleCardView({
             resetOnWrong
             onComplete={onComplete}
           />
+        ) : solutionView.recording ? (
+          <div className="grid min-h-0 flex-1 place-items-center p-4 text-center text-[length:var(--fs-sm)] text-ink3">
+            Loading puzzle…
+          </div>
         ) : solutionView.needsConsent ? (
           <div className="grid min-h-0 flex-1 place-items-center p-4">
             <SolutionViewConsent gate={solutionView} title="Reference solution" />

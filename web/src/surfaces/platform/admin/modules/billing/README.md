@@ -60,7 +60,7 @@ The billing model itself is in [BILLING-ENGINE.md](../../../../../../../docs/BIL
 - **Content access marks courses and problems Pro.** This owner-only view lists every course with
   its problems: a course switch (a course `premium_content` paywall makes every problem placed in it
   Pro, wherever else it is placed, unless the problem is in the curated free set) and a problem
-  switch (the problem paywall; by default Easy problems start Free and non-Easy problems start Pro,
+  switch (the problem paywall; by default all difficulties start Free,
   and unrelated edits preserve manual overrides set here). The counts are what a signed-in Free member gets; offer walls and
   legacy item/topic rows are shown but do not count. Drafts save together with a required reason
   through `PUT /api/admin/learn/content-access`

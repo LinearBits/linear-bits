@@ -112,7 +112,7 @@ export const MISSION_TEN_LINES: readonly MissionPoint[] = [
   {
     numeral: '08',
     title: 'Free access',
-    body: 'Start with Easy problems, lessons, reference solutions, and Memory Rooms. Your progress stays in this browser.',
+    body: 'Open every problem, lesson, reference solution, and Memory Room free with an account, or start with Easy problems right away. Your progress stays in this browser.',
   },
   {
     numeral: '09',
@@ -139,15 +139,8 @@ const STAGE_BY_ID: Record<MissionStageId, MissionStageMeta> = {
 };
 
 const ROUTE_STAGE_MAP: Record<string, { stageId: MissionStageId; moduleLabel: string }> = {
-  'memory-rooms': { stageId: 'picture', moduleLabel: 'Memory Rooms' },
-  'rooms-studio': { stageId: 'picture', moduleLabel: '3D Rooms Studio' },
-  'memory-language': { stageId: 'picture', moduleLabel: 'BigO City' },
-  'memory-alphabet': { stageId: 'picture', moduleLabel: 'Memory Alphabet' },
-  'mind-maps': { stageId: 'picture', moduleLabel: 'Mind Maps' },
-  scenes: { stageId: 'picture', moduleLabel: 'Scene Book' },
-  problems: { stageId: 'picture', moduleLabel: 'Memory Gallery' },
+  'learn-memory': { stageId: 'picture', moduleLabel: 'Memory System' },
   course: { stageId: 'picture', moduleLabel: 'Guided Courses' },
-  'pattern-verse': { stageId: 'picture', moduleLabel: 'Pattern Verse' },
   articles: { stageId: 'picture', moduleLabel: 'Pattern Articles' },
   tech: { stageId: 'picture', moduleLabel: 'Full-Stack Hub' },
   'animation-hub': { stageId: 'picture', moduleLabel: 'Animation Hub' },

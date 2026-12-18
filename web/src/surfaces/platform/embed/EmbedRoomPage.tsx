@@ -8,7 +8,8 @@ import {
   type WalkFrame,
 } from '@/lib/problem/twoPointerWalk';
 import { appOrigin } from '@/lib/env';
-import { buildAppUrl, subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { copyText } from '@/platform/clipboard';
 import { problemRoomLine, requireProblemRoom } from '@/lib/memory/memoryLanguage';
 import './embedRoom.css';
@@ -119,7 +120,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
         </div>
         <footer className="lb-embed-footer">
           <a
-            href={buildAppUrl('memory-rooms', '', UTM)}
+            href={`${memoryHubPath('rooms')}?${UTM}`}
             target="_blank"
             rel="noopener noreferrer"
             className="lb-embed-cta-link"
@@ -215,7 +216,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
           Interactive visual learning powered by LinearBits
         </span>
         <a
-          href={buildAppUrl('memory-rooms', `p/${encodeURIComponent(room.roomId)}`, UTM)}
+          href={`${memoryHubPath('rooms')}?${UTM}#p/${encodeURIComponent(room.roomId)}`}
           target="_blank"
           rel="noopener noreferrer"
           className="lb-embed-cta-link"

@@ -28,7 +28,9 @@ export function entityLabel(entityType: string): string {
 export function entityLearnerHref(entityType: string, entityId: string): string | null {
   const id = entityId.trim();
   if (!id) return null;
-  if (entityType === 'item') return `${pagePath('problems')}/${encodeURIComponent(id)}`;
+  if (entityType === 'item') {
+    return `${pagePath('workspace')}?item=${encodeURIComponent(id)}&focus=problem`;
+  }
   if (entityType === 'article') return `${pagePath('articles')}/${encodeURIComponent(id)}`;
   return null;
 }

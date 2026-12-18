@@ -1,4 +1,13 @@
-import { decodeRoutePart, getHashBody, readCurrentPage, writeAppUrl } from './appRoute';
+import {
+  decodeRoutePart,
+  getAppBasePath,
+  getHashBody,
+  pushAppUrl,
+  readCurrentPage,
+  replaceAppUrl,
+} from './appRoute';
+import { isMemoryRoomsPath } from './memoryHubRoute';
+import { searchForAppPage } from './shareQuery';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 
 /**
@@ -94,10 +103,10 @@ export function bindMemoryRoomsUrlHost(host: MemoryRoomsUrlHost): () => void {
   };
 }
 
-/** True while a problem page, not the Memory House, owns the address bar. */
+/** True while a non-Memory-Rooms page (e.g. Studio or hosted route) owns the address bar. */
 export function memoryRoomsUrlIsHosted(): boolean {
   return (
-    urlHost !== null && typeof location !== 'undefined' && readCurrentPage() !== 'memory-rooms'
+    urlHost !== null && typeof location !== 'undefined' && !isMemoryRoomsPath(location.pathname)
   );
 }
 
@@ -121,8 +130,8 @@ export function isPlainMemoryRoomTarget(target: MemoryRoomsHashTarget): boolean 
 }
 
 function memoryRoomsRouteBody(hash: string, pathname?: string): string | null {
-  const page = pathname !== undefined ? readCurrentPage(pathname) : readCurrentPage();
-  if (page !== 'memory-rooms') return null;
+  const path = pathname ?? (typeof location !== 'undefined' ? location.pathname : '');
+  if (!isMemoryRoomsPath(path)) return null;
   return getHashBody(hash);
 }
 
@@ -222,10 +231,13 @@ export function writeMemoryRoomsHash(
   opts?: { replace?: boolean },
 ): void {
   if (typeof location === 'undefined') return;
-  // Entering the route belongs to enterMemoryRooms; this only refines it.
-  if (readCurrentPage() !== 'memory-rooms') {
+  if (!isMemoryRoomsPath(location.pathname)) {
     urlHost?.write(target, { replace: opts?.replace !== false });
     return;
   }
-  writeAppUrl('memory-rooms', memoryRoomsHashBody(target), { replace: opts?.replace !== false });
+  const body = memoryRoomsHashBody(target);
+  const search = searchForAppPage(location.search, 'learn-memory', readCurrentPage());
+  const url = `${getAppBasePath()}/learn/memory/rooms${search}${body ? `#${body}` : ''}`;
+  if (opts?.replace === false) pushAppUrl(url);
+  else replaceAppUrl(url);
 }

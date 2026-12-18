@@ -4,8 +4,6 @@ import {
   GraduationCap,
   Moon,
   PanelLeft,
-  PanelTopClose,
-  PanelTopOpen,
   Search,
   Sparkles,
   Sun,
@@ -99,16 +97,6 @@ function openSearchFromHeader(event: MouseEvent<HTMLButtonElement>) {
  * `unifiedRail` names the rail beside this page, which the phone menu opens:
  * `learn` carries Learn's course shelf too, `apps` only the apps.
  */
-const CHROME_ULTRA_KEY = 'lb:chrome-ultra-compact';
-
-function readChromeUltra(): boolean {
-  try {
-    return typeof window === 'undefined' || window.localStorage.getItem(CHROME_ULTRA_KEY) !== '0';
-  } catch {
-    return true;
-  }
-}
-
 export function AppHeader({
   desktopNavHidden = false,
   unifiedRail = null,
@@ -143,17 +131,6 @@ export function AppHeader({
   const inlineSectionsRef = useRef<HTMLDivElement>(null);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [drawerMounted, setDrawerMounted] = useState(false);
-  const [ultraCompact, setUltraCompact] = useState<boolean>(readChromeUltra);
-
-  const toggleUltraCompact = () => {
-    const next = !ultraCompact;
-    setUltraCompact(next);
-    try {
-      window.localStorage.setItem(CHROME_ULTRA_KEY, next ? '1' : '0');
-    } catch {
-      // The density control also works without storage.
-    }
-  };
   const [scrolled, setScrolled] = useState(false);
   const hiddenIds = useMemo(
     () => new Set<string>(sidebarShown ? nav.sidebar.map((item) => item.id) : []),
@@ -288,7 +265,7 @@ export function AppHeader({
           isLanding ? 'app-header--landing' : ''
         }`.trim()}
         data-surface={surface}
-        data-chrome-density={ultraCompact ? 'ultra' : undefined}
+        data-chrome-density="ultra"
         data-variant={variant}
         data-scrolled={scrolled ? '' : undefined}
         data-workspace={workspaceLabel ? '' : undefined}
@@ -445,27 +422,6 @@ export function AppHeader({
                 ) : (
                   <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
                 ))}
-
-              {showDesktopTools && (
-                <button
-                  type="button"
-                  onClick={toggleUltraCompact}
-                  className={`${ICON_BTN} app-header__density`}
-                  aria-pressed={ultraCompact}
-                  aria-label="Ultra-compact header"
-                  title={
-                    ultraCompact
-                      ? 'Ultra-compact chrome (click for standard)'
-                      : 'Switch to ultra-compact chrome'
-                  }
-                >
-                  {ultraCompact ? (
-                    <PanelTopOpen className="size-4" aria-hidden="true" />
-                  ) : (
-                    <PanelTopClose className="size-4" aria-hidden="true" />
-                  )}
-                </button>
-              )}
 
               {showDesktopTools && (
                 <button

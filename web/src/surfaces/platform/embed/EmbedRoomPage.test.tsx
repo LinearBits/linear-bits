@@ -77,7 +77,7 @@ describe('EmbedRoomPage', () => {
     expect(screen.getByText('Two Sum II (sorted)')).toBeTruthy();
     const link = screen.getByRole('link', { name: /open the full room/i });
     expect(link.getAttribute('href')).toBe(
-      '/learn/memory-rooms?utm_source=embed&utm_medium=blog_widget#p/two-sum-sorted',
+      '/learn/memory/rooms?utm_source=embed&utm_medium=blog_widget#p/two-sum-sorted',
     );
     window.history.replaceState({}, '', '/');
   });
@@ -88,7 +88,7 @@ describe('EmbedRoomPage', () => {
     expect(screen.getByText('Two Sum II (sorted)')).toBeTruthy();
     const href = screen.getByRole('link', { name: /open the full room/i }).getAttribute('href')!;
     const url = new URL(href, 'https://linearbits.test');
-    expect(url.pathname).toBe('/learn/memory-rooms');
+    expect(url.pathname).toBe('/learn/memory/rooms');
     expect(url.hash).toBe('#p/two-sum-sorted');
     expect(authoringCatalog.getItem('two-sum-sorted')?.kind).toBe('problem');
   });
@@ -117,6 +117,6 @@ describe('EmbedRoomPage', () => {
     expect(screen.queryByRole('button', { name: /copy embed iframe/i })).toBeNull();
     expect(
       screen.getByRole('link', { name: /explore the memory rooms/i }).getAttribute('href'),
-    ).toBe('/learn/memory-rooms?utm_source=embed&utm_medium=blog_widget');
+    ).toBe('/learn/memory/rooms?utm_source=embed&utm_medium=blog_widget');
   });
 });

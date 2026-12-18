@@ -606,7 +606,7 @@ describe('FlagsWorkbench', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Open Learning catalog details' }));
 
     expect(await screen.findByText(/Turning it off also darkens/)).toBeTruthy();
-    expect(screen.getByText('/learn/memory-rooms')).toBeTruthy();
+    expect(screen.getByText('/learn/memory')).toBeTruthy();
     expect(screen.getByText(/advertised in sitemap.xml/)).toBeTruthy();
   });
 

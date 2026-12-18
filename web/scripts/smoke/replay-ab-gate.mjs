@@ -11,7 +11,12 @@ import {
   REPLAY_RECORDER_BLOCK_PATTERNS,
 } from '../lib/replay-ab-gate-contract.mjs';
 
-const DEFAULT_ROUTES = ['learn/memory-rooms', 'learn/scenes', 'learn/map', 'learn/pattern-verse'];
+const DEFAULT_ROUTES = [
+  'learn/memory/rooms',
+  'learn/memory/worlds',
+  'learn/map',
+  'learn/memory/recall',
+];
 
 const baseUrl = parseBaseUrl(process.env.LONG_SESSION_BASE_URL);
 assertDirectDevelopmentQaOrigin(baseUrl, 'LONG_SESSION_BASE_URL');

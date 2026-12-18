@@ -24,12 +24,8 @@ const nav = vi.hoisted(() => ({
   enterGames: vi.fn(),
   enterTech: vi.fn(),
   enterCertifications: vi.fn(),
-  enterProblems: vi.fn(),
-  enterMemoryLanguage: vi.fn(),
+  enterMemory: vi.fn(),
   enterArticles: vi.fn(),
-  enterRoomsStudio: vi.fn(),
-  enterMemoryRooms: vi.fn(),
-  enterMemoryAlphabet: vi.fn(),
   enterExperiments: vi.fn(),
   enterInterviews: vi.fn(),
   enterCalendly: vi.fn(),
@@ -175,21 +171,19 @@ vi.mock('@/surfaces/learning/learn/tour', async (importOriginal) => ({
   requestPageTour,
 }));
 
-const prefetchMemoryRooms = vi.hoisted(() => vi.fn());
-const prefetchMemoryAlphabetPage = vi.hoisted(() => vi.fn());
-const prefetchMemoryAlphabetContent = vi.hoisted(() => vi.fn());
+const prefetchMemoryHubPage = vi.hoisted(() => vi.fn());
 
 vi.mock('@/shell/prefetchRouteChunks', () => ({
   prefetchWorkspaceRoute: vi.fn(),
   prefetchLearnDashboard: vi.fn(),
+  prefetchLearnMapPage: vi.fn(),
   prefetchPlansSurface: vi.fn(),
   prefetchScratchPad: vi.fn(),
   prefetchCertificationsPage: vi.fn(),
   prefetchPublicProblemsPage: vi.fn(),
   prefetchDojoRouteRoot: vi.fn(),
-  prefetchMemoryRooms,
-  prefetchMemoryAlphabetPage,
-  prefetchMemoryAlphabetContent,
+  prefetchAnalyticsPage: vi.fn(),
+  prefetchMemoryHubPage,
 }));
 
 vi.mock('@/lib/appUrls', () => ({
@@ -360,7 +354,7 @@ describe('useNavItems', () => {
     expect(result.current.primary.map((item) => item.id)).toEqual([
       'my-learning',
       'courses',
-      'memory-language',
+      'memory',
       'plans',
       'mastery',
     ]);
@@ -406,7 +400,7 @@ describe('useNavItems', () => {
     expect(result.current.primary.map((item) => item.id)).toEqual([
       'my-learning',
       'courses',
-      'memory-language',
+      'memory',
       'plans',
       'mastery',
     ]);
@@ -415,8 +409,8 @@ describe('useNavItems', () => {
     const practice = result.current.primary.find((item) => item.id === 'plans');
     expect(practice?.menu?.map((item) => item.id)).toContain('interviews');
     expect(practice?.menu?.map((item) => item.id)).toContain('dojo');
-    const memory = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(memory?.menu?.map((item) => item.id)).toContain('mind-maps');
+    const memory = result.current.primary.find((item) => item.id === 'memory');
+    expect(memory?.menu).toBeUndefined();
     const mastery = result.current.primary.find((item) => item.id === 'mastery');
     expect(mastery?.menu?.map((item) => item.id)).toContain('calendly');
     expect(mastery?.menu?.map((item) => item.id)).toContain('analytics');
@@ -448,7 +442,7 @@ describe('useNavItems', () => {
     expect(nav.enterCalendly).toHaveBeenCalledOnce();
   });
 
-  it('groups Courses, Problems, Full-Stack Hub, and Memory Gallery into the Courses header pill', () => {
+  it('groups Courses, Problems, and Full-Stack Hub into the Courses header pill', () => {
     flags.learn = true;
     flags.dojo = true;
 
@@ -464,7 +458,6 @@ describe('useNavItems', () => {
       ['course-map', 'Courses', true],
       ['library', 'Problems', undefined],
       ['tech', 'Full-Stack Hub', undefined],
-      ['problems', 'Memory gallery', undefined],
     ]);
     act(() => courses?.onSelect());
     expect(nav.enterCourseMap).toHaveBeenCalledWith();
@@ -494,22 +487,24 @@ describe('useNavItems', () => {
     expect(practice?.menu?.map((item) => item.id)).toContain('swipe');
   });
 
-  it('places Mind maps inside the BigO City visual menu and off the My Learning caret', () => {
+  it('lights the single Memory pill on learn-memory and keeps My Learning separate', () => {
     signIn();
-    nav.route = 'mind-maps';
+    nav.route = 'learn-memory';
     flags.learn = true;
 
     const { result } = renderHook(() => useNavItems());
-    const memory = result.current.primary.find((item) => item.id === 'memory-language');
+    const memory = result.current.primary.find((item) => item.id === 'memory');
     const myLearning = result.current.primary.find((item) => item.id === 'my-learning');
 
     expect(result.current.groups.find((group) => group.id === 'practice')).toBeUndefined();
     expect(myLearning?.menu).toBeUndefined();
-    expect(memory?.menu?.find((item) => item.id === 'mind-maps')).toMatchObject({
-      label: 'Mind Maps',
-      description: 'Visual topic maps and pattern breakdowns',
+    expect(memory).toMatchObject({
+      label: 'Memory',
+      skin: 'memory',
+      tier: 'core',
       active: true,
     });
+    expect(memory?.menu).toBeUndefined();
     nav.route = 'workspace';
   });
 
@@ -555,7 +550,7 @@ describe('useNavItems', () => {
 
     const { result } = renderHook(() => useNavItems());
 
-    expect(result.current.primary.map((item) => item.id)).toEqual(['courses', 'memory-language']);
+    expect(result.current.primary.map((item) => item.id)).toEqual(['courses', 'memory']);
     expect(result.current.groups.map((group) => group.id)).not.toContain('interviews');
 
     flags.plans = true;
@@ -595,7 +590,7 @@ describe('useNavItems', () => {
     const { result } = renderHook(() => useNavItems());
     const knowledge = result.current.groups.find((group) => group.id === 'knowledge');
 
-    expect(knowledge?.items.map((item) => item.id)).toEqual(['problems', 'tech']);
+    expect(knowledge?.items.map((item) => item.id)).toEqual(['tech']);
     flags.experiments = true;
   });
 
@@ -613,23 +608,11 @@ describe('useNavItems', () => {
     expect(nav.enterArticles).toHaveBeenCalledOnce();
   });
 
-  it('offers the memory gallery in Knowledge and opens the public directory', () => {
+  it('does not repeat retired memory sub-entries in Knowledge', () => {
     const { result } = renderHook(() => useNavItems());
     const knowledge = result.current.groups.find((group) => group.id === 'knowledge');
-    const row = knowledge?.items.find((item) => item.id === 'problems');
-    expect(row?.label).toBe('Memory gallery');
+    expect(knowledge?.items.map((item) => item.id)).not.toContain('problems');
     expect(result.current.primary.map((item) => item.id)).not.toContain('problems');
-    nav.route = 'problems';
-    const onProblems = renderHook(() => useNavItems());
-    expect(
-      onProblems.result.current.groups
-        .find((group) => group.id === 'knowledge')
-        ?.items.find((item) => item.id === 'problems')?.active,
-    ).toBe(true);
-    nav.route = 'workspace';
-
-    act(() => row?.onSelect());
-    expect(nav.enterProblems).toHaveBeenCalledOnce();
   });
 
   it('places Game Dojos in the Practice menu and off the My Learning caret', () => {
@@ -709,20 +692,20 @@ describe('useNavItems', () => {
     expect(practice?.menu?.find((item) => item.id === 'scratch')).toBeUndefined();
   });
 
-  it('shows the BigO City pill as a labeled core Learn destination', () => {
+  it('shows the Memory pill as a labeled core Learn destination', () => {
     flags.learn = true;
 
     const { result } = renderHook(() => useNavItems());
-    const pill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(pill).toMatchObject({ label: 'BigO City', skin: 'memory', tier: 'core' });
+    const pill = result.current.primary.find((item) => item.id === 'memory');
+    expect(pill).toMatchObject({ label: 'Memory', skin: 'memory', tier: 'core' });
     expect(pill).not.toHaveProperty('iconOnly', true);
 
     pill?.onSelect();
-    expect(nav.enterMemoryLanguage).toHaveBeenCalledOnce();
+    expect(nav.enterMemory).toHaveBeenCalledOnce();
 
     flags.learn = false;
     const { result: hidden } = renderHook(() => useNavItems());
-    expect(hidden.current.primary.map((item) => item.id)).not.toContain('memory-language');
+    expect(hidden.current.primary.map((item) => item.id)).not.toContain('memory');
     flags.learn = true;
   });
 
@@ -760,157 +743,64 @@ describe('useNavItems', () => {
     const collisions = [...byIcon.values()].filter((ids) => ids.length > 1);
 
     expect(collisions).toEqual([]);
-    expect(items.map((item) => item.id)).toContain('memory-rooms');
+    expect(items.map((item) => item.id)).toContain('memory');
 
     perms.adminRole = null;
     flags.certifications = false;
     flags.memory_rooms = false;
   });
 
-  it('calls onSelect through to the matching navigation action', () => {
+  it('calls onSelect through to enterMemory on the Memory pill', () => {
     const { result } = renderHook(() => useNavItems());
-    const memory = result.current.primary.find((item) => item.id === 'memory-language');
-    const mindMaps = memory?.menu?.find((item) => item.id === 'mind-maps');
+    const memory = result.current.primary.find((item) => item.id === 'memory');
 
-    act(() => mindMaps?.onSelect());
-    expect(nav.enterMindMaps).toHaveBeenCalledOnce();
+    act(() => memory?.onSelect());
+    expect(nav.enterMemory).toHaveBeenCalledOnce();
   });
 
-  it('hangs Memory Rooms inside BigO City and promotes it when BigO City is off', () => {
+  it('drops the Memory pill when learn or memory_language is off', () => {
     flags.learn = true;
-    flags.memory_rooms = true;
-
-    const { result } = renderHook(() => useNavItems());
-    const pill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(pill).toMatchObject({ label: 'BigO City', skin: 'memory' });
-    const roomsEntry = pill?.menu?.find((item) => item.id === 'memory-rooms');
-    expect(roomsEntry).toMatchObject({
-      label: 'Memory Rooms',
-      description: 'Use visual clues to recall a solution',
-    });
-    const studioEntry = pill?.menu?.find((item) => item.id === 'rooms-studio');
-    expect(studioEntry).toMatchObject({
-      label: '3D Rooms Studio',
-      description: 'Explore interactive scenes and their clues',
-    });
-    studioEntry?.onSelect();
-    expect(nav.enterRoomsStudio).toHaveBeenCalledOnce();
-    roomsEntry?.onSelect();
-    expect(nav.enterMemoryRooms).toHaveBeenCalledOnce();
-
-    // When memory-language flag is off, Memory Rooms promotes to top-level core pill.
     flags.memory_language = false;
-    const { result: promoted } = renderHook(() => useNavItems());
-    const roomsPill = promoted.current.primary.find((item) => item.id === 'memory-rooms');
-    expect(roomsPill).toMatchObject({ label: 'Memory Rooms', skin: 'memory', tier: 'core' });
-    roomsPill?.onSelect();
-    expect(nav.enterMemoryRooms).toHaveBeenCalledTimes(2);
+    const { result: langOff } = renderHook(() => useNavItems());
+    expect(langOff.current.primary.map((item) => item.id)).not.toContain('memory');
 
-    // When both memory-language and memory-rooms are off, 3D Rooms promotes cleanly.
-    flags.memory_rooms = false;
-    const { result: hidden } = renderHook(() => useNavItems());
-    expect(hidden.current.primary.map((item) => item.id)).not.toContain('memory-rooms');
-    expect(hidden.current.primary.map((item) => item.id)).toContain('rooms-studio');
     flags.memory_language = true;
+    flags.learn = false;
+    const { result: learnOff } = renderHook(() => useNavItems());
+    expect(learnOff.current.primary.map((item) => item.id)).not.toContain('memory');
+
+    flags.learn = true;
   });
 
-  it('keeps Memory Rooms in Memory menu when scenes is off', () => {
+  it('warms the Memory hub chunk from the Memory pill for a guest preview', () => {
     flags.learn = true;
-    flags.scenes = false;
-    flags.memory_rooms = true;
+    premium.allowed = false;
+    prefetchMemoryHubPage.mockClear();
 
     const { result } = renderHook(() => useNavItems());
-    const memoryPill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(memoryPill?.menu?.map((item) => item.id)).toContain('memory-rooms');
+    const memoryPill = result.current.primary.find((item) => item.id === 'memory');
+    memoryPill?.onWarm?.();
+    expect(prefetchMemoryHubPage).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a single flat Memory pill even when legacy sub-flags flip', () => {
+    flags.learn = true;
+    flags.memory_language = true;
+    flags.memory_rooms = true;
+    flags.memory_alphabet = true;
+    flags.mind_maps = true;
+    flags.scenes = false;
+
+    const { result } = renderHook(() => useNavItems());
+    const memoryPill = result.current.primary.find((item) => item.id === 'memory');
+    expect(memoryPill?.menu).toBeUndefined();
+    expect(result.current.primary.map((item) => item.id)).not.toContain('memory-rooms');
+    expect(result.current.primary.map((item) => item.id)).not.toContain('rooms-studio');
+    expect(result.current.primary.map((item) => item.id)).not.toContain('memory-alphabet');
 
     flags.scenes = true;
-    flags.memory_rooms = false;
-  });
-
-  it('drops Memory rooms with the rest of Learn when the product flag is off', () => {
-    flags.learn = false;
-    flags.memory_rooms = true;
-
-    const { result } = renderHook(() => useNavItems());
-    expect(result.current.primary.map((item) => item.id)).not.toContain('memory-rooms');
-    expect(result.current.primary.map((item) => item.id)).not.toContain('memory-language');
-
-    flags.learn = true;
-    flags.memory_rooms = false;
-  });
-
-  it('warms the Memory rooms chunk from its menu entry for a guest preview', () => {
-    flags.learn = true;
-    flags.memory_rooms = true;
-    premium.allowed = false;
-    prefetchMemoryRooms.mockClear();
-
-    const { result } = renderHook(() => useNavItems());
-    const memoryPill = result.current.primary.find((item) => item.id === 'memory-language');
-    memoryPill?.menu?.find((item) => item.id === 'memory-rooms')?.onWarm?.();
-    expect(prefetchMemoryRooms).toHaveBeenCalledOnce();
-
-    flags.memory_rooms = false;
-  });
-
-  it('hangs Memory alphabet off BigO City only when its flag is on', () => {
-    flags.learn = true;
-    flags.memory_rooms = true;
-    flags.memory_alphabet = false;
-
-    const { result } = renderHook(() => useNavItems());
-    const pill = result.current.primary.find((item) => item.id === 'memory-language');
-    expect(pill?.menu?.map((item) => item.id)).toEqual([
-      'memory-rooms',
-      'rooms-studio',
-      'mind-maps',
-    ]);
-
-    flags.memory_alphabet = true;
-    const { result: shown } = renderHook(() => useNavItems());
-    const withMenu = shown.current.primary.find((item) => item.id === 'memory-language');
-    expect(withMenu?.menu).toEqual([
-      expect.objectContaining({ id: 'memory-rooms', label: 'Memory Rooms' }),
-      expect.objectContaining({ id: 'rooms-studio', label: '3D Rooms Studio' }),
-      expect.objectContaining({ id: 'mind-maps', label: 'Mind Maps' }),
-      expect.objectContaining({
-        id: 'memory-alphabet',
-        label: 'Memory Alphabet',
-        description: 'Choose one picture for every digit and letter',
-      }),
-    ]);
-    act(() => withMenu?.menu?.[3]?.onSelect());
-    expect(nav.enterMemoryAlphabet).toHaveBeenCalledOnce();
-
     flags.memory_alphabet = false;
     flags.memory_rooms = false;
-  });
-
-  it('keeps Memory Alphabet reachable when BigO City and Memory Rooms are off', () => {
-    flags.learn = true;
-    flags.memory_language = false;
-    flags.memory_rooms = false;
-    flags.memory_alphabet = true;
-
-    const { result } = renderHook(() => useNavItems());
-    expect(result.current.primary.find((item) => item.id === 'memory-rooms')).toBeUndefined();
-    const alphabet = result.current.primary.find((item) => item.id === 'memory-alphabet');
-    expect(alphabet).toEqual(
-      expect.objectContaining({
-        id: 'memory-alphabet',
-        label: 'Memory Alphabet',
-      }),
-    );
-    alphabet?.onSelect();
-    expect(nav.enterMemoryAlphabet).toHaveBeenCalledOnce();
-    prefetchMemoryAlphabetPage.mockClear();
-    prefetchMemoryAlphabetContent.mockClear();
-    alphabet?.onWarm?.();
-    expect(prefetchMemoryAlphabetPage).toHaveBeenCalledOnce();
-    expect(prefetchMemoryAlphabetContent).toHaveBeenCalledOnce();
-
-    flags.memory_alphabet = false;
-    flags.memory_language = true;
   });
 
   it('no longer offers a Pattern Verse pill — the city lives on the landing page', () => {

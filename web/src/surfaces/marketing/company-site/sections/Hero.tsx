@@ -113,8 +113,8 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
 
           {!viewer.loading && !viewer.signedIn && (
             <p className="lb-hero-fine">
-              Built for SWE, Senior, and Staff technical interviews. Free Easy problems, Memory
-              Rooms, and animations in this browser.
+              Built for SWE, Senior, and Staff technical interviews. Free problems, reference
+              solutions, Memory Rooms, and animations in this browser.
             </p>
           )}
         </div>

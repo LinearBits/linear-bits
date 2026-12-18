@@ -66,7 +66,7 @@ describe('premium action restoration', () => {
       '/learn/studio?item=locked%2Fone&focus=problem',
     );
     expect(premiumActionIntentDestination({ kind: 'open-memory-room', itemId: 'locked/one' })).toBe(
-      '/learn/memory-rooms#p/locked%2Fone',
+      '/learn/memory/rooms#p/locked%2Fone',
     );
     expect(
       premiumActionIntentDestination({
@@ -75,6 +75,6 @@ describe('premium action restoration', () => {
         compareItemId: 'locked-one',
         view: 'code',
       }),
-    ).toBe('/learn/memory-rooms#p/open-one/code/locked-one');
+    ).toBe('/learn/memory/rooms#p/open-one/code/locked-one');
   });
 });

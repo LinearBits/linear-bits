@@ -81,11 +81,15 @@ describe('public problem slugs', () => {
     }
   });
 
-  it('ships the redirect table and the slug URLs in the committed SEO assets', () => {
+  it('ships valid consolidated redirect targets without sitemap/shell collisions', () => {
     const committed = JSON.parse(
       readFileSync(join(publicDir, 'seo-redirects.json'), 'utf8'),
     ) as Record<string, string>;
-    expect(committed).toEqual(publicProblemRedirects());
+    for (const from of Object.keys(publicProblemRedirects())) {
+      expect(committed[from], from).toBeTruthy();
+    }
+    expect(committed['/learn/problems']).toBe('/learn/memory/rooms');
+    expect(committed['/learn/memory-language']).toBe('/learn/memory');
     const shells = JSON.parse(
       readFileSync(join(publicDir, 'seo-route-shells.json'), 'utf8'),
     ) as Record<string, { canonical?: string }>;
@@ -93,8 +97,12 @@ describe('public problem slugs', () => {
     for (const [from, to] of Object.entries(committed)) {
       expect(shells[from], from).toBeUndefined();
       expect(sitemap, from).not.toContain(`${from}</loc>`);
-      expect(new URL(shells[to]!.canonical!).pathname, to).toBe(to);
-      expect(sitemap, to).toContain(`${to}</loc>`);
+      const targetPath = to.split(/[?#]/)[0]!;
+      expect(shells[targetPath], to).toBeDefined();
+      if (shells[targetPath]?.canonical) {
+        expect(new URL(shells[targetPath]!.canonical!).pathname, to).toBe(targetPath);
+        expect(sitemap, to).toContain(`${targetPath}</loc>`);
+      }
     }
   });
 });

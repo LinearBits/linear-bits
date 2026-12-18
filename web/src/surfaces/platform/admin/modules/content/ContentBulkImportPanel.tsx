@@ -99,8 +99,8 @@ export function ContentBulkImportPanel() {
         Upload up to 100 new course, topic, and problem rows from CSV or JSON. Existing IDs are
         rejected. Topics need a courseId; problems need both courseId and topicId. Parents can
         already exist or be included in the file. Every row saves together, or none do. New problem
-        items stay unpublished: Easy problems open free to everyone, and Medium/Hard problems open
-        as Pro (use the access column to override).
+        items stay unpublished and default to Free access across Easy, Medium, and Hard (use the
+        access column to override).
       </p>
       <button
         type="button"

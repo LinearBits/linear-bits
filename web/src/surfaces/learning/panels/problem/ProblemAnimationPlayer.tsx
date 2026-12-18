@@ -144,8 +144,8 @@ export function ProblemAnimationPlayer({
     }),
     [plugin?.code, plugin?.extraCode],
   );
-  const solutionView = useSolutionViewGate(item);
-  const gateCode = problemSource && practiceAllowed && solutionView.signedIn;
+  const solutionView = useSolutionViewGate(null);
+  const gateCode = false;
   const {
     variants: fallbackVariants,
     proSolutionLanguages: fallbackProLanguages,

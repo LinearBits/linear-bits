@@ -5,6 +5,7 @@
  * riddle describes the room the link opens.
  */
 import { buildAppUrl } from '@/lib/navigation/appRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import {
   problemRoom,
   problemRoomLine,
@@ -87,7 +88,8 @@ export function riddleSolvePath(riddle: DailyRiddle, search = ''): string {
   if (riddle.problemIsLesson) {
     return buildAppUrl('workspace', '', search ? `item=${id}&${search}` : `item=${id}`);
   }
-  return buildAppUrl('memory-rooms', `p/${id}`, search);
+  const cleanSearch = search.replace(/^\?/, '');
+  return `${memoryHubPath('rooms')}${cleanSearch ? `?${cleanSearch}` : ''}#p/${id}`;
 }
 
 function riddleCampaign(riddle: DailyRiddle, source: 'discord' | 'slack'): string {

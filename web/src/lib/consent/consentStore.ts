@@ -82,6 +82,13 @@ export function reopenConsent(): void {
   bridge()?.clear();
   snapshot = null;
   emit();
+  if (typeof document !== 'undefined' && typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>('.cookie-consent-shell button, [data-boot-consent] button')
+        ?.focus();
+    });
+  }
 }
 
 export function subscribeConsent(listener: () => void): () => void {

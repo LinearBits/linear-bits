@@ -186,10 +186,8 @@ func PublicLessonBody(item *ContentItem) json.RawMessage {
 	return cp.LessonBody
 }
 
-// redactProblemForPublic removes quiz answer keys and replaces full solution
-// implementations with non-secret metadata and starter stubs on public problem
-// payloads. Callers needing solution code must use GET /problems/{id}/solutions,
-// which records the solution view for certification integrity.
+// redactProblemForPublic removes quiz answer keys and populates starter-code
+// metadata alongside the open reference solutions when the problem is unlocked.
 func redactProblemForPublic(p *ContentProblem) {
 	if p == nil {
 		return
@@ -220,6 +218,6 @@ func redactProblemForPublic(p *ContentProblem) {
 		p.SolutionMeta = meta
 	} else {
 		p.SolutionMeta = nil
+		p.Solutions = []ContentSolution{}
 	}
-	p.Solutions = []ContentSolution{}
 }

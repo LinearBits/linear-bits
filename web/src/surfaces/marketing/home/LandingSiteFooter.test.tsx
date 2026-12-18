@@ -177,8 +177,8 @@ describe('LandingSiteFooter', () => {
         onOpenMindMaps={vi.fn()}
         onOpenCourseMap={vi.fn()}
         onOpenDojo={vi.fn()}
-        onOpenProblems={vi.fn()}
-        onOpenPatternVerse={vi.fn()}
+        onOpenBigOCity={vi.fn()}
+        onOpenMemoryRooms={vi.fn()}
       />,
     );
 
@@ -187,13 +187,13 @@ describe('LandingSiteFooter', () => {
       ['Features', '#features'],
       ['Practice', '/learn/plans'],
       ['Pricing', '/pricing'],
-      ['Mind Maps', '/learn/mind-maps'],
+      ['Mind Maps & Alphabet', '/learn/memory/recall'],
       ['About', '/about'],
-      // Both are indexable in SEO_ROUTES but had no inbound link anywhere in the app.
       ['Courses', '/learn/map'],
       ['Game Dojos', '/learn/dojo'],
-      ['Memory gallery', '/learn/problems'],
-      ['City Cast', '/learn/pattern-verse'],
+      ['Memory System & BigO City', '/learn/memory'],
+      ['Memory House & Scenes', '/learn/memory/rooms'],
+      ['Spatial Worlds', '/learn/memory/worlds'],
     ] as const);
     for (const [name, path] of hrefs) {
       expect(screen.getByRole('link', { name }).getAttribute('href')).toBe(path);
@@ -297,7 +297,6 @@ describe('LandingSiteFooter', () => {
     const onOpenMemoryRooms = vi.fn();
     const onOpenMemoryAlphabet = vi.fn();
     const onOpenCertifications = vi.fn();
-    const onOpenPatternVerse = vi.fn();
     render(
       <LandingSiteFooter
         onOpenLearn={vi.fn()}
@@ -308,9 +307,8 @@ describe('LandingSiteFooter', () => {
         onOpenCodeStudio={onOpenCodeStudio}
         onOpenReviewDeck={onOpenReviewDeck}
         onOpenBigOCity={onOpenBigOCity}
-        onOpenPatternVerse={onOpenPatternVerse}
         onOpenMemoryRooms={onOpenMemoryRooms}
-        onOpenMemoryAlphabet={onOpenMemoryAlphabet}
+        onOpenMindMaps={onOpenMemoryAlphabet}
         onOpenCertifications={onOpenCertifications}
       />,
     );
@@ -324,10 +322,10 @@ describe('LandingSiteFooter', () => {
       ['How it works', '#journey'],
       ['Code Studio', '/learn/studio?item=two-sum-sorted'],
       ['Review deck', '/learn/mobile'],
-      ['BigO City', '/learn/memory-language'],
-      ['City Cast', '/learn/pattern-verse'],
-      ['Memory House', '/learn/memory-rooms'],
-      ['Memory Alphabet', '/learn/memory-alphabet'],
+      ['Memory System & BigO City', '/learn/memory'],
+      ['Memory House & Scenes', '/learn/memory/rooms'],
+      ['Spatial Worlds', '/learn/memory/worlds'],
+      ['Mind Maps & Alphabet', '/learn/memory/recall'],
       ['Certifications', '/learn/certifications'],
       ['Terms', '/terms'],
     ] as const);
@@ -339,37 +337,34 @@ describe('LandingSiteFooter', () => {
     }
     fireEvent.click(screen.getByRole('link', { name: 'Code Studio' }));
     fireEvent.click(screen.getByRole('link', { name: 'Review deck' }));
-    fireEvent.click(screen.getByRole('link', { name: 'BigO City' }));
-    fireEvent.click(screen.getByRole('link', { name: 'City Cast' }));
-    expect(screen.queryByRole('link', { name: 'Scene Book' })).toBeNull();
-    fireEvent.click(screen.getByRole('link', { name: 'Memory House' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Memory Alphabet' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Memory System & BigO City' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Memory House & Scenes' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Mind Maps & Alphabet' }));
     fireEvent.click(screen.getByRole('link', { name: 'Certifications' }));
     expect(onOpenCodeStudio).toHaveBeenCalledOnce();
     expect(onOpenReviewDeck).toHaveBeenCalledOnce();
     expect(onOpenBigOCity).toHaveBeenCalledOnce();
-    expect(onOpenPatternVerse).toHaveBeenCalledOnce();
     expect(onOpenMemoryRooms).toHaveBeenCalledOnce();
     expect(onOpenMemoryAlphabet).toHaveBeenCalledOnce();
     expect(onOpenCertifications).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Cookie settings' })).toBeTruthy();
   });
 
-  it('links the Scene Book and names the Discord page for what it is', () => {
-    const onOpenSceneBook = vi.fn();
+  it('links Memory House & Scenes and names the Discord page for what it is', () => {
+    const onOpenMemoryRooms = vi.fn();
     render(
       <LandingSiteFooter
         onOpenLearn={vi.fn()}
         onOpenPlans={vi.fn()}
         onOpenAbout={vi.fn()}
         onOpenCanvas={vi.fn()}
-        onOpenSceneBook={onOpenSceneBook}
+        onOpenMemoryRooms={onOpenMemoryRooms}
       />,
     );
-    const scenes = screen.getByRole('link', { name: 'Scene Book' });
-    expect(scenes.getAttribute('href')).toBe('/learn/scenes');
-    fireEvent.click(scenes);
-    expect(onOpenSceneBook).toHaveBeenCalledOnce();
+    const rooms = screen.getByRole('link', { name: 'Memory House & Scenes' });
+    expect(rooms.getAttribute('href')).toBe('/learn/memory/rooms');
+    fireEvent.click(rooms);
+    expect(onOpenMemoryRooms).toHaveBeenCalledOnce();
     // LinearBits does not run a bot; the page is a webhook payload template.
     const discord = screen.getByRole('link', { name: 'Discord coding riddles' });
     expect(discord.getAttribute('href')).toBe('/integrations/discord');
@@ -383,13 +378,12 @@ describe('LandingSiteFooter', () => {
         onOpenPlans={vi.fn()}
         onOpenAbout={vi.fn()}
         onOpenCanvas={vi.fn()}
-        onOpenSceneBook={vi.fn()}
         onOpenCourseMap={vi.fn()}
-        onOpenPatternVerse={vi.fn()}
         codeStudioHref="/learn/studio?item=two-sum-sorted"
         onOpenCodeStudio={vi.fn()}
         onOpenReviewDeck={vi.fn()}
         onOpenBigOCity={vi.fn()}
+        onOpenMemoryRooms={vi.fn()}
         onOpenMindMaps={vi.fn()}
         showLearn={false}
       />,
@@ -398,12 +392,10 @@ describe('LandingSiteFooter', () => {
       'Features',
       'Code Studio',
       'Review deck',
-      'Mind Maps',
-      'BigO City',
-      'City Cast',
-      'Scene Book',
-      'Memory House',
-      'Memory Alphabet',
+      'Mind Maps & Alphabet',
+      'Memory System & BigO City',
+      'Memory House & Scenes',
+      'Spatial Worlds',
       'Certifications',
       'Courses',
     ]) {

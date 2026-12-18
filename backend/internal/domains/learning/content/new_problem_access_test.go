@@ -20,9 +20,8 @@ func (s *problemCreateCapture) UpsertProblem(ctx context.Context, in ProblemInpu
 	return s.stubStore.UpsertProblem(ctx, in)
 }
 
-// A problem created without a tier is Pro: under migration 330 a missing
-// paywall row means Free, so every new problem used to open to Free and
-// signed-out learners and grow the 20-problem Free set.
+// New problems default to Free across all difficulties, while honoring explicit
+// "pro" or "free" overrides.
 func TestNewProblemPaywallRowsDefaultFromDifficultyAndAcceptOverride(t *testing.T) {
 	post := func(mux http.Handler, path, body string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
@@ -36,8 +35,8 @@ func TestNewProblemPaywallRowsDefaultFromDifficultyAndAcceptOverride(t *testing.
 			want    string
 		}{
 			{`,"difficulty":"Easy"`, newProblemAccessFree},
-			{`,"difficulty":"Medium"`, newProblemAccessPro},
-			{``, newProblemAccessPro},
+			{`,"difficulty":"Medium"`, newProblemAccessFree},
+			{``, newProblemAccessFree},
 			{`,"difficulty":"Easy","access":"pro"`, newProblemAccessPro},
 			{`,"difficulty":"Medium","access":" Free "`, newProblemAccessFree},
 		} {
@@ -70,8 +69,8 @@ func TestNewProblemPaywallRowsDefaultFromDifficultyAndAcceptOverride(t *testing.
 			want    string
 		}{
 			{`,"difficulty":"Easy"`, newProblemAccessFree},
-			{`,"difficulty":"Hard"`, newProblemAccessPro},
-			{``, newProblemAccessPro},
+			{`,"difficulty":"Hard"`, newProblemAccessFree},
+			{``, newProblemAccessFree},
 			{`,"difficulty":"Hard","access":"free"`, newProblemAccessFree},
 			{`,"difficulty":"Easy","access":"pro"`, newProblemAccessPro},
 		} {
@@ -96,12 +95,12 @@ func TestNewProblemPaywallRowsDefaultFromDifficultyAndAcceptOverride(t *testing.
 		rec := postContentImport(contentImportMux(store, actor), `{"rows":[
 			{"type":"problem","id":"easy-default","title":"Easy","courseId":"c","topicId":"t","difficulty":"Easy"},
 			{"type":"problem","id":"medium-default","title":"Medium","courseId":"c","topicId":"t","difficulty":"Medium"},
-			{"type":"problem","id":"override-free","title":"Override","courseId":"c","topicId":"t","difficulty":"Hard","access":"free"}
+			{"type":"problem","id":"override-pro","title":"Override","courseId":"c","topicId":"t","difficulty":"Hard","access":"pro"}
 		]}`)
 		if rec.Code != http.StatusCreated || len(store.rows) != 3 {
 			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 		}
-		if store.rows[0].Access != newProblemAccessFree || store.rows[1].Access != newProblemAccessPro || store.rows[2].Access != newProblemAccessFree {
+		if store.rows[0].Access != newProblemAccessFree || store.rows[1].Access != newProblemAccessFree || store.rows[2].Access != newProblemAccessPro {
 			t.Fatalf("tiers = %q, %q, %q", store.rows[0].Access, store.rows[1].Access, store.rows[2].Access)
 		}
 		for _, body := range []string{
@@ -123,9 +122,9 @@ func TestResolveNewProblemAccess(t *testing.T) {
 	}{
 		{"", "Easy", "free"},
 		{"", "easy", "free"},
-		{"", "Medium", "pro"},
-		{"", "Hard", "pro"},
-		{"", "", "pro"},
+		{"", "Medium", "free"},
+		{"", "Hard", "free"},
+		{"", "", "free"},
 		{"pro", "Easy", "pro"},
 		{"PRO", "Easy", "pro"},
 		{" free ", "Medium", "free"},

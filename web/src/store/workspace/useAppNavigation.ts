@@ -51,6 +51,7 @@ import {
   isCanvasFocus,
   isHardPlanWall,
   portableShareState,
+  redirectLegacyMemoryPathname,
   redirectLegacyVimPathname,
   resolveRouteFromLocation,
   runLegacyAppRedirects,
@@ -168,14 +169,7 @@ export function useAppNavigation(
       if (page === 'workspace' && openableSharedItemId && shared?.mode === 'visualize') {
         return 'visualize';
       }
-      if (
-        page === 'learn' ||
-        page === 'scenes' ||
-        page === 'memory-rooms' ||
-        page === 'memory-alphabet' ||
-        page === 'plans' ||
-        page === 'workspace'
-      ) {
+      if (page === 'learn' || page === 'learn-memory' || page === 'plans' || page === 'workspace') {
         return 'learn';
       }
     }
@@ -230,6 +224,7 @@ export function useAppNavigation(
     if (typeof location !== 'undefined') {
       redirectLoginPath();
       redirectLegacyVimPathname();
+      redirectLegacyMemoryPathname();
       redirectLegacyLearnPath();
       redirectMovedPath();
       if (runLegacyAppRedirects(null)) return 'home';
@@ -421,6 +416,7 @@ export function useAppNavigation(
   useEffect(() => {
     redirectLoginPath();
     redirectLegacyVimPathname();
+    redirectLegacyMemoryPathname();
     redirectLegacyLearnPath();
     redirectMovedPath();
     runLegacyAppRedirects(profile);

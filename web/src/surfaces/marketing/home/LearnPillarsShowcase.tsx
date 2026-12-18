@@ -43,7 +43,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
   const [sortStep, setSortStep] = useState(0);
   const cast = BIGO_CITY_CAST_SUMMARY.slice(0, 6);
   const currentSort = SORT_STEPS[sortStep] ?? SORT_STEPS[0];
-  const labsHref = viewer.canOpenExperiments ? '/experiments' : '/learn/mind-maps';
+  const labsHref = viewer.canOpenExperiments ? '/experiments' : '/learn/memory/recall';
 
   return (
     <section
@@ -135,7 +135,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
             <div className="flex flex-wrap items-center gap-3 border-t border-border-muted pt-3 text-xs">
               {viewer.canOpenMemoryLanguage && (
                 <LandingLink
-                  href="/learn/memory-language"
+                  href="/learn/memory"
                   className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                 >
                   Open BigO City
@@ -144,18 +144,20 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
               )}
               {viewer.canOpenMemoryRooms && (
                 <LandingLink
-                  href="/learn/memory-rooms"
+                  href="/learn/memory/rooms"
                   className="font-medium text-foreground-light hover:text-foreground"
                 >
                   Walk Memory House →
                 </LandingLink>
               )}
-              <LandingLink
-                href="/learn/rooms-studio"
-                className="font-medium text-foreground-light hover:text-foreground"
-              >
-                Rooms Studio →
-              </LandingLink>
+              {viewer.canOpenMemoryLanguage && (
+                <LandingLink
+                  href="/learn/memory/worlds"
+                  className="font-medium text-foreground-light hover:text-foreground"
+                >
+                  Rooms Studio →
+                </LandingLink>
+              )}
             </div>
           </article>
 
@@ -228,7 +230,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-3 text-xs">
               <LandingLink
-                href="/learn/animation-hub"
+                href={viewer.animationHref}
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 Open Animation Hub

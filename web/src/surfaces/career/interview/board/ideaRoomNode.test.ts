@@ -245,11 +245,11 @@ describe('links and practice', () => {
       note({ referenceId: 'city-kids-pd', palaceId: 'big-o-city' }),
       describeRoom(note({ referenceId: 'city-kids-pd', palaceId: 'big-o-city' }), null, undefined),
     );
-    expect(studio).toContain('palace=big-o-city');
+    expect(studio).toContain('/learn/memory/worlds/big-o-city');
     expect(studio).toContain('chamber=city-kids-pd');
     const scene = note({ referenceId: 'two-pointers' });
     expect(roomHref(scene, describeRoom(scene, null, undefined))).toBe(
-      '/learn/rooms-studio?palace=algorithms-house&chamber=two-pointers',
+      '/learn/memory/worlds/algorithms-house?chamber=two-pointers',
     );
     const own = note({ referenceId: 'two-sum-sorted' });
     expect(roomHref(own, describeRoom(own, null, undefined))).toContain('two-sum-sorted');

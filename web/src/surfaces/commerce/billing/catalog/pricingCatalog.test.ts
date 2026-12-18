@@ -319,11 +319,12 @@ describe('buildPricingModel', () => {
       expect.arrayContaining(['premium_content', 'memorization', 'mystery_key', 'personalization']),
     );
     const proCard = [
-      'premium_content',
       'personalization',
       'code_execution',
       'ai_coach',
       'post_solve_tools',
+      'premium_content',
+      'extra_solutions',
     ];
     expect(model.plans[1]?.cardFeatures).toEqual(proCard);
     const live = buildPricingModel(catalog(), { freeSetEnabled: true });
@@ -357,14 +358,7 @@ describe('buildPricingModel', () => {
     expect(
       buildPricingModel(null, { freeSetEnabled: true }).plans.find((p) => p.id === 'pro')
         ?.cardFeatures,
-    ).toEqual([
-      'premium_content',
-      'personalization',
-      'code_execution',
-      'ai_coach',
-      'post_solve_tools',
-      'auto_apply',
-    ]);
+    ).toEqual(['personalization', 'code_execution', 'ai_coach', 'post_solve_tools', 'auto_apply']);
     expect(model.plans.find((p) => p.id === 'pro')?.cardFeatures).toContain('auto_apply');
     // AI Coach is sold from the `ai_requests` allowance, so it reaches /pricing
     // with the live number and never on a plan whose allowance is zero.
@@ -388,16 +382,18 @@ describe('buildPricingModel', () => {
     expect(noCoach.groups.flatMap((g) => g.features).map((f) => f.key)).not.toContain('ai_coach');
   });
 
-  it('leads the Pro card with Medium & Hard problems, account saving, hosted runs, AI Coach and Go further', () => {
+  it('leads the Free card with the full problem library and the Pro card with account saving, hosted runs, AI Coach and Go further', () => {
     const model = buildPricingModel(null);
     const pro = model.plans.find((p) => p.id === 'pro');
     const free = model.plans.find((p) => p.id === 'free');
-    expect(pro?.cardFeatures.slice(0, 5)).toEqual([
-      'premium_content',
+    expect(free?.grants('premium_content')).toBe(true);
+    expect(free?.cardFeatures[0]).toBe('premium_content');
+    expect(pro?.cardFeatures).toEqual([
       'personalization',
       'code_execution',
       'ai_coach',
       'post_solve_tools',
+      'auto_apply',
     ]);
     // Saving learning to the account is Pro; Free keeps it in the browser.
     expect(free?.grants('personalization')).toBe(false);
@@ -588,12 +584,10 @@ describe('buildPricingModel', () => {
     const model = buildPricingModel(catalog());
     const feature = model.groups[0]?.features[0];
 
-    expect(feature?.label).toBe('Medium & Hard problems (complete library)');
-    expect(feature?.description).toMatch(/Practice all Medium and Hard problems/);
+    expect(feature?.label).toBe('Full problem library (Easy, Medium & Hard)');
+    expect(feature?.description).toMatch(/Practice every Easy, Medium, and Hard problem/);
     const live = buildPricingModel(catalog(), { problemCount: 391 });
-    expect(live.groups[0]?.features[0]?.label).toBe(
-      'All Medium & Hard problems (391-problem library)',
-    );
+    expect(live.groups[0]?.features[0]?.label).toBe('Full problem library (391 problems)');
     expect(feature?.description).not.toMatch(/\d+ tokens?/);
   });
 
@@ -735,7 +729,7 @@ describe('buildPricingModel', () => {
     expect(model.plans.map((p) => p.id)).toEqual(['free', 'pro']);
     // Fallback still resolves labels so the cards are never blank.
     expect(model.groups.flatMap((g) => g.features).map((f) => f.label)).toContain(
-      'Medium & Hard problems (complete library)',
+      'Full problem library (Easy, Medium & Hard)',
     );
     expect(model.groups.flatMap((g) => g.features).map((f) => f.label)).toContain(
       'Memory House & Scene Book',

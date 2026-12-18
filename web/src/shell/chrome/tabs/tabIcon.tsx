@@ -5,11 +5,9 @@
 import {
   BookA,
   BookMarked,
-  BookOpen,
+  Brain,
   Calendar,
   LayoutGrid,
-  DoorOpen,
-  Drama,
   FlaskConical,
   Gamepad2,
   GraduationCap,
@@ -17,7 +15,6 @@ import {
   Info,
   Library,
   Map as MapIcon,
-  Network,
   NotebookPen,
   Shield,
   ShoppingBag,
@@ -27,7 +24,6 @@ import {
 } from 'lucide-react';
 import { parsePageFromPathname, type AppPage } from '@/lib/navigation/appRoute';
 import { CellPhoneIcon } from '@/shell/chrome/CellPhoneIcon';
-import { MemoryHouseIcon } from '@/shell/chrome/HeaderWayfindingIcons';
 import { LessonMark, ProblemMark } from '@/surfaces/learning/learn/marks/LessonMark';
 import { splitAppUrl, tabSurfaceKindForUrl, type TabSurfaceKind } from './tabIdentity';
 
@@ -41,17 +37,12 @@ const SURFACE_ICONS: Readonly<Record<TabSurfaceKind, LucideIcon>> = {
 /** Destinations that are not a studio item — match the nav glyph where one exists. */
 const PAGE_ICONS: Readonly<Partial<Record<AppPage, LucideIcon>>> = {
   learn: GraduationCap,
-  'pattern-verse': Drama,
+  'learn-memory': Brain,
   plans: BookMarked,
   mobile: CellPhoneIcon,
   workspace: Library,
-  scenes: BookOpen,
-  'memory-rooms': MemoryHouseIcon,
-  'memory-alphabet': BookA,
-  'memory-language': DoorOpen,
   scratch: NotebookPen,
   course: MapIcon,
-  'mind-maps': Network,
   dojo: Gamepad2,
   tech: BookA,
   experiments: FlaskConical,

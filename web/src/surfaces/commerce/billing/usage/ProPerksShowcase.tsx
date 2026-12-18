@@ -180,8 +180,8 @@ export function ProPerksShowcase({
             Free vs. Pro features
           </h3>
           <p className="text-[length:var(--fs-xs)] text-ink3">
-            Every authored lesson is free. Pro saves your learning to your account and adds hosted
-            runs and AI help.
+            Every authored problem and lesson is free. Pro saves your learning to your account and
+            adds hosted runs and AI help.
           </p>
         </div>
         {planId === 'free' && upgrade ? (

@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { webPageNode } from '@/lib/seo/structuredData';
 import { LandingShell } from '@/shell/landing/LandingShell';
 import { Hero } from './sections/Hero';
 import { Products } from './sections/Products';
 import { Pricing } from './sections/Pricing';
 import { CallToAction } from './sections/CallToAction';
-import { companySectionFor, scrollToSectionWhenReady } from './lib/deepLink';
+import { companyTargetSection, scrollToSectionWhenReady } from './lib/deepLink';
 
 /**
  * Level 1 Platform Front Door (`/` and `/company`):
@@ -24,8 +25,22 @@ export default function CompanySitePage() {
   );
 
   useEffect(() => {
-    const section = companySectionFor(window.location.pathname);
-    return section ? scrollToSectionWhenReady(section) : undefined;
+    let cancelScroll: (() => void) | undefined;
+    let previousKey = '';
+    const followSection = () => {
+      const key = `${window.location.pathname}${window.location.hash}`;
+      if (key === previousKey) return;
+      previousKey = key;
+      cancelScroll?.();
+      const section = companyTargetSection(window.location.pathname, window.location.hash);
+      cancelScroll = section ? scrollToSectionWhenReady(section) : undefined;
+    };
+    followSection();
+    const unsubscribe = subscribeAppLocation(followSection);
+    return () => {
+      cancelScroll?.();
+      unsubscribe();
+    };
   }, []);
 
   return (

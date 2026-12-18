@@ -52,7 +52,6 @@ export function pickerCollection(
   selected: Peg,
   spelledQueue: readonly string[],
 ): readonly Peg[] {
-  if (mode === 'room') return ALL_PEGS;
   if (mode === 'spell' && spelledQueue.length > 0)
     return spelledQueue.flatMap((id) => {
       const peg = ALL_PEGS.find((item) => item.id === id);

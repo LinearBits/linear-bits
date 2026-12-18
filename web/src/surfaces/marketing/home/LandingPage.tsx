@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlagReader } from '@/platform/config/useSiteConfigFeatures';
 import { useFreeTierCopy } from '@/surfaces/commerce/billing/catalog/freeTierCopy';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
@@ -9,9 +10,10 @@ import { FREE_TIER_FAQ_QUESTION, HOME_FAQ } from '@/lib/seo/faq';
 import { learnLandingNodes } from '@/lib/seo/learnLanding';
 import { startFreeRoom } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingShell } from '@/shell/landing/LandingShell';
+import { revealLandingSectionElement } from '@/shell/landing/landingNav';
+import { useLandingViewerState } from '@/shell/landing/useLandingViewerState';
 import { LandingExperience } from './LandingExperience';
 import { LandingCmsHero } from './LandingCmsHero';
-import type { GatedRoute } from '@/lib/navigation/routeDefs';
 import { homeFlagsFor, routeOpenWith, type HomeFlags } from './homeContent';
 import type { StartPlacement } from './heroCopy';
 import { track } from '@/lib/analytics/track';
@@ -40,7 +42,8 @@ export function LandingPage() {
       const id = hash.slice(1);
       if (!LANDING_ANCHORS.has(id)) return;
       frame = requestAnimationFrame(() => {
-        document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        const target = document.getElementById(id);
+        if (target) revealLandingSectionElement(target);
       });
     };
     followAnchor();
@@ -56,11 +59,13 @@ export function LandingPage() {
     enterProblemInMode,
     enterProfile,
     enterPricing,
-    enterMemoryLanguage,
+    enterMemory,
     navigateToAppUrl,
   } = useWorkspaceNavigation();
   const freeTierText = useFreeTierCopy();
+  const { settled = true } = useSiteConfig();
   const readFlag = useFeatureFlagReader();
+  const landingViewer = useLandingViewerState();
   const jobsAccess = useJobsAccess();
   const flags = useMemo<HomeFlags>(
     () => homeFlagsFor(readFlag, jobsAccess),
@@ -84,10 +89,9 @@ export function LandingPage() {
     [landingFaq],
   );
 
-  const routeOpen = (route: GatedRoute) => routeOpenWith(readFlag, route);
-  const billingEnabled = routeOpen('pricing');
+  const billingEnabled = settled && routeOpenWith(readFlag, 'pricing');
   const openLearn = useCallback(() => enterBrowse(), [enterBrowse]);
-  const openBigOCity = useCallback(() => enterMemoryLanguage(), [enterMemoryLanguage]);
+  const openBigOCity = useCallback(() => enterMemory(), [enterMemory]);
   const onStartFreeRoom = useCallback(
     (placement: StartPlacement) => {
       track('hero_cta_click', {
@@ -108,8 +112,8 @@ export function LandingPage() {
       subNav={[
         { label: 'Command Deck', href: '/home', active: true },
         { label: 'Courses', href: '/learn/map' },
-        ...(flags.memoryLanguage ? [{ label: 'BigO City', href: '/learn/memory-language' }] : []),
-        { label: 'Animation Hub', href: '/learn/animation-hub' },
+        ...(flags.memoryLanguage ? [{ label: 'BigO City', href: '/learn/memory' }] : []),
+        { label: 'Animation Hub', href: landingViewer.animationHref },
         { label: 'Code Studio', href: '/learn/studio' },
         ...(flags.tech ? [{ label: 'Tech Prep', href: '/learn/tech' }] : []),
       ]}

@@ -135,7 +135,7 @@ func TestProblemDoodlesFollowTheSolutionGate(t *testing.T) {
 		})
 	}
 
-	t.Run("pro member gets the explainer with code scene redacted", func(t *testing.T) {
+	t.Run("entitled member gets the explainer with verbatim code scene", func(t *testing.T) {
 		rec := fetchDoodles(t, handler(pro), "/api/content/problems/two-sum-sorted/doodles")
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
@@ -159,8 +159,8 @@ func TestProblemDoodlesFollowTheSolutionGate(t *testing.T) {
 				continue
 			}
 			sawCodeStep = true
-			if step.Scene.Code != "" {
-				t.Fatalf("/doodles leaked reference code in code step: %q", step.Scene.Code)
+			if step.Scene.Code == "" {
+				t.Fatalf("/doodles omitted reference code in code step")
 			}
 			if len(step.Scene.Notes) == 0 {
 				t.Fatalf("/doodles dropped line notes from code step")

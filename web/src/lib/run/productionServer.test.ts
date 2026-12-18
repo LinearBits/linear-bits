@@ -409,7 +409,6 @@ describe('proxyStaticRequest SPA vs asset 404', () => {
     const CHILD_POLICY: Partial<
       Record<AppPage, 'structural' | 'sitemap' | 'unindexed' | 'redirected' | 'dev-only'>
     > = {
-      'mind-maps': 'structural',
       book: 'structural',
       manage: 'structural',
       verify: 'structural',
@@ -417,10 +416,7 @@ describe('proxyStaticRequest SPA vs asset 404', () => {
       jobs: 'structural',
       erp: 'structural',
       course: 'sitemap',
-      problems: 'sitemap',
-      'memory-language': 'sitemap',
-      'big-o-city': 'unindexed',
-      palaces: 'unindexed',
+      'learn-memory': 'sitemap',
       articles: 'unindexed',
       tech: 'redirected',
       experiments: 'dev-only',

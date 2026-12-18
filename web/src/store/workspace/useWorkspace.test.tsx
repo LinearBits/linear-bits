@@ -83,7 +83,7 @@ describe('useWorkspace granular selectors', () => {
 
 describe('learner navigation history', () => {
   it('enters a My Learning tab in one entry, and a redirect shim replaces itself', () => {
-    window.history.replaceState(null, '', '/learn/problems');
+    window.history.replaceState(null, '', '/learn/memory/rooms');
     const nav = renderHook(() => useWorkspaceNavigation(), { wrapper });
     const depth = window.history.length;
 
@@ -98,7 +98,7 @@ describe('learner navigation history', () => {
   });
 
   it('lets Back close an overlay in place, then cross pages with a route resync', async () => {
-    window.history.replaceState(null, '', '/learn/problems');
+    window.history.replaceState(null, '', '/learn/memory/rooms');
     const nav = renderHook(() => useWorkspaceNavigation(), { wrapper });
     const problemsRoute = nav.result.current.route;
 
@@ -114,12 +114,12 @@ describe('learner navigation history', () => {
     expect(nav.result.current.route).toBe(plansRoute);
 
     act(() => window.history.back());
-    await waitFor(() => expect(location.pathname).toBe('/learn/problems'));
+    await waitFor(() => expect(location.pathname).toBe('/learn/memory/rooms'));
     await waitFor(() => expect(nav.result.current.route).toBe(problemsRoute));
   });
 
   it('carries an open Quick Scratch drawer through an in-app link', () => {
-    window.history.replaceState(null, '', '/learn/problems?scratch=pad-1&anim=two-sum');
+    window.history.replaceState(null, '', '/learn/memory/rooms?scratch=pad-1&anim=two-sum');
     const nav = renderHook(() => useWorkspaceNavigation(), { wrapper });
     act(() => nav.result.current.navigateToAppUrl('/learn/plans'));
     expect(`${location.pathname}${location.search}`).toBe('/learn/plans?scratch=pad-1');

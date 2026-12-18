@@ -171,8 +171,6 @@ export function publicProblemRoomImageUrl(itemId: string, imageUrl: string): str
   return normalized;
 }
 
-export const PUBLIC_PROBLEM_ROOM_IMAGE_SIZES = '(max-width: 720px) calc(100vw - 18px), 1024px';
-
 export function publicProblemRoomImageSrcSet(itemId: string, imageUrl: string): string | undefined {
   const approved = publicProblemPreviewAsset(itemId);
   const full = publicProblemRoomImageUrl(itemId, imageUrl);

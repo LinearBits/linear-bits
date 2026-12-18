@@ -188,12 +188,12 @@ func TestProProblemSplitPaywallBehavior(t *testing.T) {
 		if got.Locked {
 			t.Errorf("pro learner should have pro problem unlocked")
 		}
-		if len(got.Solutions) != 0 || len(got.SolutionMeta) == 0 {
-			t.Errorf("pro learner should receive solutionMeta with solutions redacted on /problems/{id}: %+v", got)
+		if len(got.Solutions) == 0 || len(got.SolutionMeta) == 0 {
+			t.Errorf("entitled learner should receive solutions and solutionMeta on /problems/{id}: %+v", got)
 		}
 		sols := fetchProblemSolutions(t, h, "/api/content/problems/"+proProbID+"/solutions")
-		if sols.Locked || len(sols.Solutions) == 0 || !sols.Recorded {
-			t.Errorf("pro learner should receive recorded full solutions from /solutions: %+v", sols)
+		if sols.Locked || len(sols.Solutions) == 0 || sols.Recorded {
+			t.Errorf("entitled learner should receive unpenalized full solutions from /solutions: %+v", sols)
 		}
 		if h.ProblemLockedForProfile(ctx, proViewer, proProbID) {
 			t.Errorf("pro learner should have ProblemLockedForProfile=false")

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { Item } from '@/content/types';
 import { solutionCodeVariants, type CodeVariant } from '@/domain/learn/codeVariants';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
@@ -37,38 +37,35 @@ export type SolutionViewGate = Readonly<{
 }>;
 
 /**
- * A signed-in learner's reference reveal goes through the solutions endpoint,
- * which records the view: a pass verified after it is "assisted" and does not
- * count toward certifications. The learner agrees to that first.
+ * Reference solution views are open immediately with no consent gate: when a
+ * caller passes a non-null `item` (for deferred code blocks where inline source
+ * was omitted), this loads `/solutions` automatically without requiring a
+ * click-through prompt.
  */
 export function useSolutionViewGate(item: Pick<Item, 'id' | 'pluginId'> | null): SolutionViewGate {
   const auth = useAuthOptional();
   const signedIn = !!item && !!auth?.userId && !auth.isAnonymous;
-  const [accepted, setAccepted] = useState(false);
-  useEffect(() => setAccepted(false), [item?.id]);
   const view = useAccountQuery(
-    signedIn ? solutionViewQuery(problemContentIdForItem(item), item.id) : null,
-    { enabled: accepted },
+    item ? solutionViewQuery(problemContentIdForItem(item), item.id) : null,
+    { enabled: !!item && auth?.loading !== true },
   );
-  const recorded = view.data != null;
-  const recording = accepted && view.isFetching;
-  const failed = accepted && view.isError && !view.isFetching;
+  const recording = !!item && view.isFetching;
+  const failed = !!item && view.isError && !view.isFetching;
   const viewData = view.data ?? null;
   const refetch = view.refetch;
   const accept = useCallback(() => {
-    if (accepted) void refetch();
-    else setAccepted(true);
-  }, [accepted, refetch]);
+    void refetch();
+  }, [refetch]);
   return useMemo(
     () => ({
       signedIn,
-      needsConsent: signedIn && !recorded,
+      needsConsent: false,
       recording,
       failed,
       data: viewData,
       accept,
     }),
-    [accept, failed, recorded, recording, signedIn, viewData],
+    [accept, failed, recording, signedIn, viewData],
   );
 }
 

@@ -6,14 +6,10 @@ import {
   prefetchAnalyticsPage,
   prefetchDojoRouteRoot,
   prefetchLearnMapPage,
-  prefetchMemoryAlphabetPage,
-  prefetchMemoryRoomsPage,
-  prefetchMindMapsPage,
+  prefetchMemoryHubPage,
   prefetchOnboardingPage,
-  prefetchPatternVersePage,
   prefetchPricingPage,
   prefetchPublicBookingPage,
-  prefetchPublicProblemsPage,
   prefetchScratchPad,
 } from '@/shell/prefetchRouteChunks';
 import { AdminEntryRoute } from '@/shell/routing/pages/AdminEntryRoute';
@@ -41,14 +37,6 @@ const ArticleStudio = lazy(() =>
   import('@/surfaces/learning/article-studio/ArticleStudio').then((m) => ({
     default: m.ArticleStudio,
   })),
-);
-const BigOTransitAtlasPage = lazy(() =>
-  import('@/surfaces/marketing/atlas/BigOTransitAtlasPage').then((m) => ({
-    default: m.BigOTransitAtlasPage,
-  })),
-);
-const CityApp = routedApp(() =>
-  import('@memory/city/CityApp').then((m) => ({ default: m.CityApp })),
 );
 const BlindspotQuiz = lazy(() =>
   import('@/surfaces/learning/tools/BlindspotQuiz').then((m) => ({ default: m.BlindspotQuiz })),
@@ -106,42 +94,21 @@ const MyInterviewsPage = lazy(() =>
     default: m.MyInterviewsPage,
   })),
 );
-const MemorySystemPage = lazy(() =>
-  import('@/surfaces/learning/learn/memory/MemorySystemPage').then((m) => ({
-    default: m.MemorySystemPage,
-  })),
+const MemoryHubPage = lazy(() =>
+  prefetchMemoryHubPage().then((m) => ({ default: m.MemoryHubPage })),
 );
 const McpLandingPage = lazy(() =>
   import('@/surfaces/account/mcp/McpLandingPage').then((m) => ({ default: m.McpLandingPage })),
 );
-const MemoryAlphabetPage = lazy(() =>
-  prefetchMemoryAlphabetPage().then((m) => ({ default: m.MemoryAlphabetPage })),
-);
-const MemoryLanguagePage = lazy(() =>
-  import('@memory/reader/MemoryLanguagePage').then((m) => ({ default: m.MemoryLanguagePage })),
-);
-const MemoryRoomsPage = lazy(() =>
-  prefetchMemoryRoomsPage().then((m) => ({ default: m.MemoryRoomsPage })),
-);
-const MindMapsPage = lazy(() => prefetchMindMapsPage().then((m) => ({ default: m.MindMapsPage })));
 const MobileApp = lazy(() =>
   import('@/surfaces/learning/learn/mobile/MobileApp').then((m) => ({ default: m.MobileApp })),
 );
 const OnboardingPage = lazy(() =>
   prefetchOnboardingPage().then((m) => ({ default: m.OnboardingPage })),
 );
-const PalacesApp = routedApp(() =>
-  import('@memory/palaces/PalacesApp').then((m) => ({ default: m.PalacesApp })),
-);
-const PatternVersePage = lazy(() =>
-  prefetchPatternVersePage().then((m) => ({ default: m.PatternVersePage })),
-);
 const PricingPage = lazy(() => prefetchPricingPage().then((m) => ({ default: m.PricingPage })));
 const PrivacyPage = lazy(() =>
   import('@/surfaces/marketing/legal/LegalPageRoute').then((m) => ({ default: m.PrivacyPage })),
-);
-const PublicProblemsPage = lazy(() =>
-  prefetchPublicProblemsPage().then((m) => ({ default: m.PublicProblemsPage })),
 );
 const ProfilePage = lazy(() =>
   import('@/surfaces/account/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })),
@@ -152,21 +119,8 @@ const RedeemGiftPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('@/shell/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
 );
-const RoomsStudioRoute = lazy(() =>
-  import('@/shell/routing/RoomsStudioRoute').then((m) => ({ default: m.RoomsStudioRoute })),
-);
-const SceneBookPage = lazy(() =>
-  import('@/surfaces/learning/learn/scenes/SceneBookPage').then((m) => ({
-    default: m.SceneBookPage,
-  })),
-);
 const ScratchPadPage = lazy(() =>
   prefetchScratchPad().then((m) => ({ default: m.ScratchPadPage })),
-);
-const MemoryHouseShowcasePage = lazy(() =>
-  import('@/surfaces/marketing/showcase/MemoryHouseShowcasePage').then((m) => ({
-    default: m.MemoryHouseShowcasePage,
-  })),
 );
 const StreakBadgePage = lazy(() =>
   import('@/surfaces/learning/tools/StreakBadgePage').then((m) => ({ default: m.StreakBadgePage })),
@@ -202,8 +156,6 @@ export const GENERATED_ROUTES = {
   },
   'animation-hub': { Component: AnimationHubRoute, label: 'Animation Hub', adminOnly: true },
   articles: { Component: ArticleStudio, label: 'Articles', adminTierOnly: true },
-  'big-o-atlas': { Component: BigOTransitAtlasPage, label: 'BigO City Transit Atlas' },
-  'big-o-city': { Component: CityApp, label: 'BigO City' },
   'blindspot-test': { Component: BlindspotQuiz, label: 'Algorithm Recall Quiz' },
   book: { Component: PublicBookingPage, label: 'Book a meeting', chrome: 'none' },
   calendly: {
@@ -241,59 +193,31 @@ export const GENERATED_ROUTES = {
   },
   jobs: { Component: JobsRoute, label: 'Jobs' },
   learn: { Component: LearnStudioRoute, label: 'My Learning', sync: true },
-  'learn-memory': { Component: MemorySystemPage, label: 'Memory System' },
-  manage: { Component: PublicBookingPage, label: 'Manage your booking', chrome: 'none' },
-  mcp: { Component: McpLandingPage, label: 'LinearBits MCP Server' },
-  'memory-alphabet': {
-    Component: MemoryAlphabetPage,
-    label: 'Memory alphabet — a picture for every digit and letter',
-  },
-  'memory-language': {
-    Component: MemoryLanguagePage,
-    label: 'BigO City — characters, rooms, and the memory-room field grammar',
+  'learn-memory': {
+    Component: MemoryHubPage,
+    label: 'Memory System — Grammar, Rooms, Worlds & Recall',
     sync: true,
-    catalog: false,
-  },
-  'memory-rooms': {
-    Component: MemoryRoomsPage,
-    label: 'Memory House — walkable rooms',
-    sync: true,
-    planFeature: 'problem_scenes',
-    seo: 'learn-memory-rooms',
-  },
-  'mind-maps': {
-    Component: MindMapsPage,
-    label: 'Mind map deck — one memory model per topic',
     catalog: true,
   },
+  manage: { Component: PublicBookingPage, label: 'Manage your booking', chrome: 'none' },
+  mcp: { Component: McpLandingPage, label: 'LinearBits MCP Server' },
   mobile: { Component: MobileApp, label: 'Mobile swipe practice', sync: true },
   onboarding: {
     Component: OnboardingPage,
     label: 'Get started — walk your first room',
     chrome: 'none',
   },
-  palaces: { Component: PalacesApp, label: 'Memory Palaces — walkable 2D worlds & active recall' },
-  'pattern-verse': { Component: PatternVersePage, label: 'City cast — BigO City' },
   plans: { Component: LearnStudioRoute, label: 'Practice', sync: true },
   pricing: { Component: PricingPage, label: 'Pricing — plans & billing', catalog: true },
   privacy: { Component: PrivacyPage, label: 'Privacy Policy' },
-  problems: { Component: PublicProblemsPage, label: 'Memory gallery', sync: true, catalog: false },
   profile: { Component: ProfilePage, label: 'Your profile', sync: true },
   redeem: { Component: RedeemGiftPage, label: 'Claim your free access', chrome: 'none' },
   'reset-password': { Component: ResetPasswordPage, label: 'Reset your password', chrome: 'none' },
-  'rooms-studio': { Component: RoomsStudioRoute, label: '3D Rooms Studio', sync: true },
-  scenes: {
-    Component: SceneBookPage,
-    label: 'Scene Book',
-    planFeature: 'problem_scenes',
-    seo: 'learn-scenes',
-  },
   scratch: {
     Component: ScratchPadPage,
     label: 'My Scratch — bookmarks, tags, and notes',
     sync: true,
   },
-  showcase: { Component: MemoryHouseShowcasePage, label: 'Sample Memory House profiles' },
   store: { Component: PricingPage, label: 'Pricing', sync: true },
   'streak-badge': { Component: StreakBadgePage, label: 'Streak Badge' },
   subscribed: { Component: SubscribedPage, label: 'Subscription status', sync: true },

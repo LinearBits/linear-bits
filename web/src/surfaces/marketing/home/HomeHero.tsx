@@ -263,7 +263,7 @@ export function HomeHero({
                 <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
                   Browse Courses
                 </LandingLink>
-                <LandingLink href="/learn/animation-hub" className="lb-btn lb-btn--subtle">
+                <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--subtle">
                   Animation Hub →
                 </LandingLink>
               </>

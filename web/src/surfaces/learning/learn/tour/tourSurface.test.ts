@@ -54,7 +54,7 @@ describe('hasPageTour', () => {
 
   it('leaves the walkthrough screens and marketing pages alone', () => {
     expect(hasPageTour('learn')).toBe(false);
-    expect(hasPageTour('memory-rooms')).toBe(false);
+    expect(hasPageTour('learn-memory')).toBe(false);
     expect(hasPageTour('home')).toBe(false);
     expect(hasPageTour('workspace')).toBe(false);
   });

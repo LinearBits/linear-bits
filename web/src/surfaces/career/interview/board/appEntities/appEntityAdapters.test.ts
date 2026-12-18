@@ -200,7 +200,7 @@ describe('scene adapter', () => {
       blurb: 'One picture per trigger.',
     });
     expect(loaded?.gate).toEqual({ type: 'catalog', itemId: 'two-sum' });
-    expect(sceneAdapter.href('two-sum')).toMatch(/\/learn\/scenes#p\/two-sum$/);
+    expect(sceneAdapter.href('two-sum')).toMatch(/\/learn\/memory\/rooms#p\/two-sum$/);
     expect(await sceneAdapter.load('not-in-book')).toBeNull();
   });
 });

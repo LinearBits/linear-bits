@@ -1,7 +1,16 @@
-import { decodeRoutePart, getHashBody, readCurrentPage, writeAppUrl } from './appRoute';
+import {
+  decodeRoutePart,
+  getAppBasePath,
+  getHashBody,
+  pushAppUrl,
+  readCurrentPage,
+  replaceAppUrl,
+} from './appRoute';
+import { isMemoryRecallPath } from './memoryHubRoute';
+import { parseSearchString, searchForAppPage } from './shareQuery';
 
-/** Studio modes on `/learn/memory-alphabet`. */
-const MEMORY_ALPHABET_MODES = ['build', 'room', 'stories', 'spell', 'drill', 'rules'] as const;
+/** Studio modes on `/learn/memory/recall?view=alphabet`. */
+const MEMORY_ALPHABET_MODES = ['build', 'stories', 'spell', 'drill', 'rules'] as const;
 
 export type MemoryAlphabetMode = (typeof MEMORY_ALPHABET_MODES)[number];
 
@@ -12,22 +21,22 @@ export interface MemoryAlphabetHashTarget {
 }
 
 function alphabetRouteBody(hash: string, pathname?: string): string | null {
-  const page = pathname !== undefined ? readCurrentPage(pathname) : readCurrentPage();
-  if (page !== 'memory-alphabet') return null;
+  const path = pathname ?? (typeof location !== 'undefined' ? location.pathname : '');
+  if (!isMemoryRecallPath(path)) return null;
   return getHashBody(hash);
 }
 
-/** True when the current URL is the Memory alphabet route. */
+/** True when the current URL is the Memory recall / alphabet route. */
 export function isMemoryAlphabetHash(hash: string, pathname?: string): boolean {
   return alphabetRouteBody(hash, pathname) !== null;
 }
 
 /**
- * Parse Memory alphabet hashes on `/learn/memory-alphabet`:
+ * Parse Memory alphabet hashes on `/learn/memory/recall?view=alphabet`:
  * - `#` or `#build` — the build studio
- * - `#room` / `#stories` / `#spell` / `#drill` / `#rules` — that studio
+ * - `#stories` / `#spell` / `#drill` / `#rules` — that studio / rules drawer
  *
- * Unknown bodies, the retired `#classic-board` among them, read as build.
+ * Unknown bodies (`#room` and `#classic-board` among them) read as `build`.
  */
 export function parseMemoryAlphabetHash(
   hash: string,
@@ -46,14 +55,19 @@ function memoryAlphabetHashBody(mode: MemoryAlphabetMode): string {
   return mode === 'build' ? '' : mode;
 }
 
-/** Write a studio mode hash. */
+/** Write a studio mode hash on `/learn/memory/recall?view=alphabet`. */
 export function writeMemoryAlphabetHash(
   mode: MemoryAlphabetMode,
   opts?: { replace?: boolean },
 ): void {
   if (typeof location === 'undefined') return;
-  if (readCurrentPage() !== 'memory-alphabet') return;
-  writeAppUrl('memory-alphabet', memoryAlphabetHashBody(mode), {
-    replace: opts?.replace !== false,
-  });
+  if (!isMemoryRecallPath(location.pathname)) return;
+  const search = searchForAppPage(location.search, 'learn-memory', readCurrentPage());
+  const params = parseSearchString(search);
+  params.set('view', 'alphabet');
+  const qs = params.toString();
+  const body = memoryAlphabetHashBody(mode);
+  const url = `${getAppBasePath()}/learn/memory/recall${qs ? `?${qs}` : ''}${body ? `#${body}` : ''}`;
+  if (opts?.replace === false) pushAppUrl(url);
+  else replaceAppUrl(url);
 }

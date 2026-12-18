@@ -62,7 +62,7 @@ function leadRows({
           ? `All ${countLabel(freeCount, 'Easy problem')}, lessons, and checkpoints`
           : problemCount && problemCount > 0
             ? `All ${countLabel(problemCount, 'problem')}, lessons, and reference solutions`
-            : 'Every Easy problem, lesson, and checkpoint',
+            : 'The full problem library, lessons, and reference solutions',
       hint: 'Reference solutions in every language, alternate solutions, Memory Rooms, Scene Book, Doodles, Similarity, games, and supported browser-local runs.',
       includedEverywhere: true,
     },

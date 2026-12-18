@@ -136,9 +136,10 @@ describe('PracticeLockedNotice asks in the product order', () => {
     expect(screen.getByText('Run starts with a free account')).toBeTruthy();
     expect(
       screen.getByText(
-        'Every Easy problem and lesson is free. A free account keeps your bookmarks and tags.',
+        'Every problem, reference solution, Doodle, and Memory Room is free with an account, and Easy problems open without signing in. A free account also keeps your bookmarks and tags.',
       ),
     ).toBeTruthy();
+    expect(screen.queryByTestId('pro-tease-highlights')).toBeNull();
     expect(screen.queryByText(/20 core problems/)).toBeNull();
     expect(screen.queryByTestId('token-unlock-button')).toBeNull();
   });

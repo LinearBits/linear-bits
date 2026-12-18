@@ -23,5 +23,3 @@ export function prefetchPlansSurface() {
   }
   return plansPromise;
 }
-
-export { prefetchMemoryRooms } from './memoryLanguageChunks';

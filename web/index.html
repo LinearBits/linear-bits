@@ -285,7 +285,7 @@
           try {
             if (localStorage.getItem('linear-pad:auth-signed-in-hint') === '1') bootRoute = 'app';
           } catch (e) { }
-        } else if (path === '/learn/memory-language/search-and-order') {
+        } else if (path === '/learn/memory/grammar/search-and-order') {
           bootRoute = 'memory-chapter';
         } else if (path === '/learn') {
           bootRoute = 'learn';
@@ -895,7 +895,7 @@
         <p class="boot-route__summary">Use the number of windows, the discarded space, and the room architecture.</p>
         <img class="boot-chapter-preview" width="768" height="429" alt="Seven jars ordered from frost to steam" />
         <script>
-          if (location.pathname.replace(/\/+$/, '') === '/learn/memory-language/search-and-order') {
+          if (location.pathname.replace(/\/+$/, '') === '/learn/memory/grammar/search-and-order') {
             var chapterPreview = document.currentScript.previousElementSibling;
             chapterPreview.setAttribute('data-boot-preload', '');
             chapterPreview.src = '/assets/memory-language/quiz/too-hot-too-cold-768.webp';

@@ -175,6 +175,14 @@ function roomFromUrl(url: URL): IdeaBoardEntityRef | null {
     const palace = url.searchParams.get('palace');
     return chamber ? { kind: 'room', id: chamber, ...(palace ? { palaceId: palace } : {}) } : null;
   }
+  const worldsMatch = url.pathname.match(/\/learn\/memory\/worlds(?:\/([^/]+))?\/?$/);
+  if (worldsMatch) {
+    const chamber = url.searchParams.get('chamber');
+    const palace = worldsMatch[1]
+      ? decodeURIComponent(worldsMatch[1])
+      : (url.searchParams.get('world') ?? url.searchParams.get('palace'));
+    return chamber ? { kind: 'room', id: chamber, ...(palace ? { palaceId: palace } : {}) } : null;
+  }
   const overlay = url.searchParams.get('memroom');
   if (overlay) return problemRoomRef(overlay);
   const target = parseMemoryRoomsHash(url.hash, url.pathname);

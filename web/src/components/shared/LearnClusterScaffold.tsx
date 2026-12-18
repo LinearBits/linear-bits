@@ -10,7 +10,7 @@ import {
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
 
-type LearnClusterId = 'today' | 'courses' | 'visualize' | 'practice' | 'mastery';
+type LearnClusterId = 'today' | 'courses' | 'practice' | 'mastery';
 
 interface LearnClusterTab {
   readonly id: string;
@@ -21,7 +21,6 @@ interface LearnClusterTab {
 const CLUSTER_LABELS: Record<LearnClusterId, string> = {
   today: 'Today',
   courses: 'Courses',
-  visualize: 'Visualize',
   practice: 'Practice',
   mastery: 'Mastery',
 };
@@ -37,15 +36,6 @@ const CLUSTER_TABS: Record<LearnClusterId, readonly LearnClusterTab[]> = {
     { id: 'map', label: 'Courses', href: '/learn/map' },
     { id: 'tech', label: 'Full-Stack Tech Prep', href: '/learn/tech' },
     { id: 'library', label: 'Problem Library', href: '/learn/studio' },
-    { id: 'problems', label: 'Memory Gallery', href: '/learn/problems' },
-  ],
-  visualize: [
-    { id: 'memory-language', label: 'BigO City', href: '/learn/memory-language' },
-    { id: 'memory-rooms', label: 'Memory House', href: '/learn/memory-rooms' },
-    { id: 'rooms-studio', label: 'Rooms Studio', href: '/learn/rooms-studio' },
-    { id: 'mind-maps', label: 'Mind Maps', href: '/learn/mind-maps' },
-    { id: 'memory-alphabet', label: 'Memory Alphabet', href: '/learn/memory-alphabet' },
-    { id: 'memory-system', label: 'Memory System', href: '/learn/memory' },
   ],
   practice: [
     { id: 'plans', label: 'Practice Plans', href: '/learn/plans' },

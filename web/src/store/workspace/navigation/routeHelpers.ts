@@ -115,6 +115,8 @@ export function redirectLegacyVimPathname(): boolean {
   return true;
 }
 
+export { redirectLegacyMemoryPathname } from './redirectLegacyMemory';
+
 /**
  * @internal Exported for tests.
  */

@@ -93,18 +93,14 @@ describe('SEO_ROUTES', () => {
     expect(isIndexablePath('/verify/demo-slug')).toBe(false);
   });
 
-  it('indexes the advertised Memory House, Scene Book, alphabet, and mind maps hubs', () => {
-    expect(isIndexablePath('/learn/memory-rooms')).toBe(true);
-    expect(isIndexablePath('/learn/scenes')).toBe(true);
-    expect(isIndexablePath('/learn/memory-alphabet')).toBe(true);
-    expect(isIndexablePath('/learn/mind-maps')).toBe(true);
-  });
-
-  it('describes the showcase as sample profiles, not verified candidates with offers', () => {
-    const showcase = seoRoute('showcase');
-    const copy = `${showcase.description} ${showcase.summary}`;
-    expect(copy).toMatch(/illustrative sample profiles/i);
-    expect(copy).not.toMatch(/landed|offers at|verified (public|recall)/i);
+  it('indexes the consolidated Memory System hub and redirects legacy hubs to it', () => {
+    expect(isIndexablePath('/learn/memory')).toBe(true);
+    expect(pathRedirect({ method: 'GET', url: '/learn/memory-rooms' })).toBe('/learn/memory/rooms');
+    expect(pathRedirect({ method: 'GET', url: '/learn/scenes' })).toBe('/learn/memory/rooms');
+    expect(pathRedirect({ method: 'GET', url: '/learn/memory-alphabet' })).toBe(
+      '/learn/memory/recall?view=alphabet',
+    );
+    expect(pathRedirect({ method: 'GET', url: '/learn/mind-maps' })).toBe('/learn/memory/recall');
   });
 
   it('keeps priorities in the range sitemaps define', () => {

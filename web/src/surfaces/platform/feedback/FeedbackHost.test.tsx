@@ -69,7 +69,7 @@ describe('FeedbackHost', () => {
   });
 
   it('hides the floating trigger on immersive routes and attaches the focused item', () => {
-    for (const route of ['workspace', 'mind-maps', 'dojo'] as const) {
+    for (const route of ['workspace', 'learn-memory', 'dojo'] as const) {
       launcherSpy.mockClear();
       navigation.route = route;
       navigation.problemFocused = true;

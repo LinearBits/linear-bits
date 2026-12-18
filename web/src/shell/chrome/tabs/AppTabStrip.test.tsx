@@ -131,7 +131,7 @@ describe('AppTabStrip', () => {
     expect(tabNames()).toEqual(['My Learning Studio']);
 
     act(() => {
-      pushAppUrl('/learn/mind-maps/linked-lists');
+      pushAppUrl('/learn/memory/recall/linked-lists');
     });
     view.rerender(
       <AppHeaderProvider>
@@ -634,7 +634,7 @@ describe('AppTabStrip category groups', () => {
       go('/learn/plans');
       go(arraysUrl(0));
       go(arraysUrl(1));
-      go('/learn/mind-maps/graphs');
+      go('/learn/memory/recall/graphs');
       go('/interviews');
       await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 

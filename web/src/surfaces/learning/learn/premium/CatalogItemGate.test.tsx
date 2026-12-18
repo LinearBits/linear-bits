@@ -1233,6 +1233,37 @@ describe('CatalogItemGate', () => {
     expect(screen.getByTestId('content')).toBeTruthy();
   });
 
+  it('keeps an anonymous guest on the read-tier sign-in preview even when Free includes premium_content', () => {
+    premiumState.allowed = true;
+    authState.isAnonymous = true;
+    authState.profile = null;
+    const items = sixProblems((id) =>
+      id === 'p6'
+        ? {
+            locked: true,
+            unlock: {
+              min_plan: 'free',
+              requires_auth: true,
+              preview: true,
+              access: 'read',
+            },
+          }
+        : {},
+    );
+    installCatalog(items, 'api');
+    render(
+      <CatalogItemGate item={items[5]!}>
+        <div data-testid="content" />
+        <AccessProbe />
+      </CatalogItemGate>,
+    );
+    expect(screen.getByTestId('content')).toBeTruthy();
+    expect(screen.getByTestId('locked-ribbon').textContent).toContain(
+      'Sign in free to open the whole problem.',
+    );
+    expect(screen.getByTestId('practice-access').textContent).toBe('locked:sign-in:read');
+  });
+
   it('tells a lapsed subscriber to sign back in rather than pitching them a plan', () => {
     premiumState.sessionExpired = true;
     const items = sixProblems((id) =>
