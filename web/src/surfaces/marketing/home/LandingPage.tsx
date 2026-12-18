@@ -111,11 +111,9 @@ export function LandingPage() {
       crumbs={[{ label: 'LinearBits', href: '/' }, { label: 'LinearBits Learn' }]}
       subNav={[
         { label: 'Command Deck', href: '/home', active: true },
-        { label: 'Courses', href: '/learn/map' },
-        ...(flags.memoryLanguage ? [{ label: 'BigO City', href: '/learn/memory' }] : []),
+        ...(flags.memoryLanguage ? [{ label: 'Memory House', href: '/learn/memory/rooms' }] : []),
         { label: 'Animation Hub', href: landingViewer.animationHref },
-        { label: 'Code Studio', href: '/learn/studio' },
-        ...(flags.tech ? [{ label: 'Tech Prep', href: '/learn/tech' }] : []),
+        ...(flags.experiments ? [{ label: 'Labs', href: '/experiments' }] : []),
       ]}
       testId="learn-landing"
     >

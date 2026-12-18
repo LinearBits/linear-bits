@@ -281,8 +281,8 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         id: 'analytics',
-        title: 'Analytics & Certifications',
-        line: 'Spot weak areas and earn verified DSA certificates.',
+        title: 'Analytics',
+        line: 'Spot weak areas, mastery velocity, and recall trends.',
         href: HOME_HREFS.analytics,
         icon: ChartNoAxesColumn,
         flag: 'analytics',

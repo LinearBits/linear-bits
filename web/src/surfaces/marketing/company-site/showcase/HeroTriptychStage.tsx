@@ -17,6 +17,8 @@ import {
   LandingLink,
   LandingSegmentedTabs,
 } from '@/shell/landing/LandingPrimitives';
+import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
+import { useSpotlightGlow, useTiltPlate } from './useStudioMotion';
 import {
   TRIPTYCH_LANG_LABELS,
   TRIPTYCH_PATTERNS,
@@ -45,6 +47,8 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
   const [autoPlay, setAutoPlay] = useState(() => !prefersReducedMotion());
   const [recallMode, setRecallMode] = useState(false);
   const [pickedCode, setPickedCode] = useState<string | null>(null);
+  const spot = useSpotlightGlow();
+  const tilt = useTiltPlate<HTMLDivElement>(2.6);
 
   const pattern = TRIPTYCH_PATTERNS.find((p) => p.id === patternId) ?? TRIPTYCH_PATTERNS[0]!;
   const frame = pattern.frames[frameIdx % pattern.frames.length] ?? pattern.frames[0]!;
@@ -80,9 +84,22 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
 
   return (
     <div className="lb-hero-backdrop-glow">
-      <div className="lb-stage" data-testid="studio-memory-workbench">
+      <div
+        className="lb-stage lb-spotlight-card"
+        data-testid="studio-memory-workbench"
+        onPointerMove={spot.onPointerMove}
+        onPointerLeave={spot.onPointerLeave}
+      >
+        <span ref={spot.glowRef} className="lb-spotlight-glow" aria-hidden="true" />
+        {/* Live Auto-Play Progress Rail */}
+        <div className="lb-progress-rail relative z-[1]" aria-hidden="true">
+          <div
+            key={`${patternId}-${frameIdx}-${autoPlay && !recallMode ? 'run' : 'stop'}`}
+            className={cn('lb-progress-rail__fill', autoPlay && !recallMode && 'is-running')}
+          />
+        </div>
         {/* Top Window Chrome */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default bg-surface-75 px-3.5 py-2">
+        <div className="relative z-[1] flex flex-wrap items-center justify-between gap-2 border-b border-border-default bg-surface-75 px-3.5 py-2">
           <div className="flex items-center gap-2">
             <span
               className="lb-pulse-dot inline-block size-2 rounded-full bg-accent"
@@ -103,13 +120,13 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
         </div>
 
         {/* Pattern Tabs + Language Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted bg-surface-75/60 px-3.5 py-2">
+        <div className="relative z-[1] flex flex-wrap items-center justify-between gap-2 border-b border-border-muted bg-surface-75/60 px-3.5 py-2">
           <LandingSegmentedTabs
             ariaLabel="Interactive algorithm showcase"
             items={PATTERN_TABS}
             value={patternId}
             onChange={selectPattern}
-            className="max-w-full overflow-x-auto"
+            className="max-w-full flex-wrap sm:flex-nowrap"
           />
 
           <div
@@ -140,10 +157,15 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
         </div>
 
         {/* Synchronized Triptych Body */}
-        <div className="p-3.5 sm:p-4">
-          <div className="lb-triptych-grid">
+        <div className="relative z-[1] p-3.5 sm:p-4">
+          <div className={cn('lb-triptych-grid', recallMode && 'lg:items-start')}>
             {/* Panel 1: Tactile Diorama Memory Room */}
-            <div className="lb-diorama-plate flex flex-col justify-between">
+            <div
+              ref={tilt.ref}
+              onPointerMove={tilt.onPointerMove}
+              onPointerLeave={tilt.onPointerLeave}
+              className="lb-diorama-plate lb-tilt-plate flex flex-col"
+            >
               <div className="relative aspect-[16/10] overflow-hidden bg-surface-200">
                 {pattern.mediaKind === 'video' && pattern.videoSrc ? (
                   <video
@@ -181,8 +203,8 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                   </span>
                 </div>
               </div>
-              <div className="lb-diorama-plate__caption flex flex-1 flex-col justify-between gap-2">
-                <p className="lb-hand-note text-xs text-accent">“{pattern.handNote}”</p>
+              <div className="lb-diorama-plate__caption flex flex-col gap-2">
+                <p className="lb-hand-note text-xs text-accent text-pretty">“{pattern.handNote}”</p>
                 <p className="text-[11px] leading-snug text-foreground-light">
                   <strong className="font-semibold text-foreground">Scene cue:</strong>{' '}
                   {frame.dioramaCue}
@@ -201,7 +223,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                     <Clapperboard className="size-3.5 text-accent" aria-hidden="true" />
                     <span>2. Live Animation</span>
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => setAutoPlay((was) => !was)}
@@ -237,7 +259,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                         setAutoPlay(false);
                         setFrameIdx(0);
                       }}
-                      className="lb-btn lb-btn--subtle lb-btn--sm"
+                      className="lb-btn lb-btn--subtle lb-btn--sm px-2"
                     >
                       <RotateCcw className="size-3" aria-hidden="true" />
                     </button>
@@ -248,21 +270,81 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                   {frame.stepLabel}
                 </span>
 
-                <div className="py-1">
+                <div className="space-y-3 py-1 lb-panel-fade" key={`${patternId}-${frameIdx}`}>
                   {frame.board.kind === 'array' ? (
-                    <ArrayRow
-                      values={[...frame.board.values]}
-                      pointers={[...frame.board.pointers]}
-                      cellTone={(idx) =>
-                        frame.board.kind === 'array' ? (frame.board.tones[idx] ?? '') : ''
-                      }
-                      windowRange={
-                        frame.board.windowRange
-                          ? [frame.board.windowRange[0], frame.board.windowRange[1]]
-                          : null
-                      }
-                      cellSize={52}
-                    />
+                    <>
+                      <ArrayRow
+                        values={[...frame.board.values]}
+                        pointers={[...frame.board.pointers]}
+                        cellTone={(idx) =>
+                          frame.board.kind === 'array' ? (frame.board.tones[idx] ?? '') : ''
+                        }
+                        windowRange={
+                          frame.board.windowRange
+                            ? [frame.board.windowRange[0], frame.board.windowRange[1]]
+                            : null
+                        }
+                        cellSize={52}
+                      />
+                      {/* Compact live data-structure state strip (eliminates dead vertical gap) */}
+                      <div className="rounded-md border border-border-default bg-surface-100 px-2.5 py-2">
+                        <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-mono">
+                          <span className="font-semibold uppercase tracking-wide text-foreground-lighter">
+                            {pattern.id === 'two-sum' ? 'seen map · drawers' : 'caliper sum check'}
+                          </span>
+                          <span className="text-foreground-light tabular-nums">
+                            {pattern.id === 'two-sum' ? 'target = 9' : 'target = 9 · sorted'}
+                          </span>
+                        </div>
+                        {pattern.id === 'two-sum' ? (
+                          <div className="flex flex-wrap gap-1.5 font-mono text-[11px] tabular-nums">
+                            <span
+                              className={cn(
+                                'rounded border px-2 py-0.5',
+                                frameIdx % 3 === 0 ? 'lb-tint-pill--sky' : 'lb-tint-pill--emerald',
+                              )}
+                            >
+                              key 2 → idx 0
+                            </span>
+                            {frameIdx % 3 >= 1 ? (
+                              <span className="rounded border px-2 py-0.5 lb-tint-pill--emerald">
+                                HIT: 9 − 7 = 2 ✓
+                              </span>
+                            ) : (
+                              <span className="rounded border border-dashed border-border-default bg-surface-75 px-2 py-0.5 text-foreground-lighter">
+                                drawer 7: empty
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                            <span
+                              className={cn(
+                                'rounded border px-2 py-0.5',
+                                frameIdx % 3 === 0
+                                  ? 'lb-tint-pill--coral'
+                                  : frameIdx % 3 === 1
+                                    ? 'lb-tint-pill--amber'
+                                    : 'lb-tint-pill--emerald',
+                              )}
+                            >
+                              {frameIdx % 3 === 0
+                                ? '1 + 12 = 13 > 9'
+                                : frameIdx % 3 === 1
+                                  ? '1 + 6 = 7 < 9'
+                                  : '3 + 6 = 9 == 9 ✓'}
+                            </span>
+                            <span className="text-foreground-lighter">
+                              {frameIdx % 3 === 0
+                                ? 'slide R ←'
+                                : frameIdx % 3 === 1
+                                  ? 'slide L →'
+                                  : 'locked [1, 2]'}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </>
                   ) : (
                     <div className="space-y-2">
                       <TreeBoard
@@ -341,7 +423,9 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                           className={cn('lb-code-line', active && 'is-active')}
                         >
                           <span className="lb-code-line__num">{idx + 1}</span>
-                          <code className="whitespace-pre-wrap break-words">{line}</code>
+                          <code>
+                            <HighlightedCodeLine code={line} lang={lang} />
+                          </code>
                         </div>
                       );
                     })}
@@ -352,34 +436,39 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                       {langCode.blankBefore.map((line, idx) => (
                         <div key={`b-${idx}`} className="lb-code-line">
                           <span className="lb-code-line__num">{idx + 1}</span>
-                          <code className="whitespace-pre-wrap">{line}</code>
+                          <code>
+                            <HighlightedCodeLine code={line} lang={lang} />
+                          </code>
                         </div>
                       ))}
                       <div className="lb-code-line is-active">
                         <span className="lb-code-line__num">{langCode.blankBefore.length + 1}</span>
-                        <span
+                        <code
                           className={cn(
-                            'flex-1 rounded border px-2 py-0.5 font-mono text-xs font-semibold whitespace-pre-wrap',
+                            'rounded border px-2 py-0.5 font-mono text-[11px]',
                             pickedOption?.correct
-                              ? 'border-border-brand bg-accent/15 text-foreground'
-                              : 'border-dashed border-border-brand bg-surface-100 text-accent',
+                              ? 'border-border-brand bg-accent/15'
+                              : 'border-dashed border-border-brand bg-surface-100',
                           )}
                         >
                           {(() => {
                             const indent =
                               langCode.lines[langCode.invariantLineIdx]?.match(/^\s*/)?.[0] ?? '';
-                            return pickedOption
+                            const rawLine = pickedOption
                               ? `${indent}${pickedOption.code}`
-                              : `${indent}# Pick the invariant rule below…`;
+                              : `${indent}${lang === 'python' ? '#' : '//'} Pick the invariant rule below…`;
+                            return <HighlightedCodeLine code={rawLine} lang={lang} />;
                           })()}
-                        </span>
+                        </code>
                       </div>
                       {langCode.blankAfter.map((line, idx) => (
                         <div key={`a-${idx}`} className="lb-code-line">
                           <span className="lb-code-line__num">
                             {langCode.blankBefore.length + 2 + idx}
                           </span>
-                          <code className="whitespace-pre-wrap">{line}</code>
+                          <code>
+                            <HighlightedCodeLine code={line} lang={lang} />
+                          </code>
                         </div>
                       ))}
                     </div>
@@ -391,6 +480,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                           <button
                             key={opt.code}
                             type="button"
+                            aria-label={`${opt.code} — ${selected ? (opt.correct ? 'Locked' : 'Retry') : 'Pick'}`}
                             onClick={() => setPickedCode(opt.code)}
                             className={cn(
                               'flex items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-start font-mono text-[11px] transition-colors cursor-pointer',
@@ -401,7 +491,9 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
                                 : 'border-border-default bg-surface-100 text-foreground hover:bg-surface-200',
                             )}
                           >
-                            <span className="min-w-0 break-words">{opt.code}</span>
+                            <code className="min-w-0 overflow-x-auto whitespace-pre">
+                              <HighlightedCodeLine code={opt.code} lang={lang} />
+                            </code>
                             <span className="shrink-0 font-sans text-[10px] text-foreground-lighter">
                               {selected ? (opt.correct ? 'Locked' : 'Retry') : 'Pick'}
                             </span>

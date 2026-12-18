@@ -1,26 +1,20 @@
 import { Component, Suspense, lazy, useState, type ReactNode } from 'react';
-import {
-  ArrowRight,
-  Box,
-  Compass,
-  DoorOpen,
-  Eye,
-  Layers,
-  Sparkles,
-  TrendingUp,
-} from 'lucide-react';
+import { ArrowRight, Box, Compass, DoorOpen, Eye, Layers, Sparkles } from 'lucide-react';
 import { BIGO_CITY_CAST_SUMMARY, type BigOCityGuideId } from '@/lib/memory/bigOCityCastSummary';
 import { loadMemoryHubCityStage } from '@/lib/memory/memoryHubHosts';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
+import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
 import {
   LandingFeedbackBadge,
   LandingLink,
   LandingSectionHeader,
   LandingSegmentedTabs,
 } from '@/shell/landing/LandingPrimitives';
-import { COMPLEXITY_STAIRS, GRAMMAR_SCENE_PLATES } from './memoryLanguageShowcaseData';
+import { GRAMMAR_SCENE_PLATES } from './memoryLanguageShowcaseData';
+import { ComplexityStaircase } from './ComplexityStaircase';
+import { useRevealOnScroll, useSpotlightGlow, useTiltPlate } from './useStudioMotion';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 
 const LazyCityWorldStage = lazy(() =>
@@ -49,14 +43,15 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
   const { districtCount } = useSiteStats();
   const [plateId, setPlateId] = useState(GRAMMAR_SCENE_PLATES[0]!.id);
   const [pickedChoice, setPickedChoice] = useState<string | null>(null);
-  const [stairId, setStairId] = useState('ologn');
   const [castId, setCastId] = useState<BigOCityGuideId>(BIGO_CITY_CAST_SUMMARY[0]!.id);
   const [launch3D, setLaunch3D] = useState(false);
+  const sectionReveal = useRevealOnScroll<HTMLElement>(0.05);
+  const act1Spot = useSpotlightGlow();
+  const plateTilt = useTiltPlate<HTMLDivElement>(2.8);
 
   const activePlate =
     GRAMMAR_SCENE_PLATES.find((p) => p.id === plateId) ?? GRAMMAR_SCENE_PLATES[0]!;
   const activeChoice = activePlate.recallChoices.find((c) => c.label === pickedChoice) ?? null;
-  const activeStair = COMPLEXITY_STAIRS.find((s) => s.id === stairId) ?? COMPLEXITY_STAIRS[1]!;
   const activeCast =
     BIGO_CITY_CAST_SUMMARY.find((g) => g.id === castId) ?? BIGO_CITY_CAST_SUMMARY[0]!;
 
@@ -66,8 +61,10 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
 
   return (
     <section
+      ref={sectionReveal.ref}
       id="memory-language"
-      className="lb-band lb-band--surface"
+      data-revealed={sectionReveal.revealed ? 'true' : 'false'}
+      className="lb-band lb-band--surface lb-reveal-block"
       aria-labelledby="memory-language-title"
     >
       <div className="lb-landing__container space-y-10">
@@ -91,8 +88,13 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
         />
 
         {/* Act 1: Grammar v3.1 Scene Decoder & Picture Cipher */}
-        <div className="lb-card lb-reveal-card overflow-hidden p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-muted pb-3.5">
+        <div
+          className="lb-card lb-spotlight-card overflow-hidden p-4 sm:p-6"
+          onPointerMove={act1Spot.onPointerMove}
+          onPointerLeave={act1Spot.onPointerLeave}
+        >
+          <span ref={act1Spot.glowRef} className="lb-spotlight-glow" aria-hidden="true" />
+          <div className="relative z-[1] flex flex-wrap items-center justify-between gap-3 border-b border-border-muted pb-3.5">
             <div className="space-y-0.5">
               <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
                 Act I · Grammar v3.1 Causal Inference &amp; Cipher
@@ -113,10 +115,18 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
             />
           </div>
 
-          <div className="mt-4 grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:items-start">
+          <div
+            key={activePlate.id}
+            className="lb-panel-fade relative z-[1] mt-4 grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:items-start"
+          >
             {/* Tactile Diorama + Picture Cipher Overlay */}
             <div className="space-y-3">
-              <div className="lb-diorama-plate">
+              <div
+                ref={plateTilt.ref}
+                onPointerMove={plateTilt.onPointerMove}
+                onPointerLeave={plateTilt.onPointerLeave}
+                className="lb-diorama-plate lb-tilt-plate"
+              >
                 <div className="relative aspect-[16/10] overflow-hidden bg-surface-200">
                   <img
                     src={activePlate.sceneImage}
@@ -161,35 +171,35 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
             <div className="space-y-3">
               <ol className="grid gap-2">
                 <li className="rounded-lg border border-border-default bg-surface-75 p-2.5">
-                  <span className="font-mono text-[10px] font-semibold uppercase text-foreground-lighter">
+                  <span className="lb-tint-pill lb-tint-pill--coral font-mono text-[10px] font-semibold uppercase">
                     1. Visual Paradox
                   </span>
-                  <p className="mt-0.5 text-xs leading-relaxed text-foreground">
+                  <p className="mt-1.5 text-xs leading-relaxed text-foreground text-pretty">
                     {activePlate.visualParadox}
                   </p>
                 </li>
                 <li className="rounded-lg border border-border-default bg-surface-75 p-2.5">
-                  <span className="font-mono text-[10px] font-semibold uppercase text-foreground-lighter">
+                  <span className="lb-tint-pill lb-tint-pill--sky font-mono text-[10px] font-semibold uppercase">
                     2. Constraint Question
                   </span>
-                  <p className="mt-0.5 text-xs leading-relaxed text-foreground">
+                  <p className="mt-1.5 text-xs leading-relaxed text-foreground text-pretty">
                     {activePlate.constraintQuestion}
                   </p>
                 </li>
-                <li className="rounded-lg border border-border-brand/50 bg-accent/8 p-2.5">
-                  <span className="font-mono text-[10px] font-semibold uppercase text-accent">
+                <li className="rounded-lg border border-[var(--tint-emerald-line)] bg-[var(--tint-emerald-bg)] p-2.5">
+                  <span className="font-mono text-[10px] font-semibold uppercase text-[var(--tint-emerald)]">
                     3. Invariant Rule
                   </span>
-                  <p className="mt-0.5 text-xs font-medium leading-relaxed text-foreground">
+                  <p className="mt-1 text-xs font-medium leading-relaxed text-foreground text-pretty">
                     {activePlate.invariantRule}
                   </p>
                 </li>
-                <li className="rounded-lg border border-border-default bg-studio p-2.5">
-                  <span className="font-mono text-[10px] font-semibold uppercase text-foreground-lighter">
+                <li className="rounded-lg border border-border-default bg-[var(--code-bg)] p-2.5">
+                  <span className="lb-tint-pill lb-tint-pill--violet font-mono text-[10px] font-semibold uppercase">
                     4. Code Mapping
                   </span>
-                  <code className="mt-0.5 block font-mono text-xs text-accent">
-                    {activePlate.codeMapping}
+                  <code className="mt-1.5 block overflow-x-auto whitespace-pre font-mono text-xs">
+                    <HighlightedCodeLine code={activePlate.codeMapping} lang="python" />
                   </code>
                 </li>
               </ol>
@@ -230,111 +240,10 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
         </div>
 
         {/* Act 2: Interactive Professor Quest Complexity Staircase (O(1) -> O(n!)) */}
-        <div className="lb-card lb-reveal-card p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-muted pb-3.5">
-            <div>
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-                <TrendingUp className="size-3.5" aria-hidden="true" />
-                <span>Act II · The Complexity Staircase</span>
-              </p>
-              <h3 className="text-base font-bold text-foreground sm:text-lg">
-                Feel Big-O growth physically from O(1) portals to O(n!) fans
-              </h3>
-            </div>
-            <LandingLink
-              href={memoryHref}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-            >
-              <span>See all Memory Guides</span>
-              <ArrowRight className="size-3.5" aria-hidden="true" />
-            </LandingLink>
-          </div>
-
-          <div
-            className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7"
-            role="group"
-            aria-label="Complexity tiers"
-          >
-            {COMPLEXITY_STAIRS.map((tier) => (
-              <button
-                key={tier.id}
-                type="button"
-                aria-pressed={tier.id === activeStair.id}
-                onClick={() => setStairId(tier.id)}
-                className="lb-stair-btn"
-              >
-                <span className="font-mono text-xs font-bold text-accent">{tier.notation}</span>
-                <span className="text-[11px] font-semibold text-foreground">{tier.title}</span>
-                <span className="font-mono text-[10px] text-foreground-lighter">
-                  n=1k: {tier.opsAt1000}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
-            <div className="lb-museum-mat">
-              <div className="lb-diorama-plate">
-                <div className="relative aspect-[16/10] bg-surface-100">
-                  <img
-                    src={activeStair.image}
-                    alt={activeStair.imageAlt}
-                    width={768}
-                    height={480}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                  <span className="lb-diorama-badge absolute bottom-2 left-2 font-mono">
-                    {activeStair.notation} · {activeStair.title}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-lg border border-border-default bg-surface-75 p-3">
-                  <span className="font-mono text-[10px] uppercase text-foreground-lighter">
-                    When n = 10
-                  </span>
-                  <p className="mt-0.5 font-mono text-sm font-bold text-foreground">
-                    {activeStair.opsAt10}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-border-brand/50 bg-surface-75 p-3">
-                  <span className="font-mono text-[10px] uppercase text-accent">
-                    When n = 1,000
-                  </span>
-                  <p className="mt-0.5 font-mono text-sm font-bold text-foreground">
-                    {activeStair.opsAt1000}
-                  </p>
-                </div>
-              </div>
-
-              <p className="lb-hand-note text-sm text-accent">“{activeStair.intuition}”</p>
-
-              <div className="space-y-1.5">
-                <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-foreground-lighter">
-                  Canonical Interview Patterns at {activeStair.notation}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {activeStair.examples.map((ex) => (
-                    <span
-                      key={ex}
-                      className="rounded-md border border-border-default bg-surface-75 px-2.5 py-1 text-xs font-medium text-foreground"
-                    >
-                      {ex}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ComplexityStaircase memoryHref={memoryHref} />
 
         {/* Act 3: BigO City Cast & Interactive 3D Memory World */}
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           {/* BigO City Cast */}
           <div className="lb-card lb-reveal-card flex flex-col justify-between gap-4 p-4 sm:p-5">
             <div className="space-y-3">
@@ -373,31 +282,44 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                           : 'border-border-default bg-surface-75 text-foreground-light hover:text-foreground',
                       )}
                     >
-                      <img
-                        src={guide.portraitThumb}
-                        alt=""
-                        width={24}
-                        height={24}
-                        loading="lazy"
-                        decoding="async"
-                        className="size-5 rounded-full object-cover"
-                      />
+                      <span className="size-5 shrink-0 overflow-hidden rounded-full bg-surface-100">
+                        <img
+                          src={guide.portraitThumb}
+                          alt=""
+                          width={24}
+                          height={24}
+                          loading="lazy"
+                          decoding="async"
+                          className={cn(
+                            'size-full object-cover object-top',
+                            guide.id === 'buffer' && 'scale-[1.42] origin-[50%_18%]',
+                          )}
+                        />
+                      </span>
                       <span>{guide.name}</span>
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex items-start gap-3 rounded-lg border border-border-default bg-surface-75 p-3">
-                <img
-                  src={activeCast.portraitThumb}
-                  alt={activeCast.name}
-                  width={56}
-                  height={56}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-14 shrink-0 rounded-lg border border-border-default bg-surface-100 object-cover"
-                />
+              <div
+                key={activeCast.id}
+                className="lb-panel-fade flex items-start gap-3 rounded-lg border border-border-default bg-surface-75 p-3"
+              >
+                <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-border-default bg-surface-100">
+                  <img
+                    src={activeCast.portraitThumb}
+                    alt={activeCast.name}
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                    className={cn(
+                      'size-full object-cover object-top',
+                      activeCast.id === 'buffer' && 'scale-[1.42] origin-[50%_18%]',
+                    )}
+                  />
+                </div>
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-sm font-bold text-foreground">{activeCast.name}</strong>
@@ -411,6 +333,21 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                   <p className="text-[11px] font-medium text-foreground">
                     {activeCast.room.description}
                   </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-lg border border-border-default bg-surface-75 p-2.5">
+                  <p className="font-mono text-[10px] uppercase tracking-wide text-foreground-lighter">
+                    Home room
+                  </p>
+                  <p className="mt-0.5 font-semibold text-foreground">{activeCast.room.title}</p>
+                </div>
+                <div className="rounded-lg border border-border-default bg-surface-75 p-2.5">
+                  <p className="font-mono text-[10px] uppercase tracking-wide text-foreground-lighter">
+                    Role in city
+                  </p>
+                  <p className="mt-0.5 font-semibold text-foreground">{activeCast.title}</p>
                 </div>
               </div>
             </div>
@@ -460,10 +397,13 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                       decoding="async"
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-studio/55 p-4 text-center backdrop-blur-[2px]">
-                      <p className="max-w-xs text-xs font-semibold text-foreground">
-                        Walk 5 themed Memory Palaces &amp; 12 interactive 3D districts right in the
-                        browser.
+                    <div className="absolute inset-x-0 bottom-0 flex flex-col items-start justify-end gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-4">
+                      <p className="max-w-xs text-xs font-medium text-white drop-shadow-xs">
+                        Walk 5 themed Memory Palaces &amp;{' '}
+                        {districtCount > 0
+                          ? countLabel(districtCount, 'interactive 3D district')
+                          : 'interactive 3D districts'}{' '}
+                        right in the browser.
                       </p>
                       <button
                         type="button"

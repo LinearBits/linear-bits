@@ -171,6 +171,7 @@ type sseProgressSink struct {
 	progressToken any
 	started       bool
 	forceSSE      bool
+	done          bool
 }
 
 func (s *sseProgressSink) ensureStarted() {
@@ -203,6 +204,9 @@ func (s *sseProgressSink) ReportProgress(progress, total float64, message string
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.done {
+		return
+	}
 	s.ensureStarted()
 	params := map[string]any{
 		"progressToken": s.progressToken,
@@ -224,7 +228,7 @@ func (s *sseProgressSink) ReportProgress(progress, total float64, message string
 func (s *sseProgressSink) Log(level, logger string, data any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.forceSSE && !s.started {
+	if s.done || (!s.forceSSE && !s.started) {
 		return
 	}
 	s.ensureStarted()
@@ -310,6 +314,11 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			progressToken: p.Meta.ProgressToken,
 			forceSSE:      onlySSE,
 		}
+		defer func() {
+			sink.mu.Lock()
+			sink.done = true
+			sink.mu.Unlock()
+		}()
 		ctx = WithProgressNotifier(ctx, sink)
 	}
 
@@ -343,6 +352,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			sink.ensureStarted()
 			sink.writeEvent(resp)
 		}
+		sink.done = true
 		sink.mu.Unlock()
 		if streamed {
 			return

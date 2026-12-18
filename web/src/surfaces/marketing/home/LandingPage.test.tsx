@@ -129,7 +129,8 @@ describe('Level 2 Learn LandingPage (/home)', () => {
 
     expect(screen.queryByText(/No credit card required/i)).toBeNull();
     expect(screen.queryByText(/Frequently asked questions/i)).toBeNull();
-    expect(screen.getByText(/LinearBits Pro active/i)).toBeTruthy();
+    expect(document.getElementById('pricing')).toBeNull();
+    expect(document.getElementById('technique')).toBeNull();
     expect(screen.getAllByRole('button', { name: /Continue /i }).length).toBeGreaterThan(0);
   });
 });

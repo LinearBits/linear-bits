@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 interface MemoryLanguageBiblePageProps {
+  readonly embedded?: boolean | undefined;
   readonly activeChapterId?: string | null | undefined;
   readonly onOpenChapter?: ((chapterId: string) => void) | undefined;
   readonly onCloseChapter?: (() => void) | undefined;

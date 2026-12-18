@@ -251,6 +251,9 @@ func (s *learnSync) reconcile(ctx context.Context) (int, error) {
 			return synced, err
 		}
 		for _, row := range rows {
+			if ctx.Err() != nil {
+				return synced, ctx.Err()
+			}
 			if _, err := s.erp.SyncLearnCourseProgress(ctx, progressOf(row)); err != nil {
 				slog.Warn("erpbridge: learn reconcile sync failed", "course_id", row.CourseID, "error", err)
 				continue
@@ -274,6 +277,9 @@ func (s *learnSync) reconcile(ctx context.Context) (int, error) {
 					return synced, err
 				}
 				for _, cred := range creds {
+					if ctx.Err() != nil {
+						return synced, ctx.Err()
+					}
 					n, err := certPort.SyncEmployeeCertification(ctx, credentialSyncOf(cred))
 					if err != nil {
 						slog.Warn("erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)

@@ -86,6 +86,9 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
+			return nil, fmt.Errorf("%w: %w: HTTP %d", errInvalidCIMD, errCIMDRejected, resp.StatusCode)
+		}
 		return nil, fmt.Errorf("%w: HTTP %d", errInvalidCIMD, resp.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxCIMDBodyBytes+1))
@@ -94,20 +97,20 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 	}
 	var doc cimdDocument
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil, fmt.Errorf("%w: invalid JSON", errInvalidCIMD)
+		return nil, fmt.Errorf("%w: %w: invalid JSON", errInvalidCIMD, errCIMDRejected)
 	}
 	if doc.ClientID != clientID {
-		return nil, fmt.Errorf("%w: client_id mismatch", errInvalidCIMD)
+		return nil, fmt.Errorf("%w: %w: client_id mismatch", errInvalidCIMD, errCIMDRejected)
 	}
 	if doc.TokenEndpointAuthMethod != "" && doc.TokenEndpointAuthMethod != "none" {
-		return nil, fmt.Errorf("%w: public client required", errInvalidCIMD)
+		return nil, fmt.Errorf("%w: %w: public client required", errInvalidCIMD, errCIMDRejected)
 	}
 	if len(doc.RedirectURIs) == 0 || len(doc.RedirectURIs) > maxCIMDRedirectURI {
-		return nil, fmt.Errorf("%w: invalid redirect_uris", errInvalidCIMD)
+		return nil, fmt.Errorf("%w: %w: invalid redirect_uris", errInvalidCIMD, errCIMDRejected)
 	}
 	for _, uri := range doc.RedirectURIs {
 		if !validRedirectURI(uri) {
-			return nil, fmt.Errorf("%w: unsafe redirect_uri", errInvalidCIMD)
+			return nil, fmt.Errorf("%w: %w: unsafe redirect_uri", errInvalidCIMD, errCIMDRejected)
 		}
 	}
 	u, _ := url.Parse(clientID)
@@ -128,6 +131,8 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 	}, nil
 }
 
+var errCIMDRejected = errors.New("cimd metadata rejected")
+
 func (s *Service) resolveOAuthClient(ctx context.Context, clientID string) (*OAuthClient, error) {
 	existing, err := s.store.GetOAuthClient(ctx, clientID)
 	if err != nil {
@@ -141,7 +146,7 @@ func (s *Service) resolveOAuthClient(ctx context.Context, clientID string) (*OAu
 	}
 	fetched, fetchErr := fetchCIMDClient(ctx, clientID, s.cimdHTTP)
 	if fetchErr != nil {
-		if existing != nil {
+		if existing != nil && !errors.Is(fetchErr, errCIMDRejected) {
 			return existing, nil
 		}
 		return nil, fetchErr

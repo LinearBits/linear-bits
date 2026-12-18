@@ -104,6 +104,23 @@ var templateFuncs = template.FuncMap{
 	"bandBlock":             bandBlock,
 	"dockBlock":             dockBlock,
 	"initialTile":           initialTile,
+	"featureShowcaseCard":   featureShowcaseCard,
+	"codePromptCard":        codePromptCard,
+	"activityWeekStrip":     activityWeekStrip,
+	"quickOptionList":       quickOptionList,
+	"milestoneBanner":       milestoneBanner,
+	"launchFeatureCards":    launchFeatureCards,
+	"spotlightHero":         spotlightHero,
+	"spotlightProduct":      spotlightProduct,
+	"spotlightSignature":    spotlightSignature,
+	"spotlightDock":         spotlightDock,
+	"sceneIllustration":     sceneIllustration,
+	"causalInferenceCard":   causalInferenceCard,
+	"similarityClusterCard": similarityClusterCard,
+	"characterCard":         characterCard,
+	"castRosterGrid":        castRosterGrid,
+	"animationKeyframeStrip": animationKeyframeStrip,
+	"worldSignature":        worldSignature,
 }
 
 // templateSource is one compiled template. hero is a fixed Hero* key and
@@ -233,7 +250,7 @@ var templates = map[string]*template.Template{
 
 	TemplateNotification: mustParseTemplate(TemplateNotification, templateSource{
 		title:     `{{if .Title}}{{.Title}}{{else}}LinearBits{{end}}`,
-		preheader: `{{if .Title}}{{.Title}}{{else}}A LinearBits service update{{end}}.`,
+		preheader: `{{if .Preheader}}{{.Preheader}}{{else if .Title}}{{.Title}}.{{else}}A LinearBits service update.{{end}}`,
 		dynamic: &layoutParts{
 			product:   `{{notificationProduct .Hero .Label .Tone}}`,
 			hero:      `{{heroBlock (notificationHero .Hero .Label .Tone)}}`,

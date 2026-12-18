@@ -124,7 +124,7 @@ describe('Artistic Memory-First Landing Showcase (/) & session awareness', () =>
     fireEvent.click(screen.getByRole('tab', { name: 'Zero-Indegree' }));
     expect(screen.getByText(/First mismatched index only/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /O\(n!\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /O\(n!\)\s*Permutation Fan/i }));
     expect(screen.getByText(/3\.6M ops/i)).toBeTruthy();
 
     // Recall in Seconds speed drill
@@ -155,12 +155,19 @@ describe('Artistic Memory-First Landing Showcase (/) & session awareness', () =>
     expect(screen.getByText('Python (Micro)')).toBeTruthy();
     expect(screen.queryByText('Calculus & Discrete Math')).toBeNull();
 
-    // Zero Jobs or Open ERP marketing pitches anywhere on the landing page
-    expect(screen.queryByText(/Open Linear ERP/i)).toBeNull();
-    expect(screen.queryByText(/Linear Jobs/i)).toBeNull();
+    // Technique & Pricing removed from /, while header and SuiteShowcase link to Jobs & ERP
+    expect(document.getElementById('technique')).toBeNull();
+    expect(document.getElementById('pricing')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Explore Linear Jobs' }).getAttribute('href')).toBe(
+      '/jobs/overview',
+    );
+    expect(screen.getByRole('link', { name: 'Explore Linear ERP' }).getAttribute('href')).toBe(
+      '/erp/site',
+    );
+    expect(screen.getByRole('button', { name: /Pause reel|Play reel/i })).toBeTruthy();
   });
 
-  it('hides cold-visitor contact, FAQ & pricing sales pitches for signed-in Pro members', async () => {
+  it('hides cold-visitor contact, FAQ & guest pitches for signed-in Pro members', async () => {
     authMock.isAnonymous = false;
     authMock.userId = 'u-pro';
     authMock.profile = { id: 'u-pro', email: 'pro@linearbits.com' };
@@ -172,7 +179,8 @@ describe('Artistic Memory-First Landing Showcase (/) & session awareness', () =>
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByText(/Practice free\. Go Pro/i)).toBeNull();
     expect(screen.queryByText(/Send us a note/i)).toBeNull();
-    expect(screen.getByText(/LinearBits Pro active/i)).toBeTruthy();
+    expect(document.getElementById('pricing')).toBeNull();
+    expect(document.getElementById('technique')).toBeNull();
     expect(screen.queryByRole('link', { name: /ERP Workspace/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /Jobs Cockpit/i })).toBeNull();
   });

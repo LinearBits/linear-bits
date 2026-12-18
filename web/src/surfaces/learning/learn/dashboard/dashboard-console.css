@@ -421,9 +421,8 @@
      button; a second solid accent in the queue made the page ask twice. */
   display: inline-flex;
   align-items: center;
-  justify-self: start;
+  align-self: center;
   gap: 0.3rem;
-  margin-top: 0.25rem;
   padding: 0.3rem 0.68rem;
   border: 1px solid var(--accent);
   border-radius: var(--radius, 0.5rem);
@@ -431,6 +430,7 @@
   color: var(--ink, var(--text));
   font-size: 0.74rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 140ms var(--viz-ease, ease);
 }
@@ -658,6 +658,7 @@
     white-space: normal;
   }
 
+  .learn-runq__start,
   .learn-runq__jump,
   .learn-runq__leg-actions {
     grid-column: 2;

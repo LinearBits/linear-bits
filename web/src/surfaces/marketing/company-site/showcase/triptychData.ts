@@ -80,7 +80,7 @@ export const TRIPTYCH_PATTERNS: readonly TriptychPattern[] = [
     mediaKind: 'image',
     image: '/assets/landing/two-sum-cabinet-1200.webp',
     imageAlt: 'Two Sum Shared Cabinet memory room with indexed drawers for previously seen numbers',
-    handNote: 'Check the cabinet drawer for (target - x) BEFORE filing x!',
+    handNote: 'Check drawer (target − x) BEFORE filing x!',
     paradox:
       'Why do brute-force pairs hit O(n²), and why does pre-filling a map risk pairing an element with itself?',
     invariant:

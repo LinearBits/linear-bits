@@ -44,8 +44,8 @@ func additionalMessages() []MessageSpec {
 func messageVariants() []MessageSpec {
 	var out []MessageSpec
 	for _, variant := range []struct{ base, id, name, title, body string }{
-		{"learn_drip_day7", "learn_drip_day7_first_run", "Day seven: first run", "A week in: try one run", "Every account can run code in the sandbox a few times a day, free. Choose a problem, explain your approach, and test your solution."},
-		{"learn_drip_day14", "learn_drip_day14_active", "Day fourteen: active learner", "Two weeks in: explain your solution with confidence", "Practice the full interview conversation: explain your approach, write the solution, test edge cases, and discuss the trade-offs. If the daily run limit stops a study block, compare Free and Pro on Pricing."},
+		{"learn_drip_day7", "learn_drip_day7_first_run", "Day seven: first run", "A week in: try one run", "Reading a solution feels productive, **running your own code against edge cases is what makes it stick.** Try browser-local JavaScript on a supported problem — zero install, instant feedback.\n\n- **Clarify the inputs** and constraints first.\n- **Test an edge case** before reading the reference.\n- **Explain time and space complexity** as you would to an interviewer."},
+		{"learn_drip_day14", "learn_drip_day14_active", "Day fourteen: active learner", "Two weeks in: explain your solution with confidence", "Strong candidates do more than pass test cases — **they narrate the invariant, catch edge cases early, and compare trade-offs calmly.**\n\nPro adds hosted verification and debugging for the supported languages. Compare the current allowances on Pricing."},
 	} {
 		for _, base := range messageSpecs {
 			if base.ID != variant.base {
@@ -56,6 +56,15 @@ func messageVariants() []MessageSpec {
 			sample.Title = variant.title
 			sample.Message = "Hi Ada,\n\n" + variant.body
 			if variant.id == "learn_drip_day7_first_run" {
+				sample.Preheader = "Zero install, instant feedback — run your first JavaScript solution right in the browser."
+				sample.Problems = StarterPracticeProblems(sampleOrigin)
+				sample.CalloutTitle, sample.CalloutBody = "", ""
+				sample.StepsHeading = "Your 5-minute first run"
+				sample.Steps = []Step{
+					{Title: "Open a starter problem below", Body: "Start with `Binary Search` or `Reverse Linked List`."},
+					{Title: "Watch the Visual Replay first", Body: "See how pointers move before writing your loop."},
+					{Title: "Run against the tests in-browser", Body: "Verify edge cases immediately with zero local setup."},
+				}
 				sample.ActionURL = sampleOrigin + WithCampaign("/learn/problems", EmailDripCampaign)
 				sample.ActionText = "Run your first problem"
 			} else {

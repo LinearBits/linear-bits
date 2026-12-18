@@ -130,7 +130,7 @@ func (s *LocalStorage) SignedURL(ctx context.Context, key string, expiry time.Du
 		return "", fmt.Errorf("signed urls only supported for private objects")
 	}
 	name := strings.TrimPrefix(key, "private/")
-	if name == "" || strings.Contains(name, "/") {
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
 		return "", fmt.Errorf("invalid private key")
 	}
 	uri := signing.PrivateURIPrefix + name
@@ -152,9 +152,31 @@ func sanitizeKey(key string) (string, error) {
 }
 
 func ensureWithinBase(baseDir, fullPath string) error {
-	cleanBase := filepath.Clean(baseDir) + string(filepath.Separator)
-	if !strings.HasPrefix(filepath.Clean(fullPath)+string(filepath.Separator), cleanBase) {
+	cleanBase := filepath.Clean(baseDir)
+	cleanFull := filepath.Clean(fullPath)
+	prefix := cleanBase + string(filepath.Separator)
+	if !strings.HasPrefix(cleanFull+string(filepath.Separator), prefix) {
 		return fmt.Errorf("storage: key escapes base directory")
 	}
-	return nil
+	realBase, baseErr := filepath.EvalSymlinks(cleanBase)
+	if baseErr != nil {
+		return nil
+	}
+	// Resolve the deepest existing ancestor so non-existent upload destinations still verify.
+	probe := cleanFull
+	for {
+		realProbe, err := filepath.EvalSymlinks(probe)
+		if err == nil {
+			realPrefix := realBase + string(filepath.Separator)
+			if !strings.HasPrefix(realProbe+string(filepath.Separator), realPrefix) {
+				return fmt.Errorf("storage: key escapes base directory via symlink")
+			}
+			return nil
+		}
+		parent := filepath.Dir(probe)
+		if parent == probe {
+			return nil
+		}
+		probe = parent
+	}
 }

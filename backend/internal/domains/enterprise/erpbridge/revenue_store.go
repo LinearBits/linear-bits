@@ -47,6 +47,33 @@ func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
 	return db.Pool(), nil
 }
 
+// EnqueueChargePostings adds ledger charge rows for purchases recorded since
+// `since`. Used when RefundFeed supplies authoritative refund rows so a
+// refunded purchase is not double-booked under both cs_... and re_....
+func (r *Repository) EnqueueChargePostings(ctx context.Context, since time.Time) (int64, error) {
+	pool, err := r.revenuePool(ctx)
+	if err != nil {
+		return 0, err
+	}
+	tag, err := pool.Exec(ctx, `
+		INSERT INTO billing.erp_revenue_postings
+		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
+		SELECT p.stripe_session_id, 'charge', '',
+		       p.amount_cents, lower(COALESCE(NULLIF(btrim(o.currency), ''), 'usd')),
+		       p.created_at
+		  FROM billing.purchases p
+		  JOIN billing.offers o ON o.id = p.offer_id
+		 WHERE p.stripe_session_id IS NOT NULL AND btrim(p.stripe_session_id) <> ''
+		   AND p.amount_cents > 0
+		   AND p.status IN ('completed', 'refunded')
+		   AND p.created_at >= $1
+		ON CONFLICT (stripe_object_id, kind) DO NOTHING`, since)
+	if err != nil {
+		return 0, err
+	}
+	return tag.RowsAffected(), nil
+}
+
 // EnqueueRevenuePostings adds a ledger row for every purchase billing
 // recorded since `since` that has none: its charge, and for a purchase marked
 // refunded, its refund. It returns how many rows it added.

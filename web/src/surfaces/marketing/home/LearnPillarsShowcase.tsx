@@ -64,7 +64,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
           <article className="lb-card flex flex-col justify-between gap-4 p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
+                <span className="lb-tint-pill lb-tint-pill--violet text-[11px] font-semibold uppercase tracking-wide">
                   <Brain className="size-3.5" aria-hidden="true" />
                   Memory Language &amp; BigO City
                 </span>
@@ -91,7 +91,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                     decoding="async"
                     className="h-full w-full object-cover"
                   />
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-studio/90 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                  <span className="absolute bottom-1.5 left-1.5 rounded bg-neutral-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     Two Sum · Hash Map
                   </span>
                 </div>
@@ -103,9 +103,9 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                     height={360}
                     loading="lazy"
                     decoding="async"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full scale-[1.22] origin-[100%_55%] object-cover"
                   />
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-studio/90 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                  <span className="absolute bottom-1.5 left-1.5 rounded bg-neutral-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     BFS · Level Order
                   </span>
                 </div>
@@ -165,7 +165,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
           <article className="lb-card flex flex-col justify-between gap-4 p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
+                <span className="lb-tint-pill lb-tint-pill--sky text-[11px] font-semibold uppercase tracking-wide">
                   <Clapperboard className="size-3.5" aria-hidden="true" />
                   Animation Hub
                 </span>
@@ -249,7 +249,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
           <article className="lb-card flex flex-col justify-between gap-4 p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
+                <span className="lb-tint-pill lb-tint-pill--amber text-[11px] font-semibold uppercase tracking-wide">
                   <FlaskConical className="size-3.5" aria-hidden="true" />
                   Interactive Labs &amp; Experiments
                 </span>
@@ -299,7 +299,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
           <article className="lb-card flex flex-col justify-between gap-4 p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent">
+                <span className="lb-tint-pill lb-tint-pill--emerald text-[11px] font-semibold uppercase tracking-wide">
                   <BookOpen className="size-3.5" aria-hidden="true" />
                   Courses &amp; Code Studio
                 </span>
@@ -319,7 +319,9 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
 
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="flex items-start gap-2.5 rounded-lg border border-border-default bg-surface-75 p-3">
-                  <BookOpen className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span className="lb-tint-icon--sky grid size-7 shrink-0 place-items-center rounded-md border">
+                    <BookOpen className="size-3.5" aria-hidden="true" />
+                  </span>
                   <div>
                     <p className="text-xs font-semibold text-foreground">Courses &amp; Tracks</p>
                     <p className="text-[11px] text-foreground-light">
@@ -328,7 +330,9 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                   </div>
                 </div>
                 <div className="flex items-start gap-2.5 rounded-lg border border-border-default bg-surface-75 p-3">
-                  <Code2 className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span className="lb-tint-icon--emerald grid size-7 shrink-0 place-items-center rounded-md border">
+                    <Code2 className="size-3.5" aria-hidden="true" />
+                  </span>
                   <div>
                     <p className="text-xs font-semibold text-foreground">
                       Code Studio &amp; AI Coach

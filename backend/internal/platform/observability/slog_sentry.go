@@ -25,12 +25,25 @@ var panicAlreadyReported = map[string]struct{}{
 // Keys that must not leave the process through Sentry or structured stdout.
 // This matches SendDefaultPII: false across both observability sinks.
 var scrubAttrKeys = map[string]struct{}{
-	"email":         {},
-	"to":            {},
-	"cookie":        {},
-	"authorization": {},
-	"password":      {},
-	"token":         {},
+	"email":          {},
+	"to":             {},
+	"cookie":         {},
+	"set-cookie":     {},
+	"authorization":  {},
+	"bearer":         {},
+	"password":       {},
+	"password_hash":  {},
+	"token":          {},
+	"access_token":   {},
+	"refresh_token":  {},
+	"secret":         {},
+	"api_key":        {},
+	"apikey":         {},
+	"client_secret":  {},
+	"webhook_secret": {},
+	"private_key":    {},
+	"database_url":   {},
+	"dsn":            {},
 }
 
 var emailPattern = regexp.MustCompile(`[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[^\s@<>"'(),;:]+`)
@@ -60,6 +73,17 @@ func scrubEventText(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 		for key, value := range ctx {
 			if s, ok := value.(string); ok {
 				ctx[key] = redactEmails(s)
+			}
+		}
+	}
+	for _, crumb := range event.Breadcrumbs {
+		if crumb == nil {
+			continue
+		}
+		crumb.Message = redactEmails(crumb.Message)
+		for key, value := range crumb.Data {
+			if s, ok := value.(string); ok {
+				crumb.Data[key] = redactEmails(s)
 			}
 		}
 	}

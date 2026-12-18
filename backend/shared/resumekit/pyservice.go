@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -314,8 +315,13 @@ func (s *PythonService) Extract(ctx context.Context, filename, contentType strin
 	// The service reads a single field named "file" and rejects anything else.
 	header.Set("Content-Disposition",
 		fmt.Sprintf(`form-data; name="file"; filename=%q`, filepath.Base(filename)))
-	if strings.TrimSpace(contentType) != "" {
-		header.Set("Content-Type", contentType)
+	if trimmedCT := strings.TrimSpace(contentType); trimmedCT != "" {
+		if strings.ContainsAny(trimmedCT, "\r\n\x00") {
+			return PythonExtractResult{}, errors.New("invalid content type")
+		}
+		if mediaType, _, err := mime.ParseMediaType(trimmedCT); err == nil && mediaType != "" {
+			header.Set("Content-Type", mediaType)
+		}
 	}
 	part, err := writer.CreatePart(header)
 	if err != nil {

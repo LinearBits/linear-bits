@@ -237,7 +237,7 @@ export const COMPLEXITY_STAIRS: readonly ComplexityStairTier[] = [
     image: '/assets/complexity-stairs/professor-quest-o-2n-branching.webp',
     imageAlt: 'Professor Quest before an O(2 to the n) branching tree of choices',
     opsAt10: '1,024 ops',
-    opsAt1000: 'Universe atoms exceeded',
+    opsAt1000: '~10³⁰⁰ ops',
     intuition: 'Two choices (include / skip) at every index double the frontier.',
     examples: ['Subsets backtracking', 'Unmemoized Fibonacci', 'Power set'],
   },

@@ -292,6 +292,7 @@ export function MemoryHubPage() {
             <div className="min-h-0 flex-1 overflow-y-auto">
               <Suspense fallback={<HubFallback label="Loading Memory Grammar…" />}>
                 <LazyBiblePage
+                  embedded
                   activeChapterId={loc.chapterId ?? null}
                   onOpenChapter={openChapter}
                   onCloseChapter={closeChapter}

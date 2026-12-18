@@ -91,3 +91,44 @@ func TestSupportStatusCatalogCoversEveryStatus(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildDripNotificationTailorsChromeAndProblemsPerStep(t *testing.T) {
+	steps := []struct {
+		step          string
+		ranCode       bool
+		wantHero      string
+		wantSecondary string
+		wantProblems  bool
+	}{
+		{"recall", false, mail.HeroMemory, "/learn/memory", true},
+		{"timeline", false, mail.HeroWhiteboard, "/interviews", true},
+		{"day7", false, mail.HeroChallenge, "/learn/dojo", true},
+		{"day7", true, mail.HeroChallenge, "/learn/dojo", true},
+		{"day14", true, mail.HeroDojo, "/learn/plans", true},
+		{"winback", true, mail.HeroMemory, "/learn/dojo", true},
+		{"quota", true, mail.HeroProgress, "/learn/memory/rooms", false},
+		{"year", true, mail.HeroBilling, "", false},
+	}
+	for _, tc := range steps {
+		got := buildDripNotification(
+			"https://linearbits.com", tc.step, tc.ranCode,
+			"Title", "Body", "https://linearbits.com/learn", "Open",
+			"https://linearbits.com/api/learning-drip/unsubscribe?token=t",
+		)
+		if got.Hero != tc.wantHero {
+			t.Errorf("step %s ran=%v: hero = %q, want %q", tc.step, tc.ranCode, got.Hero, tc.wantHero)
+		}
+		if got.Preheader == "" {
+			t.Errorf("step %s ran=%v: expected custom preheader", tc.step, tc.ranCode)
+		}
+		if tc.wantSecondary != "" && !strings.Contains(got.SecondaryURL, tc.wantSecondary) {
+			t.Errorf("step %s ran=%v: secondary = %q, want %q", tc.step, tc.ranCode, got.SecondaryURL, tc.wantSecondary)
+		}
+		if tc.wantProblems && len(got.Problems) == 0 {
+			t.Errorf("step %s ran=%v: expected curated problems", tc.step, tc.ranCode)
+		}
+		if !tc.wantProblems && len(got.Problems) != 0 {
+			t.Errorf("step %s ran=%v: unexpected problem list on focused billing/quota mail", tc.step, tc.ranCode)
+		}
+	}
+}

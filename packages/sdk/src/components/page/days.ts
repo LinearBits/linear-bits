@@ -185,14 +185,14 @@ const longFormat = new Intl.DateTimeFormat(undefined, {
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
 
-/** Axis label: the weekday in a short window, the date in a long one. */
+/** Axis label: the weekday in a short window, the date in a long one. `''` when not a day. */
 export function dayAxisLabel(day: string, windowDays: number): string {
-  return (windowDays <= 14 ? weekdayFormat : shortFormat).format(asDate(day));
+  return isIsoDay(day) ? (windowDays <= 14 ? weekdayFormat : shortFormat).format(asDate(day)) : '';
 }
 
-/** "Tue, Nov 24, 2026" for tooltips and the chart's data table. */
+/** "Tue, Nov 24, 2026" for tooltips and the chart's data table. `''` when not a day. */
 export function dayLongLabel(day: string): string {
-  return longFormat.format(asDate(day));
+  return isIsoDay(day) ? longFormat.format(asDate(day)) : '';
 }
 
 /** "Nov 18, 2026" for one day in a list or a record. */

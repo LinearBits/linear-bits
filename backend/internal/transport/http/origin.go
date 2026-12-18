@@ -32,13 +32,6 @@ func localLoopbackOrigin(origin string) bool {
 	if config.IsProduction() || origin == "" {
 		return false
 	}
-	// Fast path common loopback origins without url.Parse allocation
-	if strings.HasPrefix(origin, "http://localhost:") ||
-		strings.HasPrefix(origin, "http://127.0.0.1:") ||
-		strings.HasPrefix(origin, "http://[::1]:") ||
-		origin == "http://localhost" || origin == "http://127.0.0.1" || origin == "http://[::1]" {
-		return true
-	}
 	parsed, err := url.Parse(origin)
 	if err != nil || parsed.User != nil || parsed.Host == "" {
 		return false

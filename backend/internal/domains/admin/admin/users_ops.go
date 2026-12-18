@@ -237,6 +237,9 @@ func (h *Handler) handleAdjustXP(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "delta must be non-zero")
 		return
 	}
+	if body.Delta > 0 && refuseSelfGrant(w, actor, id) {
+		return
+	}
 	if body.Delta < -maxProfileXP || body.Delta > maxProfileXP {
 		httputil.WriteErr(w, http.StatusBadRequest, "delta is outside the XP range")
 		return

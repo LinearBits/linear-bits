@@ -74,7 +74,7 @@ export function LocalSaveNotice({
         className={
           floating
             ? `pointer-events-auto shadow-2xl ${mobileCompact ? 'hidden sm:block' : ''}`
-            : 'max-w-md'
+            : 'w-full'
         }
         media={
           <div className="rounded-lg bg-warnbg p-2 text-warn">

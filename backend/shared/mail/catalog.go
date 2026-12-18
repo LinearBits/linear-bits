@@ -34,6 +34,7 @@ const (
 	CategoryBilling      TemplateCategory = "billing"
 	CategorySupport      TemplateCategory = "support"
 	CategoryNotification TemplateCategory = "notification"
+	CategoryGrowth       TemplateCategory = "growth"
 	CategoryJobs         TemplateCategory = "jobs"
 	CategoryInternal     TemplateCategory = "internal"
 )
@@ -203,6 +204,7 @@ var templateSpecs = []TemplateSpec{
 		SourcePath:  "shared/mail/templates.go",
 		Variables: []TemplateVariable{
 			{Name: "Label", Type: "string", Description: "Short context label above the heading, such as Billing or Support. Falls back to Update."},
+			{Name: "Preheader", Type: "string", Description: "Hidden inbox preview snippet shown beside the subject line. Falls back to Title."},
 			{Name: "Title", Type: "string", Description: "Heading, and the subject line unless the caller overrides it.", Required: true},
 			{Name: "Message", Type: "string", Description: "Body copy. A blank line starts a paragraph, a single newline is a line break, a block of \"- \" or \"1. \" lines becomes a list, and http(s) URLs become links. The value is escaped first — it may not carry markup.", Required: true},
 			{Name: "ActionURL", Type: "string", Description: "Button target. The whole button is omitted when empty."},

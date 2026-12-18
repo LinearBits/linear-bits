@@ -121,6 +121,10 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
 			return
 		}
+		if h.profiles == nil {
+			httputil.WriteErr(w, http.StatusServiceUnavailable, "token service unavailable")
+			return
+		}
 		profileID, scope, rotated, _, err := h.svc.store.RotateRefreshToken(ctx, hashSecret(r.PostForm.Get("refresh_token")), clientID, hashSecret(access), hashSecret(refresh), now.Add(accessTokenTTL), now.Add(refreshTokenTTL))
 		if err != nil {
 			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
@@ -130,12 +134,18 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "the refresh token is unknown, used, expired, or revoked; reconnect LinearBits in your assistant settings")
 			return
 		}
-		if h.profiles != nil {
-			if member, err := h.profiles.ProfileByID(ctx, profileID); err != nil || member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
-				_, _ = h.svc.store.RevokeConnectedApp(ctx, profileID, clientID)
-				writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
+		member, err := h.profiles.ProfileByID(ctx, profileID)
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+			return
+		}
+		if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
+			if _, revokeErr := h.svc.store.RevokeConnectedApp(ctx, profileID, clientID); revokeErr != nil {
+				httputil.LogAndWriteErr(w, revokeErr, http.StatusInternalServerError, "token revocation failed")
 				return
 			}
+			writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
+			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		httputil.WriteJSON(w, http.StatusOK, issuedTokens{

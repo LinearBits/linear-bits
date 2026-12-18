@@ -202,7 +202,12 @@ func (h *Handler) handleGetCompanyLoops(w http.ResponseWriter, r *http.Request) 
 
 	progress := map[string]CompanyLoopProgressDTO{}
 	if viewer != nil && canReadSaved {
-		if savedProgress, err := store.ListCompanyLoopProgress(r.Context(), viewer.ID); err == nil && savedProgress != nil {
+		savedProgress, err := store.ListCompanyLoopProgress(r.Context(), viewer.ID)
+		if err != nil {
+			h.writeErr(w, r, err, http.StatusServiceUnavailable, "company loop progress unavailable")
+			return
+		}
+		if savedProgress != nil {
 			progress = projectCompanyProgressForViewer(playbooks, savedProgress, hasPro)
 		}
 	}

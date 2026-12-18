@@ -201,19 +201,19 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search mind maps…"
+            placeholder="Search maps…"
             aria-label="Search mind maps"
-            className="h-8 w-52 rounded-md border border-edge bg-studio px-2.5 text-xs text-ink placeholder:text-ink-3"
+            className="h-8 min-w-0 flex-1 rounded-md border border-edge bg-studio px-2.5 text-xs text-ink placeholder:text-ink-3 sm:w-56 sm:flex-none"
           />
           <button
             type="button"
             onClick={() => navigateToAppUrl('/learn/map?view=flowchart')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent hover:bg-accent/20"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 text-xs font-semibold text-accent hover:bg-accent/20"
           >
             <GitFork size={14} aria-hidden="true" />
             <span>Pattern Flowchart</span>

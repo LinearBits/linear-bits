@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="400" viewBox="0 0 1200 400">
+  <defs>
+    <linearGradient id="v" x1="0" y1="0" x2="0" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#061615" stop-opacity="0.22"/>
+      <stop offset="0.6" stop-color="#061615" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#061615" stop-opacity="0.62"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="400" fill="#061615"/>
+  <image href="../../landing/two-sum-sorted-room-1536.webp" x="0" y="0" width="1200" height="400" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="1200" height="400" fill="url(#v)"/>
+</svg>

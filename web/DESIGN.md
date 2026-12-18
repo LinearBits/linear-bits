@@ -12,6 +12,7 @@ This document defines the committed visual language for `web/` and its mounted L
 - **Contrast floor:** WCAG AA ≥ 4.5:1 for body and secondary UI text, ≥ 3:1 for large text and focus indicators.
   - Light `mint-saas`: `--warn: #875d00` (5.26:1 on `#f3f3f3`, 5.84:1 on `#ffffff`).
   - Dark `mint-saas`: `--text-3: #9a9a9a` (5.38:1 on `#262626`), kept consistent between boot (`mint-saas.css`) and deferred (`tokens.css`).
+- **First-paint syntax & semantic tint layer:** `src/index.css` (boot) and `src/styles/tokens.css` (deferred) stay synchronized on `--code-bg`, `--code-foreground`, `--code-highlight-bg`, `--code-line-num`, `--code-block-1..5`, `--code-token-{keyword,function,string,number,type,property,comment,operator,punctuation}`, semantic category tints (`--tint-{emerald,sky,violet,amber,coral}` with `-bg` and `-line`), and elevation helpers (`--surface-rim`, `--shadow-floating`). Public code surfaces render multi-hue syntax tokens via `<HighlightedCodeLine />` (`src/shell/landing/LandingCode.tsx`, backed by `src/shell/landing/landingCodeColor.ts`) instead of monochrome text or fallback green.
 
 ## Typography
 

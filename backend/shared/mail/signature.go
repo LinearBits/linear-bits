@@ -31,19 +31,21 @@ type Guide struct {
 
 var guides = map[string]Guide{
 	"buffer":   {"buffer", "Buffer", "The steady guardian", "String Lightworks", "Slow is smooth. Smooth is fast."},
+	"bitty":    {"bitty", "Bitty", "The digital botanist", "Binary Tree Gardens", "Flip one switch until the pattern blooms."},
 	"leo":      {"leo", "Leo", "The meticulous cataloger", "Hash Archive", "A place for every clue."},
 	"link":     {"link", "Link", "The explorer", "Array Avenue", "Index zero. Let’s move."},
 	"tya":      {"tya", "Tya", "The vertical designer", "Stack Tower", "Newest clue, first one back out."},
 	"gigabyte": {"gigabyte", "Gigabyte", "The mountain explorer", "Binary Ridge", "Feed me a bug."},
 	"bruno":    {"bruno", "Bruno", "The structural unifier", "Set Foundry", "Separate parts, one structure."},
 	"dex":      {"dex", "Dex", "The visualizer", "Graph Observatory", "Every problem is a graph if you squint."},
+	"h":        {"h", "H", "The coordinator", "Coordinate Square", "Stay calm when every direction matters."},
 	"quest":    {"quest", "Quest", "The enthusiastic organizer", "Queue Station", "First in, first out. No queue-jumping."},
 	"ness":     {"ness", "Ness", "The digital engineer", "Linked District", "Follow the pointer."},
 }
 
 // GuideKeys lists every guide with an avatar, for tests and the gallery.
 func GuideKeys() []string {
-	return []string{"buffer", "leo", "link", "tya", "gigabyte", "bruno", "dex", "quest", "ness"}
+	return []string{"buffer", "bitty", "leo", "link", "tya", "gigabyte", "bruno", "dex", "h", "quest", "ness"}
 }
 
 // signatureForHero uses the team for customer mail and leaves internal mail unsigned.
@@ -105,7 +107,10 @@ func productForHero(hero string) string {
 		return "Support"
 	case HeroReport:
 		return "Operations"
-	case HeroWelcome, HeroLearn, HeroProgress:
+	case HeroWhiteboard:
+		return "Interviews"
+	case HeroWelcome, HeroLearn, HeroProgress, HeroChallenge, HeroMemory, HeroDojo, HeroMilestone,
+		HeroSimilarity, HeroCharacters, HeroAnimation, HeroRoom:
 		return "Learn"
 	}
 	return ""
@@ -140,6 +145,24 @@ func labelForHero(hero string) string {
 		return "Scheduling"
 	case HeroReport:
 		return "Report"
+	case HeroWhiteboard:
+		return "Interview Canvas"
+	case HeroChallenge:
+		return "Interview Challenge"
+	case HeroMemory:
+		return "Memory Rooms"
+	case HeroDojo:
+		return "Problem Dojo"
+	case HeroMilestone:
+		return "Milestone"
+	case HeroSimilarity:
+		return "Pattern Similarity"
+	case HeroCharacters:
+		return "Big O City"
+	case HeroAnimation:
+		return "Visual Replay"
+	case HeroRoom:
+		return "Memory Room"
 	}
 	return ""
 }

@@ -169,7 +169,10 @@ export function PlansHub({
         <PlansHubMasthead
           view={view}
           onChange={(next) =>
-            updatePracticeView('practiceView', next === 'companies' ? null : next)
+            updatePracticeView(
+              'practiceView',
+              next === 'companies' && !prefersFundamentals ? null : next,
+            )
           }
           hasCompanies={hasCompanies}
           sessionCount={activePlans.length}

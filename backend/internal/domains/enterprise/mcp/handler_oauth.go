@@ -341,6 +341,10 @@ func (h *Handler) handleOAuthClientInfo(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusBadRequest, "client_id is required")
 		return
 	}
+	if isCIMDClientID(clientID) && !h.hubLimiter.allow("cimd|"+p.ID, 60, time.Hour, time.Now()) {
+		httputil.WriteErr(w, http.StatusTooManyRequests, "too many client metadata lookups; try later")
+		return
+	}
 	client, err := h.svc.resolveOAuthClient(r.Context(), clientID)
 	if err != nil {
 		if isCIMDClientID(clientID) {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="128" viewBox="0 0 1200 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b2522"/>
+      <stop offset="1" stop-color="#061615"/>
+    </linearGradient>
+    <radialGradient id="moon" cx="1080" cy="18" r="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f8d679" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#f8d679" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="128" fill="url(#sky)"/>
+  <rect width="1200" height="128" fill="url(#moon)"/>
+  <g transform="translate(0 122) scale(1 0.62) translate(0 -128)"><path d="M100 90 H370 L430 45 H760 L820 20 H1100" fill="none" stroke="#4fd3c4" stroke-width="4"/><circle cx="430" cy="45" r="9" fill="#3ad07f"/><circle cx="820" cy="20" r="9" fill="#f8d679"/></g>
+  <rect x="0" y="122" width="1200" height="6" fill="#061615"/>
+  <rect x="0" y="122" width="400" height="2" fill="#4fd3c4" opacity="0.5"/>
+  <rect x="400" y="122" width="400" height="2" fill="#3ad07f" opacity="0.5"/>
+  <rect x="800" y="122" width="400" height="2" fill="#4fd3c4" opacity="0.5"/>
+</svg>

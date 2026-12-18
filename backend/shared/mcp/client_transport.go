@@ -11,6 +11,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/netguard"
 )
 
 var (
@@ -70,29 +72,10 @@ func isHTTPTokenByte(c byte) bool {
 	}
 }
 
-// isBlockedAddr checks whether addr is private, loopback, link-local, CGNAT, multicast, or unspecified.
+// isBlockedAddr delegates to the canonical netguard SSRF blocklist so NAT64,
+// 6to4, Teredo, non-global-unicast, and reserved ranges stay blocked in sync.
 func isBlockedAddr(addr netip.Addr) bool {
-	addr = addr.Unmap()
-	if !addr.IsValid() || addr.IsLoopback() || addr.IsPrivate() || addr.IsLinkLocalUnicast() ||
-		addr.IsLinkLocalMulticast() || addr.IsMulticast() || addr.IsUnspecified() || addr.IsInterfaceLocalMulticast() {
-		return true
-	}
-	if addr.Is4() {
-		b := addr.As4()
-		// CGNAT 100.64.0.0/10
-		if b[0] == 100 && b[1] >= 64 && b[1] <= 127 {
-			return true
-		}
-		// 0.0.0.0/8 ("this network")
-		if b[0] == 0 {
-			return true
-		}
-		// Benchmarking 198.18.0.0/15
-		if b[0] == 198 && (b[1] == 18 || b[1] == 19) {
-			return true
-		}
-	}
-	return false
+	return netguard.IsBlockedAddr(addr)
 }
 
 // validateExternalURLSyntax validates URL structure, scheme, and literal IP/localhost rules

@@ -308,14 +308,11 @@ type ReceivedEmail struct {
 }
 
 // VerifyResendWebhook validates the Svix signature headers Resend uses.
-// Returns nil when the secret is empty (dev/disabled) so local tests can skip
-// signature checks. This is a mechanism, not a policy: production callers MUST
-// reject requests when the secret is unset before calling this (see
-// mailinbound.handleWebhook), otherwise unsigned payloads are accepted.
+// Fails closed when the secret is empty so unsigned payloads are never accepted.
 func VerifyResendWebhook(secret string, headers http.Header, body []byte) error {
 	secret = strings.TrimSpace(secret)
 	if secret == "" {
-		return nil
+		return fmt.Errorf("mail: webhook secret not configured")
 	}
 	msgID := headers.Get("svix-id")
 	timestamp := headers.Get("svix-timestamp")
@@ -345,7 +342,10 @@ func VerifyResendWebhook(secret string, headers http.Header, body []byte) error 
 		if part == "" {
 			continue
 		}
-		sig := strings.TrimPrefix(part, "v1,")
+		sig, ok := strings.CutPrefix(part, "v1,")
+		if !ok {
+			continue
+		}
 		if hmac.Equal([]byte(sig), []byte(expected)) {
 			return nil
 		}

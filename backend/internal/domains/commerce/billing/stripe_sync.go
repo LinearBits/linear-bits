@@ -358,8 +358,13 @@ func (h *Handler) applySubscriptionSnapshot(r *http.Request, profileID string, s
 	if err := h.syncSubscriptionAddons(r, profileID, sub); err != nil {
 		return err
 	}
-	if err := h.grantBillingCycleMeters(r, profileID, planID, status, periodEnd); err != nil {
-		return err
+	// Only mint a full cycle of allowances when the subscription is actually
+	// active or trialing (never for past_due/unpaid renewals whose DB access is
+	// capped to the dunning window).
+	if status == "active" || status == "trialing" {
+		if err := h.grantBillingCycleMeters(r, profileID, planID, status, periodEnd); err != nil {
+			return err
+		}
 	}
 	// job_applies credits moved to linear-pad-jobs — do not grant on pad meters.
 	return nil

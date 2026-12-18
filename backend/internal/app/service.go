@@ -53,7 +53,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/mail"
-	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // Service is the composition root for core domain subsystems and isolated
@@ -529,26 +528,11 @@ func (s *Service) Close() {
 	// Drain queued domain events before closing the embedded ERP runtime and DB
 	// pools so subscribers complete against live dependencies.
 	s.events.Close(EventDrainTimeout)
-	var (
-		erpDone chan struct{}
-		erpCtx  context.Context
-	)
-	if s.erp.Mounted() {
-		var erpCancel context.CancelFunc
-		erpDone = make(chan struct{})
-		erpCtx, erpCancel = context.WithTimeout(context.Background(), ERPCloseTimeout)
-		defer erpCancel()
-		safe.Go(erpCtx, "app.erp.close", func(ctx context.Context) {
-			defer close(erpDone)
-			_ = s.erp.Close(ctx)
-		})
-	}
 	s.waitForWorkers(WorkerDrainTimeout)
-	if erpDone != nil {
-		select {
-		case <-erpDone:
-		case <-erpCtx.Done():
-		}
+	if s.erp.Mounted() {
+		erpCtx, erpCancel := context.WithTimeout(context.Background(), ERPCloseTimeout)
+		_ = s.erp.Close(erpCtx)
+		erpCancel()
 	}
 	billing.ClearDefaultEngineIf(s.entEngine)
 	if s.collab != nil {

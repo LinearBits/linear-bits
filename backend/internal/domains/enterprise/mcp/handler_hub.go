@@ -330,10 +330,12 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if body.EndpointURL != nil || body.Secret != nil || body.AuthType != nil {
-		srv, _ := h.svc.SyncExternalServer(r.Context(), p.ID, serverID)
-		if srv != nil {
-			httputil.WriteJSON(w, http.StatusOK, externalServerResponse{Server: *srv})
-			return
+		if h.hubLimiter.allow("srv_sync|"+p.ID, 60, time.Hour, time.Now()) {
+			srv, _ := h.svc.SyncExternalServer(r.Context(), p.ID, serverID)
+			if srv != nil {
+				httputil.WriteJSON(w, http.StatusOK, externalServerResponse{Server: *srv})
+				return
+			}
 		}
 	}
 	rec, err := h.svc.store.GetExternalServer(r.Context(), p.ID, serverID)

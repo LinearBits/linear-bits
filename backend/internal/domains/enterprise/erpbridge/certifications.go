@@ -85,20 +85,45 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 				httputil.WriteJSON(w, http.StatusOK, map[string]any{"certifications": []erp.EmployeeCertificationRecord{}})
 				return
 			}
-			allowed := false
-			for _, employee := range matched.Employees {
-				id := strings.TrimSpace(employee.ID)
-				if id != "" && (employeeID == "" || employeeID == id) {
-					employeeID, allowed = id, true
-					break
+			if employeeID != "" {
+				allowed := false
+				for _, employee := range matched.Employees {
+					if strings.TrimSpace(employee.ID) == employeeID {
+						allowed = true
+						break
+					}
+				}
+				if !allowed {
+					httputil.WriteErr(w, http.StatusForbidden, "employee certification access denied")
+					return
+				}
+				rows, err = h.runtime.ListWorkspaceEmployeeCertifications(ctx, tenantID, employeeID, companyIDs)
+			} else {
+				seen := make(map[string]struct{})
+				for _, employee := range matched.Employees {
+					id := strings.TrimSpace(employee.ID)
+					if id == "" {
+						continue
+					}
+					if _, dup := seen[id]; dup {
+						continue
+					}
+					seen[id] = struct{}{}
+					part, partErr := h.runtime.ListWorkspaceEmployeeCertifications(ctx, tenantID, id, companyIDs)
+					if partErr != nil {
+						err = partErr
+						break
+					}
+					rows = append(rows, part...)
+				}
+				if len(seen) == 0 {
+					httputil.WriteErr(w, http.StatusForbidden, "employee certification access denied")
+					return
 				}
 			}
-			if !allowed {
-				httputil.WriteErr(w, http.StatusForbidden, "employee certification access denied")
-				return
-			}
+		} else {
+			rows, err = h.runtime.ListWorkspaceEmployeeCertifications(ctx, tenantID, employeeID, companyIDs)
 		}
-		rows, err = h.runtime.ListWorkspaceEmployeeCertifications(ctx, tenantID, employeeID, companyIDs)
 	}
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load certifications")

@@ -273,9 +273,6 @@ func (h *Handler) handleRecordEngagement(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	telemetry.AnalyticsEvent(r.Context(), in.Name, "first_party_engagement", "ok", "section", in.Section, "feature", in.Feature)
-	if isNotableTelemetryEvent(in.Name) {
-		h.recordTelemetryLog("analytics", in.Name, "ok", p.PlanID, in.Feature, "", nil)
-	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -326,12 +323,10 @@ func (h *Handler) handleRecordEngagementBatch(w http.ResponseWriter, r *http.Req
 	}
 	if err := h.persistEngagementBatch(r.Context(), p, events); err != nil {
 		telemetry.AnalyticsEvent(r.Context(), "engagement_batch_ingest", "first_party_engagement", "failure", "count", len(events))
-		h.recordNotableTelemetry(events, "failure", p.PlanID)
 		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "analytics unavailable")
 		return
 	}
 	telemetry.AnalyticsEvent(r.Context(), "engagement_batch_ingest", "first_party_engagement", "ok", "count", len(events))
-	h.recordNotableTelemetry(events, "ok", p.PlanID)
 	w.WriteHeader(http.StatusNoContent)
 }
 

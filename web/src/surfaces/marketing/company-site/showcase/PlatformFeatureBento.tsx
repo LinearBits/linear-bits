@@ -8,11 +8,62 @@ import {
   Users,
 } from 'lucide-react';
 import { LandingLink, LandingSectionHeader } from '@/shell/landing/LandingPrimitives';
+import { useRevealOnScroll, useSpotlightGlow } from './useStudioMotion';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
+import type { ReactNode } from 'react';
+
+const HEATMAP_LEVELS = [
+  'is-l1',
+  '',
+  'is-l2',
+  'is-l3',
+  'is-l2',
+  'is-l1',
+  'is-l3',
+  'is-l3',
+  'is-l2',
+  '',
+  'is-l1',
+  'is-l3',
+  'is-l2',
+  'is-l3',
+  'is-l1',
+  'is-l2',
+  '',
+  'is-l3',
+  'is-l2',
+  'is-l1',
+  'is-l3',
+  'is-l2',
+  'is-l3',
+  'is-l2',
+] as const;
+
+function BentoSpotlightCard({ children }: { readonly children: ReactNode }) {
+  const spot = useSpotlightGlow();
+  return (
+    <article
+      className="lb-bento-card lb-spotlight-card flex flex-col justify-between p-4 sm:p-5"
+      onPointerMove={spot.onPointerMove}
+      onPointerLeave={spot.onPointerLeave}
+    >
+      <span ref={spot.glowRef} className="lb-spotlight-glow" aria-hidden="true" />
+      <div className="relative z-[1] flex h-full flex-col justify-between">{children}</div>
+    </article>
+  );
+}
 
 export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewerState }) {
+  const sectionReveal = useRevealOnScroll<HTMLElement>(0.06);
+
   return (
-    <section id="studio-features" className="lb-band" aria-labelledby="studio-bento-title">
+    <section
+      ref={sectionReveal.ref}
+      id="studio-features"
+      data-revealed={sectionReveal.revealed ? 'true' : 'false'}
+      className="lb-band lb-reveal-block"
+      aria-labelledby="studio-bento-title"
+    >
       <div className="lb-landing__container space-y-6">
         <LandingSectionHeader
           titleId="studio-bento-title"
@@ -23,14 +74,16 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {/* 1. Interactive Labs & Type-Along Panels */}
-          <article className="lb-bento-card lb-reveal-card flex flex-col justify-between p-4 sm:p-5">
+          <BentoSpotlightCard>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-accent">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-violet)]">
                   <FlaskConical className="size-3.5" aria-hidden="true" />
                   <span>Labs &amp; Experiments</span>
                 </span>
-                <span className="font-mono text-[10px] text-foreground-lighter">Sandboxes</span>
+                <span className="lb-tint-pill lb-tint-pill--violet font-mono text-[10px]">
+                  Sandboxes
+                </span>
               </div>
               <h3 className="text-base font-bold text-foreground">
                 Probe DP states, tokenizers &amp; topological waves hands-on
@@ -60,17 +113,19 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <span>{viewer.canOpenExperiments ? 'Open Experiments Lab' : 'Open Mind Maps'}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </LandingLink>
-          </article>
+          </BentoSpotlightCard>
 
           {/* 2. Full-Stack Tech Prep & Incident Triage */}
-          <article className="lb-bento-card lb-reveal-card flex flex-col justify-between p-4 sm:p-5">
+          <BentoSpotlightCard>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-accent">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-sky)]">
                   <BookOpenText className="size-3.5" aria-hidden="true" />
                   <span>Full-Stack Tech Prep</span>
                 </span>
-                <span className="font-mono text-[10px] text-foreground-lighter">800+ Cards</span>
+                <span className="lb-tint-pill lb-tint-pill--sky font-mono text-[10px]">
+                  800+ Cards
+                </span>
               </div>
               <h3 className="text-base font-bold text-foreground">
                 30s TL;DR answers, SQL guides &amp; incident triage drills
@@ -100,17 +155,19 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <span>{viewer.canOpenTech ? 'Open Tech Prep Hub' : 'Open System Design'}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </LandingLink>
-          </article>
+          </BentoSpotlightCard>
 
           {/* 3. Recall Game Dojos */}
-          <article className="lb-bento-card lb-reveal-card flex flex-col justify-between p-4 sm:p-5">
+          <BentoSpotlightCard>
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-accent">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-amber)]">
                   <Gamepad2 className="size-3.5" aria-hidden="true" />
                   <span>Game Dojos &amp; Type-Along</span>
                 </span>
-                <span className="font-mono text-[10px] text-foreground-lighter">Arcade</span>
+                <span className="lb-tint-pill lb-tint-pill--amber font-mono text-[10px]">
+                  Arcade
+                </span>
               </div>
               <h3 className="text-base font-bold text-foreground">
                 Train instant pattern reflex under timed arcade pressure
@@ -140,18 +197,38 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <span>{viewer.canOpenDojo ? 'Enter Game Dojos' : 'Open Code Studio'}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </LandingLink>
-          </article>
+          </BentoSpotlightCard>
 
           {/* 4. Collaborative Mock Interviews */}
-          <article className="lb-bento-card lb-reveal-card flex flex-col justify-between p-4 sm:p-5">
-            <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-accent">
-                <Users className="size-3.5" aria-hidden="true" />
-                <span>Mock Interviews &amp; Canvas</span>
-              </span>
+          <BentoSpotlightCard>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-emerald)]">
+                  <span className="lb-tint-icon--emerald grid size-6 place-items-center rounded border">
+                    <Users className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <span>Mock Interviews &amp; Canvas</span>
+                </span>
+                <span className="lb-tint-pill lb-tint-pill--emerald font-mono text-[10px]">
+                  Live sync
+                </span>
+              </div>
               <h3 className="text-base font-bold text-foreground">
                 Real-time collaborative boards with a live partner
               </h3>
+              <div className="lb-collab-stage" aria-hidden="true">
+                <span className="lb-collab-wire" />
+                <span className="lb-collab-node lb-collab-node--a">
+                  <span className="lb-collab-node-bar w-full" />
+                  <span className="lb-collab-node-bar w-2/3 opacity-60" />
+                </span>
+                <span className="lb-collab-node lb-collab-node--b">
+                  <span className="lb-collab-node-bar w-full" />
+                  <span className="lb-collab-node-bar w-1/2 opacity-60" />
+                </span>
+                <span className="lb-collab-cursor lb-collab-cursor--a">Maya</span>
+                <span className="lb-collab-cursor lb-collab-cursor--b">Sam</span>
+              </div>
               <p className="text-xs leading-relaxed text-foreground-light">
                 Pair up on shared system-design diagrams, code pads, and problem rooms synced
                 instantaneously across browsers.
@@ -166,18 +243,33 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               </span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </LandingLink>
-          </article>
+          </BentoSpotlightCard>
 
           {/* 5. Verified Track Credentials & Analytics */}
-          <article className="lb-bento-card lb-reveal-card flex flex-col justify-between p-4 sm:p-5">
-            <div className="space-y-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-accent">
-                <Medal className="size-3.5" aria-hidden="true" />
-                <span>Analytics &amp; Credentials</span>
-              </span>
+          <BentoSpotlightCard>
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-coral)]">
+                  <span className="lb-tint-icon--coral grid size-6 place-items-center rounded border">
+                    <Medal className="size-3.5" aria-hidden="true" />
+                  </span>
+                  <span>Analytics &amp; Credentials</span>
+                </span>
+                <span className="lb-tint-pill lb-tint-pill--coral font-mono text-[10px]">
+                  Verified
+                </span>
+              </div>
               <h3 className="text-base font-bold text-foreground">
                 Pinpoint blind spots and earn verified DSA certificates
               </h3>
+              <div className="lb-heatmap-mini" aria-hidden="true">
+                {HEATMAP_LEVELS.map((level, idx) => (
+                  <span
+                    key={idx}
+                    className={`lb-heat-cell ${level} ${idx % 7 === 3 ? 'is-pulse' : idx % 9 === 5 ? 'is-pulse-d' : ''}`}
+                  />
+                ))}
+              </div>
               <p className="text-xs leading-relaxed text-foreground-light">
                 Track mastery heatmaps across every pattern, complete timed checkpoints, and publish
                 verifiable course credentials.
@@ -196,28 +288,40 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <span>View Credentials &amp; Mastery</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </LandingLink>
-          </article>
+          </BentoSpotlightCard>
 
           {/* 6. Mobile Review Deck */}
-          <article className="lb-bento-card lb-reveal-card flex flex-col justify-between p-4 sm:p-5">
+          <BentoSpotlightCard>
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-accent">
-                  <Smartphone className="size-3.5" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase text-[var(--tint-sky)]">
+                  <span className="lb-tint-icon--sky grid size-6 place-items-center rounded border">
+                    <Smartphone className="size-3.5" aria-hidden="true" />
+                  </span>
                   <span>Mobile Review Deck</span>
                 </span>
-                <span className="font-mono text-[10px] text-foreground-lighter">On the go</span>
+                <span className="lb-tint-pill lb-tint-pill--sky font-mono text-[10px]">
+                  On the go
+                </span>
               </div>
-              <div className="flex items-center gap-3">
-                <img
-                  src="/assets/mobile-swipe-deck.svg"
-                  alt="Mobile swipe review deck preview"
-                  width={56}
-                  height={56}
-                  loading="lazy"
-                  decoding="async"
-                  className="size-12 shrink-0 rounded-lg border border-border-default bg-surface-75 p-1"
-                />
+              <div className="flex items-center gap-3.5">
+                {/* Interactive fanning spaced-recall card stack */}
+                <div aria-hidden="true" className="lb-deck-fan">
+                  <div className="lb-deck-fan__card lb-deck-fan__card--back" />
+                  <div className="lb-deck-fan__card lb-deck-fan__card--mid" />
+                  <div className="lb-deck-fan__card lb-deck-fan__card--front">
+                    <div className="h-1 w-6 rounded-full bg-[var(--tint-emerald)]" />
+                    <div className="space-y-1">
+                      <div className="h-1 w-full rounded-full bg-border-stronger" />
+                      <div className="h-1 w-3/4 rounded-full bg-border-default" />
+                    </div>
+                    <div className="flex gap-1">
+                      <span className="size-1.5 rounded-full bg-[var(--tint-emerald)]" />
+                      <span className="size-1.5 rounded-full bg-border-stronger" />
+                      <span className="size-1.5 rounded-full bg-border-default" />
+                    </div>
+                  </div>
+                </div>
                 <div>
                   <h3 className="text-sm font-bold text-foreground">
                     3-minute spaced recall sessions anywhere
@@ -236,7 +340,7 @@ export function PlatformFeatureBento({ viewer }: { readonly viewer: LandingViewe
               <span>{viewer.canOpenMobile ? 'Open Mobile Deck' : 'Browse Practice Plans'}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </LandingLink>
-          </article>
+          </BentoSpotlightCard>
         </div>
       </div>
     </section>

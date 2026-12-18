@@ -207,13 +207,13 @@ func (h *Handler) attachPromoSession(ctx context.Context, id, sessionID string) 
 	})
 }
 
-func (h *Handler) recordPromoCheckoutCompleted(ctx context.Context, sess *stripe.CheckoutSession) {
+func (h *Handler) recordPromoCheckoutCompleted(ctx context.Context, sess *stripe.CheckoutSession) error {
 	if h == nil || h.promos == nil || sess == nil || sess.Mode != stripe.CheckoutSessionModeSubscription {
-		return
+		return nil
 	}
 	promoID := promoMetaID(sess.Metadata)
 	if promoID == "" || strings.TrimSpace(sess.ID) == "" {
-		return
+		return nil
 	}
 	profileID := validProfileID(sess.ClientReferenceID)
 	if profileID == "" {
@@ -236,20 +236,22 @@ func (h *Handler) recordPromoCheckoutCompleted(ctx context.Context, sess *stripe
 	}); err != nil {
 		slog.Warn("billing: promo redemption trialing update failed",
 			"session", sess.ID, "promo_code_id", promoID, "error", err)
+		return err
 	}
+	return nil
 }
 
-func (h *Handler) recordPromoSubscriptionOutcome(ctx context.Context, sub *stripe.Subscription, deleted bool) {
+func (h *Handler) recordPromoSubscriptionOutcome(ctx context.Context, sub *stripe.Subscription, deleted bool) error {
 	if h == nil || h.promos == nil || sub == nil || strings.TrimSpace(sub.ID) == "" {
-		return
+		return nil
 	}
 	promoID := promoMetaID(sub.Metadata)
 	if promoID == "" {
-		return
+		return nil
 	}
 	outcome := promoSubscriptionOutcome(sub.Status, deleted)
 	if outcome == "" {
-		return
+		return nil
 	}
 	profileID := ""
 	if sub.Metadata != nil {
@@ -258,5 +260,7 @@ func (h *Handler) recordPromoSubscriptionOutcome(ctx context.Context, sub *strip
 	if err := h.promos.MarkPromoSubscription(ctx, sub.ID, promoID, profileID, outcome); err != nil {
 		slog.Warn("billing: promo redemption outcome update failed",
 			"subscription", sub.ID, "promo_code_id", promoID, "outcome", outcome, "error", err)
+		return err
 	}
+	return nil
 }

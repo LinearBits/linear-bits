@@ -41,20 +41,20 @@
 .lb-hero-backdrop-glow::before {
   content: '';
   position: absolute;
-  inset: -1.5rem -1rem;
+  inset: -0.75rem -0.5rem;
   z-index: 0;
   pointer-events: none;
-  border-radius: 1.5rem;
+  border-radius: 1rem;
   background:
     radial-gradient(
-      34rem 18rem at 18% 12%,
-      color-mix(in oklab, var(--lp-accent) 16%, transparent),
-      transparent 72%
+      34rem 16rem at 18% 8%,
+      color-mix(in oklab, var(--lp-accent) 13%, transparent),
+      transparent 70%
     ),
     radial-gradient(
-      28rem 16rem at 88% 82%,
-      color-mix(in oklab, var(--lb-violet) 13%, transparent),
-      transparent 74%
+      26rem 14rem at 86% 18%,
+      color-mix(in oklab, var(--lb-cyan) 7%, transparent),
+      transparent 72%
     );
 }
 
@@ -68,12 +68,39 @@
 .lb-diorama-plate {
   position: relative;
   overflow: hidden;
-  border-radius: 0.75rem;
-  border: 1px solid color-mix(in oklab, var(--border-stronger) 75%, var(--lp-accent) 25%);
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--border-stronger) 78%, var(--lp-accent) 22%);
   background: var(--surface-75);
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, var(--surface-100) 55%, transparent),
-    0 18px 40px -26px color-mix(in oklab, var(--text) 35%, transparent);
+  box-shadow: var(--surface-rim), var(--shadow-md);
+}
+
+/* Gallery exhibition mat for studio-lit white/light Professor Quest figures so
+   they read as crisp mounted prints in dark mode instead of blinding white boxes. */
+.lb-stair-mat {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border-default);
+  background: var(--surface-200);
+  padding: 0.5rem;
+  box-shadow: var(--surface-rim);
+}
+
+.lb-stair-mat__frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.4375rem;
+  border: 1px solid color-mix(in oklab, var(--border-stronger) 55%, transparent);
+  background: color-mix(in oklab, var(--surface-200) 92%, var(--text));
+}
+
+.lb-stair-mat__img {
+  transform: scale(1.09);
+  transform-origin: top left;
+}
+
+:root.dark .lb-stair-mat__img {
+  filter: brightness(0.92) contrast(1.03);
 }
 
 .lb-diorama-plate__caption {
@@ -179,39 +206,41 @@
 
 @media (min-width: 1080px) {
   .lb-triptych-grid {
-    grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.94fr) minmax(0, 1.12fr);
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 0.92fr) minmax(0, 1.28fr);
     align-items: stretch;
   }
 }
 
 .lb-code-panel {
-  border-radius: 0.625rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--border-default);
-  background: var(--studio);
+  background: var(--code-bg);
+  color: var(--code-foreground);
   font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.75rem;
-  line-height: 1.55;
-  overflow: hidden;
+  font-size: 0.71875rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--text-3) 35%, transparent) transparent;
 }
 
 .lb-code-line {
   display: flex;
   align-items: baseline;
   gap: 0.625rem;
-  padding: 0.15rem 0.625rem;
+  min-width: max-content;
+  padding: 0.125rem 0.625rem;
   border-inline-start: 2px solid transparent;
-  color: var(--text-2);
+  color: var(--code-foreground);
   transition:
     background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
+    border-color 140ms ease;
 }
 
 .lb-code-line.is-active {
   border-inline-start-color: var(--lp-accent);
-  background: color-mix(in oklab, var(--lp-accent) 13%, transparent);
-  color: var(--text);
-  font-weight: 600;
+  background: var(--code-highlight-bg);
 }
 
 .lb-code-line__num {
@@ -219,8 +248,14 @@
   flex-shrink: 0;
   text-align: end;
   font-size: 0.6875rem;
-  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  color: var(--code-line-num);
   user-select: none;
+}
+
+.lb-code-panel > code,
+.lb-code-line > code {
+  white-space: pre;
 }
 
 /* ── Scoped @linear-anim/runtime/board Styling ──────────────────────────── */
@@ -230,6 +265,11 @@
   border: 1px solid var(--border-default);
   background: var(--surface-75);
   padding: 0.75rem;
+}
+
+.lb-viz-frame .lb-btn--sm {
+  padding-inline: 0.5rem;
+  font-size: 0.75rem;
 }
 
 .lb-landing .arow {
@@ -468,12 +508,13 @@
 .lb-landing .graph-node-badge rect {
   fill: var(--surface-100);
   stroke: var(--border-brand);
+  stroke-width: 1.25;
 }
 
 .lb-landing .graph-node-badge text {
   fill: var(--text);
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -573,11 +614,11 @@
 }
 
 .lb-curve-path--memory {
-  stroke: var(--lp-accent);
+  stroke: var(--tint-emerald);
 }
 
 .lb-curve-path--cram {
-  stroke: var(--lb-coral);
+  stroke: var(--tint-coral);
   stroke-dasharray: 6 5;
 }
 
@@ -597,23 +638,28 @@
 .lb-bento-card {
   position: relative;
   overflow: hidden;
-  border-radius: 0.875rem;
+  border-radius: 0.625rem;
   border: 1px solid var(--border-default);
   background: var(--surface-100);
+  box-shadow: var(--surface-rim);
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.lb-bento-card:hover {
-  border-color: color-mix(in oklab, var(--lp-accent) 45%, var(--border-default));
-  box-shadow: 0 16px 36px -24px color-mix(in oklab, var(--text) 28%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .lb-bento-card:hover {
+    border-color: color-mix(in oklab, var(--lp-accent) 42%, var(--border-default));
+    box-shadow: var(--surface-rim), var(--shadow-lg);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lb-bento-card:hover {
-    transform: translateY(-2px);
+  @media (hover: hover) and (pointer: fine) {
+    .lb-bento-card:hover {
+      transform: translateY(-2px);
+    }
   }
 
   .lb-pulse-dot {

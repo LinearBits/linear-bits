@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Clapperboard, Code2, Pause, Play, RotateCcw, StepForward } from 'lucide-react';
 import { ArrayBars, GraphBoard, TreeBoard } from '@linear-anim/runtime/board';
 import { cn } from '@/lib/utils/cn';
+import { readReducedMotion } from '@/lib/utils/useReducedMotion';
+import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
 import {
   LandingFeedbackBadge,
   LandingLink,
   LandingSectionHeader,
 } from '@/shell/landing/LandingPrimitives';
+import { useRevealOnScroll, useSpotlightGlow, useTiltPlate } from './useStudioMotion';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 
 type AnimKind = 'graph' | 'sort' | 'heap';
@@ -116,7 +119,8 @@ const CODE_SNIPPETS: Readonly<Record<AnimKind, readonly string[]>> = {
     '    if d > dist[u]: continue',
     '    for v, w in adj[u]:',
     '        if d + w < dist[v]:',
-    '            dist[v] = d + w; heappush(pq, (dist[v], v))',
+    '            dist[v] = d + w',
+    '            heappush(pq, (dist[v], v))',
   ],
   sort: [
     'def partition(a, lo, hi):',
@@ -127,22 +131,73 @@ const CODE_SNIPPETS: Readonly<Record<AnimKind, readonly string[]>> = {
     '    a[store], a[hi] = a[hi], a[store]; return store',
   ],
   heap: [
-    'def sift_up(heap, idx):',
-    '    while idx > 0:',
-    '        parent = (idx - 1) // 2',
-    '        if heap[idx] >= heap[parent]: break',
-    '        heap[idx], heap[parent] = heap[parent], heap[idx]',
-    '        idx = parent',
+    'def sift_up(h, i):',
+    '    while i > 0:',
+    '        p = (i - 1) // 2',
+    '        if h[i] >= h[p]: break',
+    '        h[i], h[p] = h[p], h[i]',
+    '        i = p',
   ],
+};
+
+const DIORAMA_PLATES: readonly {
+  readonly id: string;
+  readonly label: string;
+  readonly src: string;
+  readonly alt: string;
+  readonly note: string;
+}[] = [
+  {
+    id: 'relax',
+    label: 'Relaxation',
+    src: '/assets/memory-language/guide/bellman-ford-v1.webp',
+    alt: 'Weighted graph relaxation corkboard with brass pins and glowing shorter path',
+    note: 'A shorter route lights up the moment edge relaxation beats the old estimate.',
+  },
+  {
+    id: 'astar',
+    label: 'A* Beacon',
+    src: '/assets/memory-language/guide/a-star-v1.webp',
+    alt: 'A-star wooden maze diorama with turquoise visited path and gold goal beacon',
+    note: 'Exact distance traveled plus a compass beacon steers straight toward the target.',
+  },
+  {
+    id: 'bridges',
+    label: 'Bridges',
+    src: '/assets/memory-language/guide/graph-bridge-v1.webp',
+    alt: 'Corkboard graph bridge miniature where one red string connects two triangles',
+    note: 'Remove the single red thread and the graph splits cleanly into two islands.',
+  },
+];
+
+const ALGO_META: Readonly<Record<AnimKind, { time: string; space: string; keyState: string }>> = {
+  graph: { time: 'O((V + E) log V)', space: 'O(V)', keyState: 'min-heap frontier' },
+  sort: { time: 'O(n) partition', space: 'O(1) in-place', keyState: 'write barrier lo' },
+  heap: { time: 'O(log n)', space: 'O(1) in-place', keyState: 'parent = (i − 1) // 2' },
 };
 
 export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingViewerState }) {
   const [kind, setKind] = useState<AnimKind>('graph');
   const [step, setStep] = useState(0);
-  const [playingReel, setPlayingReel] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [plateIdx, setPlateIdx] = useState(0);
+  const sectionReveal = useRevealOnScroll<HTMLElement>(0.08);
+  const boardSpot = useSpotlightGlow();
+  const plateSpot = useSpotlightGlow();
+  const plateTilt = useTiltPlate<HTMLDivElement>(2.6);
+
+  useEffect(() => {
+    if (!playing || readReducedMotion()) return;
+    const id = window.setInterval(() => {
+      setStep((prev) => (prev + 1) % 3);
+    }, 2400);
+    return () => window.clearInterval(id);
+  }, [playing]);
 
   const stepIndex = step % 3;
   const activeCode = CODE_SNIPPETS[kind];
+  const activeMeta = ALGO_META[kind];
+  const activePlate = DIORAMA_PLATES[plateIdx] ?? DIORAMA_PLATES[0]!;
   const currentNote =
     kind === 'graph'
       ? GRAPH_STEPS[stepIndex]!.note
@@ -164,8 +219,10 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
 
   return (
     <section
+      ref={sectionReveal.ref}
       id="animations"
-      className="lb-band lb-band--surface"
+      data-revealed={sectionReveal.revealed ? 'true' : 'false'}
+      className="lb-band lb-band--surface lb-reveal-block"
       aria-labelledby="animations-showcase-title"
     >
       <div className="lb-landing__container space-y-6">
@@ -190,193 +247,235 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
 
         <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
           {/* Live Interactive Board + Synced Code */}
-          <div className="lb-card lb-reveal-card space-y-3.5 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted pb-3">
-              <div
-                className="flex flex-wrap gap-1.5"
-                role="group"
-                aria-label="Algorithm visualizers"
-              >
-                {(
-                  [
-                    { id: 'graph', label: 'Dijkstra Graph' },
-                    { id: 'sort', label: 'QuickSort Bars' },
-                    { id: 'heap', label: 'Min-Heap Sift' },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={kind === item.id}
-                    onClick={() => {
-                      setKind(item.id);
-                      setStep(0);
-                    }}
-                    className={cn(
-                      'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
-                      kind === item.id
-                        ? 'border-border-brand bg-accent/14 font-semibold text-foreground'
-                        : 'border-border-default bg-surface-75 text-foreground-light hover:text-foreground',
-                    )}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setStep((prev) => (prev + 1) % 3)}
-                  className="lb-btn lb-btn--primary lb-btn--sm"
+          <div
+            className="lb-card lb-spotlight-card flex flex-col justify-between gap-3.5 p-4 sm:p-5"
+            onPointerMove={boardSpot.onPointerMove}
+            onPointerLeave={boardSpot.onPointerLeave}
+          >
+            <span ref={boardSpot.glowRef} className="lb-spotlight-glow" aria-hidden="true" />
+            <div className="relative z-[1] flex flex-1 flex-col space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted pb-3">
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label="Algorithm visualizers"
                 >
-                  <StepForward className="size-3" aria-hidden="true" />
-                  <span>Step {stepIndex + 1}/3</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="Reset visualizer"
-                  onClick={() => setStep(0)}
-                  className="lb-btn lb-btn--ghost lb-btn--sm"
-                >
-                  <RotateCcw className="size-3" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-[1.05fr_0.95fr] md:items-center">
-              <div className="lb-viz-frame flex flex-col justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold text-foreground">
-                  {currentTitle}
-                </span>
-
-                {kind === 'graph' && (
-                  <GraphBoard
-                    adj={GRAPH_ADJ}
-                    pos={GRAPH_POS}
-                    nodeClass={(n) => GRAPH_STEPS[stepIndex]!.teams[n] ?? 'team-0'}
-                    label={(n) => ['S', 'A', 'B', 'T'][n] ?? n}
-                    nodeBadge={(n) => GRAPH_STEPS[stepIndex]!.dist[n]}
-                    edgeLabel={(v, u) =>
-                      v === 0 && u === 1
-                        ? 2
-                        : v === 0 && u === 2
-                          ? 5
-                          : v === 1 && u === 2
-                            ? 2
-                            : v === 1 && u === 3
-                              ? 7
-                              : 3
-                    }
-                    directed
-                    activeNode={GRAPH_STEPS[stepIndex]!.activeNode}
-                    highlightEdge={GRAPH_STEPS[stepIndex]!.highlightEdge}
-                    highlightEdges={[...GRAPH_STEPS[stepIndex]!.highlightEdges]}
-                    edgeTone="good"
-                    width={340}
-                    height={190}
-                    style={{ width: '100%', height: 'auto', maxHeight: '11.5rem' }}
-                  />
-                )}
-
-                {kind === 'sort' && (
-                  <ArrayBars
-                    values={[...SORT_STEPS[stepIndex]!.values]}
-                    tone={(i) => SORT_STEPS[stepIndex]!.tones[i] ?? 'idle'}
-                    height={155}
-                    max={95}
-                  />
-                )}
-
-                {kind === 'heap' && (
-                  <TreeBoard
-                    tree={[...HEAP_STEPS[stepIndex]!.tree]}
-                    nodeClass={(i) => HEAP_STEPS[stepIndex]!.teams[i] ?? 'team-0'}
-                    activeNode={HEAP_STEPS[stepIndex]!.activeNode}
-                    highlightChild={HEAP_STEPS[stepIndex]!.highlightChild}
-                    nodeRadius={15}
-                    gapX={46}
-                    gapY={44}
-                    style={{ width: '100%', height: 'auto', maxHeight: '11.5rem' }}
-                  />
-                )}
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="lb-code-panel py-2">
-                  {activeCode.map((line, idx) => (
-                    <div
-                      key={`${kind}-${idx}`}
-                      className={cn('lb-code-line', idx === activeLine && 'is-active')}
+                  {(
+                    [
+                      { id: 'graph', label: 'Dijkstra Graph' },
+                      { id: 'sort', label: 'QuickSort Bars' },
+                      { id: 'heap', label: 'Min-Heap Sift' },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={kind === item.id}
+                      onClick={() => {
+                        setKind(item.id);
+                        setStep(0);
+                      }}
+                      className={cn(
+                        'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                        kind === item.id
+                          ? 'border-border-brand bg-accent/14 font-semibold text-foreground'
+                          : 'border-border-default bg-surface-75 text-foreground-light hover:text-foreground',
+                      )}
                     >
-                      <span className="lb-code-line__num">{idx + 1}</span>
-                      <code className="whitespace-pre-wrap">{line}</code>
-                    </div>
+                      {item.label}
+                    </button>
                   ))}
                 </div>
-                <LandingFeedbackBadge tone="info">{currentNote}</LandingFeedbackBadge>
-              </div>
-            </div>
-          </div>
 
-          {/* Right: Motion Diorama Film + Multi-Language Runner Highlights */}
-          <div className="lb-card lb-reveal-card flex flex-col justify-between gap-4 p-4 sm:p-5">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
-                  Diorama Motion Loops
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPlayingReel((was) => !was)}
-                  className="lb-btn lb-btn--ghost lb-btn--sm"
-                >
-                  {playingReel ? (
-                    <>
-                      <Pause className="size-3" aria-hidden="true" />
-                      <span>Pause clip</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="size-3" aria-hidden="true" />
-                      <span>Play clip</span>
-                    </>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-pressed={playing}
+                    onClick={() => setPlaying((was) => !was)}
+                    className="lb-btn lb-btn--subtle lb-btn--sm"
+                  >
+                    {playing ? (
+                      <>
+                        <Pause className="size-3" aria-hidden="true" />
+                        <span>Pause</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="size-3" aria-hidden="true" />
+                        <span>Play</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false);
+                      setStep((prev) => (prev + 1) % 3);
+                    }}
+                    className="lb-btn lb-btn--primary lb-btn--sm"
+                  >
+                    <StepForward className="size-3" aria-hidden="true" />
+                    <span>Step {stepIndex + 1}/3</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Reset visualizer"
+                    onClick={() => {
+                      setPlaying(false);
+                      setStep(0);
+                    }}
+                    className="lb-btn lb-btn--ghost lb-btn--sm"
+                  >
+                    <RotateCcw className="size-3" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid flex-1 gap-3 md:grid-cols-[0.98fr_1.02fr] md:items-center">
+                <div className="lb-viz-frame flex flex-col justify-between gap-2">
+                  <span className="font-mono text-[11px] font-semibold text-foreground">
+                    {currentTitle}
+                  </span>
+
+                  {kind === 'graph' && (
+                    <GraphBoard
+                      adj={GRAPH_ADJ}
+                      pos={GRAPH_POS}
+                      nodeClass={(n) => GRAPH_STEPS[stepIndex]!.teams[n] ?? 'team-0'}
+                      label={(n) => ['S', 'A', 'B', 'T'][n] ?? n}
+                      nodeBadge={(n) => GRAPH_STEPS[stepIndex]!.dist[n]}
+                      edgeLabel={(v, u) =>
+                        v === 0 && u === 1
+                          ? 2
+                          : v === 0 && u === 2
+                            ? 5
+                            : v === 1 && u === 2
+                              ? 2
+                              : v === 1 && u === 3
+                                ? 7
+                                : 3
+                      }
+                      directed
+                      activeNode={GRAPH_STEPS[stepIndex]!.activeNode}
+                      highlightEdge={GRAPH_STEPS[stepIndex]!.highlightEdge}
+                      highlightEdges={[...GRAPH_STEPS[stepIndex]!.highlightEdges]}
+                      edgeTone="good"
+                      width={340}
+                      height={190}
+                      style={{ width: '100%', height: 'auto', maxHeight: '15.25rem' }}
+                    />
                   )}
-                </button>
-              </div>
 
-              <div className="lb-diorama-plate">
-                <div className="relative aspect-[16/9] bg-surface-200">
-                  {playingReel ? (
-                    <video
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      preload="metadata"
-                      poster="/assets/landing/hero-dfs-professor-quest.jpg"
-                      width={640}
-                      height={360}
-                      aria-label="Professor Quest DFS recursion motion diorama"
-                      className="h-full w-full scale-[1.04] object-cover"
-                    >
-                      <source src="/assets/landing/hero-dfs-professor-quest.mp4" type="video/mp4" />
-                    </video>
-                  ) : (
-                    <img
-                      src="/assets/landing/hero-dfs-professor-quest.jpg"
-                      alt="Professor Quest descending a DFS cavern with lantern checkpoints"
-                      width={640}
-                      height={360}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
+                  {kind === 'sort' && (
+                    <ArrayBars
+                      values={[...SORT_STEPS[stepIndex]!.values]}
+                      tone={(i) => SORT_STEPS[stepIndex]!.tones[i] ?? 'idle'}
+                      height={175}
+                      max={95}
+                    />
+                  )}
+
+                  {kind === 'heap' && (
+                    <TreeBoard
+                      tree={[...HEAP_STEPS[stepIndex]!.tree]}
+                      nodeClass={(i) => HEAP_STEPS[stepIndex]!.teams[i] ?? 'team-0'}
+                      activeNode={HEAP_STEPS[stepIndex]!.activeNode}
+                      highlightChild={HEAP_STEPS[stepIndex]!.highlightChild}
+                      nodeRadius={15}
+                      gapX={46}
+                      gapY={44}
+                      style={{ width: '100%', height: 'auto', maxHeight: '13rem' }}
                     />
                   )}
                 </div>
+
+                <div className="space-y-2.5 min-w-0">
+                  <div className="lb-code-panel py-2">
+                    {activeCode.map((line, idx) => (
+                      <div
+                        key={`${kind}-${idx}`}
+                        className={cn('lb-code-line', idx === activeLine && 'is-active')}
+                      >
+                        <span className="lb-code-line__num">{idx + 1}</span>
+                        <code>
+                          <HighlightedCodeLine code={line} lang="python" />
+                        </code>
+                      </div>
+                    ))}
+                  </div>
+                  <LandingFeedbackBadge tone="info">{currentNote}</LandingFeedbackBadge>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-3 font-mono text-xs tabular-nums">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="lb-tint-pill lb-tint-pill--emerald">Time: {activeMeta.time}</span>
+                <span className="lb-tint-pill lb-tint-pill--sky">Space: {activeMeta.space}</span>
+              </div>
+              <span className="lb-tint-pill lb-tint-pill--violet">{activeMeta.keyState}</span>
+            </div>
+          </div>
+
+          {/* Right: Clean Handcrafted Diorama Plates + Multi-Language Runner Highlights */}
+          <div
+            className="lb-card lb-spotlight-card flex flex-col justify-between gap-4 p-4 sm:p-5"
+            onPointerMove={plateSpot.onPointerMove}
+            onPointerLeave={plateSpot.onPointerLeave}
+          >
+            <span ref={plateSpot.glowRef} className="lb-spotlight-glow" aria-hidden="true" />
+            <div className="relative z-[1] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
+                  Handcrafted Graph Plates
+                </span>
+                <div
+                  className="inline-flex gap-1"
+                  role="group"
+                  aria-label="Graph field guide plates"
+                >
+                  {DIORAMA_PLATES.map((plate, idx) => (
+                    <button
+                      key={plate.id}
+                      type="button"
+                      aria-pressed={idx === plateIdx}
+                      onClick={() => setPlateIdx(idx)}
+                      className={cn(
+                        'rounded border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+                        idx === plateIdx
+                          ? 'border-border-brand bg-accent/15 text-foreground font-semibold'
+                          : 'border-transparent text-foreground-light hover:text-foreground',
+                      )}
+                    >
+                      {plate.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                ref={plateTilt.ref}
+                onPointerMove={plateTilt.onPointerMove}
+                onPointerLeave={plateTilt.onPointerLeave}
+                className="lb-diorama-plate lb-tilt-plate"
+              >
+                <div
+                  key={activePlate.id}
+                  className="lb-panel-fade relative aspect-[16/10] bg-surface-200"
+                >
+                  <img
+                    src={activePlate.src}
+                    alt={activePlate.alt}
+                    width={640}
+                    height={400}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
                 <div className="lb-diorama-plate__caption">
-                  <p className="lb-hand-note text-xs text-accent">
-                    “Every lantern marks a visited frame before DFS backtracks up the shaft.”
+                  <p className="lb-hand-note text-xs text-accent text-pretty">
+                    “{activePlate.note}”
                   </p>
                 </div>
               </div>

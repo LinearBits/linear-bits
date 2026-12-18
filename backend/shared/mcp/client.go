@@ -240,7 +240,6 @@ func extractSSEJSONRPC(raw []byte, targetID int) ([]byte, error) {
 	scanner := bufio.NewScanner(bytes.NewReader(raw))
 	scanner.Buffer(make([]byte, 0, 64*1024), maxRemoteResponseBytes)
 	var dataBuf strings.Builder
-	var lastJSON []byte
 
 	flushEvent := func() []byte {
 		if dataBuf.Len() == 0 {
@@ -261,7 +260,6 @@ func extractSSEJSONRPC(raw []byte, targetID int) ([]byte, error) {
 			if json.Unmarshal(probe.ID, &n) == nil && n == targetID {
 				return []byte(payload)
 			}
-			lastJSON = []byte(payload)
 		}
 		return nil
 	}
@@ -284,10 +282,7 @@ func extractSSEJSONRPC(raw []byte, targetID int) ([]byte, error) {
 	if match := flushEvent(); match != nil {
 		return match, nil
 	}
-	if len(lastJSON) > 0 {
-		return lastJSON, nil
-	}
-	return nil, fmt.Errorf("%w: no JSON-RPC result in SSE stream", ErrRemoteProtocol)
+	return nil, fmt.Errorf("%w: no JSON-RPC response matching id %d in SSE stream", ErrRemoteProtocol, targetID)
 }
 
 func (c *Client) ensureInitialized(ctx context.Context) (*DiscoverResult, error) {

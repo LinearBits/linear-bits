@@ -1,26 +1,4 @@
-/* Focused styles for Learn landing code tokens and catalog pricing cards. */
-
-.lp-code__tok--kw {
-  color: var(--code-block-4, var(--accent));
-  font-weight: 600;
-}
-
-.lp-code__tok--fn {
-  color: var(--code-block-1, var(--accent));
-}
-
-.lp-code__tok--num {
-  color: var(--code-block-2, var(--warning-600));
-}
-
-.lp-code__tok--str {
-  color: var(--code-block-3, var(--brand-600));
-}
-
-.lp-code__tok--cmt {
-  color: var(--text-3);
-  font-style: italic;
-}
+/* Focused styles for Learn landing catalog pricing cards. */
 
 .lp-pricing {
   padding-block: 2.75rem;

@@ -103,6 +103,18 @@ func (r *Repository) ConsumeRunChallenge(ctx context.Context, in acceptedRunResu
 		stored.Language != in.Language {
 		return false, ErrRunChallengeMismatch
 	}
+	var released bool
+	if err := tx.QueryRow(ctx, `
+select exists (
+	select 1
+	from public.learning_run_challenge_states
+	where nonce_hash = $1 and released_at is not null
+)`, in.NonceHash).Scan(&released); err != nil {
+		return false, err
+	}
+	if released {
+		return false, ErrRunChallengeConsumed
+	}
 	if stored.ConsumedAt.Valid {
 		if bytes.Equal(stored.ResultTokenHash, in.ResultTokenHash) {
 			if err := tx.Commit(ctx); err != nil {

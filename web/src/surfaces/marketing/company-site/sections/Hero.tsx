@@ -2,11 +2,14 @@ import { ArrowRight, BookOpen, Cpu, Terminal } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
 import { HeroTriptychStage } from '../showcase/HeroTriptychStage';
+import { useAnimatedCount } from '../showcase/useStudioMotion';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 
 export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
   const { problemCount, districtCount } = useSiteStats();
+  const animatedProblems = useAnimatedCount(problemCount);
+  const animatedDistricts = useAnimatedCount(districtCount);
 
   const learnPrimaryHref = viewer.continueItem
     ? `/learn/studio?item=${encodeURIComponent(viewer.continueItem.id)}`
@@ -21,28 +24,41 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
       : 'Start learning free';
 
   return (
-    <section id="top" className="lb-band lb-band--hero" aria-labelledby="platform-hero-title">
-      <div className="lb-landing__container lb-hero-editorial">
+    <section
+      id="top"
+      className="lb-band lb-band--hero lb-hero-cinema"
+      aria-labelledby="platform-hero-title"
+    >
+      <div className="lb-hero-aura" aria-hidden="true" />
+      <div className="lb-hero-grid-bg" aria-hidden="true" />
+      <div className="lb-landing__container lb-hero-editorial relative z-[1]">
         <div className="lb-hero-intro">
           <div>
-            <p className="lb-eyebrow">
-              <Terminal className="size-3.5" aria-hidden="true" />
-              <span>Memory-First Interview Studio · SWE · Senior · Staff</span>
+            <p className="lb-eyebrow lb-hero-stagger">
+              <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Memory-First Interview Studio ·{' '}
+                <span className="whitespace-nowrap">SWE to Staff</span>
+              </span>
             </p>
 
-            <h1 id="platform-hero-title" className="lb-hero-title">
-              Never forget an algorithm. <span className="lb-hero-accent">Recall in seconds.</span>
+            <h1
+              id="platform-hero-title"
+              className="lb-hero-title lb-hero-stagger lb-hero-stagger--d1"
+            >
+              Never forget an algorithm.{' '}
+              <span className="lb-hero-accent-sheen whitespace-nowrap">Recall in seconds.</span>
             </h1>
 
-            <p className="lb-hero-lede">
+            <p className="lb-hero-lede lb-hero-stagger lb-hero-stagger--d2">
               Turn invisible invariants into tactile Memory Rooms, watch live animations trace every
               pointer, and rebuild working code from memory across Python, Go, Java, and TypeScript.
             </p>
           </div>
 
-          <div className="space-y-3">
+          <div className="lb-hero-stagger lb-hero-stagger--d3 space-y-3">
             {/* Compact Studio Telemetry Strip */}
-            <dl className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-border-muted py-2.5 font-mono text-xs text-foreground-light">
+            <dl className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-border-muted py-2.5 font-mono text-xs tabular-nums text-foreground-light">
               <div className="inline-flex items-center gap-1.5">
                 <dt className="sr-only">Curriculum</dt>
                 <dd>
@@ -54,7 +70,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                   <dt className="sr-only">Problems</dt>
                   <dd>
                     <strong className="font-semibold text-foreground">
-                      {countLabel(problemCount, 'problem')}
+                      {countLabel(animatedProblems, 'problem')}
                     </strong>
                   </dd>
                 </div>
@@ -65,7 +81,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                   <dd>
                     BigO City ·{' '}
                     <strong className="font-semibold text-foreground">
-                      {countLabel(districtCount, 'district')}
+                      {countLabel(animatedDistricts, 'district')}
                     </strong>
                   </dd>
                 </div>
@@ -121,7 +137,9 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
           </div>
         </div>
 
-        <HeroTriptychStage viewer={viewer} />
+        <div className="lb-hero-stagger--stage">
+          <HeroTriptychStage viewer={viewer} />
+        </div>
       </div>
     </section>
   );

@@ -89,7 +89,14 @@ func (h *Handler) handleDailyChallenge(w http.ResponseWriter, r *http.Request) {
 		}
 		row["attempt"] = attempt
 	}
-	httputil.WriteJSON(w, http.StatusOK, row)
+	publicRow := make(map[string]any, len(row))
+	for k, v := range row {
+		if k == "seed" {
+			continue
+		}
+		publicRow[k] = v
+	}
+	httputil.WriteJSON(w, http.StatusOK, publicRow)
 }
 
 const maxDailyChallengeScore = 10_000

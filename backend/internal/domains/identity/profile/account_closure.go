@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -164,15 +165,17 @@ func (h *Handler) handleExportMyData(w http.ResponseWriter, r *http.Request) {
 	}
 	data["profile_id"] = p.ID
 	data["exported_at"] = time.Now().UTC()
-	payload, err := json.Marshal(data)
-	if err != nil {
+	var buf boundedBuffer
+	buf.limit = maxProfileExportBytes
+	if err := json.NewEncoder(&buf).Encode(data); err != nil {
+		if errors.Is(err, errExportTooLarge) {
+			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "export exceeds maximum download size; contact support for an archive")
+			return
+		}
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not encode your export")
 		return
 	}
-	if len(payload) > maxProfileExportBytes {
-		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "export exceeds maximum download size; contact support for an archive")
-		return
-	}
+	payload := buf.buf.Bytes()
 	// An export is per-identity and must never be cached by a shared proxy or
 	// left in the browser cache of a shared machine.
 	w.Header().Set("Content-Type", "application/json")
@@ -180,6 +183,20 @@ func (h *Handler) handleExportMyData(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", `attachment; filename="linear-learn-export.json"`)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(payload)
+}
+
+var errExportTooLarge = errors.New("export exceeds maximum download size")
+
+type boundedBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (b *boundedBuffer) Write(p []byte) (int, error) {
+	if b.buf.Len()+len(p) > b.limit {
+		return 0, errExportTooLarge
+	}
+	return b.buf.Write(p)
 }
 
 type closeAccountRequest struct {

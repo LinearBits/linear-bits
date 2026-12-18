@@ -56,8 +56,12 @@ func LogAndWriteErrForRequest(
 	if r.Pattern != "" {
 		route = r.Pattern
 	}
+	reqID := strings.TrimSpace(r.Header.Get("X-Request-ID"))
+	if len(reqID) > 128 {
+		reqID = reqID[:128]
+	}
 	LogAndWriteErr(w, err, status, publicMsg,
-		append([]any{"method", r.Method, "route", route, "request_id", r.Header.Get("X-Request-ID")}, args...)...)
+		append([]any{"method", r.Method, "route", route, "request_id", reqID}, args...)...)
 }
 
 // WriteClientErr reflects err.Error() only when it looks like a short curated

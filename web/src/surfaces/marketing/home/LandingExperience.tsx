@@ -1,44 +1,15 @@
-import { lazy, Suspense } from 'react';
-import { ArrowRight, Clapperboard, FlaskConical } from 'lucide-react';
+import { ArrowRight, ChevronDown, Clapperboard, FlaskConical } from 'lucide-react';
 import type { FaqEntry } from '@/lib/seo/structuredData';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
-import {
-  pricingCompareHref,
-  requestPricingCompare,
-} from '@/surfaces/commerce/billing/pages/pricingCompareIntent';
-import {
-  LandingActivePlanPill,
-  LandingLink,
-  LandingSectionHeader,
-} from '@/shell/landing/LandingPrimitives';
+import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import { CurriculumCommandTable } from '@/shell/landing/CurriculumCommandTable';
-import { TechniqueTargetDeck } from '@/shell/landing/TechniqueTargetDeck';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 import type { HeroVariant, StartPlacement } from './heroCopy';
-import { PRICING_SECTION_ID } from './pricingAnchor';
 import { HOME_HREFS, type HomeFlags } from './homeContent';
 import { HomeHero } from './HomeHero';
 import { LearnPillarsShowcase } from './LearnPillarsShowcase';
 import { FeatureAtlas } from './FeatureAtlas';
-
-const LandingPricing = lazy(() =>
-  import('./LandingPricing').then((module) => ({ default: module.LandingPricing })),
-);
-
-function LandingPricingFallback() {
-  return (
-    <section id={PRICING_SECTION_ID} className="lb-band" aria-labelledby="pricing-title">
-      <div className="lb-landing__container">
-        <LandingSectionHeader
-          titleId="pricing-title"
-          eyebrow="Simple pricing"
-          title="Start free. Go Pro when you need more."
-        />
-      </div>
-    </section>
-  );
-}
 
 function FaqSection({ faq }: { readonly faq: readonly FaqEntry[] }) {
   return (
@@ -52,9 +23,12 @@ function FaqSection({ faq }: { readonly faq: readonly FaqEntry[] }) {
         </div>
         <div className="space-y-2.5">
           {faq.map(({ question, answer }, index) => (
-            <details key={question} className="lb-card p-4 text-sm" open={index === 0}>
-              <summary className="cursor-pointer font-semibold text-foreground">{question}</summary>
-              <p className="mt-2 leading-relaxed text-foreground-light">{answer}</p>
+            <details key={question} className="lb-card lb-faq-item p-4 text-sm" open={index === 0}>
+              <summary className="font-semibold text-foreground">
+                <span>{question}</span>
+                <ChevronDown className="lb-faq-item__chevron size-4" aria-hidden="true" />
+              </summary>
+              <p className="mt-2 leading-relaxed text-foreground-light text-pretty">{answer}</p>
             </details>
           ))}
         </div>
@@ -125,7 +99,7 @@ function FinalSection({
   return (
     <section className="lb-band" aria-labelledby="lp-final-title">
       <div className="lb-landing__container">
-        <div className="lb-card flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
+        <div className="lb-card lb-cta-band flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
           <div className="max-w-xl">
             <h2 id="lp-final-title" className="text-2xl font-bold tracking-tight text-foreground">
               Start with the Two Sum Memory Room
@@ -153,35 +127,27 @@ function FinalSection({
 export interface LandingExperienceProps {
   readonly viewer: LandingViewerState;
   readonly flags: HomeFlags;
-  readonly billingEnabled: boolean;
+  readonly billingEnabled?: boolean;
   readonly heroVariant?: HeroVariant;
   readonly onContinue: () => void;
   readonly onStartFreeRoom: (placement: StartPlacement) => void;
   readonly onBrowse: () => void;
   readonly onEnterCity: () => void;
-  readonly onProfile: () => void;
-  readonly onPricing: () => void;
+  readonly onProfile?: () => void;
+  readonly onPricing?: () => void;
   readonly faq: readonly FaqEntry[];
 }
 
 export function LandingExperience({
   viewer,
   flags,
-  billingEnabled,
   heroVariant = 'problem-first',
   onContinue,
   onStartFreeRoom,
   onBrowse,
   onEnterCity,
-  onProfile,
-  onPricing,
   faq,
 }: LandingExperienceProps) {
-  const comparePlans = () => {
-    requestPricingCompare();
-    onPricing();
-  };
-
   return (
     <div className="lp" data-testid="learn-landing-experience">
       <HomeHero
@@ -193,24 +159,8 @@ export function LandingExperience({
         onExploreCity={onEnterCity}
       />
       <CurriculumCommandTable canOpenTech={viewer.canOpenTech} />
-      <TechniqueTargetDeck viewer={viewer} />
       <LearnPillarsShowcase viewer={viewer} />
       <FeatureAtlas flags={flags} />
-      {billingEnabled && !viewer.loading ? (
-        viewer.isPaidOrStaff ? (
-          <LandingActivePlanPill isStaff={viewer.isStaff} />
-        ) : (
-          <Suspense fallback={<LandingPricingFallback />}>
-            <LandingPricing
-              onStartFree={() => onStartFreeRoom('pricing')}
-              learnEnabled={flags.learn}
-              onManagePlan={onProfile}
-              onComparePlans={comparePlans}
-              compareHref={pricingCompareHref(HOME_HREFS.pricing)}
-            />
-          </Suspense>
-        )
-      ) : null}
       {!viewer.signedIn && <FaqSection faq={faq} />}
       <FinalSection
         viewer={viewer}

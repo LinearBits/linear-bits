@@ -46,10 +46,24 @@ func (m *MemoryStore) LastFiredMany(_ context.Context, keys []string) (map[strin
 	return out, nil
 }
 
+const memoryStoreMaxEntries = 4096
+
+func (m *MemoryStore) pruneExpiredLocked(cutoff time.Time) {
+	if len(m.fired) < memoryStoreMaxEntries {
+		return
+	}
+	for k, at := range m.fired {
+		if !at.After(cutoff) {
+			delete(m.fired, k)
+		}
+	}
+}
+
 // MarkFired implements Store.
 func (m *MemoryStore) MarkFired(_ context.Context, key string, at time.Time, _ string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.pruneExpiredLocked(at.Add(-24 * time.Hour))
 	m.fired[key] = at
 	return nil
 }
@@ -58,6 +72,7 @@ func (m *MemoryStore) MarkFired(_ context.Context, key string, at time.Time, _ s
 func (m *MemoryStore) Claim(_ context.Context, key string, at, notBefore time.Time, _ string) (bool, time.Time, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.pruneExpiredLocked(notBefore)
 	prev, ok := m.fired[key]
 	if ok && prev.After(notBefore) {
 		return false, time.Time{}, nil

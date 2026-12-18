@@ -92,6 +92,7 @@
 
 @container plans-hub (max-width: 34rem) {
   .plans-hub__views {
+    flex: 1 1 100%;
     width: 100%;
   }
   .plans-hub__views button {
@@ -656,8 +657,7 @@
 
 .plan-art-card__chip {
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--surface);
 }
 
 /* Loading placeholder while server templates stream in. */

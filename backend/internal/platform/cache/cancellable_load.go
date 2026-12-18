@@ -3,6 +3,7 @@ package cache
 import (
 	"context"
 	"strconv"
+	"time"
 
 	"golang.org/x/sync/singleflight"
 )
@@ -38,9 +39,11 @@ func (c *CancellableLoads[V]) GetOrLoad(
 			if hit {
 				return inFlightResult[V]{val: current, ok: true}, nil
 			}
-			value, err := fetch(ctx)
-			if ctx.Err() != nil {
-				// A canceled leader cannot cancel a different reader's request.
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+			defer cancel()
+			value, err := fetch(loadCtx)
+			if loadCtx.Err() != nil {
+				// A timed-out or canceled shared load falls back cleanly.
 				return inFlightResult[V]{}, nil
 			}
 			if err != nil {

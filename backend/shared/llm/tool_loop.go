@@ -217,7 +217,7 @@ func (c *Client) completeWithToolsOpenAI(
 				messages = append(messages, openAIMessage{
 					Role:       "tool",
 					ToolCallID: tc.ID,
-					Content:    "Error: " + err.Error(),
+					Content:    clampToolOutput("Error: " + err.Error()),
 				})
 				continue
 			}
@@ -357,7 +357,7 @@ func (c *Client) completeWithToolsAnthropic(
 				toolResults = append(toolResults, anthropicBlock{
 					Type:      "tool_result",
 					ToolUseID: tu.ID,
-					Content:   "Error: " + err.Error(),
+					Content:   clampToolOutput("Error: " + err.Error()),
 					IsError:   true,
 				})
 				continue

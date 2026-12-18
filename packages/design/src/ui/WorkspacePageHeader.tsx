@@ -296,7 +296,7 @@ export function WorkspacePageHeader({
       </div>
 
       {tabs != null ? (
-        <div className="min-w-0 max-w-full">
+        <div className="w-full min-w-0 max-w-full sm:w-auto">
           {isTabItemArray(tabs) ? (
             <WorkspaceHeaderTabList
               items={tabs}

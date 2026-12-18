@@ -208,9 +208,13 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "external server not found or disabled")
 		return
 	}
+	if !h.hubLimiter.allow("playground_ext|"+p.ID, 120, time.Hour, time.Now()) {
+		httputil.WriteErr(w, http.StatusTooManyRequests, "too many playground requests; try later")
+		return
+	}
 	client, err := h.svc.newRemoteClient(ctx, p.ID, rec)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+		httputil.LogAndWriteErr(w, err, http.StatusBadRequest, "external server could not be configured")
 		return
 	}
 	res, err := client.CallTool(ctx, body.Tool, body.Arguments)
@@ -220,7 +224,7 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 			Direction: "playground", ActorName: rec.Name, Method: "tools/call",
 			Target: body.Tool, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
 		})
-		httputil.WriteErr(w, http.StatusBadGateway, err.Error())
+		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "external server call failed")
 		return
 	}
 	h.svc.RecordAudit(ctx, p.ID, AuditEntry{
@@ -287,9 +291,13 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 		httputil.WriteErr(w, http.StatusNotFound, "external server not found or disabled")
 		return
 	}
+	if !h.hubLimiter.allow("playground_ext|"+p.ID, 120, time.Hour, time.Now()) {
+		httputil.WriteErr(w, http.StatusTooManyRequests, "too many playground requests; try later")
+		return
+	}
 	client, err := h.svc.newRemoteClient(ctx, p.ID, rec)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+		httputil.LogAndWriteErr(w, err, http.StatusBadRequest, "external server could not be configured")
 		return
 	}
 	contents, err := client.ReadResource(ctx, body.URI)
@@ -299,7 +307,7 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 			Direction: "playground", ActorName: rec.Name, Method: "resources/read",
 			Target: body.URI, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
 		})
-		httputil.WriteErr(w, http.StatusBadGateway, err.Error())
+		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "external server resource read failed")
 		return
 	}
 	h.svc.RecordAudit(ctx, p.ID, AuditEntry{
@@ -370,9 +378,13 @@ func (h *Handler) handlePlaygroundGetPrompt(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusNotFound, "external server not found or disabled")
 		return
 	}
+	if !h.hubLimiter.allow("playground_ext|"+p.ID, 120, time.Hour, time.Now()) {
+		httputil.WriteErr(w, http.StatusTooManyRequests, "too many playground requests; try later")
+		return
+	}
 	client, err := h.svc.newRemoteClient(ctx, p.ID, rec)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+		httputil.LogAndWriteErr(w, err, http.StatusBadRequest, "external server could not be configured")
 		return
 	}
 	res, err := client.GetPrompt(ctx, body.Prompt, body.Arguments)
@@ -382,7 +394,7 @@ func (h *Handler) handlePlaygroundGetPrompt(w http.ResponseWriter, r *http.Reque
 			Direction: "playground", ActorName: rec.Name, Method: "prompts/get",
 			Target: body.Prompt, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
 		})
-		httputil.WriteErr(w, http.StatusBadGateway, err.Error())
+		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "external server prompt failed")
 		return
 	}
 	h.svc.RecordAudit(ctx, p.ID, AuditEntry{

@@ -93,6 +93,8 @@ func impersonationSecretsPath(path string) bool {
 		strings.HasPrefix(path, "/api/profiles/me/integrations"),
 		path == "/api/jobs/private-workspace",
 		strings.HasPrefix(path, "/api/jobs/private-workspace/"),
+		strings.HasPrefix(path, "/api/jobs/connected-apps"),
+		strings.HasPrefix(path, "/api/mcp/"),
 		strings.HasPrefix(path, "/api/voice/"),
 		// Extensions decide what they store, which can include their own tokens.
 		strings.HasPrefix(path, "/api/extension-storage/"),

@@ -281,12 +281,14 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 		if err := h.applySubscriptionForProfile(r, profileID, sub, time.Time{}); err != nil {
 			return err
 		}
-		disputedEnd := state.CurrentPeriodEnd
-		if disputedEnd == nil {
-			disputedEnd = h.subscriptionPeriodEnd(r, sub)
+		rawPeriodEnd := h.subscriptionPeriodEnd(r, sub)
+		if rawPeriodEnd != nil {
+			if err := h.reverseBillingCycleMeters(r.Context(), profileID, *rawPeriodEnd, reason); err != nil {
+				return err
+			}
 		}
-		if disputedEnd != nil {
-			if err := h.reverseBillingCycleMeters(r.Context(), profileID, *disputedEnd, reason); err != nil {
+		if state.CurrentPeriodEnd != nil && (rawPeriodEnd == nil || !state.CurrentPeriodEnd.Equal(*rawPeriodEnd)) {
+			if err := h.reverseBillingCycleMeters(r.Context(), profileID, *state.CurrentPeriodEnd, reason); err != nil {
 				return err
 			}
 		}

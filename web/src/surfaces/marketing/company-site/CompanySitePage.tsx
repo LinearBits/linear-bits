@@ -7,18 +7,20 @@ import { AnimationStudioShowcase } from './showcase/AnimationStudioShowcase';
 import { MemoryLanguageShowcase } from './showcase/MemoryLanguageShowcase';
 import { PlatformFeatureBento } from './showcase/PlatformFeatureBento';
 import { RecallEngineShowcase } from './showcase/RecallEngineShowcase';
+import { SuiteShowcase } from './showcase/SuiteShowcase';
+import { WorkShowcaseReel } from './showcase/WorkShowcaseReel';
 import './showcase/landing-art.css';
+import './showcase/studio-cinema.css';
 import { Hero } from './sections/Hero';
 import { Products } from './sections/Products';
-import { Pricing } from './sections/Pricing';
 import { CallToAction } from './sections/CallToAction';
 import { companyTargetSection, scrollToSectionWhenReady } from './lib/deepLink';
 
 /**
  * Level 1 Flagship Front Door (`/` and `/company`):
- * Artistic showcase of Memory Language, live step-by-step animations,
- * "Never Forget · Recall in Seconds" FSRS drills, multi-language Code Studio,
- * 7 courses + Tech Prep, and transparent Free/Pro gating.
+ * Elevated Crisp Studio showcase of Memory Language, handcrafted motion rooms,
+ * live step-by-step animations, "Never Forget · Recall in Seconds" FSRS drills,
+ * multi-language Code Studio, 7 courses + Tech Prep, and the LinearBits suite.
  */
 export default function CompanySitePage() {
   useSeoRoute(
@@ -53,12 +55,13 @@ export default function CompanySitePage() {
       {(viewer) => (
         <>
           <Hero viewer={viewer} />
+          <WorkShowcaseReel viewer={viewer} />
           <MemoryLanguageShowcase viewer={viewer} />
           <RecallEngineShowcase viewer={viewer} />
           <AnimationStudioShowcase viewer={viewer} />
           <PlatformFeatureBento viewer={viewer} />
           <Products viewer={viewer} />
-          <Pricing viewer={viewer} />
+          <SuiteShowcase />
           <CallToAction viewer={viewer} />
         </>
       )}

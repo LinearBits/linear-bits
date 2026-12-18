@@ -31,9 +31,9 @@ export function DashboardReviewsWidget({
   if (!due) {
     if (!memorization.resolved || memorization.allowed) return null;
     return (
-      <LearnWidget id="reviews" title="Reviews" headingHidden dataAttrs={REVIEWS_ANCHOR}>
+      <div className="min-w-0" {...REVIEWS_ANCHOR}>
         <MemorizationUpsell />
-      </LearnWidget>
+      </div>
     );
   }
 

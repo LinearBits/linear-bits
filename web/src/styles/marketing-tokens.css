@@ -93,8 +93,8 @@
   --mk-cite-ink-2: #898989;
   --mk-cite-ink-3: #707070;
 
-  /* radii */
-  --mk-r: 16px;
+  /* radii — aligned with Unified Crisp Studio (Supabase geometry) */
+  --mk-r: 10px;
   --mk-r-sm: 6px;
   --mk-r-md: 8px;
   --mk-r-lg: 10px;
@@ -167,16 +167,15 @@
      scrollers, not an overlay) — used to size the hero to the fold. */
   --mk-header-h: 3.125rem;
 
-  /* elevation — two tiers, so the hero's product surface and in-band cards
-     do not share one shadow; paper cards get a hairline and no shadow. */
+  /* elevation — neutral Studio shadows (no navy bleed on charcoal dark) */
   --mk-shadow-hero:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 90px -40px rgba(17, 23, 55, 0.55),
-    0 2px 6px rgba(17, 23, 55, 0.18);
-  --mk-shadow-card: 0 1px 2px rgba(17, 23, 21, 0.06);
-  --mk-shadow-hover: 0 2px 5px rgba(17, 23, 21, 0.1);
-  --mk-shadow-pro: 0 24px 50px -30px rgba(17, 23, 55, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 32px 72px -32px rgba(0, 0, 0, 0.52),
+    0 2px 6px rgba(0, 0, 0, 0.22);
+  --mk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --mk-shadow-hover: 0 4px 12px -4px rgba(0, 0, 0, 0.14);
+  --mk-shadow-pro: 0 24px 50px -28px rgba(0, 0, 0, 0.5);
   /* stuck header, pressed chips */
-  --mk-shadow-sm: 0 1px 2px rgba(17, 23, 55, 0.12);
+  --mk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.12);
   --mk-shadow-cta: 0 1px 0 rgba(0, 0, 0, 0.12), 0 8px 20px -10px var(--mk-cta-glow);
   --mk-ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --mk-ease-out: cubic-bezier(0.16, 1, 0.3, 1);

@@ -354,3 +354,102 @@ func (s *Service) SendNotification(ctx context.Context, to string, data Notifica
 	}
 	return s.SendTemplate(ctx, to, subject, TemplateNotification, data)
 }
+
+// SendFeatureSpotlight sends a founder-style / editorial feature spotlight email.
+func (s *Service) SendFeatureSpotlight(ctx context.Context, to string, data FeatureSpotlightData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Feature spotlight from LinearBits"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateFeatureSpotlight, data)
+}
+
+// SendProblemChallenge sends an interactive coding interview challenge email.
+func (s *Service) SendProblemChallenge(ctx context.Context, to string, data ProblemChallengeData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Your LinearBits interview challenge"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateProblemChallenge, data)
+}
+
+// SendWeeklyDigest sends a rich weekly progress and momentum digest.
+func (s *Service) SendWeeklyDigest(ctx context.Context, to string, data WeeklyDigestData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Your LinearBits week"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateWeeklyDigest, data)
+}
+
+// SendInterviewPlaybook sends a stage-by-stage technical interview prep guide.
+func (s *Service) SendInterviewPlaybook(ctx context.Context, to string, data InterviewPlaybookData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Your LinearBits interview playbook"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateInterviewPlaybook, data)
+}
+
+// SendMilestoneCelebration sends a celebratory streak or mastery milestone email.
+func (s *Service) SendMilestoneCelebration(ctx context.Context, to string, data MilestoneCelebrationData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Milestone unlocked on LinearBits"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateMilestoneCelebration, data)
+}
+
+// SendReengagementSpark sends a low-friction 5-minute comeback email.
+func (s *Service) SendReengagementSpark(ctx context.Context, to string, data ReengagementSparkData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Pick a 5-minute comeback on LinearBits"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateReengagementSpark, data)
+}
+
+// SendProductLaunch sends a multi-feature product launch / release announcement.
+func (s *Service) SendProductLaunch(ctx context.Context, to string, data ProductLaunchData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "What's new in LinearBits"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateProductLaunch, data)
+}
+
+// SendMemoryRoomTour sends an illustrated Memory Room & Human Inference tour.
+func (s *Service) SendMemoryRoomTour(ctx context.Context, to string, data MemoryRoomTourData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Step inside a LinearBits Memory Room"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateMemoryRoomTour, data)
+}
+
+// SendPatternSimilarity sends a Similar Problems kinship & Code-to-Pattern email.
+func (s *Service) SendPatternSimilarity(ctx context.Context, to string, data PatternSimilarityData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "One pattern, five interview problems unlocked"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplatePatternSimilarity, data)
+}
+
+// SendCharacterGuide sends a Big O City cast and Memory Language introduction.
+func (s *Service) SendCharacterGuide(ctx context.Context, to string, data CharacterGuideData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Meet your guides in Big O City"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateCharacterGuide, data)
+}
+
+// SendVisualAnimationWalk sends an illustrated frame-by-frame Visual Replay walkthrough.
+func (s *Service) SendVisualAnimationWalk(ctx context.Context, to string, data VisualAnimationWalkData) error {
+	subject := data.Title
+	if subject == "" {
+		subject = "Watch the algorithm move frame by frame"
+	}
+	return s.SendTemplate(ctx, to, subject, TemplateVisualAnimationWalk, data)
+}
