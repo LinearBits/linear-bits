@@ -95,6 +95,8 @@
     "contributor:check": "node scripts/contributor-preflight.mjs",
     "source-export:prepare-repo": "node scripts/source-export-push.mjs",
     "check:retired-hosts": "node scripts/check-retired-hosts.mjs && node --test scripts/check-retired-hosts.test.mjs",
+    "check:case-hazards": "node scripts/check-case-hazards.mjs && node --test scripts/check-case-hazards.test.mjs",
+    "check:workspace-deps": "node scripts/check-workspace-deps.mjs && node --test scripts/check-workspace-deps.test.mjs",
     "smoke:anim": "echo 'Animations ship inside Learn. Use the Learn checks.'",
     "sync:content": "npm --workspace @linear-anim/animations run build:manifest && npm --prefix web run build-plugin-meta",
     "new-migration": "node scripts/scaffold/new-migration.mjs",

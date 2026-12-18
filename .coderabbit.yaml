@@ -1,0 +1,66 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+inheritance: false
+
+reviews:
+  high_level_summary: false
+  path_filters:
+    - '!package-lock.json'
+    - '!go.work.sum'
+    - '!**/go.sum'
+    - '!**/_generated/**'
+    - '!**/.generated/**'
+    - '!**/*.generated.ts'
+    - '!web/public/spa-routes.json'
+    - '!web/public/assets/**'
+    - '!web/dist/**'
+    - '!**/node_modules/**'
+    - '!**/coverage/**'
+    - '!backend/db/seeds/*.sql'
+
+  path_instructions:
+    - path: 'web/src/lib/analytics/**'
+      instructions: |
+        Enforce closed AnalyticsEvent union members in snake_case [object]_[verb]
+        format using approved verbs only (opened, clicked, submitted, created,
+        removed, updated, evaluated, added, enabled, disabled, copied, exposed,
+        failed, closed, completed, applied). Zero PII or user-defined strings in
+        event properties; keep consent gating intact.
+    - path: 'web/src/modules/**'
+      instructions: |
+        Platform modules must not import sibling modules, shell/, or surfaces/.
+        Pure @linearbits/sdk modules may import only their own folder,
+        @linearbits/sdk, react, and lucide-react.
+    - path: 'web/src/**/*.{tsx,jsx,css}'
+      instructions: |
+        Flag accessibility gaps not already caught by static checks:
+        - Missing aria-live="polite" / role="status" for visible async status
+          updates (and live regions mounted in the same conditional as the text).
+        - Pointer-only handlers on non-interactive elements (div/span) without
+          keyboard equivalents.
+        - Hardcoded colors instead of semantic design tokens.
+        - Calling navigator.clipboard.writeText after an await (breaks Safari
+          user-gesture requirements; pass a Promise<string> to copyToClipboard).
+        - Raw <button> / role="button" without explicit tabIndex when not using
+          @linearbits/design primitives.
+    - path: 'web/src/platform/api/**'
+      instructions: |
+        Validate untrusted JSON boundaries at entry, keep query keys prefixed
+        by account identity via useAccountQuery, avoid module-level caches, and
+        ensure errors classify fault, retryability, and PII-redacted Sentry text.
+    - path: 'backend/**/*.go'
+      instructions: |
+        Enforce downward-only imports (transport -> app -> domains -> platform).
+        Only internal/platform/config reads env vars. Constructors take Deps
+        structs instead of Set* mutators or db == nil fallbacks. Check rows.Err(),
+        close response bodies, pass ctx to outbound requests, and keep dynamic
+        SQL behind shared/pgkit safe fragments or sqlc. Every new table needs an
+        entry in backend/db/ownership.yaml.
+    - path: 'backend/db/migrations/**'
+      instructions: |
+        Verify migration numbering, idempotency, ownership.yaml updates, FK
+        indexes, and expand-and-contract safety for production pre-deploy runs.
+    - path: 'docs/**/*.md'
+      instructions: |
+        Update the owning canonical document indexed by docs/README.md instead
+        of adding dated status reports or duplicate guides. Keep commands
+        executable from repo root and run npm run check:docs.

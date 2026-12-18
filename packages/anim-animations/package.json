@@ -38,7 +38,7 @@
   },
   "dependencies": {
     "@linear-anim/runtime": "file:../anim-runtime",
-    "@xyflow/react": "^12.11.2",
+    "@xyflow/react": "^12.12.0",
     "lucide-react": "^0.456.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

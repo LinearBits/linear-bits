@@ -1,0 +1,25 @@
+# Web app agent instructions
+
+Follow the root [AGENTS.md](../AGENTS.md) and [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md). This file routes `web/` work to the right checks and records non-deducible traps.
+
+## Task → doc / skill / command
+
+| Task | Load / read first | Focused check |
+| --- | --- | --- |
+| New learner page or URL-backed overlay | [docs/EXTENDING.md](../docs/EXTENDING.md), `src/lib/navigation/README.md` | `npm --prefix web run check:route-manifest` |
+| API calls, TanStack Query hooks, account state | `src/platform/api/query/README.md`, `src/platform/api/queries/__templates/README.md` | `npm --prefix web run check:boundaries` |
+| Design tokens, typography, CSS, primitives | `../packages/design/src/`, `vercel-composition-patterns` skill | `npm --prefix web run check:design` |
+| React components & performance | `vercel-react-best-practices` skill | `npm --prefix web run typecheck` |
+| Unit / component tests | `vitest` skill | `npm exec --workspace web -- vitest run <file>` |
+| Articles Studio / Memory Rooms | `content/articles/AGENTS.md`, `memory-room-authoring` skill | `npm --prefix web run articles:check` |
+| Telemetry / PostHog events | `../.agents/skills/telemetry-standards/SKILL.md` | `npm exec --workspace web -- vitest run src/lib/analytics/` |
+| Sibling suite mount (`@erp`, `@jobs`, `@memory`) | `scripts/lib/siblingSuites.mjs`, `src/surfaces/README.md` | `node --test web/scripts/lib/siblingSuites.test.mjs` |
+
+## Non-deducible traps
+
+- **Layering is strictly acyclic.** `LAYER_ALLOW` in `scripts/lib/layers.mjs` drives both ESLint and `check:boundaries`. Put shared cross-slice code in `src/lib/`, `src/platform/`, or `@linearbits/design` — never add upward imports or cross-module imports under `src/modules/`.
+- **Account-scoped server state.** Every TanStack Query key goes through `useAccountQuery` / account-identity prefixing in `src/platform/api/query/`; `check-server-state.mjs` fails on new module-level caches or self-guarded fetch effects.
+- **No `components/ui` folder.** Shared primitives live in `@linearbits/design` (`packages/design/`).
+- **Clipboard in Safari.** Pass a `Promise<string>` directly to the clipboard helper instead of `await`ing before writing to `navigator.clipboard`.
+- **Generated files.** Never hand-edit `src/plugins/_generated/**`, `src/content/_generated/**`, `src/lib/_generated/**`, or `public/spa-routes.json`. Run the owning `build:*` script and verify with `npm --prefix web run check:generated`.
+- **Runner compat attestation.** Run `npm --prefix web run check:runner-compat-attestation -- --explain` before ever running `--write-attestation`.

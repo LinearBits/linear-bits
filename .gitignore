@@ -14,7 +14,10 @@
 !.railway/tsconfig.json
 !.railway/README.md
 !.railway/VARIABLES.md
-.agents/
+.agents/*
+!.agents/hooks.json
+!.agents/scripts/
+!.agents/scripts/format_and_lint.sh
 
 # Node / Vite
 node_modules/

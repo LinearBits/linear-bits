@@ -455,6 +455,13 @@ backend-build: _require-go backend-native ## Compile unified server & migrate bi
 backend-vet: _require-go backend-native ## Run go vet on all backend modules
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off $(GO) vet -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" ./...) || exit 1; done
 
+backend-lint: _require-go backend-native ## Run golangci-lint on backend modules when installed
+	@if ! command -v golangci-lint >/dev/null 2>&1; then \
+		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest$(RESET)\n'; \
+		exit 0; \
+	fi
+	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off golangci-lint run --config .golangci.yml ./...) || exit 1; done
+
 backend-test: _require-node _require-go backend-native ## Run Go tests on all backend modules with explicit skip auditing
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do \
 		(cd "$$m" && GOWORK=off node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=hermetic --label="$$m" -- -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)") || exit 1; \
@@ -471,8 +478,9 @@ erp-test: _require-go backend-native ## Run hermetic Go unit tests for the embed
 
 # Static architecture gates for the embedded ERP runtime, including
 # seed-page/route parity against the sibling ERP shared package.
-erp-arch: _require-go backend-native ## Run the embedded ERP's static architecture tests (suite boundaries, table ownership, plugin capabilities, import coverage)
+erp-arch: _require-go _require-node backend-native ## Run the embedded ERP's static architecture tests (Go + web seams, suite boundaries, table ownership, plugin capabilities, import coverage)
 	ERP_ROOT= GOWORK=off $(GO) -C $(BACKEND_DIR) test $(ERP_GO_PACKAGE)/internal/quality/... $(ERP_GO_PACKAGE)/internal/suites/... $(ERP_GO_PACKAGE)/internal/platform/pluginkit/... $(ERP_GO_PACKAGE)/internal/platform/plugincaps/... $(ERP_GO_PACKAGE)/internal/modules/allimports/... -count=1
+	node $(ERP_BACKEND_DIR)/../scripts/check-arch.mjs
 
 jobs-vet: _require-go ## Run go vet on the sibling Jobs packages
 	GOWORK=off $(GO) -C $(JOBS_BACKEND_DIR) vet ./...
@@ -480,8 +488,9 @@ jobs-vet: _require-go ## Run go vet on the sibling Jobs packages
 jobs-test: _require-go ## Run hermetic Go unit tests for the sibling Jobs runtime
 	GOWORK=off $(GO) -C $(JOBS_BACKEND_DIR) test -short ./... -count=1
 
-jobs-arch: _require-go _require-node ## Run the sibling Jobs Go and web static architecture checks
+jobs-arch: _require-go _require-node ## Run the sibling Jobs Go, sqlc-unused, and web static architecture checks
 	GOWORK=off $(GO) -C $(JOBS_BACKEND_DIR) test ./internal/archtest -count=1
+	node $(JOBS_BACKEND_DIR)/../scripts/check-sqlc-unused.mjs
 	node $(JOBS_BACKEND_DIR)/../scripts/check-arch.mjs
 
 erp-build-tools: _require-go backend-native ## Compile embedded ERP companion CLIs → backend/bin/
