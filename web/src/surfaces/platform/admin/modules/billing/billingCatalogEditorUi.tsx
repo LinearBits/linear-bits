@@ -37,7 +37,7 @@ import {
   priceCentsError,
   sameDraft,
 } from './billingCatalogDrafts';
-import { CopyTextButton } from './CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 
 /**
  * Body of a console panel. The console already draws the card, its padding, and

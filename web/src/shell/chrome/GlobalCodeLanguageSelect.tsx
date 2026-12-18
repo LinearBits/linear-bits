@@ -22,37 +22,40 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
  * writes the preference, so each open used to re-request the summary.
  */
 const MAX_ENRICHMENT_LOOKUPS = 8;
-const enrichmentLookups = new Map<string, Promise<JobsEnrichmentSummary | null>>();
-let sessionSubscribed = false;
+const enrichmentCache = {
+  lookups: new Map<string, Promise<JobsEnrichmentSummary | null>>(),
+  subscribed: false,
+};
 
 function ensureSessionClearSubscription(): void {
-  if (sessionSubscribed) return;
-  sessionSubscribed = true;
+  if (enrichmentCache.subscribed) return;
+  enrichmentCache.subscribed = true;
   subscribeAccountSession(() => {
-    enrichmentLookups.clear();
+    enrichmentCache.lookups.clear();
   });
 }
 
 function lookupEnrichmentSummary(accountKey: string): Promise<JobsEnrichmentSummary | null> {
   ensureSessionClearSubscription();
-  let lookup = enrichmentLookups.get(accountKey);
+  const { lookups } = enrichmentCache;
+  let lookup = lookups.get(accountKey);
   if (!lookup) {
-    if (enrichmentLookups.size >= MAX_ENRICHMENT_LOOKUPS) {
-      const oldestKey = enrichmentLookups.keys().next().value;
-      if (oldestKey !== undefined) enrichmentLookups.delete(oldestKey);
+    if (lookups.size >= MAX_ENRICHMENT_LOOKUPS) {
+      const oldestKey = lookups.keys().next().value;
+      if (oldestKey !== undefined) lookups.delete(oldestKey);
     }
     lookup = getJobsEnrichmentSummary().catch((error: unknown) => {
-      enrichmentLookups.delete(accountKey);
+      lookups.delete(accountKey);
       throw error;
     });
-    enrichmentLookups.set(accountKey, lookup);
+    lookups.set(accountKey, lookup);
   }
   return lookup;
 }
 
 /** Test hook: forget every account's lookup. */
 export function resetEnrichmentLookupsForTests(): void {
-  enrichmentLookups.clear();
+  enrichmentCache.lookups.clear();
 }
 
 /** Compact chrome control that sets the global code-language preference. */

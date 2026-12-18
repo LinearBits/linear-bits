@@ -731,11 +731,7 @@ function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 disabled={!board.canDeletePages || board.pages.length <= 1}
                 onClick={() => {
                   const body = `Delete "${page.title}"${count ? ` and its ${count === 1 ? 'card' : `${count} cards`}` : ' and everything on it'}? Undo brings it back.`;
-                  void requestConfirm({
-                    title: 'Delete page?',
-                    body,
-                    confirmLabel: 'Delete page',
-                  }).then((ok) => {
+                  void requestConfirm(body).then((ok) => {
                     if (ok) {
                       board.checkpoint();
                       board.removePage(page.id);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { copyText } from '@/platform/clipboard';
 
 export type StudioAIDraft = {
@@ -66,7 +67,12 @@ export function StudioAIDraftBanner({
       </div>
       <details className="yt-tool-details">
         <summary>Preview draft text</summary>
-        <pre className="yt-ai-draft-pre">{draft.markdown}</pre>
+        <CodeBlock
+          code={draft.markdown}
+          language="markdown"
+          className="mt-2"
+          preClassName="max-h-72 overflow-auto whitespace-pre-wrap p-3 text-xs"
+        />
       </details>
     </div>
   );

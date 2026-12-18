@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loader2, Save, TicketPercent } from 'lucide-react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@admin/lib/cn';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
 import { usePlanOptions } from '@admin/modules/billing/usePlanOptions';
@@ -108,7 +109,14 @@ export function PromoCodeSheet({
   const planOptions = promoPlanOptions(assignablePlanIds, draft.planIds);
 
   const patch = (next: Partial<PromoDraft>) => setDraft((current) => ({ ...current, ...next }));
-  const confirmDiscard = () => !dirty || window.confirm('Discard this promo code?');
+  const confirmDiscard = (): boolean | Promise<boolean> =>
+    !dirty ||
+    requestConfirm({
+      title: 'Discard promo code?',
+      body: 'Discard this promo code?',
+      confirmLabel: 'Discard',
+      tone: 'danger',
+    });
 
   const toggle = <T extends string>(list: readonly T[], value: T): T[] =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
@@ -168,7 +176,14 @@ export function PromoCodeSheet({
             type="button"
             className={btnCls}
             onClick={() => {
-              if (confirmDiscard()) onClose();
+              const allowed = confirmDiscard();
+              if (typeof allowed === 'boolean') {
+                if (allowed) onClose();
+                return;
+              }
+              void allowed.then((ok) => {
+                if (ok) onClose();
+              });
             }}
             disabled={saving}
           >

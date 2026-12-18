@@ -574,10 +574,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
   const copyRowJson = useCallback(() => {
     if (!editing) return;
     void copyText(JSON.stringify(editing, null, 2)).then((ok) =>
-      toast(
-        ok ? 'Row copied as JSON' : 'Clipboard unavailable — copy blocked by the browser',
-        ok ? 'good' : 'bad',
-      ),
+      toast(ok ? 'Row copied as JSON' : 'Clipboard unavailable', ok ? 'good' : 'bad'),
     );
   }, [editing, toast]);
 

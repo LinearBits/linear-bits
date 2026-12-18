@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Copy, ScrollText } from 'lucide-react';
+import { ScrollText } from 'lucide-react';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
-import { copyText } from '@linearbits/shared/browser/clipboard';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { Sheet } from '@admin/shell/overlays';
-import { useToast } from '@admin/shell/ToastProvider';
 import { fetchAuditEntry, type AuditEntry, type AuditListRow } from './auditApi';
 import {
   AUDIT_TONE_CLASS,
@@ -28,7 +27,6 @@ function MetaRow({
   value: string | null | undefined;
   mono?: boolean;
 }) {
-  const { toast } = useToast();
   const text = value?.trim() ?? '';
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--border)_50%,transparent)] py-1 last:border-0">
@@ -43,19 +41,7 @@ function MetaRow({
         {text || '—'}
       </dd>
       {text ? (
-        <button
-          type="button"
-          aria-label={`Copy ${label.toLowerCase()}`}
-          title={`Copy ${label.toLowerCase()}`}
-          className="grid size-6 place-items-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
-          onClick={() => {
-            void copyText(text).then((ok) =>
-              toast(ok ? `${label} copied` : 'Clipboard unavailable', ok ? 'good' : 'bad'),
-            );
-          }}
-        >
-          <Copy className="h-3 w-3" aria-hidden="true" />
-        </button>
+        <CopyTextButton variant="icon" label={`Copy ${label.toLowerCase()}`} text={text} />
       ) : (
         <span className="size-6" />
       )}

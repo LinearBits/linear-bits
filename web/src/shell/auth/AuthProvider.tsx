@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { sameJsonValue } from '@/lib/utils/sameJsonValue';
-import { createMeRevalidator } from './revalidateMe';
+import { createMeRevalidator, createSessionClearCoalescer } from './revalidateMe';
 import { EntitlementsProvider } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
 import {
@@ -72,14 +72,6 @@ type Me = Profile & { impersonating?: boolean; impersonator_email?: string };
 /** Structural comparison avoids serializing the full profile payload on every re-read. */
 const sameProfile = (a: Me, b: Me): boolean => sameJsonValue(a, b);
 
-/**
- * The account facts a same-id re-read may legitimately move. Epoch-audienced
- * readers cache against them: the token wallet keys on the epoch so a plan or
- * admin role or grant change that arrives through `refreshProfile` alone re-reads
- * the balance without an entitlements round trip, and entitlements' cached
- * `/api/billing/me` outranks the profile's plan.
- */
-
 /** Bootstrap retry backoff after a transport or 5xx failure; stops after the last. */
 const BOOTSTRAP_RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000] as const;
 
@@ -129,7 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const identityVersionRef = useRef(0);
   // Coalesce concurrent stash-and-clear calls for the same identity version so
   // cleanup runs once and refreshProfile skips /api/auth/me during teardown.
-  const clearingSessionRef = useRef<{ version: number; promise: Promise<void> } | null>(null);
+  const clearCoalescerRef = useRef<ReturnType<typeof createSessionClearCoalescer> | null>(null);
+  clearCoalescerRef.current ??= createSessionClearCoalescer();
   const adoptIdentity = useCallback(
     (id: string | null, anonymous: boolean, standing: string | null, replaced: boolean) => {
       const previous = identityRef.current;
@@ -571,10 +564,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const accountId = identityRef.current.id;
       const signedIn = Boolean(accountId) && !identityRef.current.anonymous;
       if (signedIn && options?.stashUnsent) {
-        if (clearingSessionRef.current?.version === version) {
-          return clearingSessionRef.current.promise;
-        }
-        const promise = (async () => {
+        return clearCoalescerRef.current!.run(version, async () => {
           // Drop signed-in UI chrome immediately before awaiting async flush so
           // a suspended/revoked session never stays visibly authenticated during cleanup.
           setUserId(null);
@@ -584,22 +574,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setImpersonatorEmail(null);
           await withUnsentSyncWriteStash(() => prepareAccountCleanup());
           if (version !== identityVersionRef.current) return;
-          requestAccountCleanup({
-            keepUnsentSyncWrites: true,
-            accountId,
-          });
+          requestAccountCleanup({ keepUnsentSyncWrites: true, accountId });
           clearAccountEntryContinuations();
           clearLocalSession();
-        })();
-        clearingSessionRef.current = { version, promise };
-        try {
-          await promise;
-        } finally {
-          if (clearingSessionRef.current?.promise === promise) {
-            clearingSessionRef.current = null;
-          }
-        }
-        return;
+        });
       }
       if (signedIn) {
         requestAccountCleanup({ accountId });
@@ -622,7 +600,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     if (!identityRef.current.id) return;
-    if (clearingSessionRef.current?.version === identityVersionRef.current) return;
+    if (clearCoalescerRef.current!.isClearing(identityVersionRef.current)) return;
     // `/api/auth/me` is the only endpoint that returns the full signed-in profile.
     // The public `/api/profiles/{id}` shape omits plan_id, subscription_status and
     // is_admin, so refreshing through it flat-replaced the profile with a downgraded

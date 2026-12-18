@@ -1,4 +1,5 @@
 import { Archive, ArchiveRestore, Save, Trash2 } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { pullAdminContentProblem } from '@linearbits/shared/api/contentApi';
 import { cn } from '@admin/lib/cn';
 import {
@@ -281,7 +282,11 @@ export function LinkedProblemEditorPanel({ model }: { model: ContentAdminModel }
                 >
                   <p className="font-semibold text-ink">{question.prompt}</p>
                   {question.promptCode ? (
-                    <pre className="mt-1.5 overflow-auto">{question.promptCode}</pre>
+                    <CodeBlock
+                      code={question.promptCode}
+                      className="mt-1.5"
+                      preClassName="p-2 text-[11px]"
+                    />
                   ) : null}
                   <ul className="mt-1.5 list-inside list-disc text-ink2">
                     {question.choices.map((choice) => (

@@ -16,7 +16,7 @@ import {
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { CopyTextButton } from '@admin/modules/billing/CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import {
   recordCardClass,
   useDetailRows,

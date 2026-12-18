@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import {
   ChevronLeft,
   ChevronRight,
@@ -21,7 +20,7 @@ import { useAuth } from '@admin/shell/adminAuth';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
+import { AdminJsonDisclosure, InfoButton } from '@admin/shell/InfoPopover';
 import { ProgressRing, StatCard, StatGrid } from '@admin/shell/StatCard';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
@@ -48,7 +47,7 @@ import { cn } from '@admin/lib/cn';
 import { formatDateTime, stampedTime } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
-import { CopyTextButton } from '@admin/modules/billing/CopyTextButton';
+import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import {
   COMP_DURATIONS,
   compDurationPhrase,
@@ -313,13 +312,7 @@ function CompDetailBody({ comp, canOpenAccounts }: { comp: CompRecord; canOpenAc
           { label: 'Revoked', value: when(comp.revoked_at) },
         ]}
       />
-      <AdminDisclosure summary="Raw record (JSON)">
-        <CodeBlock
-          code={JSON.stringify(comp, null, 2)}
-          language="json"
-          preClassName="max-h-72 overflow-auto p-2 text-[10px] leading-4"
-        />
-      </AdminDisclosure>
+      <AdminJsonDisclosure value={comp} />
     </>
   );
 }
