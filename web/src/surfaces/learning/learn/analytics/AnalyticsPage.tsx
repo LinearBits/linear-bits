@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useId,
@@ -33,10 +35,6 @@ import { StandingLimitsPanel } from '@/surfaces/commerce/billing/usage/StandingL
 import { StreakFreezeShieldCard } from '../dashboard/mistakes/StreakFreezeShieldCard';
 import { DashboardAnalyticsSuite } from '../dashboard/analytics/DashboardAnalyticsSuite';
 import { DashboardCertificates } from '../dashboard/DashboardCertificates';
-import { EcosystemPulseRow } from '../dashboard/pulse/EcosystemPulseRow';
-import { useInterviewSessions } from '@/surfaces/career/interview/sessions';
-import { useStudyBoardCreator } from '@/surfaces/career/interview/study/useStudyBoardCreator';
-import type { LearnTabId } from '../dashboard/tabs/useLearnTab';
 import { DashboardTagCloudWidget } from '../dashboard/cloud/DashboardTagCloudWidget';
 import { weekActivityDays } from '../dashboard/progressSignals';
 import { useAccountStreak } from '../dashboard/useAccountStreak';
@@ -49,19 +47,9 @@ import './analytics-page.css';
 
 type AnalyticsSection = 'suite' | 'certificates' | 'pulse';
 
-function AnalyticsPulse({ onSelectTab }: { onSelectTab: (tab: LearnTabId) => void }) {
-  const sessions = useInterviewSessions();
-  const { createStudyBoard, quotaError } = useStudyBoardCreator(sessions.activeBoardCount);
-  return (
-    <EcosystemPulseRow
-      onSelectTab={onSelectTab}
-      onCreateStudyBoard={createStudyBoard}
-      liveRoomCount={sessions.counts.live}
-      roomCount={sessions.roomCount}
-      createError={quotaError}
-    />
-  );
-}
+const AnalyticsPulse = lazy(() =>
+  import('./AnalyticsPulseSection').then((m) => ({ default: m.AnalyticsPulseSection })),
+);
 
 const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof Layers }[] = [
   { id: 'suite', label: 'Deep Visualizers', icon: Layers },
@@ -484,11 +472,13 @@ export function AnalyticsPage() {
 
           {activeSection === 'pulse' && (
             <div className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md">
-              <AnalyticsPulse
-                onSelectTab={(tab) =>
-                  tab === 'certifications' ? setActiveSection('certificates') : enterLearn(tab)
-                }
-              />
+              <Suspense fallback={null}>
+                <AnalyticsPulse
+                  onSelectTab={(tab) =>
+                    tab === 'certifications' ? setActiveSection('certificates') : enterLearn(tab)
+                  }
+                />
+              </Suspense>
             </div>
           )}
         </div>
