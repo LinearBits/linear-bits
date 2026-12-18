@@ -34,20 +34,17 @@ describe('public problem preview contract', () => {
     );
   });
 
-  it('opens Easy rooms in the tour and locks Medium/Hard rooms as Pro previews', () => {
+  it('opens all 25 showcase rooms in the tour across Easy, Medium, and Hard', () => {
     const open = PUBLIC_PROBLEM_PREVIEWS.filter((preview) => !preview.locked);
     const locked = PUBLIC_PROBLEM_PREVIEWS.filter((preview) => preview.locked);
-    expect(open).toHaveLength(8);
-    expect(locked).toHaveLength(17);
+    expect(open).toHaveLength(25);
+    expect(locked).toHaveLength(0);
     expect(open.map((preview) => preview.itemId)).toContain('prep-arrays-two-sum');
     for (const preview of open) {
-      expect(preview.difficulty).toBe('Easy');
       expect(
         isProProblemId(staticCatalog.getItem(preview.itemId)?.pluginId ?? preview.itemId),
       ).toBe(false);
-    }
-    for (const preview of locked) {
-      expect(['Medium', 'Hard']).toContain(preview.difficulty);
+      expect(preview.room).not.toBeNull();
     }
   });
 
@@ -114,7 +111,7 @@ describe('public problem preview contract', () => {
     );
   });
 
-  it('keeps Medium and Hard tour problems as Pro teasers without shipping paid rooms', () => {
+  it('includes room art, caption, and recall cue on Medium and Hard tour problems', () => {
     for (const id of [
       'two-sum-sorted',
       'department-salaries-core',
@@ -124,9 +121,10 @@ describe('public problem preview contract', () => {
       'file-line-iterator-core',
     ]) {
       const preview = publicProblemPreview(id);
-      expect(preview?.locked, id).toBe(true);
-      expect(preview?.room, id).toBeNull();
-      expect(preview?.recall.feedback, id).toBe(`The pattern is ${preview?.recall.answer}.`);
+      expect(preview?.locked, id).toBe(false);
+      expect(preview?.room?.imageUrl, id).toMatch(/memory-scenes\/problems\//);
+      expect(preview?.room?.caption.trim().length, id).toBeGreaterThan(5);
+      expect(preview?.recall.feedback, id).toContain(`The pattern is ${preview?.recall.answer}.`);
     }
   });
 

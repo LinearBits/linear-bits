@@ -297,7 +297,7 @@ describe('shared ideas board document', () => {
       palaceId: 'algorithms-quest',
     });
     expect(ideaNoteUrl(readIdeaBoard(doc).notes.find((note) => note.id === copyId)!)).toBe(
-      '/learn/rooms-studio?palace=algorithms-quest&chamber=two-pointers',
+      '/learn/memory/worlds/algorithms-quest?chamber=two-pointers',
     );
   });
 

@@ -29,13 +29,9 @@ const nav = {
   enterMindMaps: vi.fn(),
   enterDojo: vi.fn(),
   enterExperiments: vi.fn(),
-  enterScenes: vi.fn(),
-  enterMemoryLanguage: vi.fn(),
+  enterMemory: vi.fn(),
   enterMemoryRooms: vi.fn(),
   enterCertifications: vi.fn(),
-  enterMemoryAlphabet: vi.fn(),
-  enterProblems: vi.fn(),
-  enterPatternVerse: vi.fn(),
   enterMobile: vi.fn(),
   navigateToAppUrl: vi.fn(),
 };
@@ -376,7 +372,6 @@ describe('PricingPage', () => {
         .map((li) => li.textContent),
     ).toEqual([
       'Everything in Free, plus',
-      expect.stringMatching(/^All Medium & Hard problems \(\d+-problem library\)$/),
       'Progress, notes & plans saved to your account',
       '100 hosted runs & 200 debug traces a day',
       'AI Coach, 20 requests a day',
@@ -384,7 +379,7 @@ describe('PricingPage', () => {
       'Managed AI Apply',
     ]);
     expect(
-      within(planCards[0]!).getByText(/free Easy problems with lessons and Memory Rooms$/),
+      within(planCards[0]!).getByText('The full problem library with lessons and Memory Rooms'),
     ).toBeTruthy();
     expect(within(planCards[1]!).queryByText('Job tracking')).toBeNull();
     expect(within(planCards[1]!).getByText('$7')).toBeTruthy();
@@ -504,7 +499,7 @@ describe('PricingPage', () => {
     );
     const freeRow = within(table)
       .getByText(
-        /All .*Easy problems, lessons, and checkpoints|Every Easy problem, lesson, and checkpoint/,
+        /All .*problems, lessons, and reference solutions|The full problem library, lessons, and reference solutions/,
       )
       .closest('tr')!;
     expect(within(freeRow).getByText('Included in Free')).toBeTruthy();
@@ -954,12 +949,12 @@ describe('PricingPage', () => {
     expect(nav.navigateToAppUrl).toHaveBeenCalledWith('/privacy');
   });
 
-  it('drops the BigO City footer link while memory_language is off', () => {
+  it('drops the Memory System & BigO City footer link while memory_language is off', () => {
     offFlags.add('memory_language');
     view();
     const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
-    expect(within(footer).queryByRole('link', { name: 'BigO City' })).toBeNull();
-    expect(within(footer).getByRole('link', { name: 'City Cast' })).toBeTruthy();
+    expect(within(footer).queryByRole('link', { name: 'Memory System & BigO City' })).toBeNull();
+    expect(within(footer).getByRole('link', { name: 'Memory House & Scenes' })).toBeTruthy();
   });
 
   it('advertises the public Learn hubs to guests instead of landing-only jumps', () => {
@@ -967,12 +962,11 @@ describe('PricingPage', () => {
     const footer = screen.getByRole('contentinfo', { name: 'Site footer' });
     for (const name of [
       'Courses',
-      'Memory House',
-      'Memory Alphabet',
+      'Memory House & Scenes',
+      'Spatial Worlds',
+      'Mind Maps & Alphabet',
       'Certifications',
-      'Memory gallery',
-      'City Cast',
-      'BigO City',
+      'Memory System & BigO City',
     ]) {
       expect(within(footer).getByRole('link', { name })).toBeTruthy();
     }
@@ -983,12 +977,12 @@ describe('PricingPage', () => {
 
     fireEvent.click(within(footer).getByRole('link', { name: 'Courses' }));
     expect(nav.enterCourseMap).toHaveBeenCalledOnce();
-    fireEvent.click(within(footer).getByRole('link', { name: 'Memory House' }));
+    fireEvent.click(within(footer).getByRole('link', { name: 'Memory House & Scenes' }));
     expect(nav.enterMemoryRooms).toHaveBeenCalledOnce();
-    fireEvent.click(within(footer).getByRole('link', { name: 'Memory gallery' }));
-    expect(nav.enterProblems).toHaveBeenCalledOnce();
-    fireEvent.click(within(footer).getByRole('link', { name: 'City Cast' }));
-    expect(nav.enterPatternVerse).toHaveBeenCalledOnce();
+    fireEvent.click(within(footer).getByRole('link', { name: 'Mind Maps & Alphabet' }));
+    expect(nav.enterMindMaps).toHaveBeenCalledOnce();
+    fireEvent.click(within(footer).getByRole('link', { name: 'Memory System & BigO City' }));
+    expect(nav.enterMemory).toHaveBeenCalledOnce();
   });
 
   it('does not sell a course already available for free', () => {
@@ -1024,12 +1018,12 @@ describe('PricingPage', () => {
     expect(within(faq).getByText('What does a free account get?')).toBeTruthy();
     expect(
       within(faq).getByText(
-        /Browse .*free Easy problems.*Your progress stays in this browser\. A free account keeps your bookmarks and tags/,
+        /Open the full problem library, reference solutions, lessons, and Memory Rooms free with an account.*Your progress stays in this browser\. A free account keeps your bookmarks and tags/,
       ),
     ).toBeTruthy();
     expect(within(faq).getByText('What does Pro add?')).toBeTruthy();
     expect(
-      within(faq).getByText(/^Pro opens every Medium and Hard problem, saves your progress/),
+      within(faq).getByText(/^Pro saves your progress, notes, and plans to your account/),
     ).toBeTruthy();
     // Cancelling keeps what was saved; new work stays in the browser until Pro syncs it again.
     expect(

@@ -407,7 +407,7 @@ describe('AuthUserMenu for guests', () => {
     expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
 
-    expect(screen.getByText(/Every Easy problem and lesson is free/)).toBeTruthy();
+    expect(screen.getByText(/Every Easy problem and lesson opens without signing in/)).toBeTruthy();
     expect(screen.queryByText(/20 core problems|full library/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(onRequestSignIn).toHaveBeenCalledOnce();

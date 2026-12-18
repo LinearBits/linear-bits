@@ -56,7 +56,7 @@ const DISTRICT_BY_GUIDE: ReadonlyMap<BigOCityGuideId, MemoryDistrict> = new Map(
   MEMORY_DISTRICTS.map((district) => [district.guideId, district]),
 );
 
-export function memoryDistrict(guideId: BigOCityGuideId): MemoryDistrict {
+function memoryDistrict(guideId: BigOCityGuideId): MemoryDistrict {
   return DISTRICT_BY_GUIDE.get(guideId)!;
 }
 
@@ -70,8 +70,6 @@ export const BIG_O_LINES = [
   { id: 'ON2', notation: 'O(n²)', name: 'Quadratic Line' },
   { id: 'O2N', notation: 'O(2ⁿ)', name: 'Exponential Express' },
 ] as const;
-
-export type BigOLineId = (typeof BIG_O_LINES)[number]['id'];
 
 /* ───────────────────────────────── topics ───────────────────────────────── */
 

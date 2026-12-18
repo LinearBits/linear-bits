@@ -15,17 +15,17 @@ test('maps release-gate paths to their app route', () => {
   assert.equal(expectedRoute('/'), 'home');
   assert.equal(expectedRoute('/learn'), 'learn');
   assert.equal(expectedRoute('/learn/plans'), 'plans');
-  assert.equal(expectedRoute('/learn/pattern-verse'), 'pattern-verse');
+  assert.equal(expectedRoute('/learn/memory'), 'learn-memory');
   assert.equal(expectedRoute('/start'), 'onboarding');
   assert.equal(expectedRoute('/pricing'), 'pricing');
   assert.equal(expectedRoute('/learn/map'), 'course');
   assert.equal(expectedRoute('/learn/map/graphs'), 'course');
   assert.equal(expectedRoute('/learn/dojo'), 'dojo');
   assert.equal(expectedRoute('/dojo'), 'dojo');
-  assert.equal(expectedRoute('/learn/mind-maps'), 'mind-maps');
-  assert.equal(expectedRoute('/learn/mind-maps/graphs'), 'mind-maps');
+  assert.equal(expectedRoute('/learn/memory/recall'), 'learn-memory');
+  assert.equal(expectedRoute('/learn/memory/recall/graphs'), 'learn-memory');
   assert.equal(expectedRoute('/learn/certifications'), 'certifications');
-  assert.equal(expectedRoute('/learn/memory-rooms'), 'memory-rooms');
+  assert.equal(expectedRoute('/learn/memory/rooms'), 'learn-memory');
   assert.equal(expectedRoute('/learn/studio'), 'workspace');
   assert.equal(expectedRoute('/learn/studio/two-sum'), 'workspace');
   assert.equal(expectedRoute('/admin'), 'admin');
@@ -76,15 +76,15 @@ test('waits for the signed-out Plans page instead of its session spinner', () =>
 });
 
 test('covers Memory Rooms for every viewer and admin for authenticated viewers', () => {
-  const memoryRooms = '/learn/memory-rooms#p/two-sum-sorted';
+  const memoryRooms = '/learn/memory/rooms#p/two-sum-sorted';
   const studio = '/learn/studio?item=two-sum-sorted&focus=problem';
   const publicRoutes = [
     '/learn',
     '/learn/plans',
-    '/learn/pattern-verse',
+    '/learn/memory',
     '/learn/map',
     '/learn/dojo',
-    '/learn/mind-maps',
+    '/learn/memory/recall',
     '/learn/certifications',
     '/start',
     '/pricing',
@@ -141,13 +141,13 @@ test('waits for the real Dojo catalog instead of its nested loading fallback', (
 });
 
 test('waits for meaningful Memory Rooms content instead of its outer route wrapper', () => {
-  const contract = routePerformanceSurfaceContract('/learn/memory-rooms');
+  const contract = routePerformanceSurfaceContract('/learn/memory/rooms');
   assert.equal(contract?.expectedSelector, '.memory-rooms-page');
   assert.match(contract?.readySelector ?? '', /mroom-preview/);
 
   const pending = {
-    route: 'memory-rooms',
-    pathname: '/learn/memory-rooms',
+    route: 'learn-memory',
+    pathname: '/learn/memory/rooms',
     shellReadyMs: 100,
     instrumentedContentReadyMs: 120,
     sampledAtMs: 140,
@@ -163,7 +163,7 @@ test('waits for meaningful Memory Rooms content instead of its outer route wrapp
   };
   assert.equal(
     routePerformanceContentReadyMs(pending, {
-      expectedRouteName: 'memory-rooms',
+      expectedRouteName: 'learn-memory',
       surfaceContract: contract,
     }),
     undefined,
@@ -179,7 +179,7 @@ test('waits for meaningful Memory Rooms content instead of its outer route wrapp
   };
   assert.equal(
     routePerformanceContentReadyMs(ready, {
-      expectedRouteName: 'memory-rooms',
+      expectedRouteName: 'learn-memory',
       surfaceContract: contract,
     }),
     480,

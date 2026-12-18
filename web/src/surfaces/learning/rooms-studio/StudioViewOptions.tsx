@@ -113,10 +113,12 @@ export function StudioViewOptions({
   view,
   onChange,
   onReset,
+  hideIndexOption = false,
 }: {
   readonly view: StudioView;
   readonly onChange: (patch: Partial<StudioView>) => void;
   readonly onReset: () => void;
+  readonly hideIndexOption?: boolean | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -181,14 +183,16 @@ export function StudioViewOptions({
               onChange={(density) => onChange({ density })}
             />
           </OptionGroup>
-          <OptionGroup title="Navigation">
-            <StudioSwitch
-              label="Room index"
-              hint="Browse the list and floor plan beside the guide."
-              checked={view.showIndex}
-              onChange={(showIndex) => onChange({ showIndex })}
-            />
-          </OptionGroup>
+          {!hideIndexOption ? (
+            <OptionGroup title="Navigation">
+              <StudioSwitch
+                label="Room index"
+                hint="Browse the list and floor plan beside the guide."
+                checked={view.showIndex}
+                onChange={(showIndex) => onChange({ showIndex })}
+              />
+            </OptionGroup>
+          ) : null}
           <OptionGroup title="On the stage">
             <StudioSwitch
               label="Floor plan"

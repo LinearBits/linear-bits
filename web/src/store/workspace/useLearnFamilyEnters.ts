@@ -2,13 +2,14 @@ import { useCallback, useMemo } from 'react';
 import {
   writeAppUrl,
   pushAppUrl,
+  replaceAppUrl,
   pagePath,
   getHashBody,
   buildAppUrl,
 } from '@/lib/navigation/appRoute';
 import { calendlyHashBody, parseCalendlyHash } from '@/lib/navigation/calendlyRoute';
 import { writeDojoHash } from '@/lib/navigation/dojoRoute';
-import { sceneHashBody } from '@/lib/navigation/sceneRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { memoryRoomsHashBody } from '@/lib/navigation/memoryRoomsRoute';
 import { takeKeepPlansHash } from '@/lib/navigation/plansRoute';
 import { getGamesUrl } from '@/lib/appUrls';
@@ -193,8 +194,11 @@ export function useLearnFamilyEnters({
     (problemId?: string | null) => {
       leaveStudioContext();
       setMode('learn');
-      setRoute('scenes');
-      writeAppUrl('scenes', sceneHashBody(problemId), { replace: false });
+      setRoute('learn-memory');
+      if (typeof location === 'undefined') return;
+      const body = memoryRoomsHashBody(problemId ? { problemId, view: 'room' } : { view: 'room' });
+      const search = searchForAppPage(location.search, 'learn-memory');
+      pushAppUrl(`${memoryHubPath('rooms')}${search}${body ? `#${body}` : ''}`);
     },
     [leaveStudioContext, setMode, setRoute],
   );
@@ -203,12 +207,13 @@ export function useLearnFamilyEnters({
     (problemId?: string | null, opts?: { replace?: boolean }) => {
       leaveStudioContext();
       setMode('learn');
-      setRoute('memory-rooms');
-      writeAppUrl(
-        'memory-rooms',
-        memoryRoomsHashBody({ problemId: problemId ?? undefined, view: 'room' }),
-        { replace: opts?.replace === true },
-      );
+      setRoute('learn-memory');
+      if (typeof location === 'undefined') return;
+      const body = memoryRoomsHashBody({ problemId: problemId ?? undefined, view: 'room' });
+      const search = searchForAppPage(location.search, 'learn-memory');
+      const target = `${memoryHubPath('rooms')}${search}${body ? `#${body}` : ''}`;
+      if (opts?.replace === true) replaceAppUrl(target);
+      else pushAppUrl(target);
     },
     [leaveStudioContext, setMode, setRoute],
   );
@@ -239,10 +244,12 @@ export function useLearnFamilyEnters({
       const clean = cleanRouteParam(tabId);
       leaveStudioContext();
       setMode('learn');
-      setRoute('mind-maps');
+      setRoute('learn-memory');
       if (typeof location === 'undefined') return;
       const sub = clean ? `/${encodeURIComponent(clean)}` : '';
-      pushAppUrl(`${pagePath('mind-maps')}${sub}${searchForAppPage(location.search, 'mind-maps')}`);
+      pushAppUrl(
+        `${memoryHubPath('recall')}${sub}${searchForAppPage(location.search, 'learn-memory')}`,
+      );
     },
     [leaveStudioContext, setMode, setRoute],
   );

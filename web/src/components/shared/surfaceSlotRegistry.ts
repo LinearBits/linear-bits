@@ -47,12 +47,8 @@ export interface LandingSiteFooterSlotProps {
   readonly onOpenCodeStudio?: () => void;
   readonly onOpenReviewDeck?: () => void;
   readonly onOpenBigOCity?: () => void;
-  readonly onOpenPatternVerse?: () => void;
   readonly onOpenMemoryRooms?: () => void;
-  readonly onOpenMemoryAlphabet?: () => void;
-  readonly onOpenSceneBook?: () => void;
   readonly onOpenCertifications?: () => void;
-  readonly onOpenProblems?: () => void;
   readonly onOpenJobs?: () => void;
   readonly showLearn?: boolean;
   readonly showPlans?: boolean;

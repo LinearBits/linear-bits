@@ -51,18 +51,25 @@ const viewports = [
 const delay = (ms) => new Promise((resolveDelay) => globalThis.setTimeout(resolveDelay, ms));
 
 // Jobs search shares CTA styling; identify Learn's entry by its destination.
-const HERO_CTA_SELECTOR = '.lp-hero a[href^="/learn/studio?"][href*="item=prep-arrays-two-sum"]';
+const HERO_CTA_SELECTOR =
+  '.lb-band--hero a[href^="/learn/studio?"][href*="item=prep-arrays-two-sum"]';
 
 async function openLearnFromPlatformHome(browser, viewport) {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     const opened = await browser.evaluate(`(() => {
-      const link = [...document.querySelectorAll('main a[href]')].find(
-        (element) => element.origin === location.origin && element.pathname === '/learn' &&
-          element.textContent.trim() === 'Get started free' && element.checkVisibility(),
+      const link = [...document.querySelectorAll('main .lb-band--hero a.lb-btn--primary[href]')].find(
+        (element) =>
+          element.origin === location.origin &&
+          (element.pathname === '/learn/studio' || element.pathname === '/learn') &&
+          element.checkVisibility(),
       );
       if (!link) return false;
-      if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) {
+      const scroller = document.querySelector('.lb-landing__scroll');
+      if (
+        document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 ||
+        (scroller && scroller.scrollWidth > scroller.clientWidth + 1)
+      ) {
         throw new Error('Platform home has horizontal overflow.');
       }
       link.click();
@@ -71,16 +78,18 @@ async function openLearnFromPlatformHome(browser, viewport) {
     if (opened) {
       const readyBy = Date.now() + 15_000;
       while (Date.now() < readyBy) {
-        const ready = await browser.evaluate(`location.pathname === '/learn' &&
-          !!document.querySelector('main[data-route="learn"][aria-label="My Learning"]')`);
+        const ready = await browser.evaluate(`(
+          (location.pathname === '/learn/studio' && !!document.querySelector('main[data-route="workspace"]')) ||
+          (location.pathname === '/learn' && !!document.querySelector('main[data-route="learn"]'))
+        )`);
         if (ready) return;
         await delay(100);
       }
-      throw new Error(`${viewport}: Get started free did not open My Learning.`);
+      throw new Error(`${viewport}: Platform hero primary CTA did not open Learn.`);
     }
     await delay(100);
   }
-  throw new Error(`${viewport}: the platform home did not offer Get started free for Learn.`);
+  throw new Error(`${viewport}: the platform home did not offer a primary Learn CTA.`);
 }
 
 async function waitForLanding(browser) {
@@ -88,21 +97,21 @@ async function waitForLanding(browser) {
   let state;
   do {
     state = await browser.evaluate(`(() => {
-      const shell = document.querySelector('.landing-experience-shell');
+      const shell = document.querySelector('.lb-landing[data-testid="learn-landing"]');
       const launcher = document.querySelector('.lb-fb-launcher');
-      const header = document.querySelector('header.app-header');
-      const brandLink = header?.querySelector('a.app-header__brand');
-      // Tablets and desktops render Primary nav; phones put navigation in the drawer.
+      const header = document.querySelector('header.lb-header');
+      const brandLink = header?.querySelector('a.lb-header__brand');
+      // Tablets and desktops render Primary navigation; phones put navigation in the menu button/drawer.
       const visibleWayfinding = [...document.querySelectorAll(
-        'nav[aria-label="Primary"], [aria-label="Open navigation menu"]',
+        'nav[aria-label="Primary navigation"], button.lb-header__menu-btn',
       )]
         .find((element) => {
           const rect = element.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0;
         });
       const navReady = Boolean(visibleWayfinding);
-      const scroller = document.querySelector('.lp-scroll');
-      const heroHeading = document.querySelector('.lp-hero h1');
+      const scroller = document.querySelector('.lb-landing__scroll');
+      const heroHeading = document.querySelector('.lb-band--hero h1');
       const heroPrimary = document.querySelector(${JSON.stringify(HERO_CTA_SELECTOR)});
       const heroHeadingRect = heroHeading?.getBoundingClientRect();
       const heroPrimaryRect = heroPrimary?.getBoundingClientRect();

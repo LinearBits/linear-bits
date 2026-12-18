@@ -16,7 +16,7 @@ import { usePlanTemplateImpression } from './usePlanTemplateImpression';
  * hosted runs and learning saved to the account.
  */
 export function freePracticeBeyond(): string {
-  return 'Every Easy problem in the library is free, with progress saved in this browser; Pro opens Medium and Hard problems, adds hosted runs, and saves your progress to your account';
+  return 'Every problem in the library is free with an account, with progress saved in this browser; Pro adds hosted runs, AI coaching, and saves your progress to your account';
 }
 
 export function FreePracticeHero({

@@ -160,10 +160,7 @@ export function DueReviewBar({
         // room grades the same review.
         <a
           className="ml-auto font-semibold text-accent hover:underline"
-          href={buildAppUrl(
-            'memory-rooms',
-            memoryRoomsHashBody({ problemId: itemId, view: 'room' }),
-          )}
+          href={`${buildAppUrl('learn-memory')}/rooms#${memoryRoomsHashBody({ problemId: itemId, view: 'room' })}`}
           onClick={(event) => {
             if (!navigation || event.metaKey || event.ctrlKey || event.shiftKey || event.button) {
               return;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
 import { hubPageForItemKind, resolveActiveHubPage } from '@/store/workspace/useAppNavigation';
 import { pagePath } from '@/lib/navigation/appRoute';
+import { ROUTE_CHROME } from '@/lib/navigation/routeManifest.generated';
 import { isIndexablePath, seoRoute } from '@/lib/seo';
 import type { AppRoute } from '@/store/workspace';
 import { ROUTES, routeFeatureAvailability, routeNeedsCatalog } from './routes';
@@ -10,18 +11,11 @@ describe('ROUTES feature guards', () => {
   it.each([
     ['learn', ['learn'], 'Learn'],
     ['workspace', ['learn'], 'Learn'],
-    ['scenes', ['learn', 'scenes'], 'Scene Book'],
-    // Companion to BigO City: own surface toggle, not the Scene Book's.
-    ['memory-rooms', ['learn', 'memory_rooms'], 'Memory House'],
-    ['memory-alphabet', ['learn', 'memory_alphabet'], 'Memory alphabet'],
+    ['learn-memory', ['learn', 'memory_language'], 'Memory System'],
     ['plans', ['learn', 'plans'], 'Practice'],
     ['course', ['learn'], 'Learn'],
-    ['mind-maps', ['learn', 'mind_maps'], 'Mind maps'],
     ['certifications', ['learn', 'certifications'], 'Certifications'],
-    ['memory-language', ['learn', 'memory_language'], 'BigO City'],
     ['articles', ['learn', 'articles'], 'Articles Studio'],
-    ['problems', ['learn'], 'Learn'],
-    ['pattern-verse', ['pattern_verse'], 'BigO City'],
     ['dojo', ['dojo'], DOJO_HUB_TITLE],
     ['mobile', ['mobile'], 'Mobile practice'],
     ['interviews', ['interview'], 'Interviews'],
@@ -57,8 +51,7 @@ describe('ROUTES feature guards', () => {
       else
         expect(isIndexablePath(path), `${route} is indexable but declares no seo row`).toBe(false);
     }
-    expect(ROUTES.scenes.seo).toBe('learn-scenes');
-    expect(ROUTES['memory-rooms'].seo).toBe('learn-memory-rooms');
+    expect(seoRoute('learn-memory').path).toBe(pagePath('learn-memory'));
   });
 
   it('mounts /learn and /plans through the Learning Studio shell (not a bare dashboard)', () => {
@@ -95,7 +88,6 @@ describe('ROUTES feature guards', () => {
     'admin',
     'blindspot-test',
     'company-prep',
-    'big-o-atlas',
     'dojo-duel',
   ] as const)('route %s has no requiredFlags', (route) => {
     expect(ROUTES[route].requiredFlags).toBeUndefined();
@@ -111,24 +103,24 @@ describe('ROUTES feature guards', () => {
   it('uses the same dependency-aware decision before render, sync, and prefetch', () => {
     expect(
       routeFeatureAvailability(
-        ROUTES['pattern-verse'],
-        { featureFlags: { learn: false, pattern_verse: true } },
+        ROUTES['learn-memory'],
+        { featureFlags: { learn: false, memory_language: true } },
         true,
         true,
       ),
     ).toBe('disabled');
     expect(
       routeFeatureAvailability(
-        ROUTES['pattern-verse'],
-        { featureFlags: { learn: true, pattern_verse: true } },
+        ROUTES['learn-memory'],
+        { featureFlags: { learn: true, memory_language: true } },
         false,
         true,
       ),
     ).toBe('resolving');
     expect(
       routeFeatureAvailability(
-        ROUTES['pattern-verse'],
-        { featureFlags: { learn: true, pattern_verse: true } },
+        ROUTES['learn-memory'],
+        { featureFlags: { learn: true, memory_language: true } },
         true,
         true,
       ),
@@ -147,13 +139,12 @@ describe('route catalog hydration', () => {
     'learn',
     'plans',
     'course',
-    'mind-maps',
+    'learn-memory',
     'dojo',
     'workspace',
     'interviews',
     'interview',
     'certifications',
-    'memory-rooms',
     'experiments',
     'profile',
     'store',
@@ -168,8 +159,6 @@ describe('route catalog hydration', () => {
     'mcp',
     'terms',
     'privacy',
-    'pattern-verse',
-    'scenes',
     'tech',
     'verify',
     'book',
@@ -177,12 +166,9 @@ describe('route catalog hydration', () => {
     'admin',
     'reset-password',
     'not-found',
-    'problems',
-    'memory-language',
     'articles',
     'blindspot-test',
     'company-prep',
-    'big-o-atlas',
     'dojo-duel',
   ] as const)('skips catalog hydration on %s', (route) => {
     expect(routeNeedsCatalog(route)).toBe(false);
@@ -192,77 +178,14 @@ describe('route catalog hydration', () => {
     expect(ROUTES.verify.chrome).toBe('none');
   });
 
-  it('keeps the global AppHeader on BigO City instead of a local page bar', () => {
-    expect(ROUTES['memory-language'].chrome).toBeUndefined();
-    expect(ROUTES['memory-language'].sync).toBe(true);
-  });
-
-  // Learn infra flaw audit item 10: the quiz progress store on this page is a
-  // real `createServerSync` engine, but account hydrate only runs from
-  // `ProductSyncHooks`, mounted solely on `sync: true` routes. Without this a
-  // learner who only visits BigO City keeps quiz progress device-only.
-  it('mounts sync on BigO City so quiz progress uploads', () => {
-    expect(ROUTES['memory-language'].sync).toBe(true);
-  });
-
-  it('keeps the global AppHeader on the memory rooms page', () => {
-    expect(ROUTES['memory-rooms'].chrome).toBeUndefined();
-  });
-
-  it('closes Memory alphabet with its own flag, independent of Memory rooms', () => {
-    const entry = ROUTES['memory-alphabet'];
+  it('uses the rail chrome and mounts sync on the consolidated Memory hub', () => {
+    expect(ROUTES['learn-memory'].chrome).toBeUndefined();
+    expect(ROUTE_CHROME.unifiedRail).toContain('learn-memory');
+    expect(ROUTE_CHROME.hiddenSidebar).toContain('learn-memory');
+    expect(ROUTES['learn-memory'].sync).toBe(true);
     expect(
-      routeFeatureAvailability(
-        entry,
-        { featureFlags: { learn: true, memory_rooms: true, memory_alphabet: false } },
-        true,
-        true,
-      ),
-    ).toBe('disabled');
-    expect(
-      routeFeatureAvailability(
-        entry,
-        { featureFlags: { learn: true, memory_rooms: false, memory_alphabet: true } },
-        true,
-        true,
-      ),
+      routeFeatureAvailability(ROUTES['learn-memory'], { featureFlags: {} }, true, false),
     ).toBe('available');
-  });
-
-  it('keeps memory rooms open when scenes is off, and closes with its own flag', () => {
-    const entry = ROUTES['memory-rooms'];
-    expect(
-      routeFeatureAvailability(
-        entry,
-        { featureFlags: { learn: true, scenes: false, memory_rooms: true } },
-        true,
-        true,
-      ),
-    ).toBe('available');
-    expect(
-      routeFeatureAvailability(
-        entry,
-        { featureFlags: { learn: true, scenes: true, memory_rooms: false } },
-        true,
-        true,
-      ),
-    ).toBe('disabled');
-    expect(
-      routeFeatureAvailability(
-        entry,
-        { featureFlags: { learn: true, scenes: true, memory_rooms: true } },
-        true,
-        true,
-      ),
-    ).toBe('available');
-    // Unread site config (backend down) must not impersonate the kill switch.
-    expect(routeFeatureAvailability(entry, { featureFlags: {} }, true, false)).toBe('available');
-  });
-
-  it('keeps Scene Book open when site config is unread', () => {
-    expect(routeFeatureAvailability(ROUTES.scenes, { featureFlags: {} }, true, false)).toBe(
-      'available',
-    );
   });
 
   it('keeps Articles open when learn and articles are on, and closes with articles flag', () => {

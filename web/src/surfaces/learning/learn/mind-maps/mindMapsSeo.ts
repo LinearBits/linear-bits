@@ -10,6 +10,7 @@
  * Pure so the page and scripts/generators/build-seo-assets.mts share it.
  */
 import type { UsePageSeoOptions } from '@/hooks/useDocumentTitle';
+import { MIND_MAPS_PROMISE } from '@/lib/seo/site';
 import {
   breadcrumbNode,
   itemListNode,
@@ -25,13 +26,14 @@ import {
   type MindMapAtlasTabId,
 } from './mindMapAtlasData';
 
+export const MIND_MAPS_HUB_PATH = '/learn/memory/recall';
+
 /**
- * Every map's own URL — the default map included. The hub at `route.path`
- * shows the default map too, but it is the index of every map; listing the
- * default map only as the hub left one of the maps without a page of its own.
+ * Every map's own URL — the default map included. The hub at `/learn/memory/recall`
+ * shows the grid and opens each map at `/learn/memory/recall/{tabId}`.
  */
-export function mindMapPath(route: SeoRoute, tabId: MindMapAtlasTabId): string {
-  return `${route.path}/${tabId}`;
+export function mindMapPath(_route: SeoRoute, tabId: MindMapAtlasTabId): string {
+  return `${MIND_MAPS_HUB_PATH}/${tabId}`;
 }
 
 /** Under the ~160-character snippet budget, built from the map's own content. */
@@ -47,18 +49,18 @@ export function buildMindMapsSeo(input: {
   origin: string;
   route: SeoRoute;
   tab: MindMapAtlasTab;
-  /** The bare `/learn/mind-maps` URL, which shows the default map as the hub. */
+  /** The `/learn/memory/recall` hub URL. */
   hub?: boolean;
 }): UsePageSeoOptions {
   const { origin, route, tab } = input;
   const hub = input.hub === true && tab.id === DEFAULT_MIND_MAP_ATLAS_TAB_ID;
-  const path = hub ? route.path : mindMapPath(route, tab.id);
-  const title = hub ? route.title : pageTitle(`${tab.title} mind map`);
-  const description = hub ? route.description : mindMapDescription(tab);
+  const path = hub ? MIND_MAPS_HUB_PATH : mindMapPath(route, tab.id);
+  const title = hub ? pageTitle('Mind maps & Memory alphabet') : pageTitle(`${tab.title} mind map`);
+  const description = hub ? MIND_MAPS_PROMISE : mindMapDescription(tab);
   const trail = hub
-    ? [{ name: 'Mind maps', path: route.path }]
+    ? [{ name: 'Mind maps', path }]
     : [
-        { name: 'Mind maps', path: route.path },
+        { name: 'Mind maps', path: MIND_MAPS_HUB_PATH },
         { name: tab.title, path },
       ];
   return {

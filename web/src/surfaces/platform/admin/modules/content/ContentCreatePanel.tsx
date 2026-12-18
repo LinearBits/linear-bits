@@ -65,8 +65,8 @@ export function ContentCreatePanel() {
   const courseIdRef = useRef('');
   courseIdRef.current = courseId;
   const [kind, setKind] = useState<'problem' | 'reading' | 'quiz'>('problem');
-  // New items default to Medium difficulty (Pro by default).
-  const [free, setFree] = useState(false);
+  // New problem items default to Free across all difficulties.
+  const [free, setFree] = useState(true);
   const [composeWithBlockEditor, setComposeWithBlockEditor] = useState(false);
   const [initialBlocks, setInitialBlocks] = useState<Block[]>([]);
   const [slugEdited, setSlugEdited] = useState(false);
@@ -134,7 +134,7 @@ export function ContentCreatePanel() {
     setTitle('');
     setSlugEdited(false);
     setInitialBlocks([]);
-    setFree(false);
+    setFree(true);
   };
 
   const submit = async (e: FormEvent) => {
@@ -328,8 +328,7 @@ export function ContentCreatePanel() {
                 disabled={busy}
                 onChange={(e) => setFree(e.target.checked)}
               />
-              Free problem (open to everyone; leave unchecked for Pro — new problems default to
-              Medium)
+              Free problem (default across all difficulties; uncheck to restrict to Pro)
             </label>
           ) : null}
           {kind === 'reading' ? (

@@ -5,7 +5,6 @@ import type { SeoRoute } from './routes';
 /** Keys of the pages' own SEO rows. */
 export type RouteSeoKey =
   | 'about'
-  | 'big-o-atlas'
   | 'blindspot-test'
   | 'code-to-pattern'
   | 'company-prep'
@@ -19,20 +18,10 @@ export type RouteSeoKey =
   | 'learn-landing'
   | 'learn-map'
   | 'learn-memory'
-  | 'learn-memory-alphabet'
-  | 'learn-memory-city'
-  | 'learn-memory-language'
-  | 'learn-memory-palaces'
-  | 'learn-memory-rooms'
-  | 'learn-mind-maps'
-  | 'learn-pattern-verse'
-  | 'learn-problems'
-  | 'learn-scenes'
   | 'learn-tech'
   | 'mcp'
   | 'pricing'
   | 'privacy'
-  | 'showcase'
   | 'streak-badge'
   | 'terms';
 
@@ -63,15 +52,17 @@ export const ROUTE_SEO_ROWS = [
     section: 'product',
   },
   {
-    key: 'big-o-atlas',
-    path: '/big-o-atlas',
-    title: 'BigO City transit atlas · LinearBits',
+    key: 'learn-memory',
+    path: '/learn/memory',
+    title: 'Memory system · LinearBits',
     description:
-      'Explore BigO City by time complexity. Choose a station to compare how much time and space different algorithms need.',
-    summary: 'A transit map of algorithm examples grouped by time complexity.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'product',
+      'Explore Memory Language grammar and BigO City, walk illustrated Memory House rooms, tour spatial worlds, and practice Mind Maps & Memory Alphabet.',
+    summary:
+      'Consolidated visual memory hub: Grammar & Cast, Rooms & Scenes, Spatial Worlds, and Mind Maps & Alphabet.',
+    changefreq: 'weekly',
+    priority: 0.9,
+    section: 'learn',
+    flags: ['learn', 'memory_language'],
   },
   {
     key: 'blindspot-test',
@@ -118,102 +109,17 @@ export const ROUTE_SEO_ROWS = [
     section: 'learn',
   },
   {
-    key: 'learn-memory',
-    path: '/learn/memory',
-    title: 'Memory system · LinearBits',
-    description:
-      'Explore BigO City, revisit problems in illustrated rooms and use mind maps to connect coding patterns.',
-    summary: 'Choose a city district, a memory palace, a room, or a mind map to practice recall.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'learn',
-    flags: ['learn', 'memory_language'],
-  },
-  {
-    key: 'learn-memory-language',
-    path: '/learn/memory-language',
-    title: 'Memory language · LinearBits',
-    description:
-      'Read the signs of BigO City through picture quizzes, then use the pattern in a practice room.',
-    summary:
-      'Memory language: Read the signs of BigO City through picture quizzes, then use the pattern in a practice room.',
-    changefreq: 'monthly',
-    priority: 0.8,
-    section: 'learn',
-    flags: ['learn', 'memory_language'],
-  },
-  {
-    key: 'learn-memory-rooms',
-    path: '/learn/memory-rooms',
-    title: 'Memory House · LinearBits',
-    description: 'Walk the house and explore published Memory Rooms with no account.',
-    summary:
-      'The Memory House: explore algorithm patterns in illustrated rooms that are free to visit.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'learn',
-    flags: ['learn', 'memory_rooms'],
-  },
-  {
-    key: 'learn-memory-city',
-    path: '/learn/memory/city',
-    title: 'BigO City · LinearBits',
-    description:
-      'Explore algorithm districts, browse illustrated memory rooms, and read the Memory Language guide.',
-    summary: 'Visit BigO City to connect algorithms with familiar places and visual cues.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'learn',
-    flags: ['learn', 'memory_language'],
-  },
-  {
-    key: 'learn-memory-palaces',
-    path: '/learn/memory/palaces',
-    title: 'Memory palaces · LinearBits',
-    description:
-      'Walk through a memory palace room by room and recall the algorithm ideas you placed along the way.',
-    summary: 'Practice recall by revisiting the places where you stored each idea.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'learn',
-    flags: ['learn', 'memory_language'],
-  },
-  {
-    key: 'learn-problems',
-    path: '/learn/problems',
-    title: 'Memory gallery · LinearBits',
-    description:
-      'Explore Easy interview problems, lessons, visual explanations, and Memory Rooms for free — with previews of Medium and Hard problems.',
-    summary:
-      'Practice interview problems across patterns with reference solutions, visual explanations, and Memory Rooms.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'learn',
-    flags: ['learn'],
-  },
-  {
     key: 'pricing',
     path: '/pricing',
     title: 'Pricing · LinearBits',
     description:
       'Learn with free problems, solutions, Memory Rooms, and recall. Pro adds hosted code execution, learning saved to your account, AI coaching, and managed Jobs tools.',
     summary:
-      'Plan comparison and prices. Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, and more live Canvas capacity.',
+      'Plan comparison and prices. Every problem, lesson, reference solution in every language, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.',
     changefreq: 'monthly',
     priority: 0.8,
     section: 'product',
     flags: ['billing'],
-  },
-  {
-    key: 'showcase',
-    path: '/showcase',
-    title: 'Sample memory house profiles · LinearBits',
-    description:
-      'Explore fictional study profiles in BigO City. Compare practice streaks, recall times and examples of how learners use Memory Rooms.',
-    summary: 'Illustrative sample profiles with practice stats and featured rooms.',
-    changefreq: 'weekly',
-    priority: 0.8,
-    section: 'product',
   },
   {
     key: 'discord-bot',
@@ -264,58 +170,6 @@ export const ROUTE_SEO_ROWS = [
     priority: 0.7,
     section: 'learn',
     flags: ['learn'],
-  },
-  {
-    key: 'learn-memory-alphabet',
-    path: '/learn/memory-alphabet',
-    title: 'Memory alphabet · LinearBits',
-    description:
-      'Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.',
-    summary:
-      'Memory alphabet: Choose a picture for each letter and digit to help you remember sequences. Try it free. Pro saves your choices to your account.',
-    changefreq: 'monthly',
-    priority: 0.7,
-    section: 'learn',
-    flags: ['learn', 'memory_alphabet'],
-  },
-  {
-    key: 'learn-mind-maps',
-    path: '/learn/mind-maps',
-    title: 'Mind maps · LinearBits',
-    description:
-      'See the whole chapter as one picture — the moves, the traps, which room sits where. Every map is free to explore.',
-    summary:
-      'Mind maps: See the whole chapter as one picture — the moves, the traps, which room sits where. Every map is free to explore.',
-    changefreq: 'weekly',
-    priority: 0.7,
-    section: 'learn',
-    flags: ['learn', 'mind_maps'],
-  },
-  {
-    key: 'learn-pattern-verse',
-    path: '/learn/pattern-verse',
-    title: 'City cast · LinearBits',
-    description:
-      'Meet a guide. See their world. Remember the pattern. Free to explore without an account.',
-    summary:
-      'City cast: Meet a guide. See their world. Remember the pattern. Free to explore without an account.',
-    changefreq: 'monthly',
-    priority: 0.7,
-    section: 'learn',
-    flags: ['pattern_verse'],
-  },
-  {
-    key: 'learn-scenes',
-    path: '/learn/scenes',
-    title: 'Scene Book · LinearBits',
-    description:
-      'Explore illustrated algorithms, the rules they follow and their time and space costs. Browse every published scene for free.',
-    summary:
-      'The Scene Book is the public pattern atlas: every published problem’s memory scene as a spread you can turn, free for everyone.',
-    changefreq: 'weekly',
-    priority: 0.7,
-    section: 'learn',
-    flags: ['learn', 'scenes'],
   },
   {
     key: 'mcp',

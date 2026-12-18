@@ -135,6 +135,10 @@ func (h *Handler) problemsLockedForProfile(
 					continue
 				}
 			}
+			if h.guestFreeSetGatedPlacements(ctx, opts, placements[canonID]) {
+				out[id] = true
+				continue
+			}
 			out[id] = false
 		}
 		return out, nil

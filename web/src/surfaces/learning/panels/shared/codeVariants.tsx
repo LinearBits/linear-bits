@@ -133,7 +133,6 @@ export function useProblemCodeVariants(
     () => (problemId ? contentProblemQuery(problemId, catalogItemId, accessKey, attempt) : null),
     [accessKey, attempt, catalogItemId, problemId],
   );
-  const signedIn = !!auth?.userId && !auth.isAnonymous;
   const problemRead = useAccountQuery(problemQuery, { enabled: enabled && auth?.loading !== true });
   // Keyed by the ids it was loaded for: each problem's runner support lives in its own
   // hash shard, so a support load that settled for the previous problem says nothing here.
@@ -141,26 +140,28 @@ export function useProblemCodeVariants(
     runnerVariantSupportQuery(runnerProblemId, catalogItemId),
   ).isSuccess;
   const problem = problemRead.data ?? null;
-  // Guests record nothing on `/solutions`, so once `/problems/{id}` omits
-  // `solutions` and returns `solutionMeta`, guests pull `/solutions` directly
-  // when practice is open. Signed-in learners wait for explicit SolutionViewConsent.
-  const shouldFetchGuestSolutions =
+  const problemSolutions = problem?.solutions;
+  // `/problems/{id}` serves `solutions` directly when unlocked. If an older
+  // cached payload or test fixture carries only `solutionMeta` with empty
+  // `solutions`, fetch `/solutions` automatically for any open viewer.
+  const shouldFetchFallbackSolutions =
     enabled &&
-    !signedIn &&
     auth?.loading !== true &&
     practiceAllowed &&
     !recordedSolutions &&
     problem != null &&
     problem.locked !== true &&
-    (problem.solutions?.length ?? 0) === 0 &&
+    (problemSolutions?.length ?? 0) === 0 &&
     (problem.solutionMeta?.length ?? 0) > 0;
-  const guestSolutionsRead = useAccountQuery(
+  const fallbackSolutionsRead = useAccountQuery(
     problemId ? solutionViewQuery(problemId, catalogItemId) : null,
-    { enabled: shouldFetchGuestSolutions },
+    { enabled: shouldFetchFallbackSolutions },
   );
   const problemResolved =
     (problemRead.isSuccess || problemRead.isError) &&
-    (!shouldFetchGuestSolutions || guestSolutionsRead.isSuccess || guestSolutionsRead.isError);
+    (!shouldFetchFallbackSolutions ||
+      fallbackSolutionsRead.isSuccess ||
+      fallbackSolutionsRead.isError);
   const failure = problemRead.error;
   // Status 0 = network/timeout, 5xx = the backend answered broken. Either way the
   // content exists as far as we know; only the read failed.
@@ -184,7 +185,8 @@ export function useProblemCodeVariants(
   }, [cacheEpoch, problemQuery]);
 
   const activeSolutionsView =
-    recordedSolutions ?? (shouldFetchGuestSolutions ? (guestSolutionsRead.data ?? null) : null);
+    recordedSolutions ??
+    (shouldFetchFallbackSolutions ? (fallbackSolutionsRead.data ?? null) : null);
 
   const variants = useMemo(() => {
     if (!practiceAllowed || problem?.locked === true || activeSolutionsView?.locked === true) {
@@ -192,9 +194,18 @@ export function useProblemCodeVariants(
     }
     const sourceRows = activeSolutionsView
       ? activeSolutionsView.solutions
-      : problemMetadataVariants(problem);
+      : problemSolutions && problemSolutions.length > 0
+        ? problemSolutions
+        : problemMetadataVariants(problem);
     return selectVerifiedSolutionVariants(sourceRows, runnerProblemId, runnerSupportSettled);
-  }, [activeSolutionsView, practiceAllowed, problem, runnerProblemId, runnerSupportSettled]);
+  }, [
+    activeSolutionsView,
+    practiceAllowed,
+    problem,
+    problemSolutions,
+    runnerProblemId,
+    runnerSupportSettled,
+  ]);
 
   const proSolutionLanguages = useMemo(
     () =>

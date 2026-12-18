@@ -13,10 +13,12 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { cn } from '@/lib/utils/cn';
 import { shortcutHint } from '@/lib/utils/keyboard';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
+import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useOptionalWorkspaceAppearance } from '@/store/workspace/useWorkspace';
 import { GitHubStarsButton } from '@/hooks/GitHubStarsButton';
@@ -63,6 +65,7 @@ function primaryGuestAction(pillar: LandingPillar): { label: string; href: strin
 function navEntriesFor(
   pillar: LandingPillar,
   viewer: LandingViewerState,
+  sectionBase: string,
 ): readonly HeaderNavEntry[] {
   if (pillar === 'jobs') {
     return [
@@ -105,18 +108,24 @@ function navEntriesFor(
     ].filter((entry) => entry.visible);
   }
   return [
-    { id: 'technique', label: 'Technique', href: '/#technique', icon: Brain, visible: true },
+    {
+      id: 'technique',
+      label: 'Technique',
+      href: `${sectionBase}#technique`,
+      icon: Brain,
+      visible: true,
+    },
     {
       id: 'curriculum',
       label: 'Courses',
-      href: '/#curriculum',
+      href: `${sectionBase}#curriculum`,
       icon: BookOpen,
       visible: viewer.canOpenLearn,
     },
     {
       id: 'memory-language',
       label: 'BigO City',
-      href: '/learn/memory-language',
+      href: '/learn/memory',
       icon: Layers,
       visible: viewer.canOpenMemoryLanguage,
     },
@@ -131,7 +140,7 @@ function navEntriesFor(
     {
       id: 'pricing',
       label: 'Pricing',
-      href: '/#pricing',
+      href: `${sectionBase}#pricing`,
       icon: Sparkles,
       visible: viewer.billingEnabled && !viewer.isPaidOrStaff,
     },
@@ -146,8 +155,14 @@ export function LandingHeader({
 }: LandingHeaderProps) {
   const auth = useAuthOptional();
   const appearance = useOptionalWorkspaceAppearance();
-  const searchEnabled = useFeatureFlag('global_search');
+  const { settled = true } = useSiteConfig();
+  const searchFlag = useFeatureFlag('global_search');
+  const searchEnabled = settled && searchFlag;
+  const pathname = useAppPathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [fallbackDark, setFallbackDark] = useState(
+    () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
+  );
   const drawerId = useId();
   const headerRef = useRef<HTMLElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -173,20 +188,28 @@ export function LandingHeader({
     };
   }, [menuOpen]);
 
-  const navEntries = navEntriesFor(pillar, viewer);
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const sectionBase =
+    pillar === 'learn'
+      ? '/home'
+      : cleanPath === '/company' || cleanPath.startsWith('/company/')
+        ? '/company'
+        : '/';
+  const navEntries = navEntriesFor(pillar, viewer, sectionBase);
   const rootHref = landingHref('/');
   const workspaceAction = primaryWorkspaceAction(pillar);
   const guestAction = primaryGuestAction(pillar);
   const workspaceHref = landingHref(workspaceAction.href);
   const guestHref = landingHref(guestAction.href);
-  const isDark = appearance?.theme === 'dark';
-  const isLearnRoot = pillar === 'platform' || pillar === 'learn';
+  const isDark = appearance ? appearance.theme === 'dark' : fallbackDark;
+  const isLearnRoot = cleanPath === (rootHref.replace(/\/+$/, '') || '/');
 
   const onToggleTheme = () => {
     if (appearance) {
       appearance.setTheme(isDark ? 'light' : 'dark');
     } else if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark');
+      const next = document.documentElement.classList.toggle('dark');
+      setFallbackDark(next);
     }
   };
 

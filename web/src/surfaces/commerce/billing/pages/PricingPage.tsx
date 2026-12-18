@@ -134,12 +134,9 @@ export function PricingPage() {
     enterMindMaps,
     enterDojo,
     enterExperiments,
-    enterMemoryLanguage,
+    enterMemory,
     enterMemoryRooms,
     enterCertifications,
-    enterMemoryAlphabet,
-    enterProblems,
-    enterPatternVerse,
     enterMobile,
     navigateToAppUrl,
   } = useWorkspaceNavigation();
@@ -152,8 +149,6 @@ export function PricingPage() {
   const roomsEnabled = useFeatureFlag('memory_rooms');
   const mobileEnabled = useFeatureFlag('mobile');
   const certsEnabled = useFeatureFlag('certifications');
-  const alphabetEnabled = useFeatureFlag('memory_alphabet');
-  const patternVerseEnabled = useFeatureFlag('pattern_verse');
   const memoryLanguageEnabled = useFeatureFlag('memory_language');
   useAppHeader({
     title: 'Pricing',
@@ -556,16 +551,11 @@ export function PricingPage() {
             onOpenCanvas={openInterviewCanvasTab}
             onNavigate={navigateToAppUrl}
             onOpenCourseMap={() => enterCourseMap()}
-            {...(memoryLanguageEnabled ? { onOpenBigOCity: () => enterMemoryLanguage() } : {})}
+            {...(memoryLanguageEnabled ? { onOpenBigOCity: () => enterMemory() } : {})}
             {...(roomsEnabled ? { onOpenMemoryRooms: enterMemoryRooms } : {})}
             {...(mobileEnabled ? { onOpenReviewDeck: enterMobile } : {})}
             {...(mindMapsEnabled ? { onOpenMindMaps: () => enterMindMaps() } : {})}
             {...(certsEnabled ? { onOpenCertifications: enterCertifications } : {})}
-            {...(alphabetEnabled ? { onOpenMemoryAlphabet: enterMemoryAlphabet } : {})}
-            {...(learnEnabled ? { onOpenProblems: enterProblems } : {})}
-            {...(learnEnabled && patternVerseEnabled
-              ? { onOpenPatternVerse: enterPatternVerse }
-              : {})}
             {...(dojoEnabled ? { onOpenDojo: () => enterDojo() } : {})}
             {...(isExperimentsEnabled() ? { onOpenExperiment: enterExperiments } : {})}
             showLearn={learnEnabled}

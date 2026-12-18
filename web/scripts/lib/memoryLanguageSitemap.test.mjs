@@ -7,10 +7,14 @@ const sitemap = readFileSync(new URL('../../public/sitemap.xml', import.meta.url
 const locs = (xml) =>
   [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname);
 
-test('owns the reader, its chapters and the Memory House, not look-alike paths', () => {
+test('owns the Memory hub, grammar chapters, and Memory House, not Recall or look-alike paths', () => {
+  assert.equal(isMemoryLanguagePath('/learn/memory'), true);
+  assert.equal(isMemoryLanguagePath('/learn/memory/grammar/keepers-and-first-signs'), true);
+  assert.equal(isMemoryLanguagePath('/learn/memory/rooms'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory-language'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory-language/chapter-1'), true);
   assert.equal(isMemoryLanguagePath('/learn/memory-rooms'), true);
+  assert.equal(isMemoryLanguagePath('/learn/memory/recall'), false);
   assert.equal(isMemoryLanguagePath('/learn/memory-alphabet'), false);
   assert.equal(isMemoryLanguagePath('/learn/memory-languages'), false);
 });

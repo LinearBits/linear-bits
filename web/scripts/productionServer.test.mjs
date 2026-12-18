@@ -100,33 +100,28 @@ describe('route-specific SEO shell', () => {
     readFileSync(new URL('../public/seo-route-shells.json', import.meta.url), 'utf8'),
   );
 
-  it('serves semantic problem content and one canonical room before hydration', () => {
-    const html = applySeoRouteShell(shell, '/learn/problems/prep-arrays-two-sum', routes);
-    const routeHtml = routes['/learn/problems/prep-arrays-two-sum'].html;
-    assert.match(html, /<title>Two Sum/i);
-    assert.match(
-      html,
-      /rel="canonical" href="https:\/\/linearbits\.com\/learn\/problems\/prep-arrays-two-sum"/,
-    );
+  it('serves Memory House & Grammar hub content before hydration', () => {
+    const html = applySeoRouteShell(shell, '/learn/memory/rooms', routes);
+    const routeHtml = routes['/learn/memory/rooms'].html;
+    assert.match(html, /<title>Memory House &amp; Scenes · LinearBits<\/title>/i);
+    assert.match(html, /rel="canonical" href="https:\/\/linearbits\.com\/learn\/memory\/rooms"/);
     assert.match(html, /data-page-seo/);
-    assert.match(html, /Retrieval check/);
+    assert.match(html, /Two Sum II - Input Array Is Sorted/);
     assert.equal((routeHtml.match(/<img\b/g) ?? []).length, 1);
-    assert.doesNotMatch(html, /runnerCases|hiddenCases|alternateRooms/);
 
-    const lockedHtml = applySeoRouteShell(shell, '/learn/problems/two-sum-sorted', routes);
-    const lockedRouteHtml = routes['/learn/problems/two-sum-sorted'].html;
-    assert.match(lockedHtml, /<title>Two Sum II - Input Array Is Sorted/i);
-    assert.equal((lockedRouteHtml.match(/<img\b/g) ?? []).length, 0);
+    const hubHtml = applySeoRouteShell(shell, '/learn/memory', routes);
+    assert.match(hubHtml, /<title>Memory system · LinearBits<\/title>/i);
+    assert.match(hubHtml, /keepers-and-first-signs/);
   });
 
   it('serves chapter-specific headings and visible picture prompts', () => {
-    const html = applySeoRouteShell(shell, '/learn/memory-language/search-and-order', routes);
+    const html = applySeoRouteShell(shell, '/learn/memory/grammar/search-and-order', routes);
     assert.match(html, /<h1>Tell the searches apart<\/h1>/);
     assert.match(html, /Picture path/);
     assert.match(html, /LearningResource/);
     const inferenceHtml = applySeoRouteShell(
       shell,
-      '/learn/memory-language/read-between-the-clues',
+      '/learn/memory/grammar/read-between-the-clues',
       routes,
     );
     assert.match(inferenceHtml, /<h1>Read between the clues<\/h1>/);
@@ -140,14 +135,10 @@ describe('route-specific SEO shell', () => {
       '<script type="module"',
       '<link rel="modulepreload" crossorigin href="/assets/react.js"><script type="module"',
     );
-    for (const path of [
-      '/learn/problems',
-      '/learn/problems/prep-arrays-two-sum',
-      '/learn/memory-language/search-and-order',
-    ]) {
+    for (const path of ['/learn/memory/rooms', '/learn/memory/grammar/search-and-order']) {
       const html = applySeoRouteShell(withModulePreload, path, routes);
       assert.match(html, /<html data-lcp-image-shell\b/, path);
-      if (path.startsWith('/learn/memory-language/')) {
+      if (path.startsWith('/learn/memory/grammar/')) {
         assert.match(html, /<html[^>]*data-lcp-chapter-shell\b/, path);
       } else {
         assert.doesNotMatch(html, /<html[^>]*data-lcp-chapter-shell\b/, path);
@@ -164,55 +155,48 @@ describe('route-specific SEO shell', () => {
   });
 
   it('serves one responsive lead room inside a clickable gallery shell', () => {
-    const gallery = applySeoRouteShell(shell, '/learn/problems', routes);
+    const gallery = applySeoRouteShell(shell, '/learn/memory/rooms', routes);
     assert.match(
       gallery,
-      /<a href="\/learn\/problems\/prep-arrays-two-sum"><picture><source media="\(max-width: 540px\)" srcset="[^"]+\.w800\.avif" type="image\/avif" \/><img[^>]*srcset="[^"]+\.w800\.webp 800w,[^"]+"[^>]*fetchpriority="high"/,
+      /<a href="\/learn\/memory\/rooms#p\/two-sum-sorted"><picture><source media="\(max-width: 540px\)" srcset="[^"]+\.w800\.avif" type="image\/avif" \/><img[^>]*srcset="[^"]+\.w800\.webp 800w,[^"]+"[^>]*fetchpriority="high"/,
     );
   });
 
   it('ships the exact acquisition shell set with self-canonicals and JSON-LD', () => {
     // Head-only entries (a title and noindex for private app routes) are not pages.
     const paths = Object.keys(routes).filter((path) => !routes[path].robots);
-    const problemPaths = paths.filter((path) => path.startsWith('/learn/problems/'));
-    const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory-language/'));
-    // 391 authored problems less the 18 retired twins (src/lib/content/catalogTwins.ts),
-    // whose URLs answer 301 to their primary and get no shell of their own.
-    // Includes /home, Learn's landing (the site root is the platform), and /mcp.
-    assert.equal(paths.length, 469);
-    assert.equal(problemPaths.length, 373);
+    const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory/grammar/'));
+    assert.equal(paths.length, 88);
     assert.equal(chapterPaths.length, 15);
     assert.ok(paths.includes('/mcp'));
+    assert.ok(paths.includes('/learn/memory'));
+    assert.ok(paths.includes('/learn/memory/rooms'));
+    assert.ok(paths.includes('/learn/memory/worlds'));
+    assert.ok(paths.includes('/learn/memory/recall'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
     assert.ok(paths.every((path) => !path.startsWith('/learn/articles')));
-    assert.ok(chapterPaths.includes('/learn/memory-language/read-between-the-clues'));
+    assert.ok(chapterPaths.includes('/learn/memory/grammar/read-between-the-clues'));
     for (const path of paths) {
       assert.equal(new URL(routes[path].canonical).pathname, path, path);
       assert.doesNotThrow(() => JSON.parse(routes[path].jsonLd), path);
       assert.ok(routes[path].html.includes('<h1>'), path);
     }
-    for (const path of problemPaths) {
-      // Room-preview pages ship a figure; statement-only pages do not, and
-      // neither does a Pro plan step's teaser (its room is the paid part).
-      if (!routes[path].html.includes('Retrieval check')) continue;
-      if (routes[path].html.includes('This memory room is part of Pro.')) {
-        assert.equal((routes[path].html.match(/<img\b/g) ?? []).length, 0, path);
-        assert.equal(routes[path].imageSrcSet, undefined, path);
-        continue;
-      }
-      assert.equal((routes[path].html.match(/<img\b/g) ?? []).length, 1, path);
-      assert.match(routes[path].html, /<img[^>]*fetchpriority="high"/, path);
-      assert.match(routes[path].imageSrcSet, /\.w800\.webp 800w, .* 1376w$/, path);
-      assert.ok(routes[path].html.includes(`srcset="${routes[path].imageSrcSet}"`), path);
-      const mobileAvif = routes[path].imageSrcSet.split(' ')[0].replace(/\.webp$/, '.avif');
-      assert.ok(
-        routes[path].html.includes(
-          `<source media="(max-width: 540px)" srcset="${mobileAvif}" type="image/avif" />`,
-        ),
-        path,
-      );
-      assert.ok(statSync(new URL(`../public${mobileAvif}`, import.meta.url)).size < 45_000, path);
-    }
+    const roomsShell = routes['/learn/memory/rooms'];
+    assert.equal((roomsShell.html.match(/<img\b/g) ?? []).length, 1, '/learn/memory/rooms');
+    assert.match(roomsShell.html, /<img[^>]*fetchpriority="high"/, '/learn/memory/rooms');
+    const imgSrcSet = roomsShell.html.match(/<img[^>]*srcset="([^"]+)"/)?.[1] ?? '';
+    assert.match(imgSrcSet, /\.w800\.webp 800w, .* 1376w$/, '/learn/memory/rooms');
+    const mobileAvif = imgSrcSet.split(' ')[0].replace(/\.webp$/, '.avif');
+    assert.ok(
+      roomsShell.html.includes(
+        `<source media="(max-width: 540px)" srcset="${mobileAvif}" type="image/avif" />`,
+      ),
+      '/learn/memory/rooms',
+    );
+    assert.ok(
+      statSync(new URL(`../public${mobileAvif}`, import.meta.url)).size < 45_000,
+      '/learn/memory/rooms',
+    );
   });
 
   it('marks non-public app routes noindex before hydration', () => {
@@ -1102,24 +1086,37 @@ describe('moved problem URLs', () => {
     readFileSync(new URL('../public/seo-route-shells.json', import.meta.url), 'utf8'),
   );
   const OLD = '/learn/problems/imp-79-partition-array-into-two-arrays-to-minimize-sum-';
-  const NEW = '/learn/problems/partition-array-into-two-arrays-to-minimize-sum-difference';
+  const NEW =
+    '/learn/studio?item=imp-79-partition-array-into-two-arrays-to-minimize-sum-&focus=problem';
 
-  it('moves each old id URL onto a served page that canonicalises to itself', () => {
+  it('moves each old id or consolidated legacy URL onto a served page', () => {
     assert.equal(redirects[OLD], NEW);
     assert.ok(Object.keys(redirects).length > 0);
     for (const [from, to] of Object.entries(redirects)) {
       assert.equal(shells[from], undefined, `${from} still has its own shell`);
-      assert.equal(new URL(shells[to].canonical).pathname, to, to);
+      const targetUrl = new URL(to, 'https://linearbits.com');
+      const targetShell = shells[targetUrl.pathname];
+      if (targetShell?.canonical) {
+        assert.equal(new URL(targetShell.canonical).pathname, targetUrl.pathname, to);
+      } else {
+        assert.ok(
+          targetUrl.pathname === '/learn/studio' || targetUrl.pathname.startsWith('/learn/memory'),
+          to,
+        );
+      }
       assert.equal(to.endsWith('-'), false, to);
     }
   });
 
   it('redirects GET and HEAD with the query, and nothing else', () => {
     assert.equal(pathRedirect({ method: 'GET', url: OLD }), NEW);
-    assert.equal(pathRedirect({ method: 'HEAD', url: `${OLD}/?ref=x` }), `${NEW}?ref=x`);
+    assert.equal(pathRedirect({ method: 'HEAD', url: `${OLD}/?ref=x` }), `${NEW}&ref=x`);
     assert.equal(pathRedirect({ method: 'POST', url: OLD }), null);
     assert.equal(pathRedirect({ method: 'GET', url: NEW }), null);
-    assert.equal(pathRedirect({ method: 'GET', url: '/learn/problems/two-sum-sorted' }), null);
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/learn/problems/two-sum-sorted' }),
+      '/learn/memory/rooms#p/two-sum-sorted',
+    );
   });
 
   it('serves /home, Learn’s landing, instead of moving it to the platform root', () => {
@@ -1161,7 +1158,7 @@ describe('moved problem URLs', () => {
       const origin = `http://127.0.0.1:${pipelineServer.address().port}`;
       const moved = await fetch(`${origin}${OLD}?utm_source=x`, { redirect: 'manual' });
       assert.equal(moved.status, 301);
-      assert.equal(moved.headers.get('location'), `${NEW}?utm_source=x`);
+      assert.equal(moved.headers.get('location'), `${NEW}&utm_source=x`);
       // /home is Learn's landing, not a move: it reaches the static proxy.
       const home = await fetch(`${origin}/home?ref=x`, { redirect: 'manual' });
       assert.equal(home.status, 200);
@@ -1326,7 +1323,10 @@ describe('SPA transport status', () => {
       '/learn/tech',
       '/learn/tech/postgres',
       '/learn/certifications',
-      '/learn/memory-language',
+      '/learn/memory',
+      '/learn/memory/rooms',
+      '/learn/memory/worlds',
+      '/learn/memory/recall',
       '/verify',
       '/verify/customer-credential',
       // Onboarding is disallowed for crawlers, so only this list keeps it 200.
@@ -1386,20 +1386,20 @@ describe('SPA transport status', () => {
     const paths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => new URL(match[1]).pathname,
     );
-    // SEO surface is the shipped indexable set (map courses + core pages).
+    // SEO surface is the shipped indexable set (map courses, Memory System, and core pages).
     // Flag-dark routes such as /learn/tech are intentionally absent.
-    // 474: every public problem page except the 18 retired twins (373), Memory
-    // Language chapter (15), every mind map, map courses including Pointer Memory, guides, Help,
-    // Sub-processors, core hubs, the platform root and Learn's landing at /home.
-    // Articles stay in admin preview.
-    // The exact count catches an unreviewed route leaking into the sitemap.
-    assert.equal(paths.length, 474);
+    assert.equal(paths.length, 89);
     assert.ok(paths.includes('/home'));
     assert.ok(paths.includes('/learn/map/pointer-memory-class'));
-    for (const guide of ['/why-you-forget', '/spaced-repetition', '/anki-vs-memory-room']) {
-      assert.ok(paths.includes(guide), guide);
+    for (const hubPath of [
+      '/learn/memory',
+      '/learn/memory/rooms',
+      '/learn/memory/worlds',
+      '/learn/memory/recall',
+    ]) {
+      assert.ok(paths.includes(hubPath), hubPath);
     }
-    assert.ok(paths.includes('/learn/memory-language/read-between-the-clues'));
+    assert.ok(paths.includes('/learn/memory/grammar/read-between-the-clues'));
     for (const path of paths) assert.equal(spaFallbackStatus(path), 200, path);
   });
 
@@ -1432,8 +1432,8 @@ describe('SPA transport status', () => {
     // item 7.
     for (const path of [
       '/learn/map/a-course-not-yet-in-the-sitemap',
-      '/learn/problems/a-problem-not-yet-in-the-sitemap',
-      '/learn/memory-language/a-chapter-not-yet-in-the-sitemap',
+      '/learn/memory/grammar/a-chapter-not-yet-in-the-sitemap',
+      '/learn/memory/recall/a-topic-not-yet-in-the-sitemap',
       // An article published from the composer after the last build.
       '/learn/articles/an-article-published-after-the-build',
     ]) {

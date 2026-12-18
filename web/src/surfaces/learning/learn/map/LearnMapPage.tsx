@@ -34,7 +34,7 @@ import { reopenDataStructureTopicIntroIfUnchanged } from '@/surfaces/learning/le
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import type { Course, Item } from '@/content/types';
-import { publicProblemPath } from '@/surfaces/learning/learn/public-problems/publicProblemsSeo';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { useLiveTaxonomy } from '@/content/taxonomyLive';
 import { useContentTracks } from '@/content/taxonomy';
 import { CoursesDashboard } from '@/surfaces/learning/learn/courses/CoursesDashboard';
@@ -402,7 +402,7 @@ export function LearnMapPage() {
     <span className="inline-flex items-center gap-2">
       {publicCourseProblem ? (
         <a
-          href={publicProblemPath(publicCourseProblem.id)}
+          href={`${memoryHubPath('rooms')}#p/${encodeURIComponent(publicCourseProblem.id)}`}
           className="font-semibold text-accent hover:underline"
           onClick={(event) => {
             if (
@@ -414,7 +414,9 @@ export function LearnMapPage() {
             )
               return;
             event.preventDefault();
-            navigateToAppUrl(publicProblemPath(publicCourseProblem.id));
+            navigateToAppUrl(
+              `${memoryHubPath('rooms')}#p/${encodeURIComponent(publicCourseProblem.id)}`,
+            );
           }}
         >
           Free room

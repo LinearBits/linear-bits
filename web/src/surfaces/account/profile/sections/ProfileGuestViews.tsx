@@ -315,9 +315,9 @@ export function GuestProfilePreview({ showToolkit }: { showToolkit: boolean }) {
               Keep your learning with Pro
             </h1>
             <p className={cn('max-w-lg text-ink2', chromeText.sm)}>
-              Every Easy problem and lesson is free, and your work saves in this browser as you go.
-              Sign in and go Pro to open Medium and Hard problems and keep notes, reviews, plans,
-              and progress in your account on every device.
+              Every problem, reference solution, and lesson is free with an account, and your work
+              saves in this browser as you go. Go Pro to sync notes, reviews, plans, and progress
+              across devices and run hosted verification.
             </p>
             <div className="flex flex-wrap gap-1.5 pt-0.5" aria-hidden="true">
               {['Cross-device sync', 'Hosted code runs', 'AI Coach', 'Verifiable certificates'].map(

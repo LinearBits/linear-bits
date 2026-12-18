@@ -387,12 +387,12 @@ describe('ROOM_NODE features', () => {
   it('enters the room in the Rooms Studio', () => {
     const { note, action } = setup();
     expect(ROOM_NODE.href!(note)).toBe(
-      '/learn/rooms-studio?palace=algorithms-house&chamber=two-pointers',
+      '/learn/memory/worlds/algorithms-house?chamber=two-pointers',
     );
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     action('enter').run();
     expect(open).toHaveBeenCalledWith(
-      '/learn/rooms-studio?palace=algorithms-house&chamber=two-pointers',
+      '/learn/memory/worlds/algorithms-house?chamber=two-pointers',
       '_blank',
       'noopener,noreferrer',
     );

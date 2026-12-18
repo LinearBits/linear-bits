@@ -64,8 +64,8 @@ export const SITE_ABSTRACT =
  * it from `useSiteStats()`; `staticCopyCounts.test.ts` keeps them out of here.
  */
 export const LEARNING_ACCESS_CLAIM =
-  'Every Easy problem, lesson, reference solution, Memory Room, Doodle, and recall practice session is free, with your progress saved in this browser. ' +
-  'Pro unlocks all Medium and Hard problems, saves your learning to your account on every device, and adds hosted code execution and verification, AI coaching, and more live Canvas capacity.';
+  'Every problem, lesson, reference solution in every language, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. ' +
+  'Pro saves your learning to your account on every device, and adds hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.';
 
 /**
  * Courses dashboard pitch. The live page and SEO both quote this so a
@@ -118,7 +118,7 @@ export const MEMORY_GALLERY_LABEL = 'Memory gallery';
 
 /** Memory gallery pitch — readable without an account. */
 export const FREE_PROBLEMS_PROMISE =
-  'Explore Easy interview problems, lessons, visual explanations, and Memory Rooms for free — with previews of Medium and Hard problems.';
+  'Explore interview problems, reference solutions, visual explanations, and Memory Rooms for free — sign in free to practice every Medium and Hard problem.';
 
 export const SITE_AUTHOR = 'Ahmed Abdelmaaboud';
 

@@ -35,15 +35,11 @@ describe('appRoute', () => {
 
   it('builds nested learn page paths', () => {
     expect(pagePath('learn')).toMatch(/\/learn$/);
-    expect(pagePath('pattern-verse')).toMatch(/\/learn\/pattern-verse$/);
-    expect(pagePath('scenes')).toMatch(/\/learn\/scenes$/);
-    expect(pagePath('memory-rooms')).toMatch(/\/learn\/memory-rooms$/);
+    expect(pagePath('learn-memory')).toMatch(/\/learn\/memory$/);
     expect(pagePath('plans')).toMatch(/\/learn\/plans$/);
-    expect(pagePath('mind-maps')).toMatch(/\/learn\/mind-maps$/);
     expect(pagePath('workspace')).toMatch(/\/learn\/studio$/);
     expect(pagePath('mobile')).toMatch(/\/learn\/mobile$/);
     expect(pagePath('dojo')).toMatch(/\/learn\/dojo$/);
-    expect(pagePath('problems')).toMatch(/\/learn\/problems$/);
     expect(buildAppUrl('mobile', 'track/interview-prep')).toMatch(
       /\/learn\/mobile#track\/interview-prep$/,
     );
@@ -55,13 +51,10 @@ describe('appRoute', () => {
     'mobile',
     'workspace',
     'learn',
-    'pattern-verse',
-    'scenes',
-    'memory-rooms',
+    'learn-memory',
     'course',
     'plans',
     'scratch',
-    'mind-maps',
     'dojo',
     'profile',
     'store',
@@ -77,8 +70,6 @@ describe('appRoute', () => {
     'experiments',
     'tech',
     'certifications',
-    'memory-language',
-    'problems',
     'verify',
   ] as const)('round-trips the canonical %s page path', (page) => {
     expect(parsePageFromPathname(pagePath(page))).toBe(page);
@@ -91,9 +82,11 @@ describe('appRoute', () => {
 
   it('parses canonical and bare legacy learn pathnames', () => {
     expect(parsePageFromPathname('/learn')).toBe('learn');
-    expect(parsePageFromPathname('/learn/pattern-verse')).toBe('pattern-verse');
-    expect(parsePageFromPathname('/learn/scenes')).toBe('scenes');
-    expect(parsePageFromPathname('/learn/memory-rooms')).toBe('memory-rooms');
+    expect(parsePageFromPathname('/learn/memory')).toBe('learn-memory');
+    expect(parsePageFromPathname('/learn/memory/rooms')).toBe('learn-memory');
+    expect(parsePageFromPathname('/learn/memory/worlds')).toBe('learn-memory');
+    expect(parsePageFromPathname('/learn/memory/recall')).toBe('learn-memory');
+    expect(parsePageFromPathname('/learn/memory-rooms')).toBeNull();
     expect(parsePageFromPathname('/learn/plans')).toBe('plans');
     expect(parsePageFromPathname('/learn/studio')).toBe('workspace');
     expect(parsePageFromPathname('/learn/mobile')).toBe('mobile');
@@ -121,10 +114,11 @@ describe('appRoute', () => {
   it.each([
     ['/learn/map/micro-coding-go', 'course'],
     ['/experiments/memorize-dp', 'experiments'],
-    ['/learn/mind-maps/graphs', 'mind-maps'],
+    ['/learn/memory/recall/graphs', 'learn-memory'],
     ['/learn/tech/kubernetes', 'tech'],
-    ['/learn/problems/two-sum-sorted', 'problems'],
-    ['/learn/memory-language/search-and-order', 'memory-language'],
+    ['/learn/memory/rooms/two-sum-sorted', 'learn-memory'],
+    ['/learn/memory/grammar/search-and-order', 'learn-memory'],
+    ['/learn/memory/worlds/big-o-city', 'learn-memory'],
     ['/book/ahmed-intro-call', 'book'],
     ['/manage/booking-code', 'manage'],
     // The admin console runs its own router under /admin, so every module path
@@ -178,9 +172,9 @@ describe('appRoute', () => {
     },
   );
 
-  it('rewrites the retired mind map atlas paths onto the mind maps page', () => {
-    expect(movedPathname('/experiments/mind-map-atlas')).toBe('/learn/mind-maps');
-    expect(movedPathname('/experiments/mind-map-atlas/graphs')).toBe('/learn/mind-maps/graphs');
+  it('rewrites the retired mind map atlas paths onto the consolidated memory recall route', () => {
+    expect(movedPathname('/experiments/mind-map-atlas')).toBe('/learn/memory/recall');
+    expect(movedPathname('/experiments/mind-map-atlas/graphs')).toBe('/learn/memory/recall/graphs');
     expect(movedPathname('/experiments/memorize-dp')).toBeNull();
     expect(movedPathname('/accept-invite')).toBe('/erp/accept-invite');
     expect(movedPathname('/apps')).toBe('/ext');
@@ -190,7 +184,7 @@ describe('appRoute', () => {
     expect(movedPathname('/erp/games/room/ABCD')).toBe('/games/room/ABCD');
     expect(movedPathname('/erp/resume-parser')).toBe('/jobs/resume-parser');
     expect(movedPathname('/erp/resume-parser/templates')).toBe('/jobs/resume-parser/templates');
-    expect(movedPathname('/learn/mind-maps/graphs')).toBeNull();
+    expect(movedPathname('/learn/memory/recall/graphs')).toBeNull();
   });
 
   it('sends the retired Resume Studio to the Jobs résumé studio', () => {
@@ -226,15 +220,15 @@ describe('appRoute', () => {
     expect(replaceState).toHaveBeenCalledWith(
       null,
       '',
-      '/learn/mind-maps/graphs?theme=dark#recall',
+      '/learn/memory/recall/graphs?theme=dark#recall',
     );
   });
 
-  it('does not redirect canonical mind map URLs', () => {
+  it('does not redirect canonical memory recall URLs', () => {
     const replaceState = vi.fn();
     vi.stubGlobal('history', { replaceState, pushState: vi.fn() });
     vi.stubGlobal('location', {
-      pathname: '/learn/mind-maps/graphs',
+      pathname: '/learn/memory/recall/graphs',
       search: '',
       hash: '',
     });
@@ -352,12 +346,12 @@ describe('appRoute', () => {
     },
   );
 
-  it('carries the memory rooms deep link in the hash, not the path', () => {
-    expect(buildAppUrl('memory-rooms', 'p/two-sum')).toMatch(/\/learn\/memory-rooms#p\/two-sum$/);
-    expect(buildAppUrl('memory-rooms', 'p/two-sum/vs/three-sum')).toMatch(
-      /\/learn\/memory-rooms#p\/two-sum\/vs\/three-sum$/,
+  it('carries the memory hub deep link in the hash, not the path', () => {
+    expect(buildAppUrl('learn-memory', 'p/two-sum')).toMatch(/\/learn\/memory#p\/two-sum$/);
+    expect(buildAppUrl('learn-memory', 'p/two-sum/vs/three-sum')).toMatch(
+      /\/learn\/memory#p\/two-sum\/vs\/three-sum$/,
     );
-    expect(buildAppUrl('memory-rooms')).toMatch(/\/learn\/memory-rooms$/);
+    expect(buildAppUrl('learn-memory')).toMatch(/\/learn\/memory$/);
   });
 
   it('strips hash bodies', () => {
@@ -500,15 +494,15 @@ describe('appRoute', () => {
     const replaceState = vi.fn();
     vi.stubGlobal('history', { replaceState, pushState: vi.fn() });
     vi.stubGlobal('location', {
-      pathname: '/learn/memory-rooms',
+      pathname: '/learn/memory',
       search: '?house=map&scratch=pad-1',
       hash: '#p/two-sum',
     });
-    writeAppUrl('memory-rooms', 'p/three-sum');
+    writeAppUrl('learn-memory', 'p/three-sum');
     expect(replaceState).toHaveBeenLastCalledWith(
       null,
       '',
-      '/learn/memory-rooms?house=map&scratch=pad-1#p/three-sum',
+      '/learn/memory?house=map&scratch=pad-1#p/three-sum',
     );
     writeAppUrl('learn');
     expect(replaceState).toHaveBeenLastCalledWith(null, '', '/learn?scratch=pad-1');

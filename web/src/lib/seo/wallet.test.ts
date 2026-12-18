@@ -4,14 +4,14 @@ import { SEO_ROUTES, seoRoute } from './routes';
 import { LEARNING_ACCESS_CLAIM } from './site';
 
 describe('published learning access policy', () => {
-  it('describes free learning and paid hosted execution on the pricing and problems routes', () => {
+  it('describes free learning and paid hosted execution on pricing and memory routes', () => {
     const pricing = seoRoute('pricing');
-    const problems = seoRoute('learn-problems');
+    const memory = seoRoute('learn-memory');
     expect(pricing.summary).toContain(LEARNING_ACCESS_CLAIM);
     expect(pricing.description).toContain('free problems');
     expect(pricing.description).toContain('Pro adds hosted code execution');
-    expect(problems.description).toContain('Memory Rooms for free');
-    expect(problems.summary).toContain('with reference solutions');
+    expect(memory.description).toContain('BigO City');
+    expect(memory.summary).toContain('Grammar');
   });
 
   it('does not advertise retired learning token charges', () => {

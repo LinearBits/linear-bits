@@ -203,22 +203,22 @@ func TestExpiredCompCreditsAndFeatures(t *testing.T) {
 // the retired flag-based product to whoever loaded /pricing during the outage.
 // So the strings are compared against the migration that owns them rather than
 // restated here.
-func TestDefaultCatalogMirrorsEasyOnlyFreeMigration(t *testing.T) {
+func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
 	const baseline = "009_platform_defaults_and_cms.sql"
 	baselineBody, err := embeddeddb.Migrations.ReadFile("migrations/" + baseline)
 	if err != nil {
 		t.Fatal(err)
 	}
-	const easyOnly = "20261214043754_easy_only_free_problems.sql"
-	easyOnlyBody, err := embeddeddb.Migrations.ReadFile("migrations/" + easyOnly)
+	const openLib = "20261218022800_open_problem_library_and_solutions.sql"
+	openLibBody, err := embeddeddb.Migrations.ReadFile("migrations/" + openLib)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, plan := range defaultCatalog() {
 		want := freePlanDescription
-		owner := easyOnly
-		ownerBody := easyOnlyBody
+		owner := openLib
+		ownerBody := openLibBody
 		if plan.ID == PlanPro {
 			want = proPlanDescription
 		} else if plan.ID == PlanStarter {
@@ -250,12 +250,12 @@ func TestDefaultCatalogMirrorsEasyOnlyFreeMigration(t *testing.T) {
 	}
 }
 
-func TestFallbackPlansMatchEasyOnlyFreePolicy(t *testing.T) {
-	easyOnlyBody, err := embeddeddb.Migrations.ReadFile("migrations/20261214043754_easy_only_free_problems.sql")
+func TestFallbackPlansMatchOpenLibraryPolicy(t *testing.T) {
+	openLibBody, err := embeddeddb.Migrations.ReadFile("migrations/20261218022800_open_problem_library_and_solutions.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sql := string(easyOnlyBody)
+	sql := string(openLibBody)
 
 	byID := map[string][]string{}
 	for _, plan := range defaultCatalog() {
@@ -267,23 +267,19 @@ func TestFallbackPlansMatchEasyOnlyFreePolicy(t *testing.T) {
 		for _, feature := range []string{
 			FeatureMemorization, FeaturePrintablePacks,
 			FeatureProblemScenes, FeatureTimedAssessments, FeatureDebugTrace,
-			FeatureExtraSolutions,
+			FeatureExtraSolutions, FeaturePremiumContent, FeatureScheduling,
 		} {
 			if !slices.Contains(byID[planID], feature) {
 				t.Errorf("fallback plan %q is missing free feature %q",
 					planID, feature)
 			}
 		}
-		if slices.Contains(byID[planID], FeaturePremiumContent) {
-			t.Errorf("fallback plan %q must not grant %q now that only Easy problems are free",
-				planID, FeaturePremiumContent)
-		}
 	}
 	if !slices.Contains(byID[PlanPro], FeaturePremiumContent) {
 		t.Errorf("fallback pro plan must keep %s", FeaturePremiumContent)
 	}
-	if !strings.Contains(sql, "DELETE FROM billing.grant_rules") || !strings.Contains(sql, "entitlement_key = 'premium_content'") {
-		t.Fatal("easy-only migration must revoke premium_content from free and starter grant_rules")
+	if !strings.Contains(sql, "'plan', 'free', 'premium_content'") || !strings.Contains(sql, "'plan', 'free', 'scheduling'") {
+		t.Fatal("open-library migration must grant premium_content and scheduling to free")
 	}
 	// Saving learning to the account is Pro (legacy Starter keeps its grant); Free must NOT carry personalization.
 	baselineBody, err := embeddeddb.Migrations.ReadFile("migrations/009_platform_defaults_and_cms.sql")
@@ -302,9 +298,6 @@ func TestFallbackPlansMatchEasyOnlyFreePolicy(t *testing.T) {
 	}
 	if !slices.Contains(byID[PlanStarter], FeaturePersonalization) {
 		t.Fatal("legacy Starter fallback lost the saved-learning grant its subscribers hold")
-	}
-	if slices.Contains(byID[PlanFree], FeatureScheduling) || slices.Contains(byID[PlanStarter], FeatureScheduling) {
-		t.Fatal("free and Starter fallback must preserve the existing scheduling entitlement")
 	}
 	if !slices.Contains(byID[PlanPro], FeaturePersonalization) {
 		t.Fatal("Pro fallback is missing personalization")

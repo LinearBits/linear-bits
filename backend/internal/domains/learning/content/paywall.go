@@ -182,6 +182,11 @@ func (h *Handler) gateItemResolved(
 		}
 	}
 	if !ok {
+		if item.Kind == problemItemKind && h.guestFreeSetGatedItem(ctx, opts, item.ID) {
+			item.Locked = true
+			item.Unlock = guestTasterSignInHint()
+			stripItemForRead(item)
+		}
 		return
 	}
 	allowed, hint := entitlement.ContentAccessResolved(ctx, h.engine, opts, res, pw, offerCache)

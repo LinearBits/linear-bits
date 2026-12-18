@@ -12,17 +12,19 @@ import {
 } from './memoryRoomsRoute';
 
 beforeEach(() => {
-  window.history.replaceState(null, '', '/learn/memory-rooms');
+  window.history.replaceState(null, '', '/learn/memory/rooms');
 });
 
 describe('memoryRoomsRoute', () => {
   it('answers only on the memory rooms route', () => {
+    expect(isMemoryRoomsHash('#p/two-sum', '/learn/memory/rooms')).toBe(true);
+    expect(isMemoryRoomsHash('', '/learn/memory/rooms')).toBe(true);
+    expect(isMemoryRoomsHash('', '/learn/memory/rooms/two-sum')).toBe(true);
+    // Legacy route also parses during client-side migration; nested legacy paths do not.
     expect(isMemoryRoomsHash('#p/two-sum', '/learn/memory-rooms')).toBe(true);
-    expect(isMemoryRoomsHash('', '/learn/memory-rooms')).toBe(true);
-    // The deep link is a hash body, not a path segment — a nested path is a 404.
     expect(isMemoryRoomsHash('', '/learn/memory-rooms/two-sum')).toBe(false);
-    expect(isMemoryRoomsHash('#p/two-sum', '/learn/scenes')).toBe(false);
-    expect(parseMemoryRoomsHash('#p/two-sum', '/learn/scenes')).toBeNull();
+    expect(isMemoryRoomsHash('#p/two-sum', '/learn/plans')).toBe(false);
+    expect(parseMemoryRoomsHash('#p/two-sum', '/learn/plans')).toBeNull();
   });
 
   it.each([
@@ -133,7 +135,7 @@ describe('memoryRoomsRoute', () => {
   it('writes the memory rooms route without stacking history by default', () => {
     const before = window.history.length;
     writeMemoryRoomsHash({ problemId: 'quick-sort', view: 'room' });
-    expect(window.location.pathname).toBe('/learn/memory-rooms');
+    expect(window.location.pathname).toBe('/learn/memory/rooms');
     expect(decodeURIComponent(window.location.hash)).toBe('#p/quick-sort');
     expect(window.history.length).toBe(before);
 
@@ -150,10 +152,10 @@ describe('memoryRoomsRoute', () => {
     expect(window.history.length).toBe(before + 1);
   });
 
-  it('refuses to write from another route — entering belongs to enterMemoryRooms', () => {
-    window.history.replaceState(null, '', '/learn/scenes');
+  it('refuses to write from another route — entering belongs to enterMemory', () => {
+    window.history.replaceState(null, '', '/learn/studio');
     writeMemoryRoomsHash({ problemId: 'quick-sort', view: 'room' });
-    expect(window.location.pathname).toBe('/learn/scenes');
+    expect(window.location.pathname).toBe('/learn/studio');
     expect(window.location.hash).toBe('');
   });
 });

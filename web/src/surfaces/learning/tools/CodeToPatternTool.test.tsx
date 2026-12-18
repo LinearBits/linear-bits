@@ -68,7 +68,7 @@ describe('CodeToPatternTool', () => {
   it('links a problem to its Memory House door and a pattern to its lesson, never /#p/', () => {
     render(<CodeToPatternTool />);
     const room = screen.getByRole('link', { name: /walk two sum ii room/i });
-    expect(room.getAttribute('href')).toBe('/learn/memory-rooms#p/two-sum-sorted');
+    expect(room.getAttribute('href')).toBe('/learn/memory/rooms#p/two-sum-sorted');
 
     fireEvent.click(screen.getByRole('button', { name: /monotonic/i }));
     const lesson = screen.getByRole('link', { name: /open the monotonic stack tower lesson/i });

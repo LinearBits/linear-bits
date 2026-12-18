@@ -135,7 +135,13 @@ export function pathRedirect(request, redirects = PATH_REDIRECTS) {
   // Other casings of /home (old links and ads) land on Learn's landing.
   if (pathname !== '/home' && pathname.toLowerCase() === '/home') return `/home${incoming.search}`;
   const to = redirects.get(pathname);
-  return to ? `${to}${incoming.search}` : null;
+  if (!to) return null;
+  if (!incoming.search) return to;
+  const target = new URL(to, 'http://localhost');
+  for (const [key, value] of incoming.searchParams) {
+    if (!target.searchParams.has(key)) target.searchParams.append(key, value);
+  }
+  return `${target.pathname}${target.search}${target.hash}`;
 }
 
 export function sendPathRedirect(request, response, env) {

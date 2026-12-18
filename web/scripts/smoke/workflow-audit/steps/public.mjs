@@ -114,20 +114,23 @@ async function verifyPublicWorkflows({
     );
     await network.drainAndAssert('public invalid-token recovery fallback');
 
-    await navigateAndAssert(browser, '/learn/problems/two-sum-sorted', {
+    await navigateAndAssert(browser, '/learn/memory/rooms#p/two-sum-sorted', {
       selector: '[data-testid="memory-rooms-page"]',
       text: 'Two Sum II - Input Array Is Sorted',
     });
     await waitForBrowser(
       browser,
       'problem deep link keeps its Memory House room URL',
-      `({ ready: location.pathname === '/learn/problems/two-sum-sorted' })`,
+      `({ ready: location.pathname === '/learn/memory/rooms' })`,
     );
-    await navigateAndAssert(browser, '/learn/memory-rooms', {
-      selector: '[data-testid="memory-rooms-page"]',
+    await navigateAndAssert(browser, '/learn/memory', {
+      selector: '[data-testid="memory-hub-page"]',
     });
-    await navigateAndAssert(browser, '/learn/scenes', {
-      selector: '.scene-book',
+    await navigateAndAssert(browser, '/learn/memory/worlds', {
+      selector: '[data-testid="memory-hub-page"]',
+    });
+    await navigateAndAssert(browser, '/learn/memory/recall', {
+      selector: '[data-testid="memory-hub-page"]',
     });
 
     await browser.navigate(endpoint(config.appUrl, '/?auth=login').href, config.timeoutMs);

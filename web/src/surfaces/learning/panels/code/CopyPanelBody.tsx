@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Check, Code2, Copy } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
 import { Btn, Hint } from '@/components/shared/formControls';
@@ -17,23 +17,19 @@ import {
   useProblemCodeVariants,
 } from '../shared/codeVariants';
 import { SolutionViewConsent } from '../problem/run-studio/ReferencePeek';
-import {
-  recordedSolutionVariants,
-  useSolutionViewGate,
-} from '../problem/run-studio/useSolutionViewGate';
+import { useSolutionViewGate } from '../problem/run-studio/useSolutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';
 import { useTransientValue } from '@/hooks/useTransientValue';
 export function CopyPanelBody() {
   const { item, plugin } = useCanvasStatic();
   const runnerProblemId = problemSourceLookupId(item);
-  const solutionView = useSolutionViewGate(item);
+  const solutionView = useSolutionViewGate(null);
   const {
-    variants: fallbackVariants,
-    proSolutionLanguages: fallbackProLanguages,
+    variants,
+    proSolutionLanguages,
     selectionKey,
     unreachable: sourceUnreachable,
     retry: retrySource,
-    runnerSupportSettled = true,
   } = useProblemCodeVariants(
     problemContentIdForItem(item),
     {
@@ -42,21 +38,8 @@ export function CopyPanelBody() {
     },
     runnerProblemId,
     item.id,
-    !solutionView.signedIn,
+    true,
   );
-  const variants = useMemo(() => {
-    if (!solutionView.signedIn) return fallbackVariants;
-    return recordedSolutionVariants(solutionView.data, runnerProblemId, runnerSupportSettled);
-  }, [
-    fallbackVariants,
-    runnerProblemId,
-    runnerSupportSettled,
-    solutionView.data,
-    solutionView.signedIn,
-  ]);
-  const proSolutionLanguages = solutionView.signedIn
-    ? (solutionView.data?.proSolutionLanguages ?? [])
-    : fallbackProLanguages;
   const { active, setActive } = useCodeVariantSelection(variants, item.id, selectionKey);
   const variant = variants[Math.min(active, Math.max(variants.length - 1, 0))];
   // `null` when there is nothing to copy, so the Copy button can refuse rather

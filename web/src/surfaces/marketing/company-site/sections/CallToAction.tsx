@@ -29,7 +29,7 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
               <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost lb-btn--sm">
                 Courses
               </LandingLink>
-              <LandingLink href="/learn/animation-hub" className="lb-btn lb-btn--ghost lb-btn--sm">
+              <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--ghost lb-btn--sm">
                 <Clapperboard className="size-3.5" aria-hidden="true" />
                 Animation Hub
               </LandingLink>

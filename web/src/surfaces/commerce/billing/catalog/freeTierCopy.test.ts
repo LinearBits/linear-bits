@@ -25,18 +25,22 @@ describe('freeTierCopy', () => {
         expect(line).not.toMatch(/\b20 (free|core) problems|premium (problems|content)/i);
       }
       expect(copy.freeBlurb).toMatch(
-        /\d+ free Easy problems with lessons and Memory Rooms.*Doodles, Similarity, and practice saved in this browser/,
+        /^The full problem library with lessons and Memory Rooms.*reference solutions in every language, Doodles, Code Insights, Similarity, and practice saved in this browser/,
       );
       expect(copy.proBlurb).toMatch(
-        /^Pro opens every Medium and Hard problem, saves your progress, notes, and plans to your account on every device/,
+        /^Pro saves your progress, notes, and plans to your account on every device/,
       );
       expect(copy.proBlurb).toMatch(/AI coaching and solution review/);
       expect(copy.faqAnswer).toContain(
         'Your progress stays in this browser. A free account keeps your bookmarks and tags.',
       );
       expect(copy.faqAnswer).toContain('one live Canvas board');
-      expect(copy.heroLede).toMatch(/free Easy problems.*Pro opens every Medium and Hard problem/);
-      expect(copy.profileLede).toMatch(/bookmarks and tags.*Pro opens Medium and Hard problems/);
+      expect(copy.heroLede).toMatch(
+        /^The full problem library with lessons and Memory Rooms\. Pro saves your progress/,
+      );
+      expect(copy.profileLede).toMatch(
+        /bookmarks and tags\. Pro saves your progress, notes, and plans/,
+      );
       for (const value of Object.values(copy)) expect(value.length).toBeGreaterThan(0);
     },
   );
@@ -86,9 +90,10 @@ describe('freeTierCopy', () => {
     expect(open.proBlurb).not.toMatch(/problem library/);
     const customized = buildFreeTierCopy(60, null, null, 391);
     expect(customized.freeBlurb).toMatch(/^60 free Easy problems/);
+    expect(customized.proBlurb).toMatch(/^Pro opens every Medium and Hard problem,/);
     const defaultCopy = buildFreeTierCopy(FREE_PROBLEM_COUNT_FALLBACK, null, null);
-    expect(defaultCopy.freeBlurb).toMatch(/^100 free Easy problems/);
-    expect(defaultCopy.proBlurb).toMatch(/^Pro opens every Medium and Hard problem,/);
+    expect(defaultCopy.freeBlurb).toMatch(/^The full problem library/);
+    expect(defaultCopy.proBlurb).toMatch(/^Pro saves your progress,/);
   });
 
   it('keeps the build-time copy free of quota numbers', () => {

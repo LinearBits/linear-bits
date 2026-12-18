@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -95,5 +96,52 @@ func TestDepthRoomsAnswerAnAliasWithItsEntry(t *testing.T) {
 			t.Fatalf("%s answered something other than %s", alias, owner)
 		}
 		return
+	}
+}
+
+type stubDepthRoomItemGate struct{ openID string }
+
+func (g stubDepthRoomItemGate) ItemsLockedForProfileIDs(_ context.Context, _ *identitykit.Profile, ids []string) map[string]bool {
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = id != g.openID
+	}
+	return out
+}
+
+func TestDepthRoomsOpenForFreeAccountsWithPremiumContentAndGuestOpenItems(t *testing.T) {
+	defs := map[string]entitlement.EntitlementDef{
+		entitlementkit.FlagProblemScenes:  {Key: entitlementkit.FlagProblemScenes, Kind: "flag"},
+		entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag"},
+	}
+	engine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagProblemScenes},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagPremiumContent},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagProblemScenes},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
+	}, defs)
+
+	free := memoryRoomBookAuth{profile: &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: "free"}}
+	hFree := NewHandler(nil, free)
+	hFree.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: true})
+	hFree.SetEntitlementEngine(engine)
+	mFree := http.NewServeMux()
+	hFree.Register(mFree)
+	if rec := requestDepthRooms(mFree, "binary-search"); rec.Code != http.StatusOK {
+		t.Fatalf("signed-in Free account depth room status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	guest := memoryRoomBookAuth{code: http.StatusUnauthorized, message: "sign in required"}
+	hGuest := NewHandler(nil, guest)
+	hGuest.SetFeatureGate(featureflags.StaticGate{featureflags.MemoryRooms: true})
+	hGuest.SetEntitlementEngine(engine)
+	hGuest.SetMemoryRoomItemGate(stubDepthRoomItemGate{openID: "binary-search"})
+	mGuest := http.NewServeMux()
+	hGuest.Register(mGuest)
+	if rec := requestDepthRooms(mGuest, "binary-search"); rec.Code != http.StatusOK {
+		t.Fatalf("guest open item depth room status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if rec := requestDepthRooms(mGuest, "edit-distance"); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("guest locked item depth room status=%d, want 401", rec.Code)
 	}
 }

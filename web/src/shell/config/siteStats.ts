@@ -3,7 +3,6 @@ import type { Catalog } from '@/content/catalog';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { MIND_MAP_TOPIC_COUNT } from '@/content/mindMapTopicCount';
 import { PROBLEM_COUNT } from '@/plugins/_generated/pluginMetaSummary';
-import { GENERATED_DIFFICULTY_LEVELS } from '@/content/_generated/difficultyLevels';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import { SAME_PROBLEM_TWINS } from '@/lib/content/catalogTwins';
 import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
@@ -27,15 +26,11 @@ export type SiteStats = Readonly<{
   districtCount: number;
 }>;
 
-const RETIRED_TWIN_IDS = new Set(SAME_PROBLEM_TWINS.flatMap(({ twins }) => twins));
-
 /** Authored plugins less the retired same-problem twins (migration 375). */
 export const LIBRARY_PROBLEM_COUNT_FALLBACK =
   PROBLEM_COUNT - SAME_PROBLEM_TWINS.reduce((sum, { twins }) => sum + twins.length, 0);
-/** Easy authored problems (excluding retired twins) before the live catalog arrives. */
-export const FREE_PROBLEM_COUNT_FALLBACK = Object.entries(GENERATED_DIFFICULTY_LEVELS).filter(
-  ([id, level]) => !RETIRED_TWIN_IDS.has(id) && level === 'Easy',
-).length;
+/** Every published problem is free by default before the live catalog arrives. */
+export const FREE_PROBLEM_COUNT_FALLBACK = LIBRARY_PROBLEM_COUNT_FALLBACK;
 export const DISTRICT_COUNT = BIGO_CITY_CAST_IDS.length;
 const MIND_MAP_COUNT = MIND_MAP_TOPIC_COUNT;
 

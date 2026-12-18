@@ -33,10 +33,10 @@ describe('sceneRoute', () => {
     });
   });
 
-  it('writes the scene route without stacking history by default', () => {
+  it('writes the Memory House rooms route without stacking history by default', () => {
     const before = window.history.length;
     writeSceneHash('quick-sort');
-    expect(window.location.pathname).toBe('/learn/scenes');
+    expect(window.location.pathname).toBe('/learn/memory/rooms');
     expect(decodeURIComponent(window.location.hash)).toBe('#p/quick-sort');
     expect(window.history.length).toBe(before);
 

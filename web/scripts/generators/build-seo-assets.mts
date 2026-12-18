@@ -20,13 +20,12 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emit, parseArgs } from '../lib/generated.mjs';
 import { buildPublicProblemPreviews } from '@/content/publicProblemPreviewAuthoring';
+import { publicProblemSlug } from '@/content/publicProblemSlugs';
 import { MEMORY_LANGUAGE_CHAPTERS } from '@/content/_generated/memoryLanguageChapters';
 import { memoryLanguageChapterPath } from '@/lib/memory/memoryLanguageSeo';
 import {
-  buildPublicStatementSeo,
   publicProblemPath,
   publicProblemRedirects,
-  publicProblemSeoDescription,
 } from '@/surfaces/learning/learn/public-problems/publicProblemsSeo';
 import {
   CANONICAL_ORIGIN,
@@ -41,6 +40,7 @@ import {
   type LlmsCourse,
   type SeoRoute,
 } from '@/lib/seo';
+import { MEMORY_HOUSE_PROMISE } from '@/lib/seo/site';
 import {
   courseBoardDescription,
   courseBoardTitle,
@@ -134,26 +134,52 @@ function courseRoutes(): SeoRoute[] {
   }));
 }
 
-function publicProblemRoutes(): SeoRoute[] {
-  return PUBLIC_PROBLEM_PREVIEWS.map((preview) => ({
-    key: 'learn-problems',
-    path: publicProblemPath(preview.itemId),
-    title: pageTitle(preview.title),
-    description: publicProblemSeoDescription(preview),
-    summary: preview.room
-      ? `${preview.title}: a public ${preview.pattern} memory-room preview and recall check — no account needed.`
-      : `${preview.title}: a ${preview.pattern} problem whose memory room is part of Pro.`,
-    changefreq: 'monthly',
-    priority: 0.7,
-    section: 'learn',
-    flags: ['learn'],
-  }));
+function memoryHubSectionRoutes(): SeoRoute[] {
+  const route = seoRoute('learn-memory');
+  const flags = route.flags ?? [];
+  return [
+    {
+      key: 'learn-memory',
+      path: '/learn/memory/rooms',
+      title: pageTitle('Memory House & Scenes'),
+      description: MEMORY_HOUSE_PROMISE,
+      summary: 'Walkable diorama memory rooms, spaced-recall queue, and illustrated Scene Book.',
+      changefreq: 'weekly',
+      priority: 0.8,
+      section: 'learn',
+      flags,
+    },
+    {
+      key: 'learn-memory',
+      path: '/learn/memory/worlds',
+      title: pageTitle('2D Palaces & 3D Worlds'),
+      description:
+        'Explore interactive 3D BigO City districts, 3D Rooms Studio worlds, and walkable 2D Memory Palaces.',
+      summary: 'Filterable 2D and 3D spatial worlds for pattern recall.',
+      changefreq: 'weekly',
+      priority: 0.8,
+      section: 'learn',
+      flags,
+    },
+    {
+      key: 'learn-memory',
+      path: '/learn/memory/recall',
+      title: pageTitle('Mind Maps & Memory Alphabet'),
+      description:
+        'Interactive pattern mind maps alongside your personal peg alphabet for digits and letters.',
+      summary: 'Pattern mind map grid, jigsaw boards, and Memory Alphabet pegs.',
+      changefreq: 'weekly',
+      priority: 0.7,
+      section: 'learn',
+      flags,
+    },
+  ];
 }
 
 function memoryLanguageChapterRoutes(): SeoRoute[] {
-  const route = seoRoute('learn-memory-language');
+  const route = seoRoute('learn-memory');
   return MEMORY_LANGUAGE_CHAPTERS.map((chapter) => ({
-    key: 'learn-memory-language',
+    key: 'learn-memory',
     path: memoryLanguageChapterPath(chapter.id),
     title: pageTitle(chapter.title),
     description: chapter.summary,
@@ -197,39 +223,12 @@ function articleRoutes(): SeoRoute[] {
   ];
 }
 
-function publicStatementRoutes(): SeoRoute[] {
-  const route = seoRoute('learn-problems');
-  // A secondary twin's page canonicalises to its primary, so it gets no shell
-  // or sitemap row of its own.
-  const own = PUBLIC_STATEMENTS.filter(({ statement }) => !primaryTwinOf(statement.itemId));
-  return own.map(({ statement }) => {
-    const seo = buildPublicStatementSeo({ origin, route, statement });
-    return {
-      key: 'learn-problems',
-      path: publicProblemPath(statement.itemId),
-      title: seo.title,
-      description: seo.description ?? route.description,
-      summary: `${statement.title}${statement.difficulty ? ` (${statement.difficulty})` : ''}: ${statement.statement}`,
-      changefreq: 'monthly',
-      priority: 0.5,
-      section: 'learn',
-      flags: route.flags ?? [],
-    } satisfies SeoRoute;
-  });
-}
-
-/**
- * One row per mind map, the default one included: the hub at `/learn/mind-maps`
- * shows that map too, but it is the index of every map, so the default map
- * needs its own URL (`/learn/mind-maps/arrays`) or it is the one map Google
- * never sees as a page.
- */
 function mindMapRoutes(): SeoRoute[] {
-  const route = seoRoute('learn-mind-maps');
+  const route = seoRoute('learn-memory');
   return MIND_MAP_ATLAS_TABS.map((tab) => {
     const seo = buildMindMapsSeo({ origin, route, tab });
     return {
-      key: 'learn-mind-maps',
+      key: 'learn-memory',
       path: mindMapPath(route, tab.id),
       title: seo.title,
       description: seo.description ?? route.description,
@@ -242,28 +241,16 @@ function mindMapRoutes(): SeoRoute[] {
   });
 }
 
-/**
- * The content rows that actually ship. `SEO_ROUTES` is already `ROUTE_LIST`
- * filtered by `isRouteShipped`; these families were being concatenated straight
- * past that filter, so their `flags` were decoration. Exported — the one export
- * this script has — so `routes.seoFlags.test.ts` can walk what is EMITTED
- * rather than what the builders above declare.
- */
 export const CONTENT_ROUTES: readonly SeoRoute[] = [
   ...courseRoutes(),
-  ...publicProblemRoutes(),
+  ...memoryHubSectionRoutes(),
   ...memoryLanguageChapterRoutes(),
   ...articleRoutes(),
   ...mindMapRoutes(),
 ].filter(isRouteShipped);
 
-/**
- * Statement pages go to the sitemap and llms-full.txt, not llms.txt: that file
- * is the short map an answer engine reads whole, and ~360 problem lines would
- * bury the surfaces it exists to point at.
- */
-/** Exported so the flag-impact map counts the same statement pages the sitemap lists. */
-export const STATEMENT_ROUTES: readonly SeoRoute[] = publicStatementRoutes().filter(isRouteShipped);
+/** Statement pages merged into Studio `?item=&focus=problem`; no separate sitemap rows remain. */
+export const STATEMENT_ROUTES: readonly SeoRoute[] = [];
 
 const ALL_INDEXABLE_ROUTES: readonly SeoRoute[] = [
   ...SEO_ROUTES,
@@ -311,15 +298,68 @@ const llmsContent = {
 
 /**
  * Permanent path moves the production server answers with a 301
- * (`scripts/production-server/redirects.mjs`): a re-slugged problem's old
- * item-id URL → its slug URL. A move must land on a page this build serves.
+ * (`scripts/production-server/redirects.mjs`), covering retired problem slugs,
+ * twins, and all consolidated Memory & Visual Learning standalone pages.
  */
 function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string, string> {
-  const redirects = publicProblemRedirects();
+  const previewIds = new Set(PUBLIC_PROBLEM_PREVIEWS.map((preview) => preview.itemId));
+  const targetForItemId = (itemId: string): string => {
+    const canonical = primaryTwinOf(itemId) ?? canonicalItemId(itemId);
+    if (previewIds.has(canonical)) return `/learn/memory/rooms#p/${encodeURIComponent(canonical)}`;
+    return `/learn/studio?item=${encodeURIComponent(canonical)}&focus=problem`;
+  };
+
+  const map = new Map<string, string>();
+  map.set('/learn/problems', '/learn/memory/rooms');
+  for (const preview of PUBLIC_PROBLEM_PREVIEWS) {
+    map.set(publicProblemPath(preview.itemId), targetForItemId(preview.itemId));
+  }
+  for (const { statement } of PUBLIC_STATEMENTS) {
+    const canonical = primaryTwinOf(statement.itemId) ?? statement.itemId;
+    const from = `/learn/problems/${encodeURIComponent(publicProblemSlug(statement.itemId))}`;
+    if (!map.has(from)) map.set(from, targetForItemId(canonical));
+  }
+  for (const [oldPath, slugPath] of Object.entries(publicProblemRedirects())) {
+    const rawSegment = oldPath.replace(/^\/learn\/problems\//, '');
+    const decodedId = decodeURIComponent(rawSegment);
+    map.set(oldPath, map.get(slugPath) ?? targetForItemId(decodedId));
+  }
+
+  map.set('/learn/memory-language', '/learn/memory');
+  for (const chapter of MEMORY_LANGUAGE_CHAPTERS) {
+    map.set(`/learn/memory-language/${chapter.id}`, memoryLanguageChapterPath(chapter.id));
+  }
+  map.set('/learn/pattern-verse', '/learn/memory');
+  map.set('/learn/memory/city', '/learn/memory/worlds');
+  map.set('/learn/memory/city/rooms', '/learn/memory/rooms');
+  map.set('/learn/memory/city/grammar', '/learn/memory');
+  map.set('/learn/memory/palaces', '/learn/memory/worlds');
+  map.set('/learn/rooms-studio', '/learn/memory/worlds');
+  map.set('/learn/memory-rooms', '/learn/memory/rooms');
+  map.set('/learn/scenes', '/learn/memory/rooms');
+  map.set('/learn/mind-maps', '/learn/memory/recall');
+  map.set('/experiments/mind-map-atlas', '/learn/memory/recall');
+  const memoryRoute = seoRoute('learn-memory');
+  for (const tab of MIND_MAP_ATLAS_TABS) {
+    const target = mindMapPath(memoryRoute, tab.id);
+    map.set(`/learn/mind-maps/${tab.id}`, target);
+    map.set(`/experiments/mind-map-atlas/${tab.id}`, target);
+  }
+  map.set('/learn/memory-alphabet', '/learn/memory/recall?view=alphabet');
+  map.set('/big-o-atlas', '/learn/memory/recall');
+  map.set('/showcase', '/learn/memory/rooms');
+  map.set('/erp/big-o-city', '/learn/memory/worlds');
+  map.set('/erp/palaces', '/learn/memory/worlds');
+
+  const redirects = Object.fromEntries([...map].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
   for (const [from, to] of Object.entries(redirects)) {
-    if (shells[from])
+    if (shells[from]) {
       throw new Error(`${from} redirects to ${to} but still has a shell of its own`);
-    if (!shells[to]) throw new Error(`${from} redirects to ${to}, which has no crawler shell`);
+    }
+    const targetPath = to.split(/[?#]/)[0]!;
+    if (!shells[targetPath]) {
+      throw new Error(`${from} redirects to ${to}, whose path (${targetPath}) has no shell`);
+    }
   }
   return redirects;
 }

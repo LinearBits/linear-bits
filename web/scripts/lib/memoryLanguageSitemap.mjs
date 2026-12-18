@@ -7,11 +7,14 @@
  * rows from `dist/sitemap.xml` when the checkout is absent.
  */
 export const MEMORY_LANGUAGE_PATH_PREFIXES = Object.freeze([
+  '/learn/memory/grammar',
+  '/learn/memory/rooms',
   '/learn/memory-language',
   '/learn/memory-rooms',
 ]);
 
 export function isMemoryLanguagePath(pathname) {
+  if (pathname === '/learn/memory') return true;
   return MEMORY_LANGUAGE_PATH_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );

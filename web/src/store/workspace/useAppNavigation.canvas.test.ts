@@ -744,7 +744,7 @@ describe('useAppNavigation canvas variant', () => {
     expect(window.location.search).toBe('?embed=1');
   });
 
-  it('opens the scene book as a reloadable learning route', () => {
+  it('opens Memory House rooms in the Memory hub as a reloadable learning route', () => {
     window.history.replaceState(
       null,
       '',
@@ -756,10 +756,10 @@ describe('useAppNavigation canvas variant', () => {
 
     act(() => result.current.enterScenes());
 
-    expect(result.current.route).toBe('scenes');
+    expect(result.current.route).toBe('learn-memory');
     expect(result.current.mode).toBe('learn');
     expect(result.current.problemFocused).toBe(false);
-    expect(window.location.pathname).toBe('/learn/scenes');
+    expect(window.location.pathname).toBe('/learn/memory/rooms');
     expect(window.location.search).toBe('?embed=1');
   });
 

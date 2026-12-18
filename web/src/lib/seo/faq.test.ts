@@ -62,11 +62,15 @@ describe('HOME_FAQ', () => {
     const free = HOME_FAQ.find((entry) => entry.question.toLowerCase().includes('free'));
     expect(free).toBeDefined();
     expect(free!.answer).toBe(LEARNING_ACCESS_CLAIM);
-    expect(free!.answer).toContain('Every Easy problem, lesson, reference solution, Memory Room');
-    expect(free!.answer).toContain('Doodle, and recall practice session is free');
+    expect(free!.answer).toContain(
+      'Every problem, lesson, reference solution in every language, Memory Room',
+    );
+    expect(free!.answer).toContain(
+      'Doodle, Code Insight, and recall practice session is free with an account',
+    );
     expect(free!.answer).toContain('progress saved in this browser');
-    expect(free!.answer).toContain('Pro unlocks all Medium and Hard problems');
-    expect(free!.answer).toContain('hosted code execution and verification');
+    expect(free!.answer).toContain('Pro saves your learning to your account on every device');
+    expect(free!.answer).toContain('hosted code execution, verified submissions, debug traces');
     // Static copy names no count; the live pages render it from the catalog.
     expect(free!.answer).not.toMatch(/\d/);
   });

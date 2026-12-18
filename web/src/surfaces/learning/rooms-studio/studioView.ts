@@ -47,7 +47,7 @@ export function parseStudioView(value: unknown): StudioView {
 }
 
 /** The view this browser remembers, or the defaults. */
-export function readStudioView(): StudioView {
+function readStudioView(): StudioView {
   return parseStudioView(readStorageJson<unknown>(STORAGE_KEYS.ROOMS_STUDIO_VIEW, null));
 }
 

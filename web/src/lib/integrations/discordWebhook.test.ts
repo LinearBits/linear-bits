@@ -46,9 +46,9 @@ describe('discordWebhook', () => {
 
   it('opens the riddle in its Memory House room (or lesson), with campaign tags before the hash', () => {
     const room = DAILY_RIDDLES.find((riddle) => !riddle.problemIsLesson)!;
-    expect(riddleSolvePath(room)).toBe(`/learn/memory-rooms#p/${room.problemSlug}`);
+    expect(riddleSolvePath(room)).toBe(`/learn/memory/rooms#p/${room.problemSlug}`);
     const url = new URL(buildDiscordWebhookPayload(room).embeds[0]!.url);
-    expect(url.pathname).toBe('/learn/memory-rooms');
+    expect(url.pathname).toBe('/learn/memory/rooms');
     expect(url.searchParams.get('utm_source')).toBe('discord');
     expect(url.hash).toBe(`#p/${room.problemSlug}`);
 

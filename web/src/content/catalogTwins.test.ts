@@ -72,7 +72,7 @@ describe('merged same-problem twins', () => {
   it('canonicalises a secondary twin’s statement page to its primary', () => {
     const seo = buildPublicStatementSeo({
       origin: 'https://linearbits.com',
-      route: seoRoute('learn-problems'),
+      route: { ...seoRoute('learn-memory'), path: '/learn/problems' },
       statement: {
         itemId: 'prep-trees-print-side-view',
         title: 'Binary Tree Right Side View',

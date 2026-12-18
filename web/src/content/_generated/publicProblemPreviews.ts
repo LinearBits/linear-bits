@@ -10,12 +10,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Arrays",
     "analyticsPattern": "arrays",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/arrays/two-sum-sorted/alternate/visual-cue-edit-1.91e792979d78.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Two Sum II - Input Array Is Sorted memory room",
+      "caption": "The target balance has settled across Ness's shoulders as a yoke; its heavy end dips, sliding the jar under her right palm one bin inward.",
+      "cue": "sum too big, right steps in"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Opposing two pointers",
-      "feedback": "The pattern is Opposing two pointers."
+      "feedback": "sum too big, right steps in. The pattern is Opposing two pointers."
     },
     "relatedItemIds": [
       "prep-arrays-two-sum",
@@ -199,12 +206,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Tries",
     "analyticsPattern": "tries",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/tries/trie-methods-core/extended.91ab7d53acd4.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Implement Trie (Prefix Tree) memory room",
+      "caption": "Under the lens the closed box springs open and the drawer around it re-nests into a second word sharing every drawer so far.",
+      "cue": "Shared prefix means shared drawers."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Trie with 26-way branching",
-      "feedback": "The pattern is Trie with 26-way branching."
+      "feedback": "Shared prefix means shared drawers. The pattern is Trie with 26-way branching."
     },
     "relatedItemIds": [
       "two-sum-sorted",
@@ -220,12 +234,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Heaps",
     "analyticsPattern": "heaps",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/heaps/heap-operations/extended.2c499e58a331.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Heap Operations memory room",
+      "caption": "Under Tya's hand a single column of the shelf swaps itself upward trophy by trophy, while every other column stands dead still.",
+      "cue": "Repair one ancestor path only."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Binary min-heap",
-      "feedback": "The pattern is Binary min-heap."
+      "feedback": "Repair one ancestor path only. The pattern is Binary min-heap."
     },
     "relatedItemIds": [
       "tree-traversals",
@@ -241,12 +262,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Matrices",
     "analyticsPattern": "matrices",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/matrices/search-a-sorted-matrix/extended.0483a61688e0.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Search a Sorted Matrix memory room",
+      "caption": "Every row she rules out slides bodily under the wall like a closing drawer, the floor shrinking between her locked arms.",
+      "cue": "Each step deletes a line."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Staircase search from top-right",
-      "feedback": "The pattern is Staircase search from top-right."
+      "feedback": "Each step deletes a line. The pattern is Staircase search from top-right."
     },
     "relatedItemIds": [
       "number-of-islands",
@@ -262,12 +290,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Hard",
     "pattern": "Database",
     "analyticsPattern": "database",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/database/department-top-three-salaries/extended.acb81d0b0675.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Department Top Three Salaries memory room",
+      "caption": "Under the lens the two equal figures throw one shared shadow, and every figure behind them steps back a rank without moving a boot.",
+      "cue": "Rank inside each department separately."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Dense rank per department after grouping",
-      "feedback": "The pattern is Dense rank per department after grouping."
+      "feedback": "Rank inside each department separately. The pattern is Dense rank per department after grouping."
     },
     "relatedItemIds": [
       "two-sum-sorted",
@@ -283,12 +318,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Backtracking",
     "analyticsPattern": "backtracking",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/backtracking/subsets/extended.dd4049fae6cb.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Subsets memory room",
+      "caption": "The baskets at the finished tunnel ends are filling with jars that are still standing in the pantry bins above.",
+      "cue": "take it or skip it"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Subsets via start-index recursion",
-      "feedback": "The pattern is Subsets via start-index recursion."
+      "feedback": "take it or skip it. The pattern is Subsets via start-index recursion."
     },
     "relatedItemIds": [
       "two-sum-sorted",
@@ -304,12 +346,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Graphs",
     "analyticsPattern": "graphs",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/graphs/number-of-islands/extended.b9bf195e6522.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Number of Islands memory room",
+      "caption": "The island he finishes trenching folds its panels shut behind him and sinks flush into the floor, counted and gone.",
+      "cue": "Each new start counts one"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Grid flood fill",
-      "feedback": "The pattern is Grid flood fill."
+      "feedback": "Each new start counts one. The pattern is Grid flood fill."
     },
     "relatedItemIds": [
       "topological-sort",
@@ -325,12 +374,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Graphs",
     "analyticsPattern": "graphs",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/graphs/topological-sort/extended.19fab3f2b69b.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Topological Sort (DFS Post-Order) memory room",
+      "caption": "The parts he mounts on the way up slide along the bench and turn about, the row rebuilding itself backwards.",
+      "cue": "Mount only after children finish"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Topological sort DFS post-order",
-      "feedback": "The pattern is Topological sort DFS post-order."
+      "feedback": "Mount only after children finish. The pattern is Topological sort DFS post-order."
     },
     "relatedItemIds": [
       "number-of-islands",
@@ -402,12 +458,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Dynamic Programming",
     "analyticsPattern": "dynamic-programming",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/dynamic-programming/edit-distance/visual-cue.f2387a56d335.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Edit Distance memory room",
+      "caption": "The chip under his finger is climbing the diagonal by itself, a new chip forming at every corner where the two rails' tiles match.",
+      "cue": "Equal letters take the diagonal"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Two-dimensional edit-distance dynamic programming",
-      "feedback": "The pattern is Two-dimensional edit-distance dynamic programming."
+      "feedback": "Equal letters take the diagonal. The pattern is Two-dimensional edit-distance dynamic programming."
     },
     "relatedItemIds": [
       "climbing-stairs",
@@ -423,12 +486,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Greedy",
     "analyticsPattern": "greedy",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/greedy/interval-scheduling/extended.1fc906b15023.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Interval Scheduling (Activity Selection) memory room",
+      "caption": "Every slat Ben's fist passes over slides right on its own until its start clears the gap he just made.",
+      "cue": "Earliest finish leaves most room."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Earliest-finish-time greedy selection",
-      "feedback": "The pattern is Earliest-finish-time greedy selection."
+      "feedback": "Earliest finish leaves most room. The pattern is Earliest-finish-time greedy selection."
     },
     "relatedItemIds": [
       "merge-intervals-core",
@@ -444,12 +514,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Hard",
     "pattern": "Sliding Window",
     "analyticsPattern": "sliding-window",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/sliding-window/minimum-window-substring/extended.0c1c59687a95.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Minimum Window Substring memory room",
+      "caption": "The three stacked tiles in the type case pull the frame's left upright inward under Ness's hand, one compartment emptying each time it moves.",
+      "cue": "Shrink left while still valid."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Sliding Window with freq array",
-      "feedback": "The pattern is Sliding Window with freq array."
+      "feedback": "Shrink left while still valid. The pattern is Sliding Window with freq array."
     },
     "relatedItemIds": [
       "valid-palindrome-core",
@@ -465,12 +542,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Sorting",
     "analyticsPattern": "sorting",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/sorting/three-sum-core/visual-cue.0069581e5da4.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "3Sum memory room",
+      "caption": "A pan scale hangs in the air between her stretched hands and swings itself level the instant the third stone joins the pair.",
+      "cue": "Sorted, two hands converge inward."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Sort + Two Pointers",
-      "feedback": "The pattern is Sort + Two Pointers."
+      "feedback": "Sorted, two hands converge inward. The pattern is Sort + Two Pointers."
     },
     "relatedItemIds": [
       "two-sum-sorted",
@@ -486,12 +570,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Intervals",
     "analyticsPattern": "intervals",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/intervals/merge-intervals/extended.f956935f7001.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Merge Intervals memory room",
+      "caption": "The slat under his thumbs has already swallowed a third booking that touches neither of the two — three made one.",
+      "cue": "Overlapping bookings fuse into one."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Sort-by-Start Interval Sweep + Merge",
-      "feedback": "The pattern is Sort-by-Start Interval Sweep + Merge."
+      "feedback": "Overlapping bookings fuse into one. The pattern is Sort-by-Start Interval Sweep + Merge."
     },
     "relatedItemIds": [
       "interval-scheduling",
@@ -507,12 +598,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Prefix Sum",
     "analyticsPattern": "prefix-sum",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/prefix-sum/subarray-sum-equals-k/extended.67e4c75d7041.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Subarray Sum Equals K memory room",
+      "caption": "The stacked tags under the lens spring apart and pull a taut line back to two shelf jars that level themselves to exactly the same fill.",
+      "cue": "The complement prefix already hangs."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Prefix Sum Map",
-      "feedback": "The pattern is Prefix Sum Map."
+      "feedback": "The complement prefix already hangs. The pattern is Prefix Sum Map."
     },
     "relatedItemIds": [
       "two-sum-sorted",
@@ -528,12 +626,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Math",
     "analyticsPattern": "math",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/math/pow-x-n/extended.36b06952c58b.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "Pow(x, n) memory room",
+      "caption": "The smallest gear, stamped 1, is driving the whole tower upward — each wheel doubling the one beneath it, the great wheel turning last.",
+      "cue": "square the half, halve exponent"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Binary exponentiation",
-      "feedback": "The pattern is Binary exponentiation."
+      "feedback": "square the half, halve exponent. The pattern is Binary exponentiation."
     },
     "relatedItemIds": [
       "climbing-stairs",
@@ -549,12 +654,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "Streams & I/O",
     "analyticsPattern": "streams-io",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/streams-io/file-line-iterator/extended.880499919913.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "File Line Iterator memory room",
+      "caption": "Under the lens the next parcel unfolds itself into a line of text, then refolds the instant Leo's brush comes near.",
+      "cue": "Each Next serves one line."
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Buffered line iterator",
-      "feedback": "The pattern is Buffered line iterator."
+      "feedback": "Each Next serves one line. The pattern is Buffered line iterator."
     },
     "relatedItemIds": [
       "lru-cache-core",
@@ -570,12 +682,19 @@ export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = 
     "difficulty": "Medium",
     "pattern": "System Design",
     "analyticsPattern": "design",
-    "locked": true,
-    "room": null,
+    "locked": false,
+    "room": {
+      "imageUrl": "/catalog/memory-scenes/problems/design/lru-cache/visual-cue.02081ed6f350.webp",
+      "imageWidth": 1376,
+      "imageHeight": 768,
+      "imageAlt": "LRU Cache memory room",
+      "caption": "The link he re-clips drags the whole miniature chain forward on its own, the far link tipping itself into the bin",
+      "cue": "Touched key jumps to front"
+    },
     "recall": {
       "prompt": "With the notes hidden, what pattern should this room bring back?",
       "answer": "Hash map + doubly linked list LRU",
-      "feedback": "The pattern is Hash map + doubly linked list LRU."
+      "feedback": "Touched key jumps to front. The pattern is Hash map + doubly linked list LRU."
     },
     "relatedItemIds": [
       "prep-arrays-two-sum",

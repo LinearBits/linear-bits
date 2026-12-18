@@ -179,7 +179,7 @@ describe('CommunityWorkbench', () => {
       within(top)
         .getByRole('link', { name: /two-sum/ })
         .getAttribute('href'),
-    ).toBe('/learn/problems/two-sum');
+    ).toBe('/learn/studio?item=two-sum&focus=problem');
   });
 
   it('says so when the community tables are missing', async () => {

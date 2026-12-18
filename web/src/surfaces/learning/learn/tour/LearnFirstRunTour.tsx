@@ -131,9 +131,9 @@ export function LearnFirstRunTour() {
 
   // The foyer is a bare visit. Workspace steps need a real door so their
   // anchors (stage, key, house, walk) exist. writeMemoryRoomsHash no-ops off
-  // this route, so tour tests that never enter `/learn/memory-rooms` stay put.
+  // this route, so tour tests that never enter `/learn/memory/rooms` stay put.
   useEffect(() => {
-    if (!running || step == null || route !== 'memory-rooms') return;
+    if (!running || step == null || route !== 'learn-memory') return;
     const parsed = parseMemoryRoomsHash(location.hash, location.pathname);
     if (step.id === 'foyer') {
       if (parsed?.problemId || parsed?.due || parsed?.scope) {

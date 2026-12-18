@@ -84,7 +84,7 @@ describe('free-tier policy identity', () => {
     rerender(<Probe />);
     expect(seen[1]).not.toBe(seen[0]);
     expect(seen[1]!.summary).toBe(
-      'Browse all Easy problems, reference solutions, lessons, topic checkpoints, and Easy memory rooms. Upgrade to Pro for Medium and Hard problems and account sync.',
+      'Open every problem, reference solution, lesson, topic checkpoint, and Memory Room free with an account, or explore Easy problems without signing in. Pro adds account sync, hosted runs, and AI coaching.',
     );
   });
 });
@@ -151,7 +151,7 @@ describe('useFreeTierPolicy().isFree', () => {
     expect(policy?.courseIds).toEqual([]);
     expect(policy?.courseTitles).toEqual([]);
     expect(policy?.summary).toBe(
-      'Browse all Easy problems, reference solutions, lessons, topic checkpoints, and Easy memory rooms. Upgrade to Pro for Medium and Hard problems and account sync.',
+      'Open every problem, reference solution, lesson, topic checkpoint, and Memory Room free with an account, or explore Easy problems without signing in. Pro adds account sync, hosted runs, and AI coaching.',
     );
   });
 

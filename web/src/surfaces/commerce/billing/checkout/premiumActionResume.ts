@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { memoryRoomsHashBody } from '@/lib/navigation/memoryRoomsRoute';
 import { pagePath } from '@/lib/navigation/appRoute';
 import {
@@ -85,12 +86,12 @@ export function premiumActionIntentDestination(intent: PremiumActionIntent): str
       return `${pagePath('workspace')}?${params.toString()}`;
     }
     case 'open-memory-room':
-      return `${pagePath('memory-rooms')}#${memoryRoomsHashBody({
+      return `${memoryHubPath('rooms')}#${memoryRoomsHashBody({
         problemId: intent.itemId,
         view: 'room',
       })}`;
     case 'compare-memory-room':
-      return `${pagePath('memory-rooms')}#${memoryRoomsHashBody({
+      return `${memoryHubPath('rooms')}#${memoryRoomsHashBody({
         problemId: intent.itemId,
         compareId: intent.compareItemId,
         view: intent.view,

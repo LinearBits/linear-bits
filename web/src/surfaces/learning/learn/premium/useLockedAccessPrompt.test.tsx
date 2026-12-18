@@ -403,7 +403,9 @@ describe('useLockedAccessPrompt', () => {
 
     expect(open).toHaveBeenCalledWith(
       expect.objectContaining({
-        lede: expect.stringContaining('Every Easy problem and lesson is free.'),
+        lede: expect.stringContaining(
+          'Every problem, lesson, reference solution, and Memory Room is free with an account.',
+        ),
       }),
     );
     const lede = open.mock.calls[0]?.[0]?.lede as string;

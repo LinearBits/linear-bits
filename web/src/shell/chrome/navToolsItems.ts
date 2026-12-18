@@ -100,8 +100,7 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
   }
 
   const onMap = route === 'course';
-  const onScenes = route === 'scenes';
-  const inPlansHub = !problemFocused && !onMap && !onScenes && hubPage === 'plans';
+  const inPlansHub = !problemFocused && !onMap && hubPage === 'plans';
 
   if (learnEnabled && navGate('plans')) {
     const plansActive = navActive(
@@ -259,12 +258,11 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
     });
   }
 
-  // Jobs, Résumé Studio, ERP, and Scene Book stay off the primary Learning AppHeader bar;
+  // Jobs, Résumé Studio, and ERP stay off the primary Learning AppHeader bar;
   // evaluate their route gates here so NAV_FLAG_GATES stays verified in lockstep with routeDefs.
   void navGate('resume');
   void navGate('jobs');
   void navGate('erp');
-  void navGate('scenes');
 
   return [];
 }

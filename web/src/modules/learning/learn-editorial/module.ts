@@ -23,8 +23,8 @@ export default defineModule({
     },
     {
       path: 'rooms-studio',
-      href: '/learn/rooms-studio',
-      title: '3D Rooms Studio',
+      href: '/learn/memory/worlds',
+      title: '2D/3D Worlds',
       icon: Box,
       featureFlag: 'rooms_studio',
     },

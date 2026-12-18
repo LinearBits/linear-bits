@@ -17,8 +17,9 @@ export function Pricing({ viewer }: { readonly viewer: LandingViewerState }) {
     return <LandingActivePlanPill isStaff={viewer.isStaff} />;
   }
 
+  if (!viewer.billingEnabled) return null;
+
   if (viewer.signedIn) {
-    if (!viewer.billingEnabled) return null;
     return (
       <section
         id="pricing"
@@ -33,7 +34,7 @@ export function Pricing({ viewer }: { readonly viewer: LandingViewerState }) {
                 <span>Upgrade to Pro</span>
               </p>
               <h2 id="pricing-upgrade-title" className="text-lg font-bold text-foreground">
-                Unlock every Medium &amp; Hard interview loop, timed rubric, and AI Coach
+                Sync across devices, run hosted code verification, and practice with AI Coach
               </h2>
               <p className="mt-1 text-sm text-foreground-light">
                 Sync progress across devices, run hosted code verification, drill Senior/Staff
@@ -74,8 +75,9 @@ export function Pricing({ viewer }: { readonly viewer: LandingViewerState }) {
             Start immediately
           </p>
           <p className="mt-2 text-sm text-foreground-light">
-            Every Easy interview problem, lesson, Memory Room, animation replay, and Game Dojo
-            session—saved locally in this browser.
+            Every Easy problem opens without signing in, and a free account opens the entire problem
+            library, reference solutions, Memory Rooms, animation replays, and Game Dojo
+            sessions—saved locally in this browser.
           </p>
         </div>
         <LandingLink
@@ -93,8 +95,8 @@ export function Pricing({ viewer }: { readonly viewer: LandingViewerState }) {
             Full SWE · Senior · Staff Studio
           </p>
           <p className="mt-2 text-sm text-foreground-light">
-            All Medium &amp; Hard problems, hosted multi-language execution, timed Tech Prep
-            rubrics, cross-device sync, AI Coach, and verified credentials.
+            Hosted multi-language execution and verified submissions, timed Tech Prep rubrics,
+            cross-device sync, AI Coach, and verified credentials.
           </p>
         </div>
         <LandingLink href="/pricing" className="lb-btn lb-btn--primary mt-5 w-full">
@@ -112,7 +114,7 @@ export function Pricing({ viewer }: { readonly viewer: LandingViewerState }) {
           titleId="pricing-title"
           eyebrow="Transparent access"
           title="Practice free. Go Pro for full interview loops."
-          subtitle="Every course syllabus, Memory Room, and Easy problem opens without an account. Upgrade when you are ready for Medium & Hard loops and hosted execution."
+          subtitle="Every course syllabus, Memory Room, and Easy problem opens without an account, and signing in free opens every Medium and Hard problem. Upgrade when you want cross-device sync, hosted execution, and AI Coach."
           action={
             <LandingLink
               href="/pricing"

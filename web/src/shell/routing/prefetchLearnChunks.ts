@@ -14,18 +14,11 @@ import {
   prefetchDojoRouteRoot,
   prefetchLearnDashboard,
   prefetchLearnMapPage,
-  prefetchMemoryAlphabetContent,
-  prefetchMemoryAlphabetPage,
-  prefetchMemoryLanguagePage,
-  prefetchMemoryRooms,
-  prefetchMemoryRoomsPage,
-  prefetchMindMapsPage,
+  prefetchMemoryHubPage,
   prefetchOnboardingPage,
-  prefetchPatternVersePage,
   prefetchPlansSurface,
   prefetchPricingPage,
   prefetchPublicBookingPage,
-  prefetchPublicProblemsPage,
   prefetchScratchPad,
   prefetchWorkspace,
   type LearnBootTarget,
@@ -39,9 +32,6 @@ import { readSignedInHint } from '@/store/auth/signedInHint';
 const prefetchAppTabStrip = memoizedImport(() => import('@/shell/chrome/tabs/AppTabStrip'));
 const prefetchProductSyncHooks = memoizedImport(() => import('@/shell/ProductSyncHooks'));
 const prefetchAppearanceSyncHooks = memoizedImport(() => import('@/shell/AppearanceSyncHooks'));
-const prefetchSceneBookPage = memoizedImport(
-  () => import('@/surfaces/learning/learn/scenes/SceneBookPage'),
-);
 
 type LearnBootPreload = () => Promise<unknown>;
 
@@ -50,8 +40,6 @@ let idleChromeScheduled = false;
 export function learnBootRoutePreloads(
   target: LearnBootTarget,
 ): readonly LearnBootPreload[] | null {
-  if (target === 'problems') return [prefetchPublicProblemsPage];
-  if (target === 'pattern-verse') return [prefetchPatternVersePage];
   if (target === 'pricing') return [prefetchPricingPage];
   if (target === 'booking') return [prefetchPublicBookingPage];
   if (target === 'onboarding') {
@@ -62,14 +50,9 @@ export function learnBootRoutePreloads(
       : [prefetchOnboardingPage, prefetchCatalogProvider, prefetchWorkspace];
   }
   if (target === 'scratch') return [prefetchCatalogProvider, prefetchScratchPad];
-  if (target === 'memory-language') return [prefetchMemoryLanguagePage];
-  if (target === 'memory-alphabet') {
-    return [prefetchMemoryAlphabetPage, prefetchMemoryAlphabetContent];
+  if (target === 'learn-memory') {
+    return [prefetchCatalogProvider, prefetchMemoryHubPage];
   }
-  if (target === 'memory-rooms') {
-    return [prefetchCatalogProvider, prefetchMemoryRoomsPage, prefetchMemoryRooms];
-  }
-  if (target === 'mind-maps') return [prefetchMindMapsPage];
   if (target === 'map') return [prefetchCatalogProvider, prefetchLearnMapPage];
   if (target === 'dojo') return [prefetchCatalogProvider, prefetchDojoRouteRoot];
   if (target === 'certifications') {
@@ -83,11 +66,6 @@ export function prefetchLearnBoot(target: LearnBootTarget = 'learn') {
   // Eager imports race Vitest environment teardown; lazy() still works via
   // the shared promise helpers when a route actually mounts.
   if (import.meta.env.MODE === 'test') return;
-  if (target === 'scenes') {
-    // Scene Book has its own gate and never mounts the catalog or Studio.
-    void prefetchSceneBookPage();
-    return;
-  }
   // Most public deep links do not mount Workspace. Starting its full graph on
   // a cold load fills the HTTP/1.1 queue ahead of the route leaf and delays the
   // first useful image by several seconds under mobile throttling. Memory Rooms,

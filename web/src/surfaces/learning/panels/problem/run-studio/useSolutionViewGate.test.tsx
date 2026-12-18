@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishAccountSession, resetAccountSessionForTests } from '@/lib/session/accountSession';
 import { ReferencePeek } from './ReferencePeek';
@@ -53,43 +53,15 @@ afterEach(() => {
 });
 
 describe('reference reveal for a signed-in learner', () => {
-  it('says a later pass will be assisted, then records the view before showing the code', async () => {
-    mocks.platformFetchResult.mockResolvedValue({
-      ok: true,
-      status: 200,
-      data: { problemId: 'two-sum', solutions: [], recorded: true },
-    });
+  it('shows a signed-in learner the reference immediately with no consent gate', () => {
     renderPeek('arrays-two-sum');
 
     expect(
-      screen.getByText(/marks your next passing run on this problem as assisted/),
-    ).toBeTruthy();
-    expect(screen.queryByText('return seen[target - x]')).toBeNull();
+      screen.queryByText(/marks your next passing run on this problem as assisted/),
+    ).toBeNull();
+    expect(screen.getByText('return seen[target - x]')).toBeTruthy();
     expect(mocks.platformFetchResult).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
-    await screen.findByText('return seen[target - x]');
-    expect(mocks.platformFetchResult).toHaveBeenCalledWith(
-      '/api/content/problems/two-sum/solutions?itemId=arrays-two-sum',
-      expect.objectContaining({ cache: 'no-store' }),
-    );
   });
-
-  it('keeps the code hidden when the view cannot be recorded', async () => {
-    mocks.platformFetchResult.mockResolvedValue({
-      ok: false,
-      status: 503,
-      error: 'solution views unavailable',
-    });
-    renderPeek('arrays-two-sum-503');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
-    await waitFor(
-      () => expect(screen.getByRole('alert').textContent).toContain('could not be opened'),
-      { timeout: 10_000 },
-    );
-    expect(screen.queryByText('return seen[target - x]')).toBeNull();
-  }, 15_000);
 
   it('shows a guest the reference with nothing to record', () => {
     mocks.auth = { userId: null, isAnonymous: true };

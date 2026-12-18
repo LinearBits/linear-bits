@@ -6,14 +6,18 @@
  */
 import { memoizedImport } from './memoizedImport';
 
-export const prefetchMemoryLanguagePage = memoizedImport(
-  () => import('@memory/reader/MemoryLanguagePage'),
+export const loadMemoryLanguageBiblePage = memoizedImport(
+  () => import('@memory/reader/MemoryLanguageBiblePage'),
+);
+export const loadGrammarSpecDrawer = memoizedImport(
+  () => import('@memory/city/components/GrammarSpecDrawer'),
+);
+export const loadCityWorldStage = memoizedImport(() => import('@memory/city/CityWorldStage'));
+export const loadPalaceWorldStage = memoizedImport(
+  () => import('@memory/palaces/PalaceWorldStage'),
 );
 export const loadMemoryLanguageQuizDialog = memoizedImport(
   () => import('@memory/reader/MemoryLanguageQuizDialog'),
-);
-export const prefetchMemoryRoomsPage = memoizedImport(
-  () => import('@memory/house/MemoryRoomsPage'),
 );
 /** The guest-visible Memory Rooms body (room walk + spec shards + artwork). */
 export const prefetchMemoryRooms = memoizedImport(() => import('@memory/house/MemoryRoomsContent'));

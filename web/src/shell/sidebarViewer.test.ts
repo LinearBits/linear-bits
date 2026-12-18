@@ -46,17 +46,7 @@ describe('global sidebar placement', () => {
   });
 
   it('auto-collapses the 48px hover-expand rail on mid-density immersive surfaces', () => {
-    for (const route of [
-      'dojo',
-      'dojo-duel',
-      'articles',
-      'memory-language',
-      'scratch',
-      'mind-maps',
-      'animation-hub',
-      'scenes',
-      'pattern-verse',
-    ] as const) {
+    for (const route of ['dojo', 'dojo-duel', 'articles', 'scratch', 'animation-hub'] as const) {
       expect(isUnifiedErpRailSurface(route, 'plain', null)).toBe(true);
       expect(isImmersiveRailSurface(route)).toBe(true);
     }
@@ -65,15 +55,7 @@ describe('global sidebar placement', () => {
   });
 
   it('hides the persistent rail to 0px on Tier 1 full-canvas and inner-sidebar pages', () => {
-    for (const route of [
-      'big-o-city',
-      'palaces',
-      'memory-rooms',
-      'rooms-studio',
-      'tech',
-      'experiments',
-      'games',
-    ] as const) {
+    for (const route of ['learn-memory', 'tech', 'experiments', 'games'] as const) {
       expect(isUnifiedErpRailSurface(route, 'plain', null)).toBe(true);
       expect(isHiddenSidebarRoute(route)).toBe(true);
     }

@@ -32,6 +32,7 @@ import {
 } from './workspaceContextStore';
 import { useAppearanceState } from './useAppearanceState';
 import { useChromeState } from './useChromeState';
+import { redirectLegacyMemoryPathname } from './navigation/routeHelpers';
 import { useAppNavigation } from './useAppNavigation';
 
 function loadDefaults(): Partial<WorkspaceDefaults> {
@@ -55,7 +56,10 @@ export function WorkspaceProvider({
   profile?: Profile | null;
 }) {
   const [savedDefaults] = useState(loadDefaults);
-  const [shared] = useState(readShareFromUrl);
+  const [shared] = useState(() => {
+    redirectLegacyMemoryPathname();
+    return readShareFromUrl();
+  });
   const isMobile = useIsMobile();
 
   const [fitCanvasSignal, setFitCanvasSignal] = useState(0);

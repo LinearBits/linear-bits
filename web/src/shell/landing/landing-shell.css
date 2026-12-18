@@ -41,7 +41,16 @@
   overflow-x: clip;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lb-landing__scroll {
+    scroll-behavior: smooth;
+  }
+}
+
+.lb-landing [id] {
+  scroll-margin-top: 4rem;
 }
 
 .lb-landing__body {
@@ -129,7 +138,7 @@
   background: var(--surface-75);
 }
 
-@media (min-width: 860px) {
+@media (min-width: 1080px) {
   .lb-header__nav {
     display: inline-flex;
   }
@@ -238,7 +247,7 @@
   display: inline-flex;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 1080px) {
   .lb-header__menu-btn {
     display: none;
   }

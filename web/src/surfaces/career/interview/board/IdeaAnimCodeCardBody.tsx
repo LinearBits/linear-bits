@@ -129,8 +129,8 @@ function CodeSource({
 }: CodeStageProps) {
   const problemSource = referenceReplay || Boolean(approachId);
   const runnerProblemId = problemSource ? problemSourceLookupId(item) : animationId;
-  const solutionView = useSolutionViewGate(item);
-  const gateCode = problemSource && solutionView.signedIn;
+  const solutionView = useSolutionViewGate(null);
+  const gateCode = false;
   const {
     variants: fallbackVariants,
     proSolutionLanguages: fallbackProLanguages,

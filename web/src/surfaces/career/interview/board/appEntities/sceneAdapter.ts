@@ -7,7 +7,7 @@
 import { BookImage } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { publicProblemPreviewAsset } from '@/content/publicProblemPreviewAssets';
-import { buildAppUrl } from '@/lib/navigation/appRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { parseSceneHash, sceneHashBody } from '@/lib/navigation/sceneRoute';
 import type { AppEntityAdapter } from './appEntityTypes';
 import { humanizeId, rankByText } from './appEntityText';
@@ -41,7 +41,10 @@ export const sceneAdapter: AppEntityAdapter = {
       gate: item ? { type: 'catalog', itemId: item.id } : { type: 'open' },
     };
   },
-  href: (id) => buildAppUrl('scenes', sceneHashBody(id)),
+  href: (id) => {
+    const body = sceneHashBody(id);
+    return body ? `${memoryHubPath('rooms')}#${body}` : memoryHubPath('rooms');
+  },
   search: async (query, limit) => {
     const book = await loadBook();
     const catalog = getLiveCatalog();

@@ -1,4 +1,5 @@
-import { decodeRoutePart, getHashBody, readCurrentPage, writeAppUrl } from './appRoute';
+import { decodeRoutePart, getHashBody, pathnameRest, pushAppUrl, replaceAppUrl } from './appRoute';
+import { memoryHubPath } from './memoryHubRoute';
 
 /** Parsed Scene Book deep-link target from the URL hash. */
 export interface SceneHashTarget {
@@ -7,9 +8,20 @@ export interface SceneHashTarget {
 }
 
 function sceneRouteBody(hash: string, pathname?: string): string | null {
-  const page = pathname !== undefined ? readCurrentPage(pathname) : readCurrentPage();
-  if (page !== 'scenes') return null;
-  return getHashBody(hash);
+  const current =
+    pathname !== undefined
+      ? pathnameRest(pathname)
+      : typeof location !== 'undefined'
+        ? pathnameRest(location.pathname)
+        : '';
+  if (
+    current === 'learn/scenes' ||
+    current === 'learn/memory/rooms' ||
+    current.startsWith('learn/memory/rooms/')
+  ) {
+    return getHashBody(hash);
+  }
+  return null;
 }
 
 /** True when the current URL is the Scene Book route. */
@@ -44,7 +56,9 @@ export function sceneHashBody(problemId?: string | null): string {
  */
 export function writeSceneHash(problemId?: string | null, opts?: { replace?: boolean }): void {
   if (typeof location === 'undefined') return;
-  // Route entry belongs to enterScenes; this only ever refines the scene route itself.
-  if (readCurrentPage() !== 'scenes') return;
-  writeAppUrl('scenes', sceneHashBody(problemId), { replace: opts?.replace !== false });
+  if (sceneRouteBody(location.hash, location.pathname) === null) return;
+  const body = sceneHashBody(problemId);
+  const url = `${memoryHubPath('rooms')}${location.search || ''}${body ? `#${body}` : ''}`;
+  if (opts?.replace !== false) replaceAppUrl(url);
+  else pushAppUrl(url);
 }

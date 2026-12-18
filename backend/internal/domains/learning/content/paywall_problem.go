@@ -184,6 +184,12 @@ func (h *Handler) evaluateProblemAccess(ctx context.Context, p *identitykit.Prof
 				return access
 			}
 			if !h.guestItemRowApplies(ctx, access.opts, placements) {
+				if h.guestFreeSetGatedPlacements(ctx, access.opts, placements) {
+					access.locked = true
+					access.readable = true
+					access.includeSecrets = false
+					access.unlock = guestTasterSignInHint()
+				}
 				return access
 			}
 		}
@@ -283,6 +289,12 @@ func (h *Handler) finishProblemAccess(
 	}
 	if !hasPaywall && h.freeLearningPolicy(ctx) && placementsOK && len(placements) > 0 &&
 		!h.guestItemRowApplies(ctx, access.opts, placements) {
+		if h.guestFreeSetGatedPlacements(ctx, access.opts, placements) {
+			access.locked = true
+			access.readable = true
+			access.includeSecrets = false
+			access.unlock = guestTasterSignInHint()
+		}
 		return access
 	}
 	// A problem-scoped grant is the whole problem, bought once: it clears the

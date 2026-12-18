@@ -15,7 +15,7 @@ import type { TourSide } from './tourPlacement';
 import type { PageTourSurface, TourSurface } from './tourSurface';
 
 /** The routes the walkthrough visits, in the order it visits them. */
-export const TOUR_ROUTES = ['learn', 'memory-rooms'] as const;
+export const TOUR_ROUTES = ['learn', 'learn-memory'] as const;
 
 export type TourRoute = (typeof TOUR_ROUTES)[number];
 
@@ -116,7 +116,7 @@ export const LEARN_FIRST_RUN_TOUR: readonly TourStep[] = [
   },
   {
     id: 'foyer',
-    route: 'memory-rooms',
+    route: 'learn-memory',
     anchor: TOUR_ANCHORS.roomsFoyer,
     side: 'bottom',
     kicker: 'The Memory House',
@@ -128,7 +128,7 @@ export const LEARN_FIRST_RUN_TOUR: readonly TourStep[] = [
   },
   {
     id: 'stage',
-    route: 'memory-rooms',
+    route: 'learn-memory',
     anchor: TOUR_ANCHORS.roomsStage,
     side: 'right',
     kicker: 'The Memory House',
@@ -139,7 +139,7 @@ export const LEARN_FIRST_RUN_TOUR: readonly TourStep[] = [
   },
   {
     id: 'key',
-    route: 'memory-rooms',
+    route: 'learn-memory',
     anchor: TOUR_ANCHORS.roomsKey,
     side: 'top',
     kicker: 'The grammar',
@@ -150,7 +150,7 @@ export const LEARN_FIRST_RUN_TOUR: readonly TourStep[] = [
   },
   {
     id: 'house',
-    route: 'memory-rooms',
+    route: 'learn-memory',
     anchor: TOUR_ANCHORS.roomsHouse,
     side: 'bottom',
     kicker: 'Where you are',
@@ -161,7 +161,7 @@ export const LEARN_FIRST_RUN_TOUR: readonly TourStep[] = [
   },
   {
     id: 'walk',
-    route: 'memory-rooms',
+    route: 'learn-memory',
     anchor: TOUR_ANCHORS.roomsWalk,
     side: 'bottom',
     kicker: 'The loop',
@@ -172,7 +172,7 @@ export const LEARN_FIRST_RUN_TOUR: readonly TourStep[] = [
   },
   {
     id: 'done',
-    route: 'memory-rooms',
+    route: 'learn-memory',
     anchor: null,
     side: 'bottom',
     kicker: "That's the loop",

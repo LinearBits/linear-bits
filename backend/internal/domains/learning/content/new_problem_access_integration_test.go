@@ -117,10 +117,8 @@ where ref_type = 'problem' and ref_id = any($1)
 	result.Close()
 	for _, id := range ids {
 		wantPro := id == "new-access-item-pro" ||
-			id == "new-access-item-default-medium" ||
 			id == "new-access-problem-pro" ||
-			id == "new-access-import-pro" ||
-			id == "new-access-import-default-medium"
+			id == "new-access-import-pro"
 		if walled[id] != wantPro {
 			t.Errorf("%s: plan paywall = %v, want %v", id, walled[id], wantPro)
 		}
@@ -187,45 +185,30 @@ where ref_type = 'problem' and ref_id = $1
 	}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if ok, prev := hasPlanPaywall(t); !ok || !prev {
-		t.Fatalf("initial Medium problem paywall = (%v, %v), want (true, true)", ok, prev)
-	}
-
-	// Simulate an admin removing the paywall manually, then updating an unrelated
-	// field without changing difficulty -> manual override must be preserved.
-	if _, err := pool.Exec(ctx, `delete from billing.paywalls where ref_type = 'problem' and ref_id = $1`, problemID); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := repo.UpdateProblem(ctx, problemID, ProblemInput{
-		ID: problemID, Title: "Sync problem edited", Difficulty: &medium,
-	}); err != nil {
-		t.Fatalf("UpdateProblem same difficulty: %v", err)
-	}
 	if ok, _ := hasPlanPaywall(t); ok {
-		t.Fatal("UpdateProblem with unchanged difficulty clobbered manual Free override")
+		t.Fatal("initial Medium problem should default to Free without a plan paywall")
 	}
 
-	// Re-rating Medium -> Hard must add the default premium_content paywall.
+	// Changing difficulty across Medium -> Hard -> Easy keeps the default Free
+	// state without adding a plan paywall.
 	if _, err := repo.UpdateProblem(ctx, problemID, ProblemInput{
 		ID: problemID, Title: "Sync problem hard", Difficulty: &hard,
 	}); err != nil {
 		t.Fatalf("UpdateProblem Medium->Hard: %v", err)
 	}
-	if ok, prev := hasPlanPaywall(t); !ok || !prev {
-		t.Fatalf("Medium->Hard paywall = (%v, %v), want (true, true)", ok, prev)
+	if ok, _ := hasPlanPaywall(t); ok {
+		t.Fatal("Medium->Hard added an unexpected plan paywall")
 	}
-
-	// Re-rating Hard -> Easy via UpdateProblem must clear the paywall.
 	if _, err := repo.UpdateProblem(ctx, problemID, ProblemInput{
 		ID: problemID, Title: "Sync problem easy", Difficulty: &easy,
 	}); err != nil {
 		t.Fatalf("UpdateProblem Hard->Easy: %v", err)
 	}
 	if ok, _ := hasPlanPaywall(t); ok {
-		t.Fatal("Hard->Easy via UpdateProblem left plan paywall behind")
+		t.Fatal("Hard->Easy added an unexpected plan paywall")
 	}
 
-	// Simulate manual Pro override on Easy problem + unchanged UpdateItem -> preserved.
+	// Simulate manual Pro override on Easy problem + difficulty edits -> preserved.
 	if _, err := pool.Exec(ctx, `
 insert into billing.paywalls (ref_type, ref_id, required_entitlement, preview, required_offer_id)
 values ('problem', $1, 'premium_content', true, NULL)`, problemID); err != nil {
@@ -241,16 +224,14 @@ values ('problem', $1, 'premium_content', true, NULL)`, problemID); err != nil {
 	if ok, _ := hasPlanPaywall(t); !ok {
 		t.Fatal("UpdateItem with unchanged difficulty clobbered manual Pro override")
 	}
-
-	// Re-rating Easy -> Medium via UpdateItem vs Medium -> Easy via UpdateItem.
 	if _, err := repo.UpdateItem(ctx, problemID, ItemInput{
 		ID: problemID, CourseID: courseID, TopicID: &topicRef, ProblemID: &problemRef,
 		Kind: &kind, Title: &itemTitle, Difficulty: &medium,
 	}); err != nil {
 		t.Fatalf("UpdateItem Easy->Medium: %v", err)
 	}
-	if ok, prev := hasPlanPaywall(t); !ok || !prev {
-		t.Fatalf("UpdateItem Easy->Medium paywall = (%v, %v), want (true, true)", ok, prev)
+	if ok, _ := hasPlanPaywall(t); !ok {
+		t.Fatal("UpdateItem Easy->Medium clobbered manual Pro override")
 	}
 	if _, err := repo.UpdateItem(ctx, problemID, ItemInput{
 		ID: problemID, CourseID: courseID, TopicID: &topicRef, ProblemID: &problemRef,
@@ -258,7 +239,7 @@ values ('problem', $1, 'premium_content', true, NULL)`, problemID); err != nil {
 	}); err != nil {
 		t.Fatalf("UpdateItem Medium->Easy: %v", err)
 	}
-	if ok, _ := hasPlanPaywall(t); ok {
-		t.Fatal("UpdateItem Medium->Easy left plan paywall behind")
+	if ok, _ := hasPlanPaywall(t); !ok {
+		t.Fatal("UpdateItem Medium->Easy clobbered manual Pro override")
 	}
 }

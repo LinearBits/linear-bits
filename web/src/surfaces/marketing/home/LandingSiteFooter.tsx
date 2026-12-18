@@ -4,14 +4,9 @@ import { BrandWordmark } from '@/shell/BrandLogo';
 import { EagleMark } from '@/shell/EagleMark';
 import { getCompanyUrl } from '@/lib/appUrls';
 import { pagePath } from '@/lib/navigation/appRoute';
+import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { scrollPageToTop } from '@/lib/navigation/pageScroll';
-import {
-  CANONICAL_ORIGIN,
-  DOJO_HUB_LABEL,
-  MEMORY_GALLERY_LABEL,
-  SITE_NAME,
-  siteOperator,
-} from '@/lib/seo/site';
+import { CANONICAL_ORIGIN, DOJO_HUB_LABEL, SITE_NAME, siteOperator } from '@/lib/seo/site';
 import { LEGAL_PAGE_LIST, legalPagePath } from '@/surfaces/marketing/legal/legalPages';
 import { cmsPagePath } from '@/lib/navigation/appRoute';
 import { reopenConsent } from '@/lib/consent/consentStore';
@@ -158,12 +153,8 @@ export function LandingSiteFooter({
   onOpenCodeStudio,
   onOpenReviewDeck,
   onOpenBigOCity,
-  onOpenPatternVerse,
   onOpenMemoryRooms,
-  onOpenMemoryAlphabet,
-  onOpenSceneBook,
   onOpenCertifications,
-  onOpenProblems,
   onOpenJobs,
   showLearn = true,
   showPlans = true,
@@ -190,20 +181,12 @@ export function LandingSiteFooter({
   onOpenCodeStudio?: () => void;
   /** Phone-first review deck, only when the `mobile` flag is on. */
   onOpenReviewDeck?: () => void;
-  /** BigO City explainer — the memory-language page (how districts are built). */
+  /** Memory System hub — grammar, cast, and cipher (`/learn/memory`). */
   onOpenBigOCity?: () => void;
-  /** Pattern Verse character gallery (`/learn/pattern-verse`). */
-  onOpenPatternVerse?: () => void;
-  /** Memory House — walkable rooms (`/learn/memory-rooms`). */
+  /** Memory House — walkable rooms and scenes (`/learn/memory/rooms`). */
   onOpenMemoryRooms?: () => void;
-  /** Memory Alphabet — one picture per digit and letter (`/learn/memory-alphabet`). */
-  onOpenMemoryAlphabet?: () => void;
-  /** Scene Book — every published room scene (`/learn/scenes`, listed in the sitemap). */
-  onOpenSceneBook?: () => void;
   /** Signed DSA awards (`/learn/certifications`). */
   onOpenCertifications?: () => void;
-  /** Memory gallery (`/learn/problems`). */
-  onOpenProblems?: () => void;
   /** Jobs — the job-search half of the product, only while it is open to this viewer. */
   onOpenJobs?: () => void;
   showLearn?: boolean;
@@ -311,11 +294,6 @@ export function LandingSiteFooter({
             </FooterGuideLink>
           </li>
           <li>
-            <FooterGuideLink href={pagePath('big-o-atlas')} onNavigate={onNavigate}>
-              BigO City Transit Atlas
-            </FooterGuideLink>
-          </li>
-          <li>
             <FooterGuideLink href={pagePath('code-to-pattern')} onNavigate={onNavigate}>
               Code to Pattern
             </FooterGuideLink>
@@ -335,37 +313,23 @@ export function LandingSiteFooter({
           ) : null}
           {showLearn && onOpenBigOCity ? (
             <li>
-              <FooterLink href={pagePath('memory-language')} onClick={onOpenBigOCity}>
-                BigO City
-              </FooterLink>
-            </li>
-          ) : null}
-          {showLearn && onOpenPatternVerse ? (
-            <li>
-              <FooterLink href={pagePath('pattern-verse')} onClick={onOpenPatternVerse}>
-                City Cast
+              <FooterLink href={pagePath('learn-memory')} onClick={onOpenBigOCity}>
+                Memory System &amp; BigO City
               </FooterLink>
             </li>
           ) : null}
           {showLearn && onOpenMemoryRooms ? (
             <li>
-              <FooterLink href={pagePath('memory-rooms')} onClick={onOpenMemoryRooms}>
-                Memory House
+              <FooterLink href={memoryHubPath('rooms')} onClick={onOpenMemoryRooms}>
+                Memory House &amp; Scenes
               </FooterLink>
             </li>
           ) : null}
-          {showLearn && onOpenMemoryAlphabet ? (
+          {showLearn ? (
             <li>
-              <FooterLink href={pagePath('memory-alphabet')} onClick={onOpenMemoryAlphabet}>
-                Memory Alphabet
-              </FooterLink>
-            </li>
-          ) : null}
-          {showLearn && onOpenSceneBook ? (
-            <li>
-              <FooterLink href={pagePath('scenes')} onClick={onOpenSceneBook}>
-                Scene Book
-              </FooterLink>
+              <FooterGuideLink href={memoryHubPath('worlds')} onNavigate={onNavigate}>
+                Spatial Worlds
+              </FooterGuideLink>
             </li>
           ) : null}
           {showLearn && onOpenCourseMap ? (
@@ -377,8 +341,8 @@ export function LandingSiteFooter({
           ) : null}
           {showLearn && onOpenMindMaps ? (
             <li>
-              <FooterLink href={pagePath('mind-maps')} onClick={onOpenMindMaps}>
-                Mind Maps
+              <FooterLink href={memoryHubPath('recall')} onClick={onOpenMindMaps}>
+                Mind Maps &amp; Alphabet
               </FooterLink>
             </li>
           ) : null}
@@ -386,13 +350,6 @@ export function LandingSiteFooter({
             <li>
               <FooterLink href={pagePath('certifications')} onClick={onOpenCertifications}>
                 Certifications
-              </FooterLink>
-            </li>
-          ) : null}
-          {showLearn && onOpenProblems ? (
-            <li>
-              <FooterLink href={pagePath('problems')} onClick={onOpenProblems}>
-                {MEMORY_GALLERY_LABEL}
               </FooterLink>
             </li>
           ) : null}
@@ -409,11 +366,6 @@ export function LandingSiteFooter({
           <li>
             <FooterGuideLink href={pagePath('mcp')} onNavigate={onNavigate}>
               MCP Server
-            </FooterGuideLink>
-          </li>
-          <li>
-            <FooterGuideLink href={pagePath('showcase')} onNavigate={onNavigate}>
-              Sample Memory House profiles
             </FooterGuideLink>
           </li>
           {onOpenExperiment ? (

@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { MEMORY_GALLERY_TOUR_ITEM_IDS } from '../../src/content/publicProblemPreviewContract.ts';
 import { FREE_PRACTICE_ITEM_IDS } from '../../src/lib/freePracticeContract.ts';
 
 const DEFAULT_TIMEOUT_MS = 25_000;
@@ -142,49 +140,24 @@ export function scratchContentExpectation(role, selector) {
   };
 }
 
-// The 25-stop Memory Gallery tour (8 open Easy rooms + 17 locked Medium/Hard previews).
-const publicRoomItemIds = new Set(MEMORY_GALLERY_TOUR_ITEM_IDS);
-const publicProblemRedirects = JSON.parse(
-  readFileSync(new URL('../../public/seo-redirects.json', import.meta.url), 'utf8'),
-);
-const publicRoomItemIdByPath = new Map(
-  [...FREE_PRACTICE_ITEM_IDS, ...MEMORY_GALLERY_TOUR_ITEM_IDS].map((itemId) => {
-    const itemPath = `/learn/problems/${encodeURIComponent(itemId)}`;
-    return [publicProblemRedirects[itemPath] ?? itemPath, itemId];
-  }),
-);
-
 export function acquisitionSeoDetailRoutes(routeShells, role = 'public') {
   assertSmokeRole(role);
   if (!routeShells || typeof routeShells !== 'object' || Array.isArray(routeShells)) {
     throw new Error('SEO route shell manifest must be an object');
   }
   const paths = Object.keys(routeShells);
-  const problems = paths.filter((path) => /^\/learn\/problems\/[^/]+$/.test(path));
-  const chapters = paths.filter((path) => /^\/learn\/memory-language\/[^/]+$/.test(path));
-  // Every public statement problem and Memory Language chapter gets a crawler shell.
-  if (problems.length !== 373 || chapters.length !== 15) {
+  const chapters = paths.filter((path) => /^\/learn\/memory\/grammar\/[^/]+$/.test(path));
+  // Every Memory Language grammar chapter gets its own SEO crawler shell.
+  if (chapters.length !== 15) {
     throw new Error(
-      `SEO route shell manifest must contain 373 public problems and 15 Memory Language chapters; received ${problems.length} and ${chapters.length}`,
+      `SEO route shell manifest must contain 15 Memory Language chapters; received ${chapters.length}`,
     );
   }
-  return [
-    ...problems.map((path) => {
-      const itemId = publicRoomItemIdByPath.get(path) ?? path.split('/').at(-1);
-      return {
-        id: `public-problem-${itemId}`,
-        path: path.slice(1),
-        expectedSelector: publicRoomItemIds.has(itemId)
-          ? 'main#main-content[data-route="problems"] .mroom-page'
-          : '.public-problem-detail',
-      };
-    }),
-    ...chapters.map((path) => ({
-      id: `memory-language-chapter-${path.split('/').at(-1)}`,
-      path: path.slice(1),
-      expectedSelector: '.memory-language-chapter',
-    })),
-  ];
+  return chapters.map((path) => ({
+    id: `memory-language-chapter-${path.split('/').at(-1)}`,
+    path: path.slice(1),
+    expectedSelector: '[data-testid="memory-hub-page"]',
+  }));
 }
 
 /** `{ id, path }` of every page in `ROUTE_DEFS`, read from the generated route manifest's text. */
@@ -275,9 +248,9 @@ export function freePracticeMemoryRoomRoutes(role = 'public') {
   assertSmokeRole(role);
   return FREE_PRACTICE_ITEM_IDS.map((itemId) => ({
     id: `free-practice-memory-room-${itemId}`,
-    path: `learn/memory-rooms#p/${itemId}`,
-    expectedPath: `learn/memory-rooms#p/${itemId}`,
-    expectedSelector: 'main#main-content[data-route="memory-rooms"]',
+    path: `learn/memory/rooms#p/${itemId}`,
+    expectedPath: `learn/memory/rooms#p/${itemId}`,
+    expectedSelector: 'main#main-content[data-route="learn-memory"]',
   }));
 }
 

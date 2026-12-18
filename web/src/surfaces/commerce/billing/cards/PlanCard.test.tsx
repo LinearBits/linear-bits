@@ -4,7 +4,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { PlanCard } from '../cards/PlanCard';
-import { FREE_PROBLEM_COUNT_FALLBACK } from '../catalog/freeTierCopy';
 import type { PricingPlan } from '../catalog/pricingCatalog';
 
 function plan(overrides: Partial<PricingPlan> = {}): PricingPlan {
@@ -104,7 +103,7 @@ describe('PlanCard', () => {
     );
 
     expect(screen.getAllByRole('listitem')[0]?.textContent).toBe(
-      `${FREE_PROBLEM_COUNT_FALLBACK} free Easy problems with lessons and Memory Rooms`,
+      'The full problem library with lessons and Memory Rooms',
     );
     expect(screen.getByText('Forever free')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Start free' })).toBeTruthy();
@@ -167,7 +166,7 @@ describe('PlanCard', () => {
     const items = screen.getAllByRole('listitem');
     // lead + the one granted bullet; a key the plan does not grant never shows.
     expect(items.map((li) => li.textContent)).toEqual([
-      `${FREE_PROBLEM_COUNT_FALLBACK} free Easy problems with lessons and Memory Rooms`,
+      'The full problem library with lessons and Memory Rooms',
       'Label:plans',
     ]);
     expect(screen.queryByText(/premium_content/)).toBeNull();

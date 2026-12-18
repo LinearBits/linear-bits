@@ -10,6 +10,7 @@ import {
   registerSurfaceSlots,
   type ProblemMemoryRoomButtonSlotProps,
 } from '@/components/shared/surfaceSlotRegistry';
+import { registerMemoryHubHosts } from '@/lib/memory/memoryHubHosts';
 import { registerMemoryLanguageQuizDialog } from '@/lib/memory/memoryLanguageQuizHost';
 import {
   registerMemoryRoomKeyExplorer,
@@ -17,11 +18,26 @@ import {
   type ProblemSimilarDialogProps,
 } from '@/lib/memory/memoryRoomHost';
 import {
+  loadCityWorldStage,
+  loadGrammarSpecDrawer,
+  loadMemoryLanguageBiblePage,
   loadMemoryLanguageQuizDialog,
   loadMemoryRoomKeyExplorer,
+  loadPalaceWorldStage,
   loadProblemMemoryRoomButton,
   loadProblemSimilarDialog,
+  prefetchMemoryRooms,
 } from '@/shell/memoryLanguageChunks';
+
+registerMemoryHubHosts({
+  bible: () =>
+    loadMemoryLanguageBiblePage().then((module) => ({ default: module.MemoryLanguageBiblePage })),
+  grammarDrawer: () =>
+    loadGrammarSpecDrawer().then((module) => ({ default: module.GrammarSpecDrawer })),
+  rooms: () => prefetchMemoryRooms().then((module) => ({ default: module.MemoryRoomsContent })),
+  cityStage: () => loadCityWorldStage(),
+  palaceStage: () => loadPalaceWorldStage(),
+});
 
 registerMemoryLanguageQuizDialog(() =>
   loadMemoryLanguageQuizDialog().then((module) => ({ default: module.MemoryLanguageQuizDialog })),

@@ -200,7 +200,7 @@ export function useLockedAccessPrompt(
             title: request.title ?? `Unlock ${request.feature} with ${planLabel}`,
             lede:
               request.lede ??
-              `Every Easy problem and lesson is free. ${planLabel} opens Medium and Hard problems, saves your progress, notes, and plans to your account on every device, and adds hosted runs, verified submissions, and AI coaching.`,
+              `Every problem, lesson, reference solution, and Memory Room is free with an account. ${planLabel} saves your progress, notes, and plans to your account on every device, and adds hosted runs, verified submissions, and AI coaching.`,
             featureLabel: request.feature,
             ...(request.intent ? { intent: request.intent } : {}),
           });

@@ -154,19 +154,27 @@ func (f *mcpExtendedFake) ContentCatalog(context.Context) ([]content.ContentCour
 func (f *mcpExtendedFake) PublicContentItemByID(context.Context, string) (*content.ContentItem, error) {
 	return &content.ContentItem{ID: "l1", Title: "Intro", Kind: "lesson", Published: true}, nil
 }
-func (f *mcpExtendedFake) ContentProblemByIDWithSecrets(_ context.Context, id string, _ bool) (*content.ContentProblem, error) {
+func (f *mcpExtendedFake) ContentProblemByIDWithSecrets(_ context.Context, id string, includeSecrets bool) (*content.ContentProblem, error) {
 	if f.problemArchived {
 		return &content.ContentProblem{ID: id, Title: "Old Problem", Archived: true}, nil
 	}
+	var sols []content.ContentSolution
+	if includeSecrets {
+		sols = []content.ContentSolution{
+			{Language: "go", File: "solution.go", Code: "func twoSum() {}", IsPrimary: true},
+			{Language: "python", File: "solution.py", Code: "def two_sum(): pass"},
+		}
+	}
 	return &content.ContentProblem{
-		ID:        id,
-		Title:     "Two Sum",
+		ID:         id,
+		Title:      "Two Sum",
 		Difficulty: "easy",
-		Summary:   "Find two indices.",
-		Narrative: "Given nums and target...",
-		Gist:      "Use a hash map.",
-		SourceURL: "https://example.test/two-sum",
-		Extra:     json.RawMessage(`{"pieces":["secret assemble piece"]}`),
+		Summary:    "Find two indices.",
+		Narrative:  "Given nums and target...",
+		Gist:       "Use a hash map.",
+		SourceURL:  "https://example.test/two-sum",
+		Solutions:  sols,
+		Extra:      json.RawMessage(`{"pieces":["secret assemble piece"]}`),
 	}, nil
 }
 func (f *mcpExtendedFake) ListPrepPlans(context.Context, string) ([]prep.PrepPlanSummary, error) {
@@ -245,7 +253,8 @@ func TestPlatformMCPExtendedCatalogResourcesAndPrompts(t *testing.T) {
 	if strings.Contains(recArchivedRes.Body.String(), "Hidden Item") || strings.Contains(recArchivedRes.Body.String(), "Legacy Topic") {
 		t.Fatalf("course resource leaked archived topic: %s", recArchivedRes.Body.String())
 	}
-	exec("tools/call", `{"name":"get_problem","arguments":{"problemId":"p1"}}`, `"Two Sum"`)
+	exec("tools/call", `{"name":"get_problem","arguments":{"problemId":"p1"}}`, `"func twoSum() {}"`)
+	exec("tools/call", `{"name":"get_problem_solutions","arguments":{"problemId":"p1","language":"python"}}`, `"def two_sum(): pass"`)
 	exec("tools/call", `{"name":"get_skill_mastery","arguments":{}}`, `"graphs"`)
 	exec("tools/call", `{"name":"create_study_plan","arguments":{"title":"Graph Sprint","itemIds":["p1"]}}`, `"Graph Sprint"`)
 	exec("tools/call", `{"name":"save_problem_bookmark","arguments":{"itemId":"p1","bookmarked":true}}`, `"count":1`)

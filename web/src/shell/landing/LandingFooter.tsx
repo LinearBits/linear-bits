@@ -42,11 +42,11 @@ export function LandingFooter({ viewer, onNavigate }: LandingFooterProps) {
   const techniqueLinks: readonly FooterItem[] = [
     {
       label: 'BigO City & Memory Language',
-      href: '/learn/memory-language',
+      href: '/learn/memory',
       visible: viewer.canOpenMemoryLanguage,
     },
-    { label: 'Memory House', href: '/learn/memory-rooms', visible: viewer.canOpenMemoryRooms },
-    { label: 'Animation Hub', href: '/learn/animation-hub', visible: viewer.canOpenLearn },
+    { label: 'Memory House', href: '/learn/memory/rooms', visible: viewer.canOpenMemoryRooms },
+    { label: 'Animation Hub', href: viewer.animationHref, visible: viewer.canOpenLearn },
     { label: 'Interactive Labs', href: '/experiments', visible: viewer.canOpenExperiments },
     { label: 'Code Studio', href: '/learn/studio', visible: viewer.canOpenLearn },
   ].filter((item) => item.visible !== false);
@@ -55,7 +55,7 @@ export function LandingFooter({ viewer, onNavigate }: LandingFooterProps) {
     { label: 'Full-Stack Tech Prep', href: '/learn/tech', visible: viewer.canOpenTech },
     { label: 'Practice Plans & Loops', href: '/learn/plans', visible: viewer.canOpenPlans },
     { label: 'Recall Dojos', href: '/learn/dojo', visible: viewer.canOpenDojo },
-    { label: 'Problem Library', href: '/learn/problems', visible: viewer.canOpenLearn },
+    { label: 'Problem Library', href: '/learn/studio', visible: viewer.canOpenLearn },
     { label: 'Verified Credentials', href: '/learn/certifications', visible: viewer.canOpenCerts },
   ].filter((item) => item.visible !== false);
 

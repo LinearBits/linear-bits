@@ -153,7 +153,7 @@ function CodeStudioState({
   const access = useCatalogItemAccess(item.id);
   const { theme } = useWorkspaceAppearance();
   const streak = useProblemStreak(item.id);
-  const solutionView = useSolutionViewGate(item);
+  const solutionView = useSolutionViewGate(null);
   const {
     variants,
     problem,

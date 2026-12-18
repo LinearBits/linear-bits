@@ -80,6 +80,8 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   // The boot hero plate index.html preloads by hand; LandingMetadata.test.ts
   // keeps the inline markup in step with it after the /start walk retired.
   'src/surfaces/account/onboarding/rooms/firstRoomPreview.ts',
+  // Frozen public-preview API schema validator, covered by publicProblemPreviewCollection.test.ts.
+  'src/surfaces/learning/learn/public-problems/publicProblemPreviewCollection.ts',
 ]);
 
 // Generated under src/ so Vite/@ aliases resolve for scripts and the judge
@@ -162,6 +164,10 @@ const NON_BROWSER_GRAPH_ENTRIES = new Set([
   'src/content/_generated/memoryLanguageShowcase.ts',
   'src/content/_generated/memoryLanguageBook.ts',
   'src/content/cipherEntries.ts',
+  // Build-time SEO / shell asset helpers consumed by build-seo-assets and tests
+  // after standalone public gallery and Pattern Verse pages consolidated into /learn/memory.
+  'src/content/publicProblemGalleryLayout.ts',
+  'src/surfaces/learning/learn/pattern-verse/patternVerseCharacters.ts',
 ]);
 
 /**

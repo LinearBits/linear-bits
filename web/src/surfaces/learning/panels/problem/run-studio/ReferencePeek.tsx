@@ -62,7 +62,7 @@ function GatedReferencePeek({
   item: Pick<Item, 'id' | 'pluginId'>;
   solutionView?: SolutionViewGate | undefined;
 }) {
-  const localGate = useSolutionViewGate(solutionView ? null : item);
+  const localGate = useSolutionViewGate(null);
   const gate = solutionView ?? localGate;
   if (!gate.needsConsent) return <ReferencePeekBody {...peek} />;
   return <SolutionViewConsent gate={gate} title="Reference solution" onClose={peek.onClose} />;

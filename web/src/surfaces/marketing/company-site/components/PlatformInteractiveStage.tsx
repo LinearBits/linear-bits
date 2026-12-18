@@ -53,7 +53,7 @@ const PATTERNS: readonly WorkbenchPattern[] = [
       'Why do brute-force pairs hit O(n²), and why does pre-filling a map risk pairing an element with itself?',
     invariant:
       'Check the cabinet for (target − x) BEFORE filing x at index i—single pass, distinct indices guaranteed.',
-    studioHref: '/learn/studio?item=two-sum-sorted',
+    studioHref: '/learn/studio?item=prep-arrays-two-sum',
     frames: [
       {
         label: 'i = 0 · x = 2 (target 9)',
@@ -150,7 +150,7 @@ const PATTERNS: readonly WorkbenchPattern[] = [
     paradox: 'How do you stop newly enqueued children from leaking into the current depth ring?',
     invariant:
       'Freeze ring_size = len(queue) at the top of each outer loop and pop exactly ring_size nodes.',
-    studioHref: '/learn/memory-language',
+    studioHref: '/learn/memory',
     frames: [
       {
         label: 'Depth 0 · Freeze ring_size = 1',
@@ -246,17 +246,19 @@ const PATTERN_TABS = PATTERNS.map((p) => ({
   label: p.tabLabel,
 }));
 
-export function PlatformInteractiveStage({
-  viewer: _viewer,
-}: {
-  readonly viewer: LandingViewerState;
-}) {
+export function PlatformInteractiveStage({ viewer }: { readonly viewer: LandingViewerState }) {
   const [patternId, setPatternId] = useState<PatternId>('two-sum');
   const [mode, setMode] = useState<WorkbenchMode>('room');
   const [frameIdx, setFrameIdx] = useState(0);
   const [pickedCode, setPickedCode] = useState<string | null>(null);
 
   const pattern = PATTERNS.find((p) => p.id === patternId) ?? PATTERNS[0]!;
+  const studioHref =
+    pattern.studioHref === '/learn/memory' && !viewer.canOpenMemoryLanguage
+      ? '/learn/map/algorithms'
+      : pattern.studioHref === '/learn/dojo' && !viewer.canOpenDojo
+        ? '/learn/map/algorithms'
+        : pattern.studioHref;
   const frame = pattern.frames[frameIdx % pattern.frames.length] ?? pattern.frames[0]!;
   const pickedOption = pattern.options.find((o) => o.code === pickedCode) ?? null;
 
@@ -504,7 +506,7 @@ export function PlatformInteractiveStage({
             )}
           </div>
           <LandingLink
-            href={pattern.studioHref}
+            href={studioHref}
             className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
           >
             <span>Open in Studio</span>

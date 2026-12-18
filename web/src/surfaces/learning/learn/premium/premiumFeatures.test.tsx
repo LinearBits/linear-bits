@@ -403,14 +403,15 @@ describe('usePremiumFeature', () => {
         'canvas',
         'memorization',
         'debug_trace',
+        'scheduling',
+        PREMIUM_CONTENT,
         EXTRA_SOLUTIONS,
       ] as const) {
         expect(renderHook(() => usePremiumFeature(feature)).result.current.allowed).toBe(true);
       }
-      expect(renderHook(() => usePremiumFeature(PREMIUM_CONTENT)).result.current.allowed).toBe(
+      expect(renderHook(() => usePremiumFeature('code_execution')).result.current.allowed).toBe(
         false,
       );
-      expect(renderHook(() => usePremiumFeature('scheduling')).result.current.allowed).toBe(false);
       // Saving learning to the account is Pro (20261122070000), even offline.
       expect(renderHook(() => usePremiumFeature(PERSONALIZATION)).result.current.allowed).toBe(
         false,

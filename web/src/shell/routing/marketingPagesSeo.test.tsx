@@ -6,12 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { seoRoute, type SeoRouteKey } from '@/lib/seo/routes';
 import { BlindspotQuiz } from '@/surfaces/learning/tools/BlindspotQuiz';
 import { CompanyPortalPage } from '@/surfaces/marketing/company/CompanyPortalPage';
-import { BigOTransitAtlasPage } from '@/surfaces/marketing/atlas/BigOTransitAtlasPage';
 import { DojoDuelArena } from '@/surfaces/learning/dojo/duel/DojoDuelArena';
 import { StreakBadgePage } from '@/surfaces/learning/tools/StreakBadgePage';
 import { CodeToPatternTool } from '@/surfaces/learning/tools/CodeToPatternTool';
 import { DiscordIntegrationPage } from '@/surfaces/platform/integrations/DiscordIntegrationPage';
-import { MemoryHouseShowcasePage } from '@/surfaces/marketing/showcase/MemoryHouseShowcasePage';
 
 /**
  * These pages are sitemap rows prerendered as indexable. Their head has to say
@@ -22,12 +20,10 @@ import { MemoryHouseShowcasePage } from '@/surfaces/marketing/showcase/MemoryHou
 const PAGES: readonly [SeoRouteKey, ComponentType][] = [
   ['blindspot-test', BlindspotQuiz],
   ['company-prep', CompanyPortalPage],
-  ['big-o-atlas', BigOTransitAtlasPage],
   ['dojo-duel', DojoDuelArena],
   ['streak-badge', StreakBadgePage],
   ['code-to-pattern', CodeToPatternTool],
   ['discord-bot', DiscordIntegrationPage],
-  ['showcase', MemoryHouseShowcasePage],
 ];
 
 afterEach(cleanup);

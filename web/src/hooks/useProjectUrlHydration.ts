@@ -48,8 +48,7 @@ export function useProjectUrlHydration({
   );
 
   useEffect(() => {
-    const hubRoute =
-      route === 'learn' || route === 'plans' || route === 'scenes' || route === 'memory-rooms';
+    const hubRoute = route === 'learn' || route === 'plans' || route === 'learn-memory';
     if (hubRoute && !problemFocused) {
       pendingProjectHydration.current = false;
       return;

@@ -74,7 +74,7 @@ export function quizImageSrcSet(image: Pick<MemoryLanguageChapterImage, 'imageSo
 }
 
 export function memoryLanguageChapterPath(chapterId: string): string {
-  return `/learn/memory-language/${encodeURIComponent(chapterId)}`;
+  return `/learn/memory/grammar/${encodeURIComponent(chapterId)}`;
 }
 
 /**
@@ -97,7 +97,7 @@ export function buildMemoryLanguageSeo(input: {
   if (missing) return { title: pageTitle('Chapter not found'), robots: 'noindex,nofollow' };
 
   if (!chapter) {
-    const trail = [{ name: 'Memory language', path: route.path }];
+    const trail = [{ name: 'Memory system', path: route.path }];
     return {
       title: route.title,
       description: route.description,
@@ -127,7 +127,7 @@ export function buildMemoryLanguageSeo(input: {
 
   const path = memoryLanguageChapterPath(chapter.id);
   const trail = [
-    { name: 'Memory language', path: route.path },
+    { name: 'Memory system', path: route.path },
     { name: chapter.title, path },
   ];
   const leadQuestion = chapter.lead;

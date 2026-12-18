@@ -34,14 +34,12 @@ export function settledNavIdForRoute({
   pathname,
   inHub,
   onMap,
-  onScenes,
   extensionNavEntries,
 }: {
   route: string;
   pathname: string;
   inHub: (page: string) => boolean;
   onMap: boolean;
-  onScenes: boolean;
   extensionNavEntries: readonly LoadedExtensionNav[];
 }): string | null {
   if (route === 'certifications') return 'certifications';
@@ -55,17 +53,12 @@ export function settledNavIdForRoute({
   // never cleared and stayed lit after leaving for an unmapped route.
   if (route === 'analytics') return 'analytics';
   if (route === 'plans' || (route === 'workspace' && inHub('plans'))) return 'plans';
-  if (route === 'memory-language') return 'memory-language';
+  if (route === 'learn-memory') return 'memory';
+  if (route === 'tech') return 'tech';
   if (route === 'articles') return 'articles';
-  if (route === 'rooms-studio') return 'rooms-studio';
-  if (route === 'memory-rooms') return 'memory-rooms';
-  if (route === 'memory-alphabet') return 'memory-alphabet';
   if (route === 'mobile') return 'swipe';
   if (route === 'workspace' && inHub('gallery')) return 'library';
   if (onMap) return 'course-map';
-  if (onScenes) return 'scenes';
-  if (route === 'mind-maps') return 'mind-maps';
-  if (route === 'problems') return 'problems';
   if (route === 'dojo') return 'dojo';
   if (route === 'tech') return 'tech';
   if (route === 'experiments') return 'experiments';

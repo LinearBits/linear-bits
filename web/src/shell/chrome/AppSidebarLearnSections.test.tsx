@@ -46,7 +46,7 @@ const registry = {
   primary: [item('courses', 'Courses')],
   sidebar: [item('scratch', 'My Scratch')],
   groups: [
-    { id: 'practice' as const, label: 'Practice', items: [item('scenes', 'Scene Book')] },
+    { id: 'practice' as const, label: 'Practice', items: [item('dojo', 'Game Dojos')] },
     { id: 'account' as const, label: 'Account', items: [item('profile', 'Profile')] },
     {
       id: 'support' as const,
@@ -80,8 +80,8 @@ describe('AppSidebarLearnSections', () => {
     expect(within(learn).getByTestId('continue-row')).toBeTruthy();
     expect(within(learn).getByTestId('reviews-section')).toBeTruthy();
     expect(within(learn).getByText('My Scratch')).toBeTruthy();
-    expect(within(learn).getByRole('group', { name: 'Study tools' })).toBeTruthy();
-    expect(within(learn).getByText('Scene Book')).toBeTruthy();
+    expect(within(learn).getByRole('group', { name: 'Explore' })).toBeTruthy();
+    expect(within(learn).getByText('Game Dojos')).toBeTruthy();
     // Help & support lives in the footer `?` popover instead of consuming scrolling rows.
     expect(within(learn).queryByRole('group', { name: 'Help & support' })).toBeNull();
     expect(within(learn).queryByText('Keyboard shortcuts')).toBeNull();
@@ -95,14 +95,14 @@ describe('AppSidebarLearnSections', () => {
   it('closes the overlay drawer once a destination is chosen', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByText('Scene Book'));
+    fireEvent.click(screen.getByText('Game Dojos'));
     expect(onNavigate).toHaveBeenCalledOnce();
   });
 
   it('keeps a section heading a disclosure, not a destination', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);
-    const heading = screen.getByRole('button', { name: 'Study tools' });
+    const heading = screen.getByRole('button', { name: 'Explore' });
     fireEvent.click(heading);
     expect(heading.getAttribute('aria-expanded')).toBe('false');
     expect(onNavigate).not.toHaveBeenCalled();

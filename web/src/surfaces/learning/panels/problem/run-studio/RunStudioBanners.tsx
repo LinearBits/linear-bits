@@ -22,7 +22,7 @@ function NextProblemLink({ itemId, title }: { itemId: string; title: string }) {
   return (
     <a
       className="rounded-lg border border-edge bg-panel px-2.5 py-1.5 font-medium text-ink transition hover:border-accent/40 hover:text-accent"
-      href={`${pagePath('problems')}/${encodeURIComponent(itemId)}`}
+      href={`${pagePath('workspace')}?item=${encodeURIComponent(itemId)}&focus=problem`}
       onClick={(event) => {
         if (!navigation || event.button !== 0) return;
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

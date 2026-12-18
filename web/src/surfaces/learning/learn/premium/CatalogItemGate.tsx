@@ -12,6 +12,7 @@ import { planDisplayName } from '@/platform';
 import { useFreeSetConfig } from '@/hooks/useFreeSetConfig';
 import type { Item } from '@/content/types';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { billingDevUnlock } from '@linearbits/shared/billing/helpers';
 import { effectivePlanId, planHeldDuringOutage } from '@/platform';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { ProductAuthGate } from '@/shell/auth/ProductAuthGate';
@@ -182,7 +183,8 @@ const ACCESS_RESOLVING: CatalogItemAccessState = { state: 'resolving' };
 
 export function useCatalogItemAccess(itemId: string): CatalogItemAccessState {
   const liveCatalog = useLiveCatalog();
-  const proOnly = isProOnlyProblem(liveCatalog.getItem(itemId));
+  const item = liveCatalog.getItem(itemId);
+  const proOnly = isProOnlyProblem(item);
   const { allowed, resolved } = usePremiumFeature(PREMIUM_CONTENT);
   const viewer = useCatalogLockViewer();
   const freeSet = useFreeSetConfig();
@@ -221,10 +223,13 @@ export function useCatalogItemAccess(itemId: string): CatalogItemAccessState {
     [lockedReason, lockedRead, proOnly, lockedTargetId],
   );
 
+  const devUnlock = billingDevUnlock();
   if (tokenAccess.unlockedFor(itemId)) return ACCESS_OPEN;
   if (!verdict.locked && verdict.reason === undefined) return ACCESS_OPEN;
   if (!resolved) return ACCESS_RESOLVING;
-  if (allowed) return ACCESS_OPEN;
+  if (devUnlock || (allowed && !(viewer.isAnonymous && item?.unlock?.requires_auth === true))) {
+    return ACCESS_OPEN;
+  }
   // Unlimited token allowances open metered problems, but an authored Pro
   // problem still needs its content entitlement.
   if (unlimited && !proOnly) return ACCESS_OPEN;
@@ -255,10 +260,12 @@ export function useCatalogItemVerdict(): (itemId: string) => CatalogAccessVerdic
     // problem tables, mobile browse) call this once per row on every render, and
     // the anonymous branch of catalogAccessVerdict walks the free-set rules each
     // time. PlansHub wrapped the same function in a WeakMap for this reason.
+    const devUnlock = billingDevUnlock();
     const verdicts = new Map<string, CatalogAccessVerdict>();
     return (itemId: string) => {
-      const proOnly = isProOnlyProblem(liveCatalog.getItem(itemId));
-      if (allowed || (unlimited && !proOnly)) return VERDICT_OPEN;
+      const item = liveCatalog.getItem(itemId);
+      const proOnly = isProOnlyProblem(item);
+      if (devUnlock || (unlimited && !proOnly)) return VERDICT_OPEN;
       // Cards, chips and pool pitches read this. A token-unlocked problem that
       // still reported "locked" here would be advertised for sale twice and
       // excluded from the very pools it is now eligible for.
@@ -274,6 +281,7 @@ export function useCatalogItemVerdict(): (itemId: string) => CatalogAccessVerdic
         );
         verdicts.set(itemId, verdict);
       }
+      if (allowed && !(isAnonymous && item?.unlock?.requires_auth === true)) return VERDICT_OPEN;
       return verdict;
     };
     // freeSet belongs here: without it an admin edit to the curated list leaves

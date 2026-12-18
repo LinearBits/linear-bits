@@ -26,18 +26,14 @@ describe('ensureWorkspaceCss', () => {
     await expect(mod.ensureWorkspaceSurfaceCssLoaded()).resolves.toHaveLength(4);
   });
 
-  it('loads the memory alphabet independently of workspace canvas CSS', () => {
+  it('loads the memory hub independently of workspace canvas CSS', () => {
     const routes = readFileSync('src/shell/routing/routeTable.generated.tsx', 'utf8');
-    const memoryAlphabetLoader = routes.match(
-      /const MemoryAlphabetPage = lazy\(([\s\S]*?)\n\);/,
-    )?.[1];
+    const memoryLoader = routes.match(/const MemoryHubPage = lazy\(([\s\S]*?)\n\);/)?.[1];
 
-    expect(memoryAlphabetLoader).toContain('prefetchMemoryAlphabetPage()');
-    expect(memoryAlphabetLoader).not.toContain(
-      "import('@/surfaces/learning/learn/memory-alphabet/MemoryAlphabetPage')",
-    );
-    expect(memoryAlphabetLoader).not.toContain('ensureWorkspaceCss');
-    expect(memoryAlphabetLoader).not.toContain('ensureReactFlowCssLoaded');
+    expect(memoryLoader).toContain('prefetchMemoryHubPage()');
+    expect(memoryLoader).not.toContain("import('@/surfaces/learning/learn/memory/MemoryHubPage')");
+    expect(memoryLoader).not.toContain('ensureWorkspaceCss');
+    expect(memoryLoader).not.toContain('ensureReactFlowCssLoaded');
   });
 
   it('retries a transient memoized CSS loader rejection before rejecting the route', async () => {

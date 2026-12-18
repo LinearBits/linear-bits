@@ -795,4 +795,11 @@ describe('AppHeader', () => {
     const narrowLink = screen.getByRole('link', { name: /LinearBits on GitHub/i });
     expect(narrowLink.className).toContain('lb-gh-btn--icon-only');
   });
+
+  it('uses ultra-compact chrome density by default without rendering a header density toggle button', () => {
+    const { container } = render(<Harness />);
+    const header = container.querySelector('header')!;
+    expect(header.getAttribute('data-chrome-density')).toBe('ultra');
+    expect(screen.queryByRole('button', { name: /ultra-compact/i })).toBeNull();
+  });
 });

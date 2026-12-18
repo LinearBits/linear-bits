@@ -91,7 +91,7 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
             <div className="flex flex-wrap items-center gap-3 border-t border-border-muted pt-3 text-xs">
               {viewer.canOpenMemoryLanguage && (
                 <LandingLink
-                  href="/learn/memory-language"
+                  href="/learn/memory"
                   className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                 >
                   <span>Explore BigO City</span>
@@ -100,7 +100,7 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
               )}
               {viewer.canOpenMemoryRooms && (
                 <LandingLink
-                  href="/learn/memory-rooms"
+                  href="/learn/memory/rooms"
                   className="font-medium text-foreground-light hover:text-foreground"
                 >
                   Memory House →
@@ -108,7 +108,7 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
               )}
               {viewer.canOpenMaps && mindMapCount > 0 && (
                 <LandingLink
-                  href="/learn/mind-maps"
+                  href="/learn/memory/recall"
                   className="font-medium text-foreground-light hover:text-foreground"
                 >
                   Mind Maps →
@@ -138,7 +138,7 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
             </div>
             <div className="flex flex-wrap items-center gap-3 border-t border-border-muted pt-3 text-xs">
               <LandingLink
-                href="/learn/animation-hub"
+                href={viewer.animationHref}
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Open Animation Hub</span>
@@ -241,7 +241,11 @@ export function TechniqueTargetDeck({ viewer }: { readonly viewer: LandingViewer
                   </p>
                 </div>
                 <LandingLink
-                  href={spec.primaryHref}
+                  href={
+                    spec.primaryHref === '/learn/tech' && !viewer.canOpenTech
+                      ? '/learn/map/design'
+                      : spec.primaryHref
+                  }
                   className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
                 >
                   <span>{spec.primaryLabel}</span>

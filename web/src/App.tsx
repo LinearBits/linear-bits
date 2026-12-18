@@ -787,9 +787,7 @@ export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
     if (!routeAvailable) return;
     if (route === 'learn') prefetchLearnBoot('learn');
     else if (route === 'plans') prefetchLearnBoot('plans');
-    else if (route === 'scenes') prefetchLearnBoot('scenes');
-    else if (route === 'memory-rooms') prefetchLearnBoot('memory-rooms');
-    else if (route === 'memory-alphabet') prefetchLearnBoot('memory-alphabet');
+    else if (route === 'learn-memory') prefetchLearnBoot('learn-memory');
     else if (route === 'scratch') prefetchLearnBoot('scratch');
     else if (route === 'workspace') prefetchLearnBoot('workspace');
     else if (route === 'interview') prefetchInterviewRoute();

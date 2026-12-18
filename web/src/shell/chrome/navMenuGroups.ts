@@ -10,7 +10,6 @@ import {
   Info,
   MessageSquarePlus,
   Newspaper,
-  ScrollText,
   ShoppingBag,
   Signpost,
   Sparkles,
@@ -18,10 +17,8 @@ import {
   User,
 } from 'lucide-react';
 import { getCompanyUrl } from '@/lib/appUrls';
-import { MEMORY_GALLERY_LABEL } from '@/lib/seo/site';
 import { STORE_LABEL } from '@/lib/chrome/landingCta';
 import { requestReferralFocus } from '@/lib/navigation/referralFocus';
-import { prefetchPublicProblemsPage } from '@/shell/prefetchRouteChunks';
 import { openShortcutsHelp } from '@/shell/workspace/shortcutsHelpStore';
 import {
   hasPageTour,
@@ -43,7 +40,6 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
   const {
     nav: {
       route,
-      enterProblems,
       enterTech,
       enterExperiments,
       enterAnimationHub,
@@ -70,16 +66,6 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
   const groups: NavGroup[] = [];
 
   const knowledgeItems: NavItem[] = [];
-  if (navGate('problems')) {
-    knowledgeItems.push({
-      id: 'problems',
-      label: MEMORY_GALLERY_LABEL,
-      icon: ScrollText,
-      active: navActive('problems', route === 'problems'),
-      onSelect: navSelect('problems', enterProblems),
-      onWarm: () => void prefetchPublicProblemsPage(),
-    });
-  }
   if (navGate('tech')) {
     knowledgeItems.push({
       id: 'tech',

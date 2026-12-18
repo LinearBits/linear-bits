@@ -43,81 +43,48 @@ const seoRouteShells = JSON.parse(
   readFileSync(new globalThis.URL('../../public/seo-route-shells.json', import.meta.url), 'utf8'),
 );
 
-test('acquisition route smoke covers the exact generated 373 problem and 15 chapter details', () => {
+test('acquisition route smoke covers the exact generated 15 chapter details', () => {
   const routes = acquisitionSeoDetailRoutes(seoRouteShells);
-  assert.equal(routes.length, 388);
-  assert.equal(routes.filter((route) => route.id.startsWith('public-problem-')).length, 373);
+  assert.equal(routes.length, 15);
   assert.equal(
     routes.filter((route) => route.id.startsWith('memory-language-chapter-')).length,
     15,
   );
-  assert.equal(new Set(routes.map((route) => route.path)).size, 388);
+  assert.equal(new Set(routes.map((route) => route.path)).size, 15);
   assert.deepEqual(
     routes.find((route) => route.id === 'memory-language-chapter-read-between-the-clues'),
     {
       id: 'memory-language-chapter-read-between-the-clues',
-      path: 'learn/memory-language/read-between-the-clues',
-      expectedSelector: '.memory-language-chapter',
+      path: 'learn/memory/grammar/read-between-the-clues',
+      expectedSelector: '[data-testid="memory-hub-page"]',
     },
-  );
-  assert.ok(
-    routes.some(
-      (route) =>
-        route.path === 'learn/problems/two-sum-sorted' &&
-        route.expectedPath === undefined &&
-        route.expectedSelector === 'main#main-content[data-route="problems"] .mroom-page',
-    ),
-  );
-  assert.ok(
-    routes.some(
-      (route) =>
-        route.id === 'public-problem-three-sum-core' &&
-        route.path === 'learn/problems/3sum' &&
-        route.expectedSelector === 'main#main-content[data-route="problems"] .mroom-page',
-    ),
-  );
-  assert.ok(
-    routes.some(
-      (route) =>
-        route.id === 'public-problem-prep-arrays-two-sum' &&
-        route.expectedSelector === 'main#main-content[data-route="problems"] .mroom-page',
-    ),
-  );
-  assert.equal(
-    routes.filter(
-      (route) => route.expectedSelector === 'main#main-content[data-route="problems"] .mroom-page',
-    ).length,
-    25,
-  );
-  assert.equal(
-    routes.filter((route) => route.expectedSelector === '.public-problem-detail').length,
-    348,
   );
   const canonicalRooms = freePracticeMemoryRoomRoutes();
   assert.equal(canonicalRooms.length, 24);
-  assert.equal(canonicalRooms[0]?.path, 'learn/memory-rooms#p/prep-arrays-two-sum');
+  assert.equal(canonicalRooms[0]?.path, 'learn/memory/rooms#p/prep-arrays-two-sum');
   assert.equal(new Set(canonicalRooms.map((route) => route.path)).size, 24);
   assert.ok(
     routes.some(
       (route) =>
-        route.path === 'learn/memory-language/search-and-order' &&
-        route.expectedSelector === '.memory-language-chapter',
+        route.path === 'learn/memory/grammar/search-and-order' &&
+        route.expectedSelector === '[data-testid="memory-hub-page"]',
     ),
   );
 });
 
 test('acquisition route smoke rejects a missing inference chapter', () => {
   const incomplete = { ...seoRouteShells };
-  delete incomplete['/learn/memory-language/read-between-the-clues'];
+  delete incomplete['/learn/memory/grammar/read-between-the-clues'];
   assert.throws(
     () => acquisitionSeoDetailRoutes(incomplete),
-    /must contain 373 public problems and 15 Memory Language chapters/,
+    /must contain 15 Memory Language chapters/,
   );
 });
 
-test('Free route smoke opens the authored Easy rooms at their original URLs', () => {
+test('Free route smoke opens the authored Easy rooms inside the consolidated Memory hub', () => {
   const acquisition = acquisitionSeoDetailRoutes(seoRouteShells, 'free');
   const rooms = freePracticeMemoryRoomRoutes('free');
+  assert.equal(acquisition.length, 15);
   for (const itemId of [
     'prep-arrays-two-sum',
     'valid-palindrome-core',
@@ -126,39 +93,30 @@ test('Free route smoke opens the authored Easy rooms at their original URLs', ()
     'binary-search',
     'climbing-stairs',
   ]) {
-    const acquisitionRoute = acquisition.find((entry) => entry.id === `public-problem-${itemId}`);
-    assert.equal(acquisitionRoute?.expectedPath, undefined);
-    assert.equal(
-      acquisitionRoute?.expectedSelector,
-      'main#main-content[data-route="problems"] .mroom-page',
-    );
     const roomRoute = rooms.find((entry) => entry.id === `free-practice-memory-room-${itemId}`);
-    assert.equal(roomRoute?.expectedPath, `learn/memory-rooms#p/${itemId}`);
-    assert.equal(roomRoute?.expectedSelector, 'main#main-content[data-route="memory-rooms"]');
+    assert.equal(roomRoute?.expectedPath, `learn/memory/rooms#p/${itemId}`);
+    assert.equal(roomRoute?.expectedSelector, 'main#main-content[data-route="learn-memory"]');
   }
   assert.equal(
     rooms.find((route) => route.id === 'free-practice-memory-room-prep-arrays-two-sum')
       ?.expectedPath,
-    'learn/memory-rooms#p/prep-arrays-two-sum',
+    'learn/memory/rooms#p/prep-arrays-two-sum',
   );
 });
 
 /**
  * Every page the app can route to has to be in the smoke list.
- *
- * `/learn/memory-rooms` shipped as a route the static server answered with a
- * 404 because a second hand-maintained list never heard about it; this is the
- * same drift one layer up — a page nothing visits is a page whose regressions
- * ship silently. Source-level (the smoke module drives Chrome the moment it is
- * imported, and ROUTE_DEFS is generated TypeScript), which also makes it fail on a
- * page added with no smoke entry rather than only on a renamed one.
  */
 test('the smoke list covers every page in ROUTE_DEFS', () => {
   const smoke = readFileSync(
     new globalThis.URL('./learn-all-routes-smoke.mjs', import.meta.url),
     'utf8',
   );
-  const block = smoke.split('const allRoutes = [')[1]?.split('\n];')[0] ?? '';
+  const catalog = readFileSync(
+    new globalThis.URL('./allRoutesCatalog.mjs', import.meta.url),
+    'utf8',
+  );
+  const block = catalog.split('const allRoutes = [')[1]?.split('\n  ];')[0] ?? '';
   assert.ok(block, 'could not read the allRoutes list');
   const covered = new Set([
     ...[...block.matchAll(/path: '([^']*)'/g)].map((match) => match[1]),
@@ -821,19 +779,19 @@ test('redirect target requires its mode while accepting runtime view parameters'
   );
 });
 
-test('Scene Book accepts a canonical problem hash without depending on the default spread order', () => {
-  const expected = 'https://learn.example/learn/scenes';
+test('Memory House accepts a canonical problem hash inside the consolidated Memory hub', () => {
+  const expected = 'https://learn.example/learn/memory/rooms';
   assert.deepEqual(
     collectLocationIssues(
-      'https://learn.example/learn/scenes#p/prep-arrays-move-all-zeros-to-end',
+      'https://learn.example/learn/memory/rooms#p/prep-arrays-move-all-zeros-to-end',
       expected,
       '#p/',
     ),
     [],
   );
   for (const actual of [
-    'https://learn.example/learn/scenes#p/',
-    'https://learn.example/learn/scenes#wrong/prep-arrays-two-sum',
+    'https://learn.example/learn/memory/rooms#p/',
+    'https://learn.example/learn/memory/rooms#wrong/prep-arrays-two-sum',
     'https://learn.example/learn/studio#p/prep-arrays-two-sum',
   ]) {
     assert.equal(collectLocationIssues(actual, expected, '#p/').length, 1);

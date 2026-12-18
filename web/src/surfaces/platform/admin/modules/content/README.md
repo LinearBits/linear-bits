@@ -174,8 +174,8 @@ guide or gallery.
 - **Content Studio → Create imports new catalog rows.** Editors can upload a CSV file or JSON array
   with `type`, `id`, and `title`, plus `courseId` for topics and both `courseId` and `topicId` for
   problems. Optional fields are `summary`, `difficulty` (problems only), `access` (`pro` or `free`,
-  problems only; when omitted, Easy problems default to `free` and Medium/Hard default to `pro`, and
-  guided create syncs its "Free problem" box with the chosen difficulty until manually toggled), and
+  problems only; when omitted, all difficulties default to `free`, and
+  guided create checks its "Free problem" box by default until manually toggled), and
   `sortOrder`. Download the CSV template from Create, select one file, review the
   preview, and choose Import. The API accepts 1–100 rows in a 1 MiB request; the file picker caps
   files at 512 KiB. It creates courses, then topics, then linked problem/item pairs in one

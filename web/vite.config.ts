@@ -496,10 +496,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
               routeAsset('/src/surfaces/learning/learn/plans/PlansPage.tsx', true),
               routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx', true),
             ]);
-            const publicProblems = withAppUtilities(
-              routePreload([
-                routeAsset('/src/surfaces/learning/learn/public-problems/PublicProblemsPage.tsx'),
-              ]),
+            const memoryHub = withAppUtilities(
+              routePreload([routeAsset('/src/surfaces/learning/learn/memory/MemoryHubPage.tsx')]),
             );
             // Only the reader reaches these chunks; a detached build has none to warm.
             const readerAsset = (moduleSuffix: string) =>
@@ -507,7 +505,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             const memoryLanguageAsset = (file: string) =>
               readerAsset(`/web/apps/memory-language/${file}`);
             const memoryLanguageAssets = [
-              ...memoryLanguageAsset('reader/MemoryLanguagePage.tsx'),
+              ...memoryLanguageAsset('reader/MemoryLanguageBiblePage.tsx'),
               ...memoryLanguageAsset('reader/memoryLanguageQuizData.ts'),
               ...memoryLanguageAsset('reader/memoryLanguageQuizCore.ts'),
               ...memoryLanguageAsset('reader/memoryLanguageQuizExpansion.ts'),
@@ -519,18 +517,25 @@ export default defineConfig(({ command, mode }): UserConfig => {
               ...readerAsset('/src/lib/memory/memoryLanguageQuizQuestionIds.ts'),
               ...readerAsset('/src/lib/memory/memoryLanguageSeo.ts'),
             ];
-            const memoryLanguage = withAppUtilities(routePreload(memoryLanguageAssets));
+            const memoryLanguage = withAppUtilities(
+              routePreload([
+                routeAsset('/src/surfaces/learning/learn/memory/MemoryHubPage.tsx'),
+                ...memoryLanguageAssets,
+              ]),
+            );
             const memoryLanguageChapter = withAppUtilities(
               routePreload([
+                routeAsset('/src/surfaces/learning/learn/memory/MemoryHubPage.tsx'),
                 ...memoryLanguageAssets,
-                ...memoryLanguageAsset('reader/MemoryLanguageChapterPage.tsx'),
+                ...memoryLanguageAsset('reader/ChapterReaderDrawer.tsx'),
                 routeAsset('/src/components/shared/ContentMark.tsx'),
               ]),
             );
             const memoryLanguageCoreChapter = withAppUtilities(
               routePreload([
-                ...memoryLanguageAsset('reader/MemoryLanguagePage.tsx'),
-                ...memoryLanguageAsset('reader/MemoryLanguageChapterPage.tsx'),
+                routeAsset('/src/surfaces/learning/learn/memory/MemoryHubPage.tsx'),
+                ...memoryLanguageAsset('reader/MemoryLanguageBiblePage.tsx'),
+                ...memoryLanguageAsset('reader/ChapterReaderDrawer.tsx'),
                 ...memoryLanguageAsset('reader/memoryLanguageQuizCore.ts'),
                 ...readerAsset('/src/lib/memory/memoryLanguageSeo.ts'),
                 ...readerAsset('/src/lib/memory/memoryLanguageQuizQuestionIds.ts'),
@@ -541,7 +546,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             );
             const memoryRooms = withAppUtilities(
               routePreload([
-                ...memoryLanguageAsset('house/MemoryRoomsPage.tsx'),
+                routeAsset('/src/surfaces/learning/learn/memory/MemoryHubPage.tsx'),
                 ...memoryLanguageAsset('house/MemoryRoomsContent.tsx'),
                 routeAsset('/src/surfaces/learning/content/CatalogProvider.tsx'),
               ]),
@@ -550,7 +555,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               [
                 routePreload([landing]),
                 learn,
-                publicProblems,
+                memoryHub,
                 memoryLanguage,
                 memoryLanguageChapter,
                 memoryRooms,
@@ -571,7 +576,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               ? `(f=>${references})([${repeated.join(',')}])`
               : routeAssets;
             const coreChapterPaths = JSON.stringify(
-              MEMORY_LANGUAGE_CORE_CHAPTER_IDS.map((id) => `/learn/memory-language/${id}`),
+              MEMORY_LANGUAGE_CORE_CHAPTER_IDS.map((id) => `/learn/memory/grammar/${id}`),
             );
             const seoRouteShells = JSON.parse(
               readFileSync(path.join(here, 'public/seo-route-shells.json'), 'utf8'),
@@ -579,8 +584,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             const routeImages = JSON.stringify(
               Object.fromEntries(
                 Object.entries(seoRouteShells).flatMap(([route, shell]) =>
-                  (route === '/learn/problems/two-sum-sorted' ||
-                    route === '/learn/memory-language/search-and-order') &&
+                  route === '/learn/memory/grammar/search-and-order' &&
                   typeof shell.image === 'string'
                     ? (() => {
                         const imageUrl = preloadImageUrl(
@@ -631,7 +635,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             // kick the credentialed config fetch in this same helper.
             // The crawler shell already exposes responsive images. Its <img>
             // chooses one size; a second dynamic hint can fetch another size.
-            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},y=${configBootPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),g=y.some(s),r=p==='/home'?x[0]:p==='/learn'?x[1]:s('/learn/problems')?x[2]:p==='/learn/memory-language'?x[3]:s('/learn/memory-language')?(c.includes(p)?x[8]:x[4]):p==='/learn/memory-rooms'?x[5]:p==='/plans'||p==='/learn/plans'?x[6]:s('/workspace')||s('/learn/studio')?x[7]:null,v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);if(g)l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
+            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},y=${configBootPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),g=y.some(s),r=p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:s('/workspace')||s('/learn/studio')?x[7]:null,v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);if(g)l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
             const charset = '<meta charset="UTF-8" />';
             if (!html.includes(charset)) {
               throw new Error('Critical route preload requires the UTF-8 charset marker');
@@ -1509,6 +1513,16 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // 20 KiB preload — measured, not hypothetical.
                 name: 'catalog-data',
                 test: /src[\\/]content[\\/](?:difficultyMeta|courseGrouping|courseCompletion|_generated[\\/]difficultyCalibration)\.ts$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                // Thin catalog/entitlement access leaves shared by LearnDashboard
+                // and Analytics; each imports only the initial entry/shared-boot, so
+                // co-locating them avoids tiny micro-chunk requests.
+                name: 'learn-catalog-access',
+                test: /src[\\/](?:content[\\/](?:unlock|catalogLive)|surfaces[\\/]learning[\\/]learn[\\/]premium[\\/]useMemorizationEntitlement)\.tsx?$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,

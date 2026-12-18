@@ -87,7 +87,7 @@ export function ratio(value: number, total: number): string {
 }
 
 function problemHref(id: string): string {
-  return `${pagePath('problems')}/${encodeURIComponent(id)}`;
+  return `${pagePath('workspace')}?item=${encodeURIComponent(id)}&focus=problem`;
 }
 
 /** "Filter the whole report to this" — the sidebar's main action on a content row. */

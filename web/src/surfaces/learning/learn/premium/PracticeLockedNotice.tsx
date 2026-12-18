@@ -84,13 +84,13 @@ export function PracticeLockedNotice({
           ? `${drill} is part of ${planLabel}`
           : `${drill} — token balance could not be read`;
   const lede = guest
-    ? 'Every Easy problem and lesson is free. A free account keeps your bookmarks and tags.'
+    ? 'Every problem, reference solution, Doodle, and Memory Room is free with an account, and Easy problems open without signing in. A free account also keeps your bookmarks and tags.'
     : spendable
       ? `The unlock covers the whole problem for the rest of this token period. You have ${tokenCount(offer.balance)} left.`
       : planUnread
         ? 'A subscription you already have stays open. Nothing was charged.'
         : !offer.signedIn || offer.walletKnown
-          ? `${planLabel} opens Medium and Hard problems, adds ${runLimits} and verified submissions, and saves your learning to your account on every device.`
+          ? `${planLabel} adds ${runLimits} and verified submissions, AI coaching and solution review, and saves your learning to your account on every device.`
           : 'Your token balance could not be read just now. Nothing was spent.';
 
   return (
@@ -109,7 +109,7 @@ export function PracticeLockedNotice({
         {headline}
       </p>
       <p className="text-[length:var(--fs-xs)] text-ink3">{lede}</p>
-      {compact ? null : <ProTeaseHighlights compact />}
+      {compact || guest ? null : <ProTeaseHighlights compact />}
       {spendable && offer.target ? (
         <>
           <TokenUnlockButton

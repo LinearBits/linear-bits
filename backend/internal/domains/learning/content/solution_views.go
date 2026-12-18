@@ -30,16 +30,15 @@ type ProblemSolutionsResponse struct {
 }
 
 // handleContentProblemSolutions serves a problem's reference solutions under
-// the same paywall as the problem page, and records the view for a signed-in
-// learner before answering. A view that cannot be recorded is not served:
-// otherwise peek-then-submit would still verify as an unassisted solve.
+// the same access rules as the problem page without penalizing or stamping
+// assisted-solve provenance.
 func (h *Handler) handleContentProblemSolutions(w http.ResponseWriter, r *http.Request) {
 	setPersonalizedContentCacheHeaders(w)
 	id, idOK := pathID(w, r)
 	if !idOK {
 		return
 	}
-	p, refs, err := h.gatedContentProblem(r, id, false)
+	p, _, err := h.gatedContentProblem(r, id, false)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
@@ -54,22 +53,6 @@ func (h *Handler) handleContentProblemSolutions(w http.ResponseWriter, r *http.R
 	}
 	if out.Solutions == nil {
 		out.Solutions = []contentmodel.ContentSolution{}
-	}
-	if viewer := h.profileOrNil(r); viewer != nil && len(out.Solutions) > 0 {
-		views, ok := h.repo.(SolutionViewRecorder)
-		if !ok {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "solution views unavailable")
-			return
-		}
-		problemID := refs.canonicalID
-		if problemID == "" {
-			problemID = p.ID
-		}
-		if err := views.RecordSolutionView(r.Context(), viewer.ID, problemID, refs.itemID); err != nil {
-			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "solution views unavailable")
-			return
-		}
-		out.Recorded = true
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }

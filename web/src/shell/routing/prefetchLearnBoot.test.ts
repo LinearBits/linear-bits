@@ -1,38 +1,47 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const imports = vi.hoisted(() => ({
-  scenePage: vi.fn(),
-  sceneContent: vi.fn(),
+const imports = {
+  memoryHub: vi.fn(),
   workspace: vi.fn(),
+  dashboard: vi.fn(),
   catalog: vi.fn(),
   sync: vi.fn(),
-}));
-
-vi.mock('@/surfaces/learning/learn/scenes/SceneBookPage', () => {
-  imports.scenePage();
-  return { SceneBookPage: () => null };
-});
-vi.mock('@/surfaces/learning/learn/scenes/SceneBookContent', () => {
-  imports.sceneContent();
-  return { SceneBookContent: () => null };
-});
-vi.mock('@/shell/workspace/WorkspaceRoot', () => {
-  imports.workspace();
-  return { Workspace: () => null };
-});
-vi.mock('@/surfaces/learning/content/CatalogProvider', () => {
-  imports.catalog();
-  return { CatalogProvider: () => null };
-});
-vi.mock('@/shell/ProductSyncHooks', () => {
-  imports.sync();
-  return { ProductSyncHooks: () => null };
-});
-vi.mock('@/shell/AppearanceSyncHooks', () => ({ AppearanceSyncHooks: () => null }));
-vi.mock('@/store/auth/signedInHint', () => ({ readSignedInHint: () => false }));
+};
 
 describe('Learn route cold boot', () => {
+  beforeEach(() => {
+    vi.doMock('@/surfaces/learning/learn/memory/MemoryHubPage', () => {
+      imports.memoryHub();
+      return { MemoryHubPage: () => null };
+    });
+    vi.doMock('@/surfaces/learning/learn/dashboard/LearnDashboard', () => {
+      imports.dashboard();
+      return { LearnDashboard: () => null };
+    });
+    vi.doMock('@/shell/workspace/WorkspaceRoot', () => {
+      imports.workspace();
+      return { Workspace: () => null };
+    });
+    vi.doMock('@/surfaces/learning/content/CatalogProvider', () => {
+      imports.catalog();
+      return { CatalogProvider: () => null };
+    });
+    vi.doMock('@/shell/ProductSyncHooks', () => {
+      imports.sync();
+      return { ProductSyncHooks: () => null };
+    });
+    vi.doMock('@/shell/AppearanceSyncHooks', () => ({ AppearanceSyncHooks: () => null }));
+    vi.doMock('@/store/auth/signedInHint', () => ({ readSignedInHint: () => false }));
+  });
+
   afterEach(() => {
+    vi.doUnmock('@/surfaces/learning/learn/memory/MemoryHubPage');
+    vi.doUnmock('@/surfaces/learning/learn/dashboard/LearnDashboard');
+    vi.doUnmock('@/shell/workspace/WorkspaceRoot');
+    vi.doUnmock('@/surfaces/learning/content/CatalogProvider');
+    vi.doUnmock('@/shell/ProductSyncHooks');
+    vi.doUnmock('@/shell/AppearanceSyncHooks');
+    vi.doUnmock('@/store/auth/signedInHint');
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
     vi.resetModules();
@@ -58,17 +67,16 @@ describe('Learn route cold boot', () => {
     },
   );
 
-  it('warms the standalone gate without downloading Studio, catalog, sync, or paid content', async () => {
+  it('warms the memory hub leaf without downloading Studio or sync', async () => {
     vi.stubEnv('MODE', 'production');
     const { prefetchLearnBoot } = await import('./prefetchLearnChunks');
 
-    prefetchLearnBoot('scenes');
+    prefetchLearnBoot('learn-memory');
 
-    await vi.waitFor(() => expect(imports.scenePage).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(imports.catalog).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(imports.memoryHub).toHaveBeenCalledOnce());
     expect(imports.workspace).not.toHaveBeenCalled();
-    expect(imports.catalog).not.toHaveBeenCalled();
     expect(imports.sync).not.toHaveBeenCalled();
-    expect(imports.sceneContent).not.toHaveBeenCalled();
   });
 
   it('defers signed-in chrome and sync chunks until idle on cold /learn', async () => {

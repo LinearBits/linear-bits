@@ -47,7 +47,7 @@ export const FALLBACK_PLAN_ALLOWANCES: Readonly<
 > = {
   free: {
     sandbox_runs: { limit: 3, period: 'day' },
-    debug_traces: { limit: 0, period: 'day' },
+    debug_traces: { limit: 3, period: 'day' },
     ai_requests: { limit: 0, period: 'day' },
     printable_pack_exports: { limit: 2, period: 'month' },
     timed_assessment_starts: { limit: 1, period: 'week' },

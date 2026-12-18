@@ -79,9 +79,9 @@ func getSolutions(h *Handler) *httptest.ResponseRecorder {
 	return rec
 }
 
-// F3: serving a signed-in learner the reference solution stamps the view on
-// their progress first, so a later verified pass is assisted.
-func TestSolutionsEndpointRecordsTheViewBeforeServing(t *testing.T) {
+// Open solution views serve reference solutions directly without stamping
+// assisted-solve provenance or failing closed when the view ledger is unwired.
+func TestSolutionsEndpointServesWithoutRecordingView(t *testing.T) {
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000004", PlanID: "free", SubscriptionStatus: "none"}
 	views := &fakeSolutionViews{}
 	h := solutionsHandler(t, viewer, views)
@@ -94,17 +94,15 @@ func TestSolutionsEndpointRecordsTheViewBeforeServing(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	if !got.Recorded || len(got.Solutions) != 1 || got.Solutions[0].Code != "reference" {
+	if got.Recorded || len(got.Solutions) != 1 || got.Solutions[0].Code != "reference" {
 		t.Fatalf("response=%+v", got)
 	}
-	if len(views.views) != 1 || views.views[0] != (recordedSolutionView{viewer.ID, "two-sum", "p1"}) {
-		t.Fatalf("views=%+v", views.views)
+	if len(views.views) != 0 {
+		t.Fatalf("unexpected recorded views=%+v", views.views)
 	}
 }
 
-// A view the server cannot record is not served: peek-then-submit would
-// otherwise verify as an unassisted solve.
-func TestSolutionsEndpointFailsClosedWhenTheViewCannotBeRecorded(t *testing.T) {
+func TestSolutionsEndpointServesEvenWhenRecorderIsUnwiredOrFails(t *testing.T) {
 	viewer := &identitykit.Profile{ID: "00000000-0000-0000-0000-000000000004", PlanID: "free", SubscriptionStatus: "none"}
 	for name, rec := range map[string]SolutionViewRecorder{
 		"unwired":      nil,
@@ -113,8 +111,8 @@ func TestSolutionsEndpointFailsClosedWhenTheViewCannotBeRecorded(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			h := solutionsHandler(t, viewer, rec)
 			res := getSolutions(h)
-			if res.Code != http.StatusServiceUnavailable {
-				t.Fatalf("status=%d body=%s, want 503", res.Code, res.Body.String())
+			if res.Code != http.StatusOK {
+				t.Fatalf("status=%d body=%s, want 200", res.Code, res.Body.String())
 			}
 		})
 	}

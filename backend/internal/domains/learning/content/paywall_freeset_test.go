@@ -132,12 +132,106 @@ func TestPublishedProblemIncludesSolutionsForGuests(t *testing.T) {
 		t.Fatalf("guest published problem must include full learning content: %+v", access)
 	}
 	got := fetchProblem(t, h, "/api/content/problems/two-sum")
-	if got.Locked || len(got.Solutions) != 0 || len(got.SolutionMeta) != 2 || got.SolutionMeta[1].File != "variants/brute.java" || len(got.Quiz) != 1 {
-		t.Fatalf("guest published problem must carry solutionMeta and quiz without raw solution code: %+v", got)
+	if got.Locked || len(got.Solutions) != 2 || len(got.SolutionMeta) != 2 || got.Solutions[1].File != "variants/brute.java" || got.SolutionMeta[1].File != "variants/brute.java" || len(got.Quiz) != 1 {
+		t.Fatalf("guest published problem must carry full solutions, solutionMeta, and quiz: %+v", got)
 	}
 	sols := fetchProblemSolutions(t, h, "/api/content/problems/two-sum/solutions")
 	if sols.Locked || len(sols.Solutions) != 2 || sols.Solutions[1].File != "variants/brute.java" {
 		t.Fatalf("guest /solutions must include every solution: %+v", sols)
+	}
+}
+
+func TestOpenLibraryForFreeAccountsAndGuestTasterOnNonEasyProblems(t *testing.T) {
+	t.Cleanup(invalidateCatalogCache)
+	easyProbID := "two-sum"
+	mediumProbID := "three-sum"
+	easyItem := publishedContentItemForTest(&ContentItem{
+		ID: "easy-item", Kind: problemItemKind, CourseID: "arrays", TopicID: "t1",
+		Difficulty: ptr("Easy"), ProblemID: &easyProbID, Title: "Two Sum",
+	})
+	mediumItem := publishedContentItemForTest(&ContentItem{
+		ID: "medium-item", Kind: problemItemKind, CourseID: "arrays", TopicID: "t1",
+		Difficulty: ptr("Medium"), ProblemID: &mediumProbID, Title: "3Sum",
+	})
+	freeSet := &stubFreeSet{
+		active:     true,
+		ids:        []string{"easy-item"},
+		tasteCount: 24,
+		ruleFree:   map[string]bool{"arrays/Easy": true},
+		guestRules: true,
+	}
+	engine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagPremiumContent},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "free", EntitlementKey: entitlementkit.FlagExtraSolutions},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPremiumContent},
+		{SourceKind: entitlement.RuleSourcePlan, SourceID: "pro", EntitlementKey: entitlementkit.FlagPersonalization},
+	}, map[string]entitlement.EntitlementDef{
+		entitlementkit.FlagPremiumContent:  {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
+		entitlementkit.FlagExtraSolutions:  {Key: entitlementkit.FlagExtraSolutions, Kind: "flag", Active: true},
+		entitlementkit.FlagPersonalization: {Key: entitlementkit.FlagPersonalization, Kind: "flag", Active: true},
+	})
+	newHandler := func(auth stubAuth, problem *ContentProblem) *Handler {
+		invalidateCatalogCache()
+		h := NewHandler(&stubStore{
+			courses: []ContentCourse{{ID: "arrays", Topics: []ContentTopic{{ID: "t1", Items: []ContentItem{*easyItem, *mediumItem}}}}},
+			problem: problem,
+			itemIDsByProb: map[string][]string{
+				easyProbID:   {easyItem.ID},
+				mediumProbID: {mediumItem.ID},
+			},
+		}, auth)
+		h.SetEntitlementEngine(engine)
+		h.SetFreeSet(freeSet)
+		return h
+	}
+
+	// Signed-in Free member opens Medium problems AND their full solutions directly.
+	memberProb := fullyPopulatedProblem()
+	memberProb.ID = mediumProbID
+	memberProb.Difficulty = "Medium"
+	member := newHandler(freeSetFree, memberProb)
+	memberItems := catalogItemsByID(fetchCatalog(t, member))
+	if memberItems[easyItem.ID].Locked || memberItems[mediumItem.ID].Locked {
+		t.Fatalf("signed-in Free member must open both Easy and Medium items: %+v", memberItems)
+	}
+	if memberItems[mediumItem.ID].AccessTier != accessTierFree {
+		t.Fatalf("Medium item accessTier=%q, want %q", memberItems[mediumItem.ID].AccessTier, accessTierFree)
+	}
+	gotMember := fetchProblem(t, member, "/api/content/problems/"+mediumProbID)
+	if gotMember.Locked || len(gotMember.Solutions) != 2 || len(gotMember.Quiz) != 1 {
+		t.Fatalf("signed-in Free member lost Medium problem solutions or quiz: %+v", gotMember)
+	}
+	if member.ProblemLockedForProfile(context.Background(), freeSetFree.profile, mediumProbID) {
+		t.Fatal("signed-in Free member must not be locked on Medium problem writes")
+	}
+
+	// Signed-out Guest gets Easy open with full solutions, and Medium as read-only preview prompting free sign-in.
+	guestEasy := fullyPopulatedProblem()
+	guest := newHandler(freeSetGuest, guestEasy)
+	guestItems := catalogItemsByID(fetchCatalog(t, guest))
+	if guestItems[easyItem.ID].Locked {
+		t.Fatalf("guest Easy item must be open: %+v", guestItems[easyItem.ID])
+	}
+	if !guestItems[mediumItem.ID].Locked || !guestItems[mediumItem.ID].Unlock.RequiresAuth || guestItems[mediumItem.ID].Unlock.MinPlan != "free" || guestItems[mediumItem.ID].Unlock.Access != entitlementkit.AccessRead {
+		t.Fatalf("guest Medium item must serve read-tier sign-in hint: %+v", guestItems[mediumItem.ID].Unlock)
+	}
+	gotGuestEasy := fetchProblem(t, guest, "/api/content/problems/"+easyProbID)
+	if gotGuestEasy.Locked || len(gotGuestEasy.Solutions) != 2 {
+		t.Fatalf("guest Easy problem must include full solutions: %+v", gotGuestEasy)
+	}
+	guestMedium := fullyPopulatedProblem()
+	guestMedium.ID = mediumProbID
+	guestMedium.Difficulty = "Medium"
+	guestMedHandler := newHandler(freeSetGuest, guestMedium)
+	gotGuestMed := fetchProblem(t, guestMedHandler, "/api/content/problems/"+mediumProbID)
+	if !gotGuestMed.Locked || gotGuestMed.Unlock.Access != entitlementkit.AccessRead || !gotGuestMed.Unlock.RequiresAuth || gotGuestMed.Unlock.MinPlan != "free" {
+		t.Fatalf("guest Medium problem must serve read-tier sign-in preview: %+v", gotGuestMed.Unlock)
+	}
+	if gotGuestMed.Narrative == "" || len(gotGuestMed.Solutions) != 0 {
+		t.Fatalf("guest Medium preview must keep narrative and withhold solutions until free sign-in: %+v", gotGuestMed)
+	}
+	if !guestMedHandler.ProblemLockedForProfile(context.Background(), nil, mediumProbID) {
+		t.Fatal("guest Medium problem must remain locked for practice writes")
 	}
 }
 

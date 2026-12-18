@@ -85,19 +85,23 @@ export function buildFreeTierCopy(
   return {
     readLead: lead,
     freeLead: lead,
-    freeBlurb: `${lead}, Doodles, Similarity, and practice saved in this browser, with ${
+    freeBlurb: `${lead}, reference solutions in every language, Doodles, Code Insights, Similarity, and practice saved in this browser, with ${
       freeTaste ? `${freeTaste} and ` : ''
     }one live Canvas board.`,
     proBlurb,
-    faqAnswer: `Browse ${library.charAt(0).toLowerCase()}${library.slice(1)}, lessons, and Memory Rooms without an account.${
-      full ? '' : ' You can also preview Medium and Hard problem statements.'
-    } ${keepsLine} Free also includes ${
-      freeTaste ? `${freeTaste}, ` : ''
-    }one live Canvas board, job search, and application tracking.`,
+    faqAnswer: full
+      ? `Open the full problem library, reference solutions, lessons, and Memory Rooms free with an account, or explore Easy problems and the Free Practice set without signing in. ${keepsLine} Free also includes ${
+          freeTaste ? `${freeTaste}, ` : ''
+        }one live Canvas board, job search, and application tracking.`
+      : `Browse ${library.charAt(0).toLowerCase()}${library.slice(1)}, lessons, and Memory Rooms without an account. You can also preview Medium and Hard problem statements. ${keepsLine} Free also includes ${
+          freeTaste ? `${freeTaste}, ` : ''
+        }one live Canvas board, job search, and application tracking.`,
     heroLede: `${lead}. ${proBlurb}`,
-    ctaLede: 'Start learning with free Easy problems, lessons, Memory Rooms, and recall practice.',
+    ctaLede: full
+      ? 'Start learning with the full problem library, reference solutions, lessons, Memory Rooms, and recall practice.'
+      : 'Start learning with free Easy problems, lessons, Memory Rooms, and recall practice.',
     profileLede: full
-      ? 'Sign in free to keep your bookmarks and tags. Pro saves your progress, notes, and plans to your account on every device.'
+      ? 'Sign in free to open every problem and keep your bookmarks and tags. Pro saves your progress, notes, and plans to your account on every device.'
       : 'Sign in free to keep your bookmarks and tags. Pro opens Medium and Hard problems and saves your progress, notes, and plans to your account on every device.',
     toolboxLede: `${lead}. ${proBlurb}`,
     keepsLine,

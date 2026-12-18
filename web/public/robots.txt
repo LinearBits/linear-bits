@@ -6,20 +6,11 @@ User-agent: *
 Allow: /
 # `Disallow:` is a prefix match and the longest match wins, so crawlable
 # pages nested under a disallowed prefix have to be allowed back explicitly.
+Allow: /learn/memory
 Allow: /company-prep
 Allow: /dojo/duel
-Allow: /learn/memory
-Allow: /learn/memory-language
-Allow: /learn/memory-rooms
-Allow: /learn/memory/city
-Allow: /learn/memory/palaces
-Allow: /learn/problems
 Allow: /learn/dojo
 Allow: /learn/map
-Allow: /learn/memory-alphabet
-Allow: /learn/mind-maps
-Allow: /learn/pattern-verse
-Allow: /learn/scenes
 Allow: /learn/certifications
 Allow: /learn/studio
 # tokenized account-activation flow
@@ -131,20 +122,11 @@ User-agent: YouBot
 Allow: /
 # `Disallow:` is a prefix match and the longest match wins, so crawlable
 # pages nested under a disallowed prefix have to be allowed back explicitly.
+Allow: /learn/memory
 Allow: /company-prep
 Allow: /dojo/duel
-Allow: /learn/memory
-Allow: /learn/memory-language
-Allow: /learn/memory-rooms
-Allow: /learn/memory/city
-Allow: /learn/memory/palaces
-Allow: /learn/problems
 Allow: /learn/dojo
 Allow: /learn/map
-Allow: /learn/memory-alphabet
-Allow: /learn/mind-maps
-Allow: /learn/pattern-verse
-Allow: /learn/scenes
 Allow: /learn/certifications
 Allow: /learn/studio
 # tokenized account-activation flow
@@ -263,20 +245,11 @@ User-agent: Timpibot
 Allow: /
 # `Disallow:` is a prefix match and the longest match wins, so crawlable
 # pages nested under a disallowed prefix have to be allowed back explicitly.
+Allow: /learn/memory
 Allow: /company-prep
 Allow: /dojo/duel
-Allow: /learn/memory
-Allow: /learn/memory-language
-Allow: /learn/memory-rooms
-Allow: /learn/memory/city
-Allow: /learn/memory/palaces
-Allow: /learn/problems
 Allow: /learn/dojo
 Allow: /learn/map
-Allow: /learn/memory-alphabet
-Allow: /learn/mind-maps
-Allow: /learn/pattern-verse
-Allow: /learn/scenes
 Allow: /learn/certifications
 Allow: /learn/studio
 # tokenized account-activation flow

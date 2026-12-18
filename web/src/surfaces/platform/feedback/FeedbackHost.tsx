@@ -31,7 +31,7 @@ export function FeedbackHost() {
   const displayName = profile?.display_name?.trim();
   const operator = isFeedbackOperator(profile);
   const triggerHidden =
-    route === 'mind-maps' || route === 'dojo' || (route === 'workspace' && problemFocused);
+    route === 'learn-memory' || route === 'dojo' || (route === 'workspace' && problemFocused);
   const triggerCompact = COMPACT_TRIGGER_ROUTES.has(route);
 
   const extraContext = useMemo(() => {

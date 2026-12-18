@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PUBLIC_PROBLEM_PREVIEWS } from '@/content/publicProblemPreviews';
 import { publicProblemPath } from '@/surfaces/learning/learn/public-problems/publicProblemsSeo';
+import { pathRedirect } from '../../../scripts/productionServer.mjs';
 import { NOINDEX_SHELL_TITLES } from './routes';
 import { TITLE_SUFFIX } from './site';
 
@@ -134,35 +135,28 @@ describe('seo-route-shells.json', () => {
   });
 
   /**
-   * A problem page shared into Slack or X used to preview as the site-wide
-   * brand card. Every `/learn/problems/` shell now points og:image at an image
-   * of its own — the room plate for the previews, a rendered social card for
-   * every statement page — with the dimensions scrapers need to lay it out.
+   * Consolidated Memory System shells live under `/learn/memory*`, while legacy
+   * `/learn/problems/:slug` entrypoints 301 directly to Studio (`?item=&focus=problem`).
    */
-  it('gives every open problem and statement shell its own social image and omits paid room art', () => {
-    const lockedTourPaths = new Set(
-      PUBLIC_PROBLEM_PREVIEWS.filter((preview) => preview.locked).map((preview) =>
-        publicProblemPath(preview.itemId),
-      ),
-    );
-    const problemPaths = Object.keys(shells).filter((path) => path.startsWith('/learn/problems/'));
-    expect(problemPaths.length).toBeGreaterThan(300);
-    for (const path of problemPaths) {
-      const shell = shells[path]!;
-      if (lockedTourPaths.has(path)) {
-        expect(shell.image, `${path} locked preview image`).toBeUndefined();
-        continue;
-      }
-      expect(shell.image, `${path} image`).toMatch(/^https:\/\/linearbits\.com\/|^https:\/\//);
-      expect(shell.image, `${path} image`).not.toMatch(/og-image\.(png|svg)$/);
-      expect(shell.imageAlt, `${path} imageAlt`).toBeTruthy();
-      expect(shell.imageWidth, `${path} imageWidth`).toBeGreaterThanOrEqual(1200);
-      expect(shell.imageHeight, `${path} imageHeight`).toBeGreaterThanOrEqual(630);
-      if (shell.image!.includes('/og/problems/')) {
-        const file = decodeURIComponent(new URL(shell.image!).pathname.slice(1));
-        expect(existsSync(join(publicDir, file)), `${path} card file`).toBe(true);
-      }
+  it('ships shells for the consolidated Memory System hub and redirects legacy problem slugs to Studio', () => {
+    const shellPaths = Object.keys(shells);
+    expect(shells['/learn/memory']).toBeDefined();
+    expect(shells['/learn/memory/rooms']).toBeDefined();
+    expect(shells['/learn/memory/worlds']).toBeDefined();
+    expect(shells['/learn/memory/recall']).toBeDefined();
+    expect(shellPaths.filter((path) => path.startsWith('/learn/memory/grammar/')).length).toBe(15);
+    expect(
+      shellPaths.filter((path) => path.startsWith('/learn/memory/recall/')).length,
+    ).toBeGreaterThanOrEqual(20);
+
+    for (const preview of PUBLIC_PROBLEM_PREVIEWS) {
+      const legacyPath = publicProblemPath(preview.itemId);
+      const target = pathRedirect({ method: 'GET', url: legacyPath });
+      expect(target, `${legacyPath} redirect`).toMatch(/^\/learn\/memory\/rooms#p\/.+$/);
     }
+    expect(pathRedirect({ method: 'GET', url: '/learn/problems/binary-search-recursive' })).toBe(
+      '/learn/studio?item=binary-search-recursive&focus=problem',
+    );
   });
 
   it('renders exactly one h1 and parseable JSON-LD per shell', () => {

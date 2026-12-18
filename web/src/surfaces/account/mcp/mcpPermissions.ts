@@ -70,12 +70,7 @@ const PASSTHROUGH_OAUTH_SCOPES = new Set([
 ]);
 
 export const LINEAR_MCP_REPO_URL = 'https://github.com/LinearBits/linear-mcp';
-export const LINEAR_MCP_BUNDLE_URL = `${LINEAR_MCP_REPO_URL}/releases/latest/download/linearbits.mcpb`;
-
-export const ASSISTANT_CONNECTORS = [
-  { id: 'claude', label: 'Claude', url: 'https://claude.ai/settings/connectors' },
-  { id: 'chatgpt', label: 'ChatGPT', url: 'https://chatgpt.com/#settings/Connectors' },
-] as const;
+const LINEAR_MCP_BUNDLE_URL = `${LINEAR_MCP_REPO_URL}/releases/latest/download/linearbits.mcpb`;
 
 export interface OneClickInstaller {
   id: string;
@@ -95,12 +90,12 @@ function encodeBase64Utf8(value: string): string {
   return '';
 }
 
-export function buildCursorDeeplink(mcpUrl: string): string {
+function buildCursorDeeplink(mcpUrl: string): string {
   const config = encodeBase64Utf8(JSON.stringify({ url: mcpUrl }));
   return `cursor://anysphere.cursor-deeplink/mcp/install?name=linearbits&config=${encodeURIComponent(config)}`;
 }
 
-export function buildVSCodeDeeplink(mcpUrl: string, insiders = false): string {
+function buildVSCodeDeeplink(mcpUrl: string, insiders = false): string {
   const scheme = insiders ? 'vscode-insiders' : 'vscode';
   const payload = JSON.stringify({ name: 'linearbits', type: 'http', url: mcpUrl });
   return `${scheme}:mcp/install?${encodeURIComponent(payload)}`;

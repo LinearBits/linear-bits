@@ -1,7 +1,6 @@
 /** @vitest-environment happy-dom */
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { RoomsStudio } from './RoomsStudio';
 import { RoomsStudioContent } from './RoomsStudioContent';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -60,15 +59,14 @@ it('toggles a view switch from its label', () => {
   expect(screen.queryByRole('group', { name: 'Floor plan overlay' })).toBeNull();
 });
 
-it('opens the loading outline at the remembered spacing', () => {
+it('persists density in storage across mounts', () => {
   window.localStorage.setItem(
     STORAGE_KEYS.ROOMS_STUDIO_VIEW,
     JSON.stringify({ density: 'compact' }),
   );
-  render(<RoomsStudio />);
-  const outline = screen.getByText('Opening the rooms…').closest('.rooms-studio');
-  expect(outline?.getAttribute('data-density')).toBe('compact');
-  expect(screen.getByRole('status').hasAttribute('aria-busy')).toBe(false);
+  const { container } = render(<RoomsStudioContent />);
+  const studio = container.querySelector('.rooms-studio');
+  expect(studio?.getAttribute('data-density')).toBe('compact');
 });
 
 it('names each world with its room count', () => {

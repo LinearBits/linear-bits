@@ -15,17 +15,17 @@ export default defineModule({
   order: 86,
   scope: 'personal',
   featureFlag: 'rooms_studio',
-  basePath: '/learn/rooms-studio',
+  basePath: '/learn/memory/worlds',
   backendModules: [],
   requires: ['learn'],
   commands: [
     {
       id: 'learning-rooms-studio-open',
-      title: 'Open 3D Rooms Studio',
+      title: 'Open 2D/3D Worlds',
       subtitle: 'Explore interactive 3D memory rooms and diorama scenes',
       keywords: ['rooms', '3d', 'studio', 'memory', 'diorama', 'palace'],
       icon: Box,
-      run: (host) => host.navigate('/learn/rooms-studio'),
+      run: (host) => host.navigate('/learn/memory/worlds'),
     },
   ],
 });

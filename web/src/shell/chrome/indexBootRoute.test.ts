@@ -94,7 +94,7 @@ describe('index.html boot route', () => {
 
   it('keeps the route-specific sections and paints nothing on other routes', () => {
     expect(bootAt('/learn')).toEqual({ route: 'learn', heroPreloaded: false });
-    expect(bootAt('/learn/memory-language/search-and-order')).toEqual({
+    expect(bootAt('/learn/memory/grammar/search-and-order')).toEqual({
       route: 'memory-chapter',
       heroPreloaded: false,
     });

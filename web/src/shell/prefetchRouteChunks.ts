@@ -12,11 +12,7 @@
  * in lazy()) lets the browser fetch them in parallel.
  */
 
-export {
-  prefetchLearnDashboard,
-  prefetchMemoryRooms,
-  prefetchPlansSurface,
-} from './prefetchHubChunks';
+export { prefetchLearnDashboard, prefetchPlansSurface } from './prefetchHubChunks';
 // Leaf-of-a-leaf: the scratch warmer lives beside its own feature because the
 // hub-chunk warmer's dynamic imports reach the surfaces that call it.
 export { prefetchScratchPad } from '@/surfaces/learning/learn/scratch/prefetchScratchPad';
@@ -28,9 +24,9 @@ import {
 import { memoizedImport } from './memoizedImport';
 
 export { memoizedImport };
-import { prefetchCatalogProvider, prefetchMemoryRoomsPage } from '@/shell/prefetchRoomChunks';
+import { prefetchCatalogProvider } from '@/shell/prefetchRoomChunks';
 
-export { prefetchCatalogProvider, prefetchMemoryRoomsPage };
+export { prefetchCatalogProvider };
 
 export const prefetchWorkspace = memoizedImport(() => import('@/shell/workspace/WorkspaceRoot'));
 export const prefetchInterviewAccountGate = memoizedImport(
@@ -39,9 +35,8 @@ export const prefetchInterviewAccountGate = memoizedImport(
 const prefetchInterviewBoardStage = memoizedImport(
   () => import('@/surfaces/career/interview/board/InterviewBoardStage'),
 );
-export { prefetchMemoryLanguagePage } from './memoryLanguageChunks';
-export const prefetchPublicProblemsPage = memoizedImport(
-  () => import('@/surfaces/learning/learn/public-problems/PublicProblemsPage'),
+export const prefetchMemoryHubPage = memoizedImport(
+  () => import('@/surfaces/learning/learn/memory/MemoryHubPage'),
 );
 export const prefetchLearnMapPage = memoizedImport(
   () => import('@/surfaces/learning/learn/map/LearnMapPage'),
@@ -52,20 +47,8 @@ export const prefetchDojoRouteRoot = memoizedImport(
 export const prefetchAnalyticsPage = memoizedImport(
   () => import('@/surfaces/learning/learn/analytics/AnalyticsPage'),
 );
-export const prefetchMindMapsPage = memoizedImport(
-  () => import('@/surfaces/learning/learn/mind-maps/MindMapsPage'),
-);
 export const prefetchCertificationsPage = memoizedImport(
   () => import('@/surfaces/learning/learn/certifications/CertificationsPage'),
-);
-export const prefetchMemoryAlphabetPage = memoizedImport(
-  () => import('@/surfaces/learning/learn/memory-alphabet/MemoryAlphabetPage'),
-);
-// Leaf-of-a-leaf like the scratch warmer: MemoryAlphabetPage reuses this
-// promise for its lazy body, so it must not import this file back.
-export { prefetchMemoryAlphabetContent } from '@/surfaces/learning/learn/memory-alphabet/prefetchMemoryAlphabetContent';
-export const prefetchPatternVersePage = memoizedImport(
-  () => import('@/surfaces/learning/learn/pattern-verse/PatternVersePage'),
 );
 export const prefetchPricingPage = memoizedImport(
   () => import('@/surfaces/commerce/billing/pages/PricingPage'),

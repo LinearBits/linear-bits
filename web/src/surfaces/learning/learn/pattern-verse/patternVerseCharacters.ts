@@ -3,7 +3,6 @@ import type { PatternVerseCharacterId } from './patternVersePortraitAssets';
 
 export {
   PATTERN_VERSE_CHARACTER_IDS,
-  patternVersePortraitThumb,
   type PatternVerseCharacterId,
 } from './patternVersePortraitAssets';
 
@@ -242,11 +241,6 @@ export const PATTERN_VERSE_CHARACTERS: readonly PatternVerseCharacter[] = [
 export const PATTERN_VERSE_CHARACTER_BY_ID = Object.freeze(
   Object.fromEntries(PATTERN_VERSE_CHARACTERS.map((character) => [character.id, character])),
 ) as Readonly<Record<PatternVerseCharacterId, PatternVerseCharacter>>;
-
-export const PATTERN_VERSE_CITY_ASSETS = Object.freeze({
-  aerial: asset('pattern-verse/city-room-samples/algorithm-city-aerial.webp'),
-  completeRoom: asset('pattern-verse/city-room-samples/first-complete-memory-room.webp'),
-});
 
 export const PATTERN_VERSE_ROOMS = PATTERN_VERSE_CHARACTERS.map((character) => character.room);
 

@@ -261,7 +261,7 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
   printable_packs: 'Printable study packs',
   timed_assessments: 'Timed assessments',
   // Rebuilt with the live library size when the caller passes one.
-  premium_content: 'Medium & Hard problems (complete library)',
+  premium_content: 'Full problem library (Easy, Medium & Hard)',
   problem_scenes: 'Memory House & Scene Book',
   plans: 'Practice',
   learn: 'Library & lessons',
@@ -285,32 +285,26 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
  * and "Algorithm games" would double-count Game Dojos as a free checkmark.
  */
 const LEARN_CARD_FEATURES: Record<string, string[]> = {
-  free: ['problem_scenes', 'timed_assessments', 'learn'],
-  pro: [
-    'premium_content',
-    'personalization',
-    'code_execution',
-    AI_COACH_KEY,
-    POST_SOLVE_KEY,
-    'auto_apply',
-  ],
+  free: ['premium_content', 'extra_solutions', 'problem_scenes', 'timed_assessments', 'learn'],
+  pro: ['personalization', 'code_execution', AI_COACH_KEY, POST_SOLVE_KEY, 'auto_apply'],
 };
 
 /**
  * What a plan row without a `features` list is taken to grant. The catalog's
  * own list is the authority (admin → Billing catalog → Pro features); this is
  * only for a malformed or pre-features row. Saving learning to the account and
- * Medium/Hard problems require Pro.
+ * hosted execution require Pro.
  */
 const LEGACY_PUBLIC_GRANTS = [
   'learn',
+  'premium_content',
   'memorization',
   'problem_scenes',
   'timed_assessments',
   'printable_packs',
   'extra_solutions',
 ];
-const LEGACY_PAID_GRANTS = ['premium_content', 'personalization', 'code_execution', 'auto_apply'];
+const LEGACY_PAID_GRANTS = ['personalization', 'code_execution', 'auto_apply'];
 
 function legacyGrantsFor(planId: string): string[] {
   return planId === 'pro' ? [...LEGACY_PUBLIC_GRANTS, ...LEGACY_PAID_GRANTS] : LEGACY_PUBLIC_GRANTS;
@@ -390,7 +384,7 @@ const LEARN_FEATURE_DESCRIPTIONS: Record<string, string> = {
   personalization:
     'Progress, notes, drafts, plans, and review history sync to every device, or stay on one if you prefer. On Free they save in this browser.',
   premium_content:
-    'Practice all Medium and Hard problems with solutions, Doodles, Similarity, and Memory Rooms. Easy problems are free.',
+    'Practice every Easy, Medium, and Hard problem with reference solutions, Doodles, Code Insights, Similarity, and Memory Rooms — free with an account.',
   extra_solutions: 'Read reference and alternate solutions in every available language.',
   problem_scenes: 'Explore Memory Rooms, Scene Book, Memory Alphabet, and Memory Language.',
   timed_assessments: 'Take timed assessments free with an allowance; Pro raises it.',
@@ -436,7 +430,7 @@ function allowanceCopy(
   const labels: Record<string, string> = {};
   const descriptions: Record<string, string> = {};
   if (problemCount && problemCount > 0) {
-    labels.premium_content = `All Medium & Hard problems (${problemCount}-problem library)`;
+    labels.premium_content = `Full problem library (${problemCount} problems)`;
   }
   const paidRuns = resolvePlanAllowance(plans, paidPlanId, 'sandbox_runs');
   const paidTraces = resolvePlanAllowance(plans, paidPlanId, 'debug_traces');

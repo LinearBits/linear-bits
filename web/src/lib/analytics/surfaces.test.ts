@@ -12,7 +12,7 @@ describe('semantic analytics surfaces', () => {
     expect(getAnalyticsSurface('learn', 'lesson', false)).toBe('learning_lesson');
     expect(getAnalyticsSurface('learn', 'quiz', false)).toBe('learning_quiz');
     expect(getAnalyticsSurface('workspace', 'problem', false)).toBe('learning_problem');
-    expect(getAnalyticsSurface('problems', 'dashboard', false)).toBe('learning_problem');
+    expect(getAnalyticsSurface('learn-memory', 'dashboard', false)).toBe('memory_language');
     expect(getAnalyticsSurface('animation-hub', 'dashboard', false)).toBe('animation_hub');
     expect(getAnalyticsSurface('profile', 'dashboard', true)).toBe('published_page');
   });

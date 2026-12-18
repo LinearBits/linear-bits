@@ -285,7 +285,7 @@ describe('AnalyticsPage', () => {
     }
   });
 
-  it('expands the seven-day details without changing the selected analytics section', () => {
+  it('expands the seven-day details without changing the selected analytics section', async () => {
     render(<AnalyticsPage />);
     fireEvent.click(screen.getByRole('tab', { name: /Credentials & Certificates/i }));
     const toggle = screen.getByRole('button', { name: /Show daily detail/ });
@@ -299,7 +299,7 @@ describe('AnalyticsPage', () => {
     );
     fireEvent.click(toggle);
     expect(screen.queryByRole('list', { name: 'Activity by day' })).toBeNull();
-    expect(screen.getByTestId('mock-certificates')).toBeTruthy();
+    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
   });
 
   it('switches between visualizer suite, certificates, and pulse tabs', async () => {
@@ -310,7 +310,7 @@ describe('AnalyticsPage', () => {
 
     // Click certificates tab
     fireEvent.click(screen.getByRole('tab', { name: /Credentials & Certificates/i }));
-    expect(screen.getByTestId('mock-certificates')).toBeTruthy();
+    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
 
     // Click pulse tab
     fireEvent.click(screen.getByRole('tab', { name: /Ecosystem Pulse/i }));
@@ -334,7 +334,7 @@ describe('AnalyticsPage', () => {
     expect(enterLearn).toHaveBeenCalledWith('scheduling');
 
     fireEvent.click(screen.getByRole('button', { name: /View Tracks/i }));
-    expect(screen.getByTestId('mock-certificates')).toBeTruthy();
+    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
   });
 
   it('withholds review numbers until the memorization entitlement allows them', () => {
@@ -390,7 +390,7 @@ describe('AnalyticsPage', () => {
     expect(enterPlans).not.toHaveBeenCalled();
   });
 
-  it('wires the section tabs to their panel and moves with arrow keys', () => {
+  it('wires the section tabs to their panel and moves with arrow keys', async () => {
     render(<AnalyticsPage />);
     const tabs = within(screen.getByRole('tablist', { name: 'Analytics Surface Views' }));
     const activeSection = (name: string) => {
@@ -409,7 +409,7 @@ describe('AnalyticsPage', () => {
     const certificates = activeSection('Credentials & Certificates');
     expect(document.activeElement).toBe(certificates);
     expect(suite.tabIndex).toBe(-1);
-    expect(screen.getByTestId('mock-certificates')).toBeTruthy();
+    expect(await screen.findByTestId('mock-certificates')).toBeTruthy();
 
     fireEvent.keyDown(certificates, { key: 'End' });
     const pulse = activeSection('Ecosystem Pulse');

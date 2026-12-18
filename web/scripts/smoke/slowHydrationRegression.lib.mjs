@@ -2,14 +2,14 @@ export function learnPerformanceRoutes(authenticated = false) {
   return [
     '/learn',
     '/learn/plans',
-    '/learn/pattern-verse',
+    '/learn/memory',
     '/learn/map',
     '/learn/dojo',
-    '/learn/mind-maps',
+    '/learn/memory/recall',
     '/learn/certifications',
     '/start',
     '/pricing',
-    '/learn/memory-rooms#p/two-sum-sorted',
+    '/learn/memory/rooms#p/two-sum-sorted',
     '/learn/studio?item=two-sum-sorted&focus=problem',
     ...(authenticated ? ['/admin/users'] : []),
   ];
@@ -47,7 +47,7 @@ export function routePerformanceSurfaceContract(pathname) {
       forbiddenText: [],
     };
   }
-  if (pathname === '/learn/memory-rooms') {
+  if (pathname === '/learn/memory/rooms') {
     const readySelector = '.mroom-preview, .mroom-page__study, .mroom-page__empty';
     return {
       expectedPathname: pathname,
@@ -118,16 +118,14 @@ export function expectedRoute(pathname) {
   if (pathname === '/' || pathname === '/home') return 'home';
   if (pathname === '/learn') return 'learn';
   if (pathname === '/learn/plans') return 'plans';
-  if (pathname === '/learn/pattern-verse') return 'pattern-verse';
+  if (pathname === '/learn/memory' || pathname.startsWith('/learn/memory/')) {
+    return 'learn-memory';
+  }
   if (pathname === '/start') return 'onboarding';
   if (pathname === '/pricing') return 'pricing';
   if (pathname === '/learn/map' || pathname.startsWith('/learn/map/')) return 'course';
   if (pathname === '/learn/dojo' || pathname === '/dojo') return 'dojo';
-  if (pathname === '/learn/mind-maps' || pathname.startsWith('/learn/mind-maps/')) {
-    return 'mind-maps';
-  }
   if (pathname === '/learn/certifications') return 'certifications';
-  if (pathname === '/learn/memory-rooms') return 'memory-rooms';
   if (pathname === '/learn/studio' || pathname.startsWith('/learn/studio/')) return 'workspace';
   if (pathname === '/admin' || pathname.startsWith('/admin/')) return 'admin';
   if (pathname.startsWith('/verify')) return 'verify';

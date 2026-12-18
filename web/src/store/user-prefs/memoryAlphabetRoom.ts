@@ -4,7 +4,7 @@ import {
 } from '@/lib/memory/memoryAlphabetPersonal';
 import { isRecord } from '@/lib/utils/isRecord';
 
-export const ROOM_LIMITS = Object.freeze({
+const ROOM_LIMITS = Object.freeze({
   maxItems: 6,
   maxIdLength: 80,
   maxTitleLength: 60,

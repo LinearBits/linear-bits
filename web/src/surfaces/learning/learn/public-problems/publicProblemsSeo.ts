@@ -14,8 +14,6 @@ import {
   type SeoRoute,
 } from '@/lib/seo';
 
-export { MEMORY_GALLERY_LABEL };
-
 const PUBLIC_PROBLEMS_PATH = '/learn/problems';
 
 /** A problem's public page: its clean slug when it has one, else its item id. */
@@ -47,22 +45,11 @@ export function publicProblemRedirects(): Record<string, string> {
  * renders the room in place. It used to be `/learn/memory-rooms#p/{id}`, a
  * fragment search engines drop — every card and shell link pointed at one URL.
  */
-export function publicMemoryRoomPath(itemId: string): string {
+function publicMemoryRoomPath(itemId: string): string {
   return publicProblemPath(itemId);
 }
 
-/**
- * Hub words shared by the live page and the crawler shell. A different H1 in
- * seo-route-shells.json was the first sentence Google and a paid-ad click saw.
- */
-export const PUBLIC_PROBLEMS_HUB_EYEBROW = 'Free to read · 22 interview patterns';
-export const PUBLIC_PROBLEMS_HUB_H1 =
-  'Build a memory palace for the patterns interviews keep asking.';
-export const PUBLIC_PROBLEMS_HUB_LANGUAGE_CTA = 'Read the Memory language';
-export const PUBLIC_PROBLEMS_HUB_TOUR =
-  'Explore the illustrated rooms for the patterns the app teaches. Open a room to practice recalling its pattern.';
-
-export function publicProblemSeoDescription(preview: PublicProblemPreview): string {
+function publicProblemSeoDescription(preview: PublicProblemPreview): string {
   const suffix = preview.room
     ? ` One visual room and recall prompt for ${preview.pattern}.`
     : ` A ${preview.pattern} problem; its memory room is part of Pro.`;

@@ -46,7 +46,8 @@ export function ReadCardView({
   );
   const code = block.code?.text?.trim() || resolvedVariant?.text?.trim() || '';
   const lang = resolvedVariant?.lang ?? block.code?.lang ?? DEFAULT_PROGRAMMING_LANGUAGE;
-  const needsCodeReveal = !code && Boolean(block.code) && solutionView.needsConsent;
+  const needsCodeReveal =
+    !code && Boolean(block.code) && (solutionView.needsConsent || solutionView.recording);
   const hasCodeTab = Boolean(code || needsCodeReveal);
   const pattern = block.pattern ?? concept.pattern;
   const [tab, setTab] = useState<'concept' | 'code'>('concept');
@@ -132,6 +133,10 @@ export function ReadCardView({
                     fill
                     className="min-h-0 flex-1"
                   />
+                ) : solutionView.recording ? (
+                  <div className="grid min-h-0 flex-1 place-items-center p-4 text-[length:var(--fs-sm)] text-ink3">
+                    Loading reference solution…
+                  </div>
                 ) : (
                   <div className="grid min-h-0 flex-1 place-items-center p-4">
                     <SolutionViewConsent gate={solutionView} title="Reference solution" />

@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { BookA, Check, House, Lightbulb, ListChecks, Loader2, Sparkles, Type } from 'lucide-react';
+import { BookA, Check, Lightbulb, ListChecks, Loader2, Sparkles, Type } from 'lucide-react';
 import type { MemoryAlphabetMode } from '@/lib/navigation/memoryAlphabetRoute';
 import type {
   MemoryAlphabetChoiceApi,
@@ -33,11 +33,12 @@ interface MemoryAlphabetContentHeaderProps {
   busy: boolean;
   saveDisabled: boolean;
   onSave: () => void;
+  embedded?: boolean;
 }
 
 /**
  * The studio's tabs, progress, language and Save. Inside the app header they
- * ride in its page bar; without a header they keep their own bar.
+ * ride in its page bar; embedded inside `/learn/memory` or without a header they keep their own bar.
  */
 export function MemoryAlphabetContentHeader({
   t,
@@ -54,10 +55,10 @@ export function MemoryAlphabetContentHeader({
   busy,
   saveDisabled,
   onSave,
+  embedded = false,
 }: MemoryAlphabetContentHeaderProps) {
   const modes = [
     { id: 'build', label: t.build, icon: BookA },
-    { id: 'room', label: t.room, icon: House },
     { id: 'stories', label: t.stories, icon: Sparkles },
     { id: 'spell', label: t.spell, icon: Type },
     { id: 'drill', label: t.drill, icon: Lightbulb },
@@ -71,7 +72,7 @@ export function MemoryAlphabetContentHeader({
     document.getElementById(`alphabet-tab-${modes[next]!.id}`)?.focus();
   };
   const saveState = saveStateLabel(t, saveStatus, isSignedIn, draftsDirty);
-  const inHeader = useAppHeaderPageBarInHeader();
+  const inHeader = useAppHeaderPageBarInHeader() && !embedded;
   const dir = language === 'ar' ? 'rtl' : 'ltr';
 
   const controls = (

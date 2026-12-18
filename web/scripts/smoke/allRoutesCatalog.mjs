@@ -115,7 +115,6 @@ export function buildAllSmokeRoutes({
     ),
     selectorRoute('blindspot-test', 'blindspot-test', '.blindspot-title'),
     selectorRoute('company-prep', 'company-prep', '.company-portal-title'),
-    selectorRoute('big-o-atlas', 'big-o-atlas', '.atlas-title'),
     selectorRoute('dojo-duel', 'dojo/duel', '.duel-arena'),
     selectorRoute('embed-room', 'embed/room', '[data-testid="embed-room-container"]'),
     selectorRoute('streak-badge', 'streak-badge', '.lb-badge-tool-title'),
@@ -127,7 +126,6 @@ export function buildAllSmokeRoutes({
       'integrations/discord',
       '[data-testid="discord-integration-page"]',
     ),
-    selectorRoute('showcase', 'showcase', '[data-testid="memory-house-showcase-page"]'),
     {
       ...semanticRoute('pricing', 'pricing', 'pricing', 'Pricing — plans & billing'),
       expectedAnyText: ['Simple pricing. Start free.', "You're on"],
@@ -139,19 +137,14 @@ export function buildAllSmokeRoutes({
       expectedPath: 'jobs/resumes',
     },
     {
-      id: 'pattern-verse',
-      path: 'learn/pattern-verse',
-      expectedSelector: '[data-testid="pattern-verse-page"]',
+      id: 'learn-memory',
+      path: 'learn/memory',
+      expectedSelector: '[data-testid="memory-hub-page"]',
     },
     {
       id: 'certifications',
       path: 'learn/certifications',
       expectedAnyText: ['Claim a shareable DSA award.'],
-    },
-    {
-      id: 'memory-language',
-      path: 'learn/memory-language',
-      expectedSelector: '[data-testid="memory-language-page"]',
     },
     {
       id: 'articles',
@@ -163,41 +156,24 @@ export function buildAllSmokeRoutes({
       path: 'learn/youtube-studio',
       ...expectedNotFound('learn/youtube-studio'),
     },
-    semanticRoute('rooms-studio', 'learn/rooms-studio', 'rooms-studio', '3D Rooms Studio'),
     {
       id: 'animation-hub',
       path: 'learn/animation-hub',
       ...expectedNotFound('learn/animation-hub'),
-    },
-    {
-      id: 'memory-alphabet',
-      path: 'learn/memory-alphabet',
-      expectedSelector:
-        '[data-testid="memory-alphabet-page"] [role="tabpanel"] [role="radio"][aria-checked="true"]',
-      expectedAnyText: ['Memory alphabet is unavailable'],
-      allowStateFailure: true,
-    },
-    {
-      id: 'public-problems',
-      path: 'learn/problems',
-      expectedSelector: '.public-problems-hub',
     },
     ...acquisitionRoutes,
     ...freePracticeMemoryRoomRoutes(smokeRole),
     {
       ...featureGatedRoute(
         'memory-rooms',
-        'learn/memory-rooms',
+        'learn/memory/rooms',
         '[data-testid="memory-rooms-page"]',
       ),
-      // A bare visit opens the foyer; choosing a door adds its hash.
-      expectedPath: 'learn/memory-rooms',
+      expectedPath: 'learn/memory/rooms',
     },
-    // Deep link lives in the hash, so the page shell must still be the one that
-    // answers `/learn/memory-rooms` — a path segment here would be a 404.
     {
       id: 'memory-rooms-problem',
-      path: 'learn/memory-rooms#p/two-sum',
+      path: 'learn/memory/rooms#p/two-sum',
       expectedStateMode: 'all',
       ...{
         public: {
@@ -205,23 +181,39 @@ export function buildAllSmokeRoutes({
           expectedAnyText: ['Create your free account'],
         },
         free: {
-          expectedPath: 'learn/memory-rooms',
+          expectedPath: 'learn/memory/rooms',
           expectedHashPrefix: '#p/',
           expectedSelector: '[role="dialog"] h2',
           expectedAnyText: ['Two Sum II'],
         },
         pro: {
-          expectedPath: 'learn/memory-rooms#p/two-sum-sorted',
+          expectedPath: 'learn/memory/rooms#p/two-sum-sorted',
           expectedSelector:
             '[data-testid="memory-rooms-page"] [data-view="room"] .mroom-page__study',
         },
       }[smokeRole],
     },
     {
-      id: 'scenes',
-      path: 'learn/scenes',
-      expectedSelector: '.scene-book [role="region"]',
-      expectedHashPrefix: '#p/',
+      id: 'memory-worlds',
+      path: 'learn/memory/worlds',
+      expectedSelector: '[data-testid="memory-hub-page"]',
+    },
+    featureGatedRoute(
+      'memory-recall',
+      'learn/memory/recall',
+      '[data-testid="memory-hub-page"]',
+      mindMapsEnabled,
+    ),
+    featureGatedRoute(
+      'memory-recall-graphs',
+      'learn/memory/recall/graphs',
+      '[data-testid="mind-maps-page"]',
+      mindMapsEnabled,
+    ),
+    {
+      id: 'memory-alphabet',
+      path: 'learn/memory/recall?view=alphabet',
+      expectedSelector: '[data-testid="memory-hub-page"]',
     },
     semanticRoute('course-map', 'learn/map', 'course', 'Course map'),
     semanticRoute('course-map-arrays', 'learn/map/arrays', 'course', 'Course map'),
@@ -372,29 +364,17 @@ export function buildAllSmokeRoutes({
       path: 'experiments/topology',
       ...expectedNotFound('experiments/topology'),
     },
-    featureGatedRoute(
-      'mind-maps',
-      'learn/mind-maps',
-      '[data-testid="mind-maps-page"]',
-      mindMapsEnabled,
-    ),
-    featureGatedRoute(
-      'mind-maps-graphs',
-      'learn/mind-maps/graphs',
-      '[data-testid="mind-maps-page"]',
-      mindMapsEnabled,
-    ),
     {
       id: 'legacy-mind-map-atlas',
       path: 'experiments/mind-map-atlas',
       kind: 'local-redirect',
-      expectedPath: 'learn/mind-maps',
+      expectedPath: 'learn/memory/recall',
     },
     {
       id: 'legacy-mind-map-atlas-topic',
       path: 'experiments/mind-map-atlas/graphs',
       kind: 'local-redirect',
-      expectedPath: 'learn/mind-maps/graphs',
+      expectedPath: 'learn/memory/recall/graphs',
     },
     {
       ...semanticRoute('jobs-home', 'jobs', 'jobs', 'Jobs'),

@@ -33,22 +33,24 @@ describe('replayCmsPages', () => {
       expect(pages.get(slug)?.source, slug).toBe('009_platform_defaults_and_cms.sql');
       expect(pages.get(slug)?.root.length, slug).toBeGreaterThan(3);
     }
-    expect(pages.get('help')?.source).toBe('20261214043754_easy_only_free_problems.sql');
+    expect(pages.get('help')?.source).toBe('20261218022800_open_problem_library_and_solutions.sql');
     expect(pages.get('help')?.root.length).toBeGreaterThan(3);
   });
 
-  it('answers the Help free/pro questions with the Easy-only free-learning policy', () => {
+  it('answers the Help free/pro questions with the open problem library policy', () => {
     const help = replayCmsPages(repoMigrations()).get('help')!;
     const free = String(help.root.find((block) => block.id === 'help-free')?.data.body);
     const pro = String(help.root.find((block) => block.id === 'help-pro')?.data.body);
     expect(free).toMatch(
-      /^What is free\?\n\nEvery Easy problem, every lesson, and every topic checkpoint are free/,
+      /^What is free\?\n\nSign in free to open every problem across Easy, Medium, and Hard/,
     );
-    expect(free).toContain('Medium and Hard problems show a read-only preview');
+    expect(free).toContain(
+      'Medium and Hard problems show a read-only preview of the problem statement until you sign in free',
+    );
     expect(free).toContain('saved in this browser');
     expect(free).toContain('keeps your bookmarks, tags');
     expect(pro).toMatch(
-      /^What does Pro add\?\n\nPro unlocks every Medium and Hard problem in the library/,
+      /^What does Pro add\?\n\nPro saves your progress, notes, drafts, plans, and review history/,
     );
     for (const body of [free, pro]) {
       expect(body).not.toMatch(/20 core|full problem library|Java solutions|\d/);

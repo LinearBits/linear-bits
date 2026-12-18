@@ -1,12 +1,12 @@
-import { BookOpen, BrainCircuit, DoorOpen, Film, Sparkles, Users } from 'lucide-react';
+import { BookOpen, Box, BrainCircuit, DoorOpen, Sparkles } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 export default defineModule({
   id: 'learn-memory',
   suite: 'kernel',
-  title: 'Memory House',
+  title: 'Memory System',
   description:
-    'Explore Memory Rooms, review illustrated solutions in Scene Book and connect patterns with Mind Maps.',
+    'Consolidated visual learning workspace: Grammar & Cipher, Memory House & Scenes, 2D/3D Worlds, Mind Maps & Alphabet.',
   icon: DoorOpen,
   category: 'Learning',
   order: 30,
@@ -16,45 +16,38 @@ export default defineModule({
   pages: [
     {
       path: '',
-      href: '/learn/memory-rooms',
-      title: 'Memory House',
+      href: '/learn/memory',
+      title: 'Grammar & Cast',
+      icon: BookOpen,
+      featureFlag: 'memory_language',
+    },
+    {
+      path: 'rooms',
+      href: '/learn/memory/rooms',
+      title: 'Rooms & Scenes',
       icon: DoorOpen,
       featureFlag: 'memory_rooms',
     },
     {
-      path: 'scenes',
-      href: '/learn/scenes',
-      title: 'Scene Book',
-      icon: Film,
-      featureFlag: 'scenes',
+      path: 'worlds',
+      href: '/learn/memory/worlds',
+      title: '2D/3D Worlds',
+      icon: Box,
+      featureFlag: 'rooms_studio',
     },
     {
-      path: 'alphabet',
-      href: '/learn/memory-alphabet',
-      title: 'Memory Alphabet',
-      icon: Sparkles,
-      featureFlag: 'memory_alphabet',
-    },
-    {
-      path: 'mind-maps',
-      href: '/learn/mind-maps',
+      path: 'recall',
+      href: '/learn/memory/recall',
       title: 'Mind Maps',
       icon: BrainCircuit,
       featureFlag: 'mind_maps',
     },
     {
-      path: 'city-cast',
-      href: '/learn/pattern-verse',
-      title: 'City Cast',
-      icon: Users,
-      featureFlag: 'pattern_verse',
-    },
-    {
-      path: 'memory-language',
-      href: '/learn/memory-language',
-      title: 'BigO City',
-      icon: BookOpen,
-      featureFlag: 'memory_language',
+      path: 'alphabet',
+      href: '/learn/memory/recall?view=alphabet',
+      title: 'Memory Alphabet',
+      icon: Sparkles,
+      featureFlag: 'memory_alphabet',
     },
   ],
 });

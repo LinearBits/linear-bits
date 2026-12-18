@@ -45,9 +45,6 @@ describe('filterShownPegs', () => {
 
 describe('pickerCollection', () => {
   const letter = LETTER_PEGS[0]!;
-  it('steps through the whole alphabet in the room', () => {
-    expect(pickerCollection('room', letter, [])).toBe(ALL_PEGS);
-  });
   it('steps through the spelled word, skipping unknown ids', () => {
     const ids = [LETTER_PEGS[2]!.id, 'missing', NUMBER_PEGS[1]!.id];
     expect(pickerCollection('spell', letter, ids)).toEqual([LETTER_PEGS[2], NUMBER_PEGS[1]]);

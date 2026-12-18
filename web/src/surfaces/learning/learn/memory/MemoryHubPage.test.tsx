@@ -1,0 +1,264 @@
+/**
+ * @vitest-environment happy-dom
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { DEFAULT_FEATURE_FLAGS, type FeatureFlagKey } from '@/lib/siteConfig';
+
+const flags = vi.hoisted(() => ({}) as Partial<Record<FeatureFlagKey, boolean>>);
+const pageSeoSpy = vi.hoisted(() => vi.fn());
+const appHeaderSpy = vi.hoisted(() => vi.fn());
+
+vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
+  useFeatureFlag: (key: FeatureFlagKey) => flags[key] ?? DEFAULT_FEATURE_FLAGS[key] ?? false,
+}));
+
+vi.mock('@/hooks/useDocumentTitle', () => ({
+  usePageSeo: (opts: unknown) => pageSeoSpy(opts),
+}));
+
+vi.mock('@/shell/AppHeaderContext', () => ({
+  useAppHeader: (opts: unknown) => appHeaderSpy(opts),
+}));
+
+vi.mock('@linearbits/rooms-3d/rooms', () => ({
+  PALACES: [
+    {
+      id: 'algorithms-house',
+      name: 'Algorithms House',
+      tagline: 'Core algorithmic chambers',
+      description: 'Walkable chambers',
+      rooms: [{ id: 'two-pointers', room: 'Two Pointers', floor: 'Ground Floor' }],
+    },
+  ],
+  roomFor: () => undefined,
+}));
+
+vi.mock('@/lib/memory/memoryHubHosts', () => ({
+  loadMemoryHubBible: async () => ({
+    default: ({
+      activeChapterId,
+      onOpenChapter,
+      onOpenGrammarSpec,
+      onExploreRooms,
+    }: {
+      activeChapterId: string | null;
+      onOpenChapter: (id: string) => void;
+      onOpenGrammarSpec?: () => void;
+      onExploreRooms: () => void;
+    }) => (
+      <div data-testid="hub-bible-view" data-chapter={activeChapterId ?? ''}>
+        <button type="button" onClick={() => onOpenChapter('search-and-order')}>
+          Open Chapter 2
+        </button>
+        <button type="button" onClick={() => onOpenGrammarSpec?.()}>
+          Open Grammar Spec
+        </button>
+        <button type="button" onClick={onExploreRooms}>
+          Go to Rooms
+        </button>
+      </div>
+    ),
+  }),
+  loadMemoryHubGrammarDrawer: async () => ({
+    default: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+      open ? (
+        <div data-testid="hub-grammar-drawer">
+          <button type="button" onClick={onClose}>
+            Close Spec
+          </button>
+        </div>
+      ) : null,
+  }),
+  loadMemoryHubRooms: async () => ({
+    default: ({
+      requestedRoomSlug,
+      onGoFoyer,
+    }: {
+      requestedRoomSlug?: string;
+      onGoFoyer?: () => void;
+    }) => (
+      <div data-testid="hub-rooms-view" data-slug={requestedRoomSlug ?? ''}>
+        <button type="button" onClick={onGoFoyer}>
+          Foyer
+        </button>
+      </div>
+    ),
+  }),
+  loadMemoryHubCityStage: async () => ({
+    BIG_O_CITY_WORLD_CARD: {
+      id: 'big-o-city',
+      kind: '3d',
+      name: 'Big O City',
+      eyebrow: '3D City',
+      tagline: 'Neighborhoods for every algorithm family',
+      roomCount: 12,
+    },
+    CityWorldStage: ({ onExit }: { onExit: () => void }) => (
+      <div data-testid="hub-city-stage">
+        <button type="button" onClick={onExit}>
+          Exit City
+        </button>
+      </div>
+    ),
+  }),
+  loadMemoryHubPalaceStage: async () => ({
+    PALACE_WORLD_CARDS: [
+      {
+        id: 'array-city',
+        kind: '2d',
+        name: 'Array City',
+        tagline: '2D Linear Palace',
+        description: 'Sliding windows and two pointers',
+        sceneCount: 4,
+        roomCount: 4,
+      },
+    ],
+    readPalaceWorldSnapshot: () => ({ lastPalaceId: null, remembered: {} }),
+    completedScenesForPalace: () => 1,
+    PalaceWorldStage: ({ worldId, onExit }: { worldId: string; onExit: () => void }) => (
+      <div data-testid="hub-palace-stage" data-world={worldId}>
+        <button type="button" onClick={onExit}>
+          Exit Palace
+        </button>
+      </div>
+    ),
+  }),
+}));
+
+vi.mock('@/surfaces/learning/learn/mind-maps/MindMapsAtlasView', () => ({
+  MindMapsAtlasView: ({ activeMapId }: { activeMapId?: string }) => (
+    <div data-testid="hub-mind-maps" data-map={activeMapId ?? ''} />
+  ),
+}));
+
+vi.mock('@/surfaces/learning/learn/memory-alphabet/MemoryAlphabetContent', () => ({
+  MemoryAlphabetContent: () => <div data-testid="hub-alphabet" />,
+}));
+
+vi.mock('@/surfaces/learning/rooms-studio/RoomsStudioContent', () => ({
+  RoomsStudioContent: ({
+    forcedWorldId,
+    onExitWorld,
+  }: {
+    forcedWorldId?: string;
+    onExitWorld?: () => void;
+  }) => (
+    <div data-testid="hub-studio-stage" data-world={forcedWorldId ?? ''}>
+      <button type="button" onClick={onExitWorld}>
+        Exit Studio
+      </button>
+    </div>
+  ),
+}));
+
+import { MemoryHubPage } from './MemoryHubPage';
+
+describe('MemoryHubPage', () => {
+  beforeEach(() => {
+    for (const key of Object.keys(flags)) delete flags[key as FeatureFlagKey];
+    pageSeoSpy.mockClear();
+    appHeaderSpy.mockClear();
+    window.history.replaceState(null, '', '/learn/memory');
+  });
+
+  it('mounts the Grammar tab by default with header title, SEO, chapter selection, and Grammar drawer', async () => {
+    render(<MemoryHubPage />);
+
+    expect(appHeaderSpy).toHaveBeenCalledWith({ title: 'Memory' });
+    expect(pageSeoSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: '/learn/memory',
+      }),
+    );
+
+    const bible = await screen.findByTestId('hub-bible-view');
+    expect(bible.getAttribute('data-chapter')).toBe('');
+
+    const grammarTab = screen.getByRole('button', { name: 'Grammar' });
+    expect(grammarTab.getAttribute('aria-current')).toBe('page');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Chapter 2' }));
+    expect(window.location.pathname).toBe('/learn/memory/grammar/search-and-order');
+    expect(screen.getByTestId('hub-bible-view').getAttribute('data-chapter')).toBe(
+      'search-and-order',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Grammar Spec' }));
+    expect(window.location.search).toBe('?drawer=grammar');
+    expect(await screen.findByTestId('hub-grammar-drawer')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close Spec' }));
+    expect(window.location.pathname).toBe('/learn/memory');
+    expect(window.location.search).toBe('');
+  });
+
+  it('switches across all 4 consolidated tabs and updates pathname and SEO', async () => {
+    render(<MemoryHubPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rooms & Scenes' }));
+    expect(window.location.pathname).toBe('/learn/memory/rooms');
+    expect(await screen.findByTestId('hub-rooms-view')).toBeTruthy();
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ path: '/learn/memory/rooms' }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2D/3D Worlds' }));
+    expect(window.location.pathname).toBe('/learn/memory/worlds');
+    await waitFor(() => expect(screen.getByText('Array City')).toBeTruthy());
+
+    // Filter worlds grid between All, 3D Worlds, and 2D Palaces.
+    fireEvent.click(screen.getByRole('button', { name: /2D Palaces/i }));
+    expect(screen.getByText('Array City')).toBeTruthy();
+    expect(screen.queryByText('Big O City')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /^3D Worlds/i }));
+    expect(screen.getByText('Big O City')).toBeTruthy();
+    expect(screen.queryByText('Array City')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mind Maps & Alphabet' }));
+    expect(window.location.pathname).toBe('/learn/memory/recall');
+    expect(screen.getByTestId('hub-mind-maps')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Memory Alphabet' }));
+    expect(window.location.pathname).toBe('/learn/memory/recall');
+    expect(window.location.search).toBe('?view=alphabet');
+    expect(screen.getByTestId('hub-alphabet')).toBeTruthy();
+  });
+
+  it('hydrates deep-linked room slug, world stage, and ?view=alphabet URLs directly', async () => {
+    window.history.replaceState(null, '', '/learn/memory/rooms/two-sum');
+    const first = render(<MemoryHubPage />);
+    const rooms = await screen.findByTestId('hub-rooms-view');
+    expect(rooms.getAttribute('data-slug')).toBe('two-sum');
+    first.unmount();
+
+    window.history.replaceState(null, '', '/learn/memory/worlds/array-city?kind=2d');
+    const second = render(<MemoryHubPage />);
+    const palace = await screen.findByTestId('hub-palace-stage');
+    expect(palace.getAttribute('data-world')).toBe('array-city');
+    second.unmount();
+
+    window.history.replaceState(null, '', '/learn/memory/recall/graphs');
+    const third = render(<MemoryHubPage />);
+    expect(screen.getByTestId('hub-mind-maps').getAttribute('data-map')).toBe('graphs');
+    third.unmount();
+
+    window.history.replaceState(null, '', '/learn/memory/recall?view=alphabet');
+    render(<MemoryHubPage />);
+    expect(screen.getByTestId('hub-alphabet')).toBeTruthy();
+  });
+
+  it('hides feature-gated tabs when their underlying surface flags are off', () => {
+    flags.memory_rooms = false;
+    flags.scenes = false;
+    flags.mind_maps = false;
+    flags.memory_alphabet = false;
+
+    render(<MemoryHubPage />);
+    expect(screen.getByRole('button', { name: 'Grammar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '2D/3D Worlds' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Rooms & Scenes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mind Maps & Alphabet' })).toBeNull();
+  });
+});

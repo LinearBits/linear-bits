@@ -99,24 +99,16 @@ describe('CopyPanelBody recall eligibility', () => {
       );
 
       expect(
-        screen.getByText(/marks your next passing run on this problem as assisted/),
-      ).toBeTruthy();
-      expect(mocks.invalidate).not.toHaveBeenCalled();
-      expect(mocks.platformFetchResult).not.toHaveBeenCalled();
+        screen.queryByText(/marks your next passing run on this problem as assisted/),
+      ).toBeNull();
       expect(mocks.useProblemCodeVariants).toHaveBeenLastCalledWith(
         'two-sum',
         expect.anything(),
         'two-sum',
         'two-sum',
-        false,
+        true,
       );
-
-      fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
-      await screen.findByText('func twoSum() { recorded() }');
-      expect(mocks.platformFetchResult).toHaveBeenCalledWith(
-        '/api/content/problems/two-sum/solutions?itemId=two-sum',
-        expect.objectContaining({ cache: 'no-store' }),
-      );
+      expect(screen.getByText('func twoSum() { returnAnswer() }')).toBeTruthy();
       expect(mocks.invalidate).toHaveBeenCalledWith('two-sum', 'go:hash-map', 'copy-panel');
     } finally {
       resetAccountSessionForTests();

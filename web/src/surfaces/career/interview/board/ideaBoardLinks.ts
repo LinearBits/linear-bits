@@ -26,8 +26,8 @@ export function ideaNoteUrl(note: IdeaNote, roomsStudio = true): string | null {
     return problemReplayUrl(note.referenceId, animation);
   }
   if (note.kind === 'room' && note.palaceId && roomsStudio) {
-    const params = new URLSearchParams({ palace: note.palaceId, chamber: note.referenceId });
-    return `/learn/rooms-studio?${params}`;
+    const params = new URLSearchParams({ chamber: note.referenceId });
+    return `/learn/memory/worlds/${encodeURIComponent(note.palaceId)}?${params}`;
   }
   return null;
 }

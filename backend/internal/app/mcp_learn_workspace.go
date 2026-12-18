@@ -98,23 +98,106 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 				}, nil
 			})
 
+		resolveProblemID := func(ctx context.Context, raw string) string {
+			pid := itemalias.Canonical(raw)
+			if pid == "" {
+				return ""
+			}
+			if resolver, ok := h.content.(interface {
+				ResolveProblemContentID(context.Context, string) (string, error)
+			}); ok {
+				if resolved, rErr := resolver.ResolveProblemContentID(ctx, pid); rErr == nil && strings.TrimSpace(resolved) != "" {
+					pid = strings.TrimSpace(resolved)
+				}
+			}
+			return pid
+		}
+		formatSolutions := func(solutions []content.ContentSolution, langFilter string) []map[string]any {
+			wantLang := strings.ToLower(strings.TrimSpace(langFilter))
+			out := make([]map[string]any, 0, len(solutions))
+			for _, sol := range solutions {
+				if wantLang != "" && !strings.EqualFold(strings.TrimSpace(sol.Language), wantLang) {
+					continue
+				}
+				entry := map[string]any{
+					"language":  sol.Language,
+					"file":      sol.File,
+					"code":      sol.Code,
+					"isPrimary": sol.IsPrimary,
+				}
+				if sol.ApproachID != "" {
+					entry["approachId"] = sol.ApproachID
+				}
+				if sol.ApproachLabel != "" {
+					entry["approachLabel"] = sol.ApproachLabel
+				}
+				if sol.MethodSummary != "" {
+					entry["methodSummary"] = sol.MethodSummary
+				}
+				if sol.MethodTimeComplexity != "" {
+					entry["timeComplexity"] = sol.MethodTimeComplexity
+				}
+				if sol.MethodSpaceComplexity != "" {
+					entry["spaceComplexity"] = sol.MethodSpaceComplexity
+				}
+				out = append(out, entry)
+			}
+			return out
+		}
+
 		add(learnRead, "get_problem", "Inspect a coding problem",
-			"Read a coding problem's summary, difficulty, tags, complexity targets, and public statement without solutions or hidden tests.",
+			"Read a coding problem's summary, difficulty, tags, complexity targets, public statement, and optional reference solutions (without hidden judge tests).",
 			mcp.ReadOnly(),
-			mcp.Input(mcp.Fields{"problemId": mcp.Text("Problem ID.", 200)}, "problemId"),
+			mcp.Input(mcp.Fields{
+				"problemId":        mcp.Text("Problem ID.", 200),
+				"includeSolutions": mcp.Bool("Optional: include reference and alternate solution code (default true)."),
+			}, "problemId"),
 			func(ctx context.Context, args map[string]any) (any, error) {
-				pid := itemalias.Canonical(mcpStringArg(args, "problemId"))
+				pid := resolveProblemID(ctx, mcpStringArg(args, "problemId"))
 				if pid == "" {
 					return nil, mcp.UserError("Provide a problem ID.")
 				}
-				if resolver, ok := h.content.(interface {
-					ResolveProblemContentID(context.Context, string) (string, error)
-				}); ok {
-					if resolved, rErr := resolver.ResolveProblemContentID(ctx, pid); rErr == nil && strings.TrimSpace(resolved) != "" {
-						pid = strings.TrimSpace(resolved)
+				includeSolutions := true
+				if rawInclude, exists := args["includeSolutions"]; exists {
+					if flag, ok := rawInclude.(bool); ok {
+						includeSolutions = flag
 					}
 				}
-				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, false)
+				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, includeSolutions)
+				if err != nil {
+					return nil, err
+				}
+				if prob == nil || prob.Archived {
+					return nil, mcp.UserError("Problem not found.")
+				}
+				if h.contentGate != nil && (!mcpSignedInProfile(idProfile) || h.contentGate.ProblemLockedForProfile(ctx, idProfile, pid)) {
+					return nil, mcp.UserError("This problem requires an active plan upgrade.")
+				}
+				out := map[string]any{
+					"id": prob.ID, "title": prob.Title, "difficulty": prob.Difficulty, "summary": prob.Summary,
+					"narrative": prob.Narrative, "gist": prob.Gist, "sourceUrl": prob.SourceURL,
+					"pattern": prob.Pattern, "tags": prob.Tags, "timeComplexity": prob.TimeComplexity,
+					"spaceComplexity": prob.SpaceComplexity,
+				}
+				if includeSolutions {
+					out["solutions"] = formatSolutions(prob.Solutions, "")
+				}
+				return out, nil
+			})
+
+		add(learnRead, "get_problem_solutions", "Read problem reference solutions",
+			"Read a coding problem's open reference and alternate solution implementations across languages.",
+			mcp.ReadOnly(),
+			mcp.Input(mcp.Fields{
+				"problemId": mcp.Text("Problem ID.", 200),
+				"language":  mcp.OptionalText("Optional language filter (e.g. go, python, java, typescript).", 20),
+			}, "problemId"),
+			func(ctx context.Context, args map[string]any) (any, error) {
+				pid := resolveProblemID(ctx, mcpStringArg(args, "problemId"))
+				if pid == "" {
+					return nil, mcp.UserError("Provide a problem ID.")
+				}
+				prob, err := h.content.ContentProblemByIDWithSecrets(ctx, pid, true)
 				if err != nil {
 					return nil, err
 				}
@@ -125,10 +208,9 @@ func (h platformMCP) extendedLearnAndWorkspaceTools(ctx context.Context, p *jobc
 					return nil, mcp.UserError("This problem requires an active plan upgrade.")
 				}
 				return map[string]any{
-					"id": prob.ID, "title": prob.Title, "difficulty": prob.Difficulty, "summary": prob.Summary,
-					"narrative": prob.Narrative, "gist": prob.Gist, "sourceUrl": prob.SourceURL,
-					"pattern": prob.Pattern, "tags": prob.Tags, "timeComplexity": prob.TimeComplexity,
-					"spaceComplexity": prob.SpaceComplexity,
+					"problemId": prob.ID,
+					"title":     prob.Title,
+					"solutions": formatSolutions(prob.Solutions, mcpStringArg(args, "language")),
 				}, nil
 			})
 	}

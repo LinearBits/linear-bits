@@ -65,8 +65,8 @@ const (
 
 // Plan copy for the DB-outage catalog, kept as constants for parity checks.
 const (
-	freePlanDescription    = "All Easy problems, lessons, topic checkpoints, Memory Rooms, Doodles, Similarity, and practice saved in this browser, with a daily taste of hosted runs and one live Canvas board."
-	proPlanDescription     = "Your progress, notes, drafts, and plans saved to your account on every device, plus every Medium and Hard problem, hosted code runs and verified submissions, AI coaching and solution review, more live Canvas boards and guests, and managed AI Apply."
+	freePlanDescription    = "The full learning library, reference solutions in every language, Memory Rooms, Doodles, Code Insights, Similarity, and practice saved in this browser, with a daily taste of hosted runs and debug traces, one scheduling link, and one live Canvas board."
+	proPlanDescription     = "Your progress, notes, drafts, and plans saved to your account on every device, plus hosted code runs, verified submissions, and debug traces, AI coaching and solution review, more live Canvas boards, guests, and scheduling links, and managed AI Apply."
 	starterPlanDescription = "Legacy Starter with hosted execution and live collaboration allowances."
 )
 
@@ -111,6 +111,8 @@ func defaultCatalog() []Plan {
 				FeatureGames,
 				FeatureDojo,
 				FeaturePlans,
+				FeaturePremiumContent,
+				FeatureScheduling,
 				FeatureMemorization,
 				FeatureExtraSolutions,
 				FeatureProblemScenes,
@@ -133,6 +135,8 @@ func defaultCatalog() []Plan {
 				FeatureGames,
 				FeatureDojo,
 				FeaturePlans,
+				FeaturePremiumContent,
+				FeatureScheduling,
 				FeatureMemorization,
 				FeatureExtraSolutions,
 				FeaturePersonalization,

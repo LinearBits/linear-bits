@@ -39,6 +39,7 @@ import {
   runLegacyAppRedirects,
   shareRouteApplies,
   validBrowseSelection,
+  redirectLegacyMemoryPathname,
   redirectLegacyVimPathname,
 } from './routeHelpers';
 
@@ -85,6 +86,7 @@ export function useLocationSync({
     if (typeof location === 'undefined') return;
     redirectLoginPath();
     redirectLegacyVimPathname();
+    redirectLegacyMemoryPathname();
     redirectLegacyLearnPath();
     redirectMovedPath();
     if (runLegacyAppRedirects(null)) return;
@@ -174,9 +176,7 @@ export function useLocationSync({
 
     if (
       nextRoute === 'learn' ||
-      nextRoute === 'scenes' ||
-      nextRoute === 'memory-rooms' ||
-      nextRoute === 'memory-alphabet' ||
+      nextRoute === 'learn-memory' ||
       nextRoute === 'plans' ||
       nextRoute === 'course' ||
       nextRoute === 'workspace' ||

@@ -1518,18 +1518,8 @@ describe('ProblemAnimationPlayer signed-in solution view gating', () => {
 
       expect(await screen.findByTestId('viz-panel')).toBeTruthy();
       expect(
-        screen.getByText(/marks your next passing run on this problem as assisted/),
-      ).toBeTruthy();
-      expect(pullProblemSolutionsMock).not.toHaveBeenCalled();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Show reference' }));
-      await waitFor(() =>
-        expect(pullProblemSolutionsMock).toHaveBeenCalledWith(
-          'binary-search',
-          'binary-search',
-          expect.anything(),
-        ),
-      );
+        screen.queryByText(/marks your next passing run on this problem as assisted/),
+      ).toBeNull();
       expect(await screen.findByRole('tab', { name: 'Type-along' })).toBeTruthy();
     } finally {
       animAuth.auth = null;

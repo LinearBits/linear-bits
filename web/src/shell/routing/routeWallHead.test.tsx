@@ -45,12 +45,12 @@ describe('a plan-walled route names its own tab', () => {
   it('keeps the page SEO row while the wall stands in for an indexable page', async () => {
     await renderWalled({
       Component: Page,
-      label: 'Memory House — walkable rooms',
+      label: 'Memory',
       planFeature: 'problem_scenes',
-      seo: 'learn-memory-rooms',
+      seo: 'learn-memory',
     });
     await waitFor(() => {
-      expect(document.title).toBe('Memory House · LinearBits');
+      expect(document.title).toBe('Memory system · LinearBits');
       expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
         'index,follow',
       );

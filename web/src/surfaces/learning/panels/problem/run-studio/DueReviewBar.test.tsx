@@ -201,7 +201,7 @@ describe('DueReviewBar', () => {
   it('links the due card to its memory room, which grades the same FSRS card', () => {
     renderBar();
     const link = screen.getByRole('link', { name: 'Walk this room' });
-    expect(link.getAttribute('href')).toBe('/learn/memory-rooms#p/two-sum');
+    expect(link.getAttribute('href')).toBe('/learn/memory/rooms#p/two-sum');
     fireEvent.click(link);
     expect(mocks.enterMemoryRooms).toHaveBeenCalledWith('two-sum');
   });

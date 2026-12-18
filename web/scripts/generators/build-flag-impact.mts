@@ -30,7 +30,6 @@ import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
 import { NAV_FLAG_GATES, NAV_ITEM_ROUTE } from '@/shell/chrome/navFlags';
 import { ALL_ARTICLES } from '@/surfaces/learning/article-studio/catalog';
 import { buildCatalogWithPacks } from '@/plugins/authoringCatalog.testSupport';
-import { PUBLIC_PROBLEM_PREVIEWS } from '@/content/publicProblemPreviews';
 import { MEMORY_LANGUAGE_CHAPTERS } from '@/content/_generated/memoryLanguageChapters';
 import { MIND_MAP_ATLAS_TABS } from '@/surfaces/learning/learn/mind-maps/mindMapAtlasData';
 
@@ -68,14 +67,13 @@ const CONTENT_FAMILIES: readonly { key: SeoRouteKey; size: number }[] = [
   // courseRoutes() in build-seo-assets.mts builds every course board from the
   // authoring catalog plus the installed course packs, not staticCatalog.
   { key: 'learn-map', size: buildCatalogWithPacks().courses.length },
-  // Room previews only. Statement pages are added from STATEMENT_ROUTES below.
-  { key: 'learn-problems', size: PUBLIC_PROBLEM_PREVIEWS.length },
-  { key: 'learn-memory-language', size: MEMORY_LANGUAGE_CHAPTERS.length },
+  // 15 Grammar chapters + Rooms/Worlds/Recall hub pages + 30 Mind Maps under /learn/memory.
+  {
+    key: 'learn-memory',
+    size: MEMORY_LANGUAGE_CHAPTERS.length + 3 + MIND_MAP_ATLAS_TABS.length,
+  },
   // The emitted family includes the library index as well as article pages.
   { key: 'learn-articles', size: ALL_ARTICLES.length + 1 },
-  // mindMapRoutes() in build-seo-assets.mts lists every tab, the default one
-  // included: /learn/mind-maps/arrays is its own canonical page.
-  { key: 'learn-mind-maps', size: MIND_MAP_ATLAS_TABS.length },
 ];
 
 const hubRoute = (key: SeoRouteKey): SeoRoute => {
