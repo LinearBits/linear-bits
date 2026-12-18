@@ -215,7 +215,16 @@ export function TypeAlongHeaderActions({
 
         <span className="tal-header-actions__sep" aria-hidden />
 
-        <div className="tal-hud-more" ref={moreRef}>
+        <div
+          className="tal-hud-more"
+          ref={moreRef}
+          onKeyDown={(event) => {
+            if (moreOpen && event.key === 'Escape') {
+              event.stopPropagation();
+              closeMore();
+            }
+          }}
+        >
           <button
             type="button"
             className={cn('tal-ctl tal-ctl--icon', moreOpen && 'tal-ctl--on')}
@@ -231,7 +240,12 @@ export function TypeAlongHeaderActions({
             />
           </button>
           {moreOpen && (
-            <div className="tal-hud-more__pop" role="dialog" aria-label="More type-along controls">
+            <div
+              className="tal-hud-more__pop"
+              role="dialog"
+              aria-modal="false"
+              aria-label="More type-along controls"
+            >
               <div className="tal-hud-more__section">
                 <span className="tal-hud-more__label">Tools</span>
                 <div className="tal-hud-more__row" role="group" aria-label="Tools">

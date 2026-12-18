@@ -79,7 +79,7 @@ export function DashboardAnalyticsSuite({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1.5 font-semibold text-sm text-ink">
-            <Sparkles size={14} className="text-violet-400" />
+            <Sparkles size={14} className="text-accent" aria-hidden="true" />
             Studio Deep Analytics
           </span>
           <span className="text-xs text-ink3">6 visualizers</span>
@@ -108,7 +108,11 @@ export function DashboardAnalyticsSuite({
                   isActive ? 'bg-panel text-ink shadow-sm' : 'text-ink3 hover:text-ink'
                 }`}
               >
-                <Icon size={12} className={isActive ? 'text-violet-400' : 'text-ink3'} />
+                <Icon
+                  size={12}
+                  className={isActive ? 'text-accent' : 'text-ink3'}
+                  aria-hidden="true"
+                />
                 {tab.label}
               </button>
             );

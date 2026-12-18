@@ -4,6 +4,8 @@ import { useCatalog } from '@/content/catalogLive';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { navigateToAppUrl, replaceAppUrl } from '@/lib/navigation/appRoute';
 import { useAppSearch } from '@/lib/navigation/useAppLocation';
+import { useDeviceLearnProfile } from '@/store/persistence/learnProfile';
+import { normalizeLearningProfile } from '@/domain/learn/learnProfile';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { studioChrome } from '@/shell/studioChrome';
@@ -109,13 +111,26 @@ export function PlansHub({
   );
   const params = new URLSearchParams(useAppSearch());
   const selectedView = params.get('practiceView');
+  const deviceProfile = useDeviceLearnProfile();
+  const learnerProfile = useMemo(
+    () => normalizeLearningProfile(deviceProfile.profile),
+    [deviceProfile.profile],
+  );
+  const prefersFundamentals =
+    (learnerProfile.goal === 'first' || learnerProfile.goal === 'curious') &&
+    !learnerProfile.targetCompanyId &&
+    !learnerProfile.interviewDate;
   const hasCompanies = companyTemplates.length > 0;
   const view =
     selectedView === 'sessions'
       ? 'sessions'
-      : selectedView === 'sets' || !hasCompanies
-        ? 'sets'
-        : 'companies';
+      : selectedView === 'companies'
+        ? hasCompanies
+          ? 'companies'
+          : 'sets'
+        : selectedView === 'sets' || !hasCompanies || prefersFundamentals
+          ? 'sets'
+          : 'companies';
   const [sessionQuery, setSessionQuery] = useState('');
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>('all');
   const [visibleSessionCount, setVisibleSessionCount] = useState(SESSION_PREVIEW_COUNT);

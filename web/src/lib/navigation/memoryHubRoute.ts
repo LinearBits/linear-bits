@@ -32,7 +32,7 @@ export const MEMORY_HUB_TABS: readonly MemoryHubTabMeta[] = [
   {
     id: 'code-to-pattern',
     label: 'Code to Pattern',
-    description: 'Paste code to identify the algorithmic pattern and matching Memory House room',
+    description: 'Paste code to identify the algorithmic pattern and matching room',
   },
 ] as const;
 

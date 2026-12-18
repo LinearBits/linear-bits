@@ -105,13 +105,13 @@
  * which is why the transform is transitioned rather than swapped.
  */
 .tour__card--floating {
-  /*
-   * Centred by transform alone, never by `top`/`left`. Those are not
-   * transitioned, so moving the card with them would snap the origin to 0,0
-   * while the transform animated — the card flew in from off-screen. Both
-   * states being one transitionable property is what makes the glide correct.
-   */
-  transform: translate(calc(50vw - 50%), calc(50dvh - 50%));
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  transform: none;
+  transition: none;
 }
 
 /* The beats with nothing to point at get room to say more. */

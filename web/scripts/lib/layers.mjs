@@ -563,6 +563,7 @@ export const SHELL_SLICE_EDGES = [
   'learn/dashboard -> auth',
   'learn/dashboard -> billing',
   'learn/dashboard -> home',
+  'learn/dashboard -> learn/diagnostic',
   'learn/dashboard -> learn/marks',
   'learn/dashboard -> learn/notes',
   'learn/dashboard -> learn/plans',

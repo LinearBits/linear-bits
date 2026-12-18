@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Award, Crown, ShieldCheck } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
@@ -80,6 +80,23 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
   const attestationEnabled = useFeatureFlag('run_attestation');
   const { canMark: hasProgressPlan } = usePersonalizationAccess();
   const [filter, setFilter] = useState<TrackFilter>('all');
+  const filterTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const handleFilterKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const idx = TRACK_FILTERS.findIndex((option) => option.id === filter);
+    if (idx < 0) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowRight') nextIdx = (idx + 1) % TRACK_FILTERS.length;
+    else if (event.key === 'ArrowLeft')
+      nextIdx = (idx - 1 + TRACK_FILTERS.length) % TRACK_FILTERS.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = TRACK_FILTERS.length - 1;
+    if (nextIdx < 0) return;
+    event.preventDefault();
+    const target = TRACK_FILTERS[nextIdx];
+    if (!target) return;
+    setFilter(target.id);
+    filterTabRefs.current[nextIdx]?.focus();
+  };
   // The guest pitch asks for sign-in; an account only hears what it still lacks.
   const lede = !signedIn
     ? CERTIFICATIONS_PROMISE
@@ -131,11 +148,13 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
       <WorkspacePageHeader
         containerSize="large"
         icon={<Award className="h-4 w-4" aria-hidden />}
-        title="Claim a shareable DSA award."
+        title="Certifications"
         subtitle={
-          attestationEnabled
-            ? lede
-            : `${lede} Signed awards need trusted-run verification, which is not enabled on this server yet.`
+          !signedIn
+            ? 'Complete tracks free; sign in to claim awards.'
+            : hasProgressPlan
+              ? 'Meet track requirements to claim awards.'
+              : 'Practice free; Pro unlocks verified awards.'
         }
         actions={
           !signedIn ? (
@@ -151,6 +170,11 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
         }
       />
       <div className="cert-hub__inner">
+        <p role="status" className="cert-hub__notice">
+          {attestationEnabled
+            ? lede
+            : `${lede} Signed awards need trusted-run verification, which is not enabled on this server yet.`}
+        </p>
         <div className="cert-hub__panel" {...tourAnchor(TOUR_ANCHORS.certificationsProgress)}>
           <div className="cert-hub__ladder" aria-label="Ladder progress">
             <div className="cert-hub__ladder-head">
@@ -244,13 +268,22 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
                 met.
               </p>
             </div>
-            <div className="cert-filter" role="tablist" aria-label="Filter tracks">
-              {TRACK_FILTERS.map((option) => (
+            <div
+              className="cert-filter"
+              role="tablist"
+              aria-label="Filter tracks"
+              onKeyDown={handleFilterKeyDown}
+            >
+              {TRACK_FILTERS.map((option, idx) => (
                 <button
                   key={option.id}
+                  ref={(node) => {
+                    filterTabRefs.current[idx] = node;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={filter === option.id}
+                  tabIndex={filter === option.id ? 0 : -1}
                   className="cert-filter__tab"
                   onClick={() => setFilter(option.id)}
                 >

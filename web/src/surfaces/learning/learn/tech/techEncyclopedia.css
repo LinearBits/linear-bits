@@ -191,9 +191,9 @@
 .tech-catalog-notice {
   margin: 0.75rem 1rem 0;
   padding: 0.5rem 0.75rem;
-  border: 1px solid color-mix(in oklab, var(--warn, #946800) 30%, var(--edge));
+  border: 1px solid color-mix(in oklab, var(--warn, #875d00) 30%, var(--edge));
   border-radius: var(--radius-md, 0.75rem);
-  background: color-mix(in oklab, var(--warn, #946800) 8%, var(--panel, var(--surface)));
+  background: color-mix(in oklab, var(--warn, #875d00) 8%, var(--panel, var(--surface)));
   font-size: 0.875rem;
   color: var(--ink2, var(--text-2));
 }
@@ -990,8 +990,8 @@
 }
 
 .tech-skill-panel--warn {
-  border-color: color-mix(in oklab, var(--warn, #946800) 30%, var(--edge));
-  background: color-mix(in oklab, var(--warn, #946800) 6%, var(--panel, var(--surface)));
+  border-color: color-mix(in oklab, var(--warn, #875d00) 30%, var(--edge));
+  background: color-mix(in oklab, var(--warn, #875d00) 6%, var(--panel, var(--surface)));
 }
 
 .tech-skill-list {
@@ -1025,7 +1025,7 @@
 }
 
 .tech-skill-list__dot--warn {
-  background: var(--warn, #946800);
+  background: var(--warn, #875d00);
 }
 
 .tech-interview-card {

@@ -54,10 +54,12 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
     <div className="lb-c2p-container" data-testid="code-to-pattern-tool">
       <div className="lb-c2p-wrap">
         {embedded ? (
-          <p className="lb-c2p-subtitle mb-3">
-            Paste code to find a pattern to practice in BigO City. Suggestions and complexity
-            estimates come from matching text, so check that they fit your code.
-          </p>
+          <header>
+            <p className="lb-c2p-subtitle">
+              Paste code to find a pattern to practice in BigO City. Suggestions and complexity
+              estimates come from matching text, so check that they fit your code.
+            </p>
+          </header>
         ) : (
           <header>
             <span className="lb-c2p-badge">Coding interview practice</span>

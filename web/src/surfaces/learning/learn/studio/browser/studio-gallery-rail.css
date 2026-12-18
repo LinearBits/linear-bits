@@ -408,11 +408,11 @@
   color: currentColor;
 }
 
-/* Difficulty — three tiles in the difficulty colours */
+/* Difficulty — three single-line pills in the difficulty colours */
 .studio-gallery-rail__tiles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .studio-gallery-rail__tile {
@@ -420,15 +420,18 @@
   --tile-text: var(--text-2);
 
   display: flex;
+  width: 100%;
   min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.05rem;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  white-space: nowrap;
   border: 1px solid var(--edge);
-  border-radius: 0.5rem;
+  border-radius: 0.45rem;
   background: var(--bg);
   color: var(--text-2);
-  padding: 0.32rem 0.28rem 0.3rem;
+  padding: 0.26rem 0.5rem;
   cursor: pointer;
   transition:
     background-color 120ms ease,

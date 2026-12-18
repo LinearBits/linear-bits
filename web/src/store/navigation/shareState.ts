@@ -312,11 +312,16 @@ export function shareStateFromSearchParams(search: string): ShareState | null {
   return normalizeShareState(raw);
 }
 
-function preservedSearchParams(search: string, samePage: boolean, page: string): URLSearchParams {
+function preservedSearchParams(
+  search: string,
+  samePage: boolean,
+  page: string,
+  galleryOpen: boolean,
+): URLSearchParams {
   const params = parseSearchString(search);
   const kept = new URLSearchParams();
   for (const [key, value] of params.entries()) {
-    if (shareRewriteKeeps(key, samePage, page)) {
+    if (shareRewriteKeeps(key, samePage, page, galleryOpen)) {
       kept.set(key, value);
     }
   }
@@ -329,7 +334,8 @@ function mergeShareIntoSearch(
   samePage: boolean,
   page: string,
 ): string {
-  const merged = preservedSearchParams(search, samePage, page);
+  const galleryOpen = !s.item && !s.id && s.focus !== 'canvas' && s.mode !== 'visualize';
+  const merged = preservedSearchParams(search, samePage, page, galleryOpen);
   for (const [key, value] of shareStateToSearchParams(s).entries()) {
     merged.set(key, value);
   }

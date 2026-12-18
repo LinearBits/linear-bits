@@ -29,8 +29,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -48,11 +48,10 @@
   --radius: 0.375rem;
   --sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    sans-serif;
   --mono:
     'Source Code Pro', 'JetBrains Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas,
-    ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo, Consolas,
-    'Liberation Mono', monospace;
+    monospace, 'Space Mono', 'Liberation Mono';
   --shadow-sm: 0 1px 1px hsl(0 0% 0% / 0.04);
   --shadow-md: 0 1px 3px hsl(0 0% 0% / 0.06);
   --shadow-lg: 0 4px 12px hsl(0 0% 0% / 0.08);
@@ -106,11 +105,10 @@
   --radius: 0.375rem;
   --sans:
     'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    sans-serif;
   --mono:
     'Source Code Pro', 'JetBrains Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas,
-    ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo, Consolas,
-    'Liberation Mono', monospace;
+    monospace, 'Space Mono', 'Liberation Mono';
   --shadow-sm: 0 1px 1px hsl(0 0% 0% / 0.16);
   --shadow-md: 0 1px 3px hsl(0 0% 0% / 0.22);
   --shadow-lg: 0 4px 12px hsl(0 0% 0% / 0.28);
@@ -147,8 +145,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -165,11 +163,11 @@
   --sidebar-border: oklch(0.9296 0.037 38.6868);
   --radius: 0.625rem;
   --sans:
-    Montserrat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Montserrat, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Ubuntu Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Ubuntu Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 6px 12px -3px hsl(0 0% 0% / 0.09), 0px 1px 2px -4px hsl(0 0% 0% / 0.09);
   --shadow-md: 0px 6px 12px -3px hsl(0 0% 0% / 0.09), 0px 2px 4px -4px hsl(0 0% 0% / 0.09);
   --shadow-lg: 0px 6px 12px -3px hsl(0 0% 0% / 0.09), 0px 4px 6px -4px hsl(0 0% 0% / 0.09);
@@ -222,11 +220,11 @@
   --sidebar-border: oklch(0.3637 0.0203 342.2664);
   --radius: 0.625rem;
   --sans:
-    Montserrat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Montserrat, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Ubuntu Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Ubuntu Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 6px 12px -3px hsl(0 0% 0% / 0.09), 0px 1px 2px -4px hsl(0 0% 0% / 0.09);
   --shadow-md: 0px 6px 12px -3px hsl(0 0% 0% / 0.09), 0px 2px 4px -4px hsl(0 0% 0% / 0.09);
   --shadow-lg: 0px 6px 12px -3px hsl(0 0% 0% / 0.09), 0px 4px 6px -4px hsl(0 0% 0% / 0.09);
@@ -263,8 +261,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -281,11 +279,10 @@
   --sidebar-border: oklch(0.9299 0.0334 272.7879);
   --radius: 0.625rem;
   --sans:
-    Roboto, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Roboto, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI';
   --mono:
-    Fira Code, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Fira Code, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 4px 0px hsl(255 86% 66% / 0.2), 2px 1px 2px -1px hsl(255 86% 66% / 0.2);
   --shadow-md: 2px 2px 4px 0px hsl(255 86% 66% / 0.2), 2px 2px 4px -1px hsl(255 86% 66% / 0.2);
   --shadow-lg: 2px 2px 4px 0px hsl(255 86% 66% / 0.2), 2px 4px 6px -1px hsl(255 86% 66% / 0.2);
@@ -338,11 +335,10 @@
   --sidebar-border: oklch(0.2827 0.1351 291.0894);
   --radius: 0.625rem;
   --sans:
-    Roboto, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Roboto, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI';
   --mono:
-    Fira Code, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Fira Code, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 4px 0px hsl(255 86% 66% / 0.2), 2px 1px 2px -1px hsl(255 86% 66% / 0.2);
   --shadow-md: 2px 2px 4px 0px hsl(255 86% 66% / 0.2), 2px 2px 4px -1px hsl(255 86% 66% / 0.2);
   --shadow-lg: 2px 2px 4px 0px hsl(255 86% 66% / 0.2), 2px 4px 6px -1px hsl(255 86% 66% / 0.2);
@@ -379,8 +375,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -397,11 +393,11 @@
   --sidebar-border: oklch(0.8083 0.0174 271.1982);
   --radius: 0.35rem;
   --sans:
-    Montserrat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Montserrat, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Fira Code, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Fira Code, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 4px 6px 0px hsl(240 30% 25% / 0.12), 0px 1px 2px -1px hsl(240 30% 25% / 0.12);
   --shadow-md: 0px 4px 6px 0px hsl(240 30% 25% / 0.12), 0px 2px 4px -1px hsl(240 30% 25% / 0.12);
   --shadow-lg: 0px 4px 6px 0px hsl(240 30% 25% / 0.12), 0px 4px 6px -1px hsl(240 30% 25% / 0.12);
@@ -454,11 +450,11 @@
   --sidebar-border: oklch(0.4037 0.032 280.152);
   --radius: 0.35rem;
   --sans:
-    Montserrat, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Montserrat, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Fira Code, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Fira Code, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 4px 6px 0px hsl(240 30% 25% / 0.12), 0px 1px 2px -1px hsl(240 30% 25% / 0.12);
   --shadow-md: 0px 4px 6px 0px hsl(240 30% 25% / 0.12), 0px 2px 4px -1px hsl(240 30% 25% / 0.12);
   --shadow-lg: 0px 4px 6px 0px hsl(240 30% 25% / 0.12), 0px 4px 6px -1px hsl(240 30% 25% / 0.12);
@@ -495,8 +491,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -513,11 +509,11 @@
   --sidebar-border: oklch(0.8687 0.0043 56.366);
   --radius: 1.25rem;
   --sans:
-    Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
+    Plus Jakarta Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto;
   --mono:
-    Roboto Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Roboto Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 1px 2px 3px hsl(240 4% 60% / 0.18);
   --shadow-md: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 2px 4px 3px hsl(240 4% 60% / 0.18);
   --shadow-lg: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 4px 6px 3px hsl(240 4% 60% / 0.18);
@@ -570,11 +566,11 @@
   --sidebar-border: oklch(0.3359 0.0077 59.4197);
   --radius: 1.25rem;
   --sans:
-    Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
+    Plus Jakarta Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto;
   --mono:
-    Roboto Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Roboto Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 1px 2px 3px hsl(0 0% 0% / 0.18);
   --shadow-md: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 2px 4px 3px hsl(0 0% 0% / 0.18);
   --shadow-lg: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 4px 6px 3px hsl(0 0% 0% / 0.18);
@@ -611,8 +607,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -629,11 +625,11 @@
   --sidebar-border: oklch(0.9115 0.0216 285.9625);
   --radius: 0.5rem;
   --sans:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Inter, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    JetBrains Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    JetBrains Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'Space Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 0px 4px 10px 0px hsl(240 30% 25% / 0.12), 0px 1px 2px -1px hsl(240 30% 25% / 0.12);
   --shadow-md: 0px 4px 10px 0px hsl(240 30% 25% / 0.12), 0px 2px 4px -1px hsl(240 30% 25% / 0.12);
   --shadow-lg: 0px 4px 10px 0px hsl(240 30% 25% / 0.12), 0px 4px 6px -1px hsl(240 30% 25% / 0.12);
@@ -686,11 +682,11 @@
   --sidebar-border: oklch(0.3261 0.0597 282.5832);
   --radius: 0.5rem;
   --sans:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Inter, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    JetBrains Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    JetBrains Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'Space Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 0px 4px 10px 0px hsl(240 30% 25% / 0.12), 0px 1px 2px -1px hsl(240 30% 25% / 0.12);
   --shadow-md: 0px 4px 10px 0px hsl(240 30% 25% / 0.12), 0px 2px 4px -1px hsl(240 30% 25% / 0.12);
   --shadow-lg: 0px 4px 10px 0px hsl(240 30% 25% / 0.12), 0px 4px 6px -1px hsl(240 30% 25% / 0.12);
@@ -727,8 +723,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -745,11 +741,11 @@
   --sidebar-border: oklch(0.4313 0 0);
   --radius: 0px;
   --sans:
-    'Oxanium', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    'Oxanium', sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    'Source Code Pro', ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
-    Menlo, Consolas, 'Liberation Mono', monospace;
+    'Source Code Pro', monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 2px 4px 0px hsl(0 0% 0% / 0.4), 0px 1px 2px -1px hsl(0 0% 0% / 0.4);
   --shadow-md: 0px 2px 4px 0px hsl(0 0% 0% / 0.4), 0px 2px 4px -1px hsl(0 0% 0% / 0.4);
   --shadow-lg: 0px 2px 4px 0px hsl(0 0% 0% / 0.4), 0px 4px 6px -1px hsl(0 0% 0% / 0.4);
@@ -802,11 +798,11 @@
   --sidebar-border: oklch(0.4091 0 0);
   --radius: 0px;
   --sans:
-    'Oxanium', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    'Oxanium', sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    'Source Code Pro', ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
-    Menlo, Consolas, 'Liberation Mono', monospace;
+    'Source Code Pro', monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 2px 5px 0px hsl(0 0% 0% / 0.6), 0px 1px 2px -1px hsl(0 0% 0% / 0.6);
   --shadow-md: 0px 2px 5px 0px hsl(0 0% 0% / 0.6), 0px 2px 4px -1px hsl(0 0% 0% / 0.6);
   --shadow-lg: 0px 2px 5px 0px hsl(0 0% 0% / 0.6), 0px 4px 6px -1px hsl(0 0% 0% / 0.6);
@@ -843,8 +839,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -861,11 +857,11 @@
   --sidebar-border: oklch(0.9219 0 0);
   --radius: 0rem;
   --sans:
-    Geist Mono, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Geist Mono, monospace, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   --mono:
-    Geist Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Geist Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
   --shadow-md: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 2px 4px -1px hsl(0 0% 0% / 0);
   --shadow-lg: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 4px 6px -1px hsl(0 0% 0% / 0);
@@ -918,11 +914,11 @@
   --sidebar-border: oklch(1 0 0);
   --radius: 0rem;
   --sans:
-    Geist Mono, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Geist Mono, monospace, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   --mono:
-    Geist Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Geist Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
   --shadow-md: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 2px 4px -1px hsl(0 0% 0% / 0);
   --shadow-lg: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 4px 6px -1px hsl(0 0% 0% / 0);
@@ -959,8 +955,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -977,11 +973,11 @@
   --sidebar-border: oklch(0 0 0);
   --radius: 0px;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 1px 2px -1px hsl(0 0% 0% / 1);
   --shadow-md: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 2px 4px -1px hsl(0 0% 0% / 1);
   --shadow-lg: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 4px 6px -1px hsl(0 0% 0% / 1);
@@ -1034,11 +1030,11 @@
   --sidebar-border: oklch(1 0 0);
   --radius: 0px;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 1px 2px -1px hsl(0 0% 0% / 1);
   --shadow-md: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 2px 4px -1px hsl(0 0% 0% / 1);
   --shadow-lg: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 4px 6px -1px hsl(0 0% 0% / 1);
@@ -1075,8 +1071,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1093,11 +1089,11 @@
   --sidebar-border: oklch(0.9073 0.053 306.0902);
   --radius: 1.5rem;
   --sans:
-    Open Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Open Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    IBM Plex Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    IBM Plex Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 1px 2px -5px hsl(0 0% 0% / 0.08);
   --shadow-md: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 2px 4px -5px hsl(0 0% 0% / 0.08);
   --shadow-lg: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 4px 6px -5px hsl(0 0% 0% / 0.08);
@@ -1150,11 +1146,11 @@
   --sidebar-border: oklch(0.3416 0.0444 308.8496);
   --radius: 1.5rem;
   --sans:
-    Open Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Open Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    IBM Plex Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    IBM Plex Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 1px 2px -5px hsl(0 0% 0% / 0.08);
   --shadow-md: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 2px 4px -5px hsl(0 0% 0% / 0.08);
   --shadow-lg: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 4px 6px -5px hsl(0 0% 0% / 0.08);
@@ -1191,8 +1187,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1209,11 +1205,11 @@
   --sidebar-border: oklch(0.9311 0.0448 343.3135);
   --radius: 0.5rem;
   --sans:
-    Poppins, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Poppins, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 0px 3px 0px 0px hsl(330 70% 30% / 0.18), 0px 1px 2px -1px hsl(330 70% 30% / 0.18);
   --shadow-md: 0px 3px 0px 0px hsl(330 70% 30% / 0.18), 0px 2px 4px -1px hsl(330 70% 30% / 0.18);
   --shadow-lg: 0px 3px 0px 0px hsl(330 70% 30% / 0.18), 0px 4px 6px -1px hsl(330 70% 30% / 0.18);
@@ -1266,11 +1262,11 @@
   --sidebar-border: oklch(0.328 0.1202 313.5393);
   --radius: 0.5rem;
   --sans:
-    Quicksand, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Quicksand, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 0px 3px 0px 0px hsl(300 80% 50% / 0.18), 0px 1px 2px -1px hsl(300 80% 50% / 0.18);
   --shadow-md: 0px 3px 0px 0px hsl(300 80% 50% / 0.18), 0px 2px 4px -1px hsl(300 80% 50% / 0.18);
   --shadow-lg: 0px 3px 0px 0px hsl(300 80% 50% / 0.18), 0px 4px 6px -1px hsl(300 80% 50% / 0.18);
@@ -1307,8 +1303,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1325,11 +1321,11 @@
   --sidebar-border: oklch(0 0 0);
   --radius: 1rem;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm:
     0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 1px 2px -1px hsl(0 0% 10.1961% / 0.05);
   --shadow-md:
@@ -1386,11 +1382,11 @@
   --sidebar-border: oklch(1 0 0);
   --radius: 1rem;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm:
     0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 1px 2px -1px hsl(0 0% 10.1961% / 0.05);
   --shadow-md:
@@ -1431,8 +1427,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1449,11 +1445,11 @@
   --sidebar-border: oklch(0.9073 0.053 306.0902);
   --radius: 0px;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 1px 2px -1px hsl(0 0% 0% / 1);
   --shadow-md: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 2px 4px -1px hsl(0 0% 0% / 1);
   --shadow-lg: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 4px 6px -1px hsl(0 0% 0% / 1);
@@ -1506,11 +1502,11 @@
   --sidebar-border: oklch(0.3416 0.0444 308.8496);
   --radius: 0px;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 1px 2px -1px hsl(0 0% 0% / 1);
   --shadow-md: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 2px 4px -1px hsl(0 0% 0% / 1);
   --shadow-lg: 4px 4px 0px 0px hsl(0 0% 0% / 1), 4px 4px 6px -1px hsl(0 0% 0% / 1);
@@ -1547,8 +1543,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1565,11 +1561,11 @@
   --sidebar-border: oklch(0.9296 0.037 38.6868);
   --radius: 1.25rem;
   --sans:
-    Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
+    Plus Jakarta Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto;
   --mono:
-    Roboto Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Roboto Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 1px 2px 3px hsl(240 4% 60% / 0.18);
   --shadow-md: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 2px 4px 3px hsl(240 4% 60% / 0.18);
   --shadow-lg: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 4px 6px 3px hsl(240 4% 60% / 0.18);
@@ -1622,11 +1618,11 @@
   --sidebar-border: oklch(0.3637 0.0203 342.2664);
   --radius: 1.25rem;
   --sans:
-    Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
+    Plus Jakarta Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto;
   --mono:
-    Roboto Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Roboto Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 1px 2px 3px hsl(0 0% 0% / 0.18);
   --shadow-md: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 2px 4px 3px hsl(0 0% 0% / 0.18);
   --shadow-lg: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 4px 6px 3px hsl(0 0% 0% / 0.18);
@@ -1663,8 +1659,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1681,11 +1677,11 @@
   --sidebar-border: oklch(0.9299 0.0334 272.7879);
   --radius: 0rem;
   --sans:
-    Geist Mono, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Geist Mono, monospace, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   --mono:
-    Geist Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Geist Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
   --shadow-md: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 2px 4px -1px hsl(0 0% 0% / 0);
   --shadow-lg: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 4px 6px -1px hsl(0 0% 0% / 0);
@@ -1738,11 +1734,11 @@
   --sidebar-border: oklch(0.2827 0.1351 291.0894);
   --radius: 0rem;
   --sans:
-    Geist Mono, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Geist Mono, monospace, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   --mono:
-    Geist Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Geist Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
   --shadow-md: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 2px 4px -1px hsl(0 0% 0% / 0);
   --shadow-lg: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 4px 6px -1px hsl(0 0% 0% / 0);
@@ -1779,8 +1775,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1797,11 +1793,11 @@
   --sidebar-border: oklch(0.9115 0.0216 285.9625);
   --radius: 1.25rem;
   --sans:
-    Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
+    Plus Jakarta Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto;
   --mono:
-    Roboto Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Roboto Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 1px 2px 3px hsl(240 4% 60% / 0.18);
   --shadow-md: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 2px 4px 3px hsl(240 4% 60% / 0.18);
   --shadow-lg: 2px 2px 10px 4px hsl(240 4% 60% / 0.18), 2px 4px 6px 3px hsl(240 4% 60% / 0.18);
@@ -1854,11 +1850,11 @@
   --sidebar-border: oklch(0.3261 0.0597 282.5832);
   --radius: 1.25rem;
   --sans:
-    Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
+    Plus Jakarta Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto;
   --mono:
-    Roboto Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Roboto Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 1px 2px 3px hsl(0 0% 0% / 0.18);
   --shadow-md: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 2px 4px 3px hsl(0 0% 0% / 0.18);
   --shadow-lg: 2px 2px 10px 4px hsl(0 0% 0% / 0.18), 2px 4px 6px 3px hsl(0 0% 0% / 0.18);
@@ -1895,8 +1891,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -1913,11 +1909,11 @@
   --sidebar-border: oklch(0.9311 0.0448 343.3135);
   --radius: 1rem;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm:
     0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 1px 2px -1px hsl(0 0% 10.1961% / 0.05);
   --shadow-md:
@@ -1974,11 +1970,11 @@
   --sidebar-border: oklch(0.328 0.1202 313.5393);
   --radius: 1rem;
   --sans:
-    DM Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    DM Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    Space Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Space Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', Menlo,
+    Consolas, 'Liberation Mono';
   --shadow-sm:
     0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 1px 2px -1px hsl(0 0% 10.1961% / 0.05);
   --shadow-md:
@@ -2019,8 +2015,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -2037,11 +2033,11 @@
   --sidebar-border: oklch(0.4313 0 0);
   --radius: 0rem;
   --sans:
-    Geist Mono, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Geist Mono, monospace, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   --mono:
-    Geist Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Geist Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
   --shadow-md: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 2px 4px -1px hsl(0 0% 0% / 0);
   --shadow-lg: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 4px 6px -1px hsl(0 0% 0% / 0);
@@ -2094,11 +2090,11 @@
   --sidebar-border: oklch(0.4091 0 0);
   --radius: 0rem;
   --sans:
-    Geist Mono, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Geist Mono, monospace, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   --mono:
-    Geist Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    Geist Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
+    Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 1px 2px -1px hsl(0 0% 0% / 0);
   --shadow-md: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 2px 4px -1px hsl(0 0% 0% / 0);
   --shadow-lg: 0px 1px 0px 0px hsl(0 0% 0% / 0), 0px 4px 6px -1px hsl(0 0% 0% / 0);
@@ -2135,8 +2131,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -2153,11 +2149,11 @@
   --sidebar-border: oklch(0.9299 0.0334 272.7879);
   --radius: 0px;
   --sans:
-    'Oxanium', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    'Oxanium', sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    'Source Code Pro', ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
-    Menlo, Consolas, 'Liberation Mono', monospace;
+    'Source Code Pro', monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 2px 4px 0px hsl(0 0% 0% / 0.4), 0px 1px 2px -1px hsl(0 0% 0% / 0.4);
   --shadow-md: 0px 2px 4px 0px hsl(0 0% 0% / 0.4), 0px 2px 4px -1px hsl(0 0% 0% / 0.4);
   --shadow-lg: 0px 2px 4px 0px hsl(0 0% 0% / 0.4), 0px 4px 6px -1px hsl(0 0% 0% / 0.4);
@@ -2210,11 +2206,11 @@
   --sidebar-border: oklch(0.2827 0.1351 291.0894);
   --radius: 0px;
   --sans:
-    'Oxanium', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    'Oxanium', sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    'Source Code Pro', ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono',
-    Menlo, Consolas, 'Liberation Mono', monospace;
+    'Source Code Pro', monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 2px 5px 0px hsl(0 0% 0% / 0.6), 0px 1px 2px -1px hsl(0 0% 0% / 0.6);
   --shadow-md: 0px 2px 5px 0px hsl(0 0% 0% / 0.6), 0px 2px 4px -1px hsl(0 0% 0% / 0.6);
   --shadow-lg: 0px 2px 5px 0px hsl(0 0% 0% / 0.6), 0px 4px 6px -1px hsl(0 0% 0% / 0.6);
@@ -2251,8 +2247,8 @@
   --good: #18794e;
   --good-bg: color-mix(in srgb, #18794e 22%, transparent);
   --good-contrast: #ffffff;
-  --warn: #946800;
-  --warn-bg: color-mix(in srgb, #946800 22%, transparent);
+  --warn: #875d00;
+  --warn-bg: color-mix(in srgb, #875d00 22%, transparent);
   --warn-contrast: #ffffff;
   --bad: #b42318;
   --bad-bg: color-mix(in srgb, #b42318 22%, transparent);
@@ -2269,11 +2265,11 @@
   --sidebar-border: oklch(0.8083 0.0174 271.1982);
   --radius: 1.5rem;
   --sans:
-    Open Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Open Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    IBM Plex Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    IBM Plex Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 1px 2px -5px hsl(0 0% 0% / 0.08);
   --shadow-md: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 2px 4px -5px hsl(0 0% 0% / 0.08);
   --shadow-lg: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 4px 6px -5px hsl(0 0% 0% / 0.08);
@@ -2326,11 +2322,11 @@
   --sidebar-border: oklch(0.4037 0.032 280.152);
   --radius: 1.5rem;
   --sans:
-    Open Sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    sans-serif;
+    Open Sans, sans-serif, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto;
   --mono:
-    IBM Plex Mono, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono', 'Space Mono', Menlo,
-    Consolas, 'Liberation Mono', monospace;
+    IBM Plex Mono, monospace, ui-monospace, 'SF Mono', SFMono-Regular, 'JetBrains Mono',
+    'Space Mono', Menlo, Consolas, 'Liberation Mono';
   --shadow-sm: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 1px 2px -5px hsl(0 0% 0% / 0.08);
   --shadow-md: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 2px 4px -5px hsl(0 0% 0% / 0.08);
   --shadow-lg: 0px 8px 16px -4px hsl(0 0% 0% / 0.08), 0px 4px 6px -5px hsl(0 0% 0% / 0.08);

@@ -110,7 +110,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/dojo/ui/arena/DojoArena.tsx': 609,
   'surfaces/learning/learn/ai/AiCoachPanel.live.tsx': 817,
   'surfaces/learning/learn/courses/CourseSyllabus.tsx': 866,
-  'surfaces/learning/learn/dashboard/LearningCommandCenter.tsx': 662,
+  'surfaces/learning/learn/dashboard/LearningCommandCenter.tsx': 626,
   'surfaces/learning/learn/map/CourseGridBoard.tsx': 1184,
   'surfaces/learning/learn/memory-alphabet/memoryAlphabetLocale.tsx': 602,
   'surfaces/learning/learn/memory-alphabet/PegAuthoredScene.tsx': 723,

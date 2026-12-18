@@ -4,6 +4,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { LearnArcade } from './arcade/LearnArcade';
 import { ArcadeSaveStrip } from './arcade/ArcadeSaveStrip';
+import { LocalLearningHub } from './LocalLearningHub';
 // Loaded after the studio base so the console shell wins over the rules it narrows.
 import './dashboard-console.css';
 // After the console file: the widget deck narrows what the console leaves, and
@@ -38,10 +39,36 @@ export function LearnDashboard() {
           </p>
         </>
       ) : !canMark ? (
-        <>
-          <LearnArcade guest={needsSignIn} />
-          <ArcadeSaveStrip needsSignIn={needsSignIn} onPersonalize={requireAccount} />
-        </>
+        needsSignIn ? (
+          <>
+            <LearnArcade guest />
+            <ArcadeSaveStrip needsSignIn onPersonalize={requireAccount} />
+          </>
+        ) : (
+          <>
+            <LocalLearningHub />
+            <ArcadeSaveStrip needsSignIn={false} onPersonalize={requireAccount} />
+            <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
+              <details className="group rounded-lg border border-edge bg-panel">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  <span className="inline-flex items-center gap-2">
+                    <Terminal className="size-3.5 text-accent" aria-hidden="true" />
+                    <span className="font-semibold text-ink">
+                      Interactive Warm-Up Lab &amp; Binary Search Sandbox
+                    </span>
+                  </span>
+                  <ChevronDown
+                    className="size-3.5 shrink-0 text-ink3 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="border-t border-edge">
+                  <LearnArcade guest={false} />
+                </div>
+              </details>
+            </div>
+          </>
+        )
       ) : (
         <>
           <div

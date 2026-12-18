@@ -99,10 +99,19 @@ const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
         />
       ) : null}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-ink">{item.title}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen(item.id);
+            }}
+            className="truncate text-left text-sm font-medium text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {item.title}
+          </button>
           {pattern ? (
-            <span className="hidden rounded bg-panel2 px-1.5 py-0.5 text-[10px] text-ink3 md:inline-block">
+            <span className="hidden rounded bg-panel2 px-1.5 py-0.5 text-xs text-ink3 md:inline-block">
               {pattern}
             </span>
           ) : null}
@@ -122,7 +131,7 @@ const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
       {!blindMode && item.difficulty ? (
         <DifficultyChip difficulty={item.difficulty} />
       ) : blindMode ? (
-        <span className="rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-[10px] text-ink3">
+        <span className="rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-xs text-ink3">
           Hidden
         </span>
       ) : null}

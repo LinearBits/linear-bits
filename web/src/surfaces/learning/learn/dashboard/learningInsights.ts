@@ -1,6 +1,5 @@
 import { categoryIdForItem } from '@/content/browse';
 import type { Catalog } from '@/content/catalog';
-import { clamp } from '@/lib/utils/clamp';
 import { getInterviewCompany } from '@/content/interviewCompanies';
 import { getCategoryById } from '@/content/taxonomy';
 import type { Item } from '@/content/types';
@@ -20,6 +19,7 @@ import {
   type LearningItemState,
 } from '@/store/study';
 import { nextCompanyTemplateItemId } from '@/surfaces/learning/learn/plans/data/companyPlanTemplates';
+import { computeCanonicalReadiness, readinessLabel } from '@/domain/learn/readinessScore';
 import {
   DEFAULT_LEARNING_PROFILE,
   learningProfileWithEdit,
@@ -91,17 +91,6 @@ export interface LearningInsights {
   phase: PreparationPhase;
   coachBrief: string;
   coachAgenda: string[];
-}
-
-function roundScore(value: number): number {
-  return clamp(Math.round(value), 0, 100);
-}
-
-function readinessLabel(readiness: number): string {
-  if (readiness >= 80) return 'Interview ready';
-  if (readiness >= 60) return 'Building momentum';
-  if (readiness >= 35) return 'Foundation in progress';
-  return 'Start your signal';
 }
 
 function displayArea(id: string): string {
@@ -440,8 +429,11 @@ export function buildLearningInsights({
     (mistake) => inScope(mistake.problemId) && catalog.getItem(mistake.problemId)?.pluginId,
   );
   const cadence = weeklyGoal > 0 ? Math.min(1, weekDone / weeklyGoal) : 0;
-  const accuracyScore = accuracy == null ? 0 : accuracy;
-  const readiness = roundScore(coverage * 45 + accuracyScore * 35 + cadence * 20);
+  const { score: readiness } = computeCanonicalReadiness({
+    coverage,
+    accuracy,
+    cadence,
+  });
   const reviewItemId = reviewAllowed
     ? (dueCards.find((card) => inScope(card.problemId))?.problemId ??
       dueCards[0]?.problemId ??

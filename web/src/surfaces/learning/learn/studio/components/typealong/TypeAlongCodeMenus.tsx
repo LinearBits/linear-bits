@@ -40,7 +40,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
   return (
     <div className="tal-codemenus nodrag nowheel" ref={rootRef}>
       {activeOpen === 'sections' && (
-        <div className="tal-codemenus__pop" role="dialog" aria-label="Sections">
+        <div className="tal-codemenus__pop" role="dialog" aria-modal="false" aria-label="Sections">
           <TypeAlongSectionMap
             sessionId={sessionId}
             onJump={(si) => {
@@ -51,7 +51,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
         </div>
       )}
       {activeOpen === 'concepts' && (
-        <div className="tal-codemenus__pop" role="dialog" aria-label="Concepts">
+        <div className="tal-codemenus__pop" role="dialog" aria-modal="false" aria-label="Concepts">
           <TypeAlongConcepts sessionId={sessionId} />
         </div>
       )}
@@ -59,6 +59,7 @@ export function TypeAlongCodeMenus({ sessionId }: { sessionId: string }) {
         <div
           className="tal-codemenus__pop tal-codemenus__pop--wide"
           role="dialog"
+          aria-modal="false"
           aria-label="Pattern library"
         >
           <TypeAlongPatternsBrowser />

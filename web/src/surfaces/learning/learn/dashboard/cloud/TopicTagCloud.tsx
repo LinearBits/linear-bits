@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { ArrowRight, CheckCircle2, Flame, Layers, Search, Sparkles, X } from 'lucide-react';
 import type { Catalog } from '@/content/catalog';
 import type { ProgressData } from '@/store/persistence';
@@ -112,6 +112,15 @@ export interface TopicTagCloudProps {
 
 const EMPTY_ITEMS: readonly TagCloudItem[] = [];
 
+const TAG_CATEGORIES: readonly { id: TagCategory; label: string }[] = [
+  { id: 'all', label: 'All Patterns' },
+  { id: 'algo', label: 'Algorithms' },
+  { id: 'ds', label: 'Data Structures' },
+  { id: 'tech', label: 'Techniques' },
+  { id: 'weak', label: 'Weak Spots' },
+  { id: 'mastered', label: 'Mastered' },
+];
+
 export function TopicTagCloud({
   items = EMPTY_ITEMS,
   isPro = false,
@@ -122,6 +131,24 @@ export function TopicTagCloud({
   const [activeCategory, setActiveCategory] = useState<TagCategory>('all');
   const [search, setSearch] = useState('');
   const [selectedTag, setSelectedTag] = useState<TagCloudItem | null>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleCategoryKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const currentIdx = TAG_CATEGORIES.findIndex((cat) => cat.id === activeCategory);
+    if (currentIdx < 0) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowRight') nextIdx = (currentIdx + 1) % TAG_CATEGORIES.length;
+    else if (event.key === 'ArrowLeft')
+      nextIdx = (currentIdx - 1 + TAG_CATEGORIES.length) % TAG_CATEGORIES.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = TAG_CATEGORIES.length - 1;
+    if (nextIdx < 0) return;
+    event.preventDefault();
+    const target = TAG_CATEGORIES[nextIdx];
+    if (!target) return;
+    setActiveCategory(target.id);
+    tabRefs.current[nextIdx]?.focus();
+  };
 
   const minCount = useMemo(
     () => (items.length ? Math.min(...items.map((i) => i.count)) : 0),
@@ -159,29 +186,27 @@ export function TopicTagCloud({
           className="topic-tag-cloud__categories"
           role="tablist"
           aria-label="Topic cloud categories"
+          onKeyDown={handleCategoryKeyDown}
         >
-          {(
-            [
-              { id: 'all', label: 'All Patterns' },
-              { id: 'algo', label: 'Algorithms' },
-              { id: 'ds', label: 'Data Structures' },
-              { id: 'tech', label: 'Techniques' },
-              { id: 'weak', label: 'Weak Spots' },
-              { id: 'mastered', label: 'Mastered' },
-            ] as const
-          ).map((cat) => (
+          {TAG_CATEGORIES.map((cat, idx) => (
             <button
               key={cat.id}
+              ref={(node) => {
+                tabRefs.current[idx] = node;
+              }}
               type="button"
               role="tab"
               aria-selected={activeCategory === cat.id}
+              tabIndex={activeCategory === cat.id ? 0 : -1}
               data-active={activeCategory === cat.id ? 'true' : undefined}
               className="topic-tag-cloud__cat-btn"
               onClick={() => setActiveCategory(cat.id)}
             >
-              {cat.id === 'weak' ? <Flame size={12} className="inline mr-1 text-rose-500" /> : null}
+              {cat.id === 'weak' ? (
+                <Flame size={12} className="inline mr-1 text-bad" aria-hidden="true" />
+              ) : null}
               {cat.id === 'mastered' ? (
-                <CheckCircle2 size={12} className="inline mr-1 text-emerald-500" />
+                <CheckCircle2 size={12} className="inline mr-1 text-good" aria-hidden="true" />
               ) : null}
               {cat.label}
             </button>
@@ -204,7 +229,7 @@ export function TopicTagCloud({
       {/* Cloud surface with dynamic weights & gentle floating drift */}
       <div className="topic-tag-cloud__surface">
         {filteredItems.length === 0 ? (
-          <p className="text-xs text-neutral-400 py-6 text-center">
+          <p className="text-xs text-ink3 py-6 text-center">
             {search.trim() ? (
               <>No patterns match &ldquo;{search.trim()}&rdquo; in this category.</>
             ) : (
@@ -261,7 +286,7 @@ export function TopicTagCloud({
             <span className="topic-tag-cloud__details-title">{selectedTag.label}</span>
             <div className="topic-tag-cloud__details-meta">
               <span className="topic-tag-cloud__details-pill">
-                <Layers size={11} className="text-neutral-400" />
+                <Layers size={12} className="text-ink3" aria-hidden="true" />
                 {countLabel(selectedTag.count, 'problem')}
               </span>
               <span className="topic-tag-cloud__details-pill">

@@ -602,10 +602,12 @@ describe('LearningCommandCenter', () => {
       );
     expect(links()).toEqual([
       'Practice Plans',
+      'Timed Mock',
       'Memory System',
+      'Code to Pattern',
       'Certifications',
-      'Collab & Boards',
-      'ML & Coach',
+      'Mock Interviews',
+      'Analytics',
     ]);
     expect(screen.queryByText(/Strength \d+\/100/)).toBeNull();
     expect(screen.queryByText('Résumé Studio')).toBeNull();
@@ -616,22 +618,22 @@ describe('LearningCommandCenter', () => {
     flagsOff.add('certifications');
     flagsOff.add('learning_analytics');
     view.rerender(centerElement());
-    expect(links()).toEqual(['Collab & Boards']);
+    expect(links()).toEqual(['Mock Interviews']);
 
     flagsOff.add('interview');
     view.rerender(centerElement());
     expect(card()).toBeNull();
   });
 
-  it('pins the Pro lock to canvas-held Collab & Boards while keeping Learn shortcuts open', () => {
+  it('pins the Pro lock to canvas-held Mock Interviews while keeping Learn shortcuts open', () => {
     const view = renderCenter();
     const button = (name: RegExp) =>
       within(screen.getByTestId('career-collab-ai-card')).getByRole('button', { name });
-    expect(button(/^Collab & Boards$/).querySelector('[data-pro-lock]')).toBeNull();
+    expect(button(/^Mock Interviews$/).querySelector('[data-pro-lock]')).toBeNull();
 
     planLocks.add('canvas');
     view.rerender(centerElement());
-    const collab = button(/^Collab & Boards \(locked\)$/);
+    const collab = button(/^Mock Interviews \(locked\)$/);
     expect(collab.querySelector('.lucide-users')).toBeTruthy();
     expect(collab.querySelector('[data-pro-lock]')).toBeTruthy();
     expect(button(/^Practice Plans$/).querySelector('[data-pro-lock]')).toBeNull();

@@ -39,4 +39,20 @@ describe('writeShareToUrl page target', () => {
     expect(window.location.search).toBe('?page=gallery');
     expect(window.location.hash).toBe('');
   });
+
+  it('preserves view=grouped and gallery filters across in-place theme rewrites', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/learn/studio?page=gallery&view=grouped&blind=1&sheet=blind-75',
+    );
+
+    writeShareToUrl({ page: 'gallery', theme: 'light' }, { replace: true });
+
+    expect(window.location.pathname).toBe('/learn/studio');
+    expect(window.location.search).toContain('view=grouped');
+    expect(window.location.search).toContain('blind=1');
+    expect(window.location.search).toContain('sheet=blind-75');
+    expect(window.location.search).toContain('theme=light');
+  });
 });

@@ -18,27 +18,27 @@ export function ReadinessScorecardWidget({ progress, assessments }: ReadinessSco
   const getPillarIcon = (name: string) => {
     switch (name) {
       case 'Concept Accuracy':
-        return <Target size={13} className="text-emerald-400" aria-hidden="true" />;
+        return <Target size={13} className="text-good" aria-hidden="true" />;
       case 'Mastery Coverage':
-        return <Brain size={13} className="text-violet-400" aria-hidden="true" />;
+        return <Brain size={13} className="text-accent" aria-hidden="true" />;
       case 'Pacing & Speed':
-        return <Zap size={13} className="text-amber-400" aria-hidden="true" />;
+        return <Zap size={13} className="text-warn" aria-hidden="true" />;
       default:
-        return <Sparkles size={13} className="text-sky-400" aria-hidden="true" />;
+        return <Sparkles size={13} className="text-ink2" aria-hidden="true" />;
     }
   };
 
   const getBarColor = (score: number) => {
-    if (score >= 80) return 'linear-gradient(90deg, #10b981, #059669)';
-    if (score >= 70) return 'linear-gradient(90deg, #6366f1, #4f46e5)';
-    return 'linear-gradient(90deg, #f59e0b, #d97706)';
+    if (score >= 80) return 'var(--good)';
+    if (score >= 70) return 'var(--accent)';
+    return 'var(--warn)';
   };
 
   return (
     <div className="da-card" role="region" aria-label="Interview Readiness 4-Pillar Scorecard">
       <div className="da-head">
         <span className="da-title">
-          <Award size={16} className="text-indigo-400" aria-hidden="true" />
+          <Award size={16} className="text-accent" aria-hidden="true" />
           4-Pillar Readiness Scorecard
         </span>
         <span className="da-badge">{tier}</span>

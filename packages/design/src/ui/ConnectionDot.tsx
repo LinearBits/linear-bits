@@ -14,10 +14,10 @@ export function ConnectionDot({
 }) {
   const tone =
     status === 'open'
-      ? 'bg-[var(--good,#10b981)] shadow-[0_0_12px_var(--good,#10b981)]'
+      ? 'bg-good'
       : status === 'connecting'
-        ? 'animate-pulse bg-[var(--warn,#f59e0b)] shadow-[0_0_12px_var(--warn,#f59e0b)]'
-        : 'bg-[var(--bad,#ef4444)] shadow-[0_0_12px_var(--bad,#ef4444)]';
+        ? 'animate-pulse bg-warn'
+        : 'bg-bad';
   return (
     <span
       className={cn(

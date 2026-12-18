@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from './cn';
 import { chromeText } from './chromeTypography';
@@ -70,11 +70,23 @@ function WorkspaceHeaderTabList({
   dataTour,
 }: WorkspaceHeaderTabListProps) {
   const listRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const hasLinks = items.some((item) => item.href != null);
+
+  useEffect(() => {
+    const container = hasLinks ? navRef.current : listRef.current;
+    const activeEl = container?.querySelector<HTMLElement>(
+      '[aria-current="page"], [aria-selected="true"]',
+    );
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
+  }, [activeTab, hasLinks]);
 
   if (hasLinks) {
     return (
       <nav
+        ref={navRef}
         aria-label={label}
         data-tour={dataTour}
         className="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -106,7 +118,7 @@ function WorkspaceHeaderTabList({
               {item.icon ? <span aria-hidden="true" className="shrink-0 [&>svg]:size-3.5">{item.icon}</span> : null}
               <span>{item.label}</span>
               {item.badge !== undefined ? (
-                <span className="rounded-full bg-panel2 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-ink3">
+                <span className="rounded bg-panel2 px-1.5 py-0.5 text-xs leading-none tabular-nums text-ink3">
                   {item.badge}
                 </span>
               ) : null}
@@ -271,12 +283,12 @@ export function WorkspacePageHeader({
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
           <Heading
             id={titleId}
-            className="m-0 min-w-0 truncate text-base font-semibold leading-tight tracking-tight text-ink sm:text-[1.0625rem]"
+            className="m-0 min-w-0 truncate text-base font-semibold leading-tight tracking-tight text-ink"
           >
             {title}
           </Heading>
           {subtitle ? (
-            <p className="m-0 hidden min-w-0 truncate text-xs text-ink3 md:block">{subtitle}</p>
+            <p className="m-0 w-full min-w-0 truncate text-xs text-ink3 md:w-auto">{subtitle}</p>
           ) : null}
         </div>
 

@@ -122,7 +122,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
     >
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         {/* Card 1: Collaboration & Study Boards */}
-        <div className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-edge/60 bg-panel/70 p-4 shadow-sm backdrop-blur-sm transition-all duration-200 hover:border-edge hover:bg-panel hover:shadow-md">
+        <div className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-edge bg-panel p-4 shadow-sm transition-colors hover:border-border-control-hover">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
@@ -214,7 +214,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
         </div>
 
         {/* Card 2: Interview Scheduling */}
-        <div className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-edge/60 bg-panel/70 p-4 shadow-sm backdrop-blur-sm transition-all duration-200 hover:border-edge hover:bg-panel hover:shadow-md">
+        <div className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-edge bg-panel p-4 shadow-sm transition-colors hover:border-border-control-hover">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
@@ -292,26 +292,26 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
         </div>
 
         {/* Card 3: Track Certifications */}
-        <div className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-edge/60 bg-panel/70 p-4 shadow-sm backdrop-blur-sm transition-all duration-200 hover:border-edge hover:bg-panel hover:shadow-md sm:col-span-2 lg:col-span-1">
+        <div className="group relative flex flex-col justify-between overflow-hidden rounded-lg border border-edge bg-panel p-4 shadow-sm transition-colors hover:border-border-control-hover sm:col-span-2 lg:col-span-1">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-xs font-semibold text-ink">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
-                  <BadgeCheck className="h-4 w-4" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-md border border-edge bg-panel2 text-warn">
+                  <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span>Certifications</span>
               </span>
               {eligibleCertCount > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-2xs font-semibold text-amber-400">
-                  <Sparkles className="h-2.5 w-2.5" />
+                <span className="inline-flex items-center gap-1 rounded bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
                   <span>{eligibleCertCount} ready to claim</span>
                 </span>
               ) : claimedCertCount > 0 ? (
-                <span className="rounded-full bg-panel2 px-2 py-0.5 text-2xs font-medium text-ink3">
+                <span className="rounded bg-panel2 px-2 py-0.5 text-xs font-medium text-ink3">
                   {claimedCertCount} claimed
                 </span>
               ) : (
-                <span className="rounded-full bg-panel2 px-2 py-0.5 text-2xs font-medium text-ink3">
+                <span className="rounded bg-panel2 px-2 py-0.5 text-xs font-medium text-ink3">
                   Tracks in progress
                 </span>
               )}

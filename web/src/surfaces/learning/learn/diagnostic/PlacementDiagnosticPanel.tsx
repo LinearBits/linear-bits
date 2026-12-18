@@ -196,7 +196,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
             {DIAGNOSTIC_TITLE}
           </h2>
           <div className="flex items-center gap-2">
-            <span className="rounded-full border border-edge bg-panel2 font-mono text-[0.625rem] px-2 py-0.5 font-semibold uppercase tracking-wider text-ink2">
+            <span className="rounded border border-edge bg-panel2 font-mono text-xs px-2 py-0.5 font-medium uppercase tracking-wide text-ink2">
               {question.tier}
             </span>
             <p className="placement__progress">
@@ -329,7 +329,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
       <div className="mt-2 flex items-center justify-between">
         <button
           type="button"
-          className="text-xs text-accent hover:underline focus:outline-none"
+          className="text-xs text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={() => setShowBreakdown((v) => !v)}
         >
           {showBreakdown ? 'Hide skill breakdown' : 'Show skill breakdown'}
@@ -344,7 +344,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {result.categoryBreakdowns.map((cat) => (
               <div key={cat.track} className="flex flex-col gap-0.5">
-                <div className="flex justify-between text-[0.6875rem] text-ink2">
+                <div className="flex justify-between text-xs text-ink2">
                   <span>{cat.label}</span>
                   <span className="font-mono">{cat.answered > 0 ? `${cat.accuracy}%` : '—'}</span>
                 </div>
@@ -352,11 +352,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
                   <div
                     className={cn(
                       'h-full rounded-full transition-all',
-                      cat.accuracy >= 75
-                        ? 'bg-emerald-500'
-                        : cat.accuracy > 0
-                          ? 'bg-amber-500'
-                          : 'bg-edge',
+                      cat.accuracy >= 75 ? 'bg-good' : cat.accuracy > 0 ? 'bg-warn' : 'bg-edge',
                     )}
                     style={{ width: `${cat.accuracy}%` }}
                   />

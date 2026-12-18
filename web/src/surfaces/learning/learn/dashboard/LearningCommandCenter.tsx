@@ -1,6 +1,5 @@
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, BrainCircuit, Landmark, ListChecks, Sparkles, Users } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { copyText } from '@/platform/clipboard';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
@@ -29,14 +28,14 @@ import {
   useLearnProfile,
 } from '@/store/persistence/learnProfile';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
-import { DailyChallengeStrip } from '@/surfaces/learning/learn/marks/DailyChallengeStrip';
 import { useFeaturePlanAccess } from '@/surfaces/learning/learn/premium/featurePlanAccess';
-import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
+import { DashboardStudyToolsCard } from './DashboardStudyToolsCard';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { cityBadgeForItem } from './city/learnCityDistricts';
 import type { CompanionSignals } from './city/learnCompanion';
 import { CommandCenterDrawers } from './CommandCenterDrawers';
 
+import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { DashboardAlerts } from './DashboardAlerts';
 import { DashboardReviewsWidget } from './DashboardReviewsWidget';
 import { DashboardWeakSpotsWidget } from './DashboardWeakSpotsWidget';
@@ -404,6 +403,22 @@ export function LearningCommandCenter({
     streak,
   };
 
+  const startReviewsNow = () => {
+    const reviewMission = missions.find((m) => m.id === 'review');
+    if (reviewMission) {
+      void startMission(reviewMission);
+    } else if (dueCount > 0) {
+      void startMission({
+        id: 'review',
+        eyebrow: 'Reviews',
+        title: 'Due reviews',
+        detail: '',
+        itemId: null,
+        minutes: 10,
+      });
+    }
+  };
+
   return (
     <section
       className="learning-command flex flex-col gap-5 w-full max-w-7xl mx-auto pb-10"
@@ -423,7 +438,6 @@ export function LearningCommandCenter({
       />
 
       <QuotaWarningBanner />
-      <ProAllowanceHud compact />
 
       {/* Prominent Hero: Learner Card with Next Action, Daily Challenge & Streak */}
       <section
@@ -466,17 +480,10 @@ export function LearningCommandCenter({
           <section className="learn-workbench" aria-labelledby="learn-workbench-title">
             <header className="learn-workbench__header mb-3">
               <div className="learn-workbench__title">
-                <span>Daily Practice</span>
                 <h2 id="learn-workbench-title">Today’s Focus Queue</h2>
               </div>
-              <p>Curated missions, algorithm drills, and today’s personalized study queue.</p>
+              <p>Curated missions, daily challenge, and today’s personalized study queue.</p>
             </header>
-
-            <DailyChallengeStrip
-              onOpenProblem={(id) => onOpenProblem(id)}
-              isPracticeBlocked={isPracticeBlocked}
-              className="mb-3"
-            />
 
             <LearnWidget
               id="today"
@@ -503,16 +510,26 @@ export function LearningCommandCenter({
             </LearnWidget>
           </section>
 
+          {/* Optional cold-start placement check (auto-hides after skip or 5 attempts) */}
+          <PlacementDiagnosticPanel onOpenProblem={(id) => onOpenProblem(id)} />
+
           {/* Spaced Repetition Reviews Deck */}
           <DashboardReviewsWidget
             due={aggregates.due}
             dueCount={dueCount}
             memorization={aggregates.memorization}
+            onStartReview={startReviewsNow}
           />
 
-          {/* Recent Mistakes Analysis */}
+          {/* Mistakes & Spaced Journal */}
           <DashboardMistakesPanel onOpenProblem={onOpenProblem} />
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <p className="text-xs text-ink3" role="status">
+                Loading spaced mistake journal…
+              </p>
+            }
+          >
             <SpacedMistakeJournalSection onOpenProblem={onOpenProblem} />
           </Suspense>
         </div>
@@ -550,98 +567,18 @@ export function LearningCommandCenter({
           {/* Consistency & Streak Heatmap */}
           <DashboardActivityTrend activityDays={activityDays} />
 
-          {/* Credit & Runs cards (for signed-in accounts) */}
-          {welcomeOpen ? null : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
-              <DashboardRunsCard />
-              <DashboardWalletCard />
-            </div>
-          )}
-
-          {/* Study Tools & Collaboration Hub */}
+          {/* Study Tools & Career Bridge */}
           {welcomeOpen || !studioLinksOn ? null : (
-            <section
-              aria-labelledby="learn-study-tools-title"
-              className="rounded-lg border border-edge bg-panel p-4"
-              data-testid="career-collab-ai-card"
-            >
-              <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
-                  <h3
-                    id="learn-study-tools-title"
-                    className="text-sm font-semibold leading-snug text-ink"
-                  >
-                    Study Tools &amp; Collaboration
-                  </h3>
-                </div>
-              </header>
-
-              <div className="learn-career-tools">
-                {plansLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/learn/plans')}
-                    className="learn-career-tools__item"
-                  >
-                    <ListChecks className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span>Practice Plans</span>
-                  </button>
-                ) : null}
-
-                {memoryLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/learn/memory')}
-                    className="learn-career-tools__item"
-                  >
-                    <Landmark className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span>Memory System</span>
-                  </button>
-                ) : null}
-
-                {certificationsLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/learn/certifications')}
-                    className="learn-career-tools__item"
-                  >
-                    <Award className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span>Certifications</span>
-                  </button>
-                ) : null}
-
-                {collabLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/interviews')}
-                    className="learn-career-tools__item"
-                  >
-                    <ProLockGlyph locked={canvasLocked}>
-                      <Users className="size-4 shrink-0 text-accent" aria-hidden />
-                    </ProLockGlyph>
-                    <span>
-                      Collab &amp; Boards
-                      {canvasLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
-                    </span>
-                  </button>
-                ) : null}
-
-                {analyticsLinkOn ? (
-                  <button
-                    type="button"
-                    onClick={() => openStudioTool('/learn/analytics')}
-                    className="learn-career-tools__item"
-                  >
-                    <BrainCircuit className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span>
-                      ML &amp; Coach
-                      {savedCoachItems.length > 0 ? ` (${savedCoachItems.length})` : ''}
-                    </span>
-                  </button>
-                ) : null}
-              </div>
-            </section>
+            <DashboardStudyToolsCard
+              plansLinkOn={plansLinkOn}
+              memoryLinkOn={memoryLinkOn}
+              certificationsLinkOn={certificationsLinkOn}
+              collabLinkOn={collabLinkOn}
+              analyticsLinkOn={analyticsLinkOn}
+              canvasLocked={canvasLocked}
+              savedCoachCount={savedCoachItems.length}
+              onOpenTool={openStudioTool}
+            />
           )}
 
           {/* Expandable Topic Journeys & Decks */}
@@ -654,6 +591,22 @@ export function LearningCommandCenter({
             onEnterMap={onEnterMap}
             onOpenProblem={onOpenProblem}
           />
+
+          {/* Account usage tucked away from primary study focus */}
+          {welcomeOpen ? null : (
+            <details className="group rounded-lg border border-edge bg-panel">
+              <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                Usage &amp; allowance
+              </summary>
+              <div className="flex flex-col gap-3 border-t border-edge p-3.5">
+                <ProAllowanceHud compact />
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
+                  <DashboardRunsCard />
+                  <DashboardWalletCard />
+                </div>
+              </div>
+            </details>
+          )}
         </div>
       </div>
     </section>

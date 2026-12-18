@@ -137,7 +137,7 @@ describe('ScratchPadContent', () => {
   it('opens the signed-in Starter scratch editor without a paywall', async () => {
     mockAuth.plan = 'starter';
     render(<ScratchPadContent />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Your scratch pad' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'My Scratch' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Your scratch pad is a Pro benefit' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Get Pro to save notes/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Sign in free to save notes/ })).toBeNull();
@@ -184,7 +184,7 @@ describe('ScratchPadContent', () => {
     mockAuth.isAnonymous = true;
     render(<ScratchPadContent />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Your scratch pad' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'My Scratch' })).toBeTruthy();
     expect(screen.getByText(/Bookmarks and tags stay on this device/i)).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Scratch pad features' })).toBeNull();
     expect(screen.getByText('Saved in this browser')).toBeTruthy();
@@ -194,7 +194,7 @@ describe('ScratchPadContent', () => {
   it('keeps the full surface for provider-less builds', () => {
     mockAuth.present = false;
     render(<ScratchPadContent />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Your scratch pad' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'My Scratch' })).toBeTruthy();
   });
 
   it('keeps bookmarks and tags as separate tabs of the one workspace, with live totals', () => {
@@ -263,7 +263,7 @@ describe('ScratchPadContent', () => {
   it('holds scratch content while account identity is unresolved', () => {
     mockAuth.loading = true;
     render(<ScratchPadContent />);
-    expect(screen.queryByRole('heading', { level: 1, name: 'Your scratch pad' })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: 'My Scratch' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Scratch navigator' })).toBeNull();
   });
 
@@ -565,7 +565,7 @@ describe('ScratchPadContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Focus mode' }));
     expect(screen.queryByLabelText('Scratch pad totals')).toBeNull();
     // The page keeps its heading for assistive tech.
-    expect(screen.getByRole('heading', { level: 1, name: 'Your scratch pad' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'My Scratch' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Exit focus mode' }));
     expect(screen.getByLabelText('Scratch pad totals')).toBeTruthy();

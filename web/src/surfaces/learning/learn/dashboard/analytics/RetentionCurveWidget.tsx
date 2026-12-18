@@ -63,7 +63,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
     <div className="da-card" role="region" aria-label="Memory Retention Forecast">
       <div className="da-head">
         <span className="da-title">
-          <Brain size={16} className="text-violet-400" aria-hidden="true" />
+          <Brain size={16} className="text-accent" aria-hidden="true" />
           Memory Retention Curve
         </span>
         {stabilityScore !== null && (
@@ -79,8 +79,8 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
             <svg viewBox={`0 0 ${width} ${height}`} className="da-retention-svg">
               <defs>
                 <linearGradient id="retentionGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.24" />
+                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
 
@@ -88,7 +88,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
               {fillD ? <path d={fillD} className="da-retention-fill" /> : null}
 
               {/* Curve line */}
-              {pathD ? <path d={pathD} className="da-retention-line" stroke="#8b5cf6" /> : null}
+              {pathD ? <path d={pathD} className="da-retention-line" /> : null}
 
               {/* Points */}
               {svgPoints.map((p) => (
@@ -98,7 +98,10 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
                   cy={p.y}
                   r={p.day === activeDay ? 5.5 : 3.5}
                   className="da-retention-point"
-                  style={{ stroke: p.day === activeDay ? '#a78bfa' : '#8b5cf6' }}
+                  style={{
+                    fill: p.day === activeDay ? 'var(--accent)' : 'var(--surface)',
+                    stroke: 'var(--accent)',
+                  }}
                   onClick={() => setActiveDay(p.day)}
                 />
               ))}
@@ -107,7 +110,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
 
           <div className="flex items-center justify-between text-xs px-1">
             <span className="text-ink3">Day 1: {pctOn(1)}%</span>
-            <span className="font-semibold text-violet-400">Day 7: {pctOn(7)}%</span>
+            <span className="font-semibold text-accent">Day 7: {pctOn(7)}%</span>
             <span className="text-ink3">Day 30: {pctOn(30)}%</span>
           </div>
         </>
@@ -122,7 +125,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
       <div className="da-retention-meta pt-1 border-t border-edge">
         {srs ? (
           <div className="flex items-center gap-2">
-            <Calendar size={13} className="text-ink3" />
+            <Calendar size={13} className="text-ink3" aria-hidden="true" />
             <span>
               <strong>{dueToday}</strong> due today · <strong>{dueThisWeek}</strong> this week
             </span>
@@ -132,7 +135,7 @@ export function RetentionCurveWidget({ srs, onOpenReviews }: RetentionCurveWidge
         {onOpenReviews ? (
           <button
             type="button"
-            className="text-xs text-violet-400 hover:text-violet-300 font-medium underline"
+            className="text-xs text-accent hover:underline font-medium underline-offset-2"
             onClick={onOpenReviews}
           >
             Review deck &rarr;

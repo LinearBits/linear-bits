@@ -51,7 +51,12 @@ export function TypeAlongHelp({
         </button>
       </Tooltip>
       {open && (
-        <div className="tal-help__pop" role="dialog" aria-label="Type-along help">
+        <div
+          className="tal-help__pop"
+          role="dialog"
+          aria-modal="false"
+          aria-label="Type-along help"
+        >
           <div className="tal-help__title">Keys</div>
           {SHORTCUTS.map((s) => (
             <div key={s.keys} className="tal-help__row">

@@ -20,11 +20,13 @@ export function DashboardReviewsWidget({
   due,
   dueCount,
   memorization,
+  onStartReview,
 }: {
   due: DashboardDue | null;
   /** The "due now" instant count, distinct from the forecast's day boundary. */
   dueCount: number;
   memorization: { resolved: boolean; allowed: boolean };
+  onStartReview?: (() => void) | undefined;
 }) {
   if (!due) {
     if (!memorization.resolved || memorization.allowed) return null;
@@ -71,10 +73,17 @@ export function DashboardReviewsWidget({
         ? { teach: 'Each square is a memory room — dark means due now.' }
         : {})}
     >
-      <p className="lw-due">
-        <strong>{dueCount}</strong>
-        <span>due now</span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="lw-due">
+          <strong>{dueCount}</strong>
+          <span>due now</span>
+        </p>
+        {onStartReview ? (
+          <button type="button" className="lw-btn" onClick={onStartReview}>
+            Start review
+          </button>
+        ) : null}
+      </div>
       <DotMatrix
         lights={lights}
         columns={16}

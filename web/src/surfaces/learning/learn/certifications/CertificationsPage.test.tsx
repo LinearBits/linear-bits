@@ -152,7 +152,7 @@ describe('CertificationsPage', () => {
   it('wires the app header and shows the DSA ladder', async () => {
     render(<CertificationsPage />);
     await screen.findByRole('button', { name: /Claim award/i });
-    expect(screen.getByRole('heading', { name: /Claim a shareable DSA award/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Certifications' })).toBeTruthy();
     // A signed-in account with a progress plan is not told to sign in or buy Pro.
     expect(screen.getByText(/meet each requirement, and claim a shareable DSA award/)).toBeTruthy();
     expect(screen.queryByText(/Sign in and get Pro/)).toBeNull();

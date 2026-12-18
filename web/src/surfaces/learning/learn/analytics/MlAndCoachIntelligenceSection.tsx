@@ -188,13 +188,13 @@ function MlAndCoachIntelligenceBody({
     <section
       aria-label="Study analytics and saved AI Coach library"
       data-testid="ml-coach-intelligence-section"
-      className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md space-y-6"
+      className="rounded-lg border border-edge bg-panel p-4 sm:p-5 space-y-5"
       {...tourAnchor(TOUR_ANCHORS.analyticsCoach)}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-edge/60 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-edge pb-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent border border-accent/30">
-            <Cpu className="h-4 w-4" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-accent/10 text-accent border border-edge">
+            <Cpu className="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
             <h2 className="text-base font-bold text-ink">Study analytics and AI Coach library</h2>
@@ -222,19 +222,19 @@ function MlAndCoachIntelligenceBody({
         {/* Card 1: FSRS Memory Optimizer */}
         <div
           data-testid="fsrs-optimizer-card"
-          className="rounded-xl border border-edge/70 bg-bg/50 p-4 flex flex-col justify-between gap-3"
+          className="rounded-md border border-edge bg-bg p-4 flex flex-col justify-between gap-3"
         >
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>FSRS review schedule</span>
                 {fsrsDetail?.scope === 'personal' ? (
                   <MlBadge title="Weights fitted to your reviews by a LinearBits machine-learning optimizer" />
                 ) : null}
               </span>
               {fsrsDetail && (
-                <span className="rounded-md bg-violet-500/15 px-2 py-0.5 font-mono text-2xs font-semibold text-violet-300 border border-violet-500/30">
+                <span className="rounded bg-panel2 px-2 py-0.5 font-mono text-xs font-medium text-ink2 border border-edge">
                   {fsrsDetail.scope === 'personal' ? 'Personalized Weights' : 'Default Prior'}
                 </span>
               )}
@@ -249,7 +249,7 @@ function MlAndCoachIntelligenceBody({
           </div>
 
           {fsrsDetail && (
-            <div className="rounded-lg border border-edge/60 bg-panel/60 p-2.5 text-2xs font-mono text-ink2 space-y-1">
+            <div className="border-t border-edge pt-2.5 text-xs font-mono text-ink2 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-ink3">Source:</span>
                 <span>{fsrsDetail.source}</span>
@@ -276,17 +276,17 @@ function MlAndCoachIntelligenceBody({
         {/* Card 2: ML-Blended Skill Mastery */}
         <div
           data-testid="ml-skill-mastery-card"
-          className="rounded-xl border border-edge/70 bg-bg/50 p-4 flex flex-col justify-between gap-3"
+          className="rounded-md border border-edge bg-bg p-4 flex flex-col justify-between gap-3"
         >
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-400" />
+                <TrendingUp className="h-3.5 w-3.5 text-good" aria-hidden="true" />
                 <span>Skill mastery</span>
                 {masteryRows.some((row) => row.source !== 'statistical') ? <MlBadge /> : null}
               </span>
               {mlVisible && ml?.mastery && (
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-2xs font-semibold text-emerald-300 border border-emerald-500/30">
+                <span className="rounded bg-panel2 px-2 py-0.5 font-mono text-xs font-medium text-ink2 border border-edge">
                   {masteryRows.length} skills tracked
                 </span>
               )}
@@ -302,15 +302,15 @@ function MlAndCoachIntelligenceBody({
                   : 'Skill mastery could not load.')}
             </p>
           ) : (
-            <ul className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+            <ul className="divide-y divide-edge max-h-36 overflow-y-auto pr-1">
               {masteryRows.slice(0, 5).map((row) => (
                 <li
                   key={row.skillId}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-edge/50 bg-panel/60 px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between gap-2 py-2 text-xs"
                 >
                   <div className="min-w-0">
                     <span className="font-semibold text-ink block truncate">{row.skillId}</span>
-                    <span className="flex items-center gap-1 text-2xs text-ink3">
+                    <span className="flex items-center gap-1 text-xs text-ink3">
                       {row.source !== 'statistical' ? <MlBadge /> : null}
                       {sourceBadgeLabel(row.source)} · {row.evidenceCount} evidence
                     </span>
@@ -327,17 +327,17 @@ function MlAndCoachIntelligenceBody({
         {/* Card 3: ML-Ranked Next Up Recommendations */}
         <div
           data-testid="ml-recommendations-card"
-          className="rounded-xl border border-edge/70 bg-bg/50 p-4 flex flex-col justify-between gap-3"
+          className="rounded-md border border-edge bg-bg p-4 flex flex-col justify-between gap-3"
         >
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
-                <BrainCircuit className="h-3.5 w-3.5 text-cyan-400" />
+                <BrainCircuit className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>Next-up suggestions</span>
                 {isMlRankedPolicy(recommendations[0]?.policyVersion) ? <MlBadge /> : null}
               </span>
               {recommendations[0] && (
-                <span className="rounded-md bg-cyan-500/15 px-2 py-0.5 font-mono text-2xs font-semibold text-cyan-300 border border-cyan-500/30">
+                <span className="rounded bg-panel2 px-2 py-0.5 font-mono text-xs font-medium text-ink2 border border-edge">
                   {recommendations[0].policyVersion}
                 </span>
               )}
@@ -355,17 +355,14 @@ function MlAndCoachIntelligenceBody({
                   : 'Recommendations could not load.')}
             </p>
           ) : (
-            <ul className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+            <ul className="divide-y divide-edge max-h-36 overflow-y-auto pr-1">
               {recommendations.slice(0, 4).map((rec) => {
                 const resolvedTitle = catalog?.getItem(rec.itemId)?.title ?? rec.title;
                 return (
-                  <li
-                    key={rec.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-edge/50 bg-panel/60 px-2.5 py-1.5 text-xs"
-                  >
+                  <li key={rec.id} className="flex items-center justify-between gap-2 py-2 text-xs">
                     <div className="min-w-0">
                       <span className="font-semibold text-ink block truncate">{resolvedTitle}</span>
-                      <span className="text-2xs text-ink3">
+                      <span className="text-xs text-ink3">
                         {rec.reason}
                         {rec.reasonCode ? ` · ${rec.reasonCode.replace(/_/g, ' ')}` : ''}
                       </span>
@@ -374,7 +371,7 @@ function MlAndCoachIntelligenceBody({
                       <button
                         type="button"
                         onClick={() => handlePinProblem(rec.itemId, resolvedTitle)}
-                        className="rounded border border-edge bg-bg px-1.5 py-1 text-2xs text-ink2 hover:text-ink"
+                        className="rounded border border-edge bg-panel px-1.5 py-1 text-xs text-ink2 hover:text-ink"
                         title="Pin to Collaboration Board"
                       >
                         {pinnedIds[rec.itemId] ? 'Pinned' : 'Pin'}
@@ -382,10 +379,10 @@ function MlAndCoachIntelligenceBody({
                       <button
                         type="button"
                         onClick={() => onOpenProblem(rec.itemId)}
-                        className="inline-flex items-center gap-1 rounded bg-accent/20 px-2 py-1 text-2xs font-semibold text-accent hover:bg-accent/30"
+                        className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-1 text-xs font-semibold text-accent hover:bg-accent/25"
                       >
                         <span>Practice</span>
-                        <ArrowRight className="h-3 w-3" />
+                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
                       </button>
                     </div>
                   </li>
@@ -399,17 +396,17 @@ function MlAndCoachIntelligenceBody({
       {/* Cross-Item Saved AI Coach Guidance Library */}
       <div
         data-testid="saved-coach-library"
-        className="rounded-xl border border-edge/70 bg-bg/50 p-4 space-y-3"
+        className="rounded-md border border-edge bg-bg p-4 space-y-3"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <History className="h-4 w-4 text-accent" />
+            <History className="h-4 w-4 text-accent" aria-hidden="true" />
             <h3 className="text-sm font-bold text-ink">
               Saved AI Coach Guidance Library ({highlightItems.length}{' '}
               {highlightItems.length === 1 ? 'item' : 'items'})
             </h3>
           </div>
-          <span className="text-2xs text-ink3">
+          <span className="text-xs text-ink3">
             Browse saved Socratic hints, explanations, and review briefs across problems & lessons
           </span>
         </div>
@@ -421,20 +418,17 @@ function MlAndCoachIntelligenceBody({
             export.
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-edge">
             {highlightItems.map((summary) => {
               const title = catalog?.getItem(summary.itemId)?.title ?? summary.itemId;
               const isExpanded = expandedItemId === summary.itemId;
 
               return (
-                <li
-                  key={summary.itemId}
-                  className="rounded-xl border border-edge/60 bg-panel/60 p-3 space-y-2"
-                >
+                <li key={summary.itemId} className="py-3 first:pt-1 last:pb-0 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <span className="text-xs font-semibold text-ink">{title}</span>
-                      <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-2xs text-accent">
+                      <span className="ml-2 rounded bg-accent/10 px-1.5 py-0.5 font-mono text-xs text-accent">
                         {summary.answerCount} saved{' '}
                         {summary.answerCount === 1 ? 'answer' : 'answers'}
                       </span>
@@ -495,7 +489,7 @@ function MlAndCoachIntelligenceBody({
                             return (
                               <li
                                 key={entry.id}
-                                className="rounded-lg border border-edge/50 bg-bg/70 p-2.5 text-xs space-y-1.5"
+                                className="rounded-md border border-edge bg-panel p-2.5 text-xs space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="font-semibold text-ink">
@@ -509,7 +503,7 @@ function MlAndCoachIntelligenceBody({
                                     onClick={() =>
                                       scratchSave.save(entry, { id: summary.itemId, title })
                                     }
-                                    className="inline-flex items-center gap-1 rounded border border-edge bg-panel px-2 py-0.5 text-2xs text-ink2 hover:text-ink aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:text-ink2"
+                                    className="inline-flex items-center gap-1 rounded border border-edge bg-bg px-2 py-0.5 text-xs text-ink2 hover:text-ink aria-disabled:cursor-default aria-disabled:opacity-70 aria-disabled:hover:text-ink2"
                                   >
                                     <NotebookPen className="h-3 w-3 text-accent" />
                                     <span>

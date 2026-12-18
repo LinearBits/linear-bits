@@ -430,7 +430,7 @@ export function TypeAlongCustomize({
       </Tooltip>
 
       {open && (
-        <div className="tal-cz__pop" role="dialog" aria-label="Customize">
+        <div className="tal-cz__pop" role="dialog" aria-modal="false" aria-label="Customize">
           <div className="tal-cz__pop-head">
             <span className="tal-cz__pop-title">Customize</span>
             <Tooltip label="Reset every option to its default">

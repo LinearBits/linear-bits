@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { BarChart3, Award, Download, Layers, ArrowRight, Activity } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
+import { computeCanonicalReadiness } from '@/domain/learn/readinessScore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useWorkspaceNavigation } from '@/store/workspace';
@@ -271,84 +272,96 @@ export function AnalyticsPage() {
                   void refreshLearningStreak().catch(() => undefined);
                 }}
               />
-              <ProAllowanceHud compact />
-              <StandingLimitsPanel />
-              <ProCodeInsightsBar />
-              <ProPerksShowcase compact />
 
-              <section
-                data-testid="interview-readiness-radar-card"
-                aria-label="Interview Readiness and Weak-Pattern Radar"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-edge/70 bg-panel/40 px-4 py-3 text-xs backdrop-blur-md"
-              >
-                <div className="space-y-0.5">
-                  <p className="font-semibold text-ink">
-                    Interview Readiness &amp; Weak-Pattern Radar Report
-                  </p>
-                  <p className="text-ink3">
-                    Readiness score:{' '}
-                    <strong className="font-mono text-ink">
-                      {Math.min(
-                        100,
-                        Math.round(solvedCount * 12 + streak * 4 + (srsMasteredCount ?? 0) * 8),
-                      )}
-                      %
-                    </strong>{' '}
-                    · Pattern coverage across {catalog.courses.length} track(s) · Zero-cost Markdown
-                    brief for self-review or mock interviews
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="export-readiness-report-btn"
-                    onClick={() => {
-                      const readinessScore = Math.min(
-                        100,
-                        Math.round(solvedCount * 12 + streak * 4 + (srsMasteredCount ?? 0) * 8),
-                      );
-                      const stats = progress?.stats ?? {};
-                      const unsolvedFirst = catalog.items.find(
-                        (it) =>
-                          it.pluginId &&
-                          !((stats[it.id]?.correct ?? 0) > 0 || stats[it.id]?.runPassed),
-                      );
-                      const md = [
-                        '# LinearBits Interview Readiness & Weak-Pattern Radar',
-                        `Generated: ${new Date().toISOString()}`,
-                        `- Readiness Score: ${readinessScore}%`,
-                        `- Catalog Problems Completed: ${solvedCount}`,
-                        `- Consecutive Study Streak: ${streak}d`,
-                        `- Next Priority Gap: ${unsolvedFirst ? `${unsolvedFirst.title} (${unsolvedFirst.id})` : 'All catalog problems complete'}`,
-                      ].join('\n');
-                      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = 'linearbits-interview-readiness.md';
-                      a.click();
-                      setTimeout(() => URL.revokeObjectURL(url), 1000);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-2.5 py-1.5 font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
+              {(() => {
+                const statsMap = progress?.stats ?? {};
+                const trackableItems = catalog.items.filter((it) => it.pluginId);
+                let totalAttempts = 0;
+                let totalCorrect = 0;
+                for (const it of trackableItems) {
+                  const st = statsMap[it.id];
+                  if (!st) continue;
+                  totalAttempts += st.attempts;
+                  totalCorrect += st.correct;
+                }
+                const coverage =
+                  trackableItems.length > 0 ? solvedCount / trackableItems.length : 0;
+                const accuracy = totalAttempts > 0 ? totalCorrect / totalAttempts : null;
+                const cadence = weeklyGoal > 0 ? weekDone / weeklyGoal : 0;
+                const { score: readinessScore, label: readinessTier } = computeCanonicalReadiness({
+                  coverage,
+                  accuracy,
+                  cadence,
+                });
+
+                return (
+                  <section
+                    data-testid="interview-readiness-radar-card"
+                    aria-label="Interview Readiness and Weak-Pattern Radar"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel px-4 py-3 text-xs"
                   >
-                    <Download className="h-3.5 w-3.5" aria-hidden />
-                    Export Readiness Report (.md)
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="open-verified-credentials-tab-btn"
-                    onClick={() => enterLearn('certifications')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/15 px-2.5 py-1.5 font-semibold text-accent transition hover:bg-accent/25"
-                  >
-                    <Award className="h-3.5 w-3.5" aria-hidden />
-                    Verified Portfolio &amp; Diplomas
-                  </button>
-                </div>
-              </section>
+                    <div className="space-y-0.5">
+                      <p className="font-semibold text-ink">
+                        Interview Readiness &amp; Weak-Pattern Radar Report
+                      </p>
+                      <p className="text-ink3">
+                        Readiness score:{' '}
+                        <strong className="font-mono text-ink">{readinessScore}%</strong> (
+                        {readinessTier}) · {solvedCount}/{trackableItems.length} problems across{' '}
+                        {catalog.courses.length} track(s) · Markdown brief for self-review or mock
+                        interviews
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        data-testid="export-readiness-report-btn"
+                        onClick={() => {
+                          const unsolvedFirst = catalog.items.find(
+                            (it) =>
+                              it.pluginId &&
+                              !((statsMap[it.id]?.correct ?? 0) > 0 || statsMap[it.id]?.runPassed),
+                          );
+                          const md = [
+                            '# LinearBits Interview Readiness & Weak-Pattern Radar',
+                            `Generated: ${new Date().toISOString()}`,
+                            `- Readiness Score: ${readinessScore}% (${readinessTier})`,
+                            `- Catalog Problems Completed: ${solvedCount}/${trackableItems.length}`,
+                            `- Attempt Accuracy: ${accuracy === null ? 'Not enough data' : `${Math.round(accuracy * 100)}%`}`,
+                            `- Weekly Pace: ${weekDone}/${weeklyGoal}`,
+                            `- Consecutive Study Streak: ${streak}d`,
+                            `- Next Priority Gap: ${unsolvedFirst ? `${unsolvedFirst.title} (${unsolvedFirst.id})` : 'All catalog problems complete'}`,
+                          ].join('\n');
+                          const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = 'linearbits-interview-readiness.md';
+                          a.click();
+                          setTimeout(() => URL.revokeObjectURL(url), 1000);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
+                      >
+                        <Download className="h-3.5 w-3.5" aria-hidden />
+                        Export Readiness Report (.md)
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="open-verified-credentials-tab-btn"
+                        onClick={() => enterLearn('certifications')}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-accent-bg px-2.5 py-1.5 font-semibold text-accent transition-colors hover:border-accent"
+                      >
+                        <Award className="h-3.5 w-3.5" aria-hidden />
+                        Verified Portfolio &amp; Diplomas
+                      </button>
+                    </div>
+                  </section>
+                );
+              })()}
 
               <section
                 data-testid="personal-telemetry-export"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-edge/70 bg-panel/40 px-4 py-3 text-xs backdrop-blur-md"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel px-4 py-3 text-xs"
               >
                 <div>
                   <p className="font-semibold text-ink">Personal study telemetry &amp; export</p>
@@ -373,7 +386,7 @@ export function AnalyticsPage() {
                       a.click();
                       setTimeout(() => URL.revokeObjectURL(url), 1000);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-2.5 py-1.5 font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden />
                     Export Study Log CSV
@@ -399,19 +412,37 @@ export function AnalyticsPage() {
                       a.click();
                       setTimeout(() => URL.revokeObjectURL(url), 1000);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel px-2.5 py-1.5 font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden />
                     Export JSON
                   </button>
                 </div>
               </section>
+
+              <details className="group rounded-lg border border-edge bg-panel">
+                <summary className="cursor-pointer list-none px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  Plan allowance, limits &amp; perks
+                </summary>
+                <div className="flex flex-col gap-3 border-t border-edge p-4">
+                  <ProAllowanceHud compact />
+                  <StandingLimitsPanel />
+                  <ProCodeInsightsBar />
+                  <ProPerksShowcase compact />
+                </div>
+              </details>
             </div>
           )}
 
           {activeSection === 'pulse' && (
-            <div className="rounded-2xl border border-edge/70 bg-panel/40 p-4 sm:p-6 backdrop-blur-md">
-              <Suspense fallback={null}>
+            <div className="rounded-lg border border-edge bg-panel p-4 sm:p-5">
+              <Suspense
+                fallback={
+                  <p className="py-6 text-xs text-ink3" role="status">
+                    Loading ecosystem pulse…
+                  </p>
+                }
+              >
                 <AnalyticsPulse onSelectTab={(tab) => enterLearn(tab)} />
               </Suspense>
             </div>

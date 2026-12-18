@@ -64,13 +64,13 @@ function ScratchPadMasthead({ accountSyncReady }: { accountSyncReady: boolean })
   const studioFocus = useStudioFocus();
   const { savedTotal, tagTotal } = useScratchMarksState();
   const notes = useWrittenNoteCount();
-  if (studioFocus) return <h1 className="sr-only">Your scratch pad</h1>;
+  if (studioFocus) return <h1 className="sr-only">My Scratch</h1>;
   return (
     <div {...tourAnchor(TOUR_ANCHORS.scratchTotals)}>
       <WorkspacePageHeader
         containerSize="large"
         icon={<NotebookPen className="h-4 w-4" aria-hidden />}
-        title="Your scratch pad"
+        title="My Scratch"
         subtitle={
           accountSyncReady
             ? 'Pads for code, notes, and whiteboards. Bookmarks and tags sync to your account.'

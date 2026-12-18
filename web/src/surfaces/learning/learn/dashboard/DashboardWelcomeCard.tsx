@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Map, Play, Smartphone, Sparkles, X } from 'lucide-react';
+import { Map, Play, Smartphone, X } from 'lucide-react';
 import { isProOnlyProblem } from '@/content/catalogLock';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { FREE_PRACTICE_ITEM_IDS } from '@/lib/freePracticeContract';
@@ -68,9 +68,6 @@ export function DashboardWelcomeCard({
         <X />
       </button>
       <div className="learning-welcome__intro">
-        <span className="learning-welcome__eyebrow">
-          <Sparkles aria-hidden="true" /> Welcome
-        </span>
         <h2>Remember the pattern on interview day</h2>
         <p>
           {mobileEnabled
@@ -113,7 +110,7 @@ export function DashboardWelcomeCard({
           </button>
         ) : null}
         <button type="button" className="learning-welcome__action" onClick={onEnterPlans}>
-          <Map aria-hidden="true" /> Browse Practice
+          <Map aria-hidden="true" /> Open Practice
         </button>
         {mobileEnabled ? (
           <button type="button" className="learning-welcome__action" onClick={onEnterMobile}>

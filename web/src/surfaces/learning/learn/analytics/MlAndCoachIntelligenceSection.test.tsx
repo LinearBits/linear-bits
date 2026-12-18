@@ -23,8 +23,8 @@ const history = vi.hoisted(() => ({
 }));
 const recommendations = vi.hoisted(() => ({ available: false }));
 
-vi.mock('@/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/platform')>()),
+vi.mock('@/platform/api/learningApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/api/learningApi')>()),
   pullSkillMastery: async (ownerId: string) =>
     mastery.byOwner[ownerId]
       ? {

@@ -43,7 +43,7 @@ export function SkillRadarWidget({ catalog, progress, axes: customAxes }: SkillR
     <div className="da-card" role="region" aria-label="DSA Skill Radar Chart">
       <div className="da-head">
         <span className="da-title">
-          <Target size={16} className="text-sky-400" aria-hidden="true" />
+          <Target size={16} className="text-accent" aria-hidden="true" />
           DSA Domain Radar
         </span>
         <span className="da-badge">6 Core Verticals</span>
@@ -101,8 +101,8 @@ export function SkillRadarWidget({ catalog, progress, axes: customAxes }: SkillR
                   cx={px}
                   cy={py}
                   r={hoveredAxis?.axis === a.axis ? 4.5 : 3}
-                  fill="#38bdf8"
-                  stroke="#fff"
+                  fill="var(--accent)"
+                  stroke="var(--surface)"
                   strokeWidth="1.5"
                   className="cursor-pointer"
                   onMouseEnter={() => setHoveredAxis(a)}
@@ -126,7 +126,7 @@ export function SkillRadarWidget({ catalog, progress, axes: customAxes }: SkillR
           )}
         </span>
         <span className="flex items-center gap-2 text-ink3">
-          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-sky-500/50" /> Learner
+          <span className="inline-block w-2.5 h-2.5 rounded-sm bg-accent/50" /> Learner
           <span className="inline-block w-2.5 h-0.5 bg-ink3" /> Target
         </span>
       </div>

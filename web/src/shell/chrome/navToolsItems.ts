@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BarChart3,
   Calendar,
+  Code2,
   Compass,
   Film,
   FlaskConical,
@@ -43,12 +44,14 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
       enterExperiments,
       enterAnimationHub,
       enterAdmin,
+      navigateToAppUrl,
     },
     navGate,
     learnEnabled,
     signedIn,
     canOpenAdmin,
     canOpenCreativePreview,
+    pathname,
     navActive,
     navSelect,
     visibleExtensionNav,
@@ -92,11 +95,26 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
   if (navGate('interviews')) {
     practiceCompanions.push({
       id: 'interviews',
-      label: 'Mock Interviews & Collab',
+      label: 'Mock Interviews',
       description: 'Shared board for study, live rooms & mock interviews',
       icon: LayoutGrid,
       active: navActive('interviews', route === 'interviews' || route === 'interview'),
       onSelect: navSelect('interviews', enterInterviews),
+    });
+  }
+  if (learnEnabled && navGate('plans') && navGate('memory')) {
+    practiceCompanions.push({
+      id: 'code-to-pattern',
+      label: 'Code to Pattern',
+      description: 'Paste code to identify its pattern and matching room',
+      icon: Code2,
+      active: navActive(
+        'code-to-pattern',
+        route === 'learn-memory' && pathname.includes('/code-to-pattern'),
+      ),
+      onSelect: navSelect('code-to-pattern', () =>
+        navigateToAppUrl('/learn/memory/code-to-pattern'),
+      ),
     });
   }
 
@@ -157,7 +175,7 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
   if (learnEnabled && signedIn && navGate('analytics')) {
     masteryMenu.push({
       id: 'analytics',
-      label: 'Analytics & Mastery',
+      label: 'Analytics',
       menuGroup: 'Mastery & Credentials',
       description: 'Cognitive decay curves, skill radars & telemetry',
       icon: BarChart3,
@@ -184,7 +202,7 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
     masteryMenu.push({
       id: 'calendly',
       label: 'Scheduling',
-      menuGroup: 'Mastery & Credentials',
+      menuGroup: 'Career & Scheduling',
       description: 'Booking links, availability slots & calendar',
       icon: Calendar,
       active: navActive('calendly', route === 'interviews' && isInterviewsSchedulingPath()),
@@ -208,7 +226,7 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
     masteryMenu.push({
       id: 'experiments',
       label: 'Experiments Lab',
-      menuGroup: 'Operator',
+      menuGroup: 'Labs & Tools',
       description: 'Living systems lab & experimental algorithms',
       icon: FlaskConical,
       active: navActive('experiments', route === 'experiments'),

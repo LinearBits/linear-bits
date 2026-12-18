@@ -144,4 +144,14 @@ describe('shareQuery', () => {
     expect(parseSearchString('?item=two-sum').get('item')).toBe('two-sum');
     expect(parseSearchString('item=two-sum').get('item')).toBe('two-sum');
   });
+
+  it('preserves Studio Library view=grouped across in-place workspace rewrites without leaking view=ideas', () => {
+    expect(shareRewriteKeeps('view', true, 'workspace', true)).toBe(true);
+    expect(shareRewriteKeeps('blind', true, 'workspace', true)).toBe(true);
+    expect(shareRewriteKeeps('view', true, 'workspace', false)).toBe(false);
+    expect(shareRewriteKeeps('view', false, 'workspace', true)).toBe(false);
+    expect(searchForAppPage('?view=grouped', 'workspace', 'workspace')).toBe('?view=grouped');
+    expect(searchForAppPage('?view=grouped', 'workspace', 'learn')).toBe('?view=grouped');
+    expect(searchForAppPage('?view=ideas&canvas=two-sum', 'workspace', 'interview')).toBe('');
+  });
 });
