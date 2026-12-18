@@ -13,6 +13,7 @@ import {
 } from '@linearbits/shared/billing/types';
 import { FALLBACK_PLANS, FEATURE_LABELS, type FeatureKey } from '@/platform';
 import { useFreeSetConfig } from '@/hooks/useFreeSetConfig';
+import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
 import {
   buildFreeTierCopy,
@@ -455,7 +456,7 @@ function allowanceCopy(
   const labels: Record<string, string> = {};
   const descriptions: Record<string, string> = {};
   if (problemCount && problemCount > 0) {
-    labels.premium_content = `Full problem library (${problemCount} problems)`;
+    labels.premium_content = `Full problem library (${countLabel(problemCount, 'problem')})`;
   }
   const paidRuns = resolvePlanAllowance(plans, paidPlanId, 'sandbox_runs');
   const paidTraces = resolvePlanAllowance(plans, paidPlanId, 'debug_traces');

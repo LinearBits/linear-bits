@@ -11,6 +11,7 @@ import { useAssessments } from '@/store/persistence/assessments';
 import { computeDayStreak, useActivity } from '@/store/persistence/activity';
 import { useLearnProfile } from '@/store/persistence/learnProfile';
 import { useCatalog } from '@/content/catalogLive';
+import { countLabel, plural } from '@/lib/utils/plural';
 import { reviewQueue } from '@/domain/learn/reviewQueue';
 import { schedulableSrsCards } from '@/store/study/reviewCatalog';
 import { useMinuteTick } from '@/store/study';
@@ -307,9 +308,10 @@ export function AnalyticsPage() {
                       <p className="text-ink3">
                         Readiness score:{' '}
                         <strong className="font-mono text-ink">{readinessScore}%</strong> (
-                        {readinessTier}) · {solvedCount}/{trackableItems.length} problems across{' '}
-                        {catalog.courses.length} track(s) · Markdown brief for self-review or mock
-                        interviews
+                        {readinessTier}) · {solvedCount}/{trackableItems.length}{' '}
+                        {plural(trackableItems.length, 'problem')} across{' '}
+                        {countLabel(catalog.courses.length, 'track')} · Markdown brief for
+                        self-review or mock interviews
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
