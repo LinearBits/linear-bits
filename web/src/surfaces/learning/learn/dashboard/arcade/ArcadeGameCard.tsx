@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { ArrowRight, Gamepad2, Star } from 'lucide-react';
+import { Gamepad2, Star } from 'lucide-react';
 import { getDojoGameDefinition } from '@/content/dojo/dojoRegistry';
 import {
   dojoCompletedCount,
@@ -130,16 +130,20 @@ export const ArcadeGameCard = memo(function ArcadeGameCard({ game }: { game: Fea
         </span>
         <span className="arcade-game__tagline">{game.goal}</span>
         <span className="arcade-game__foot">
-          <span className="arcade-game__pips" aria-hidden="true">
+          <span
+            className="arcade-game__pips"
+            aria-hidden="true"
+            title={`${completed} of ${total} levels cleared`}
+          >
             {Array.from({ length: Math.min(total, 12) }, (_, index) => (
               <i key={index} data-done={index < completed ? 'true' : undefined} />
             ))}
           </span>
-          <span className="arcade-game__meta">
+          <span className="arcade-game__meta" title="Up to 3 stars per level">
             <Star aria-hidden="true" /> {stars}/{total * 3}
           </span>
           <span className="arcade-game__cta" aria-hidden="true">
-            {started ? 'Continue' : 'Play'} <ArrowRight />
+            {started ? 'Continue' : 'Play'}
           </span>
         </span>
       </span>

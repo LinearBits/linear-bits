@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight,
   BookOpen,
   Building2,
   ChevronRight,
@@ -85,44 +84,46 @@ function StudyTopics({ courses }: { courses: readonly Course[] }) {
       <div className="learn-arcade__section-head">
         <h2 id="study-topics-title">Study topics</h2>
         <button type="button" className="study-link" onClick={() => nav.enterCourseMap()}>
-          All courses <ArrowRight aria-hidden="true" />
+          All courses
         </button>
       </div>
       {topics.length === 0 && (
-        <p role="status">
+        <p className="study-topics__empty" role="status">
           The topic list is unavailable. You can still try the lesson and practice examples.
         </p>
       )}
-      {topics.map((course) => {
-        const Icon = topicIcons.get(course.id) ?? BookOpen;
-        const items = course.topics.flatMap((section) => section.items);
-        const readings = items.filter((item) => item.kind === 'reading').length;
-        const problems = items.filter((item) => item.kind === 'problem').length;
-        return (
-          <button
-            type="button"
-            className="study-topic"
-            key={course.id}
-            onClick={() => nav.enterCourseMap(course.id)}
-          >
-            <span className="study-topic__art">
-              <Icon aria-hidden="true" />
-            </span>
-            <span>
-              <strong>{course.title}</strong>
-              <span>
-                {[
-                  readings > 0 && `${readings} lesson${readings === 1 ? '' : 's'}`,
-                  problems > 0 && `${problems} problem${problems === 1 ? '' : 's'}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ') || course.summary}
+      <div className="study-topics__list">
+        {topics.map((course) => {
+          const Icon = topicIcons.get(course.id) ?? BookOpen;
+          const items = course.topics.flatMap((section) => section.items);
+          const readings = items.filter((item) => item.kind === 'reading').length;
+          const problems = items.filter((item) => item.kind === 'problem').length;
+          return (
+            <button
+              type="button"
+              className="study-topic"
+              key={course.id}
+              onClick={() => nav.enterCourseMap(course.id)}
+            >
+              <span className="study-topic__art">
+                <Icon aria-hidden="true" />
               </span>
-            </span>
-            <ChevronRight aria-hidden="true" />
-          </button>
-        );
-      })}
+              <span className="study-topic__text">
+                <strong>{course.title}</strong>
+                <span>
+                  {[
+                    readings > 0 && `${readings} lesson${readings === 1 ? '' : 's'}`,
+                    problems > 0 && `${problems} problem${problems === 1 ? '' : 's'}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || course.summary}
+                </span>
+              </span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -234,7 +235,7 @@ export function LearnArcade({ guest }: { guest: boolean }) {
         <div className="learn-arcade__section-head">
           <h2 id="learn-practice-title">Guided practice</h2>
           <button className="study-link" type="button" onClick={() => nav.enterBrowse(null, null)}>
-            All problems <ArrowRight aria-hidden="true" />
+            All problems
           </button>
         </div>
         <div className="study-practice" ref={practice}>
@@ -249,11 +250,10 @@ export function LearnArcade({ guest }: { guest: boolean }) {
                   <span className="study-problem-index" aria-hidden="true">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <span>{puzzle.title}</span>
+                  <span className="study-problem-name">{puzzle.title}</span>
                   <span className="study-difficulty" data-difficulty={puzzle.difficulty}>
                     {puzzle.difficulty}
                   </span>
-                  <ChevronRight aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -272,7 +272,7 @@ export function LearnArcade({ guest }: { guest: boolean }) {
           <div className="learn-arcade__section-head">
             <h2 id="learn-arcade-games">Algorithm games</h2>
             <button type="button" className="study-link" onClick={() => nav.enterDojo()}>
-              All games <ArrowRight aria-hidden="true" />
+              All games
             </button>
           </div>
           <div className="learn-arcade__games">

@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { ChevronDown, Terminal } from 'lucide-react';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useWorkspaceNavigation } from '@/store/workspace';
+import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { LearnArcade } from './arcade/LearnArcade';
 import { ArcadeSaveStrip } from './arcade/ArcadeSaveStrip';
@@ -17,6 +19,8 @@ const LearnDashboardContent = lazy(() =>
 
 export function LearnDashboard() {
   useDocumentTitle('My Learning Studio · LinearBits');
+  const nav = useWorkspaceNavigation();
+  const dojoOn = useFeatureFlag('dojo');
 
   const { canMark, needsSignIn, pending, planUnresolved, requireAccount } =
     usePersonalizationAccess({
@@ -43,6 +47,26 @@ export function LearnDashboard() {
           <>
             <LearnArcade guest />
             <ArcadeSaveStrip needsSignIn onPersonalize={requireAccount} />
+            <footer className="study-footer">
+              <span>Every example runs in your browser. No account required to explore.</span>
+              <div className="study-footer__links">
+                <button
+                  type="button"
+                  className="study-link"
+                  onClick={() => nav.enterBrowse(null, null)}
+                >
+                  Problem library
+                </button>
+                <button type="button" className="study-link" onClick={() => nav.enterCourseMap()}>
+                  Courses
+                </button>
+                {dojoOn && (
+                  <button type="button" className="study-link" onClick={() => nav.enterDojo()}>
+                    Games
+                  </button>
+                )}
+              </div>
+            </footer>
           </>
         ) : (
           <>

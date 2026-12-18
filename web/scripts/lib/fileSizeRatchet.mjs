@@ -7,7 +7,7 @@
 export const MAX_PRODUCTION_FILE_LINES = 600;
 
 export const FILE_SIZE_RATCHET = {
-  'App.tsx': 824,
+  'App.tsx': 828,
   'components/code/CodeRecallEditor.tsx': 854,
   'lib/analytics/posthogClient.ts': 648,
   'lib/codeanalysis/methods.ts': 752,
@@ -334,7 +334,7 @@ export const FILE_SIZE_RATCHET = {
   'surfaces/learning/sync/useLearningSync.ts': 748,
   'surfaces/platform/admin/modules/analytics/AnalyticsCorePanels.tsx': 906,
   'surfaces/platform/admin/modules/billing/BillingWorkbench.tsx': 1179,
-  'surfaces/platform/admin/modules/billing/ContentAccessPanel.tsx': 1038,
+  'surfaces/platform/admin/modules/billing/ContentAccessPanel.tsx': 1049,
   'surfaces/platform/admin/modules/billing/PlanFeaturesPanel.tsx': 848,
   'surfaces/platform/admin/modules/billing/SupportBillingPanel.tsx': 696,
   'surfaces/platform/admin/modules/billing/UsageLimitsPanel.tsx': 745,

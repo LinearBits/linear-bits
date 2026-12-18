@@ -1,17 +1,31 @@
 .search-lesson {
-  --lesson-line: var(--border);
+  --lesson-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --array-gap: clamp(0.25rem, 1.3cqi, 0.625rem);
+
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
+  gap: 1rem;
   min-width: 0;
-  padding: clamp(1rem, 1.35cqi, 1.125rem) clamp(1rem, 1.75cqi, 1.5rem);
-  border: 1px solid var(--border);
+  padding: clamp(1.125rem, 1.9cqi, 1.5rem) clamp(1rem, 2.2cqi, 1.75rem);
+  border: 1px solid var(--border-control, var(--border));
   border-radius: var(--arcade-radius);
   background:
-    radial-gradient(80% 130% at 92% 0%, var(--accent-bg), transparent 80%), var(--surface);
+    radial-gradient(
+      90% 120% at 96% -8%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
   color: var(--text);
   container: search-lesson / inline-size;
+  transition: border-color 180ms var(--lesson-ease);
+}
+
+.search-lesson[data-tone='found'] {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--border));
 }
 
 .search-lesson::before {
@@ -19,251 +33,452 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  border-radius: inherit;
   background-image:
     linear-gradient(var(--border-muted) 1px, transparent 1px),
     linear-gradient(90deg, var(--border-muted) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: linear-gradient(to left, black, transparent);
+  background-size: 32px 32px;
+  opacity: 0.42;
+  mask-image: radial-gradient(75% 85% at 88% 12%, black, transparent 78%);
   pointer-events: none;
 }
 
-.search-lesson header,
-.search-lesson footer,
-.search-lesson__kind,
-.search-lesson__target,
-.search-lesson button,
-.search-lesson__feedback {
+.search-lesson__intro {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.search-lesson__head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.search-lesson header {
   justify-content: space-between;
-}
-
-.search-lesson__kind {
-  color: var(--accent-text);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.095em;
-  font-weight: 650;
+  gap: 0.75rem 1.25rem;
 }
 
 .search-lesson h2 {
-  margin: 0.35rem 0 0;
-  font-size: clamp(1.5rem, 4.2cqi, 1.875rem);
-  line-height: 1.15;
+  margin: 0;
+  font-size: clamp(1.25rem, 2.6cqi, 1.5rem);
+  line-height: 1.2;
   font-weight: 650;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
 }
 
-.search-lesson p {
-  margin: 0.35rem 0 0;
+.search-lesson__subtitle {
+  margin: 0;
+  max-width: 72ch;
   color: var(--text-2);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
 .search-lesson__target {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
   color: var(--text-2);
   font-size: 0.8rem;
+  font-weight: 500;
 }
 
-.search-lesson button,
-.search-lesson select {
-  height: 2.25rem;
-  justify-content: center;
-  padding-inline: 0.55rem;
-  background: var(--surface);
-  border: 1px solid var(--border-control);
-  border-radius: 0.5rem;
-  color: var(--text);
-  cursor: pointer;
+.search-lesson__select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.search-lesson__select-wrap svg {
+  position: absolute;
+  inset-inline-end: 0.55rem;
+  color: var(--text-3);
+  pointer-events: none;
 }
 
 .search-lesson select {
   appearance: none;
-  font: 600 0.95rem var(--mono);
-  padding-inline: 0.8rem 1.9rem;
+  height: 2.25rem;
+  padding-inline: 0.75rem 1.85rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border-control, var(--border));
+  border-radius: 0.5rem;
+  color: var(--text);
+  font: 600 0.875rem var(--mono);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    border-color 140ms var(--lesson-ease),
+    background-color 140ms var(--lesson-ease);
 }
 
 .search-lesson option {
   background: var(--surface);
+  color: var(--text);
 }
 
-.search-lesson__target svg {
-  position: absolute;
-  inset-inline-end: 0.6rem;
-  pointer-events: none;
+/* Array workbench stage */
+.search-lesson__canvas {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 8.75rem;
+  padding: 0.75rem 0.5rem 2.25rem;
+  border-radius: 0.625rem;
+  background: color-mix(in srgb, var(--bg) 42%, var(--surface));
+  border: 1px solid var(--border-muted, var(--border));
 }
 
 .search-lesson__array {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
   width: 100%;
-  max-width: 42rem;
-  gap: clamp(0.2rem, 1.3cqi, 0.7rem);
-  margin: auto;
-  padding: 0.875rem 0 2.875rem;
+  max-width: 41rem;
+  gap: var(--array-gap);
+  margin: 0;
+  padding: 0;
   list-style: none;
   font: 500 0.7rem/1.25 var(--mono);
-  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
   text-align: center;
 }
 
 .search-lesson__array li {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.search-lesson__index {
+  margin-bottom: 0.35rem;
+  font-size: 0.6875rem;
+  color: var(--text-3);
+  transition: color 180ms var(--lesson-ease);
+}
+
+.search-lesson__array li:is([data-state='mid'], [data-state='found']) .search-lesson__index {
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
 .search-lesson__array strong {
   display: grid;
   place-items: center;
-  height: clamp(2.375rem, 8cqi, 3.5rem);
-  margin-top: 0.35rem;
+  width: 100%;
+  height: clamp(2.5rem, 8.2cqi, 3.6rem);
   color: var(--text);
-  font-size: clamp(0.875rem, 3.2cqi, 1.25rem);
-  background: var(--surface-2);
-  border: 1px solid var(--border-control);
-  border-radius: 0.55rem;
+  font-size: clamp(0.875rem, 3cqi, 1.1875rem);
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border-control, var(--border));
+  border-radius: 0.5rem;
+  transition:
+    transform 200ms var(--lesson-ease),
+    background-color 180ms var(--lesson-ease),
+    border-color 180ms var(--lesson-ease),
+    color 180ms var(--lesson-ease),
+    opacity 180ms var(--lesson-ease),
+    box-shadow 200ms var(--lesson-ease);
 }
 
 .search-lesson__array [data-state='mid'] strong {
+  transform: translateY(-2px);
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 0 24px var(--accent-bg);
-  border-color: var(--focus-ring);
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--text));
+  box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+.search-lesson__array [data-state='found'] strong {
+  transform: translateY(-3px) scale(1.04);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent-contrast);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent),
+    0 10px 24px -10px color-mix(in srgb, var(--accent) 75%, transparent);
 }
 
 .search-lesson__array [data-state='out'] strong {
-  border-color: transparent;
-  background: var(--surface);
+  border-style: dashed;
+  border-color: var(--border);
+  background: transparent;
   color: var(--text-3);
+  opacity: 0.48;
   text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.search-lesson__array [data-state='out'] .search-lesson__index {
+  opacity: 0.5;
+}
+
+/* Contiguous search-window rail binding low..high together */
+.search-lesson__array li:is([data-state='in'], [data-state='mid'])::after {
+  content: '';
+  position: absolute;
+  bottom: -0.55rem;
+  left: calc(var(--array-gap) / -2);
+  right: calc(var(--array-gap) / -2);
+  height: 2px;
+  background: color-mix(in srgb, var(--accent) 42%, var(--border));
+  pointer-events: none;
+}
+
+.search-lesson__array li[data-range-start='true']::after {
+  left: 12%;
+  border-start-start-radius: 2px;
+  border-end-start-radius: 2px;
+}
+
+.search-lesson__array li[data-range-end='true']::after {
+  right: 12%;
+  border-start-end-radius: 2px;
+  border-end-end-radius: 2px;
 }
 
 .search-lesson__pointer {
   position: absolute;
-  top: calc(100% + 0.75rem);
+  top: calc(100% + 0.9rem);
   left: 50%;
   translate: -50% 0;
   white-space: nowrap;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+}
+
+.search-lesson__pointer::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 0.1rem);
+  left: 50%;
+  translate: -50% 0;
+  width: 0;
+  height: 0;
+  border: 0.25rem solid transparent;
+  border-bottom-color: currentColor;
+}
+
+.search-lesson__pointer[data-pointer='mid'],
+.search-lesson__pointer[data-pointer='found'] {
+  color: var(--accent-text);
+  font-weight: 700;
 }
 
 .search-lesson__array li:last-child .search-lesson__pointer {
   left: auto;
   right: 0;
-  min-width: 100%;
   translate: none;
 }
 
-.search-lesson__pointer::before {
-  content: '';
-  display: block;
-  width: 0;
-  height: 0;
-  border: 0.25rem solid transparent;
-  border-bottom-color: currentColor;
-  margin: -0.6rem auto 0.125rem;
+.search-lesson__array li:last-child .search-lesson__pointer::before {
+  left: auto;
+  right: 0.65rem;
+  translate: none;
 }
 
-[data-state='mid'] .search-lesson__pointer {
-  color: var(--accent-text);
+.search-lesson__array li:first-child .search-lesson__pointer {
+  left: 0;
+  translate: none;
 }
 
+.search-lesson__array li:first-child .search-lesson__pointer::before {
+  left: 0.65rem;
+  translate: none;
+}
+
+/* Debugger-style comparison trace line */
 .search-lesson__feedback {
+  display: flex;
+  align-items: center;
   gap: 0.75rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
+  min-height: 2.375rem;
+  padding: 0.45rem 0.625rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--text-2);
 }
 
 .search-lesson__feedback code {
   flex: none;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   color: var(--accent-text);
-  background: var(--surface-2);
-  border-radius: 0.35rem;
-  padding: 0.3rem 0.5rem;
-  font-size: 0.8rem;
+  font: 600 0.78rem var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
-.search-lesson footer {
-  margin-top: 0.75rem;
-  border-top: 1px solid var(--lesson-line);
-  padding-top: 0.75rem;
-  font-size: 0.8125rem;
+.search-lesson__feedback[data-tone='miss'] code {
+  border-color: color-mix(in srgb, var(--warn) 35%, var(--border));
+  background: color-mix(in srgb, var(--warn) 12%, var(--surface));
+  color: var(--warn-text);
+}
+
+/* Controls footer */
+.search-lesson__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.8rem;
   color: var(--text-2);
+}
+
+.search-lesson__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .search-lesson__steps {
   display: flex;
   gap: 0.25rem;
-  margin-inline-end: auto;
 }
 
 .search-lesson__steps i {
   width: 1.125rem;
-  height: 0.25rem;
-  border-radius: 0.25rem;
-  background: var(--lesson-line);
+  height: 0.22rem;
+  border-radius: 999px;
+  background: var(--border-control, var(--border));
+  transition: background-color 180ms var(--lesson-ease);
 }
 
 .search-lesson__steps i[data-current='true'] {
   background: var(--accent);
 }
 
-.search-lesson button:disabled {
-  cursor: default;
-  opacity: 0.45;
+.search-lesson__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
-.search-lesson .search-lesson__next {
-  min-width: 7.5rem;
+.search-lesson__icon-btn,
+.search-lesson__next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--lesson-ease),
+    background-color 140ms var(--lesson-ease),
+    border-color 140ms var(--lesson-ease),
+    color 140ms var(--lesson-ease);
+}
+
+.search-lesson__icon-btn {
+  width: 2.25rem;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-control, var(--border));
+  color: var(--text-2);
+}
+
+.search-lesson__icon-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* The ONE solid accent CTA on /learn. */
+.search-lesson__next {
+  min-width: 7.25rem;
+  padding-inline: 0.9rem;
+  border: 1px solid transparent;
   background: var(--accent);
   color: var(--accent-contrast);
-  font-weight: 650;
 }
 
-.search-lesson button:hover:enabled,
-.search-lesson select:hover {
-  border-color: var(--focus-ring);
+.search-lesson__icon-btn:active:enabled,
+.search-lesson__next:active:enabled {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .search-lesson__icon-btn:hover:enabled,
+  .search-lesson select:hover {
+    border-color: var(--border-control-hover, var(--focus-ring));
+    color: var(--text);
+  }
+
+  .search-lesson__next:hover:enabled {
+    filter: brightness(0.96);
+  }
 }
 
 .search-lesson :is(button, select):focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
-@container search-lesson (width < 26rem) {
-  .search-lesson__steps {
-    display: none;
+@container search-lesson (width < 28rem) {
+  .search-lesson__subtitle {
+    font-size: 0.8125rem;
   }
-  .search-lesson footer > span {
-    margin-inline-end: auto;
+
+  .search-lesson__canvas {
+    min-height: 7.75rem;
+    padding: 0.625rem 0.35rem 2.1rem;
   }
-  .search-lesson footer {
-    gap: 0.375rem;
-    font-size: 0.75rem;
-  }
-  .search-lesson__target {
-    flex-direction: column;
-    gap: 0.1rem;
-    font-size: 0.72rem;
-  }
-  .search-lesson__target svg {
-    bottom: 0.65rem;
-  }
+
   .search-lesson__array strong {
-    border-radius: 0.35rem;
+    border-radius: 0.375rem;
   }
+
   .search-lesson__pointer {
     font-size: 0.625rem;
   }
+
   .search-lesson__feedback {
-    font-size: 0.8125rem;
-    min-height: 2.5rem;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    font-size: 0.8rem;
   }
-  .search-lesson .search-lesson__next {
+
+  .search-lesson__steps i {
+    width: 0.7rem;
+  }
+
+  .search-lesson__next {
     min-width: 6.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .search-lesson__icon-btn,
+  .search-lesson__next,
+  .search-lesson select {
+    height: 2.5rem;
+  }
+
+  .search-lesson__icon-btn {
+    width: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-lesson,
+  .search-lesson__index,
+  .search-lesson__array strong,
+  .search-lesson__steps i,
+  .search-lesson__icon-btn,
+  .search-lesson__next,
+  .search-lesson select {
+    transition: none;
   }
 }

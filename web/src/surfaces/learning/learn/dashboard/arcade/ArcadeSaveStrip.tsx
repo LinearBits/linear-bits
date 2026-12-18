@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
 import { QuotaWarningBanner } from '@/surfaces/commerce/billing/usage/QuotaWarningBanner';
 
@@ -18,19 +18,17 @@ export function ArcadeSaveStrip({
     <section className="arcade-save" aria-labelledby="arcade-save-title">
       <div className="arcade-save__copy">
         <strong id="arcade-save-title">
-          <Sparkles
-            aria-hidden="true"
-            className="mr-1.5 inline size-4 align-[-2px] text-[var(--accent)]"
-          />
-          Save your progress
+          <Sparkles aria-hidden="true" className="arcade-save__icon" />
+          {needsSignIn ? 'Keep your progress synced' : 'Unlock personalized study tracking'}
         </strong>
         <span>
-          With Pro, you can track completed problems, schedule reviews and earn certificates.
+          {needsSignIn
+            ? 'Sign in to save completed problems and game stars. Upgrade to Pro anytime for scheduled reviews and certificates.'
+            : 'Upgrade to Pro for scheduled reviews, readiness insights, and certificates.'}
         </span>
       </div>
-      <button type="button" className="arcade-btn arcade-btn--solid" onClick={onPersonalize}>
+      <button type="button" className="arcade-btn arcade-btn--secondary" onClick={onPersonalize}>
         {needsSignIn ? 'Sign in to save' : 'Unlock Pro'}
-        <ArrowRight aria-hidden="true" />
       </button>
       <div className="arcade-save__extras">
         <QuotaWarningBanner />

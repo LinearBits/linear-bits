@@ -287,6 +287,7 @@ owners:
   # ERP tables that live in public
   repo:linear-erp:
     - public.credit_refund_allocations
+    - public.pos_ephemeral_kv
     - public.revenue_schedule_lines
     - public.seed_metadata
     - public.suite_fk_archive

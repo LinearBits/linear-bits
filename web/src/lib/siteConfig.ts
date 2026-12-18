@@ -176,6 +176,14 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function publicOriginHostname(publicOrigin: string): string {
+  try {
+    return new URL(publicOrigin).hostname;
+  } catch {
+    return '';
+  }
+}
+
 /**
  * The Jobs block with every field present. Anything the client cannot use — a
  * listing off its store's marketplace host or not https, an unknown view or
@@ -190,7 +198,7 @@ export function normalizeJobsSiteConfig(
   const jobs = isPlainObject(raw) ? raw : {};
   const stores = isPlainObject(jobs.extensionStores) ? jobs.extensionStores : {};
   const extensionStores = {} as Record<ExtensionStoreKey, string>;
-  const defaultChromeListing = hostsLearnPadOnThisOrigin(new URL(publicOrigin).hostname)
+  const defaultChromeListing = hostsLearnPadOnThisOrigin(publicOriginHostname(publicOrigin))
     ? DEFAULT_CHROME_EXTENSION_STORE_URL
     : '';
   for (const key of EXTENSION_STORE_KEYS) {

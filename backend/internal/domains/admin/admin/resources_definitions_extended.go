@@ -20,7 +20,7 @@ func buildExtendedResources() []resourceDef {
 				ed("guest_link_enabled", ftBool), ed("canvas_locked", ftBool),
 				ed("notes", ftText),
 				// Closed vocabulary, mirroring the product's Recommendation type
-				// in linear-learn src/platform/api/interviewApi.ts (Unset /
+				// in linear-bits web/src/platform/api/interviewApi.ts (Unset /
 				// Strong hire / Hire / Lean hire / No hire). The column is plain
 				// text in SQL and the interview write path only length-caps it,
 				// so this registry is the only thing keeping admin PATCHes from
