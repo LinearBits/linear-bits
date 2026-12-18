@@ -94,7 +94,7 @@ const ROUTE_H1: Partial<Record<SeoRoute['key'], string>> = {
 /** Scene Book volumes are keyed by palace topic; `dp` is the one whose course id differs. */
 const SCENE_TOPIC_COURSE: Readonly<Record<string, string>> = { dp: 'dynamic-programming' };
 
-export type BuildSeoRouteShellsContext = Readonly<{
+type BuildSeoRouteShellsContext = Readonly<{
   origin: string;
   publicDir: string;
   indexHtmlPath: string;
