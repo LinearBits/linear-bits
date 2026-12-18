@@ -7,6 +7,7 @@
  * not on every report: it changes when someone edits it, not as you triage.
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { BookmarkPlus, MessageSquareQuote, Pencil, Trash2 } from 'lucide-react';
 import {
   deleteFeedbackSavedReply,
@@ -271,7 +272,12 @@ function SavedRepliesManager({
         ) : rows === null ? (
           <LoadingLine as="p">Loading saved replies…</LoadingLine>
         ) : rows.length === 0 ? (
-          <p className="text-xs text-ink3">None yet — write the first one below.</p>
+          <EmptyState
+            layout="inline"
+            icon={<MessageSquareQuote aria-hidden="true" />}
+            title="No saved replies yet"
+            hint="Write the first one below."
+          />
         ) : (
           <ul className="space-y-1" aria-label="Saved replies">
             {rows.map((reply) => (

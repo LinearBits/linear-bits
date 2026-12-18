@@ -11,6 +11,7 @@ import { CalendarClock, GraduationCap, LayoutGrid, Users } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { Tooltip } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
 import { reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -159,20 +160,27 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
         // A draft has no room to resume: open its prep, which launches this
         // board (a prep the host is already editing for it stays as it is).
         const stored = readStorageJson<unknown>(INTERVIEW_PREP_STORAGE_KEY, null);
-        if (!prepNamesBoard(stored, session.id)) {
-          if (
-            prepHasUnsavedWork(stored) &&
-            !window.confirm(
-              'Replace the interview prep you are drafting? Its candidate, brief and question edits will be lost.',
-            )
-          )
-            return;
-          writeStorageJson(
-            INTERVIEW_PREP_STORAGE_KEY,
-            interviewPrepDraftForBoard(session.id, session.brief ?? {}),
-          );
+        const proceed = () => {
+          if (!prepNamesBoard(stored, session.id)) {
+            writeStorageJson(
+              INTERVIEW_PREP_STORAGE_KEY,
+              interviewPrepDraftForBoard(session.id, session.brief ?? {}),
+            );
+          }
+          enterCanvas();
+        };
+        if (!prepNamesBoard(stored, session.id) && prepHasUnsavedWork(stored)) {
+          void requestConfirm({
+            title: 'Replace interview prep draft?',
+            body: 'Replace the interview prep you are drafting? Its candidate, brief and question edits will be lost.',
+            confirmLabel: 'Replace draft',
+            tone: 'danger',
+          }).then((ok) => {
+            if (ok) proceed();
+          });
+          return;
         }
-        enterCanvas();
+        proceed();
         return;
       }
       requestResume(session);

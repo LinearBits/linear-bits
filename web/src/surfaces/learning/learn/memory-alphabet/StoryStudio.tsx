@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Play, Plus, Sparkles } from 'lucide-react';
+import { writeClipboardText } from '@/platform/clipboard';
 import type {
   MemoryAlphabetChoices,
   MemoryAlphabetLanguage,
@@ -258,8 +259,7 @@ export const StoryStudio = memo(function StoryStudio({
     const text = storyCopyText(story);
     const epoch = ++copyEpoch.current;
     try {
-      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
-      await navigator.clipboard.writeText(text);
+      await writeClipboardText(text);
       if (epoch !== copyEpoch.current) return;
       setNotice(words.copied);
       setCopyFallback('');

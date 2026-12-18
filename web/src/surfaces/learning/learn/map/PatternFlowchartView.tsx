@@ -13,6 +13,7 @@ import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Difficulty, Item } from '@/content/types';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { writeClipboardText } from '@/platform/clipboard';
 import {
   CONSTRAINT_COMPLEXITY_RULES,
   PATTERN_FLOWCHART_NODES,
@@ -100,7 +101,7 @@ export function PatternFlowchartView({
 
   const copyTemplate = async (result: FlowchartPatternResult) => {
     try {
-      await navigator.clipboard.writeText(result.template);
+      await writeClipboardText(result.template);
       setCopiedId(result.id);
       window.setTimeout(() => setCopiedId((cur) => (cur === result.id ? null : cur)), 1600);
     } catch {

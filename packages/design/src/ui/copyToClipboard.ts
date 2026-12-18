@@ -11,6 +11,37 @@ export interface CopyToClipboardOptions {
   readonly onError?: (error: unknown) => void;
 }
 
+function legacyCopyText(text: string): boolean {
+  try {
+    if (typeof document === 'undefined' || typeof document.execCommand !== 'function') return false;
+    if (!document.body) return false;
+    const previous = document.activeElement as HTMLElement | null;
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.setAttribute('aria-hidden', 'true');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.opacity = '0';
+    area.style.pointerEvents = 'none';
+    document.body.appendChild(area);
+    try {
+      area.select();
+      area.setSelectionRange?.(0, area.value.length);
+      return document.execCommand('copy');
+    } finally {
+      area.remove();
+      try {
+        previous?.focus?.();
+      } catch {
+        /* the element may have been unmounted mid-copy */
+      }
+    }
+  } catch {
+    return false;
+  }
+}
+
 export function copyToClipboard(
   textOrPromise: string | Promise<string>,
   optionsOrCallback?: CopyToClipboardOptions | (() => void),
@@ -22,6 +53,10 @@ export function copyToClipboard(
 
   const clipboard = globalThis.navigator?.clipboard;
   if (!clipboard) {
+    if (typeof textOrPromise === 'string' && legacyCopyText(textOrPromise)) {
+      options.onSuccess?.();
+      return;
+    }
     options.onError?.(new Error('Clipboard API unavailable'));
     return;
   }
@@ -29,7 +64,10 @@ export function copyToClipboard(
   if (typeof textOrPromise === 'string') {
     clipboard.writeText(textOrPromise).then(
       () => options.onSuccess?.(),
-      (error) => options.onError?.(error),
+      (error) => {
+        if (legacyCopyText(textOrPromise)) options.onSuccess?.();
+        else options.onError?.(error);
+      },
     );
     return;
   }

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { sameJsonValue } from '@/lib/utils/sameJsonValue';
+import { createMeRevalidator } from './revalidateMe';
 import { EntitlementsProvider } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
 import {
@@ -67,10 +69,8 @@ type OtpChallenge = {
 /** /api/auth/me may carry impersonation flags alongside the profile fields. */
 type Me = Profile & { impersonating?: boolean; impersonator_email?: string };
 
-/** Both sides come straight off the wire, so field order is stable. */
-function sameProfile(a: Me, b: Me): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
+/** Structural comparison avoids serializing the full profile payload on every re-read. */
+const sameProfile = (a: Me, b: Me): boolean => sameJsonValue(a, b);
 
 /**
  * The account facts a same-id re-read may legitimately move. Epoch-audienced
@@ -127,6 +127,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   // A late /me response cannot restore a session superseded by a newer one.
   const identityVersionRef = useRef(0);
+  // Coalesce concurrent stash-and-clear calls for the same identity version so
+  // cleanup runs once and refreshProfile skips /api/auth/me during teardown.
+  const clearingSessionRef = useRef<{ version: number; promise: Promise<void> } | null>(null);
   const adoptIdentity = useCallback(
     (id: string | null, anonymous: boolean, standing: string | null, replaced: boolean) => {
       const previous = identityRef.current;
@@ -567,8 +570,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const version = identityVersionRef.current;
       const accountId = identityRef.current.id;
       const signedIn = Boolean(accountId) && !identityRef.current.anonymous;
-      if (signedIn) {
-        if (options?.stashUnsent) {
+      if (signedIn && options?.stashUnsent) {
+        if (clearingSessionRef.current?.version === version) {
+          return clearingSessionRef.current.promise;
+        }
+        const promise = (async () => {
           // Drop signed-in UI chrome immediately before awaiting async flush so
           // a suspended/revoked session never stays visibly authenticated during cleanup.
           setUserId(null);
@@ -582,9 +588,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             keepUnsentSyncWrites: true,
             accountId,
           });
-        } else {
-          requestAccountCleanup({ accountId });
+          clearAccountEntryContinuations();
+          clearLocalSession();
+        })();
+        clearingSessionRef.current = { version, promise };
+        try {
+          await promise;
+        } finally {
+          if (clearingSessionRef.current?.promise === promise) {
+            clearingSessionRef.current = null;
+          }
         }
+        return;
+      }
+      if (signedIn) {
+        requestAccountCleanup({ accountId });
         clearAccountEntryContinuations();
       }
       clearLocalSession();
@@ -604,6 +622,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     if (!identityRef.current.id) return;
+    if (clearingSessionRef.current?.version === identityVersionRef.current) return;
     // `/api/auth/me` is the only endpoint that returns the full signed-in profile.
     // The public `/api/profiles/{id}` shape omits plan_id, subscription_status and
     // is_admin, so refreshing through it flat-replaced the profile with a downgraded
@@ -687,16 +706,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [configured, reverifyIdentity]);
 
+  const revalidateMeRef = useRef<((version: number) => Promise<PlatformResult<Me>>) | null>(null);
+  revalidateMeRef.current ??= createMeRevalidator(() => platformFetchResult<Me>('/api/auth/me'));
+
   const ensureSignedIn = useCallback(async (): Promise<string | null> => {
-    if (initialMeBootRef.current) {
-      await initialMeBootRef.current;
-    }
+    if (initialMeBootRef.current) await initialMeBootRef.current;
     if (!configured && !identityRef.current.id) return null;
     const activeId = identityRef.current.id ?? userId;
     if (activeId) {
-      // Revalidate cookie — stale in-memory id after expiry looks "signed in" while APIs 401.
       const version = identityVersionRef.current;
-      const meResult = await platformFetchResult<Me>('/api/auth/me');
+      const meResult = await revalidateMeRef.current!(version);
       if (version !== identityVersionRef.current) return identityRef.current.id;
       if (meResult.ok && meResult.data) {
         applyMe(meResult.data);

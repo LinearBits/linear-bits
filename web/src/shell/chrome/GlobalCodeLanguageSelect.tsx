@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { subscribeAccountSession } from '@/lib/session/accountSession';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
@@ -20,11 +21,26 @@ import { STORAGE_KEYS } from '@/store/storageKeys';
  * problem and canvas, and an account whose summary names no language never
  * writes the preference, so each open used to re-request the summary.
  */
+const MAX_ENRICHMENT_LOOKUPS = 8;
 const enrichmentLookups = new Map<string, Promise<JobsEnrichmentSummary | null>>();
+let sessionSubscribed = false;
+
+function ensureSessionClearSubscription(): void {
+  if (sessionSubscribed) return;
+  sessionSubscribed = true;
+  subscribeAccountSession(() => {
+    enrichmentLookups.clear();
+  });
+}
 
 function lookupEnrichmentSummary(accountKey: string): Promise<JobsEnrichmentSummary | null> {
+  ensureSessionClearSubscription();
   let lookup = enrichmentLookups.get(accountKey);
   if (!lookup) {
+    if (enrichmentLookups.size >= MAX_ENRICHMENT_LOOKUPS) {
+      const oldestKey = enrichmentLookups.keys().next().value;
+      if (oldestKey !== undefined) enrichmentLookups.delete(oldestKey);
+    }
     lookup = getJobsEnrichmentSummary().catch((error: unknown) => {
       enrichmentLookups.delete(accountKey);
       throw error;

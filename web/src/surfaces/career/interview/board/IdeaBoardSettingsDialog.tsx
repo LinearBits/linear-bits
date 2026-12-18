@@ -16,6 +16,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { countLabel } from '@/lib/utils/plural';
 import { draftRawFromPlainText } from '@linearbits/draft-editor/raw';
 import {
@@ -729,14 +730,17 @@ function PagesPanel({ board }: { board: IdeaBoardApi }) {
                 aria-label={`Delete ${page.title}`}
                 disabled={!board.canDeletePages || board.pages.length <= 1}
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      `Delete "${page.title}"${count ? ` and its ${count === 1 ? 'card' : `${count} cards`}` : ' and everything on it'}? Undo brings it back.`,
-                    )
-                  ) {
-                    board.checkpoint();
-                    board.removePage(page.id);
-                  }
+                  const body = `Delete "${page.title}"${count ? ` and its ${count === 1 ? 'card' : `${count} cards`}` : ' and everything on it'}? Undo brings it back.`;
+                  void requestConfirm({
+                    title: 'Delete page?',
+                    body,
+                    confirmLabel: 'Delete page',
+                  }).then((ok) => {
+                    if (ok) {
+                      board.checkpoint();
+                      board.removePage(page.id);
+                    }
+                  });
                 }}
               >
                 <Trash2 size={12} aria-hidden />

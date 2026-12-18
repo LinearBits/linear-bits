@@ -415,6 +415,11 @@ describe('ContentModule dirty linked edits', () => {
     fireEvent.click(within(topicButton.parentElement!).getAllByRole('button')[0]!);
     fireEvent.click(await catalogItemButton('Reading A'));
 
+    expect(await screen.findByLabelText('Lesson block editor')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Block Editor' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Visual' }));
     expect((await screen.findByTestId('lesson-seed')).textContent).toBe('');
     resolveBody({
       ...reading,
@@ -774,6 +779,16 @@ describe('ContentModule dirty linked edits', () => {
     expect(screen.queryByTestId('misconceptions')).toBeNull();
   });
 
+  it('opens quiz items in the visual checkpoint editor even when lesson mode defaults to block', async () => {
+    await openProblemItem();
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'quiz' } });
+
+    expect(screen.getByRole('button', { name: 'Visual' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.queryByLabelText('Lesson body JSON')).toBeNull();
+  });
+
   it('flags ids the catalog does not know under the id fields', async () => {
     await openProblemItem();
     expect(screen.getByTestId('misconceptions')).toBeTruthy();
@@ -886,6 +901,7 @@ describe('ContentModule dirty linked edits', () => {
     ]);
     await openProblemItem();
     fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'reading' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Visual' }));
     expect(screen.getByTestId('lesson-seed').textContent).toBe('');
 
     fireEvent.click(await screen.findByRole('button', { name: /Load this version/ }));
@@ -939,6 +955,7 @@ describe('ContentModule dirty linked edits', () => {
     await openProblemItem();
 
     fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'reading' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Visual' }));
 
     // Every item in a course being authored is a draft, so hiding them emptied
     // the picker exactly when it is needed. Archived items stay out for good.

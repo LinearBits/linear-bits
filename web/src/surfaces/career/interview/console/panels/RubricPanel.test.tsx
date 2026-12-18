@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import type { ComponentType } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RubricCriterion } from '@/platform/api/interviewApi';
 import { resetConsoleConfig } from '../consoleConfig';
@@ -115,18 +115,18 @@ describe('RubricBody', () => {
     expect(partial.rubric.map((c) => c.label)).toContain('Ownership');
   });
 
-  it('asks before Load replaces a scored rubric, and keeps it on cancel', () => {
+  it('asks before Load replaces a scored rubric, and keeps it on cancel', async () => {
     mocks.rubric = [{ id: 'c1', label: 'Custom Signal', score: 3, comment: '' }];
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     render(<RubricBody />);
     fireEvent.click(screen.getByRole('button', { name: /Load — replace criteria/ }));
-    expect(confirm).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
     expect(mocks.patch).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: /Load — replace criteria/ }));
-    expect(mocks.patch).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
     vi.unstubAllGlobals();
   });
 

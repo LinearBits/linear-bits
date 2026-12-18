@@ -1,7 +1,8 @@
 import { useRef, type ReactNode } from 'react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
+import { copyText } from '@/platform/clipboard';
 import {
   Check,
-  Copy,
   FlaskConical,
   KeyRound,
   Lightbulb,
@@ -79,7 +80,9 @@ export function HeadingAnchor({ id, label }: { id: string; label: string }) {
       onClick={() => {
         const url = new URL(window.location.href);
         url.hash = id;
-        void navigator.clipboard?.writeText(url.toString()).then(flashCopied, () => undefined);
+        void copyText(url.toString()).then((ok) => {
+          if (ok) flashCopied();
+        });
       }}
     >
       {copied ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
@@ -90,25 +93,12 @@ export function HeadingAnchor({ id, label }: { id: string; label: string }) {
 export function CodeFigure({ block }: { block: ArticleDocBlock }) {
   const text = htmlToPlainText(block.content);
   const language = typeof block.props?.language === 'string' ? block.props.language : '';
-  const [copied, flashCopied] = useFlash(1600);
   return (
-    <figure className="article-doc__code">
-      <figcaption>
-        <span>{language && language !== 'plain' ? language : 'Code'}</span>
-        <button
-          type="button"
-          onClick={() =>
-            void navigator.clipboard?.writeText(text).then(flashCopied, () => undefined)
-          }
-        >
-          {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-          {copied ? 'Copied' : 'Copy'}
-        </button>
-      </figcaption>
-      <pre>
-        <code>{text}</code>
-      </pre>
-    </figure>
+    <CodeBlock
+      code={text}
+      language={language && language !== 'plain' ? language : 'code'}
+      className="my-[1.8em]"
+    />
   );
 }
 

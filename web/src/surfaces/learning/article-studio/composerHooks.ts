@@ -1,4 +1,5 @@
 import { type MouseEvent, type RefObject, useCallback, useEffect, useState } from 'react';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { allStudioArticlesWithCompanions } from './catalog';
 import {
   deleteCustomArticle,
@@ -97,13 +98,16 @@ export function useComposerSave({
     return !privateWorkspace && owned && owned !== article.slug ? owned : null;
   };
 
-  const confirmMove = () => {
+  const confirmMove = async () => {
     const from = movedFromSlug();
     return (
       !from ||
-      window.confirm(
-        `Move this article from /${from} to /${article.slug}? The article is saved at the new slug (in review until you publish it) and /${from} is unpublished.`,
-      )
+      requestConfirm({
+        title: 'Move article slug?',
+        body: `Move this article from /${from} to /${article.slug}? The article is saved at the new slug (in review until you publish it) and /${from} is unpublished.`,
+        confirmLabel: 'Move article',
+        tone: 'primary',
+      })
     );
   };
 
@@ -157,7 +161,7 @@ export function useComposerSave({
 
   const save = async () => {
     if (coverPending || savePending) return;
-    if (!confirmMove()) return;
+    if (movedFromSlug() && !(await confirmMove())) return;
     setSavePending(true);
     try {
       const { saved, synced } = persistArticle();
@@ -200,7 +204,15 @@ export function useComposerSave({
   const takeServer = async () => {
     const target = conflict?.slug;
     if (!target || savePending) return;
-    if (!window.confirm(`Discard the changes saved on this device for /${target}?`)) return;
+    if (
+      !(await requestConfirm({
+        title: 'Discard changes on this device?',
+        body: `Discard the changes saved on this device for /${target}?`,
+        confirmLabel: 'Use server copy',
+        tone: 'danger',
+      }))
+    )
+      return;
     setSavePending(true);
     try {
       const server = await (await loadStudioApi()).takeServerArticleCopy(target);
@@ -222,20 +234,45 @@ export function useComposerSave({
   };
 
   const openInReader = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (coverPending || openingReader || !confirmMove()) {
+    if (coverPending || openingReader) {
       event.preventDefault();
+      return;
+    }
+    const isModifiedClick =
+      event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    const navigateToReader = () => {
+      const { saved, synced } = persistArticle();
+      const targetHref = articleHref(saved.slug);
+      // A new tab leaves this page alive to finish the server save on its own.
+      if (isModifiedClick) {
+        window.open(targetHref, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      // The reader is a full page load, which would cancel the server save mid-flight.
+      setOpeningReader(true);
+      // A save the server refused (or a rename whose old slug is still live) is
+      // said here rather than hidden behind a navigation that looks like success.
+      void Promise.resolve(synced).then(
+        () => window.location.assign(targetHref),
+        (error: unknown) => {
+          setOpeningReader(false);
+          showSaveFailure(error);
+        },
+      );
+    };
+    if (movedFromSlug()) {
+      event.preventDefault();
+      void confirmMove().then((ok) => {
+        if (ok) navigateToReader();
+      });
       return;
     }
     const { saved, synced } = persistArticle();
     // A new tab leaves this page alive to finish the server save on its own.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
+    if (isModifiedClick) return;
     // The reader is a full page load, which would cancel the server save mid-flight.
     event.preventDefault();
     setOpeningReader(true);
-    // A save the server refused (or a rename whose old slug is still live) is
-    // said here rather than hidden behind a navigation that looks like success.
     void Promise.resolve(synced).then(
       () => window.location.assign(articleHref(saved.slug)),
       (error: unknown) => {
@@ -251,9 +288,12 @@ export function useComposerSave({
     if (
       deleting ||
       !targetSlug ||
-      !window.confirm(
-        `Delete “${article.title}”? This removes the article from the studio and the server.`,
-      )
+      !(await requestConfirm({
+        title: 'Delete article?',
+        body: `Delete “${article.title}”? This removes the article from the studio and the server.`,
+        confirmLabel: 'Delete article',
+        tone: 'danger',
+      }))
     )
       return;
     setDeleting(true);

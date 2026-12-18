@@ -256,13 +256,16 @@ export function ArticleComposer({
   const handleInsertSectionWithRoom = () => appendBlocks(sectionWithRoomBlocks(extractedScenes));
   const handleAddSources = () => setField('editorJson', withSourcesBlock(editorJson));
 
-  const handleImportMarkdown = (markdown: string): boolean => {
+  const handleImportMarkdown = async (markdown: string): Promise<boolean> => {
     const editing = ownedSlugRef.current !== null;
     if (
       (editing || editSnapshot !== savedSnapshot) &&
-      !window.confirm(
-        'Replace this article with the imported Markdown? The prose, callouts and sources are replaced; the rooms stay.',
-      )
+      !(await requestConfirm({
+        title: 'Replace article with Markdown?',
+        body: 'Replace this article with the imported Markdown? The prose, callouts and sources are replaced; the rooms stay.',
+        confirmLabel: 'Replace article',
+        tone: 'danger',
+      }))
     ) {
       return false;
     }

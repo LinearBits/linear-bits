@@ -19,6 +19,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Admonition, type AdmonitionType } from './Admonition';
 import { cn } from './cn';
+import { copyToClipboard } from './copyToClipboard';
 import { Btn, TextInput } from './formControls';
 import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from './typography';
 import { useBodyScrollLock } from './useBodyScrollLock';
@@ -291,12 +292,10 @@ export function TextConfirmDialog({
   };
 
   const handleCopy = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard
-        .writeText(confirmString)
-        .then(() => setCopied(true))
-        .catch(() => setCopied(false));
-    }
+    copyToClipboard(confirmString, {
+      onSuccess: () => setCopied(true),
+      onError: () => setCopied(false),
+    });
   };
 
   return (

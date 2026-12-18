@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { writeClipboardText } from '@/platform/clipboard';
 import {
   fetchStudioAIStatus,
   generateWithStudioAI,
@@ -296,7 +297,7 @@ export function StudioAICopilot({
 
   const handleCopyOutput = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await writeClipboardText(text);
       flashCopied();
     } catch {
       // Ignore clipboard failure

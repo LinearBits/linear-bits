@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Share2, Type } from 'lucide-react';
+import { copyText } from '@/platform/clipboard';
 import { PrefSwitch } from './PrefSwitch';
 import { DEFAULT_READER_PREFS, type ReaderPrefs, type TextSize } from './readerHooks';
 import { useFlash } from './viewerHooks';
@@ -154,11 +155,15 @@ export function ShareButton({ title, text }: { title: string; text: string }) {
     if (typeof navigator.share === 'function') {
       navigator.share({ title, text, url }).catch((error: { name?: string }) => {
         if (error?.name === 'AbortError') return;
-        navigator.clipboard?.writeText(url).then(flashCopied, () => undefined);
+        void copyText(url).then((ok) => {
+          if (ok) flashCopied();
+        });
       });
       return;
     }
-    navigator.clipboard?.writeText(url).then(flashCopied, () => undefined);
+    void copyText(url).then((ok) => {
+      if (ok) flashCopied();
+    });
   };
   return (
     <button type="button" className="article-reader__tool" onClick={share}>

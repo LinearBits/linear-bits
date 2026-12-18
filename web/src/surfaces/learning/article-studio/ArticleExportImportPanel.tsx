@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, Upload } from 'lucide-react';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { BUTTON_SMALL, GOOD_CHIP, PANEL, PANEL_HINT, PRIMARY_BUTTON_SMALL } from './composerStyles';
 import { exportArticleCatalogJson, exportArticleMarkdown } from './articleDrafts';
@@ -18,37 +19,20 @@ export function ArticleExportImportPanel({
 }: {
   article: Article;
   /** Returns false when the writer declined the import; the source then stays for another try. */
-  onImportMarkdown: (markdown: string) => boolean | void;
+  onImportMarkdown: (markdown: string) => boolean | void | Promise<boolean | void>;
 }) {
-  const [copiedTarget, setCopiedTarget] = useState<'md' | 'json' | null>(null);
+  const { copiedKey: copiedTarget, copy: copyTarget } = useKeyedCopyFeedback<'md' | 'json'>(1800);
   const [importText, setImportText] = useState('');
   const [importFilename, setImportFilename] = useState('');
   const [importError, setImportError] = useState('');
   const [readingFile, setReadingFile] = useState(false);
   const fileRequest = useRef(0);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   const markdownSource = useMemo(() => exportArticleMarkdown(article), [article]);
   const catalogJsonSource = useMemo(() => exportArticleCatalogJson(article), [article]);
 
   const handleCopy = (target: 'md' | 'json', content: string) => {
-    void Promise.resolve(navigator.clipboard?.writeText?.(content)).catch(() => {});
-    setCopiedTarget(target);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      copyTimerRef.current = null;
-      setCopiedTarget(null);
-    }, 1800);
+    void copyTarget(target, content);
   };
 
   const loadMarkdownFile = async (files: FileList | null) => {
@@ -198,9 +182,11 @@ export function ArticleExportImportPanel({
             type="button"
             disabled={!importText.trim() || readingFile || Boolean(importError)}
             onClick={() => {
-              if (onImportMarkdown(importText) === false) return;
-              setImportText('');
-              setImportFilename('');
+              void Promise.resolve(onImportMarkdown(importText)).then((result) => {
+                if (result === false) return;
+                setImportText('');
+                setImportFilename('');
+              });
             }}
             className={PRIMARY_BUTTON_SMALL}
           >

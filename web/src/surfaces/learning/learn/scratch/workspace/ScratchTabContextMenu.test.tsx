@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ScratchTabContextMenu } from './ScratchTabContextMenu';
 import { setVisitScratchNote, type ScratchItem } from '@/store/persistence/multiScratchStore';
 import * as multiStore from '@/store/persistence/multiScratchStore';
@@ -178,7 +178,7 @@ describe('ScratchTabContextMenu', () => {
     expect(moveSpy).not.toHaveBeenCalled();
   });
 
-  it('asks before Close tab deletes a written scratch, and keeps it on cancel', () => {
+  it('asks before Close tab deletes a written scratch, and keeps it on cancel', async () => {
     const deleteSpy = vi.spyOn(multiStore, 'deleteScratch').mockReturnValue(true);
     const originalConfirm = window.confirm;
     const confirmMock = vi.fn(() => false);
@@ -186,8 +186,10 @@ describe('ScratchTabContextMenu', () => {
     try {
       render(<ScratchTabContextMenu {...defaultProps} />);
       fireEvent.click(screen.getByText('Delete scratch'));
-      expect(confirmMock).toHaveBeenCalledWith(
-        'Delete “Algorithm Scratch”? This cannot be undone.',
+      await waitFor(() =>
+        expect(confirmMock).toHaveBeenCalledWith(
+          'Delete “Algorithm Scratch”? This cannot be undone.',
+        ),
       );
       expect(deleteSpy).not.toHaveBeenCalled();
       expect(defaultProps.onClose).toHaveBeenCalled();
@@ -197,7 +199,7 @@ describe('ScratchTabContextMenu', () => {
     }
   });
 
-  it('deletes one scratch or every other one', () => {
+  it('deletes one scratch or every other one', async () => {
     const originalConfirm = window.confirm;
     window.confirm = vi.fn(() => true);
     onTestFinished(() => {
@@ -208,11 +210,11 @@ describe('ScratchTabContextMenu', () => {
 
     const { rerender } = render(<ScratchTabContextMenu {...defaultProps} />);
     fireEvent.click(screen.getByText('Delete scratch'));
-    expect(deleteSpy).toHaveBeenCalledWith('test-tab-1');
+    await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith('test-tab-1'));
 
     rerender(<ScratchTabContextMenu {...defaultProps} />);
     fireEvent.click(screen.getByText('Delete other scratches'));
-    expect(closeOthersSpy).toHaveBeenCalledWith('test-tab-1');
+    await waitFor(() => expect(closeOthersSpy).toHaveBeenCalledWith('test-tab-1'));
   });
 
   it('takes Escape for itself and asks the host to refocus the row', () => {

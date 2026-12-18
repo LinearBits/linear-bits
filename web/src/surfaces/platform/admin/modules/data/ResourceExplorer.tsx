@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { copyText } from '@linearbits/shared/browser/clipboard';
 import {
   ChevronLeft,
   ChevronRight,
@@ -570,14 +571,14 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
     [filterableFields, meta, searchable.length, setHiddenColumns, toast],
   );
 
-  const copyRowJson = useCallback(async () => {
+  const copyRowJson = useCallback(() => {
     if (!editing) return;
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(editing, null, 2));
-      toast('Row copied as JSON', 'good');
-    } catch {
-      toast('Clipboard unavailable — copy blocked by the browser', 'bad');
-    }
+    void copyText(JSON.stringify(editing, null, 2)).then((ok) =>
+      toast(
+        ok ? 'Row copied as JSON' : 'Clipboard unavailable — copy blocked by the browser',
+        ok ? 'good' : 'bad',
+      ),
+    );
   }, [editing, toast]);
 
   const closeColMenu = useCallback(() => {

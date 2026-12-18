@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Block } from '@linearbits/block-editor/types';
-import { LessonBlockBodyEditor } from './LessonBlockBodyEditor';
+import { LessonBlockBodyEditor, legacyOnlyLessonBlockKinds } from './LessonBlockBodyEditor';
 import {
   blockEditorToLessonBlocks,
   LESSON_BLOCK_EDITOR_TYPES,
@@ -99,5 +99,19 @@ describe('LessonBlockBodyEditor', () => {
     for (const lost of ['heading-1', 'quote', 'table', 'toggle', 'video']) {
       expect(LESSON_BLOCK_EDITOR_TYPES).not.toContain(lost);
     }
+  });
+
+  it('reports valid block kinds preserved for the legacy visual editor', () => {
+    const body = JSON.stringify({
+      blocks: [
+        { kind: 'prose', text: 'Intro' },
+        { kind: 'table', withHeadings: true, rows: [['A'], ['1']] },
+        { kind: 'steps', steps: [{ caption: 'One' }] },
+        { kind: 'table', withHeadings: false, rows: [['B']] },
+      ],
+    });
+    expect(legacyOnlyLessonBlockKinds(body)).toEqual(['table', 'steps']);
+    expect(legacyOnlyLessonBlockKinds('')).toEqual([]);
+    expect(legacyOnlyLessonBlockKinds('{broken')).toEqual([]);
   });
 });

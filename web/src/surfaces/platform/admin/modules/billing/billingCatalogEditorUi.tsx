@@ -11,6 +11,8 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Trash2, type LucideIcon } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
+const JSON_PRE_CLS = 'max-h-72 overflow-auto p-2 text-[10px] leading-4';
 import { countLabel } from '@/lib/utils/plural';
 import type {
   AdminBillingPlanPrice,
@@ -579,18 +581,18 @@ export function CatalogRecordBody({ record }: { record: object }) {
           <div className="space-y-1">
             {nested.map(([key, value]) => (
               <AdminDisclosure key={key} summary={<span className="font-mono">{key}</span>}>
-                <pre className="max-h-48 overflow-auto rounded-md border border-edge bg-panel2 p-2 font-mono text-[10px] leading-4 text-ink2">
-                  {recordJson(value)}
-                </pre>
+                <CodeBlock
+                  code={recordJson(value)}
+                  language="json"
+                  preClassName="max-h-48 overflow-auto p-2 text-[10px] leading-4"
+                />
               </AdminDisclosure>
             ))}
           </div>
         </AdminDetailSection>
       ) : null}
       <AdminDisclosure summary="Raw record (JSON)">
-        <pre className="max-h-72 overflow-auto rounded-md border border-edge bg-panel2 p-2 font-mono text-[10px] leading-4 text-ink2">
-          {recordJson(record)}
-        </pre>
+        <CodeBlock code={recordJson(record)} language="json" preClassName={JSON_PRE_CLS} />
       </AdminDisclosure>
     </>
   );

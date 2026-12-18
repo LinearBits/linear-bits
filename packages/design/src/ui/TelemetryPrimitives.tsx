@@ -9,6 +9,7 @@ import { ChevronRight } from 'lucide-react';
 import { createContext, useContext, useEffect, useId, useState, type HTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from './cn';
+import { copyToClipboard } from './copyToClipboard';
 import { SparklineSvg } from './MicroViz';
 import { relativeTime } from './relativeTime';
 import { Skeleton } from './Skeleton';
@@ -66,12 +67,7 @@ function CopyableTimestampRow({
   }, [copied]);
 
   const onCopy = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(value).then(
-        () => setCopied(true),
-        () => {},
-      );
-    }
+    copyToClipboard(value, () => setCopied(true));
   };
 
   return (

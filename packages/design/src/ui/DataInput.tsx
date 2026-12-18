@@ -6,6 +6,7 @@
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
 import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
+import { copyToClipboard } from './copyToClipboard';
 import { focusRing, RADIUS_CTRL } from './typography';
 
 export interface DataInputProps extends Omit<
@@ -65,15 +66,10 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
     const raw =
       value !== undefined ? String(value) : defaultValue !== undefined ? String(defaultValue) : '';
     if (!raw) return;
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      void navigator.clipboard.writeText(raw).then(
-        () => {
-          setCopied(true);
-          onCopied?.();
-        },
-        () => {},
-      );
-    }
+    copyToClipboard(raw, () => {
+      setCopied(true);
+      onCopied?.();
+    });
   };
 
   const handleToggleReveal = () => {

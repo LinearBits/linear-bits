@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { writeClipboardText } from '@/platform/clipboard';
 import { cn } from '@/lib/utils/cn';
 import { studioChrome } from '@/shell/studioChrome';
 import {
@@ -98,7 +99,7 @@ export function CustomListsShelf() {
 
   const copyList = async (list: StudyListRecord) => {
     try {
-      await navigator.clipboard.writeText(exportStudyListJson(list));
+      await writeClipboardText(exportStudyListJson(list));
       setCopiedId(list.id);
       window.setTimeout(() => setCopiedId((cur) => (cur === list.id ? null : cur)), 1600);
     } catch {

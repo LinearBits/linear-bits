@@ -47,7 +47,7 @@ describe('PanelHeaderMenu', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('respects confirmPrompt on destructive actions', () => {
+  it('respects confirmPrompt on destructive actions', async () => {
     const handleDelete = vi.fn();
     const originalConfirm = window.confirm;
     const confirmMock = vi.fn();
@@ -70,18 +70,19 @@ describe('PanelHeaderMenu', () => {
     const trigger = screen.getByRole('button', { name: 'Test Actions' });
     fireEvent.click(trigger);
 
-    const deleteBtn = screen.getByRole('menuitem', { name: 'Delete Node' });
-
     // Cancel deletion
     confirmMock.mockReturnValueOnce(false);
-    fireEvent.click(deleteBtn);
-    expect(confirmMock).toHaveBeenCalledWith('Are you sure you want to delete?');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete Node' }));
+    await waitFor(() =>
+      expect(confirmMock).toHaveBeenCalledWith('Are you sure you want to delete?'),
+    );
     expect(handleDelete).not.toHaveBeenCalled();
 
-    // Confirm deletion
+    // Confirm deletion (re-open menu since picking an item closes it)
+    fireEvent.click(trigger);
     confirmMock.mockReturnValueOnce(true);
-    fireEvent.click(deleteBtn);
-    expect(handleDelete).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete Node' }));
+    await waitFor(() => expect(handleDelete).toHaveBeenCalledTimes(1));
 
     window.confirm = originalConfirm;
   });

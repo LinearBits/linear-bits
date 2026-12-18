@@ -498,7 +498,7 @@ describe('ArticleComposer edits that could lose or fork an article', () => {
     expect(slugField().value).toMatch(/^article-[a-z0-9]+$/);
   });
 
-  it('asks before a Markdown import replaces an article, and keeps its slug', () => {
+  it('asks before a Markdown import replaces an article, and keeps its slug', async () => {
     saveCustomArticle(createStarterArticleDraft({ slug: 'import-target', title: 'Import target' }));
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
@@ -511,11 +511,11 @@ describe('ArticleComposer edits that could lose or fork an article', () => {
         },
       });
       fireEvent.click(screen.getByRole('button', { name: 'Import Markdown into Editor' }));
-      expect(confirm).toHaveBeenCalledOnce();
+      await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
 
       confirm.mockReturnValue(true);
       fireEvent.click(screen.getByRole('button', { name: 'Import Markdown into Editor' }));
-      expect(titleField().value).toBe('Other article');
+      await waitFor(() => expect(titleField().value).toBe('Other article'));
       expect(slugField().value).toBe('import-target');
       expect(screen.getByText(/The slug stays \/import-target/)).toBeTruthy();
     } finally {

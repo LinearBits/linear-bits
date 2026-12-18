@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Copy, ScrollText } from 'lucide-react';
+import { EmptyState } from '@linearbits/design/ui/EmptyState';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { copyText } from '@linearbits/shared/browser/clipboard';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
@@ -76,12 +78,16 @@ const STATUS_LABEL: Record<AuditDiffStatus, string> = {
 };
 
 function Pre({ label, value }: { label: string; value: unknown }) {
+  const text = value === null || value === undefined ? '—' : JSON.stringify(value, null, 2);
   return (
     <div className="min-w-0 space-y-1">
       <p className={consoleChrome.metaLabel}>{label}</p>
-      <pre className="max-h-72 overflow-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_50%,transparent)] p-2 font-mono text-[11px] leading-relaxed text-ink2">
-        {value === null || value === undefined ? '—' : JSON.stringify(value, null, 2)}
-      </pre>
+      <CodeBlock
+        code={text}
+        language="json"
+        hideCopy={value === null || value === undefined}
+        preClassName="max-h-72 overflow-auto p-2 text-[11px] leading-relaxed"
+      />
     </div>
   );
 }
@@ -92,7 +98,11 @@ export function AuditDiffView({ before, after }: { before: unknown; after: unkno
   const diff = diffAuditSnapshots(before, after);
   if (diff.kind === 'none') {
     return (
-      <div className={consoleChrome.empty}>No before/after snapshot was stored for this entry.</div>
+      <EmptyState
+        layout="inline"
+        icon={<ScrollText aria-hidden="true" />}
+        title="No before/after snapshot was stored for this entry."
+      />
     );
   }
   if (diff.kind === 'raw') {

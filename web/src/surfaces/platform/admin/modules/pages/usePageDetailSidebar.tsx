@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { Copy, FileText } from 'lucide-react';
+import { copyText } from '@linearbits/shared/browser/clipboard';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
@@ -100,9 +101,8 @@ export function usePageDetailSidebar({
           type="button"
           className={btnCls}
           onClick={() => {
-            void navigator.clipboard?.writeText(record.id).then(
-              () => toast('Page id copied', 'good'),
-              () => toast('Could not copy the page id', 'bad'),
+            void copyText(record.id).then((ok) =>
+              toast(ok ? 'Page id copied' : 'Could not copy the page id', ok ? 'good' : 'bad'),
             );
           }}
         >

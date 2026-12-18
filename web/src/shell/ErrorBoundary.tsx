@@ -5,6 +5,7 @@ import {
   openFeedbackDialog,
   subscribeFeedbackAvailability,
 } from '@linearbits/shared/feedback/feedbackBus';
+import { writeClipboardText } from '@linearbits/shared/browser/clipboard';
 import { isStaleChunkError, reloadOnceForStaleChunk } from '@/lib/runtime/staleChunkRecovery';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { STORAGE_KEYS, STORAGE_NS } from '@/store/storageKeys';
@@ -271,16 +272,14 @@ export class ErrorBoundary extends Component<Props, State> {
       sanitizedStack,
     ].join('\n');
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(report);
-        if (this.unmounted) return;
-        this.setState({ copiedDiagnostics: true });
-        if (this.copiedTimer) clearTimeout(this.copiedTimer);
-        this.copiedTimer = setTimeout(() => {
-          this.copiedTimer = null;
-          if (!this.unmounted) this.setState({ copiedDiagnostics: false });
-        }, 2000);
-      }
+      await writeClipboardText(report);
+      if (this.unmounted) return;
+      this.setState({ copiedDiagnostics: true });
+      if (this.copiedTimer) clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => {
+        this.copiedTimer = null;
+        if (!this.unmounted) this.setState({ copiedDiagnostics: false });
+      }, 2000);
     } catch {
       // best-effort
     }

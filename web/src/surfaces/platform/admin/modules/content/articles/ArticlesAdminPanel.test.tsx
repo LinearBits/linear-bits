@@ -257,4 +257,17 @@ describe('ArticlesAdminPanel', () => {
     expect(await screen.findByText(/18 articles · 0 custom drafts/)).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('shows a designed empty state with a Clear filters action when search matches nothing', async () => {
+    renderPanel();
+    await screen.findByText(/18 articles · 0 custom drafts/);
+
+    const search = screen.getByLabelText('Search articles catalog');
+    fireEvent.change(search, { target: { value: 'nonexistent-query-xyz' } });
+    expect(await screen.findByText('No articles match these filters')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.queryByText('No articles match these filters')).toBeNull();
+    expect((search as HTMLInputElement).value).toBe('');
+  });
 });

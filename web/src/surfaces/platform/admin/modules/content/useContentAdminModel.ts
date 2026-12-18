@@ -78,7 +78,7 @@ export function useContentAdminModel() {
   // re-seeded from the server or this editor's own save lands.
   const baseVersion = useRef<Partial<Record<VersionedDraft, string | undefined>>>({});
   const [itemRevisions, setItemRevisions] = useState<ApiContentItemRevision[]>([]);
-  const [lessonMode, setLessonMode] = useState<'visual' | 'block' | 'json'>('visual');
+  const [lessonMode, setLessonMode] = useState<'visual' | 'block' | 'json'>('block');
   // True while a selected reading/quiz item's lesson body has not yet loaded
   // (or failed to). AdminContentItems — the catalog tree — omits lesson_body on
   // purpose, so the tree row alone can never seed a trustworthy draft: Save

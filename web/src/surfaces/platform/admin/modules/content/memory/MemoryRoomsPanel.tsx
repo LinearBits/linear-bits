@@ -114,11 +114,6 @@ export function MemoryRoomsPanel() {
   const [roomsByItem, setRoomsByItem] = useState<Map<string, readonly ProblemMemoryRoom[]>>(
     new Map(),
   );
-  // Only the setter is used: every read derives `savedByItem`/`draftByItem`
-  // directly from a freshly built map at the same call site instead.
-  const [, setOverridesByItem] = useState<Map<string, Map<string, AdminMemoryRoomOverride>>>(
-    new Map(),
-  );
   const [savedByItem, setSavedByItem] = useState<Map<string, ProblemDraft>>(new Map());
   const [draftByItem, setDraftByItem] = useState<Record<string, ProblemDraft>>({});
   // Read by the click-time callbacks below so typing in one card does not
@@ -226,7 +221,6 @@ export function MemoryRoomsPanel() {
 
       setProblems(managedProblems);
       setRoomsByItem(nextRoomsByItem);
-      setOverridesByItem(nextOverridesByItem);
       setSavedByItem(nextSavedByItem);
       setDraftByItem({});
       setError('');
@@ -519,7 +513,6 @@ export function MemoryRoomsPanel() {
           onSuccess: (data) => {
             const rooms = roomsByItem.get(problem.itemId) ?? [];
             const overridesForItem = new Map(data.overrides.map((row) => [row.roomId, row]));
-            setOverridesByItem((prev) => new Map(prev).set(problem.itemId, overridesForItem));
             const nextSaved = buildProblemDraft(rooms, overridesForItem);
             setSavedByItem((prev) => new Map(prev).set(problem.itemId, nextSaved));
             setDraftByItem((prev) => {
@@ -604,7 +597,6 @@ export function MemoryRoomsPanel() {
       }
       const rooms = roomsByItem.get(problem.itemId) ?? [];
       const emptyOverrides = new Map<string, AdminMemoryRoomOverride>();
-      setOverridesByItem((prev) => new Map(prev).set(problem.itemId, emptyOverrides));
       const nextSaved = buildProblemDraft(rooms, emptyOverrides);
       setSavedByItem((prev) => new Map(prev).set(problem.itemId, nextSaved));
       setDraftByItem((prev) => ({ ...prev, [problem.itemId]: cloneDraft(nextSaved) }));

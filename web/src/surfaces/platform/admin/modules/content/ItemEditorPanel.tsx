@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Copy, Rocket, Undo2 } from 'lucide-react';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { consoleChrome } from '@admin/shell/console';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
 import { cn } from '@admin/lib/cn';
@@ -12,7 +13,7 @@ import { normalizeLessonBodyPayload } from './lesson-editor/lessonAdapter';
 import { StudentItemPreview } from './StudentItemPreview';
 import { ItemRevisionHistoryPanel } from './ItemRevisionHistoryPanel';
 import { LinkedProblemEditorPanel } from './LinkedProblemEditorPanel';
-import { LessonBlockBodyEditor } from './LessonBlockBodyEditor';
+import { LessonBlockBodyEditor, legacyOnlyLessonBlockKinds } from './LessonBlockBodyEditor';
 import { validateCheckpointBody } from './contentSelection';
 import type { ContentAdminModel } from './useContentAdminModel';
 
@@ -92,6 +93,10 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
     () => lessonBodyIssue(itemDraft.kind, itemDraft.lessonBody),
     [itemDraft.kind, itemDraft.lessonBody],
   );
+  const legacyKinds = useMemo(
+    () => (itemDraft.kind === 'reading' ? legacyOnlyLessonBlockKinds(itemDraft.lessonBody) : []),
+    [itemDraft.kind, itemDraft.lessonBody],
+  );
 
   const catalogIds = useMemo(() => {
     const problemIds = new Set<string>();
@@ -122,9 +127,13 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
   // The visual editor seeds once per mount, and a reading first mounts with the
   // tree's empty body: remount it when the stored body lands.
   const bodyKey = `${selection.item.id}:${bodySeed}:${itemBodyBlocked ? 'loading' : 'ready'}`;
+  // Quiz items have no BlockEditor mode; coerce 'block' to CheckpointEditor so
+  // switching from a reading lesson never drops an operator into raw JSON.
+  const activeLessonMode =
+    itemDraft.kind === 'quiz' && lessonMode === 'block' ? 'visual' : lessonMode;
   // CheckpointEditor already prints the same message on its own canvas.
   const showBodyIssue =
-    bodyIssue !== null && !(itemDraft.kind === 'quiz' && lessonMode === 'visual');
+    bodyIssue !== null && !(itemDraft.kind === 'quiz' && activeLessonMode === 'visual');
   return (
     <>
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
@@ -408,23 +417,28 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
                   <div className="inline-flex overflow-hidden rounded-lg border border-edge">
                     {(itemDraft.kind === 'reading'
                       ? ([
-                          ['visual', 'Visual'],
-                          ['block', 'Block Editor'],
-                          ['json', 'JSON'],
+                          ['block', 'Block Editor', 'First-party BlockEditor (default)'],
+                          [
+                            'visual',
+                            'Visual',
+                            'Legacy Editor.js editor (supports table, media, embed, steps, problemRef, HTML)',
+                          ],
+                          ['json', 'JSON', 'Raw lesson body JSON'],
                         ] as const)
                       : ([
-                          ['visual', 'Visual'],
-                          ['json', 'JSON'],
+                          ['visual', 'Visual', 'Checkpoint editor'],
+                          ['json', 'JSON', 'Raw checkpoint JSON'],
                         ] as const)
-                    ).map(([mode, label]) => (
+                    ).map(([mode, label, title]) => (
                       <button
                         key={mode}
                         type="button"
-                        aria-pressed={lessonMode === mode}
+                        title={title}
+                        aria-pressed={activeLessonMode === mode}
                         onClick={() => setLessonMode(mode)}
                         className={cn(
                           'px-2.5 py-1 text-xs font-semibold transition',
-                          lessonMode === mode
+                          activeLessonMode === mode
                             ? 'bg-accent text-[var(--accent-contrast)]'
                             : 'bg-panel text-ink3 hover:text-ink',
                         )}
@@ -436,14 +450,14 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
                 ) : null}
               </div>
               {!canEditContent ? (
-                <pre
-                  role="region"
-                  aria-label="Lesson body JSON"
-                  className="max-h-80 min-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-edge bg-panel2 p-2.5 font-mono text-xs text-ink2"
-                >
-                  {itemDraft.lessonBody}
-                </pre>
-              ) : lessonMode === 'block' && itemDraft.kind === 'reading' ? (
+                <div role="region" aria-label="Lesson body JSON">
+                  <CodeBlock
+                    code={itemDraft.lessonBody}
+                    language="json"
+                    preClassName="max-h-80 min-h-32 overflow-auto whitespace-pre-wrap break-words p-2.5 text-xs"
+                  />
+                </div>
+              ) : activeLessonMode === 'block' && itemDraft.kind === 'reading' ? (
                 <div
                   aria-label="Lesson block editor"
                   className="rounded-lg border border-edge bg-panel p-2 text-ink"
@@ -453,8 +467,22 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
                     value={itemDraft.lessonBody}
                     onChange={(lessonBody) => setItemDraft((d) => ({ ...d, lessonBody }))}
                   />
+                  {legacyKinds.length > 0 ? (
+                    <p className="mt-2 rounded border border-edge bg-panel2 px-2 py-1 text-[11px] text-ink3">
+                      Preserved on save ({legacyKinds.join(', ')}). Switch to{' '}
+                      <button
+                        type="button"
+                        tabIndex={0}
+                        className="font-semibold text-accent underline underline-offset-2"
+                        onClick={() => setLessonMode('visual')}
+                      >
+                        Visual
+                      </button>{' '}
+                      to edit those blocks directly.
+                    </p>
+                  ) : null}
                 </div>
-              ) : lessonMode === 'visual' ? (
+              ) : activeLessonMode === 'visual' ? (
                 itemDraft.kind === 'quiz' ? (
                   <CheckpointEditor
                     key={bodyKey}

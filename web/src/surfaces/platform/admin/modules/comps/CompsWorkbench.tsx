@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import {
   ChevronLeft,
   ChevronRight,
@@ -313,9 +314,11 @@ function CompDetailBody({ comp, canOpenAccounts }: { comp: CompRecord; canOpenAc
         ]}
       />
       <AdminDisclosure summary="Raw record (JSON)">
-        <pre className="max-h-72 overflow-auto rounded-md border border-edge bg-panel2 p-2 font-mono text-[10px] leading-4 text-ink2">
-          {JSON.stringify(comp, null, 2)}
-        </pre>
+        <CodeBlock
+          code={JSON.stringify(comp, null, 2)}
+          language="json"
+          preClassName="max-h-72 overflow-auto p-2 text-[10px] leading-4"
+        />
       </AdminDisclosure>
     </>
   );
