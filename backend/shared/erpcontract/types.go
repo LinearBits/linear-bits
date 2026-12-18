@@ -172,6 +172,26 @@ type CompanySummary struct {
 	Role     string `json:"role,omitempty"`
 }
 
+// WorkspaceHostInfo describes the workspace resolved from a request hostname
+// (wildcard subdomain <slug>.<baseDomain> or <slug>.localhost). Safe for
+// unauthenticated callers so POS terminals and login pages know their tenant.
+type WorkspaceHostInfo struct {
+	Matched    bool   `json:"matched"`
+	TenantID   string `json:"tenantId,omitempty"`
+	Host       string `json:"host,omitempty"`
+	TenantName string `json:"tenantName,omitempty"`
+	BaseDomain string `json:"baseDomain,omitempty"`
+}
+
+// WorkspaceCreationQuota reports how many workspaces a LinearBits member owns
+// against their account cap.
+type WorkspaceCreationQuota struct {
+	Owned      int    `json:"owned"`
+	Limit      int    `json:"limit"`
+	CanCreate  bool   `json:"canCreate"`
+	BaseDomain string `json:"baseDomain,omitempty"`
+}
+
 // WorkspaceSummary describes an ERP tenant workspace accessible to a Linear Pad user.
 type WorkspaceSummary struct {
 	TenantID         string           `json:"tenantId"`

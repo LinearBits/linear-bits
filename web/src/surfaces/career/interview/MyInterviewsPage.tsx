@@ -7,15 +7,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import {
-  Archive,
-  CalendarClock,
-  GraduationCap,
-  LayoutGrid,
-  RefreshCw,
-  Search,
-  Users,
-} from 'lucide-react';
+import { CalendarClock, GraduationCap, LayoutGrid, Users } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { Tooltip } from '@linearbits/design/components';
 import { Button } from '@/components/shared/formControls';
@@ -51,7 +43,7 @@ import {
 } from '@/surfaces/career/resume/lib/resumeStore';
 import { StudyBoardHubHero } from './study/StudyBoardHubHero';
 import { useStudyBoardCreator } from './study/useStudyBoardCreator';
-import { InterviewStatusFilters } from './sessions/InterviewStatusFilters';
+import { InterviewRoomsToolbar } from './sessions/InterviewRoomsToolbar';
 import { InterviewRoomsResults } from './sessions/InterviewRoomsResults';
 import { prefetchInterviewBoard } from '@/shell/prefetchInterviewBoard';
 import { phaseOf, useInterviewSessions } from './sessions';
@@ -433,110 +425,32 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
             ) : null}
 
             {showViewControls ? (
-              <div
-                className="flex flex-col gap-2"
-                {...tourAnchor(TOUR_ANCHORS.collaborationFilters)}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div
-                    role="group"
-                    className="inline-flex w-fit gap-0.5 rounded-theme bg-panel2 p-0.5"
-                    aria-label="Board type"
-                  >
-                    {(
-                      [
-                        ['all', 'All rooms'],
-                        ['study', 'Study boards'],
-                        ['interview', 'Interviews'],
-                      ] as const
-                    ).map(([kind, label]) => (
-                      <button
-                        key={kind}
-                        type="button"
-                        aria-pressed={boardFilter === kind}
-                        onClick={() => {
-                          setBoardFilter(kind);
-                          setPage(0);
-                        }}
-                        className={cn(
-                          'rounded-[calc(var(--radius)-2px)] px-3 py-1.5 text-xs font-semibold transition',
-                          boardFilter === kind
-                            ? 'bg-panel text-ink shadow-theme-sm'
-                            : 'text-ink3 hover:text-ink',
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  {/* Shown while the archive has rows (or its size is unknown). */}
-                  {archivedView || archivedCount === null || archivedCount > 0 ? (
-                    <button
-                      type="button"
-                      aria-pressed={archivedView}
-                      onClick={() => setArchivedView(!archivedView)}
-                      title={archivedView ? 'Back to your working list' : 'Rooms you archived'}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-theme border px-2.5 py-1 text-xs font-medium transition',
-                        archivedView
-                          ? 'border-edge2 bg-panel text-ink shadow-theme-sm'
-                          : 'border-edge text-ink3 hover:text-ink',
-                      )}
-                    >
-                      <Archive aria-hidden className="h-3.5 w-3.5" />
-                      Archived
-                      {archivedCount !== null ? (
-                        <span className="tabular-nums text-ink3">{archivedCount}</span>
-                      ) : null}
-                    </button>
-                  ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative min-w-0 flex-1 basis-56">
-                    <Search
-                      aria-hidden
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3"
-                    />
-                    <input
-                      ref={searchRoomsRef}
-                      type="search"
-                      value={query}
-                      onChange={(event) => {
-                        setQuery(event.target.value);
-                        setPage(0);
-                      }}
-                      placeholder="Search boards, candidates, roles…"
-                      aria-label="Search boards and interviews"
-                      className="h-9 w-full rounded-theme border border-edge bg-bg pl-9 pr-3 text-sm text-ink outline-none transition placeholder:text-muted-foreground focus:border-edge2 focus:ring-1 focus:ring-accent"
-                    />
-                  </div>
-                  <InterviewStatusFilters
-                    boardFilter={boardFilter}
-                    filter={filter}
-                    counts={counts}
-                    onChange={(value) => {
-                      setFilter(value);
-                      setPage(0);
-                    }}
-                  />
-                  <Tooltip label="Refresh">
-                    <Button
-                      variant="quiet"
-                      size="icon"
-                      onClick={() => void refresh(neededOffset)}
-                      loading={busy}
-                      aria-label="Refresh boards"
-                    >
-                      {busy ? null : <RefreshCw className="h-4 w-4" />}
-                    </Button>
-                  </Tooltip>
-                  {roomFiltersActive && pageItems.length > 0 ? (
-                    <Button variant="quiet" size="md" onClick={clearRoomFilters}>
-                      Clear filters
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
+              <InterviewRoomsToolbar
+                boardFilter={boardFilter}
+                onBoardFilterChange={(kind) => {
+                  setBoardFilter(kind);
+                  setPage(0);
+                }}
+                archivedView={archivedView}
+                archivedCount={archivedCount}
+                onToggleArchivedView={() => setArchivedView(!archivedView)}
+                searchRoomsRef={searchRoomsRef}
+                query={query}
+                onQueryChange={(value) => {
+                  setQuery(value);
+                  setPage(0);
+                }}
+                filter={filter}
+                counts={counts}
+                onFilterChange={(value) => {
+                  setFilter(value);
+                  setPage(0);
+                }}
+                busy={busy}
+                onRefresh={() => void refresh(neededOffset)}
+                showClearFilters={roomFiltersActive && pageItems.length > 0}
+                onClearFilters={clearRoomFilters}
+              />
             ) : null}
 
             {showViewControls &&

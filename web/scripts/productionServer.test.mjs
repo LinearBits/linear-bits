@@ -2334,6 +2334,7 @@ describe('same-origin pad API proxy', () => {
     // prefix sent it to pad's JSON 404.
     assert.equal(isPadApiProxyPath('/.well-known/linearbits-credential-jwks.json'), true);
     assert.equal(isPadApiProxyPath('/.well-known/security.txt'), false);
+    assert.equal(isPadApiProxyPath('/.well-known/mcptry-verify.txt'), false);
     assert.equal(isPadApiProxyPath('/.well-known/'), false);
     assert.equal(isPadApiProxyPath('/.well-known/linearbits-credential-jwks.json.bak'), false);
     assert.equal(isPadApiProxyPath('/.well-known/oauth-protected-resource'), true);

@@ -113,6 +113,12 @@ func (s *stubRuntime) ListWorkspacesForProfile(ctx context.Context, profileID, v
 func (s *stubRuntime) CanCreateWorkspaceForProfile(context.Context, string, string) (bool, error) {
 	return true, nil
 }
+func (s *stubRuntime) WorkspaceCreationQuotaForProfile(context.Context, string, string) (erp.WorkspaceCreationQuota, error) {
+	return erp.WorkspaceCreationQuota{Owned: 0, Limit: 5, CanCreate: true, BaseDomain: "localhost"}, nil
+}
+func (s *stubRuntime) ResolveWorkspaceHost(_ context.Context, host string) (*erp.WorkspaceHostInfo, error) {
+	return &erp.WorkspaceHostInfo{Matched: false, BaseDomain: "localhost"}, nil
+}
 func (s *stubRuntime) ListAllTenants(context.Context, int) ([]erp.TenantOverview, error) {
 	return s.tenants, nil
 }

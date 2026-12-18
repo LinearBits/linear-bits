@@ -216,12 +216,33 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 	var directory struct {
 		Workspaces         []workspaceDTO `json:"workspaces"`
 		CanCreateWorkspace *bool          `json:"canCreateWorkspace"`
+		OwnedWorkspaceCount *int          `json:"ownedWorkspaceCount"`
+		MaxOwnedWorkspaces  *int          `json:"maxOwnedWorkspaces"`
 	}
-	if err := json.NewDecoder(list.Body).Decode(&directory); err != nil || list.StatusCode != http.StatusOK || len(directory.Workspaces) != 1 || directory.CanCreateWorkspace == nil || *directory.CanCreateWorkspace {
+	if err := json.NewDecoder(list.Body).Decode(&directory); err != nil || list.StatusCode != http.StatusOK || len(directory.Workspaces) != 1 || directory.CanCreateWorkspace == nil || !*directory.CanCreateWorkspace || directory.OwnedWorkspaceCount == nil || *directory.OwnedWorkspaceCount != 1 || directory.MaxOwnedWorkspaces == nil || *directory.MaxOwnedWorkspaces < 2 {
 		t.Fatalf("workspace directory status %d, response %+v, err %v", list.StatusCode, directory, err)
 	}
 	if ws := directory.Workspaces[0]; ws.TenantID != first.TenantID || ws.DefaultCompanyID != first.CompanyID || ws.Role != "tenant_admin" || ws.LinkSource != workspaceLinkSource(true) {
 		t.Fatalf("workspace directory entry = %+v, want linked admin workspace %+v", ws, first)
+	}
+	// Subdomain host-context resolves the newly created workspace from its host label.
+	hostReq, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/erp/host-context", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hostReq.Host = host + ".localhost:5173"
+	hostRes, err := server.Client().Do(hostReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hostRes.Body.Close()
+	var hostCtx struct {
+		Matched  bool   `json:"matched"`
+		TenantID string `json:"tenantId"`
+		Host     string `json:"host"`
+	}
+	if err := json.NewDecoder(hostRes.Body).Decode(&hostCtx); err != nil || hostRes.StatusCode != http.StatusOK || !hostCtx.Matched || hostCtx.TenantID != first.TenantID || hostCtx.Host != host {
+		t.Fatalf("host-context status %d, response %+v, err %v", hostRes.StatusCode, hostCtx, err)
 	}
 	// A workspace made before profile ownership was part of provisioning can
 	// safely be claimed by its original creator on a retry.
@@ -242,9 +263,19 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 			t.Fatalf("POST with %s: status %d, err %v, want 422", invalid, status, err)
 		}
 	}
-	status, _, err = post(strings.Replace(body, host, host+"-other", 1))
+	// Multi-workspace ownership: a verified member can create a second workspace
+	// up to the configured cap, and is blocked with 409 once the cap is reached.
+	runtime.SetMaxOwnedWorkspaces(2)
+	t.Cleanup(func() { runtime.SetMaxOwnedWorkspaces(5) })
+
+	secondHost := host + "-second"
+	status, second, err := post(strings.Replace(body, host, secondHost, 1))
+	if err != nil || status != http.StatusCreated || second.TenantID == "" || second.TenantID == first.TenantID || second.ERPUserID == first.ERPUserID {
+		t.Fatalf("second workspace: status %d, workspace %+v, err %v", status, second, err)
+	}
+	status, _, err = post(strings.Replace(body, host, host+"-third", 1))
 	if err != nil || status != http.StatusConflict {
-		t.Fatalf("second workspace: status %d, err %v, want 409", status, err)
+		t.Fatalf("third workspace over cap(2): status %d, err %v, want 409", status, err)
 	}
 }
 
