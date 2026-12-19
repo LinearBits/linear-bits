@@ -1069,6 +1069,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
         '@linearbits/shared',
         '@linearbits/shared/feedback',
         '@linearbits/shared/api/walletAuthApi',
+        '@linearbits/sdk/ui',
+        '@replit/codemirror-vim',
       ],
     },
     ssr: {

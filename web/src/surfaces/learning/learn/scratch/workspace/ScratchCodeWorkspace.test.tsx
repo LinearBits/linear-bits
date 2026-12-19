@@ -106,6 +106,7 @@ vi.mock('@/hooks/useTokens', () => ({
     refresh: vi.fn(),
     noteCharged: vi.fn(),
   }),
+  useTokensUnlimited: () => false,
 }));
 
 const meterLocks = vi.hoisted(() => ({ run: false, debug: false }));

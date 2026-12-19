@@ -62,7 +62,7 @@ export function copyToClipboard(
   }
 
   if (typeof textOrPromise === 'string') {
-    clipboard.writeText(textOrPromise).then(
+    Promise.resolve(clipboard.writeText(textOrPromise)).then(
       () => options.onSuccess?.(),
       (error) => {
         if (legacyCopyText(textOrPromise)) options.onSuccess?.();
@@ -85,7 +85,7 @@ export function copyToClipboard(
 
   textOrPromise.then(
     (text) =>
-      clipboard.writeText(text).then(
+      Promise.resolve(clipboard.writeText(text)).then(
         () => options.onSuccess?.(),
         (error) => options.onError?.(error),
       ),
