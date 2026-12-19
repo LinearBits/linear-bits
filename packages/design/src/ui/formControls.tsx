@@ -240,7 +240,11 @@ export const Btn = forwardRef<
         className,
       )}
     >
-      {icon && !loading && <span className="shared-btn__icon">{icon}</span>}
+      {icon && !loading && (
+        <span className="shared-btn__icon inline-flex shrink-0 items-center justify-center">
+          {icon}
+        </span>
+      )}
       {children}
     </Button>
   );

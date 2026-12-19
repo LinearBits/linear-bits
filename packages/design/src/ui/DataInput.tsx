@@ -4,7 +4,7 @@
  * secret Reveal toggle, and trailing inline actions.
  */
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
-import { forwardRef, useEffect, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from './cn';
 import { copyToClipboard } from './copyToClipboard';
 import { focusRing, RADIUS_CTRL } from './typography';
@@ -46,10 +46,12 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
     defaultValue,
     disabled,
     onFocus,
+    id,
     ...rest
   },
   ref,
 ) {
+  const fallbackId = useId();
   const [copied, setCopied] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -106,6 +108,7 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
       ) : null}
       <input
         ref={ref}
+        id={id ?? fallbackId}
         type={resolvedType}
         value={value}
         defaultValue={defaultValue}

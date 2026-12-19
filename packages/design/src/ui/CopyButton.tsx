@@ -125,7 +125,11 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>(functio
       size={size}
       data-state={copied ? 'copied' : 'idle'}
       aria-label={ariaLabel ?? (iconOnly ? currentLabel : undefined)}
-      className={cn('copy-button tabular-nums', iconOnly && 'aspect-square px-1.5', className)}
+      className={cn(
+        'copy-button tabular-nums',
+        iconOnly && (size === 'xs' ? 'size-7 p-0' : 'size-8 p-0'),
+        className,
+      )}
       onClick={handleClick}
       icon={
         <CrossfadeIcon

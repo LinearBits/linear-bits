@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
-import { Admonition } from './Admonition';
+import { Admonition, type AdmonitionType } from './Admonition';
 import { chromeText } from './chromeTypography';
 import { cn } from './cn';
 import { copyToClipboard } from './copyToClipboard';
-import { Btn } from './formControls';
+import { Button } from './formControls';
 
 export interface AlertErrorProps {
   readonly subject?: string | undefined;
@@ -14,6 +14,7 @@ export interface AlertErrorProps {
   readonly eventId?: string | undefined;
   readonly showErrorPrefix?: boolean | undefined;
   readonly showDiagnosticsCopy?: boolean | undefined;
+  readonly type?: AdmonitionType | undefined;
   readonly layout?: 'vertical' | 'horizontal' | 'responsive' | undefined;
   readonly actions?: ReactNode | undefined;
   readonly className?: string | undefined;
@@ -56,6 +57,7 @@ export function AlertError({
   eventId,
   showErrorPrefix = true,
   showDiagnosticsCopy = true,
+  type = 'warning',
   layout,
   actions,
   className,
@@ -87,21 +89,14 @@ export function AlertError({
     <div className="flex flex-wrap items-center gap-2">
       {actions}
       {showDiagnosticsCopy && (formattedMessage || requestId || eventId) && (
-        <Btn
-          type="button"
-          size="xs"
-          variant="quiet"
-          onClick={handleCopy}
-          icon={
-            copied ? (
-              <CheckIcon aria-hidden="true" className="size-3.5 text-good" />
-            ) : (
-              <CopyIcon aria-hidden="true" className="size-3.5" />
-            )
-          }
-        >
+        <Button type="button" size="xs" variant="default" onClick={handleCopy}>
+          {copied ? (
+            <CheckIcon aria-hidden="true" className="size-3.5 text-good" />
+          ) : (
+            <CopyIcon aria-hidden="true" className="size-3.5" />
+          )}
           {copied ? 'Copied' : 'Copy details'}
-        </Btn>
+        </Button>
       )}
       <span className="sr-only" role="status">
         {copied ? 'Error details copied to clipboard' : ''}
@@ -111,7 +106,7 @@ export function AlertError({
 
   return (
     <Admonition
-      type="warning"
+      type={type}
       role="alert"
       layout={layout ?? (actions ? 'vertical' : 'responsive')}
       title={subject ?? 'Something went wrong'}

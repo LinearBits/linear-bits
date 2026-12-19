@@ -319,6 +319,7 @@ export function FilterBar({
 
         <input
           ref={inputRef}
+          id={`${listId}-input`}
           type="text"
           role="combobox"
           aria-label={label}

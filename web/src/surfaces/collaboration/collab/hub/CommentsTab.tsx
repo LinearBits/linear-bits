@@ -63,7 +63,7 @@ export function CommentsTab() {
   };
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
           <div className="collab-hub__segmented" role="group" aria-label="Filter comments">
@@ -97,7 +97,7 @@ export function CommentsTab() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter comments…"
-              className="collab-hub__input w-48 pl-8"
+              className="collab-hub__input collab-hub__input--search w-44"
             />
           </label>
         </div>
@@ -159,7 +159,7 @@ export function CommentsTab() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="collab-hub__card items-center py-8 text-center">
+        <div className="collab-hub__card items-center py-6 text-center">
           <p className="m-0 text-xs text-ink3">
             {query.trim()
               ? `No ${filter === 'all' ? '' : `${filter} `}comments match “${query.trim()}”.`

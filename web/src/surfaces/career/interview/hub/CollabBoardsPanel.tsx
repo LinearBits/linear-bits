@@ -109,9 +109,9 @@ export function CollabBoardsPanel({ onCloseHub }: CollabToolkitPanelProps) {
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             maxLength={200}
-            placeholder="Create a study board (e.g. Graph & Tree Loci)"
+            placeholder="New study board title…"
             disabled={!serverReady || authLoading}
-            className="collab-hub__input flex-1 min-w-[200px]"
+            className="collab-hub__input flex-1 min-w-[160px]"
           />
           <button
             type="submit"
@@ -144,7 +144,7 @@ export function CollabBoardsPanel({ onCloseHub }: CollabToolkitPanelProps) {
             isFree ? (
               <div
                 data-testid="board-quota-badge"
-                className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel px-2.5 py-0.5 text-xs font-medium text-ink2"
+                className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel px-2 py-0.5 text-[11px] font-medium text-ink2"
               >
                 <span>
                   {activeBoardCount > boardLimit

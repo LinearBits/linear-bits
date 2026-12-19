@@ -78,7 +78,7 @@ export function ChatFeedTab() {
   }
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
           <div>
@@ -98,7 +98,7 @@ export function ChatFeedTab() {
           aria-live="polite"
           aria-relevant="additions"
           aria-label="Room chat messages"
-          className="flex max-h-80 min-h-[220px] flex-col gap-2.5 overflow-y-auto rounded-xl border border-edge bg-bg p-3 text-xs"
+          className="flex max-h-64 min-h-[160px] flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-bg p-2.5 text-xs"
           onScroll={({ currentTarget: el }) => {
             const away = el.scrollHeight - el.scrollTop - el.clientHeight >= 60;
             setReadThrough((prev) =>

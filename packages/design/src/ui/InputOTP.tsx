@@ -14,6 +14,7 @@ import {
   forwardRef,
   Fragment,
   useCallback,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
@@ -90,6 +91,7 @@ export const InputOTP = forwardRef<InputOTPHandle, InputOTPProps>(function Input
   ref,
 ) {
   const size = Math.max(1, Math.floor(length));
+  const autoId = useId();
   const [inner, setInner] = useState(() => sanitizeOtp(defaultValue, pattern, size));
   const controlled = valueProp !== undefined;
   const value = controlled ? sanitizeOtp(valueProp, pattern, size) : inner;
@@ -243,7 +245,7 @@ export const InputOTP = forwardRef<InputOTPHandle, InputOTPProps>(function Input
                 ref={(el) => {
                   slots.current[i] = el;
                 }}
-                id={i === 0 ? id : undefined}
+                id={i === 0 ? (id ?? `${autoId}-0`) : `${id ?? autoId}-${i}`}
                 type="text"
                 inputMode={inputMode}
                 autoComplete={i === 0 ? 'one-time-code' : 'off'}

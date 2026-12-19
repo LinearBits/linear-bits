@@ -130,7 +130,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
   );
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
           <div>
@@ -159,7 +159,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
         </div>
 
         {summaryPeers.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-edge bg-surface-75 px-3.5 py-4 text-xs text-ink3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-edge bg-surface-75 px-3 py-3 text-xs text-ink3">
             <span>
               {collab.isCollaborating
                 ? 'Waiting for teammates to join this room…'
@@ -199,7 +199,9 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                           {peer.name}
                           {peer.isSelf ? ' (you)' : ''}
                         </span>
-                        <span className="collab-hub__tag">{peer.role}</span>
+                        <span className="collab-hub__tag">
+                          {peer.role ? `${peer.role[0].toUpperCase()}${peer.role.slice(1)}` : ''}
+                        </span>
                       </div>
                       {peer.location ? (
                         <span className="block truncate text-[11px] text-ink3">
@@ -373,12 +375,12 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
       ) : null}
 
       <div className="collab-hub__card">
-        <div className="flex items-start gap-2.5 text-xs text-ink2">
-          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-good" aria-hidden />
+        <div className="flex items-start gap-2 text-xs text-ink2">
+          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
           <div>
-            <strong className="text-ink">Audience &amp; relay enforcement:</strong> Board locks and
-            interview access are enforced at the server and relay; interviewer scorecards, question
-            banks, private cards, and comment-only access rules are enforced in the client.
+            <strong className="text-ink">Enforcement:</strong> Board locks and interview access are
+            server- and relay-enforced; scorecards, private cards, and comment-only rules are
+            client-enforced.
           </div>
         </div>
       </div>

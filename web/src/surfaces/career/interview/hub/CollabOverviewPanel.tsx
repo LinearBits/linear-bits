@@ -1,9 +1,7 @@
 import { Suspense, lazy, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
-  CalendarClock,
   ChevronDown,
-  Code2,
   ExternalLink,
   FileText,
   GraduationCap,
@@ -11,7 +9,6 @@ import {
   LogIn,
   MessageSquare,
   Radio,
-  Sparkles,
   UserPlus,
   Wrench,
 } from 'lucide-react';
@@ -26,8 +23,8 @@ import { prefetchInterviewBoard } from '@/shell/prefetchInterviewBoard';
 import { useCollabBridgeStore, type CollabToolkitPanelProps } from '@/store/collab';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useResumeStudioState } from '@/surfaces/career/resume/lib/resumeStore';
-import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/canvasCollabContext';
+import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { useFeatureEnabled } from '../console/consoleConfig';
 import { phaseOf, useInterviewSessions } from '../sessions';
 import { PhaseChip } from '../sessions/InterviewPhaseChip';
@@ -42,55 +39,16 @@ const GuestInterviewsShowcase = lazy(() =>
 );
 
 const QUICK_TOPICS = [
-  'Dynamic Programming Palace',
-  'System Design Scalability',
-  'Graph & Tree Loci',
-  'Sliding Window Sprint',
+  'DP Palace',
+  'System Design',
+  'Graph Loci',
+  'Sliding Window',
 ] as const;
 
-function LiveBoardVignette() {
-  return (
-    <div className="collab-vignette" aria-hidden="true">
-      <div className="collab-vignette__top">
-        <span className="collab-vignette__pill">
-          <span className="collab-vignette__dot" />
-          Synced board
-        </span>
-        <span className="collab-vignette__cursor collab-vignette__cursor--ada">Ada</span>
-      </div>
-
-      <div className="collab-vignette__nodes">
-        <span className="collab-vignette__wire" />
-        <div className="collab-vignette__card collab-vignette__card--active">
-          <span className="collab-vignette__card-label">
-            <Code2 size={12} /> Code pad
-          </span>
-          <span className="collab-vignette__line collab-vignette__line--accent w-4/5" />
-          <span className="collab-vignette__line w-full" />
-          <span className="collab-vignette__line collab-vignette__line--good w-3/5" />
-        </div>
-        <div className="collab-vignette__card">
-          <span className="collab-vignette__card-label">
-            <LayoutGrid size={12} /> System notes
-          </span>
-          <span className="collab-vignette__line w-full" />
-          <span className="collab-vignette__line w-4/5" />
-          <span className="collab-vignette__line w-2/3" />
-        </div>
-      </div>
-
-      <div className="collab-vignette__foot">
-        <span className="collab-vignette__cursor collab-vignette__cursor--sam">Sam</span>
-        <span className="text-[11px] text-ink3">Cursors, voice-ready notes &amp; timer</span>
-      </div>
-    </div>
-  );
-}
-
 /**
- * Unified Overview & intro view inside Collaboration Hub.
- * Consolidates `StudyBoardHubHero`, `LocalCollabCards`, `GuestInterviewsShowcase`,
- * quick board creation, room code join, and instant launch actions into one entry.
+ * Compact, single-entry Overview inside the Collaboration Hub dialog.
+ * Keeps board creation, room joining, launch actions, recent boards, and
+ * optional intro details visible above the fold without vertical sprawl.
  */
 export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
   const collab = useCanvasCollab();
@@ -126,15 +84,8 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
 
   const handleCreate = (event: FormEvent) => {
     event.preventDefault();
-    const ok = createStudyBoard(boardTitle.trim() || 'New collaboration board');
-    if (ok) {
+    if (createStudyBoard(boardTitle.trim() || 'New collaboration board')) {
       setBoardTitle('');
-      onCloseHub();
-    }
-  };
-
-  const handleSuggestion = (topic: string) => {
-    if (createStudyBoard(topic)) {
       onCloseHub();
     }
   };
@@ -186,18 +137,13 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           <div className="collab-overview__live-meta">
             <span className="collab-overview__live-dot" aria-hidden />
             <span>
-              Live in <strong className="font-mono">{summary.room}</strong> ·{' '}
-              {Math.max(1, summary.peers.length)}{' '}
-              {Math.max(1, summary.peers.length) === 1 ? 'person' : 'people'}
+              Live <strong className="font-mono">{summary.room}</strong> ·{' '}
+              {Math.max(1, summary.peers.length)} online
             </span>
           </div>
           <div className="collab-hub__row">
-            <button
-              type="button"
-              className="collab-hub__btn-ghost"
-              onClick={() => setHubTab('chat')}
-            >
-              <MessageSquare size={13} aria-hidden />
+            <button type="button" className="collab-hub__btn-ghost" onClick={() => setHubTab('chat')}>
+              <MessageSquare size={12} aria-hidden />
               Chat
             </button>
             <button
@@ -205,127 +151,118 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
               className="collab-hub__btn-primary"
               onClick={() => setHubTab('room')}
             >
-              <Radio size={13} aria-hidden />
-              Manage room
+              Manage
             </button>
           </div>
         </div>
       ) : null}
 
       <section
-        className="collab-overview__hero"
+        className="collab-overview__start"
         aria-labelledby="collab-overview-title"
         onPointerOver={prefetchInterviewBoard}
         onFocusCapture={prefetchInterviewBoard}
       >
-        <div className="collab-overview__hero-copy">
+        <div className="collab-overview__start-head">
+          <div>
+            <h3 id="collab-overview-title" className="collab-overview__headline">
+              Collaborate on one shared canvas
+            </h3>
+            <p className="collab-overview__lead">
+              Study boards, mock interviews, scheduling, and live code in one room.
+            </p>
+          </div>
           {sessions.liveCount > 0 ? (
-            <span className="collab-hub__tag w-fit text-good">
+            <span className="collab-hub__tag text-good">
               <Radio size={11} aria-hidden />
-              {sessions.liveCount} live {sessions.liveCount === 1 ? 'room' : 'rooms'} right now
+              {sessions.liveCount} live
             </span>
-          ) : null}
-          <h3 id="collab-overview-title" className="collab-overview__headline">
-            Collaborate on one shared canvas
-          </h3>
-          <p className="collab-overview__lead">
-            Build shared study boards, run structured technical interviews with live code and
-            whiteboards, or join a session with a room code.
-          </p>
-
-          {signedIn ? (
-            <>
-              <form
-                className="collab-overview__create-form"
-                onSubmit={handleCreate}
-                {...tourAnchor(TOUR_ANCHORS.collaborationCreate)}
-              >
-                <label htmlFor="collab-hub-board-title" className="sr-only">
-                  Board title
-                </label>
-                <LayoutGrid size={15} className="shrink-0 text-ink3" aria-hidden />
-                <input
-                  id="collab-hub-board-title"
-                  type="text"
-                  value={boardTitle}
-                  onChange={(e) => setBoardTitle(e.target.value)}
-                  maxLength={200}
-                  placeholder="Name a new board (e.g. Dynamic Programming Palace)"
-                  className="collab-overview__create-input"
-                  disabled={!serverReady}
-                />
-                <button
-                  type="submit"
-                  className="collab-overview__create-btn"
-                  disabled={!serverReady}
-                >
-                  Create board
-                  <ArrowRight size={14} aria-hidden />
-                </button>
-              </form>
-
-              <div className="collab-overview__topics" aria-label="Suggested board topics">
-                <span className="text-[11px] font-medium text-ink3">Quick start:</span>
-                {QUICK_TOPICS.map((topic) => (
-                  <button
-                    key={topic}
-                    type="button"
-                    className="collab-overview__topic"
-                    disabled={!serverReady}
-                    onClick={() => handleSuggestion(topic)}
-                  >
-                    <Sparkles size={11} aria-hidden />
-                    {topic}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div
-              className="flex flex-wrap items-center gap-2.5"
-              {...tourAnchor(TOUR_ANCHORS.collaborationCreate)}
-            >
-              <button type="button" className="collab-overview__create-btn" onClick={openSignIn}>
-                <LogIn size={14} aria-hidden />
-                Sign in free
-              </button>
-              <span className="text-xs text-ink3">
-                Or open a local board or toolkit room below with no account.
-              </span>
-            </div>
-          )}
-
-          <form onSubmit={handleJoin} className="collab-overview__join-row">
-            <input
-              type="text"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              placeholder="Have a room code? Enter it to join"
-              aria-label="Room code"
-              className="collab-hub__input flex-1 font-mono text-xs"
-            />
-            <button type="submit" className="collab-hub__btn-ghost">
-              <UserPlus size={13} aria-hidden />
-              Join
-            </button>
-          </form>
-
-          {error || quotaError || practiceError ? (
-            <p className="m-0 text-xs text-bad" role="alert">
-              {error || quotaError || practiceError}
-            </p>
-          ) : null}
-
-          {signedIn && isFree && boardLimit !== null ? (
-            <p className="m-0 text-[11.5px] text-ink3 tabular-nums">
-              {sessions.activeBoardCount} of {boardLimit} active{' '}
-              {boardLimit === 1 ? 'board' : 'boards'} used on Free · Upgrade to {soldPlanName} for
-              more rooms.
-            </p>
           ) : null}
         </div>
 
-        <LiveBoardVignette />
+        {signedIn ? (
+          <>
+            <form
+              className="collab-overview__create-form"
+              onSubmit={handleCreate}
+              {...tourAnchor(TOUR_ANCHORS.collaborationCreate)}
+            >
+              <label htmlFor="collab-hub-board-title" className="sr-only">
+                Board title
+              </label>
+              <LayoutGrid size={14} className="shrink-0 text-ink3" aria-hidden />
+              <input
+                id="collab-hub-board-title"
+                type="text"
+                value={boardTitle}
+                onChange={(e) => setBoardTitle(e.target.value)}
+                maxLength={200}
+                placeholder="Name a new board…"
+                className="collab-overview__create-input"
+                disabled={!serverReady}
+              />
+              <button type="submit" className="collab-overview__create-btn" disabled={!serverReady}>
+                Create board
+                <ArrowRight size={13} aria-hidden />
+              </button>
+            </form>
+
+            <div className="collab-overview__topics" aria-label="Suggested board topics">
+              {QUICK_TOPICS.map((topic) => (
+                <button
+                  key={topic}
+                  type="button"
+                  className="collab-overview__topic"
+                  disabled={!serverReady}
+                  onClick={() => {
+                    if (createStudyBoard(topic)) onCloseHub();
+                  }}
+                >
+                  {topic}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div
+            className="flex flex-wrap items-center gap-2.5"
+            {...tourAnchor(TOUR_ANCHORS.collaborationCreate)}
+          >
+            <button type="button" className="collab-overview__create-btn" onClick={openSignIn}>
+              <LogIn size={13} aria-hidden />
+              Sign in free
+            </button>
+            <span className="text-xs text-ink3">No account needed for local board or toolkit.</span>
+          </div>
+        )}
+
+        <form onSubmit={handleJoin} className="collab-overview__join-row">
+          <input
+            type="text"
+            value={joinCode}
+            onChange={(e) => setJoinCode(e.target.value)}
+            placeholder="Room code (e.g. LB-4092)"
+            aria-label="Room code"
+            className="collab-hub__input flex-1 font-mono text-xs"
+          />
+          <button type="submit" className="collab-hub__btn-ghost">
+            <UserPlus size={13} aria-hidden />
+            Join
+          </button>
+        </form>
+
+        {error || quotaError || practiceError ? (
+          <p className="m-0 text-xs text-bad" role="alert">
+            {error || quotaError || practiceError}
+          </p>
+        ) : null}
+
+        {signedIn && isFree && boardLimit !== null ? (
+          <p className="m-0 text-[11px] text-ink3 tabular-nums">
+            {sessions.activeBoardCount} of {boardLimit} active {boardLimit === 1 ? 'board' : 'boards'}{' '}
+            on Free · {soldPlanName} unlocks more.
+          </p>
+        ) : null}
       </section>
 
       <div
@@ -344,16 +281,16 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           }}
         >
           <span className="collab-launchpad__icon collab-launchpad__icon--accent">
-            <LayoutGrid size={16} aria-hidden />
+            <LayoutGrid size={14} aria-hidden />
           </span>
-          <span className="collab-launchpad__title">
-            {signedIn ? 'Open live board' : 'Your board on this device'}
+          <span className="min-w-0">
+            <span className="collab-launchpad__title">
+              {signedIn ? 'Open live board' : 'Your board on this device'}
+            </span>
+            <span className="collab-launchpad__desc">
+              {signedIn ? 'Shared canvas & code' : 'Local browser canvas'}
+            </span>
           </span>
-          <p className="collab-launchpad__desc">
-            {signedIn
-              ? 'Jump directly into the shared canvas with code, notes, diagrams, and problem cards.'
-              : 'Saved locally in this browser. Sign in later to keep it and invite collaborators.'}
-          </p>
         </button>
 
         <button
@@ -363,14 +300,14 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           onClick={() => void startLiveInterview()}
         >
           <span className="collab-launchpad__icon collab-launchpad__icon--good">
-            <Radio size={16} aria-hidden />
+            <Radio size={14} aria-hidden />
           </span>
-          <span className="collab-launchpad__title">
-            {busyInterview ? 'Starting interview…' : 'Start interview room'}
+          <span className="min-w-0">
+            <span className="collab-launchpad__title">
+              {busyInterview ? 'Starting…' : 'Interview room'}
+            </span>
+            <span className="collab-launchpad__desc">Live link &amp; rubric</span>
           </span>
-          <p className="collab-launchpad__desc">
-            Spin up a candidate link with hidden hints, private rubric notes, and live sync.
-          </p>
         </button>
 
         <button
@@ -380,80 +317,68 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           onClick={() => setHubTab('tools')}
         >
           <span className="collab-launchpad__icon">
-            <Wrench size={16} aria-hidden />
+            <Wrench size={14} aria-hidden />
           </span>
-          <span className="collab-launchpad__title">Session toolkit</span>
-          <p className="collab-launchpad__desc">
-            Timer, polls, planning poker, retro, and pulse — runs in a live room with no account.
-          </p>
+          <span className="min-w-0">
+            <span className="collab-launchpad__title">Session toolkit</span>
+            <span className="collab-launchpad__desc">Timer, polls &amp; poker</span>
+          </span>
         </button>
       </div>
 
-      <div className="collab-overview__secondary">
-        <button
-          type="button"
-          className="collab-hub__btn-ghost"
-          onClick={() => setHubTab('scheduling')}
-        >
-          <CalendarClock size={13} aria-hidden />
-          Scheduling
-        </button>
-        <button type="button" className="collab-hub__btn-ghost" onClick={() => setHubTab('boards')}>
-          <LayoutGrid size={13} aria-hidden />
-          {signedIn && sessions.roomCount > 0
-            ? `Browse all boards (${sessions.roomCount})`
-            : 'Boards & rooms'}
-        </button>
-        {practiceEnabled && serverReady ? (
-          <button type="button" className="collab-hub__btn-ghost" onClick={startPracticeRun}>
-            <GraduationCap size={13} aria-hidden />
-            Practice interview
-          </button>
-        ) : null}
-        {showResumeStudio ? (
-          <>
-            <button type="button" className="collab-hub__btn-ghost" onClick={startMockFromResume}>
+      {practiceEnabled || showResumeStudio || surface?.onAddToBoard ? (
+        <div className="collab-overview__secondary">
+          {practiceEnabled && serverReady ? (
+            <button type="button" className="collab-hub__btn-ghost" onClick={startPracticeRun}>
               <GraduationCap size={13} aria-hidden />
-              Mock from resume
+              Practice interview
             </button>
+          ) : null}
+          {showResumeStudio ? (
+            <>
+              <button type="button" className="collab-hub__btn-ghost" onClick={startMockFromResume}>
+                <GraduationCap size={13} aria-hidden />
+                Mock from resume
+              </button>
+              <button
+                type="button"
+                className="collab-hub__btn-ghost"
+                onClick={() => {
+                  onCloseHub();
+                  navigateToAppUrl('/resume');
+                }}
+              >
+                <FileText size={13} aria-hidden />
+                Resume Studio{atsScore !== null ? ` · ${atsScore}` : ''}
+              </button>
+            </>
+          ) : null}
+          {surface?.onAddToBoard ? (
             <button
               type="button"
               className="collab-hub__btn-ghost"
               onClick={() => {
                 onCloseHub();
-                navigateToAppUrl('/resume');
+                surface.onAddToBoard?.();
               }}
             >
-              <FileText size={13} aria-hidden />
-              Resume Studio{atsScore !== null ? ` · ATS ${atsScore}` : ''}
+              <ExternalLink size={13} aria-hidden />
+              {surface.addToBoardLabel ?? 'Open on board'}
             </button>
-          </>
-        ) : null}
-        {surface?.onAddToBoard ? (
-          <button
-            type="button"
-            className="collab-hub__btn-ghost"
-            onClick={() => {
-              onCloseHub();
-              surface.onAddToBoard?.();
-            }}
-          >
-            <ExternalLink size={13} aria-hidden />
-            {surface.addToBoardLabel ?? 'Open on board'}
-          </button>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {recentItems.length > 0 ? (
         <section className="collab-overview__recent" aria-label="Recent boards and rooms">
           <div className="collab-hub__section-head">
-            <h4 className="collab-hub__section-title">Recent boards &amp; rooms</h4>
+            <h4 className="collab-hub__section-title">Recent</h4>
             <button
               type="button"
               className="collab-hub__btn-ghost"
               onClick={() => setHubTab('boards')}
             >
-              View all
+              All boards
               <ArrowRight size={12} aria-hidden />
             </button>
           </div>
@@ -469,22 +394,13 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
                   className="collab-overview__recent-row"
                   onClick={() => openSession(session)}
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-panel2 text-ink2">
-                      <LayoutGrid size={14} aria-hidden />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-xs font-semibold text-ink">{label}</span>
-                        <PhaseChip phase={phase} study={isStudy} />
-                      </div>
-                      <span className="block truncate text-[11px] text-ink3">
-                        {isStudy ? 'Study board' : 'Interview room'} ·{' '}
-                        {relativeTime(session.updatedAt)}
-                      </span>
-                    </div>
-                  </div>
-                  <ArrowRight size={13} className="shrink-0 text-ink3" aria-hidden />
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-xs font-semibold text-ink">{label}</span>
+                    <PhaseChip phase={phase} study={isStudy} />
+                  </span>
+                  <span className="shrink-0 text-[11px] text-ink3 tabular-nums">
+                    {relativeTime(session.updatedAt)}
+                  </span>
                 </button>
               );
             })}
@@ -492,15 +408,15 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
         </section>
       ) : null}
 
-      <details className="collab-overview__showcase-details" open={!signedIn}>
+      <details className="collab-overview__showcase-details">
         <summary className="collab-overview__showcase-summary">
-          <span>How collaboration &amp; interview loops work</span>
+          <span>What’s included</span>
           <ChevronDown size={14} className="text-ink3" aria-hidden />
         </summary>
         <div className="collab-overview__showcase-body">
           <Suspense
             fallback={
-              <div className="py-6 text-center text-xs text-ink3" role="status">
+              <div className="py-4 text-center text-xs text-ink3" role="status">
                 Loading preview…
               </div>
             }

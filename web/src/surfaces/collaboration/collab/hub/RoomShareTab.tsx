@@ -233,15 +233,15 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
   );
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       {!collab.isCollaborating ? (
         <div className="collab-hub__room-grid">
           <div className="collab-hub__card">
             <div>
               <h4 className="collab-hub__section-title">Start a live session</h4>
               <p className="collab-hub__section-sub">
-                Sync cursors, edits, comments, and chat across boards, problems, articles, 3D rooms,
-                and scratchpad.
+                Sync cursors, edits, comments, and chat across boards, problems, articles, and
+                scratchpad.
               </p>
             </div>
             <div className="collab-hub__row">
@@ -279,7 +279,7 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             </div>
           </div>
 
-          <form onSubmit={handleJoin} className="collab-hub__card justify-between">
+          <form onSubmit={handleJoin} className="collab-hub__card">
             <div>
               <h4 className="collab-hub__section-title">Join an existing room</h4>
               <p className="collab-hub__section-sub">

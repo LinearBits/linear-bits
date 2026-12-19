@@ -4,6 +4,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // Config holds outbound email delivery settings.
@@ -101,12 +103,7 @@ func ConfigFromEnv() Config {
 }
 
 func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if t := strings.TrimSpace(v); t != "" {
-			return t
-		}
-	}
-	return ""
+	return textutil.FirstNonEmpty(vals...)
 }
 
 const DefaultCareersMailDomain = "careers.linearbits.com"

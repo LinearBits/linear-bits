@@ -228,6 +228,9 @@ describe('CollabOverviewPanel', () => {
     );
 
     expect(screen.getByText('Collaborate on one shared canvas')).toBeTruthy();
+    const disclosure = screen.getByText('What’s included').closest('details');
+    expect(disclosure?.hasAttribute('open')).toBe(false);
+    fireEvent.click(screen.getByText('What’s included'));
     expect(await screen.findByText('Your interviews live on the account')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('collab-open-board-tile'));

@@ -19,6 +19,7 @@
  */
 import {
   forwardRef,
+  useId,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type MouseEvent,
@@ -121,10 +122,12 @@ export type InputGroupInputProps = InputHTMLAttributes<HTMLInputElement>;
 
 /** The group's borderless input; `ref` reaches the `<input>`. */
 export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps>(
-  function InputGroupInput({ className, ...props }, ref) {
+  function InputGroupInput({ className, id, ...props }, ref) {
+    const fallbackId = useId();
     return (
       <input
         ref={ref}
+        id={id ?? fallbackId}
         data-slot="input-group-control"
         className={cn(
           nodeText.sm,

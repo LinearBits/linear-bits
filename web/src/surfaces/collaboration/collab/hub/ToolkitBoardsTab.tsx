@@ -28,7 +28,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
   }, [toolkitPanelLoader]);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
           <div className="flex items-center gap-3">
@@ -86,14 +86,14 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
           <div>
             <h4 className="collab-hub__section-title">Session toolkit</h4>
             <p className="collab-hub__section-sub">
-              Run Polls, Planning Poker, Retro, Notes, Pulse, Picker, Scorecard, or Question Bank.
+              Polls, Poker, Retro, Notes, Pulse, Picker, Scorecard &amp; Question Bank.
             </p>
           </div>
         </div>
         {LazyToolkit ? (
           <Suspense
             fallback={
-              <div className="py-8 text-center text-xs text-ink3" role="status">
+              <div className="py-5 text-center text-xs text-ink3" role="status">
                 Loading toolkit…
               </div>
             }

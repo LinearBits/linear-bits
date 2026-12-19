@@ -84,6 +84,17 @@ func NormalizePlainText(s string, maxRunes int) string {
 	return TruncateRunes(s, maxRunes)
 }
 
+// FirstNonEmpty returns the first value whose trimmed form is non-empty,
+// trimmed. Returns "" when all values are empty or whitespace-only.
+func FirstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if t := strings.TrimSpace(v); t != "" {
+			return t
+		}
+	}
+	return ""
+}
+
 // CanonicalizeURL normalizes a URL for deduplication: lowercases host, drops
 // leading "www.", strips tracking query params, and preserves hash-router paths.
 func CanonicalizeURL(raw string) string {

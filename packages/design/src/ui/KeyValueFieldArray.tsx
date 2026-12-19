@@ -221,7 +221,7 @@ function RemoveButton({
       aria-label={label}
       disabled={disabled}
       icon={<Trash2 className="size-3.5" aria-hidden="true" />}
-      className="shrink-0"
+      className="size-8 shrink-0 p-0"
       onClick={onClick}
     />
   );
@@ -279,9 +279,10 @@ export function KeyValueFieldArray({
         const warnId = `${baseId}-dup-${row.id}`;
         return (
           <li key={row.id} className="flex flex-col gap-1">
-            <div className="flex items-start gap-2">
+            <div className="flex items-center gap-2">
               <TextInput
                 ref={rows.register(row.id)}
+                id={`${baseId}-key-${row.id}`}
                 aria-label={`${keyLabel} ${n}`}
                 aria-describedby={dupOf !== undefined ? warnId : undefined}
                 placeholder={keyPlaceholder}
@@ -291,6 +292,7 @@ export function KeyValueFieldArray({
                 onChange={(e) => update(row.id, { key: e.target.value })}
               />
               <TextInput
+                id={`${baseId}-val-${row.id}`}
                 aria-label={`${valueLabel} ${n}`}
                 placeholder={valuePlaceholder}
                 value={row.value}
@@ -343,6 +345,7 @@ export function SingleValueFieldArray({
   disabled = false,
   className,
 }: SingleValueFieldArrayProps): ReactNode {
+  const baseId = useId();
   const rows = useRowArray({
     value,
     onChange,
@@ -382,9 +385,10 @@ export function SingleValueFieldArray({
       disabled={disabled}
       onAdd={rows.add}
       rows={value.map((row, index) => (
-        <li key={row.id} className="flex items-start gap-2">
+        <li key={row.id} className="flex items-center gap-2">
           <TextInput
             ref={rows.register(row.id)}
+            id={`${baseId}-val-${row.id}`}
             aria-label={`${valueLabel} ${index + 1}`}
             placeholder={placeholder}
             autoComplete={inputAutoComplete}

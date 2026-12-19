@@ -30,38 +30,21 @@ interface HubSectionDef {
   Icon: typeof Radio;
 }
 
-const HUB_GROUPS: readonly {
-  id: string;
-  label: string;
-  items: readonly HubSectionDef[];
-}[] = [
-  {
-    id: 'workspace',
-    label: 'Workspace',
-    items: [
-      { id: 'overview', label: 'Overview', Icon: Compass },
-      { id: 'boards', label: 'Boards & rooms', Icon: FolderKanban },
-      { id: 'scheduling', label: 'Scheduling', Icon: CalendarClock },
-    ],
-  },
-  {
-    id: 'live',
-    label: 'Live session',
-    items: [
-      { id: 'room', label: 'Room & share', Icon: Radio },
-      { id: 'people', label: 'People & access', Icon: Users },
-      { id: 'chat', label: 'Chat & feed', Icon: MessagesSquare },
-      { id: 'comments', label: 'Comments', Icon: MessageSquare },
-    ],
-  },
-  {
-    id: 'tools',
-    label: 'Tools',
-    items: [{ id: 'tools', label: 'Toolkit & saved', Icon: LayoutGrid }],
-  },
+const WORKSPACE_ITEMS: readonly HubSectionDef[] = [
+  { id: 'overview', label: 'Overview', Icon: Compass },
+  { id: 'boards', label: 'Boards & rooms', Icon: FolderKanban },
+  { id: 'scheduling', label: 'Scheduling', Icon: CalendarClock },
 ];
 
-const ALL_HUB_ITEMS: readonly HubSectionDef[] = HUB_GROUPS.flatMap((g) => g.items);
+const SESSION_ITEMS: readonly HubSectionDef[] = [
+  { id: 'room', label: 'Room & share', Icon: Radio },
+  { id: 'people', label: 'People & access', Icon: Users },
+  { id: 'chat', label: 'Chat & feed', Icon: MessagesSquare },
+  { id: 'comments', label: 'Comments', Icon: MessageSquare },
+  { id: 'tools', label: 'Toolkit & saved', Icon: LayoutGrid },
+];
+
+const ALL_HUB_ITEMS: readonly HubSectionDef[] = [...WORKSPACE_ITEMS, ...SESSION_ITEMS];
 
 function SlotLoading({ label }: { label: string }) {
   return (
@@ -128,18 +111,55 @@ export function CollabHubModal() {
   };
 
   const timerText = formatTimerCountdown(summary.timer, now);
-  const activeMeta = ALL_HUB_ITEMS.find((item) => item.id === hubTab);
-  const headerDescription = surface?.title
-    ? `Active on ${surface.title}`
-    : activeMeta?.id === 'scheduling'
-      ? 'Booking links, availability, and upcoming sessions'
-      : 'Start, join, schedule, and coordinate in one place';
+  // Avoid redundant "Active on Collaboration" when already on the /interviews shell.
+  const surfaceTitle =
+    surface?.title && surface.title !== 'Collaboration' ? surface.title : undefined;
+
+  const renderNavItem = ({ id, label, Icon }: HubSectionDef) => {
+    const idx = ALL_HUB_ITEMS.findIndex((item) => item.id === id);
+    const count = badgeFor(id);
+    const selected = hubTab === id;
+    return (
+      <button
+        key={id}
+        id={`${titleId}-tab-${id}`}
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        aria-controls={`${titleId}-panel-${id}`}
+        tabIndex={selected ? 0 : -1}
+        className="collab-hub__nav-item"
+        onClick={() => setHubTab(id)}
+        onKeyDown={(e) => {
+          let nextIdx: number | null = null;
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            nextIdx = (idx + 1) % ALL_HUB_ITEMS.length;
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            nextIdx = (idx - 1 + ALL_HUB_ITEMS.length) % ALL_HUB_ITEMS.length;
+          } else if (e.key === 'Home') {
+            nextIdx = 0;
+          } else if (e.key === 'End') {
+            nextIdx = ALL_HUB_ITEMS.length - 1;
+          }
+          if (nextIdx === null) return;
+          e.preventDefault();
+          const nextTab = ALL_HUB_ITEMS[nextIdx]!.id;
+          setHubTab(nextTab);
+          document.getElementById(`${titleId}-tab-${nextTab}`)?.focus();
+        }}
+      >
+        <Icon size={14} className="shrink-0" aria-hidden />
+        <span className="truncate">{label}</span>
+        {count > 0 ? <span className="collab-hub__nav-badge">{count}</span> : null}
+      </button>
+    );
+  };
 
   const renderPanel = () => {
     if (hubTab === 'overview') {
       if (LazyOverview) {
         return (
-          <Suspense fallback={<SlotLoading label="Loading collaboration overview…" />}>
+          <Suspense fallback={<SlotLoading label="Loading overview…" />}>
             <LazyOverview onCloseHub={closeHub} />
           </Suspense>
         );
@@ -149,7 +169,7 @@ export function CollabHubModal() {
     if (hubTab === 'boards') {
       if (LazyBoards) {
         return (
-          <Suspense fallback={<SlotLoading label="Loading boards & rooms…" />}>
+          <Suspense fallback={<SlotLoading label="Loading boards…" />}>
             <LazyBoards onCloseHub={closeHub} />
           </Suspense>
         );
@@ -167,9 +187,7 @@ export function CollabHubModal() {
       return (
         <div className="collab-hub__card">
           <h4 className="collab-hub__section-title">Scheduling</h4>
-          <p className="m-0 text-xs text-ink3">
-            Scheduling opens automatically once the workspace finishes loading.
-          </p>
+          <p className="m-0 text-xs text-ink3">Loading scheduling…</p>
         </div>
       );
     }
@@ -194,7 +212,7 @@ export function CollabHubModal() {
         title={
           <span className="collab-hub__title-row">
             <span className="collab-hub__title-icon" aria-hidden>
-              <Users size={15} />
+              <Users size={14} />
             </span>
             <span className="collab-hub__title-text">Collaboration</span>
             {summary.isCollaborating && summary.room ? (
@@ -203,66 +221,27 @@ export function CollabHubModal() {
                 <span className="font-mono">{summary.room}</span>
               </span>
             ) : null}
+            {surfaceTitle ? (
+              <span className="collab-hub__context-chip">{surfaceTitle}</span>
+            ) : null}
             <kbd className="collab-hub__kbd" aria-label="Shortcut Command Shift L">
               ⌘⇧L
             </kbd>
           </span>
         }
-        description={headerDescription}
         onClose={closeHub}
       />
 
       <div className="collab-hub__layout">
         <aside className="collab-hub__sidebar">
           <nav className="collab-hub__nav" role="tablist" aria-label="Collaboration sections">
-            {HUB_GROUPS.map((group) => (
-              <div key={group.id} className="collab-hub__nav-group" role="presentation">
-                <span className="collab-hub__nav-group-label" aria-hidden="true">
-                  {group.label}
-                </span>
-                {group.items.map(({ id, label, Icon }) => {
-                  const idx = ALL_HUB_ITEMS.findIndex((item) => item.id === id);
-                  const count = badgeFor(id);
-                  const selected = hubTab === id;
-                  const tabId = `${titleId}-tab-${id}`;
-                  const panelId = `${titleId}-panel-${id}`;
-                  return (
-                    <button
-                      key={id}
-                      id={tabId}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      aria-controls={panelId}
-                      tabIndex={selected ? 0 : -1}
-                      className="collab-hub__nav-item"
-                      onClick={() => setHubTab(id)}
-                      onKeyDown={(e) => {
-                        let nextIdx: number | null = null;
-                        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                          nextIdx = (idx + 1) % ALL_HUB_ITEMS.length;
-                        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                          nextIdx = (idx - 1 + ALL_HUB_ITEMS.length) % ALL_HUB_ITEMS.length;
-                        } else if (e.key === 'Home') {
-                          nextIdx = 0;
-                        } else if (e.key === 'End') {
-                          nextIdx = ALL_HUB_ITEMS.length - 1;
-                        }
-                        if (nextIdx === null) return;
-                        e.preventDefault();
-                        const nextTab = ALL_HUB_ITEMS[nextIdx]!.id;
-                        setHubTab(nextTab);
-                        document.getElementById(`${titleId}-tab-${nextTab}`)?.focus();
-                      }}
-                    >
-                      <Icon size={14} className="shrink-0" aria-hidden />
-                      <span className="truncate">{label}</span>
-                      {count > 0 ? <span className="collab-hub__nav-badge">{count}</span> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+            <div className="collab-hub__nav-group" role="presentation">
+              {WORKSPACE_ITEMS.map(renderNavItem)}
+            </div>
+            <div className="collab-hub__nav-divider" role="separator" />
+            <div className="collab-hub__nav-group" role="presentation">
+              {SESSION_ITEMS.map(renderNavItem)}
+            </div>
           </nav>
 
           <div className="collab-hub__sidebar-status">
@@ -276,29 +255,23 @@ export function CollabHubModal() {
               }
               aria-hidden
             />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-medium text-ink">
-                {summary.isCollaborating && summary.room
-                  ? summary.room
-                  : summary.isConnecting
-                    ? 'Connecting…'
-                    : 'Solo workspace'}
-              </div>
-              <div className="truncate text-[11px] text-ink3 tabular-nums">
-                {summary.isCollaborating
-                  ? [
-                      summary.role === 'host'
-                        ? 'Host'
-                        : summary.role === 'spectator'
-                          ? 'Viewer'
-                          : 'Guest',
-                      timerText,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')
-                  : 'Press ⌘⇧L anytime'}
-              </div>
-            </div>
+            <span className="truncate text-[11px] text-ink3 tabular-nums">
+              {summary.isCollaborating && summary.room
+                ? [
+                    summary.room,
+                    summary.role === 'host'
+                      ? 'Host'
+                      : summary.role === 'spectator'
+                        ? 'Viewer'
+                        : 'Guest',
+                    timerText,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                : summary.isConnecting
+                  ? 'Connecting…'
+                  : 'Solo'}
+            </span>
           </div>
         </aside>
 

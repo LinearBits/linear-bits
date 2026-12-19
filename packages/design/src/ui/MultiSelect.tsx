@@ -236,6 +236,7 @@ export function MultiSelect({
             />
             <input
               ref={inputRef}
+              id={`${listId}-search`}
               tabIndex={0}
               type="text"
               role="searchbox"
