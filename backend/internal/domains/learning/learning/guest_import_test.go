@@ -513,18 +513,22 @@ func TestGuestImportReplaysMatchingIdempotencyKey(t *testing.T) {
 }
 
 func TestGuestImportLocksAndCapsBookmarkAndProblemTagMerges(t *testing.T) {
-	raw, err := os.ReadFile("guest_import_repository.go")
-	if err != nil {
-		t.Fatal(err)
+	var combined strings.Builder
+	for _, file := range []string{"guest_import_repository.go", "guest_import_sections_repository.go"} {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		combined.Write(raw)
 	}
-	src := string(raw)
+	src := combined.String()
 	for _, required := range []string{
 		`lockLearnerSet(ctx, tx, "learner-bookmarks", ownerID)`,
 		`lockLearnerSet(ctx, tx, "learner-problem-tags", ownerID)`,
 		`len(held)+len(unique) >= maxBookmarks`,
 	} {
 		if !strings.Contains(src, required) {
-			t.Errorf("guest_import_repository.go missing %q", required)
+			t.Errorf("guest import repository sources missing %q", required)
 		}
 	}
 }

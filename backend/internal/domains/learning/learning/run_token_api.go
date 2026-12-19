@@ -227,7 +227,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		if viewer != nil {
+		if viewer != nil && !quota.Replayed {
 			h.recordActivityDay(r.Context(), viewer.ID, ActivityRun)
 		}
 		response := h.unmeteredRunTokenAt(nonce, expiresAt)

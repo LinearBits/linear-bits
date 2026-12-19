@@ -47,14 +47,12 @@ var oversizeFileRatchet = map[string]int{
 	"internal/domains/learning/learndrip/drip.go":                                 689,
 	"internal/domains/learning/learning/ai_repository.go":                         669,
 	"internal/domains/learning/learning/coaching_repository.go":                   626,
-	"internal/domains/learning/learning/guest_import_repository.go":               682,
 	"internal/domains/learning/learning/memory_room_admin_api.go":                 671,
 	"internal/domains/learning/learning/ml_gateway_repository.go":                 605,
 	"internal/domains/learning/learning/run_token_api.go":                         648,
 	"internal/domains/learning/learning/scenes_api.go":                            609,
 	"internal/domains/commerce/entitlement/registry.go":                           609,
 	"internal/platform/featureflags/service.go":                                   634,
-	"internal/platform/media/http/handlers.go":                                    683,
 	"shared/mail/sendfrom.go":                                                     607,
 }
 
