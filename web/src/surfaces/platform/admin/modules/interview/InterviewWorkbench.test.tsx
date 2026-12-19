@@ -1153,7 +1153,7 @@ describe('InterviewWorkbench', () => {
     });
 
     it('preserves notes typed while saveReview is in flight', async () => {
-      let resolveSave!: (value: { ok: true; data: typeof session }) => void;
+      let resolveSave!: (value: { ok: true; status: number; data: typeof session }) => void;
       vi.mocked(updateInterviewSession).mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -1172,7 +1172,7 @@ describe('InterviewWorkbench', () => {
       // Type more while the PATCH is still unresolved.
       fireEvent.change(notes, { target: { value: 'Draft 1 + extra' } });
       await act(async () => {
-        resolveSave({ ok: true, data: { ...session, notes: 'Draft 1' } });
+        resolveSave({ ok: true, status: 200, data: { ...session, notes: 'Draft 1' } });
       });
       expect((notes as HTMLTextAreaElement).value).toBe('Draft 1 + extra');
     });

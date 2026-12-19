@@ -331,7 +331,7 @@ export function KindPanel({
         </div>
       </SettingsRow>
       <SettingsRow label="Recolor all" hint={`Every card of this kind on this ${scope}`}>
-        <ColorSwatches
+        <ColorSwatches<IdeaColor>
           label={`Recolor every ${module.label.toLowerCase()}`}
           value={undefined}
           disabled={!board.canEdit || !ofKind.length}
