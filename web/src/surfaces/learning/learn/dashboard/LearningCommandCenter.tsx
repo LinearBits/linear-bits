@@ -421,7 +421,7 @@ export function LearningCommandCenter({
 
   return (
     <section
-      className="learning-command flex flex-col gap-5 w-full max-w-7xl mx-auto pb-10"
+      className="learning-command flex flex-col gap-5 w-full max-w-[82rem] mx-auto pt-2 pb-6"
       aria-label="My Learning Studio"
       data-first-run={welcomeOpen ? 'true' : undefined}
     >

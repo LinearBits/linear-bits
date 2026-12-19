@@ -57,7 +57,6 @@ var oversizeFileRatchet = map[string]int{
 	"internal/platform/featureflags/service.go":                                   634,
 	"internal/platform/media/http/handlers.go":                                    683,
 	"shared/mail/sendfrom.go":                                                     607,
-	"shared/resumekit/questions.go":                                               608,
 }
 
 type qualityViolation struct {

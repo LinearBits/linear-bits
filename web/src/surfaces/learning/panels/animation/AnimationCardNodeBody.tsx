@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   Film,
@@ -64,6 +64,7 @@ export function AnimationCardNodeBody({
   headerProps,
   problemId,
 }: AnimationCardNodeBodyProps) {
+  const waveGradId = useId();
   const board = useBoard();
   const setNodes = board?.setNodes;
   // A read-only seat sees the pick but cannot change it for the room.
@@ -338,9 +339,30 @@ export function AnimationCardNodeBody({
         {frames.length > 1 && (
           <div className="relative h-9 w-full overflow-hidden rounded-lg border border-edge/80 bg-[#070b14] p-1 shadow-inner">
             <svg
-              className="h-full w-full cursor-pointer select-none"
+              className="h-full w-full cursor-pointer select-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              role="slider"
+              tabIndex={0}
+              aria-label="Animation waveform step scrubber"
+              aria-valuemin={1}
+              aria-valuemax={frames.length}
+              aria-valuenow={player.index + 1}
               viewBox={`0 0 ${Math.max(1, frames.length) * 12} 30`}
               preserveAspectRatio="none"
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  player.goTo(Math.max(0, player.index - 1));
+                } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  player.goTo(Math.min(frames.length - 1, player.index + 1));
+                } else if (e.key === 'Home') {
+                  e.preventDefault();
+                  player.goTo(0);
+                } else if (e.key === 'End') {
+                  e.preventDefault();
+                  player.goTo(frames.length - 1);
+                }
+              }}
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 const clickX = e.clientX - rect.left;
@@ -350,7 +372,7 @@ export function AnimationCardNodeBody({
               }}
             >
               <defs>
-                <linearGradient id="active-wave-grad" x1="0%" y1="100%" x2="0%" y2="0%">
+                <linearGradient id={waveGradId} x1="0%" y1="100%" x2="0%" y2="0%">
                   <stop offset="0%" stopColor="#6366f1" />
                   <stop offset="100%" stopColor="#a855f7" />
                 </linearGradient>
@@ -374,7 +396,7 @@ export function AnimationCardNodeBody({
                     width={barWidth}
                     height={barHeight}
                     rx="2"
-                    fill={isCurrent ? 'url(#active-wave-grad)' : isPast ? '#4f46e5' : '#334155'}
+                    fill={isCurrent ? `url(#${waveGradId})` : isPast ? '#4f46e5' : '#334155'}
                     opacity={isCurrent ? 1 : isPast ? 0.75 : 0.4}
                     className="transition-all duration-150 hover:brightness-125"
                   />

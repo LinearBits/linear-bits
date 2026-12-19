@@ -83,7 +83,7 @@ The public declarations of every entry point are locked in `api/linearbits-sdk.a
 verified with `npm run check:linearbits-sdk-api`. Accept an additive change with
 `node scripts/check-linearbits-sdk-api.mjs --update`. A removal or change needs a version bump
 (`LINEARBITS_SDK_VERSION` for the platform contract, `HOST_API_VERSION` for the pack contract) and
-`--breaking`. See the _Extending Linear Pad_ guide (`docs/EXTENDING.md`).
+`--breaking`. See the _Extending LinearBits_ guide (`docs/EXTENDING.md`).
 
 ## License
 

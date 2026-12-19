@@ -1,6 +1,6 @@
 # `@linear-anim/runtime`
 
-Shared visualization and step-player runtime for Linear Pad algorithm plugins and course packs. Licensed under **MIT** (`LICENSE`).
+Shared visualization and step-player runtime for LinearBits algorithm plugins and course packs. Licensed under **MIT** (`LICENSE`).
 
 ## Entrypoints
 
@@ -13,4 +13,4 @@ Shared visualization and step-player runtime for Linear Pad algorithm plugins an
 | `@linear-anim/runtime/viz`            | Reusable array, pointer, tree, graph, and matrix visualization primitives  |
 | `@linear-anim/runtime/effects`        | Declarative step transition and highlight effects                          |
 
-The Linear Pad platform's _Extending Linear Pad_ guide (section 1, "Add a problem") covers scaffolding new algorithm visualizations. Source and releases: <https://github.com/LinearBits/linear-runtime>.
+The LinearBits platform's _Extending LinearBits_ guide (section 1, "Add a problem") covers scaffolding new algorithm visualizations. Source and releases: <https://github.com/LinearBits/linear-runtime>.

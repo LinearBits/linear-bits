@@ -1,13 +1,4 @@
-import {
-  AlarmClock,
-  Award,
-  BrainCircuit,
-  Code2,
-  Landmark,
-  ListChecks,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import { AlarmClock, Award, BrainCircuit, Code2, Landmark, ListChecks, Users } from 'lucide-react';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 
 export interface DashboardStudyToolsCardProps {
@@ -34,16 +25,11 @@ export function DashboardStudyToolsCard({
   return (
     <section
       aria-labelledby="learn-study-tools-title"
-      className="rounded-lg border border-edge bg-panel p-4"
+      className="learn-tools-section"
       data-testid="career-collab-ai-card"
     >
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-4 shrink-0 text-accent" aria-hidden />
-          <h3 id="learn-study-tools-title" className="text-sm font-semibold leading-snug text-ink">
-            Study Tools &amp; Collaboration
-          </h3>
-        </div>
+      <header className="learn-tools-section__head">
+        <h3 id="learn-study-tools-title">Study tools &amp; collaboration</h3>
       </header>
 
       <div className="learn-career-tools">
@@ -54,7 +40,9 @@ export function DashboardStudyToolsCard({
               onClick={() => onOpenTool('/learn/plans')}
               className="learn-career-tools__item"
             >
-              <ListChecks className="size-4 shrink-0 text-accent" aria-hidden />
+              <span className="learn-career-tools__icon" aria-hidden>
+                <ListChecks className="size-3.5" />
+              </span>
               <span>Practice Plans</span>
             </button>
             <button
@@ -62,7 +50,9 @@ export function DashboardStudyToolsCard({
               onClick={() => onOpenTool('/learn/plans?practiceView=sessions')}
               className="learn-career-tools__item"
             >
-              <AlarmClock className="size-4 shrink-0 text-accent" aria-hidden />
+              <span className="learn-career-tools__icon" aria-hidden>
+                <AlarmClock className="size-3.5" />
+              </span>
               <span>Timed Mock</span>
             </button>
           </>
@@ -75,7 +65,9 @@ export function DashboardStudyToolsCard({
               onClick={() => onOpenTool('/learn/memory')}
               className="learn-career-tools__item"
             >
-              <Landmark className="size-4 shrink-0 text-accent" aria-hidden />
+              <span className="learn-career-tools__icon" aria-hidden>
+                <Landmark className="size-3.5" />
+              </span>
               <span>Memory System</span>
             </button>
             <button
@@ -83,7 +75,9 @@ export function DashboardStudyToolsCard({
               onClick={() => onOpenTool('/learn/memory/code-to-pattern')}
               className="learn-career-tools__item"
             >
-              <Code2 className="size-4 shrink-0 text-accent" aria-hidden />
+              <span className="learn-career-tools__icon" aria-hidden>
+                <Code2 className="size-3.5" />
+              </span>
               <span>Code to Pattern</span>
             </button>
           </>
@@ -95,7 +89,9 @@ export function DashboardStudyToolsCard({
             onClick={() => onOpenTool('/learn/certifications')}
             className="learn-career-tools__item"
           >
-            <Award className="size-4 shrink-0 text-accent" aria-hidden />
+            <span className="learn-career-tools__icon" aria-hidden>
+              <Award className="size-3.5" />
+            </span>
             <span>Certifications</span>
           </button>
         ) : null}
@@ -106,9 +102,11 @@ export function DashboardStudyToolsCard({
             onClick={() => onOpenTool('/interviews')}
             className="learn-career-tools__item"
           >
-            <ProLockGlyph locked={canvasLocked}>
-              <Users className="size-4 shrink-0 text-accent" aria-hidden />
-            </ProLockGlyph>
+            <span className="learn-career-tools__icon" aria-hidden>
+              <ProLockGlyph locked={canvasLocked}>
+                <Users className="size-3.5" />
+              </ProLockGlyph>
+            </span>
             <span>
               Mock Interviews
               {canvasLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
@@ -122,7 +120,9 @@ export function DashboardStudyToolsCard({
             onClick={() => onOpenTool('/learn/analytics')}
             className="learn-career-tools__item"
           >
-            <BrainCircuit className="size-4 shrink-0 text-accent" aria-hidden />
+            <span className="learn-career-tools__icon" aria-hidden>
+              <BrainCircuit className="size-3.5" />
+            </span>
             <span>
               Analytics
               {savedCoachCount > 0 ? ` (${savedCoachCount})` : ''}

@@ -3,9 +3,10 @@
 //   npm run scaffold-prep-sim -- <manifestId-or-slug> [--force]
 // Reads packages/anim-animations prepManifest.ts for title/id and writes
 // packages/anim-animations/.../prepSimulators/problems/<slug>.tsx
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readPrepManifestEntries } from '../lib/prepCoverage.mjs';
 
 const frontendRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const animImported = resolve(frontendRoot, '../packages/anim-animations/src/imported');
@@ -54,13 +55,7 @@ if (!existsSync(manifestPath)) {
   process.exit(1);
 }
 
-const raw = readFileSync(manifestPath, 'utf8');
-const jsonMatch = raw.match(/export const PREP_DATA[^=]*=\s*(\[[\s\S]*\]);/);
-if (!jsonMatch) {
-  console.error('Could not parse prepManifest.ts');
-  process.exit(1);
-}
-const entries = JSON.parse(jsonMatch[1]);
+const entries = readPrepManifestEntries(manifestPath);
 const normalizedQuery = slugify(query);
 const entry = entries.find(
   (e) =>

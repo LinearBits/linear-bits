@@ -42,6 +42,7 @@ const EVENT_LABELS: Record<string, string> = {
   interview: 'Interview requests',
   stage_change: 'Application stage changes',
   job_match: 'New matching roles',
+  ai_apply_needs_you: 'AI Apply needs your attention',
 };
 const EVENT_ICONS: Record<string, LucideIcon> = {
   '*': BellRing,
@@ -49,6 +50,7 @@ const EVENT_ICONS: Record<string, LucideIcon> = {
   interview: CalendarCheck,
   stage_change: ArrowRightLeft,
   job_match: Sparkles,
+  ai_apply_needs_you: Sparkles,
 };
 const CHANNEL_LABELS: Record<string, string> = {
   in_app: 'In app',

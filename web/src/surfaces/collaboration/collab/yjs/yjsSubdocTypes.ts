@@ -6,7 +6,7 @@ export function bindSubdocRoot(doc: Y.Doc): Y.Map<Y.Map<unknown>> {
   return doc.getMap<Y.Map<unknown>>(YJS_SUBDOC_KEY);
 }
 
-export const CONTENT_TYPES = {
+const CONTENT_TYPES = {
   text: Y.Text,
   elements: Y.Map,
   strokes: Y.Array,
@@ -18,7 +18,7 @@ export type ContentField = keyof typeof CONTENT_TYPES;
 export type ContentType<F extends ContentField> = InstanceType<(typeof CONTENT_TYPES)[F]>;
 export const CONTENT_FIELDS = Object.keys(CONTENT_TYPES) as ContentField[];
 
-export const contentName = (nodeId: string, field: ContentField) => `subdoc:${nodeId}:${field}`;
+const contentName = (nodeId: string, field: ContentField) => `subdoc:${nodeId}:${field}`;
 
 /**
  * A panel's shared text, element map or stroke list stored as a top-level Yjs

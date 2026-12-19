@@ -40,21 +40,21 @@ Each area's source entry points are in [the contributor stack](MODULES.md#contri
 [`web/scripts/lib/layers.mjs`](../web/scripts/lib/layers.mjs) (`LAYER_ALLOW`).
 `check-boundaries.mjs` and eslint-plugin-boundaries both read that file.
 
-```text
-lib             — shared non-UI; new files go in a declared LIB_MODULES directory (UI kit lives in `@linearbits/design`)
-domain          — pure learning logic behind src/domain/learn/ports.ts
-core            — plugin and canvas registries
-content         — catalog, lessons, access rules; no page chrome
-components      — composed shared UI (`@linearbits/design` holds tokens/primitives; `components/ui` is forbidden)
-effects         — visual effects
-platform        — typed HTTP clients and session services (platform/session holds the auth context)
-store           — client state
-plugins         — problem-specific behavior
-hooks           — React bindings; peer of shell, not beneath it
-shell           — host chrome, routing, global providers, and layout shells (no feature verticals)
-surfaces/<d>/<s> — domain-grouped product verticals (`account`, `career`, `collaboration`, `commerce`, `labs`, `learning`, `marketing`, `platform`) and sealed apps (`admin`, `jobs`, external `linear-erp`) sharing one app router
-modules/<domain>/<id> — unified drop-in platform modules, grouped by manifest category (`overview`, `learning`, `career`, `sales`, `customers`, `finance`, `people`, `operations`, `automation`, `workspace`); zero cross-module imports and zero modules -> shell/surfaces leaks
-```
+| Layer | Responsibility |
+| --- | --- |
+| `lib` | Shared non-UI utilities; new files go in a declared `LIB_MODULES` directory (UI kit lives in `@linearbits/design`). |
+| `domain` | Pure learning logic behind `src/domain/learn/ports.ts`. |
+| `core` | Plugin and canvas registries. |
+| `content` | Catalog, lessons, and access rules; no page chrome. |
+| `components` | Composed shared UI (`@linearbits/design` holds tokens and primitives; `components/ui` is forbidden). |
+| `effects` | Visual effects. |
+| `platform` | Typed HTTP clients and session services (`platform/session` holds the auth context). |
+| `store` | Client state. |
+| `plugins` | Problem-specific behavior. |
+| `hooks` | React bindings; peer of `shell`, not beneath it. |
+| `shell` | Host chrome, routing, global providers, and layout shells (no feature verticals). |
+| `surfaces/<d>/<s>` | Domain-grouped product verticals (`account`, `career`, `collaboration`, `commerce`, `labs`, `learning`, `marketing`, `platform`) and sealed apps (`admin`, `jobs`, external `linear-erp`) sharing one app router. |
+| `modules/<domain>/<id>` | Unified drop-in platform modules grouped by manifest category (`overview`, `learning`, `career`, `sales`, `customers`, `finance`, `people`, `operations`, `automation`, `workspace`); zero cross-module imports and zero `modules -> shell/surfaces` leaks. |
 
 ```mermaid
 flowchart BT
@@ -158,7 +158,7 @@ Admin modules follow a different registry — see
 
 ### Composition and modules
 
-On the Pad API, `backend/internal/app/` is the composition root: focused domain subsystems
+On the LinearBits Go API, `backend/internal/app/` is the composition root: focused domain subsystems
 (`service.go`, `boot_checks.go`, `subsystem_identity_billing.go`, `subsystem_learning.go`,
 `subsystem_collab_career.go`, `subsystem_engagement_admin.go`, `subsystem_erp.go`, `service_gates.go`,
 `service_routes.go`) and the module kernel (`module.go`, `worker.go`). Extension modules register in
@@ -223,9 +223,9 @@ inventory with each declaration, and `route_access_test.go` and `route_entitleme
 
 | State                                                       | System of record                                                                                                            |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Accounts, entitlements, learning progress, content, billing | Pad API + PostgreSQL                                                                                                        |
+| Accounts, entitlements, learning progress, content, billing | Go API + PostgreSQL                                                                                                         |
 | Jobs applications, résumés, employer data                   | Embedded Linear Jobs (`../linear-job/backend` via `backend/shared/jobcontract`) + PostgreSQL `linear_job` schema                                                        |
-| Live collaborative document state                           | Hocuspocus/Yjs + PostgreSQL (`yjs_documents`), reached at the Pad API `/collab` websocket when `COLLAB_RELAY_EMBEDDED=true` |
+| Live collaborative document state                           | Hocuspocus/Yjs + PostgreSQL (`yjs_documents`), reached at the Go API `/collab` websocket when `COLLAB_RELAY_EMBEDDED=true`  |
 | Browser preferences and recoverable guest progress          | Client storage, migrated after sign-in                                                                                      |
 | Problem and lesson source                                   | TypeScript content sources plus generated SQL/catalog artifacts                                                             |
 | Animation modules                                           | `packages/anim-runtime` (which also exports `@linear-anim/runtime/loader`) and `packages/anim-animations`, shipped inside the Learn bundle |

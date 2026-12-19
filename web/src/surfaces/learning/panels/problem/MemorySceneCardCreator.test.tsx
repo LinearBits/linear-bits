@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { resetProblemMemoryCardsForTesting } from '@/store/persistence/problemMemoryCards';
 import { MemorySceneCardCreator } from './MemorySceneCardCreator';
 import { resetUnsavedMemorySceneDraftsForTests } from './memorySceneUnsavedDrafts';
@@ -229,7 +229,7 @@ describe('MemorySceneCardCreator', () => {
     }
   });
 
-  it('asks before Escape or close discards an unsaved docked scene', () => {
+  it('asks before Escape or close discards an unsaved docked scene', async () => {
     const onClose = vi.fn();
     const originalConfirm = window.confirm;
     const confirm = vi.fn(() => false);
@@ -250,7 +250,7 @@ describe('MemorySceneCardCreator', () => {
 
       confirm.mockReturnValue(true);
       fireEvent.keyDown(region, { key: 'Escape' });
-      expect(onClose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     } finally {
       window.confirm = originalConfirm;
     }
@@ -274,7 +274,7 @@ describe('MemorySceneCardCreator', () => {
     expect(screen.queryByRole('button', { name: 'Dog shape' })).toBeNull();
   });
 
-  it('drops the kept draft once it is saved or discarded on purpose', () => {
+  it('drops the kept draft once it is saved or discarded on purpose', async () => {
     const originalConfirm = window.confirm;
     window.confirm = vi.fn(() => true);
     try {
@@ -282,7 +282,7 @@ describe('MemorySceneCardCreator', () => {
       const first = renderCreator({ compact: true, onClose, starterTemplateId: 'blank' });
       fireEvent.click(screen.getByRole('button', { name: 'Add Dog' }));
       fireEvent.click(screen.getByRole('button', { name: 'Close memory scene' }));
-      expect(onClose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
       first.unmount();
 
       const second = renderCreator({ compact: true, onClose, starterTemplateId: 'blank' });

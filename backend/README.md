@@ -1,4 +1,4 @@
-# Linear Pad Game Server
+# LinearBits API & Game Server
 
 > **Architecture:** See [the package and service map](#architecture) for module boundaries and runtime ownership.
 
@@ -265,7 +265,7 @@ Without `DATABASE_URL`, the server runs in realtime-only mode and `/api/*`
 durable features are unavailable. With `DATABASE_URL`, the server opens Postgres,
 registers REST routes, and can apply embedded migrations on startup.
 
-`backend/db/seeds/` mirrors the canonical achievement, Linear Pad company, and learning
+`backend/db/seeds/` mirrors the canonical achievement, LinearBits company, and learning
 content seeds under `../db/`. The content seed is generated from the frontend catalog by:
 
 ```bash

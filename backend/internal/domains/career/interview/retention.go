@@ -177,17 +177,31 @@ func idleCloseWhere(alias, cutoffParam string) string {
       and p.last_seen_at >= ` + cutoffParam + `
   )
   and not exists (
-    select 1 from public.yjs_documents y
-    where y.updated_at >= ` + cutoffParam + `
-      and (y.name = 'interview:' || ` + alias + `.id::text
-           or (` + alias + `.room_code is not null and y.name = ` + alias + `.room_code))
-  )
-  and not exists (
     select 1 from crm_ops.appointments b
     where b.interview_session_id = ` + alias + `.id
       and b.status = 'confirmed'
       and b.appointment_end >= ` + cutoffParam + `
   )`
+}
+
+func idleCloseActiveDocsClause(alias, activeDocsParam string) string {
+	return `
+  and not (('interview:' || ` + alias + `.id::text) = any(` + activeDocsParam + `::text[]))
+  and (` + alias + `.room_code is null or not (` + alias + `.room_code = any(` + activeDocsParam + `::text[])))`
+}
+
+func (r *Repository) loadActiveYjsDocs(ctx context.Context, cutoff time.Time) ([]string, error) {
+	if r == nil || r.activeYjsDocs == nil {
+		return []string{}, nil
+	}
+	names, err := r.activeYjsDocs(ctx, cutoff)
+	if err != nil {
+		return nil, err
+	}
+	if names == nil {
+		return []string{}, nil
+	}
+	return names, nil
 }
 
 // closeIfIdle ends a session that has passed the idle window. Participant
@@ -218,12 +232,16 @@ func (r *Repository) endIdleSession(ctx context.Context, id string, cutoff time.
 	if !ok {
 		return nil, nil
 	}
+	activeDocs, err := r.loadActiveYjsDocs(ctx, cutoff)
+	if err != nil {
+		return nil, err
+	}
 	row := r.db.Pool().QueryRow(ctx, `
 update public.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.id = $1
-  and `+idleCloseWhere("s", "$2")+`
-returning `+interviewCols, uid, cutoff)
+  and `+idleCloseWhere("s", "$2")+idleCloseActiveDocsClause("s", "$3")+`
+returning `+interviewCols, uid, cutoff, activeDocs)
 	return scanInterviewSession(row)
 }
 
@@ -240,16 +258,20 @@ func (r *Repository) EndSessionsIdleSince(
 	if r == nil || r.db == nil {
 		return 0, errors.New("interview storage unavailable")
 	}
+	activeDocs, err := r.loadActiveYjsDocs(ctx, cutoff)
+	if err != nil {
+		return 0, err
+	}
 	tag, err := r.db.Pool().Exec(ctx, `
 update public.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.ctid = any (array(
   select cand.ctid from public.interview_sessions cand
-  where `+idleCloseWhere("cand", "$1")+`
+  where `+idleCloseWhere("cand", "$1")+idleCloseActiveDocsClause("cand", "$3")+`
   order by cand.updated_at
   limit $2
 ))
-  and `+idleCloseWhere("s", "$1"), cutoff, limit)
+  and `+idleCloseWhere("s", "$1")+idleCloseActiveDocsClause("s", "$3"), cutoff, limit, activeDocs)
 	if err != nil {
 		return 0, err
 	}

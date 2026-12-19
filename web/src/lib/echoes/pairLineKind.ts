@@ -1,6 +1,6 @@
 import type { SectionKind } from '@linearbits/typealong/typeAlongSections';
 
-export const KIND_LABEL: Readonly<Record<SectionKind, string>> = {
+const KIND_LABEL: Readonly<Record<SectionKind, string>> = {
   signature: 'Signature',
   guard: 'Edge-case guard',
   setup: 'Setup',
@@ -35,7 +35,7 @@ function isMethodHead(t: string): boolean {
  * What one line is, from its own head. Sections are too coarse for a short span,
  * so the section kind is only the fallback.
  */
-export function lineKind(raw: string): SectionKind | undefined {
+function lineKind(raw: string): SectionKind | undefined {
   const t = raw.trim();
   if (/^(for|while|do|loop)\b/.test(t)) return 'loop';
   if (/^(}\s*)?(if|else|elif|switch|case|default|match)\b/.test(t)) return 'branch';

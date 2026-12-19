@@ -970,7 +970,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
       }) as unknown as Plugin[]),
     ]),
     optimizeDeps: {
-      exclude: ['@linearbits/sdk'],
+      exclude: ['@linearbits/sdk', '@linearbits/design'],
       // Mermaid code-splits every diagram type (flowchart, sequence, class, …)
       // into lazy chunks it dynamically imports at render time. If Vite discovers
       // them mid-session it re-optimizes and the already-loaded page 504s with
@@ -1737,6 +1737,16 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // `routes.ts`, avoiding an extra tiny chunk in PWA core precache.
                 test: /src[\\/](?:hooks[\\/]useSeoRoute|lib[\\/]seo[\\/](?:routes|routeSeo\.generated))\.[jt]s$/,
                 priority: 69,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'design-extended-ui',
+                // Extended studio primitives shared across erp-core and lazy shells.
+                // Below `app-initial` so boot stays clean, above `erp-core` so
+                // Rolldown cannot hoist one into ErpRouterShell and form a cycle.
+                test: /(?:packages[\\/]design[\\/]src|node_modules[\\/]@linearbits[\\/]design[\\/]dist)[\\/]ui[\\/](?:AlertError|AuditDiffViewer|Dropzone|LiveButton|MultiSelect|NoPermission|NoSearchResults|SteppedFlow|TraceWaterfall|TreeView)\.[jt]sx?$/,
+                priority: 68,
                 minSize: 0,
                 includeDependenciesRecursively: false,
               },

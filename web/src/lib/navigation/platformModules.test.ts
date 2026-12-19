@@ -34,7 +34,7 @@ describe('NATIVE_PLATFORM_MODULES', () => {
       featureFlag: 'articles',
     });
     expect(studio('rooms-studio')?.featureFlag).toBe('rooms_studio');
-    expect(studio('rooms-studio')?.access).toBeUndefined();
+    expect(studio('rooms-studio')?.access).toBe('adminTier');
   });
 
   it('loads the core in-tree native vertical modules', () => {

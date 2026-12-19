@@ -108,6 +108,7 @@ const CSP_PROVIDERS: Record<string, string> = {
   'pinterest.com': 'Pinterest',
   'facebook.com': 'Facebook',
   'aparat.com': 'Aparat',
+  'api.github.com': 'GitHub',
 };
 
 /** The deployed hub's origins, as .railway/VARIABLES.md and DEPLOYMENT.md describe them. */

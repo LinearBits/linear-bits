@@ -454,6 +454,12 @@ offset $%d limit $%d`, whereSQL, listOrder(f.Sort), len(args)+1, len(args)+2), p
 	return items, total, nil
 }
 
+const attachDuplicateCountsSQL = `
+select duplicate_of::text, count(*)::int
+from crm_ops.tickets
+where duplicate_of = any($1::text[])
+group by duplicate_of`
+
 func (r *Repository) attachDuplicateCounts(ctx context.Context, items []Item) error {
 	if len(items) == 0 {
 		return nil
@@ -464,11 +470,7 @@ func (r *Repository) attachDuplicateCounts(ctx context.Context, items []Item) er
 		ids[i] = it.ID
 		idxByID[it.ID] = i
 	}
-	rows, err := r.db.Pool().Query(ctx, `
-select duplicate_of::text, count(*)::int
-from crm_ops.tickets
-where duplicate_of = any($1::uuid[])
-group by duplicate_of`, ids)
+	rows, err := r.db.Pool().Query(ctx, attachDuplicateCountsSQL, ids)
 	if err != nil {
 		return err
 	}

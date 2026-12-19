@@ -6,6 +6,7 @@ import { BookMastheadFrame } from '@/surfaces/learning/book';
 import { useCanvasActions, useCanvasStatic } from '@/surfaces/collaboration/canvas';
 import { ProblemMemoryRoomButtonSlot } from '@/components/shared/surfaceSlots';
 import { ProblemAnimationOpenButton } from '@/surfaces/learning/panels/problem/ProblemAnimationOpenButton';
+import { ProblemListPickerPopover } from '@/surfaces/learning/learn/marks/ProblemListPickerPopover';
 import { ProblemSaveButton } from '@/surfaces/learning/learn/marks/ProblemSaveButton';
 import { ProblemTagsButton } from '@/surfaces/learning/learn/marks/ProblemTagsButton';
 import { ProblemSimilarButton } from '@/surfaces/learning/learn/similar/ProblemSimilarButton';
@@ -31,7 +32,7 @@ function mastheadActionControl(action: HTMLElement) {
 
 /**
  * Animate, Memory Room, Games, Similar, and Doodles are an
- * icon plus a word. Tag and Bookmark stay icons only. The word is part of the
+ * icon plus a word. Tag, Bookmark, and Add to list stay icons only. The word is part of the
  * hit target: a click anywhere on the chip runs the inner control. Pointer-down stays
  * inside the chip so an open popover does not treat the label as an outside
  * click and immediately reopen.
@@ -120,6 +121,13 @@ export function NotebookProblemMasthead() {
                         itemId={item.id}
                         variant="tool"
                         className="problem-book-masthead__save shrink-0"
+                      />
+                    </MastheadTitleAction>
+                    <MastheadTitleAction>
+                      <ProblemListPickerPopover
+                        itemId={item.id}
+                        variant="tool"
+                        className="problem-book-masthead__list shrink-0"
                       />
                     </MastheadTitleAction>
                   </div>

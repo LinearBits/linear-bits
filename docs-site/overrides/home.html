@@ -1,0 +1,477 @@
+{% extends "main.html" %}
+{% set page_urls = config.extra.page_urls | default({}) %}
+{% set docs_audience = config.extra.docs_audience | default('internal') %}
+
+{% block htmltitle %}
+  <title>{{ config.site_name }}</title>
+{% endblock %}
+
+{% block extrahead %}
+  {{ super() }}
+  <link rel="preload" href="{{ 'assets/showcase/problems.png' | url }}" as="image">
+{% endblock %}
+
+{% block site_nav %}
+  {% if nav %}
+    <div class="md-sidebar md-sidebar--primary lb-home-drawer-only" data-md-component="sidebar" data-md-type="navigation">
+      <div class="md-sidebar__scrollwrap">
+        <div class="md-sidebar__inner">
+          {% include "partials/nav.html" %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block container %}
+<div class="lb-home" data-lb-home>
+
+  {# ── 1. Signature Hero: Sampled Line + Interactive System Graph ── #}
+  <section class="lb-hero">
+    <div class="lb-hero__wash" aria-hidden="true"></div>
+    <div class="lb-hero__grid-bg" aria-hidden="true"></div>
+    <div class="lb-shell lb-hero__inner">
+      <div class="lb-hero__copy">
+        <div class="lb-hero__meta">
+          <img src="{{ 'assets/brand/mark.svg' | url }}" alt="" width="24" height="24" class="lb-hero__mark">
+          <span>{{ "Public contributor docs" if docs_audience == "public" else "Engineering & operations reference" }}</span>
+        </div>
+        <h1 class="lb-hero__title">LinearBits Documentation</h1>
+        <p class="lb-hero__lede">
+          Architecture, source maps, SDK contracts, and curriculum guides for the unified LinearBits platform across Learn, Memory Rooms, Jobs, ERP, MCP, and the Go API.
+        </p>
+
+        <div class="lb-hero__actions">
+          {% if "docs/DEVELOPMENT.md" in page_urls %}
+            <a class="lb-btn lb-btn--primary" href="{{ page_urls['docs/DEVELOPMENT.md'] | url }}">Start locally</a>
+          {% endif %}
+          {% if "docs/ARCHITECTURE.md" in page_urls %}
+            <a class="lb-btn lb-btn--secondary" href="{{ page_urls['docs/ARCHITECTURE.md'] | url }}">Explore architecture</a>
+          {% elif "docs/MODULES.md" in page_urls %}
+            <a class="lb-btn lb-btn--secondary" href="{{ page_urls['docs/MODULES.md'] | url }}">Browse modules</a>
+          {% endif %}
+        </div>
+
+        <div class="lb-cli" data-lb-tabs>
+          <div class="lb-cli__bar" role="tablist" aria-label="Quick start commands">
+            <div class="lb-cli__tabs">
+              <button type="button" role="tab" class="lb-cli__tab is-active" aria-selected="true" data-lb-tab="standalone">Standalone</button>
+              <button type="button" role="tab" class="lb-cli__tab" aria-selected="false" data-lb-tab="workspace">Workspace</button>
+              <button type="button" role="tab" class="lb-cli__tab" aria-selected="false" data-lb-tab="docs">Docs</button>
+            </div>
+            <button type="button" class="lb-copy-btn" data-lb-copy-active aria-label="Copy active quick start commands">Copy</button>
+          </div>
+          <div class="lb-cli__panel" data-lb-panel="standalone">
+            <pre><code>git clone https://github.com/LinearBits/linear-bits.git
+cd linear-bits
+make community-dev</code></pre>
+          </div>
+          <div class="lb-cli__panel" data-lb-panel="workspace" hidden>
+            <pre><code>make install
+make start   # Learn (:4321) + Go API (:8070) + /collab
+make test    # Focused web suite</code></pre>
+          </div>
+          <div class="lb-cli__panel" data-lb-panel="docs" hidden>
+            <pre><code>uv run --project docs-site --locked \
+  mkdocs serve -f docs-site/mkdocs.yml -a 127.0.0.1:8124</code></pre>
+          </div>
+          <p class="lb-cli__hint">Requires Node.js 24.19.0, Go, and Docker Compose (or native PostgreSQL 18). Serves locally at <code>http://127.0.0.1:4431</code>.</p>
+        </div>
+      </div>
+
+      <div class="lb-hero__visual">
+        {{ config.extra.lb_diagrams.hero | safe }}
+        <div class="lb-inspector" id="lb-node-inspector" aria-live="polite">
+          <div class="lb-inspector__head">
+            <code class="lb-inspector__path" id="lb-inspector-path">web/src/</code>
+            <a class="lb-inspector__link" id="lb-inspector-link" href="{{ page_urls.get('docs/MODULES.md', '') | url }}">Open module map</a>
+          </div>
+          <p class="lb-inspector__desc" id="lb-inspector-desc">
+            Host chrome, custom AppRoute routing, product surfaces, and isolated SDK modules built on React 19, Vite, and @linearbits/design.
+          </p>
+        </div>
+        <script type="application/json" id="lb-inspector-data">
+          {{ {
+            "web": {
+              "path": "web/src/",
+              "desc": "Host chrome, custom AppRoute routing, product surfaces, and isolated SDK modules built on React 19, Vite, and @linearbits/design.",
+              "label": "Open module map",
+              "href": (page_urls.get("docs/MODULES.md", page_urls.get("web/src/surfaces/README.md", "")) | url)
+            },
+            "api": {
+              "path": "backend/internal/",
+              "desc": "Modular Go API with explicit route declarations, SCS auth, MCP OAuth 2.1 hub, and build-tagged Jobs and ERP bridges.",
+              "label": "Open API guide",
+              "href": (page_urls.get("backend/README.md", "") | url)
+            },
+            "db": {
+              "path": "backend/db/",
+              "desc": "Single canonical home for PostgreSQL 18 migrations, sqlc queries, table ownership rules, and embedded content seeds.",
+              "label": "Open database guide",
+              "href": (page_urls.get("docs/DATABASE.md", page_urls.get("backend/db/README.md", "")) | url)
+            },
+            "sdk": {
+              "path": "packages/sdk/",
+              "desc": "MIT-licensed TypeScript contract for platform modules, top-level routes, course packs, and animation runtime tooling.",
+              "label": "Open SDK reference",
+              "href": (page_urls.get("packages/sdk/README.md", "") | url)
+            },
+            "collab": {
+              "path": "linear-services/hocuspocus/",
+              "desc": "Embedded Yjs CRDT collaboration server at /collab with Go-issued token auth and durable PostgreSQL document storage.",
+              "label": "Open architecture",
+              "href": (page_urls.get("docs/ARCHITECTURE.md", page_urls.get("docs/MODULES.md", "")) | url)
+            },
+            "content": {
+              "path": "web/docs/problem-catalog/",
+              "desc": "391 interview problems across 22 categories, solution method guides, trace replays, and v3.1 Memory Room specifications.",
+              "label": "Browse catalog",
+              "href": (page_urls.get("web/docs/problem-catalog/README.md", "") | url)
+            }
+          } | tojson }}
+        </script>
+      </div>
+    </div>
+  </section>
+
+  {# ── 2. Start by Goal (Hairline-ruled 4-column track strip) ── #}
+  <section class="lb-band">
+    <div class="lb-shell">
+      <div class="lb-band__head">
+        <h2>Start with what you need</h2>
+        <p>Every guide reads directly from the repository markdown file that owns it.</p>
+      </div>
+
+      <div class="lb-tracks">
+        {% if "docs/DEVELOPMENT.md" in page_urls %}
+        <a class="lb-track" href="{{ page_urls['docs/DEVELOPMENT.md'] | url }}">
+          <span class="lb-track__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          </span>
+          <h3>Run the stack</h3>
+          <p>Boot Learn, the Go API, PostgreSQL 18, and local fixtures with one command and verify smoke checks.</p>
+          <span class="lb-track__foot">Development guide</span>
+        </a>
+        {% endif %}
+
+        {% if "docs/MODULES.md" in page_urls %}
+        <a class="lb-track" href="{{ page_urls['docs/MODULES.md'] | url }}">
+          <span class="lb-track__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <h3>Find the owning code</h3>
+          <p>Trace features across web layers, 10 platform module domains, Go API packages, and sibling repositories.</p>
+          <span class="lb-track__foot">Module and source map</span>
+        </a>
+        {% endif %}
+
+        {% if "docs/EXTENDING.md" in page_urls %}
+        <a class="lb-track" href="{{ page_urls['docs/EXTENDING.md'] | url }}">
+          <span class="lb-track__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          </span>
+          <h3>Extend without conflicts</h3>
+          <p>Scaffold drop-in modules, top-level routes, course packs, animations, or backend API modules with the SDK.</p>
+          <span class="lb-track__foot">Extension guide</span>
+        </a>
+        {% endif %}
+
+        {% if "docs/DEPLOYMENT.md" in page_urls %}
+        <a class="lb-track" href="{{ page_urls['docs/DEPLOYMENT.md'] | url }}">
+          <span class="lb-track__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h3>Ship and operate</h3>
+          <p>Follow the unified Docker build, database migration gate, Railway deployment flow, and runbooks.</p>
+          <span class="lb-track__foot">Deployment guide</span>
+        </a>
+        {% elif "docs/TESTING.md" in page_urls %}
+        <a class="lb-track" href="{{ page_urls['docs/TESTING.md'] | url }}">
+          <span class="lb-track__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <h3>Build and verify</h3>
+          <p>Select focused unit tests, contract checks, production builds, and release-grade smoke evidence.</p>
+          <span class="lb-track__foot">Testing guide</span>
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {# ── 3. Product Visual Showcase (Real LinearBits UI & Diorama Art) ── #}
+  <section class="lb-band lb-band--tinted">
+    <div class="lb-shell">
+      <div class="lb-band__head lb-band__head--split">
+        <div>
+          <h2>Inside LinearBits</h2>
+          <p>One platform spanning visual interview recall, interactive course maps, job tracking, and enterprise workspaces.</p>
+        </div>
+        {% if "web/docs/problem-catalog/README.md" in page_urls %}
+          <a class="lb-inline-link" href="{{ page_urls['web/docs/problem-catalog/README.md'] | url }}">Explore the problem catalog</a>
+        {% endif %}
+      </div>
+
+      <div class="lb-showcase">
+        <a class="lb-shot lb-shot--wide" href="{{ page_urls.get('web/docs/problem-catalog/README.md', '') | url }}">
+          <div class="lb-shot__frame">
+            <img src="{{ 'assets/showcase/problems.png' | url }}" alt="LinearBits Memory Gallery showing the handcrafted Two Sum diorama room" width="1440" height="848">
+          </div>
+          <div class="lb-shot__meta">
+            <strong>Memory Gallery &amp; Rooms</strong>
+            <span>Handcrafted 1:12 diorama rooms anchoring 391 problems to physical invariants.</span>
+          </div>
+        </a>
+
+        <a class="lb-shot" href="{{ page_urls.get('docs/MODULES.md', '') | url }}">
+          <div class="lb-shot__frame">
+            <img src="{{ 'assets/showcase/platform-home.png' | url }}" alt="LinearBits unified platform landing connecting Learn, Jobs, and ERP" width="1440" height="900" loading="lazy">
+          </div>
+          <div class="lb-shot__meta">
+            <strong>Unified Platform Shell</strong>
+            <span>One account bridging Learn, Linear Jobs, and Open Linear ERP.</span>
+          </div>
+        </a>
+
+        <a class="lb-shot" href="{{ page_urls.get('web/src/surfaces/learning/learn/README.md', '') | url }}">
+          <div class="lb-shot__frame">
+            <img src="{{ 'assets/showcase/atlas.png' | url }}" alt="LinearBits Algorithms course map grouping lessons, practice, and checks by topic" width="1440" height="848" loading="lazy">
+          </div>
+          <div class="lb-shot__meta">
+            <strong>Algorithms Course Map</strong>
+            <span>Guided topics pairing visual lessons, practice sets, and graded checkpoints.</span>
+          </div>
+        </a>
+
+        <a class="lb-shot lb-shot--wide" href="{{ page_urls.get('web/src/surfaces/learning/learn/README.md', '') | url }}">
+          <div class="lb-shot__frame">
+            <img src="{{ 'assets/showcase/learn-map.png' | url }}" alt="LinearBits course overview displaying progress rings across Data Structures, Algorithms, and Design" width="1440" height="900" loading="lazy">
+          </div>
+          <div class="lb-shot__meta">
+            <strong>Course Progress &amp; Curriculum</strong>
+            <span>Server-verified evidence across lessons, checkpoints, and certified runs.</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {# ── 4. Full-Width Runtime Blueprint ── #}
+  <section class="lb-band">
+    <div class="lb-shell">
+      <div class="lb-band__head lb-band__head--split">
+        <div>
+          <h2>Runtime blueprint</h2>
+          <p>How browser clients, mobile apps, extensions, and MCP tools share one origin backed by PostgreSQL 18.</p>
+        </div>
+        {% if "docs/ARCHITECTURE.md" in page_urls %}
+          <a class="lb-inline-link" href="{{ page_urls['docs/ARCHITECTURE.md'] | url }}">Read system architecture</a>
+        {% endif %}
+      </div>
+      {{ config.extra.lb_diagrams.topology | safe }}
+    </div>
+  </section>
+
+  {# ── 5. Asymmetric Curriculum + SDK Split ── #}
+  <section class="lb-band lb-band--tinted">
+    <div class="lb-shell lb-split">
+      <div class="lb-split__curriculum">
+        <h2>391 problems across 22 topics</h2>
+        <p>Every problem carries a permanent ID, canonical title, difficulty benchmark, solution method guides, and trace animations built on <code>@linear-anim/runtime</code>.</p>
+
+        {% set topics = [
+          ("Arrays", "21", "web/docs/problem-catalog/arrays.md"),
+          ("Strings", "33", "web/docs/problem-catalog/strings.md"),
+          ("Trees", "47", "web/docs/problem-catalog/trees.md"),
+          ("Graphs", "33", "web/docs/problem-catalog/graphs.md"),
+          ("Dynamic programming", "29", "web/docs/problem-catalog/dynamic-programming.md"),
+          ("Math", "39", "web/docs/problem-catalog/math.md"),
+          ("System design", "24", "web/docs/problem-catalog/system-design.md"),
+          ("Backtracking", "20", "web/docs/problem-catalog/backtracking.md"),
+          ("Linked lists", "19", "web/docs/problem-catalog/linked-lists.md"),
+          ("Matrices", "18", "web/docs/problem-catalog/matrices.md"),
+          ("Binary search", "13", "web/docs/problem-catalog/binary-search.md"),
+          ("Stacks & queues", "13", "web/docs/problem-catalog/stacks-queues.md")
+        ] %}
+        <div class="lb-topic-grid">
+          {% for name, count, src in topics %}
+            {% if src in page_urls %}
+              <a class="lb-topic" href="{{ page_urls[src] | url }}">
+                <span>{{ name }}</span>
+                <span class="lb-topic__count">{{ count }}</span>
+              </a>
+            {% else %}
+              <span class="lb-topic lb-topic--static">
+                <span>{{ name }}</span>
+                <span class="lb-topic__count">{{ count }}</span>
+              </span>
+            {% endif %}
+          {% endfor %}
+        </div>
+
+        <div class="lb-split__links">
+          {% if "web/docs/problem-catalog/README.md" in page_urls %}
+            <a class="lb-inline-link" href="{{ page_urls['web/docs/problem-catalog/README.md'] | url }}">All 22 categories</a>
+          {% endif %}
+          {% if "web/docs/problem-catalog/METHOD_GUIDES.md" in page_urls %}
+            <a class="lb-inline-link" href="{{ page_urls['web/docs/problem-catalog/METHOD_GUIDES.md'] | url }}">Method guides</a>
+          {% endif %}
+          {% if "packages/anim-runtime/README.md" in page_urls %}
+            <a class="lb-inline-link" href="{{ page_urls['packages/anim-runtime/README.md'] | url }}">Animation runtime</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="lb-split__code">
+        <div class="lb-code-card" data-lb-tabs>
+          <div class="lb-code-card__head">
+            <div class="lb-code-card__tabs" role="tablist" aria-label="SDK examples">
+              <button type="button" role="tab" class="lb-code-card__tab is-active" aria-selected="true" data-lb-tab="pack">definePluginPack</button>
+              <button type="button" role="tab" class="lb-code-card__tab" aria-selected="false" data-lb-tab="cli">Scaffold CLI</button>
+            </div>
+            <span class="lb-code-card__pkg">MIT · @linearbits/sdk</span>
+          </div>
+
+          <div class="lb-code-card__panel" data-lb-panel="pack">
+            <pre><code class="lb-hl"><span class="t-kw">import</span> {
+  definePluginPack,
+  defineProblemAnimation,
+} <span class="t-kw">from</span> <span class="t-str">'@linearbits/sdk/plugin'</span>;
+
+<span class="t-kw">export default</span> <span class="t-fn">definePluginPack</span>({
+  id: <span class="t-str">'study-notes'</span>,
+  apiVersion: <span class="t-num">1</span>,
+  version: <span class="t-str">'0.1.0'</span>,
+  displayName: <span class="t-str">'Study Notes'</span>,
+  problems: [
+    <span class="t-fn">defineProblemAnimation</span>({
+      meta: {
+        id: <span class="t-str">'ext-study-notes-two-sum'</span>,
+        title: <span class="t-str">'Two Sum'</span>,
+        difficulty: <span class="t-str">'Easy'</span>,
+        tags: [<span class="t-str">'arrays'</span>],
+        summary: <span class="t-str">'Find two numbers that sum to target.'</span>,
+      },
+      <span class="t-fn">load</span>: () =&gt; <span class="t-kw">import</span>(<span class="t-str">'./twoSum'</span>).<span class="t-fn">then</span>((m) =&gt; m.default),
+    }),
+  ],
+});</code></pre>
+          </div>
+
+          <div class="lb-code-card__panel" data-lb-panel="cli" hidden>
+            <pre><code class="lb-hl"><span class="t-com"># Scaffold an isolated module touching zero core files</span>
+npm --prefix web run new-extension -- \
+  study-buddy <span class="t-str">"Study Buddy"</span> \
+  --panel --settings --command --search --test
+
+<span class="t-com"># Lock check for public SDK API compatibility</span>
+npm run check:linearbits-sdk-api
+
+<span class="t-com"># Verify documentation links and canonical files</span>
+make docs-check</code></pre>
+          </div>
+
+          <div class="lb-code-card__foot">
+            {% if "packages/sdk/README.md" in page_urls %}
+              <a href="{{ page_urls['packages/sdk/README.md'] | url }}">SDK reference</a>
+            {% endif %}
+            {% if "docs/EXTENDING.md" in page_urls %}
+              <a href="{{ page_urls['docs/EXTENDING.md'] | url }}">Read extension guide</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {# ── 6. Canonical Documentation Directory ── #}
+  <section class="lb-band">
+    <div class="lb-shell">
+      <div class="lb-band__head">
+        <h2>Canonical documentation</h2>
+        <p>One authoritative document per engineering concern, validated in CI by <code>make docs-check</code>.</p>
+      </div>
+
+      <div class="lb-directory">
+        <div class="lb-dir-group">
+          <h3>Foundations</h3>
+          <ul>
+            {% if "project-overview.md" in page_urls %}
+              <li><a href="{{ page_urls['project-overview.md'] | url }}"><strong>Project overview</strong><span>Repository map, suites, and license overview</span></a></li>
+            {% endif %}
+            {% if "docs/DEVELOPMENT.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/DEVELOPMENT.md'] | url }}"><strong>Development</strong><span>Local setup, ports, and workspace control plane</span></a></li>
+            {% endif %}
+            {% if "docs/MODULES.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/MODULES.md'] | url }}"><strong>Modules</strong><span>Feature entry points and 10 platform domains</span></a></li>
+            {% endif %}
+            {% if "docs/ARCHITECTURE.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/ARCHITECTURE.md'] | url }}"><strong>Architecture</strong><span>Boundaries, layers, MCP, and runtime ownership</span></a></li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <div class="lb-dir-group">
+          <h3>Build &amp; Quality</h3>
+          <ul>
+            {% if "docs/EXTENDING.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/EXTENDING.md'] | url }}"><strong>Extending</strong><span>Drop-in modules, routes, packs, and Go extensions</span></a></li>
+            {% endif %}
+            {% if "docs/BUILD.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/BUILD.md'] | url }}"><strong>Build</strong><span>Production artifacts, profiles, and browser extensions</span></a></li>
+            {% endif %}
+            {% if "docs/TESTING.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/TESTING.md'] | url }}"><strong>Testing</strong><span>Focused tests, contracts, and release verification</span></a></li>
+            {% endif %}
+            {% if "ml/docs/serving-contract.md" in page_urls %}
+              <li><a href="{{ page_urls['ml/docs/serving-contract.md'] | url }}"><strong>ML serving contract</strong><span>Uniform health, readiness, and manifest schema</span></a></li>
+            {% endif %}
+          </ul>
+        </div>
+
+        <div class="lb-dir-group">
+          <h3>{{ "Operations & Data" if docs_audience == "internal" else "Services & Data" }}</h3>
+          <ul>
+            {% if "backend/README.md" in page_urls %}
+              <li><a href="{{ page_urls['backend/README.md'] | url }}"><strong>LinearBits API</strong><span>Go HTTP/WebSocket API and room contracts</span></a></li>
+            {% endif %}
+            {% if "backend/db/README.md" in page_urls %}
+              <li><a href="{{ page_urls['backend/db/README.md'] | url }}"><strong>Database inputs</strong><span>Migrations, sqlc queries, and embedded seeds</span></a></li>
+            {% endif %}
+            {% if "docs/DATABASE.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/DATABASE.md'] | url }}"><strong>Database guide</strong><span>Schemas, ownership, and account erasure plans</span></a></li>
+            {% endif %}
+            {% if "docs/DEPLOYMENT.md" in page_urls %}
+              <li><a href="{{ page_urls['docs/DEPLOYMENT.md'] | url }}"><strong>Deployment</strong><span>Containers, edge routing, and Railway setup</span></a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+
+      {% if docs_audience == "internal" %}
+      <div class="lb-ops-strip">
+        <span class="lb-ops-strip__label">Runbooks &amp; addenda</span>
+        <div class="lb-ops-strip__links">
+          {% for label, src in [
+            ("Release checklist", "docs/RELEASE_CHECKLIST.md"),
+            ("Admin console", "docs/ADMIN-CONSOLE.md"),
+            ("Feature flags", "docs/FEATURE-FLAGS.md"),
+            ("Billing engine", "docs/BILLING-ENGINE.md"),
+            ("Code runner", "docs/code-run.md"),
+            ("DB restore", "docs/RUNBOOK-DB-RESTORE.md"),
+            ("Key rotation", "docs/SECRETS_ENCRYPTION_KEY_ROTATION.md"),
+            ("Content QA", "docs/RUNBOOK-CONTENT-QA.md"),
+            ("PostHog ops", "docs/POSTHOG-OPERATIONS.md")
+          ] %}
+            {% if src in page_urls %}
+              <a href="{{ page_urls[src] | url }}">{{ label }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

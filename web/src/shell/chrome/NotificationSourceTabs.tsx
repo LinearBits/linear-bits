@@ -29,7 +29,7 @@ export function NotificationSourceTabs({
       ref={list}
       role="tablist"
       aria-label="Filter notifications by module"
-      className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto overscroll-x-contain"
+      className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5"
     >
       {options.map((mod, index) => (
         <button

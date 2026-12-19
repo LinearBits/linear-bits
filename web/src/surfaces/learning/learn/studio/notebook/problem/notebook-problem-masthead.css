@@ -412,6 +412,12 @@
   transform: rotate(1.2deg);
 }
 
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__list {
+  color: var(--nb-green-deep);
+  background: color-mix(in srgb, var(--nb-green) 22%, var(--nb-paper, var(--panel)));
+  transform: rotate(0.8deg);
+}
+
 .nb-problem-skin .nb-masthead__title-marks .pmk-tool:hover,
 .nb-problem-skin .nb-masthead__title-marks .pmk-tool:focus-visible,
 .nb-problem-skin .nb-masthead__title-marks .pmk-tool--on {
@@ -439,6 +445,17 @@
 .nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__tags.pmk-tool--on {
   color: var(--nb-blue-deep);
   background: color-mix(in srgb, var(--nb-blue) 34%, var(--nb-paper, var(--panel)));
+}
+
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__list:hover,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__list:focus-visible,
+.nb-problem-skin
+  .nb-masthead__title-marks
+  .nb-masthead__title-action:hover
+  .problem-book-masthead__list,
+.nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__list.pmk-tool--on {
+  color: var(--nb-green-deep);
+  background: color-mix(in srgb, var(--nb-green) 34%, var(--nb-paper, var(--panel)));
 }
 
 .nb-problem-skin .nb-masthead__title-marks .problem-book-masthead__similar {

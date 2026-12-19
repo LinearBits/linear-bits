@@ -236,7 +236,7 @@ export const SCRATCH_PUZZLES: readonly ScratchPuzzle[] = [
 ];
 
 /** Mini-stage drawn inside a featured game card. */
-export type ArcadeStage = 'bisect' | 'flood' | 'forge';
+export type ArcadeStage = 'pincer' | 'flood' | 'forge';
 
 export interface FeaturedGame {
   /** Dojo registry id. */
@@ -246,7 +246,7 @@ export interface FeaturedGame {
 }
 
 export const FEATURED_GAMES: readonly FeaturedGame[] = [
-  { gameId: 'binary-search', stage: 'bisect', goal: 'Narrow a sorted range to one index.' },
+  { gameId: 'two-pointers', stage: 'pincer', goal: 'Squeeze a sorted range from both ends.' },
   { gameId: 'bfs-flood', stage: 'flood', goal: 'Visit neighboring cells one layer at a time.' },
   { gameId: 'dp-coins', stage: 'forge', goal: 'Build the minimum coin count for each amount.' },
 ];

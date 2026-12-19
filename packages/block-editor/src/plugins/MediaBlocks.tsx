@@ -330,6 +330,7 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </div>
         <div className="flex-1">
           <input
+            aria-label="Video URL"
             className="w-full bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-semibold text-slate-700 dark:text-slate-300"
             placeholder="Paste video URL..."
             value={inputUrl}
@@ -337,14 +338,16 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                if (inputUrl.trim()) {
-                  onUpdate({ props: { ...block.props, url: inputUrl.trim() } });
+                const safe = safeHref(inputUrl.trim());
+                if (safe) {
+                  onUpdate({ props: { ...block.props, url: safe } });
                 }
               }
             }}
             onBlur={() => {
-              if (inputUrl.trim()) {
-                onUpdate({ props: { ...block.props, url: inputUrl.trim() } });
+              const safe = safeHref(inputUrl.trim());
+              if (safe) {
+                onUpdate({ props: { ...block.props, url: safe } });
               }
             }}
           />

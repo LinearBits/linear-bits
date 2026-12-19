@@ -32,7 +32,7 @@ vi.mock('@/store/auth/signedInHint', () => ({
   canSpeculateSignedInSession: (state: { loading: boolean; authUnavailable?: boolean }) =>
     state.loading === true && state.authUnavailable !== true && signedInHint.current,
 }));
-vi.mock('@/platform', () => ({ peekSkillMasteryCache, pullSkillMastery }));
+vi.mock('@/platform/api/learningApi', () => ({ peekSkillMasteryCache, pullSkillMastery }));
 
 import { useSkillMastery } from './useSkillMastery';
 

@@ -64,6 +64,13 @@ export function usePlanPrint(): {
     if (planPrintHostAllowsPopup()) {
       const hrefBefore = window.location.href;
       const popup = window.open('', '_blank');
+      if (popup && popup !== window) {
+        try {
+          popup.opener = null;
+        } catch {
+          // Cross-origin frame guards may disallow writing opener.
+        }
+      }
       const stoleHost = window.location.href !== hrefBefore;
       if (stoleHost) {
         try {

@@ -26,9 +26,7 @@ export const SIMILAR_DIALOG_RELATIONS = [
 
 type SimilarDialogRelation = (typeof SIMILAR_DIALOG_RELATIONS)[number];
 
-export function isSimilarDialogRelation(
-  relation: SimilarRelation,
-): relation is SimilarDialogRelation {
+function isSimilarDialogRelation(relation: SimilarRelation): relation is SimilarDialogRelation {
   return (SIMILAR_DIALOG_RELATIONS as readonly string[]).includes(relation);
 }
 

@@ -845,6 +845,18 @@
   background: var(--surface-75);
 }
 
+@media (max-width: 639px) {
+  .lb-tabs.lb-tabs--grid-mobile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .lb-tabs.lb-tabs--grid-mobile .lb-tabs__btn {
+    justify-content: center;
+  }
+}
+
 /* ── Horizontally scrollable single-row tabs on narrow phones ───────────── */
 
 .lb-tabs.lb-tabs--nowrap {

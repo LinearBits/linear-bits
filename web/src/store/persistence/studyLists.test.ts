@@ -346,4 +346,38 @@ describe('studyLists store', () => {
     expect(getStudyListsSnapshot().lists.map((l) => l.title)).toEqual(['Free Tier Cloud List']);
     expect(localStorage.getItem(LOCAL_STORAGE_KEY)).toBe(savedGuestRaw);
   });
+
+  it('rolls back optimistic cloud update, item toggle, and delete when the API fails or throws', async () => {
+    publishAccountSession({ id: 'user-r', anonymous: false });
+    setMarksSyncActive(true);
+    const original: StudyListRecord = {
+      id: 'cloud-r-1',
+      title: 'Original Title',
+      description: 'Keep me',
+      color: 'blue',
+      itemIds: ['prep-arrays-two-sum'],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    apiMocks.fetchStudyLists.mockResolvedValueOnce({ ok: true, data: { lists: [original] } });
+    await syncStudyLists(false, 'user-r:1');
+
+    // Failed update rolls back title and color and returns null.
+    apiMocks.updateStudyListApi.mockResolvedValueOnce({ ok: false, status: 500, error: 'boom' });
+    expect(await updateStudyList('cloud-r-1', { title: 'Renamed', color: 'rose' })).toBeNull();
+    expect(getStudyListsSnapshot().lists[0]).toMatchObject({
+      title: 'Original Title',
+      color: 'blue',
+    });
+
+    // Thrown item toggle rolls back itemIds and returns null.
+    apiMocks.mutateStudyListItemApi.mockRejectedValueOnce(new Error('network down'));
+    expect(await toggleStudyListItem('cloud-r-1', 'binary-search', 'add')).toBeNull();
+    expect(getStudyListsSnapshot().lists[0]?.itemIds).toEqual(['prep-arrays-two-sum']);
+
+    // Failed delete restores the removed list at its original position and returns false.
+    apiMocks.deleteStudyListApi.mockResolvedValueOnce({ ok: false, status: 500, error: 'boom' });
+    expect(await deleteStudyList('cloud-r-1')).toBe(false);
+    expect(getStudyListsSnapshot().lists.map((l) => l.id)).toEqual(['cloud-r-1']);
+  });
 });

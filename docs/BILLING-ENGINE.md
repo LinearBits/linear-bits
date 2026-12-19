@@ -1,6 +1,6 @@
 # Billing & Services Engine
 
-DB-driven entitlements for Linear Pad. Learn opens authored content, with learning saved in the browser. Pro funds learning saved to the account, hosted execution, AI tools, higher live collaboration limits, and managed Jobs tools.
+DB-driven entitlements for LinearBits. Learn opens authored content, with learning saved in the browser. Pro funds learning saved to the account, hosted execution, AI tools, higher live collaboration limits, and managed Jobs tools.
 
 ## Concepts
 

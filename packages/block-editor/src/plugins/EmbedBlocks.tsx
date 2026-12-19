@@ -624,6 +624,8 @@ export const MapBlock = ({ block, onUpdate }: BlockComponentProps) => {
         className="w-full border-none"
         style={{ height: 320 }}
         loading="lazy"
+        sandbox="allow-scripts allow-same-origin allow-popups"
+        referrerPolicy="no-referrer"
         allowFullScreen
         title="Map"
       />

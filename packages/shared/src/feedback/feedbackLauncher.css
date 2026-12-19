@@ -40,7 +40,7 @@
 
 .lb-fb-launcher {
   position: fixed;
-  z-index: 70;
+  z-index: 40;
   display: inline-flex;
   align-items: center;
   gap: 0;

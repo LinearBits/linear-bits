@@ -10,7 +10,7 @@ import { openDojo } from '@/store/dojo/dojoDialogStore';
 import type { ArcadeStage, FeaturedGame } from './arcadeContent';
 import { useArcadeGlow } from './useArcadeGlow';
 
-const BISECT_BARS = [18, 26, 31, 38, 44, 52, 57, 63, 71, 78, 86];
+const PINCER_BARS = [24, 34, 42, 54, 62, 70, 78, 86, 94];
 const FLOOD_COLS = 9;
 const FLOOD_ROWS = 5;
 const FLOOD_ORIGIN = { col: 4, row: 2 };
@@ -18,17 +18,17 @@ const FLOOD_ORIGIN = { col: 4, row: 2 };
 const FLOOD_WALLS = new Set(['1-1', '2-1', '6-3', '7-3', '7-0', '0-4', '3-4']);
 const FORGE_DP = ['0', '1', '1', '2', '2', '1', '2', '2'];
 
-function BisectStage() {
+function PincerStage() {
   return (
-    <div className="arcade-stage arcade-stage--bisect">
-      {BISECT_BARS.map((height, index) => (
+    <div className="arcade-stage arcade-stage--pincer">
+      {PINCER_BARS.map((height, index) => (
         <i
           key={index}
           style={{ '--h': `${height}%`, '--i': index } as CSSProperties}
-          data-target={index === 7 ? 'true' : undefined}
+          data-pointer={index === 1 ? 'left' : index === 7 ? 'right' : undefined}
         />
       ))}
-      <span className="arcade-stage__window" />
+      <span className="arcade-stage__span" />
     </div>
   );
 }
@@ -73,7 +73,7 @@ function ForgeStage() {
 }
 
 const STAGES: Record<ArcadeStage, () => React.JSX.Element> = {
-  bisect: BisectStage,
+  pincer: PincerStage,
   flood: FloodStage,
   forge: ForgeStage,
 };

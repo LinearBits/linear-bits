@@ -1,6 +1,6 @@
 # Secrets encryption key rotation
 
-This runbook rotates the Linear Pad key used by `profiles.openai_api_key_enc`,
+This runbook rotates the LinearBits key used by `profiles.openai_api_key_enc`,
 `profile_ai_integrations.api_key_enc`,
 `profile_storage_integrations.credentials_enc`, Scheduling's Google Calendar grant in
 `calendly_calendar_connections.credentials_enc`, and the AI Apply passwords in
@@ -13,7 +13,7 @@ aggregate counts and never emits record identifiers, plaintext, or ciphertext.
    the deployment provider's secret manager.
 2. Bridge the rolling fleet before changing the writer key: keep the old key in
    `SECRETS_ENCRYPTION_KEY`, add the new key to the comma-separated
-   `SECRETS_ENCRYPTION_KEY_PREVIOUS` decryption ring, redeploy every Linear Pad
+   `SECRETS_ENCRYPTION_KEY_PREVIOUS` decryption ring, redeploy every LinearBits
    instance, and verify every instance is ready. Despite its compatibility
    name, the previous-key variable is the secondary decryption ring; no
    re-encryption runs in this phase.

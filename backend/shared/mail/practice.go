@@ -168,11 +168,13 @@ func PracticeSuggestionsText(base string) string {
 	var b strings.Builder
 	b.WriteString("\n\nSuggested next problems\nChoose a topic to practice or revisit. Access depends on your plan.\n")
 	for _, p := range problems {
-		meta := p.Difficulty
+		var meta strings.Builder
+		meta.WriteString(p.Difficulty)
 		if p.Complexity != "" {
-			meta += " · " + p.Complexity
+			meta.WriteString(" · ")
+			meta.WriteString(p.Complexity)
 		}
-		fmt.Fprintf(&b, "\n**%s** (%s)\n%s\nInterview focus: %s\nPractice problem: %s\n", p.Title, meta, p.Summary, p.InterviewFocus, p.URL)
+		fmt.Fprintf(&b, "\n**%s** (%s)\n%s\nInterview focus: %s\nPractice problem: %s\n", p.Title, meta.String(), p.Summary, p.InterviewFocus, p.URL)
 	}
 	b.WriteString("\nYour interview checklist\n- Clarify the requirements before coding.\n- Explain your approach and its trade-offs.\n- Test edge cases and discuss complexity.\n\nCareer step\nConnect one skill you practiced to a target job description, then prepare a concrete example of how you used it.\n")
 	return b.String()

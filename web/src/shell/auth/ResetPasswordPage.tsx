@@ -194,7 +194,7 @@ export function ResetPasswordPage() {
                 <input
                   id={emailId}
                   type="email"
-                  className="w-full rounded-xl border border-edge bg-panel2 py-2.5 pl-9 pr-3 text-base outline-none sm:text-sm focus:border-accent/60"
+                  className="w-full rounded-xl border border-edge bg-panel2 py-2.5 pl-9 pr-3 text-base outline-none sm:text-sm focus:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent/40"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
@@ -268,7 +268,7 @@ export function ResetPasswordPage() {
               <input
                 id={passwordId}
                 type={showPassword ? 'text' : 'password'}
-                className="w-full rounded-xl border border-edge bg-panel2 py-2.5 pl-9 pr-12 text-base outline-none sm:text-sm focus:border-accent/60"
+                className="w-full rounded-xl border border-edge bg-panel2 py-2.5 pl-9 pr-12 text-base outline-none sm:text-sm focus:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent/40"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
@@ -298,7 +298,7 @@ export function ResetPasswordPage() {
             <input
               id={confirmId}
               type={showPassword ? 'text' : 'password'}
-              className="w-full rounded-xl border border-edge bg-panel2 px-3 py-2.5 text-base outline-none sm:text-sm focus:border-accent/60"
+              className="w-full rounded-xl border border-edge bg-panel2 px-3 py-2.5 text-base outline-none sm:text-sm focus:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent/40"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"

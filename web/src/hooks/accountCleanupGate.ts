@@ -124,6 +124,8 @@ const ACCOUNT_LOCAL_KEYS: ReadonlySet<string> = new Set([
   'linearbits:jobs:studio:v1',
   'linear-pad:jobs:hub-active-resume',
   'linear-pad:jobs:hub-saved-searches',
+  'linear-pad:jobs:hub-work-search-state',
+  'jobs.resume.parseNoticeDismissed.v1',
   'jobs.activeRole',
   // Article & YouTube Studio account drafts, notes, status, metadata, pending queues, reading history, and resources.
   'article-studio:custom-articles:v1',
@@ -169,8 +171,9 @@ const ACCOUNT_LOCAL_PREFIXES: readonly string[] = [
   'linear-pad:resume-studio-state:',
   'linear-pad:session-toolkit:',
   STORAGE_DOJO_PREFIX,
-  // Jobs mail reply drafts.
+  // Jobs mail reply drafts and saved employer candidate filters.
   'jobs.mail.draft.',
+  'linear-pad:jobs:employer-candidate-views:',
 ].map((prefix) => prefix.replace(/:+$/, ':'));
 
 /**
@@ -182,6 +185,9 @@ const ACCOUNT_RESUME_RECORD_PREFIXES: readonly string[] = [
   'jobs.resume.history.v1.',
   'jobs.resume.target.v1.',
   'jobs.resume.skillprep.practised.v1.',
+  'jobs.resume.tokenSavings.v1.',
+  'jobs.resume.view.v1.',
+  'jobs.resume.pageTarget.v1.',
 ];
 
 const ACCOUNT_DEVICE_KEYS = new Set<string>([

@@ -1,0 +1,95 @@
+{% set page_urls = config.extra.page_urls | default({}) %}
+{% set docs_audience = config.extra.docs_audience | default('internal') %}
+<footer class="md-footer lb-footer">
+  {% if "navigation.footer" in features and page and page.file and page.file.src_uri != "index.md" %}
+    {% if page.previous_page or page.next_page %}
+      <nav class="md-footer__inner md-grid lb-pager" aria-label="{{ lang.t('footer') }}">
+        {% if page.previous_page %}
+          <a href="{{ page.previous_page.url | url }}" class="lb-pager__link lb-pager__link--prev" rel="prev">
+            <span class="lb-pager__dir">Previous</span>
+            <span class="lb-pager__title">{{ page.previous_page.title }}</span>
+          </a>
+        {% else %}
+          <span></span>
+        {% endif %}
+        {% if page.next_page %}
+          <a href="{{ page.next_page.url | url }}" class="lb-pager__link lb-pager__link--next" rel="next">
+            <span class="lb-pager__dir">Next</span>
+            <span class="lb-pager__title">{{ page.next_page.title }}</span>
+          </a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+
+  <div class="lb-footer__body">
+    <div class="md-grid lb-footer__grid">
+      <div class="lb-footer__brand">
+        <a href="{{ page_urls.get('index.md', '') | url }}" class="lb-brand lb-brand--footer">
+          <img src="{{ 'assets/brand/mark.svg' | url }}" alt="" width="28" height="28" class="lb-brand__mark">
+          <span class="lb-brand__wordmark">Linear<span class="lb-brand__accent">Bits</span></span>
+        </a>
+        <p class="lb-footer__desc">
+          Unified learning, recall, jobs, and enterprise platform.
+          Canonical engineering docs compiled directly from repository sources.
+        </p>
+        <p class="lb-footer__meta">
+          Created by {{ config.site_author | default("Ahmed Abdelmaaboud") }}.
+          {% if docs_audience == "public" %}Public contributor edition.{% else %}Maintainer preview (includes operational references).{% endif %}
+        </p>
+      </div>
+
+      <div class="lb-footer__col">
+        <h3 class="lb-footer__heading">Start</h3>
+        <ul>
+          {% if "project-overview.md" in page_urls %}
+            <li><a href="{{ page_urls['project-overview.md'] | url }}">Project overview</a></li>
+          {% endif %}
+          {% if "docs/DEVELOPMENT.md" in page_urls %}
+            <li><a href="{{ page_urls['docs/DEVELOPMENT.md'] | url }}">Local development</a></li>
+          {% endif %}
+          {% if "docs/MODULES.md" in page_urls %}
+            <li><a href="{{ page_urls['docs/MODULES.md'] | url }}">Module map</a></li>
+          {% endif %}
+          {% if "docs/ARCHITECTURE.md" in page_urls %}
+            <li><a href="{{ page_urls['docs/ARCHITECTURE.md'] | url }}">System architecture</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="lb-footer__col">
+        <h3 class="lb-footer__heading">Build</h3>
+        <ul>
+          {% if "docs/EXTENDING.md" in page_urls %}
+            <li><a href="{{ page_urls['docs/EXTENDING.md'] | url }}">Extension guide</a></li>
+          {% endif %}
+          {% if "packages/sdk/README.md" in page_urls %}
+            <li><a href="{{ page_urls['packages/sdk/README.md'] | url }}">@linearbits/sdk</a></li>
+          {% endif %}
+          {% if "docs/BUILD.md" in page_urls %}
+            <li><a href="{{ page_urls['docs/BUILD.md'] | url }}">Build artifacts</a></li>
+          {% endif %}
+          {% if "docs/TESTING.md" in page_urls %}
+            <li><a href="{{ page_urls['docs/TESTING.md'] | url }}">Testing guide</a></li>
+          {% endif %}
+        </ul>
+      </div>
+
+      <div class="lb-footer__col">
+        <h3 class="lb-footer__heading">Project</h3>
+        <ul>
+          {% if "CONTRIBUTING.md" in page_urls %}
+            <li><a href="{{ page_urls['CONTRIBUTING.md'] | url }}">Contributing</a></li>
+          {% endif %}
+          {% if "SECURITY.md" in page_urls %}
+            <li><a href="{{ page_urls['SECURITY.md'] | url }}">Security policy</a></li>
+          {% endif %}
+          {% if "ATTRIBUTIONS.md" in page_urls %}
+            <li><a href="{{ page_urls['ATTRIBUTIONS.md'] | url }}">Attribution &amp; license</a></li>
+          {% endif %}
+          <li><a href="{{ config.repo_url }}">GitHub repository</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>

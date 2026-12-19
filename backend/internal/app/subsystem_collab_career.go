@@ -54,7 +54,12 @@ func openCollabAndCareer(
 	billingHandler *billing.Handler,
 	profileHandler *profile.Handler,
 ) (*collabCareerBundle, error) {
-	interviewRepo := interview.NewRepository(db)
+	interviewRepo := interview.NewRepository(db, interview.WithYjsHooks(
+		collab.DeleteDocumentByNameTx,
+		func(ctx context.Context, cutoff time.Time) ([]string, error) {
+			return collab.ActiveDocumentNamesSince(ctx, db, cutoff)
+		},
+	))
 	var interviewHandler *interview.Handler
 	calendlyRepo := calendly.NewRepository(db, calendly.WithInterviewEndedHook(func(ctx context.Context, sessionID, roomCode string) {
 		if interviewHandler == nil {
@@ -93,6 +98,7 @@ func openCollabAndCareer(
 			return p.AccountStatus == "" || p.AccountStatus == "active", p.IsAnonymous, nil
 		}))
 	}
+	collabOpts = append(collabOpts, collab.WithProtectedDocNames(interviewRepo.ListActiveBookedDocNames))
 	collabHandler := collab.NewHandler(authSvc, collabInterviewAdapter{repo: interviewRepo}, collabOpts...)
 	if rooms := collab.NewRoomStore(db); rooms != nil {
 		collabHandler.SetRoomStore(rooms)

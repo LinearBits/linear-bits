@@ -173,7 +173,7 @@ const vimLoader = (() => {
  * The recall draft auto-saves on every keystroke, so :w / :wq / :x are friendly
  * no-ops (vim users' muscle memory doesn't hit "command not implemented").
  */
-export function loadVimExtensions(): Promise<Extension> {
+function loadVimExtensions(): Promise<Extension> {
   return vimLoader.load();
 }
 

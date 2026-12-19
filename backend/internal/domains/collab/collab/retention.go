@@ -77,10 +77,20 @@ type yjsPruner interface {
 // YjsStore is the Go side of the table Hocuspocus owns. The relay writes it; the
 // pad API only ever reclaims from it.
 type YjsStore struct {
-	db *database.DB
+	db            *database.DB
+	protectedDocs func(ctx context.Context) ([]string, error)
 }
 
 func NewYjsStore(db *database.DB) *YjsStore { return &YjsStore{db: db} }
+
+// WithProtectedDocs configures a callback returning document names that must be
+// spared during retention sweeps (fail-closed if the callback errors).
+func (s *YjsStore) WithProtectedDocs(fn func(ctx context.Context) ([]string, error)) *YjsStore {
+	if s != nil {
+		s.protectedDocs = fn
+	}
+	return s
+}
 
 // DeleteDocumentsIdleSince removes at most `limit` documents untouched since
 // cutoff.
@@ -101,11 +111,23 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 	if s == nil || s.db == nil {
 		return 0, errors.New("collab document storage unavailable")
 	}
+	protected := []string{}
+	if s.protectedDocs != nil {
+		var err error
+		protected, err = s.protectedDocs(ctx)
+		if err != nil {
+			return 0, err
+		}
+		if protected == nil {
+			protected = []string{}
+		}
+	}
 	tag, err := s.db.Pool().Exec(ctx, `
 delete from public.yjs_documents
 where ctid = any (array(
   select doc.ctid from public.yjs_documents doc
   where doc.updated_at < $1
+    and not (doc.name = any($4::text[]))
     and not exists (
       select 1 from public.interview_sessions session
       where (session.purpose = 'study' or session.status = 'active')
@@ -115,12 +137,6 @@ where ctid = any (array(
       select 1 from public.interview_sessions session
       where (session.purpose = 'study' or session.status = 'active')
         and session.room_code = doc.name
-    )
-    and not exists (
-      select 1 from crm_ops.appointments appt
-      join public.interview_sessions session on session.id = appt.interview_session_id
-      where appt.status = 'confirmed' and appt.ends_at >= now()
-        and (doc.name = $3 || session.id::text or session.room_code = doc.name)
     )
     and not exists (
       select 1 from crm_ops.collab_boards cb
@@ -136,7 +152,7 @@ where ctid = any (array(
 		// A durable board's only CRDT copy is the `interview:<session id>`
 		// document (the client pins that name as soon as it has a session id);
 		// the room-code match only ever covered a board that never got one.
-		cutoff, limit, InterviewDocPrefix,
+		cutoff, limit, InterviewDocPrefix, protected,
 	)
 	if err != nil {
 		return 0, err
@@ -162,6 +178,17 @@ func NewYjsSweeper(db *database.DB) *YjsSweeper {
 		return nil
 	}
 	return &YjsSweeper{store: NewYjsStore(db), cfg: YjsRetentionConfigFromEnv()}
+}
+
+// WithProtectedDocs spares document names returned by fn from idle sweeping.
+func (s *YjsSweeper) WithProtectedDocs(fn func(ctx context.Context) ([]string, error)) *YjsSweeper {
+	if s == nil {
+		return nil
+	}
+	if store, ok := s.store.(*YjsStore); ok {
+		store.WithProtectedDocs(fn)
+	}
+	return s
 }
 
 func (s *YjsSweeper) Run(ctx context.Context) {

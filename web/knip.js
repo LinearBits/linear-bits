@@ -57,6 +57,7 @@ export default {
     'src/surfaces/career/calendly/index.ts',
     'src/surfaces/collaboration/collab/yjs/index.ts',
     'src/surfaces/learning/learn/studio/index.ts',
+    'src/platform/api/queries/__templates/**',
   ],
   ignoreIssues: {
     ...Object.fromEntries(
@@ -69,6 +70,8 @@ export default {
     ...externalDependencies,
     'mermaid',
     'lint-staged',
+    // Installed at repo root devDependencies and consumed by web/test/msw.ts.
+    'msw',
     // Referenced via @font-face url(...) in src/modules/sales/price-tags/fontFaces.css (knip ignores .css).
     '@fontsource/archivo-black',
     '@fontsource/inter',

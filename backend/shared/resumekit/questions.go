@@ -430,30 +430,9 @@ func (s *QuestionService) generateTailoredFallback(req GenerateQuestionsRequest)
 		Tags:         []string{"growth", "motivation", "vision"},
 	})
 
-	return questions
-}
-
-func defaultGenericQuestions() []InterviewQuestion {
-	return []InterviewQuestion{
-		{
-			ID:           "q-gen-1",
-			Category:     "behavioral",
-			Question:     "Walk me through a recent technical project you are proud of. What was the core problem, your approach, and the final impact?",
-			Rationale:    "Standard opener to evaluate narrative structure and technical communication.",
-			StarGuidance: "Give a 30-second context, 1-minute on your specific technical contributions, and 30-seconds on concrete impact.",
-			SampleAnswer: "In my last project, our API gateway suffered p99 spikes during traffic bursts (Situation). My task was to reduce tail latency below 100ms (Task). I profiled memory allocations, introduced Redis token-bucket rate limiting, and tuned connection pooling (Action), cutting p99 latency by 68% across 12k requests/sec (Result).",
-			Tags:         []string{"introductory", "project-overview"},
-		},
-		{
-			ID:           "q-gen-2",
-			Category:     "technical",
-			Question:     "Describe an incident where a production bug or outage occurred under your watch. How did you diagnose, mitigate, and prevent recurrence?",
-			Rationale:    "Tests composure under pressure and debugging methodology.",
-			StarGuidance: "Focus on telemetry, triage decisions, clear communication during outage, and post-mortem action items.",
-			SampleAnswer: "During a database schema rollout, lock contention caused elevated 5xx errors (Situation). My task was to restore service immediately and ship the migration safely (Task). I rolled back the lock-heavy DDL within 3 minutes, rewrote it using expand-and-contract online batching, and added CI lock-timeout guards (Action), completing the migration the next day with zero downtime (Result).",
-			Tags:         []string{"debugging", "incident-response"},
-		},
-	}
+	// When conditional résumé sections (skills, projects) are sparse, pad up to
+	// req.Count from the general openers so the session matches the chosen count.
+	return padTailoredFallbackQuestions(questions, req.Count, primaryRole, companyPhrase)
 }
 
 // EvaluateAnswer evaluates a practice interview response.

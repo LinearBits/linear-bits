@@ -1,8 +1,8 @@
 {
   "rules": {
-    "linearbits(lucide-icon-imports)": 6572,
+    "linearbits(lucide-icon-imports)": 6562,
     "linearbits(no-await-before-copy-to-clipboard)": 0,
     "linearbits(no-re-export-all)": 373,
-    "linearbits(require-explicit-tabindex)": 4275
+    "linearbits(require-explicit-tabindex)": 4272
   }
 }

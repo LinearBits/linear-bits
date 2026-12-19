@@ -19,8 +19,35 @@ interface FooterItem {
   readonly visible?: boolean;
 }
 
-export function LandingFooter({ viewer, onNavigate }: LandingFooterProps) {
+export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps) {
   const year = new Date().getFullYear();
+  const isErp = pillar === 'erp';
+
+  const erpProductLinks: readonly FooterItem[] = [
+    { label: 'Overview', href: '/erp/site' },
+    { label: 'All Modules', href: '/erp/product' },
+    { label: 'Open Workspace', href: '/erp/workspace' },
+    { label: 'Workspaces', href: '/erp/workspaces' },
+    { label: 'Learn', href: '/home', visible: viewer.canOpenLearn },
+  ].filter((item) => item.visible !== false);
+
+  const erpModuleLinks: readonly FooterItem[] = [
+    { label: 'Point of Sale', href: '/erp/product/pos' },
+    { label: 'Sales', href: '/erp/product/sales' },
+    { label: 'Inventory', href: '/erp/product/inventory' },
+    { label: 'Purchasing', href: '/erp/product/purchasing' },
+    { label: 'Finance', href: '/erp/product/finance' },
+    { label: 'HR & People', href: '/erp/product/hr' },
+  ];
+
+  const erpSolutionLinks: readonly FooterItem[] = [
+    { label: 'Retail stores', href: '/erp/solutions/retail' },
+    { label: 'Wholesale & distribution', href: '/erp/solutions/wholesale' },
+    { label: 'Multi-location', href: '/erp/solutions/multi-location' },
+    { label: 'Service businesses', href: '/erp/solutions/services' },
+    { label: 'Workflows', href: '/erp/product/workflow' },
+    { label: 'Integrations', href: '/erp/product/integrations' },
+  ];
 
   const coursesLinks: readonly FooterItem[] = [
     { label: 'All 7 Courses', href: '/learn/map', visible: viewer.canOpenLearn },
@@ -105,31 +132,58 @@ export function LandingFooter({ viewer, onNavigate }: LandingFooterProps) {
               <BrandWordmark suffix="Bits" />
             </a>
             <p className="lb-footer__blurb">
-              Memory-first technical interview mastery for SWE, Senior, and Staff engineers—lock in
-              invariants visually, step through animations, and recall working code under pressure.
+              {isErp
+                ? 'Open, modular ERP for modern operations—keep quotes, orders, stock, purchasing, accounting, HR, and payroll synchronized in one workspace.'
+                : 'Memory-first technical interview mastery for SWE, Senior, and Staff engineers—lock in invariants visually, step through animations, and recall working code under pressure.'}
             </p>
           </div>
 
-          <div>
-            <h2 className="lb-footer__heading">Courses</h2>
-            {renderList(coursesLinks)}
-          </div>
+          {isErp ? (
+            <>
+              <div>
+                <h2 className="lb-footer__heading">Product</h2>
+                {renderList(erpProductLinks)}
+              </div>
 
-          <div>
-            <h2 className="lb-footer__heading">Memory-First Loop</h2>
-            {renderList(techniqueLinks)}
-          </div>
+              <div>
+                <h2 className="lb-footer__heading">Core Modules</h2>
+                {renderList(erpModuleLinks)}
+              </div>
 
-          <div>
-            <h2 className="lb-footer__heading">Interview Prep</h2>
-            {renderList(interviewLinks)}
-          </div>
+              <div>
+                <h2 className="lb-footer__heading">Solutions</h2>
+                {renderList(erpSolutionLinks)}
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <h2 className="lb-footer__heading">Courses</h2>
+                {renderList(coursesLinks)}
+              </div>
+
+              <div>
+                <h2 className="lb-footer__heading">Memory-First Loop</h2>
+                {renderList(techniqueLinks)}
+              </div>
+
+              <div>
+                <h2 className="lb-footer__heading">Interview Prep</h2>
+                {renderList(interviewLinks)}
+              </div>
+            </>
+          )}
 
           <div>
             <h2 className="lb-footer__heading">Account &amp; Legal</h2>
             {renderList(accountAndLegalLinks)}
             <div className="mt-1.5 flex flex-col items-start gap-1">
-              <button type="button" onClick={() => reopenConsent()} className="lb-footer__link">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => reopenConsent()}
+                className="lb-footer__link"
+              >
                 Cookie settings
               </button>
               <a href="/software-licenses.txt" className="lb-footer__link">
@@ -146,6 +200,7 @@ export function LandingFooter({ viewer, onNavigate }: LandingFooterProps) {
               hello@linearbits.com
             </a>
             <button
+              tabIndex={0}
               type="button"
               onClick={(event) => scrollPageToTop(event.currentTarget)}
               className="lb-footer__link"

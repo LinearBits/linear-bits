@@ -81,9 +81,21 @@
       "types": "./dist/ui/Admonition.d.ts",
       "import": "./dist/ui/Admonition.js"
     },
+    "./ui/AlertError": {
+      "types": "./dist/ui/AlertError.d.ts",
+      "import": "./dist/ui/AlertError.js"
+    },
+    "./ui/AuditDiffViewer": {
+      "types": "./dist/ui/AuditDiffViewer.d.ts",
+      "import": "./dist/ui/AuditDiffViewer.js"
+    },
     "./ui/BannerCard": {
       "types": "./dist/ui/BannerCard.d.ts",
       "import": "./dist/ui/BannerCard.js"
+    },
+    "./ui/BannerStack": {
+      "types": "./dist/ui/BannerStack.d.ts",
+      "import": "./dist/ui/BannerStack.js"
     },
     "./ui/Chip": {
       "types": "./dist/ui/Chip.d.ts",
@@ -113,6 +125,10 @@
       "types": "./dist/ui/DocumentReader.d.ts",
       "import": "./dist/ui/DocumentReader.js"
     },
+    "./ui/Dropzone": {
+      "types": "./dist/ui/Dropzone.d.ts",
+      "import": "./dist/ui/Dropzone.js"
+    },
     "./ui/EmptyState": {
       "types": "./dist/ui/EmptyState.d.ts",
       "import": "./dist/ui/EmptyState.js"
@@ -133,6 +149,10 @@
       "types": "./dist/ui/InnerSideMenu.d.ts",
       "import": "./dist/ui/InnerSideMenu.js"
     },
+    "./ui/LiveButton": {
+      "types": "./dist/ui/LiveButton.d.ts",
+      "import": "./dist/ui/LiveButton.js"
+    },
     "./ui/Meter": {
       "types": "./dist/ui/Meter.d.ts",
       "import": "./dist/ui/Meter.js"
@@ -140,6 +160,18 @@
     "./ui/MicroViz": {
       "types": "./dist/ui/MicroViz.d.ts",
       "import": "./dist/ui/MicroViz.js"
+    },
+    "./ui/MultiSelect": {
+      "types": "./dist/ui/MultiSelect.d.ts",
+      "import": "./dist/ui/MultiSelect.js"
+    },
+    "./ui/NoPermission": {
+      "types": "./dist/ui/NoPermission.d.ts",
+      "import": "./dist/ui/NoPermission.js"
+    },
+    "./ui/NoSearchResults": {
+      "types": "./dist/ui/NoSearchResults.d.ts",
+      "import": "./dist/ui/NoSearchResults.js"
     },
     "./ui/Notice": {
       "types": "./dist/ui/Notice.d.ts",
@@ -169,6 +201,10 @@
       "types": "./dist/ui/Skeleton.d.ts",
       "import": "./dist/ui/Skeleton.js"
     },
+    "./ui/SkipToContent": {
+      "types": "./dist/ui/SkipToContent.d.ts",
+      "import": "./dist/ui/SkipToContent.js"
+    },
     "./ui/SpotIllustration": {
       "types": "./dist/ui/SpotIllustration.d.ts",
       "import": "./dist/ui/SpotIllustration.js"
@@ -176,6 +212,10 @@
     "./ui/StatePanels": {
       "types": "./dist/ui/StatePanels.d.ts",
       "import": "./dist/ui/StatePanels.js"
+    },
+    "./ui/SteppedFlow": {
+      "types": "./dist/ui/SteppedFlow.d.ts",
+      "import": "./dist/ui/SteppedFlow.js"
     },
     "./ui/SwipeHint": {
       "types": "./dist/ui/SwipeHint.d.ts",
@@ -188,6 +228,14 @@
     "./ui/Toc": {
       "types": "./dist/ui/Toc.d.ts",
       "import": "./dist/ui/Toc.js"
+    },
+    "./ui/TraceWaterfall": {
+      "types": "./dist/ui/TraceWaterfall.d.ts",
+      "import": "./dist/ui/TraceWaterfall.js"
+    },
+    "./ui/TreeView": {
+      "types": "./dist/ui/TreeView.d.ts",
+      "import": "./dist/ui/TreeView.js"
     },
     "./ui/WorkspacePageHeader": {
       "types": "./dist/ui/WorkspacePageHeader.d.ts",

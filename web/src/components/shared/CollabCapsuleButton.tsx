@@ -107,7 +107,8 @@ export function CollabCapsuleButton({
         title="Collaborate · Share or go live (⌘⇧L)"
         aria-label="Open collaboration hub"
         className={cn(
-          'inline-flex h-7 items-center gap-1.5 rounded-full border border-edge bg-panel px-2.5 text-xs font-medium text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink',
+          'inline-flex items-center justify-center rounded-full border border-edge bg-panel text-xs font-medium text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink',
+          compact && variant === 'header' ? 'size-11 px-0' : 'h-7 gap-1.5 px-2.5',
           className,
         )}
       >

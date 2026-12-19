@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  <meta name="color-scheme" content="dark light">
+  <link rel="preload" href="{{ 'assets/fonts/outfit.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ 'assets/fonts/dm-sans.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ 'assets/fonts/space-mono-700.woff2' | url }}" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+
+{% block container %}
+  <div class="md-content" data-md-component="content">
+    {% if "navigation.path" in features %}
+      {% include "partials/path.html" %}
+    {% endif %}
+    <article class="md-content__inner md-typeset">
+      {% if page and page.file and page.file.src_uri != "index.md" %}
+        <div class="lb-doc-meta">
+          {% if reading_minutes %}
+            <span class="lb-doc-meta__item">{{ reading_minutes }} min read</span>
+          {% endif %}
+          {% if config.extra.docs_audience == "internal" and page.file.src_uri not in config.extra.public_pages %}
+            <span class="lb-doc-meta__pill lb-doc-meta__pill--internal">Maintainer reference</span>
+          {% elif page.file.src_uri.startswith("web/docs/problem-catalog/") %}
+            <span class="lb-doc-meta__pill">Curriculum</span>
+          {% elif page.file.src_uri.startswith("packages/") %}
+            <span class="lb-doc-meta__pill">SDK &amp; runtime</span>
+          {% endif %}
+          {% if config.repo_url %}
+            <a class="lb-doc-meta__source" href="{{ config.repo_url }}/blob/main/{{ 'README.md' if page.file.src_uri == 'project-overview.md' else page.file.src_uri }}">
+              View on GitHub
+            </a>
+          {% endif %}
+        </div>
+      {% endif %}
+      {% block content %}
+        {% include "partials/content.html" %}
+      {% endblock %}
+    </article>
+  </div>
+{% endblock %}

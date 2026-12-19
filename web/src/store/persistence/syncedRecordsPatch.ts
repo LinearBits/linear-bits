@@ -33,7 +33,7 @@ export function patchSyncedRecordMap(
 }
 
 /** Parse one changed storage value into a single-key patch without scanning siblings. */
-export function buildSingleRecordPatch(
+function buildSingleRecordPatch(
   key: string,
   raw: string | null,
   timestamp: number,

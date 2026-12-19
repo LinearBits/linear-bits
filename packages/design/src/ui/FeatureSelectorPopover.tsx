@@ -280,7 +280,7 @@ export function FeatureSelectorPopover({
                           onFocus={() => setHovered(opt.id)}
                           onBlur={() => setHovered(null)}
                           className={cn(
-                            'relative flex w-[min(6.5rem,32vw)] shrink-0 flex-col items-center gap-1 rounded-md border p-2 text-center transition-[colors,transform,box-shadow] duration-150 active:scale-[0.98]',
+                            'relative flex w-[min(6.5rem,32vw)] shrink-0 flex-col items-center gap-1 rounded-md border p-2 text-center transition-[color,background-color,border-color,transform,box-shadow] duration-150 active:scale-[0.98]',
                             'outline-none focus-visible:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-accent/40',
                             'feature-selector-card',
                             isSelected
@@ -293,6 +293,7 @@ export function FeatureSelectorPopover({
                         >
                           {isSelected && (
                             <Check
+                              aria-hidden="true"
                               className={cn(
                                 'feature-selector-card__check absolute right-1 top-1 h-2.5 w-2.5',
                                 tone.check,

@@ -57,7 +57,7 @@ import {
   type MintRefusal,
 } from './yjsCollabErrors';
 
-export { acceptOptionalCollabToken, collabJitteredRetryDelayMs, collabRetryDelayMs };
+export { acceptOptionalCollabToken, collabRetryDelayMs };
 
 /** How long a rebuilt connection has to hold before its failures stop counting. */
 const RECOVERY_STABLE_MS = 10_000;

@@ -451,7 +451,7 @@ export function NotificationCenter({
 
               {tab === 'inbox' ? (
                 <>
-                  <div className="flex shrink-0 items-center justify-between gap-1.5 border-b border-edge/60 bg-panel2/40 px-2 py-1">
+                  <div className="flex shrink-0 items-start justify-between gap-1.5 border-b border-edge/60 bg-panel2/40 px-2 py-1">
                     <NotificationSourceTabs
                       options={moduleFilters}
                       value={moduleFilter}
