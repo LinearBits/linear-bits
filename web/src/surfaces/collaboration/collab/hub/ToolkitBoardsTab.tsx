@@ -28,59 +28,59 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
   }, [toolkitPanelLoader]);
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Shared Session Timer */}
+    <div className="flex flex-col gap-3.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
-          <div className="flex items-center gap-2">
-            <Clock size={14} className="text-accent" aria-hidden />
-            <h4 className="collab-hub__section-title">Session timer</h4>
-            {countdown ? (
-              <span className="font-mono text-sm font-bold tabular-nums text-ink">{countdown}</span>
-            ) : null}
+          <div className="flex items-center gap-3">
+            <span className="grid size-9 place-items-center rounded-lg bg-accentbg text-accent">
+              <Clock size={16} aria-hidden />
+            </span>
+            <div>
+              <h4 className="collab-hub__section-title">Session timer</h4>
+              <p className="collab-hub__section-sub">Synchronized countdown across the room.</p>
+            </div>
           </div>
-          {collab.isHost ? (
-            <div className="collab-hub__row">
-              {[5, 15, 30, 45].map((mins) => (
+          <span className="collab-hub__timer-readout" aria-live="off">
+            {countdown ?? '--:--'}
+          </span>
+        </div>
+
+        {collab.isHost ? (
+          <div className="collab-hub__row border-t border-border-muted pt-3">
+            {[5, 15, 30, 45].map((mins) => (
+              <button
+                key={mins}
+                type="button"
+                className="collab-hub__btn-ghost tabular-nums"
+                onClick={() => collab.startTimer(mins * 60_000)}
+              >
+                {mins}m
+              </button>
+            ))}
+            {timer?.durationMs ? (
+              <>
                 <button
-                  key={mins}
+                  type="button"
+                  className="collab-hub__btn-primary ml-auto"
+                  onClick={() => (timer.running ? collab.pauseTimer() : collab.resumeTimer())}
+                >
+                  {timer.running ? <Pause size={12} aria-hidden /> : <Play size={12} aria-hidden />}
+                  {timer.running ? 'Pause' : 'Resume'}
+                </button>
+                <button
                   type="button"
                   className="collab-hub__btn-ghost"
-                  onClick={() => collab.startTimer(mins * 60_000)}
+                  onClick={() => collab.resetTimer()}
+                  aria-label="Reset timer"
                 >
-                  {mins}m
+                  <RotateCcw size={12} aria-hidden />
                 </button>
-              ))}
-              {timer?.durationMs ? (
-                <>
-                  <button
-                    type="button"
-                    className="collab-hub__btn-ghost"
-                    onClick={() => (timer.running ? collab.pauseTimer() : collab.resumeTimer())}
-                  >
-                    {timer.running ? (
-                      <Pause size={12} aria-hidden />
-                    ) : (
-                      <Play size={12} aria-hidden />
-                    )}
-                    {timer.running ? 'Pause' : 'Resume'}
-                  </button>
-                  <button
-                    type="button"
-                    className="collab-hub__btn-ghost"
-                    onClick={() => collab.resetTimer()}
-                    aria-label="Reset timer"
-                  >
-                    <RotateCcw size={12} aria-hidden />
-                  </button>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
-      {/* Interactive Session Toolkit (9 tools) */}
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
           <div>
@@ -92,7 +92,11 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
         </div>
         {LazyToolkit ? (
           <Suspense
-            fallback={<div className="py-6 text-center text-xs text-ink3">Loading toolkit…</div>}
+            fallback={
+              <div className="py-8 text-center text-xs text-ink3" role="status">
+                Loading toolkit…
+              </div>
+            }
           >
             <LazyToolkit onCloseHub={onCloseHub} />
           </Suspense>
@@ -103,7 +107,6 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
         )}
       </div>
 
-      {/* Saved Canvases & Boards */}
       <div className="collab-hub__card">
         <h4 className="collab-hub__section-title">Saved canvases &amp; boards</h4>
         <SavedCanvasesPanel />

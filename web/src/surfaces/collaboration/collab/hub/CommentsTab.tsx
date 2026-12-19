@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, MessageSquarePlus, RotateCcw, Search, Trash2 } from 'lucide-react';
+import { initialsOf } from '@/lib/utils/initials';
 import { useCanvasCollab } from '../canvasCollabContext';
 import {
   canWriteComments,
@@ -62,10 +63,10 @@ export function CommentsTab() {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
-          <div className="collab-hub__row">
+          <div className="collab-hub__segmented" role="group" aria-label="Filter comments">
             {(
               [
                 ['open', `Open (${openCount})`],
@@ -76,8 +77,9 @@ export function CommentsTab() {
               <button
                 key={key}
                 type="button"
-                className="collab-hub__btn-ghost"
+                className="collab-hub__seg-btn tabular-nums"
                 data-active={filter === key}
+                aria-pressed={filter === key}
                 onClick={() => setFilter(key)}
               >
                 {label}
@@ -86,7 +88,7 @@ export function CommentsTab() {
           </div>
           <label className="relative flex items-center">
             <Search
-              size={12}
+              size={13}
               className="pointer-events-none absolute left-2.5 text-ink3"
               aria-hidden
             />
@@ -95,7 +97,7 @@ export function CommentsTab() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter comments…"
-              className="collab-hub__input w-40 pl-7"
+              className="collab-hub__input w-48 pl-8"
             />
           </label>
         </div>
@@ -120,7 +122,7 @@ export function CommentsTab() {
                 ))}
               </div>
             ) : null}
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 value={newText}
@@ -134,7 +136,7 @@ export function CommentsTab() {
                   }
                 }}
                 maxLength={MAX_COMMENT_CHARS}
-                placeholder="Add comment thread (use @ to mention)…"
+                placeholder="Start a comment thread (use @ to mention)…"
                 aria-label="New comment"
                 className="collab-hub__input flex-1"
               />
@@ -157,9 +159,11 @@ export function CommentsTab() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="collab-hub__card">
-          <p className="m-0 py-4 text-center text-xs text-ink3">
-            No {filter === 'all' ? '' : `${filter} `}comments yet.
+        <div className="collab-hub__card items-center py-8 text-center">
+          <p className="m-0 text-xs text-ink3">
+            {query.trim()
+              ? `No ${filter === 'all' ? '' : `${filter} `}comments match “${query.trim()}”.`
+              : `No ${filter === 'all' ? '' : `${filter} `}comments yet.`}
           </p>
         </div>
       ) : (
@@ -171,11 +175,17 @@ export function CommentsTab() {
             <div key={c.id} className="collab-hub__card">
               <div className="collab-hub__section-head">
                 <div className="flex items-center gap-2 text-xs">
+                  <span
+                    className="collab-hub__avatar size-6 bg-panel2 text-[9.5px] text-ink2"
+                    aria-hidden
+                  >
+                    {initialsOf(c.authorName)}
+                  </span>
                   <strong className="text-ink">{c.authorName}</strong>
                   <span className="collab-hub__tag">{c.resolved ? 'Resolved' : 'Open'}</span>
                 </div>
                 {canWrite ? (
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       className="collab-hub__btn-ghost"
@@ -230,7 +240,10 @@ export function CommentsTab() {
               </div>
 
               {(c.replies ?? []).length > 0 ? (
-                <div className="flex flex-col gap-1.5 border-l-2 border-edge pl-2.5">
+                <div
+                  className="flex flex-col gap-1.5 border-l-2 pl-3"
+                  style={{ borderColor: 'color-mix(in srgb, var(--accent) 42%, var(--edge))' }}
+                >
                   {(c.replies ?? []).map((r) => (
                     <div key={r.id} className="text-xs text-ink2 [overflow-wrap:anywhere]">
                       <strong className="text-ink">{r.authorName}: </strong>
@@ -241,7 +254,7 @@ export function CommentsTab() {
               ) : null}
 
               {canWrite ? (
-                <div className="flex items-center gap-1.5 pt-1">
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="text"
                     value={reply}
@@ -257,7 +270,7 @@ export function CommentsTab() {
                       }
                     }}
                     maxLength={MAX_COMMENT_CHARS}
-                    placeholder="Reply…"
+                    placeholder="Write a reply…"
                     aria-label="Reply to comment"
                     className="collab-hub__input flex-1"
                   />

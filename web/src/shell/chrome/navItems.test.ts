@@ -262,7 +262,8 @@ describe('useNavItems', () => {
     const practice = result.current.primary.find((item) => item.id === 'plans');
     expect(practice?.planLocked).toBe(true);
     const practiceMenu = practice?.menu ?? [];
-    expect(practiceMenu.find((item) => item.id === 'interviews')?.planLocked).toBe(true);
+    // Collaboration & Scheduling are consolidated into CollabHeaderCapsule (single entry).
+    expect(practiceMenu.find((item) => item.id === 'interviews')).toBeUndefined();
     // Games stay open on this plan, so the Dojo entry carries no lock.
     expect(practiceMenu.find((item) => item.id === 'dojo')?.planLocked).toBeUndefined();
     const problems = result.current.primary
@@ -407,12 +408,12 @@ describe('useNavItems', () => {
     const me = result.current.primary.find((item) => item.id === 'my-learning');
     expect(me?.menu).toBeUndefined();
     const practice = result.current.primary.find((item) => item.id === 'plans');
-    expect(practice?.menu?.map((item) => item.id)).toContain('interviews');
+    expect(practice?.menu?.map((item) => item.id)).not.toContain('interviews');
     expect(practice?.menu?.map((item) => item.id)).toContain('dojo');
     const memory = result.current.primary.find((item) => item.id === 'memory');
     expect(memory?.menu).toBeUndefined();
     const mastery = result.current.primary.find((item) => item.id === 'mastery');
-    expect(mastery?.menu?.map((item) => item.id)).toContain('calendly');
+    expect(mastery?.menu?.map((item) => item.id)).not.toContain('calendly');
     expect(mastery?.menu?.map((item) => item.id)).toContain('analytics');
     expect(result.current.groups.find((group) => group.id === 'interviews')).toBeUndefined();
   });
@@ -432,14 +433,13 @@ describe('useNavItems', () => {
     flags.jobs_customers = false;
   });
 
-  it('sends Scheduling through /calendly, which hands Jobs viewers to the Jobs scheduler', () => {
+  it('keeps Scheduling out of the Mastery dropdown in favor of the unified Collaboration hub', () => {
     signIn();
     mockAuth.profile = { id: 'a', admin_role: 'admin' };
-    renderHook(() => useNavItems())
-      .result.current.primary.find((item) => item.id === 'mastery')
-      ?.menu?.find((item) => item.id === 'calendly')
-      ?.onSelect();
-    expect(nav.enterCalendly).toHaveBeenCalledOnce();
+    const mastery = renderHook(() => useNavItems()).result.current.primary.find(
+      (item) => item.id === 'mastery',
+    );
+    expect(mastery?.menu?.find((item) => item.id === 'calendly')).toBeUndefined();
   });
 
   it('groups Courses, Problems, and Full-Stack Hub into the Courses header pill', () => {

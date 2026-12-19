@@ -136,6 +136,9 @@ body {
   --z-checkout: 110;
   --z-auth: 120;
   --z-toast: 200;
+  /* Anchored popovers and toggletips portaled to <body> (tooltips, timestamp and
+     selector panels) must float above whichever modal or toast hosts their trigger. */
+  --z-popover: 400;
   --z-escape: 1200;
   --z-scrim-escape: 1300;
   --z-drag: 9999;

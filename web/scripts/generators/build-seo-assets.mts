@@ -29,6 +29,7 @@ import {
 } from '@/surfaces/learning/learn/public-problems/publicProblemsSeo';
 import {
   CANONICAL_ORIGIN,
+  CMS_PAGE_SEO_KEYS,
   SEO_ROUTES,
   buildLlmsFullTxt,
   buildLlmsTxt,
@@ -351,6 +352,30 @@ function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string,
   map.set('/showcase', '/learn/memory/rooms');
   map.set('/erp/big-o-city', '/learn/memory/worlds');
   map.set('/erp/palaces', '/learn/memory/worlds');
+  // Legacy mailed IDs whose canonical Memory Rooms use *-core slugs.
+  map.set(
+    '/learn/problems/prep-strings-is-palindrome',
+    '/learn/memory/rooms#p/valid-palindrome-core',
+  );
+  map.set('/learn/problems/prep-sorting-3sum', '/learn/memory/rooms#p/three-sum-core');
+  // CMS legal/help aliases whose canonical pages live at top-level paths.
+  // Auto-derived from CMS_PAGE_SEO_KEYS so new first-class CMS routes never
+  // serve a conflicting 200 noindex static shell at /pages/<slug>.
+  for (const [slug, key] of Object.entries(CMS_PAGE_SEO_KEYS)) {
+    const aliasPath = `/pages/${slug}`;
+    const canonicalPath = seoRoute(key).path;
+    if (canonicalPath !== aliasPath) map.set(aliasPath, canonicalPath);
+  }
+  // Legacy marketing and hub aliases — answer 301 at the edge instead of
+  // serving a 200 noindex SPA shell that only redirects after JS boots.
+  map.set('/store', '/pricing');
+  map.set('/dojo', '/learn/dojo');
+  map.set('/company-prep', '/learn/plans');
+  map.set('/why-you-forget', '/home');
+  map.set('/spaced-repetition', '/home');
+  map.set('/anki-vs-memory-room', '/home');
+  map.set('/why-you-blank', '/home');
+  map.set('/vs-coding-drills', '/home');
   for (const move of packCourseMoves) {
     const courseTarget = `/learn/map/${encodeURIComponent(move.courseId)}`;
     map.set(`/learn/map/${encodeURIComponent(move.sourceCourseId)}`, courseTarget);
@@ -469,8 +494,12 @@ async function emitSeoAssets(): Promise<void> {
     "import type { PublicProblemPreview } from '../publicProblemPreviewContract';\n\n" +
     `export const PUBLIC_PROBLEM_PREVIEW_SNAPSHOT: readonly PublicProblemPreview[] = ${JSON.stringify(PUBLIC_PROBLEM_PREVIEWS, null, 2)};\n`;
 
+  const redirects = seoRedirects(seoRouteShells);
   const targets: [string, string][] = [
-    [join(publicDir, 'robots.txt'), buildRobotsTxt(origin)],
+    [
+      join(publicDir, 'robots.txt'),
+      buildRobotsTxt(origin, { redirectPaths: Object.keys(redirects) }),
+    ],
     [
       join(publicDir, 'sitemap.xml'),
       // No `lastmod`: without real per-page change tracking, a build-date stamp on
@@ -480,10 +509,7 @@ async function emitSeoAssets(): Promise<void> {
     [join(publicDir, 'llms.txt'), buildLlmsTxt(origin, LLMS_ROUTES)],
     [join(publicDir, 'llms-full.txt'), buildLlmsFullTxt(origin, llmsContent, ALL_INDEXABLE_ROUTES)],
     [join(publicDir, 'seo-route-shells.json'), `${JSON.stringify(seoRouteShells, null, 2)}\n`],
-    [
-      join(publicDir, 'seo-redirects.json'),
-      `${JSON.stringify(seoRedirects(seoRouteShells), null, 2)}\n`,
-    ],
+    [join(publicDir, 'seo-redirects.json'), `${JSON.stringify(redirects, null, 2)}\n`],
     [statementMetadataPath, statementMetadata],
     ...metadataShardFiles,
     [join(statementMetadataShardsDir, 'index.ts'), metadataShardIndex],

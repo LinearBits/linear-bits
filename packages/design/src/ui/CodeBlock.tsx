@@ -72,7 +72,7 @@ export function CodeBlock({
                 className={cn(
                   focusRing,
                   RADIUS_CTRL,
-                  'inline-flex items-center gap-1 border border-border-control bg-control px-2 py-0.5 text-[11px] font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:text-ink',
+                  'inline-flex items-center gap-1 border border-border-control bg-control px-2 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:text-ink',
                 )}
               >
                 {copied ? (

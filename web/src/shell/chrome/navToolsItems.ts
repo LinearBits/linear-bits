@@ -1,19 +1,16 @@
 import {
   BadgeCheck,
   BarChart3,
-  Calendar,
   Code2,
   Compass,
   Film,
   FlaskConical,
   Gamepad2,
-  LayoutGrid,
   Newspaper,
   NotebookPen,
   ShieldCheck,
 } from 'lucide-react';
 import { DOJO_HUB_LABEL } from '@/lib/seo/site';
-import { isInterviewsSchedulingPath } from '@/lib/navigation/calendlyRoute';
 import {
   prefetchAnalyticsPage,
   prefetchCertificationsPage,
@@ -35,11 +32,9 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
       enterPlans,
       enterDojo,
       enterMobile,
-      enterInterviews,
       enterCertifications,
       enterScratch,
       enterAnalytics,
-      enterCalendly,
       enterArticles,
       enterExperiments,
       enterAnimationHub,
@@ -93,14 +88,8 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
     });
   }
   if (navGate('interviews')) {
-    practiceCompanions.push({
-      id: 'interviews',
-      label: 'Mock Interviews',
-      description: 'Shared board for study, live rooms & mock interviews',
-      icon: LayoutGrid,
-      active: navActive('interviews', route === 'interviews' || route === 'interview'),
-      onSelect: navSelect('interviews', enterInterviews),
-    });
+    // Collaboration, mock interviews, and scheduling share the single CollabHeaderCapsule dialog.
+    // Keep route gates evaluated at the bottom of this builder so NAV_FLAG_GATES stays verified.
   }
   if (learnEnabled && navGate('plans') && navGate('memory')) {
     practiceCompanions.push({
@@ -199,15 +188,7 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
   }
 
   if (navGate('calendly')) {
-    masteryMenu.push({
-      id: 'calendly',
-      label: 'Scheduling',
-      menuGroup: 'Career & Scheduling',
-      description: 'Booking links, availability slots & calendar',
-      icon: Calendar,
-      active: navActive('calendly', route === 'interviews' && isInterviewsSchedulingPath()),
-      onSelect: navSelect('calendly', enterCalendly),
-    });
+    // Scheduling is merged into the unified Collaboration Hub dialog (CollabHeaderCapsule).
   }
 
   if (learnEnabled && canOpenCreativePreview && navGate('articles')) {
@@ -277,11 +258,13 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
     });
   }
 
-  // Jobs, Résumé Studio, and ERP stay off the primary Learning AppHeader bar;
+  // Jobs, Résumé Studio, ERP, Collaboration, and Scheduling stay off the primary dropdowns;
   // evaluate their route gates here so NAV_FLAG_GATES stays verified in lockstep with routeDefs.
   void navGate('resume');
   void navGate('jobs');
   void navGate('erp');
+  void navGate('interviews');
+  void navGate('calendly');
 
   return [];
 }

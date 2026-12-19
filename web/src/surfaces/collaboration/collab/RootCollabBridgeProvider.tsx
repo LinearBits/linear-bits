@@ -14,9 +14,8 @@ import { defaultSession } from '@/lib/session/types';
 import {
   detectAutoCollabFromLocation,
   useCollabBridgeStore,
-  type CollabToolkitPanelProps,
+  type CollabHubSlotsModule,
 } from '@/store/collab';
-import type { ComponentType } from 'react';
 import {
   CanvasCollabContext,
   CanvasHostActivityContext,
@@ -271,10 +270,7 @@ export function RootCollabBridgeProvider({
   toolkitPanelLoader,
 }: {
   children: ReactNode;
-  toolkitPanelLoader?: () => Promise<{
-    default: ComponentType<CollabToolkitPanelProps>;
-    AdmissionQueue?: ComponentType<{ compact?: boolean }>;
-  }>;
+  toolkitPanelLoader?: () => Promise<CollabHubSlotsModule>;
 }) {
   const [store] = useState(createBridgeContextStore);
   const runtimeRequested = useCollabBridgeStore((s) => s.runtimeRequested);

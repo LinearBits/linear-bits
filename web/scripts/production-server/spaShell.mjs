@@ -352,5 +352,8 @@ export function shellVariantKey(pathname, forceNoindex = false) {
   const suffix = forceNoindex ? '\u0000forceNoindex' : '';
   const route = SEO_ROUTE_SHELLS[normalized];
   if (route && typeof route === 'object') return `${normalized}${suffix}`;
-  return `${PUBLIC_SITEMAP_PATHS.has(normalized) ? '\u0000verbatim' : '\u0000noindex'}${suffix}`;
+  if (!forceNoindex && PUBLIC_SITEMAP_PATHS.has(normalized)) {
+    return normalized === '/' ? '\u0000verbatim' : '\u0000sitemapNoShell';
+  }
+  return `${spaFallbackStatus(normalized) === 404 ? '\u0000notFound' : '\u0000noindex'}${suffix}`;
 }

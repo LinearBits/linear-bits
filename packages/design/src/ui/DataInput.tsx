@@ -136,7 +136,7 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
               onClick={handleToggleReveal}
               className={cn(
                 focusRing,
-                'inline-flex h-6 items-center gap-1 rounded-[4px] border border-edge bg-surface-75 px-1.5 text-[11px] font-medium text-ink2 transition-colors hover:border-border-control hover:bg-panel2 hover:text-ink pointer-coarse:min-h-9',
+                'inline-flex h-6 items-center gap-1 rounded-[4px] border border-edge bg-surface-75 px-1.5 text-xs font-medium text-ink2 transition-colors hover:border-border-control hover:bg-panel2 hover:text-ink pointer-coarse:min-h-9',
               )}
             >
               {revealed ? (
@@ -155,7 +155,7 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
               onClick={handleCopy}
               className={cn(
                 focusRing,
-                'inline-flex h-6 items-center gap-1 rounded-[4px] border border-edge bg-surface-75 px-1.5 text-[11px] font-medium text-ink2 transition hover:border-border-control hover:bg-panel2 hover:text-ink pointer-coarse:min-h-9',
+                'inline-flex h-6 items-center gap-1 rounded-[4px] border border-edge bg-surface-75 px-1.5 text-xs font-medium text-ink2 transition hover:border-border-control hover:bg-panel2 hover:text-ink pointer-coarse:min-h-9',
                 showCopyOnHover &&
                   !copied &&
                   'opacity-0 group-hover/data-input:opacity-100 group-focus-within/data-input:opacity-100',

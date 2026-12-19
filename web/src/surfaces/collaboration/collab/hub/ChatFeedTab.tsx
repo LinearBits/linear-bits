@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, Send } from 'lucide-react';
+import { ArrowDown, Radio, Send } from 'lucide-react';
 import { ReactionBar } from '@/components/chat';
+import { initialsOf } from '@/lib/utils/initials';
+import { useCollabBridgeStore } from '@/store/collab';
 import { useCanvasCollab, useCanvasHostActivity } from '../canvasCollabContext';
 import { renderMentionText, useMentionPicker } from './mentionUtils';
 
 export function ChatFeedTab() {
   const collab = useCanvasCollab();
   const { hostCandidateActivity } = useCanvasHostActivity();
+  const setHubTab = useCollabBridgeStore((s) => s.setHubTab);
+  const summaryPeers = useCollabBridgeStore((s) => s.summary.peers);
   const comms = collab.comms;
 
   const [draft, setDraft] = useState('');
@@ -23,6 +27,14 @@ export function ChatFeedTab() {
     () => [...collab.players, ...collab.spectators],
     [collab.players, collab.spectators],
   );
+  const colorByName = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of summaryPeers) {
+      map.set(p.name.trim().toLowerCase(), p.color);
+    }
+    return map;
+  }, [summaryPeers]);
+
   const mention = useMentionPicker(
     draft,
     setDraft,
@@ -51,25 +63,32 @@ export function ChatFeedTab() {
 
   if (!collab.isCollaborating || !comms) {
     return (
-      <div className="collab-hub__card">
-        <h4 className="collab-hub__section-title">Room chat & live feed</h4>
-        <p className="m-0 text-xs text-ink3">
-          Start or join a live room from <strong>Room &amp; Share</strong> to send messages,
-          @mentions, and live reactions across everyone in the session.
+      <div className="collab-hub__card items-start">
+        <h4 className="collab-hub__section-title">Room chat &amp; live feed</h4>
+        <p className="m-0 text-xs leading-relaxed text-ink3">
+          Start or join a live room to message everyone in the session with @mentions and live
+          reactions.
         </p>
+        <button type="button" className="collab-hub__btn-primary" onClick={() => setHubTab('room')}>
+          <Radio size={13} aria-hidden />
+          Go to Room &amp; share
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3.5">
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
-          <h4 className="collab-hub__section-title">Chat</h4>
+          <div>
+            <h4 className="collab-hub__section-title">Room chat</h4>
+            <p className="collab-hub__section-sub">Type @ to mention anyone in this room.</p>
+          </div>
           <ReactionBar
             onPick={(emoji) => comms.sendReaction(emoji)}
             className="gap-1"
-            buttonClassName="h-6 w-6 text-xs"
+            buttonClassName="h-7 w-7 text-xs"
           />
         </div>
 
@@ -79,7 +98,7 @@ export function ChatFeedTab() {
           aria-live="polite"
           aria-relevant="additions"
           aria-label="Room chat messages"
-          className="flex max-h-64 min-h-[160px] flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-panel2 p-2.5 text-xs"
+          className="flex max-h-80 min-h-[220px] flex-col gap-2.5 overflow-y-auto rounded-xl border border-edge bg-bg p-3 text-xs"
           onScroll={({ currentTarget: el }) => {
             const away = el.scrollHeight - el.scrollTop - el.clientHeight >= 60;
             setReadThrough((prev) =>
@@ -88,27 +107,51 @@ export function ChatFeedTab() {
           }}
         >
           {messages.length === 0 ? (
-            <div className="m-auto py-8 text-center text-ink3">
-              No messages yet — type <code className="rounded bg-panel px-1">@</code> to mention
-              someone.
+            <div className="m-auto py-10 text-center text-ink3">
+              No messages yet — say hi or mention a teammate with{' '}
+              <code className="rounded bg-panel2 px-1 py-0.5 font-mono">@</code>.
             </div>
           ) : (
             messages.map((msg) => {
               const mine = Boolean(comms.selfAuthorKey && msg.authorKey === comms.selfAuthorKey);
+              const peerColor = colorByName.get(msg.name.trim().toLowerCase());
               return (
                 <div
                   key={msg.id}
                   className={
                     mine
-                      ? 'ml-auto max-w-[85%] rounded-lg bg-accentbg px-2.5 py-1.5 text-ink'
-                      : 'mr-auto max-w-[85%] rounded-lg border border-edge bg-panel px-2.5 py-1.5 text-ink'
+                      ? 'ml-auto flex max-w-[82%] flex-col items-end gap-0.5'
+                      : 'mr-auto flex max-w-[82%] items-start gap-2'
                   }
                 >
-                  <div className="mb-0.5 flex items-baseline gap-2 text-[10px] text-ink3">
-                    <span className="font-semibold text-ink2">{mine ? 'You' : msg.name}</span>
-                  </div>
-                  <div className="[overflow-wrap:anywhere]">
-                    {renderMentionText(msg.text, allPeers)}
+                  {!mine ? (
+                    <span
+                      className="collab-hub__avatar mt-0.5 size-6 text-[9.5px]"
+                      style={{ backgroundColor: peerColor ?? 'var(--accent)' }}
+                      aria-hidden
+                    >
+                      {initialsOf(msg.name)}
+                    </span>
+                  ) : null}
+                  <div className="min-w-0">
+                    <div
+                      className={
+                        mine
+                          ? 'mb-0.5 text-right text-[10.5px] font-medium text-ink3'
+                          : 'mb-0.5 text-[10.5px] font-medium text-ink3'
+                      }
+                    >
+                      {mine ? 'You' : msg.name}
+                    </div>
+                    <div
+                      className={
+                        mine
+                          ? 'rounded-2xl rounded-tr-sm bg-accentbg px-3 py-2 text-ink [overflow-wrap:anywhere]'
+                          : 'rounded-2xl rounded-tl-sm border border-edge bg-panel px-3 py-2 text-ink [overflow-wrap:anywhere]'
+                      }
+                    >
+                      {renderMentionText(msg.text, allPeers)}
+                    </div>
                   </div>
                 </div>
               );
@@ -149,7 +192,7 @@ export function ChatFeedTab() {
             </div>
           ) : null}
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <input
               type="text"
               value={draft}
@@ -183,17 +226,20 @@ export function ChatFeedTab() {
       {hostCandidateActivity.length > 0 ? (
         <div className="collab-hub__card">
           <h4 className="collab-hub__section-title">Candidate timeline (host only)</h4>
-          <ul className="m-0 flex max-h-36 list-none flex-col gap-1 overflow-y-auto p-0 text-xs text-ink2">
+          <ul className="m-0 flex max-h-40 list-none flex-col gap-1.5 overflow-y-auto p-0 text-xs text-ink2">
             {hostCandidateActivity
               .slice(-12)
               .reverse()
               .map((ev, idx) => (
-                <li key={`${ev.at}-${idx}`} className="flex items-center justify-between gap-2">
+                <li
+                  key={`${ev.at}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-surface-75 px-2.5 py-1.5"
+                >
                   <span>
                     {ev.kind}
                     {ev.nodeId ? ` · ${ev.nodeId}` : ''}
                   </span>
-                  <span className="font-mono text-[11px] text-ink3">
+                  <span className="font-mono text-[11px] tabular-nums text-ink3">
                     {new Date(ev.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </li>

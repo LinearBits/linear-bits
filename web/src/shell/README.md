@@ -103,9 +103,11 @@ runner.
 ## Cross-surface collaboration chrome
 
 - `AppHeader` mounts `CollabHeaderCapsule` in its LinearBits utility cluster (omitting `/erp`, `/jobs`,
-  and `/admin`), backed by `store/collab/collabBridgeStore.ts` (`useCollabSurface` in `hooks/`) so
-  cold boot loads 0 KB of Yjs or realtime transport until a session is started, opened (`⌘⇧L`), or
-  present in URL parameters (`?room=`, `?guestToken=`, `?canvas=`, `?poker=`).
+  and `/admin`) as the single navigation entry point to the unified Collaboration Hub dialog
+  (Overview, Boards & Rooms, Scheduling, Room & Share, People & Access, Chat & Feed, Comments, and
+  Toolkit & Saved). It is backed by `store/collab/collabBridgeStore.ts` (`useCollabSurface` in
+  `hooks/`) so cold boot loads 0 KB of Yjs or realtime transport until a session is started, opened
+  (`⌘⇧L`), or present in URL parameters (`?room=`, `?guestToken=`, `?canvas=`, `?poker=`).
 - `RootCollabBridgeProvider` wraps `<AppFrame />` in `App.tsx` with stable identity slots and lazily
   mounts `GlobalCollabRuntime` as a sibling on demand so route switches preserve live collaboration
   across Problem Studio, Articles, 3D Rooms, Scratch, Canvases, and Interview/Study boards without

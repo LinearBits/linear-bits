@@ -75,7 +75,7 @@ function CopyableTimestampRow({
       type="button"
       onClick={onCopy}
       className={cn(
-        'group flex w-full items-center gap-2 rounded-[4px] px-2 py-1 text-start font-mono text-[11px] transition-colors hover:bg-panel2',
+        'group flex w-full items-center gap-2 rounded-[4px] px-2 py-1 text-start font-mono text-xs transition-colors hover:bg-panel2',
         copied && 'bg-panel2',
       )}
     >
@@ -153,7 +153,7 @@ export function TimestampInfo({
               role="dialog"
               aria-label="Timestamp details"
               style={panelStyle}
-              className="fixed z-[var(--z-dropdown,60)] w-72 rounded-[var(--radius)] border border-edge bg-panel p-1.5 shadow-lg"
+              className="fixed z-[var(--z-popover,400)] w-72 rounded-[var(--radius)] border border-edge bg-panel p-1.5 shadow-lg"
             >
               <div className="mb-1 flex items-center justify-between px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.06em] text-ink3">
                 <span>Timestamp</span>

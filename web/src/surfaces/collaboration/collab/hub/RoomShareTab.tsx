@@ -14,18 +14,18 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { normalizeRoomCode } from '@linearbits/realtime';
+import { isAnonymousHost, openGoLiveSignIn } from '@/hooks/anonymousHost';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
-import { publicSessionMeta } from '@/surfaces/collaboration/realtime/roomState';
-import { useAuth } from '@/platform/session/authContext';
 import { copyText } from '@/platform/clipboard';
+import { useAuth } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { useCollabBridgeStore } from '@/store/collab';
 import { buildInviteUrl, buildShareUrl, readShareFromUrl } from '@/store/navigation/shareState';
 import { useWorkspaceNavigation } from '@/store/workspace';
+import { publicSessionMeta } from '@/surfaces/collaboration/realtime/roomState';
 import { useCanvasCollab } from '../canvasCollabContext';
 import { useInterviewInviteUrl } from '../useInterviewInviteUrl';
-import { isAnonymousHost, openGoLiveSignIn } from '@/hooks/anonymousHost';
 
 function downloadText(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -36,7 +36,6 @@ function downloadText(filename: string, content: string, mime: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  // Defer revocation so Safari and large downloads finish reading the blob.
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
@@ -55,6 +54,7 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<'code' | 'invite' | 'snapshot' | null>(null);
   const [showQr, setShowQr] = useState(false);
+
   const LazyAdmissionQueue = useMemo(() => {
     if (!toolkitPanelLoader) return null;
     return lazy(async () => {
@@ -233,84 +233,102 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3.5">
       {!collab.isCollaborating ? (
-        <div className="collab-hub__card">
-          <div className="collab-hub__section-head">
+        <div className="collab-hub__room-grid">
+          <div className="collab-hub__card">
             <div>
               <h4 className="collab-hub__section-title">Start a live session</h4>
               <p className="collab-hub__section-sub">
-                Work together in real time across boards, problems, articles, 3D rooms, and
-                scratchpad.
+                Sync cursors, edits, comments, and chat across boards, problems, articles, 3D rooms,
+                and scratchpad.
               </p>
             </div>
-          </div>
-          <div className="collab-hub__row">
-            <button
-              type="button"
-              className="collab-hub__btn-primary"
-              disabled={busy !== null}
-              onClick={() => void startLiveCollab()}
-            >
-              <Play size={13} aria-hidden />
-              {busy === 'collab' ? 'Starting…' : 'Start Collab Session'}
-            </button>
-            <button
-              type="button"
-              className="collab-hub__btn-ghost"
-              disabled={busy !== null}
-              onClick={() => void startLiveInterview()}
-            >
-              <Sparkles size={13} aria-hidden />
-              {busy === 'interview' ? 'Starting…' : 'Start Interview Room'}
-            </button>
-            {surface?.onAddToBoard ? (
+            <div className="collab-hub__row">
+              <button
+                type="button"
+                className="collab-hub__btn-primary"
+                disabled={busy !== null}
+                onClick={() => void startLiveCollab()}
+              >
+                <Play size={13} aria-hidden />
+                {busy === 'collab' ? 'Starting…' : 'Start collab session'}
+              </button>
               <button
                 type="button"
                 className="collab-hub__btn-ghost"
-                onClick={() => {
-                  onCloseHub();
-                  surface.onAddToBoard?.();
-                }}
+                disabled={busy !== null}
+                onClick={() => void startLiveInterview()}
               >
-                <ExternalLink size={13} aria-hidden />
-                {surface.addToBoardLabel ?? 'Open on Board'}
+                <Sparkles size={13} aria-hidden />
+                {busy === 'interview' ? 'Starting…' : 'Start interview room'}
               </button>
-            ) : null}
+              {surface?.onAddToBoard ? (
+                <button
+                  type="button"
+                  className="collab-hub__btn-ghost"
+                  onClick={() => {
+                    onCloseHub();
+                    surface.onAddToBoard?.();
+                  }}
+                >
+                  <ExternalLink size={13} aria-hidden />
+                  {surface.addToBoardLabel ?? 'Open on board'}
+                </button>
+              ) : null}
+            </div>
           </div>
 
-          <form onSubmit={handleJoin} className="collab-hub__row pt-1">
-            <input
-              type="text"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              placeholder="Enter room code to join…"
-              aria-label="Room code"
-              className="collab-hub__input flex-1"
-            />
-            <button type="submit" className="collab-hub__btn-ghost">
-              <UserPlus size={13} aria-hidden />
-              Join room
-            </button>
+          <form onSubmit={handleJoin} className="collab-hub__card justify-between">
+            <div>
+              <h4 className="collab-hub__section-title">Join an existing room</h4>
+              <p className="collab-hub__section-sub">
+                Enter a teammate’s room code to sync right into their live session.
+              </p>
+            </div>
+            <div className="collab-hub__row">
+              <input
+                type="text"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+                placeholder="Room code (e.g. LB-4092)"
+                aria-label="Room code"
+                className="collab-hub__input flex-1 font-mono"
+              />
+              <button type="submit" className="collab-hub__btn-primary">
+                <UserPlus size={13} aria-hidden />
+                Join room
+              </button>
+            </div>
           </form>
 
           {error || quickActionError || collab.error ? (
-            <p className="m-0 text-xs text-bad" role="alert">
+            <p className="col-span-full m-0 text-xs text-bad" role="alert">
               {error || quickActionError || collab.error}
             </p>
           ) : null}
         </div>
       ) : (
-        <div className="collab-hub__card">
+        <div className="collab-hub__room-hero">
           <div className="collab-hub__section-head">
-            <div>
-              <h4 className="collab-hub__section-title">Live room {collab.room}</h4>
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="collab-hub__live-dot" aria-hidden />
+                <h4 className="collab-hub__section-title">Live room</h4>
+                <span className="collab-hub__tag">
+                  {collab.role === 'host'
+                    ? 'Host'
+                    : collab.role === 'spectator'
+                      ? 'Viewer'
+                      : 'Guest'}
+                </span>
+              </div>
               <p className="collab-hub__section-sub">
                 {collab.session.kind === 'interview'
                   ? collab.session.boardPurpose === 'study'
-                    ? 'Shared study board · continuous Yjs sync'
-                    : 'Interview session · continuous Yjs sync'
-                  : 'Collaborative session'}
+                    ? 'Shared study board with continuous Yjs sync'
+                    : 'Structured interview session with continuous Yjs sync'
+                  : 'Real-time collaborative session'}
               </p>
             </div>
             <button
@@ -332,7 +350,7 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
               }}
             >
               <LogOut size={13} aria-hidden />
-              Leave
+              Leave room
             </button>
           </div>
 
@@ -346,15 +364,16 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
             {collab.room ? (
               <button
                 type="button"
-                className="collab-hub__btn-ghost"
+                className="collab-hub__code-pill"
+                title="Copy room code"
                 onClick={() => void copyWithFeedback('code', collab.room!, 'Room code')}
               >
+                <span>{collab.room}</span>
                 {copiedKey === 'code' ? (
-                  <Check size={13} aria-hidden />
+                  <Check size={14} className="text-good" aria-hidden />
                 ) : (
-                  <Copy size={13} aria-hidden />
+                  <Copy size={14} className="text-ink3" aria-hidden />
                 )}
-                Code: <strong>{collab.room}</strong>
               </button>
             ) : null}
             {inviteUrl ? (
@@ -379,7 +398,7 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
                 onClick={() => setShowQr((v) => !v)}
               >
                 <QrCode size={13} aria-hidden />
-                QR
+                QR code
               </button>
             ) : null}
             {surface?.onAddToBoard ? (
@@ -392,25 +411,25 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
                 }}
               >
                 <ExternalLink size={13} aria-hidden />
-                {surface.addToBoardLabel ?? 'Open on Board'}
+                {surface.addToBoardLabel ?? 'Open on board'}
               </button>
             ) : null}
           </div>
 
           {showQr && inviteUrl ? (
-            <div className="flex items-center gap-3 rounded-lg border border-edge bg-panel2 p-3">
-              <div className="rounded bg-white p-1.5">
-                <QRCodeSVG value={inviteUrl} size={92} />
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-edge bg-panel p-3.5">
+              <div className="rounded-lg bg-white p-2 shadow-sm">
+                <QRCodeSVG value={inviteUrl} size={96} />
               </div>
               <div className="min-w-0 flex-1 text-xs text-ink2">
                 <p className="m-0 font-semibold text-ink">Scan to join on another device</p>
-                <p className="mt-1 break-all text-[11px] text-ink3">{inviteUrl}</p>
+                <p className="mt-1 break-all font-mono text-[11px] text-ink3">{inviteUrl}</p>
               </div>
             </div>
           ) : null}
 
           {peerWithLocation?.location ? (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-edge bg-panel2 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-xs">
               <span className="truncate text-ink2">
                 <strong className="text-ink">{peerWithLocation.name}</strong> is on{' '}
                 <strong className="text-ink">{peerWithLocation.location.title}</strong>
@@ -443,35 +462,35 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
       <div className="collab-hub__card">
         <div className="collab-hub__section-head">
           <div>
-            <h4 className="collab-hub__section-title">Static snapshot & export</h4>
+            <h4 className="collab-hub__section-title">Snapshot &amp; export</h4>
             <p className="collab-hub__section-sub">
-              Share a static view URL or download session comments & chat transcript.
+              Copy a static view link or export comments and room chat.
             </p>
           </div>
-        </div>
-        <div className="collab-hub__row">
-          {snapshotUrl ? (
-            <button
-              type="button"
-              className="collab-hub__btn-ghost"
-              onClick={() => void copyWithFeedback('snapshot', snapshotUrl, 'Snapshot URL')}
-            >
-              {copiedKey === 'snapshot' ? (
-                <Check size={13} aria-hidden />
-              ) : (
-                <Copy size={13} aria-hidden />
-              )}
-              Copy snapshot URL
+          <div className="collab-hub__row">
+            {snapshotUrl ? (
+              <button
+                type="button"
+                className="collab-hub__btn-ghost"
+                onClick={() => void copyWithFeedback('snapshot', snapshotUrl, 'Snapshot URL')}
+              >
+                {copiedKey === 'snapshot' ? (
+                  <Check size={13} aria-hidden />
+                ) : (
+                  <Copy size={13} aria-hidden />
+                )}
+                Snapshot URL
+              </button>
+            ) : null}
+            <button type="button" className="collab-hub__btn-ghost" onClick={exportMarkdown}>
+              <FileText size={13} aria-hidden />
+              Markdown
             </button>
-          ) : null}
-          <button type="button" className="collab-hub__btn-ghost" onClick={exportMarkdown}>
-            <FileText size={13} aria-hidden />
-            Export Markdown
-          </button>
-          <button type="button" className="collab-hub__btn-ghost" onClick={exportJson}>
-            <FileJson size={13} aria-hidden />
-            Export JSON
-          </button>
+            <button type="button" className="collab-hub__btn-ghost" onClick={exportJson}>
+              <FileJson size={13} aria-hidden />
+              JSON
+            </button>
+          </div>
         </div>
       </div>
     </div>

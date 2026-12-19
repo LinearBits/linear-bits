@@ -735,7 +735,7 @@ catalog response should be `200`, have an image content type, and include
 (
   set -euo pipefail
   hub=https://linearbits.com
-  room_image=$(curl -fsS --max-time 15 "$hub/learn/problems/two-sum-sorted" \
+  room_image=$(curl -fsS --max-time 15 "$hub/learn/memory/rooms" \
     | grep -Eo 'src="/catalog/[[:alnum:]/_.-]+\.[[:xdigit:]]{12}\.(avif|jpe?g|png|webp)"' \
     | sed -nE '1s/^src="([^"]+)"$/\1/p')
   curl -fsSI --max-time 15 "$hub$room_image" \

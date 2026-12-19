@@ -44,6 +44,24 @@ describe('collabBridgeStore', () => {
     await expect(pendingPromise).resolves.toBe('ROOM-1234');
   });
 
+  it('defaults to overview when idle and room when collaborating', () => {
+    act(() => {
+      useCollabBridgeStore.getState().openHub();
+    });
+    expect(useCollabBridgeStore.getState().hubOpen).toBe(true);
+    expect(useCollabBridgeStore.getState().hubTab).toBe('overview');
+
+    act(() => {
+      useCollabBridgeStore.getState().setRuntimeSummary({
+        ...IDLE_COLLAB_SUMMARY,
+        isCollaborating: true,
+        room: 'LIVE-4242',
+      });
+      useCollabBridgeStore.getState().openHub();
+    });
+    expect(useCollabBridgeStore.getState().hubTab).toBe('room');
+  });
+
   it('opens hub on the requested tab and clears unread count when viewing chat', () => {
     act(() => {
       useCollabBridgeStore.getState().setRuntimeSummary({

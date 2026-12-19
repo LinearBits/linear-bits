@@ -149,6 +149,7 @@ export function TraceWaterfall({
 
   return (
     <div
+      role="group"
       aria-label={label}
       className={cn(
         'overflow-hidden rounded-[var(--radius)] border border-border-default bg-surface-100',
@@ -210,6 +211,7 @@ export function TraceWaterfall({
                 <button
                   tabIndex={0}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setSelectedId(selected ? null : span.id)}
                   className={cn(
                     focusRing,
@@ -218,13 +220,14 @@ export function TraceWaterfall({
                   )}
                 >
                   {span.name}
+                  <span className="sr-only">{`, ${durationLabel}, ${span.status === 'ok' ? 'done' : span.status === 'error' ? 'failed' : 'status unknown'}`}</span>
                 </button>
               </div>
 
               <button
-                tabIndex={0}
+                tabIndex={-1}
                 type="button"
-                aria-label={`${span.name}: ${durationLabel} (${span.status})`}
+                aria-hidden="true"
                 onClick={() => setSelectedId(selected ? null : span.id)}
                 className={cn(focusRing, 'relative h-5 w-full rounded-xs bg-surface-75')}
               >
@@ -255,6 +258,7 @@ export function TraceWaterfall({
 
       {selectedSpan && (
         <div
+          role="region"
           aria-label={`Details for ${selectedSpan.name}`}
           className="space-y-2 border-t border-border-default bg-surface-75 px-4 py-3"
         >

@@ -57,7 +57,9 @@ export interface CollabCapsuleButtonProps {
   compact?: boolean;
   variant?: 'header' | 'toolbar';
   className?: string;
-  onOpenHub: (tab?: 'room' | 'people' | 'chat' | 'comments' | 'tools') => void;
+  onOpenHub: (
+    tab?: 'overview' | 'boards' | 'scheduling' | 'room' | 'people' | 'chat' | 'comments' | 'tools',
+  ) => void;
   onToggleFollow: (peerId: string) => void;
   onNavigate: (url: string) => void;
 }
@@ -102,9 +104,9 @@ export function CollabCapsuleButton({
     return (
       <button
         type="button"
-        onClick={() => onOpenHub('room')}
+        onClick={() => onOpenHub('overview')}
         data-testid="collab-capsule-idle"
-        title="Collaborate · Share or go live (⌘⇧L)"
+        title="Collaboration · Start, join, or schedule (⌘⇧L)"
         aria-label="Open collaboration hub"
         className={cn(
           'inline-flex items-center justify-center rounded-full border border-edge bg-panel text-xs font-medium text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink',

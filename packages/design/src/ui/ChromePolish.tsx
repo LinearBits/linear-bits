@@ -59,13 +59,24 @@ const subscribeNoop = () => () => undefined;
 export interface KeyboardShortcutProps {
   readonly keys: readonly string[];
   readonly variant?: 'pill' | 'keycaps' | 'inline' | undefined;
+  /**
+   * Render `keys` exactly as given. Use when the labels were already resolved for a
+   * platform (e.g. by `formatShortcutKeys`) so `Shift`/`Alt` are not re-mapped.
+   */
+  readonly preformatted?: boolean | undefined;
   readonly className?: string | undefined;
 }
 
-export function KeyboardShortcut({ keys, variant = 'pill', className }: KeyboardShortcutProps) {
+export function KeyboardShortcut({
+  keys,
+  variant = 'pill',
+  preformatted = false,
+  className,
+}: KeyboardShortcutProps) {
   const isMac = useSyncExternalStore(subscribeNoop, getIsMac, () => null);
-  const pendingPlatform = isMac === null && keys.some((k) => typeof KEY_SYMBOLS[k] === 'function');
-  const resolved = keys.map((k) => resolveKeyLabel(k, isMac ?? false));
+  const pendingPlatform =
+    !preformatted && isMac === null && keys.some((k) => typeof KEY_SYMBOLS[k] === 'function');
+  const resolved = preformatted ? [...keys] : keys.map((k) => resolveKeyLabel(k, isMac ?? false));
 
   if (variant === 'keycaps') {
     return (
@@ -187,7 +198,7 @@ export function InfoTooltip({
               style={panelStyle}
               onMouseEnter={() => setHovered(true)}
               onMouseLeave={() => setHovered(false)}
-              className="fixed z-[var(--z-dropdown,60)] w-60 rounded-[var(--radius)] border border-edge bg-panel px-2.5 py-2 text-xs leading-relaxed text-ink2 shadow-lg"
+              className="fixed z-[var(--z-popover,400)] w-60 rounded-[var(--radius)] border border-edge bg-panel px-2.5 py-2 text-xs leading-relaxed text-ink2 shadow-lg"
             >
               {children}
             </div>,
@@ -257,11 +268,27 @@ export const ShadowScrollArea = forwardRef<HTMLDivElement, ShadowScrollAreaProps
       if (!el) return undefined;
       measure();
       el.addEventListener('scroll', measure, { passive: true });
+      // The viewport keeps its size while content grows or shrinks, so watch the children too.
       const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-      ro?.observe(el);
+      const observeChildren = () => {
+        if (!ro) return;
+        ro.disconnect();
+        ro.observe(el);
+        for (const child of Array.from(el.children)) ro.observe(child);
+      };
+      observeChildren();
+      const mo =
+        typeof MutationObserver !== 'undefined'
+          ? new MutationObserver(() => {
+              observeChildren();
+              measure();
+            })
+          : null;
+      mo?.observe(el, { childList: true });
       return () => {
         el.removeEventListener('scroll', measure);
         ro?.disconnect();
+        mo?.disconnect();
       };
     }, [measure]);
 

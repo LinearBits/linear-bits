@@ -92,14 +92,14 @@ func worldTemplateSpecs() []TemplateSpec {
 						Difficulty: "Easy",
 						Relation:   "Same family",
 						Why:        "Walk `left` and `right` toward the middle while skipping non-alphanumeric tiles.",
-						URL:        sampleOrigin + WithCampaign("/learn/problems/prep-strings-is-palindrome", EmailDripCampaign),
+						URL:        sampleOrigin + WithCampaign("/learn/memory/rooms#p/valid-palindrome-core", EmailDripCampaign),
 					},
 					{
 						Title:      "3Sum",
 						Difficulty: "Medium",
 						Relation:   "Same technique",
 						Why:        "Pin one element, then run the exact Two Sum II clamp sweep on the suffix.",
-						URL:        sampleOrigin + WithCampaign("/learn/problems/prep-sorting-3sum", EmailDripCampaign),
+						URL:        sampleOrigin + WithCampaign("/learn/memory/rooms#p/three-sum-core", EmailDripCampaign),
 					},
 					{
 						Title:      "Reverse Words in a String",

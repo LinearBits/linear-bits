@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { chromeText } from './chromeTypography';
 import { cn } from './cn';
@@ -28,9 +28,56 @@ export interface AuditDiffLine {
   readonly text: string;
 }
 
+/** Above this many cells the LCS table is skipped for a positional fallback (keeps the UI responsive). */
+const LCS_CELL_BUDGET = 4_000_000;
+
+/**
+ * Line diff for audit payloads. Uses a longest-common-subsequence alignment so an
+ * inserted or deleted line does not mark every following line as changed; very
+ * large inputs fall back to a positional comparison.
+ */
 export function computeSimpleLineDiff(before: string, after: string): AuditDiffLine[] {
   const left = before.split('\n');
   const right = after.split('\n');
+  const n = left.length;
+  const m = right.length;
+
+  if (n * m > LCS_CELL_BUDGET) return positionalLineDiff(left, right);
+
+  // lcs[i][j] = LCS length of left[i..] and right[j..], stored row-major.
+  const width = m + 1;
+  const lcs = new Uint32Array((n + 1) * width);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    for (let j = m - 1; j >= 0; j -= 1) {
+      lcs[i * width + j] =
+        left[i] === right[j]
+          ? lcs[(i + 1) * width + j + 1]! + 1
+          : Math.max(lcs[(i + 1) * width + j]!, lcs[i * width + j + 1]!);
+    }
+  }
+
+  const out: AuditDiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (left[i] === right[j]) {
+      out.push({ kind: 'unchanged', text: left[i]! });
+      i += 1;
+      j += 1;
+    } else if (lcs[(i + 1) * width + j]! >= lcs[i * width + j + 1]!) {
+      out.push({ kind: 'removed', text: left[i]! });
+      i += 1;
+    } else {
+      out.push({ kind: 'added', text: right[j]! });
+      j += 1;
+    }
+  }
+  for (; i < n; i += 1) out.push({ kind: 'removed', text: left[i]! });
+  for (; j < m; j += 1) out.push({ kind: 'added', text: right[j]! });
+  return out;
+}
+
+function positionalLineDiff(left: readonly string[], right: readonly string[]): AuditDiffLine[] {
   const maxLen = Math.max(left.length, right.length);
   const out: AuditDiffLine[] = [];
   for (let i = 0; i < maxLen; i += 1) {
@@ -77,10 +124,20 @@ export function AuditDiffViewer({
   className,
 }: AuditDiffViewerProps) {
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
   const changedFields = fields
     ? fields.filter((f) => formatDiffValue(f.before) !== formatDiffValue(f.after))
     : [];
-  const lineDiff = !fields ? computeSimpleLineDiff(original, modified) : [];
+  const lineDiff = useMemo(
+    () => (!fields ? computeSimpleLineDiff(original, modified) : []),
+    [fields, original, modified],
+  );
 
   const copyPayload = fields
     ? JSON.stringify(changedFields, null, 2)
@@ -92,12 +149,7 @@ export function AuditDiffViewer({
         .join('\n')}`;
 
   const handleCopy = () => {
-    copyToClipboard(copyPayload, {
-      onSuccess: () => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
-      },
-    });
+    copyToClipboard(copyPayload, { onSuccess: () => setCopied(true) });
   };
 
   return (
@@ -118,7 +170,6 @@ export function AuditDiffViewer({
           type="button"
           size="xs"
           variant="quiet"
-          aria-label="Copy diff"
           onClick={handleCopy}
           icon={
             copied ? (
@@ -130,6 +181,9 @@ export function AuditDiffViewer({
         >
           {copied ? 'Copied' : 'Copy diff'}
         </Btn>
+        <span className="sr-only" role="status">
+          {copied ? 'Diff copied to clipboard' : ''}
+        </span>
       </div>
 
       {fields ? (
@@ -182,7 +236,11 @@ export function AuditDiffViewer({
           </div>
         )
       ) : (
-        <pre className="m-0 overflow-x-auto p-3 font-mono text-xs leading-relaxed">
+        <div
+          role="group"
+          aria-label={`${beforeLabel} to ${afterLabel} line diff`}
+          className="m-0 overflow-x-auto p-3 font-mono text-xs leading-relaxed"
+        >
           {lineDiff.map((line, idx) => (
             <div
               key={idx}
@@ -196,10 +254,13 @@ export function AuditDiffViewer({
               <span aria-hidden="true" className="me-2 inline-block w-3 select-none opacity-70">
                 {line.kind === 'removed' ? '-' : line.kind === 'added' ? '+' : ' '}
               </span>
+              {line.kind !== 'unchanged' ? (
+                <span className="sr-only">{line.kind === 'removed' ? 'Removed: ' : 'Added: '}</span>
+              ) : null}
               {line.text}
             </div>
           ))}
-        </pre>
+        </div>
       )}
     </div>
   );

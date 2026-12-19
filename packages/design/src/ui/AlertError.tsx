@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon } from 'lucide-react';
 import { Admonition } from './Admonition';
 import { chromeText } from './chromeTypography';
@@ -62,6 +62,12 @@ export function AlertError({
   children,
 }: AlertErrorProps) {
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
   const rawMessage = typeof error === 'string' ? error : error?.message;
   const formattedMessage = rawMessage?.includes('503')
     ? '503 Service Temporarily Unavailable'
@@ -74,12 +80,7 @@ export function AlertError({
   });
 
   const handleCopy = () => {
-    copyToClipboard(diagnostics, {
-      onSuccess: () => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 2000);
-      },
-    });
+    copyToClipboard(diagnostics, { onSuccess: () => setCopied(true) });
   };
 
   const combinedActions = (
@@ -90,7 +91,6 @@ export function AlertError({
           type="button"
           size="xs"
           variant="quiet"
-          aria-label="Copy error details"
           onClick={handleCopy}
           icon={
             copied ? (
@@ -103,6 +103,9 @@ export function AlertError({
           {copied ? 'Copied' : 'Copy details'}
         </Btn>
       )}
+      <span className="sr-only" role="status">
+        {copied ? 'Error details copied to clipboard' : ''}
+      </span>
     </div>
   );
 

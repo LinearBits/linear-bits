@@ -25,7 +25,6 @@ export default defineRoute({
     disallow: [
       { reason: 'Practice hub — local or account session state' },
       { path: '/plans', reason: 'legacy alias of the disallowed Practice hub' },
-      { path: '/company-prep', reason: 'merged into /learn/plans company playbooks' },
     ],
     noindexTitle: pageTitle('Practice'),
   },

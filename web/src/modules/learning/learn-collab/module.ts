@@ -5,7 +5,8 @@ export default defineModule({
   id: 'learn-collab',
   suite: 'kernel',
   title: 'Collaboration',
-  description: 'Live collaborative interview rooms, shared boards, and scheduling links.',
+  description:
+    'Unified collaboration hub for study boards, interview rooms, scheduling, and live sessions.',
   icon: Video,
   category: 'Learning',
   order: 40,
@@ -16,7 +17,7 @@ export default defineModule({
     {
       path: '',
       href: '/interviews',
-      title: 'Interview Rooms',
+      title: 'Collaboration Hub',
       icon: Video,
       featureFlag: 'interview',
     },

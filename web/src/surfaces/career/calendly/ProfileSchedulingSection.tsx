@@ -2,7 +2,7 @@ import { CalendarClock, Check, Copy, ExternalLink, Loader2 } from 'lucide-react'
 import { Button } from '@/components/shared/formControls';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
-import { useWorkspaceNavigation } from '@/store/workspace';
+import { useCollabBridgeStore } from '@/store/collab';
 import type { CalendlyEventType } from '@/platform/api/calendlyApi';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { calendlyEventTypesQuery, isAwaitingRead } from '@/platform/api/queries/calendlyQueries';
@@ -23,7 +23,7 @@ const MAX_INLINE_LINKS = 3;
  * they can grab one without first navigating to the scheduling page.
  */
 export function ProfileSchedulingSection() {
-  const { enterCalendly } = useWorkspaceNavigation();
+  const openScheduling = () => useCollabBridgeStore.getState().openHub('scheduling');
   const { userId, isAnonymous, loading: authLoading } = useAuth();
   const hasAccount = !authLoading && !!userId && !isAnonymous;
   const { copiedKey: copiedId, copy: copyBookingLink } =
@@ -101,7 +101,7 @@ export function ProfileSchedulingSection() {
           variant="ghost"
           size="sm"
           className="mt-3 active:scale-95 touch-manipulation transition-transform"
-          onClick={enterCalendly}
+          onClick={openScheduling}
         >
           <CalendarClock className="h-3.5 w-3.5" /> Open scheduling
         </Button>
@@ -123,7 +123,7 @@ export function ProfileSchedulingSection() {
           variant="ghost"
           size="sm"
           className="mt-3 active:scale-95 touch-manipulation transition-transform"
-          onClick={enterCalendly}
+          onClick={openScheduling}
         >
           <CalendarClock className="h-3.5 w-3.5" /> Set up scheduling
         </Button>
@@ -189,7 +189,7 @@ export function ProfileSchedulingSection() {
       <Button
         variant="quiet"
         size="sm"
-        onClick={enterCalendly}
+        onClick={openScheduling}
         className="active:scale-95 touch-manipulation transition-transform"
       >
         <CalendarClock className="h-3.5 w-3.5" /> Manage scheduling

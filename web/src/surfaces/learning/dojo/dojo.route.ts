@@ -44,7 +44,6 @@ export default defineRoute({
       section: 'learn',
     },
     disallow: [
-      { path: '/dojo', reason: 'legacy alias of /learn/dojo, which is the indexable one' },
       { path: '/dojo/duel', reason: 'merged into /learn/dojo/duel' },
       { path: '/blindspot-test', reason: 'merged into /learn/dojo/quiz' },
     ],

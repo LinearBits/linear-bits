@@ -24,10 +24,10 @@ This document defines the committed visual language for `web/` and its mounted L
 ## Geometry, Layering & Motion
 
 - **Radius:** Default control/card radius is `var(--radius)` (`0.375rem` / `6px` in `mint-saas`), `rounded-lg` (`8px`) for top-level shells/modals. Avoid mixing `20px` bubbles and `6px` controls on the same screen.
-- **Z-index:** Always use `--z-*` tokens from `index.css` (`--z-chrome: 40` … `--z-modal: 100`). Modals must sit at `z-[var(--z-modal)]`, never `z-50`.
+- **Z-index:** Always use `--z-*` tokens from `index.css` (`--z-chrome: 40` … `--z-modal: 100`). Modals must sit at `z-[var(--z-modal)]`, never `z-50`. Anchored popovers and toggletips portaled to `<body>` use `z-[var(--z-popover)]` (`400`) so they stay above the modal or toast that hosts their trigger; in-flow dropdowns use `--z-dropdown`.
 - **Focus:** Every interactive element must show a crisp `2px` `--focus` / `--ring` `:focus-visible` indicator with offset. Never suppress `outline` without an explicit high-contrast replacement.
 - **Breakpoints:** Prefer standard `640px`, `768px`, `1024px`, and `1280px` breakpoints; keep interactive controls ≥ `44px` on phones and coarse pointers.
-- **Motion:** Honor `prefers-reduced-motion: reduce`; keep transitions short (`140–180ms`), functional, and tied to state change.
+- **Motion:** Honor `prefers-reduced-motion: reduce`; keep transitions short (`140–180ms`), functional, and tied to state change. Gate CSS motion with `motion-safe:`; JS-driven motion (rAF tweens, stroke drawing) checks `prefersReducedMotion()` from `@linearbits/design`. Dialogs enter with `animate-dialog-in`, side panels with `animate-sheet-in-right` / `-left`, and indeterminate bars with `animate-shimmer-x`.
 
 ## Chrome & Component Contracts
 
@@ -36,3 +36,13 @@ This document defines the committed visual language for `web/` and its mounted L
 - Every `role="dialog"` must set `aria-modal="true"`, trap focus, and dismiss on `Escape`.
 - Prefer semantic `<button>` / `<a>` over clickable `<div>`, `<span>`, `<li>`, or `<tr>` elements.
 - Replace empty `Suspense fallback={null}` on visible page sections with concise status placeholders.
+
+## Studio Primitives (Supabase-derived)
+
+The Apache-2.0 adaptations of Supabase Studio, `ui`, and `ui-patterns` live in `packages/design/src/ui/` (listed in `ATTRIBUTIONS.md`) and are re-exported by `@linearbits/sdk/ui`. Reach for them before writing a one-off:
+
+- **Modality:** use dialogs for short, focused decisions and side panels for longer forms or detail views. `ConfirmationModal` covers confirmations that need context or callouts; `TextConfirmDialog` adds a type-to-confirm speed bump for destructive actions; `SectionedDialog` and `SidePanel` are the general shells. Header and confirm-button text repeat the action that opened the dialog.
+- **Dirty-form dismissal:** keep every dismissal path enabled (Escape, backdrop, close icon, footer Cancel) and route them through `useConfirmOnClose`; a dirty form shows `DiscardChangesDialog` (`Keep editing` / `Discard changes`) instead of closing.
+- **Inputs:** `InputGroup` for prefix/suffix addons, `DataInput` for copy/reveal values, `ExpandingTextArea` for chat and notes, `InputOTP` for one-time codes, `KeyValueFieldArray` / `SingleValueFieldArray` for repeatable rows, `MultiSelect` and `FilterBar` for multi-value pickers and property filters, and `ToggleGroup` for segmented choices.
+- **States:** pick by context, as Supabase does. `EmptyStatePresentational` is for a first-run state with an action (use active wording, e.g. "Create a list"). Use `TableRowEmpty` / `NoSearchResults` for zero results inside data views, `SelectionListState` for picker loading, error, and empty states, `AlertError` for failures that need diagnostics, and `LoadingOpacity` / `ShimmerLine` / `LoadingLine` to show a refetch without moving the layout.
+- **Feedback:** `CopyButton`, `CrossfadeIcon`, `SuccessCheck`, `AnimatedCounter`, `StateDot`, `SparkBar`, `CountdownTimer`, and `ShortcutTooltip` / `ButtonTooltip` (icon-only buttons keep an accessible name and `aria-keyshortcuts`).

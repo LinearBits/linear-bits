@@ -283,3 +283,164 @@ export {
   type AuditDiffViewerProps,
   type DiffFieldEntry,
 } from '@linearbits/design/ui/AuditDiffViewer';
+/* ── Supabase Studio / ui-patterns adaptations (Apache-2.0, see ATTRIBUTIONS.md) ── */
+export {
+  ConfirmationModal,
+  type ConfirmationModalAlert,
+  type ConfirmationModalProps,
+  type ConfirmationModalVariant,
+} from '@linearbits/design/ui/ConfirmationModal';
+export {
+  DiscardChangesDialog,
+  useConfirmOnClose,
+  type ConfirmOnCloseModalProps,
+  type DiscardChangesDialogProps,
+  type UseConfirmOnCloseOptions,
+  type UseConfirmOnCloseResult,
+} from '@linearbits/design/ui/useConfirmOnClose';
+export {
+  ExpandingTextArea,
+  resizeTextArea,
+  type ExpandingTextAreaProps,
+} from '@linearbits/design/ui/ExpandingTextArea';
+export {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  type InputGroupAddonAlign,
+  type InputGroupAddonProps,
+  type InputGroupButtonProps,
+  type InputGroupInputProps,
+  type InputGroupProps,
+} from '@linearbits/design/ui/InputGroup';
+export {
+  InputOTP,
+  OTP_PATTERN_DIGITS,
+  OTP_PATTERN_DIGITS_AND_CHARS,
+  sanitizeOtp,
+  type InputOTPHandle,
+  type InputOTPProps,
+} from '@linearbits/design/ui/InputOTP';
+export {
+  createFieldRow,
+  createSingleValueRow,
+  findDuplicateKeys,
+  KeyValueFieldArray,
+  SingleValueFieldArray,
+  type FieldRow,
+  type KeyValueFieldArrayProps,
+  type SingleFieldRow,
+  type SingleValueFieldArrayProps,
+} from '@linearbits/design/ui/KeyValueFieldArray';
+export {
+  PASSWORD_STRENGTH_LABELS,
+  PasswordStrengthBar,
+  scorePasswordStrength,
+  type PasswordStrengthBarProps,
+  type PasswordStrengthResult,
+  type PasswordStrengthScore,
+} from '@linearbits/design/ui/PasswordStrengthBar';
+export {
+  ToggleGroup,
+  ToggleGroupItem,
+  useTabIndicator,
+  type TabIndicator,
+  type ToggleGroupItemProps,
+  type ToggleGroupMultipleProps,
+  type ToggleGroupProps,
+  type ToggleGroupSingleProps,
+} from '@linearbits/design/ui/ToggleGroup';
+export {
+  ButtonTooltip,
+  describeShortcut,
+  detectShortcutPlatform,
+  formatShortcutKeys,
+  ShortcutBadge,
+  ShortcutTooltip,
+  toAriaKeyShortcuts,
+  useShortcutPlatform,
+  type ButtonTooltipProps,
+  type ShortcutBadgeProps,
+  type ShortcutKeys,
+  type ShortcutPlatform,
+  type ShortcutTooltipProps,
+} from '@linearbits/design/ui/ShortcutTooltip';
+export { SuccessCheck, type SuccessCheckProps } from '@linearbits/design/ui/SuccessCheck';
+export {
+  AnimatedCounter,
+  interpolateCounter,
+  type AnimatedCounterFormat,
+  type AnimatedCounterProps,
+} from '@linearbits/design/ui/AnimatedCounter';
+export {
+  CrossfadeIcon,
+  type CrossfadeIconComponent,
+  type CrossfadeIconProps,
+  type CrossfadeIconSource,
+} from '@linearbits/design/ui/CrossfadeIcon';
+export {
+  CopyButton,
+  type CopyButtonProps,
+  type CopyButtonSize,
+  type CopyButtonVariant,
+} from '@linearbits/design/ui/CopyButton';
+export {
+  StateDot,
+  StatusIcon,
+  type StateDotProps,
+  type StateDotTone,
+  type StatusIconProps,
+  type StatusIconStatus,
+} from '@linearbits/design/ui/StateDot';
+export {
+  LoadingOpacity,
+  ShimmerLine,
+  type LoadingOpacityProps,
+  type ShimmerLineProps,
+} from '@linearbits/design/ui/LoadingOpacity';
+export {
+  CountdownTimer,
+  describeCountdown,
+  formatCountdownCompact,
+  getCountdownParts,
+  type CountdownParts,
+  type CountdownTimerLabels,
+  type CountdownTimerProps,
+} from '@linearbits/design/ui/CountdownTimer';
+export {
+  clampSparkValue,
+  SparkBar,
+  sparkBarTone,
+  type SparkBarLabelPosition,
+  type SparkBarProps,
+} from '@linearbits/design/ui/SparkBar';
+export {
+  ariaSortFor,
+  nextSortDirection,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableHeadSort,
+  TableRow,
+  TableRowEmpty,
+  type TableHeadSortProps,
+  type TableProps,
+  type TableRowEmptyProps,
+  type TableSortDirection,
+} from '@linearbits/design/ui/Table';
+export {
+  MultipleCodeBlock,
+  type MultipleCodeBlockFile,
+  type MultipleCodeBlockProps,
+} from '@linearbits/design/ui/MultipleCodeBlock';
+export {
+  SelectionListState,
+  type SelectionListStateKind,
+  type SelectionListStateProps,
+} from '@linearbits/design/ui/SelectionListState';

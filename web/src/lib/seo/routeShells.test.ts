@@ -159,6 +159,12 @@ describe('seo-route-shells.json', () => {
     );
   });
 
+  it('carries meaningful prerendered copy on every sitemap shell (no thin stubs)', () => {
+    for (const path of sitemapPaths) {
+      expect(text(shells[path]!.html).length, `${path} body`).toBeGreaterThanOrEqual(400);
+    }
+  });
+
   it('renders exactly one h1 and parseable JSON-LD per shell', () => {
     for (const [path, shell] of Object.entries(shells)) {
       expect(shell.html.match(/<h1[\s>]/g)?.length, `${path} h1 count`).toBe(1);
