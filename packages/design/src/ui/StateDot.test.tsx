@@ -40,7 +40,7 @@ describe('StatusIcon', () => {
     const { container } = render(<StatusIcon status="error" />);
     const svg = container.querySelector('svg') as SVGSVGElement;
     expect(svg.getAttribute('aria-hidden')).toBe('true');
-    expect(svg.getAttribute('class')).toContain('text-bad');
+    expect(svg.getAttribute('class')).toContain('text-[color:var(--bad)]');
     expect(svg.dataset.status).toBe('error');
   });
 
@@ -48,7 +48,7 @@ describe('StatusIcon', () => {
     render(<StatusIcon status="success" label="Deployed" size={20} />);
     const img = screen.getByRole('img', { name: 'Deployed' });
     expect(img.getAttribute('width')).toBe('20');
-    expect(img.getAttribute('class')).toContain('text-good');
+    expect(img.getAttribute('class')).toContain('text-[color:var(--good)]');
   });
 
   it('spins pending only with motion allowed, and can opt out', () => {

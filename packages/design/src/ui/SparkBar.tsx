@@ -103,7 +103,7 @@ export const SparkBar = forwardRef<HTMLDivElement, SparkBarProps>(function Spark
       aria-valuetext={valueText}
       {...(accessibleName ? { 'aria-label': accessibleName } : {})}
       data-tone={resolvedTone}
-      className="relative h-1.5 w-full min-w-0 flex-1 overflow-hidden rounded-full bg-surface-200"
+      className="relative h-1.5 w-full min-w-0 shrink overflow-hidden rounded-full bg-surface-200"
     >
       <div
         data-slot="spark-bar-fill"

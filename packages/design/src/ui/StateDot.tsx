@@ -102,10 +102,11 @@ const STATUS_ICON: Readonly<Record<StatusIconStatus, LucideIcon>> = {
 };
 
 const STATUS_TEXT: Readonly<Record<StatusIconStatus, string>> = {
-  success: 'text-good',
-  warning: 'text-warn',
-  error: 'text-bad',
-  info: 'text-accent',
+  // Icons are graphics (3:1), so they use the full tone rather than the muted `text-*` label ink.
+  success: 'text-[color:var(--good)]',
+  warning: 'text-[color:var(--warn)]',
+  error: 'text-[color:var(--bad)]',
+  info: 'text-[color:var(--accent)]',
   pending: 'text-ink3',
 };
 
