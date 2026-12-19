@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 import { Printer, ScrollText } from 'lucide-react';
 import { usePlatformHost, type CourseStudyCheatsheetSection } from '@linearbits/sdk';
-import { Badge, Button, cn, EmptyState, useModuleScreen } from '@linearbits/sdk/ui';
+import { Button, cn, EmptyState, useModuleScreen } from '@linearbits/sdk/ui';
 import { FieldSelect } from './controls';
 import { countOf, formatTermTitle } from './format';
 import { CardGrid, Toolbar, useHeadingLevel } from './layout';
@@ -156,15 +156,17 @@ export function CheatsheetView({ kitId }: { readonly kitId: string }) {
     <section className={shellClass}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge/80 px-4 py-3.5 sm:px-5">
         <div className="min-w-0 space-y-0.5">
-          <CardHeading className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink">
+          <CardHeading
+            className={cn(
+              'font-semibold leading-snug tracking-[-0.015em] text-ink',
+              onModulePage ? 'text-[17px]' : 'text-[15px]',
+            )}
+          >
             {`${courseTitle} cheatsheet`}
           </CardHeading>
           <p className="text-xs leading-relaxed text-ink3">{SUBTITLE}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2" data-print="hide">
-          <Badge className="hidden tabular-nums sm:inline-flex">
-            {countOf(sections.length, 'topic')}
-          </Badge>
           {typeof window !== 'undefined' && typeof window.print === 'function' ? (
             <Button size="sm" variant="ghost" onClick={() => window.print()}>
               <Printer className="size-3.5" aria-hidden="true" />

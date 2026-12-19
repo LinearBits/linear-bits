@@ -79,6 +79,17 @@ const ACRONYMS: Readonly<Record<string, string>> = {
   '1d': '1D',
   '2d': '2D',
   '3d': '3D',
+  arraydeque: 'ArrayDeque',
+  arraylist: 'ArrayList',
+  bitset: 'BitSet',
+  hashmap: 'HashMap',
+  hashset: 'HashSet',
+  linkedhashmap: 'LinkedHashMap',
+  linkedlist: 'LinkedList',
+  priorityqueue: 'PriorityQueue',
+  stringbuilder: 'StringBuilder',
+  treemap: 'TreeMap',
+  treeset: 'TreeSet',
 };
 
 const KIT_PREFIX_RE = /^(?:go-tiny|golang-tiny|java-micro|python-micro|math-calc|algo|ds|design)-/;

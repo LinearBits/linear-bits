@@ -197,7 +197,7 @@ export function FilterChips({
     <div
       role="group"
       aria-label={label}
-      className={cn('flex min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5', className)}
+      className={cn('flex min-w-0 flex-wrap items-center gap-1.5', className)}
     >
       {options.map((option) => {
         const active = option.value === value;

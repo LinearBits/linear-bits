@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, SearchX } from 'lucide-react';
 import type {
   CourseStudyComparisonMatrix,
@@ -65,7 +65,7 @@ export function ComparisonTool({
               {formatNumber(rows.length)} of {formatNumber(matrix.rows.length)} options
             </span>
           </div>
-          {categories.length > 1 ? (
+          {categories.length > 1 && categories.some((c) => c.count > 1) ? (
             <FilterChips
               label="Filter by category"
               options={[{ value: ALL, label: 'All', count: matrix.rows.length }, ...categories]}
@@ -140,7 +140,10 @@ export function ComparisonTool({
                         <code
                           dir="ltr"
                           translate="no"
-                          className="inline-block rounded-md border border-edge/60 bg-panel2/60 px-1.5 py-0.5 font-mono text-[11px] font-medium text-ink"
+                          className={cn(
+                            'inline-block rounded-md border border-edge/60 bg-panel2/60 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-snug text-ink',
+                            value.length <= 18 && 'whitespace-nowrap',
+                          )}
                         >
                           {value}
                         </code>
@@ -192,7 +195,7 @@ export function IdiomsTool({
               label: `${candidate.category} · ${candidate.title}`,
             }))}
             onChange={(event) => setPairId(event.target.value)}
-            wrapperClassName="w-full max-w-md"
+            wrapperClassName="w-full max-w-xl"
           />
           <div className="flex items-center gap-2">
             <span className="text-xs tabular-nums text-ink3">
@@ -327,9 +330,18 @@ export function ReferenceDeckView({
                 <code
                   dir="ltr"
                   translate="no"
-                  className="block whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed text-[var(--code-foreground,var(--text-2))]"
+                  className="block whitespace-pre-wrap break-normal font-mono text-[11.5px] leading-relaxed text-[var(--code-foreground,var(--text-2))]"
                 >
-                  {card.signature}
+                  {card.signature.split('.').map((part, idx, parts) => (
+                    <Fragment key={idx}>
+                      {part}
+                      {idx < parts.length - 1 ? (
+                        <>
+                          .<wbr />
+                        </>
+                      ) : null}
+                    </Fragment>
+                  ))}
                 </code>
               </div>
             ) : null}

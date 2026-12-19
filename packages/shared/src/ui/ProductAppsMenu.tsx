@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Briefcase, Gamepad2, LayoutGrid, PenTool, SquarePen, Warehouse } from 'lucide-react';
 import { cn } from './cn';
@@ -157,6 +157,9 @@ function ExtraCard({ extra, onSelect }: { extra: ProductAppsMenuExtra; onSelect:
   );
 }
 
+const HOVER_OPEN_DELAY_MS = 80;
+const HOVER_CLOSE_DELAY_MS = 150;
+
 export function ProductAppsMenu({
   currentApp,
   align = 'right',
@@ -168,6 +171,22 @@ export function ProductAppsMenu({
   const [open, setOpen] = useState(false);
   const introActiveRef = useRef(false);
   const introTimerRef = useRef<number | null>(null);
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const openedByHoverRef = useRef(false);
+
+  const clearHoverTimers = useCallback(() => {
+    if (openTimerRef.current != null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current != null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearHoverTimers, [clearHoverTimers]);
 
   const endIntro = useCallback(() => {
     introActiveRef.current = false;
@@ -179,8 +198,45 @@ export function ProductAppsMenu({
 
   const close = useCallback(() => {
     endIntro();
+    clearHoverTimers();
+    openedByHoverRef.current = false;
     setOpen(false);
-  }, [endIntro]);
+  }, [clearHoverTimers, endIntro]);
+
+  const onHoverEnter = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (event.pointerType === 'touch') return;
+      if (closeTimerRef.current != null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      if (open || openTimerRef.current != null) return;
+      openTimerRef.current = window.setTimeout(() => {
+        openTimerRef.current = null;
+        endIntro();
+        openedByHoverRef.current = true;
+        setOpen(true);
+      }, HOVER_OPEN_DELAY_MS);
+    },
+    [endIntro, open],
+  );
+
+  const onHoverLeave = useCallback((event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'touch') return;
+    if (openTimerRef.current != null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (!openedByHoverRef.current) return;
+    if (closeTimerRef.current != null) {
+      window.clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      openedByHoverRef.current = false;
+      setOpen(false);
+    }, HOVER_CLOSE_DELAY_MS);
+  }, []);
 
   useEffect(() => {
     if (readIntroSeen()) return;
@@ -216,16 +272,26 @@ export function ProductAppsMenu({
   const from = typeof location === 'undefined' ? null : location.href;
 
   return (
-    <div className={cn('product-apps relative shrink-0', className)}>
+    <div
+      className={cn('product-apps relative shrink-0', className)}
+      onPointerEnter={onHoverEnter}
+      onPointerLeave={onHoverLeave}
+    >
       <button
         ref={anchorRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Switch app"
-        title="Switch app"
+        title={open ? undefined : 'Switch app'}
         onClick={() => {
           endIntro();
+          clearHoverTimers();
+          if (open && openedByHoverRef.current) {
+            openedByHoverRef.current = false;
+            return;
+          }
+          openedByHoverRef.current = false;
           setOpen((v) => !v);
         }}
         className={cn(
@@ -245,6 +311,8 @@ export function ProductAppsMenu({
             role="menu"
             aria-label="Linear apps"
             style={panelStyle}
+            onPointerEnter={onHoverEnter}
+            onPointerLeave={onHoverLeave}
             className="product-apps-panel fixed z-[200] animate-auth-popover-in overflow-hidden rounded-xl border border-edge bg-[var(--surface-glass,var(--panel))] shadow-theme-xl ring-1 ring-accent/10 [-webkit-backdrop-filter:blur(24px)] backdrop-blur-xl"
           >
             <div className="flex flex-col gap-1 p-1">

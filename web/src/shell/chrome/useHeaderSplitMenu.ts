@@ -5,8 +5,12 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type PointerEvent,
 } from 'react';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+
+const HOVER_OPEN_DELAY_MS = 80;
+const HOVER_CLOSE_DELAY_MS = 150;
 
 export function useHeaderSplitMenu(
   count: number,
@@ -14,14 +18,38 @@ export function useHeaderSplitMenu(
     align = 'left',
     panelWidth = 264,
     gap,
+    expandOnHover = true,
   }: {
     align?: 'left' | 'right';
     panelWidth?: number;
     gap?: number;
+    expandOnHover?: boolean;
   } = {},
 ) {
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const openedByHoverRef = useRef(false);
+
+  const clearTimers = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
+
+  const close = useCallback(() => {
+    clearTimers();
+    openedByHoverRef.current = false;
+    setOpen(false);
+  }, [clearTimers]);
+
   const shellRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLButtonElement>(null);
   const { panelRef, panelStyle } = useAnchoredPopover({
@@ -52,11 +80,68 @@ export function useHeaderSplitMenu(
     close();
   };
 
-  const openMenu = useCallback((index = 0, fromKeyboard = false) => {
-    setFocusIndex(index);
-    setKeyboardOpen(fromKeyboard);
-    setOpen(true);
-  }, []);
+  const openMenu = useCallback(
+    (index = 0, fromKeyboard = false) => {
+      clearTimers();
+      openedByHoverRef.current = false;
+      setFocusIndex(index);
+      setKeyboardOpen(fromKeyboard);
+      setOpen(true);
+    },
+    [clearTimers],
+  );
+
+  const onCaretClick = useCallback(() => {
+    clearTimers();
+    if (open) {
+      if (openedByHoverRef.current) {
+        openedByHoverRef.current = false;
+        return;
+      }
+      close();
+      return;
+    }
+    openMenu(0, false);
+  }, [clearTimers, close, open, openMenu]);
+
+  const onHoverEnter = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (!expandOnHover || !count || event.pointerType === 'touch') return;
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+      if (open || openTimerRef.current !== null) return;
+      openTimerRef.current = window.setTimeout(() => {
+        openTimerRef.current = null;
+        openedByHoverRef.current = true;
+        setFocusIndex(0);
+        setKeyboardOpen(false);
+        setOpen(true);
+      }, HOVER_OPEN_DELAY_MS);
+    },
+    [count, expandOnHover, open],
+  );
+
+  const onHoverLeave = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      if (!expandOnHover || event.pointerType === 'touch') return;
+      if (openTimerRef.current !== null) {
+        window.clearTimeout(openTimerRef.current);
+        openTimerRef.current = null;
+      }
+      if (!openedByHoverRef.current) return;
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current);
+      }
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        openedByHoverRef.current = false;
+        setOpen(false);
+      }, HOVER_CLOSE_DELAY_MS);
+    },
+    [expandOnHover],
+  );
 
   const onMenuKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -118,6 +203,9 @@ export function useHeaderSplitMenu(
     open,
     close,
     openMenu,
+    onCaretClick,
+    onHoverEnter,
+    onHoverLeave,
     shellRef,
     caretRef,
     panelRef,

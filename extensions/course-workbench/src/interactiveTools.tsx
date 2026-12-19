@@ -74,7 +74,7 @@ export function DecisionTreeTool({
     });
 
   return (
-    <div ref={rootRef} className="flex max-w-3xl flex-col gap-4">
+    <div ref={rootRef} className="flex max-w-4xl flex-col gap-4">
       {!hideSummary ? (
         <p className="text-xs leading-relaxed text-ink3">{tree.summary}</p>
       ) : null}
@@ -282,7 +282,7 @@ export function MemoryTool({
               setStepIndex(0);
               setActiveTarget(null);
             }}
-            wrapperClassName="w-full max-w-md"
+            wrapperClassName="w-full max-w-xl"
           />
         ) : null}
 
@@ -438,11 +438,22 @@ export function MemoryTool({
               aria-label="Heap"
               className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-edge/80 bg-panel2/25 p-3.5"
             >
-              <header className="flex items-center justify-between border-b border-edge/60 pb-2">
+              <header className="flex flex-wrap items-center justify-between gap-2 border-b border-edge/60 pb-2">
                 <p className="text-xs font-semibold text-ink">Heap</p>
-                <span className="text-[11px] tabular-nums text-ink3">
-                  {step.heap.length} {step.heap.length === 1 ? 'object' : 'objects'}
-                </span>
+                <div className="flex items-center gap-2 text-[11px] text-ink3">
+                  {step.heap.some((obj) => obj.fields.some((f) => f.highlight)) ? (
+                    <span className="inline-flex items-center gap-1">
+                      <span
+                        aria-hidden="true"
+                        className="inline-block h-2.5 w-0.5 rounded-full bg-[var(--accent)]"
+                      />
+                      Changed in step
+                    </span>
+                  ) : null}
+                  <span className="tabular-nums">
+                    {step.heap.length} {step.heap.length === 1 ? 'object' : 'objects'}
+                  </span>
+                </div>
               </header>
               {step.heap.length ? (
                 <div className="flex flex-col gap-2">
@@ -525,6 +536,7 @@ export function ClinicTool({
   const [drillId, setDrillId] = useState(clinic.drills[0]?.id ?? '');
   const [picked, setPicked] = useState<number | null>(null);
   const [solved, setSolved] = useState<ReadonlySet<string>>(() => new Set());
+  const verdictRef = useRef<HTMLDivElement>(null);
 
   const drillIndex = Math.max(
     0,
@@ -544,6 +556,9 @@ export function ClinicTool({
     if (drill.choices[index]?.correct) {
       setSolved((prev) => new Set(prev).add(drill.id));
     }
+    requestAnimationFrame(() => {
+      verdictRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
+    });
   };
 
   return (
@@ -562,7 +577,7 @@ export function ClinicTool({
               label: `${candidate.category} · ${candidate.title}`,
             }))}
             onChange={(event) => selectDrill(event.target.value)}
-            wrapperClassName="w-full max-w-md"
+            wrapperClassName="w-full max-w-xl"
           />
           <div className="flex items-center gap-2">
             <Badge tone={solved.size === clinic.drills.length ? 'good' : 'neutral'} className="tabular-nums">
@@ -663,6 +678,7 @@ export function ClinicTool({
       </div>
 
       {choice ? (
+        <div ref={verdictRef}>
         <Callout
           tone={choice.correct ? 'good' : 'bad'}
           title={choice.correct ? 'Correct' : 'Not quite'}
@@ -682,6 +698,7 @@ export function ClinicTool({
             ) : null}
           </div>
         </Callout>
+        </div>
       ) : null}
     </div>
   );
