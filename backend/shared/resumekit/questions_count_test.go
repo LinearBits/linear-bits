@@ -57,3 +57,27 @@ func TestGenerateQuestionsWithAIHonoursCount(t *testing.T) {
 		t.Fatalf("prompt does not ask for 5 questions: %s", prompt)
 	}
 }
+
+func TestGenerateTailoredFallbackPadsSparseResumeToCount(t *testing.T) {
+	t.Parallel()
+	svc := NewTemplateQuestionService()
+	questions, source, err := svc.GenerateQuestions(context.Background(), GenerateQuestionsRequest{
+		Resume:   &ResumeMapping{Headline: "Backend Engineer"},
+		JobTitle: "Senior Backend Engineer",
+		Count:    6,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source != "template" || len(questions) < 6 {
+		t.Fatalf("source=%q questions=%d, want template and >= 6", source, len(questions))
+	}
+	seen := make(map[string]struct{}, len(questions))
+	for _, q := range questions {
+		key := strings.ToLower(strings.TrimSpace(q.Question))
+		if _, dup := seen[key]; dup {
+			t.Fatalf("duplicate fallback question: %q", q.Question)
+		}
+		seen[key] = struct{}{}
+	}
+}

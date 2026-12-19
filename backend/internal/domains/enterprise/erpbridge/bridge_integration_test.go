@@ -244,6 +244,30 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 	if err := json.NewDecoder(hostRes.Body).Decode(&hostCtx); err != nil || hostRes.StatusCode != http.StatusOK || !hostCtx.Matched || hostCtx.TenantID != first.TenantID || hostCtx.Host != host {
 		t.Fatalf("host-context status %d, response %+v, err %v", hostRes.StatusCode, hostCtx, err)
 	}
+	// Company-level host aliases inside the same tenant resolve to their own company IDs.
+	const secondHostSlug = "branch-two"
+	if _, err := pool.Exec(ctx, `UPDATE companies SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{host}', to_jsonb($2::text)) WHERE id = $1`, first.CompanyID, secondHostSlug); err != nil {
+		t.Fatal(err)
+	}
+	coHostReq, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/erp/host-context", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	coHostReq.Host = secondHostSlug + ".localhost:5173"
+	coHostRes, err := server.Client().Do(coHostReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer coHostRes.Body.Close()
+	var coHostCtx struct {
+		Matched   bool   `json:"matched"`
+		TenantID  string `json:"tenantId"`
+		CompanyID string `json:"companyId"`
+		Host      string `json:"host"`
+	}
+	if err := json.NewDecoder(coHostRes.Body).Decode(&coHostCtx); err != nil || coHostRes.StatusCode != http.StatusOK || !coHostCtx.Matched || coHostCtx.TenantID != first.TenantID || coHostCtx.CompanyID != first.CompanyID || coHostCtx.Host != secondHostSlug {
+		t.Fatalf("company host-context status %d, response %+v, err %v", coHostRes.StatusCode, coHostCtx, err)
+	}
 	// A workspace made before profile ownership was part of provisioning can
 	// safely be claimed by its original creator on a retry.
 	if _, err := pool.Exec(ctx, `UPDATE tenants SET owner_profile_id = NULL WHERE id = $1::uuid`, first.TenantID); err != nil {

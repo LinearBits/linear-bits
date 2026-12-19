@@ -1,3 +1,4 @@
+/* Accessible drawer/search wiring (preserved from baseline) */
 const docsNavigationTrigger = document.querySelector('.md-header label[for="__drawer"]');
 const docsNavigationPanel = document.querySelector('.md-sidebar--primary');
 const docsNavigationToggle = document.getElementById('__drawer');
@@ -46,8 +47,9 @@ if (docsNavigationTrigger && docsNavigationPanel && docsNavigationToggle) {
       event.key !== 'Escape' ||
       !docsNavigationToggle.checked ||
       !docsNavigationTrigger.getClientRects().length
-    )
+    ) {
       return;
+    }
     event.preventDefault();
     event.stopPropagation();
     docsNavigationTrigger.click();
@@ -128,10 +130,138 @@ if (docsSearchTrigger && docsSearchToggle && docsSearchPanel) {
       event.key !== 'Escape' ||
       !docsSearchToggle.checked ||
       !docsSearchTrigger.getClientRects().length
-    ) return;
+    ) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     docsSearchTrigger.click();
     docsSearchTrigger.focus({ preventScroll: true });
+  });
+
+  // Zero-animation Cmd/Ctrl+K search shortcut
+  document.addEventListener('keydown', (event) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      docsSearchToggle.checked = true;
+      docsSearchToggle.dispatchEvent(new Event('change'));
+      docsSearchPanel.querySelector('input')?.focus();
+    }
+  });
+}
+
+/* Interactive Sampled-Line Hero Graph Inspector */
+const inspectorDataEl = document.getElementById('lb-inspector-data');
+const inspectorPathEl = document.getElementById('lb-inspector-path');
+const inspectorDescEl = document.getElementById('lb-inspector-desc');
+const inspectorLinkEl = document.getElementById('lb-inspector-link');
+const bitNodes = document.querySelectorAll('.lb-bit-node[data-node]');
+
+if (inspectorDataEl && inspectorPathEl && inspectorDescEl && inspectorLinkEl && bitNodes.length) {
+  let nodeMap = {};
+  try {
+    nodeMap = JSON.parse(inspectorDataEl.textContent || '{}');
+  } catch {
+    nodeMap = {};
+  }
+
+  const selectNode = (id) => {
+    const info = nodeMap[id];
+    if (!info) return;
+    for (const node of bitNodes) {
+      node.classList.toggle('is-active', node.getAttribute('data-node') === id);
+    }
+    inspectorPathEl.textContent = info.path || '';
+    inspectorDescEl.textContent = info.desc || '';
+    inspectorLinkEl.textContent = info.label || 'Open guide';
+    if (info.href) inspectorLinkEl.setAttribute('href', info.href);
+  };
+
+  for (const node of bitNodes) {
+    const id = node.getAttribute('data-node');
+    node.addEventListener('mouseenter', () => selectNode(id));
+    node.addEventListener('click', () => selectNode(id));
+    node.addEventListener('focus', () => selectNode(id));
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectNode(id);
+      }
+    });
+  }
+}
+
+/* Accessible Tab Switchers (Quickstart Terminal + SDK Card) */
+for (const group of document.querySelectorAll('[data-lb-tabs]')) {
+  const tabs = Array.from(group.querySelectorAll('[data-lb-tab]'));
+  const panels = Array.from(group.querySelectorAll('[data-lb-panel]'));
+  if (!tabs.length || !panels.length) continue;
+
+  const activate = (targetKey, focusTab = false) => {
+    for (const tab of tabs) {
+      const selected = tab.getAttribute('data-lb-tab') === targetKey;
+      tab.classList.toggle('is-active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected && focusTab) tab.focus({ preventScroll: true });
+    }
+    for (const panel of panels) {
+      panel.hidden = panel.getAttribute('data-lb-panel') !== targetKey;
+    }
+  };
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => activate(tab.getAttribute('data-lb-tab')));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      event.preventDefault();
+      const step = event.key === 'ArrowRight' ? 1 : -1;
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      activate(next.getAttribute('data-lb-tab'), true);
+    });
+  });
+}
+
+/* Copy-to-clipboard buttons (works on HTTPS, localhost, and file:// fallback) */
+const copyText = async (text) => {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  ta.remove();
+  return ok;
+};
+
+for (const btn of document.querySelectorAll('[data-lb-copy], [data-lb-copy-active]')) {
+  let timer = null;
+  btn.addEventListener('click', async () => {
+    let value = btn.getAttribute('data-lb-copy') || '';
+    if (btn.hasAttribute('data-lb-copy-active')) {
+      const card = btn.closest('[data-lb-tabs]');
+      const activePre = card?.querySelector('[data-lb-panel]:not([hidden]) pre');
+      value = activePre?.textContent?.trim() || '';
+    }
+    if (!value) return;
+    const ok = await copyText(value);
+    if (!ok) return;
+    btn.textContent = 'Copied';
+    btn.classList.add('is-copied');
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      btn.textContent = 'Copy';
+      btn.classList.remove('is-copied');
+    }, 1600);
   });
 }

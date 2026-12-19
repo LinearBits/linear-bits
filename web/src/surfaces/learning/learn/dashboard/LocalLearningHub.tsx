@@ -18,6 +18,7 @@ import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/lea
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
 import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
+import './dashboard-command-center.css';
 
 type LearnerTrackGoal = 'student' | 'interview';
 
@@ -37,13 +38,13 @@ const STUDENT_PATH_LINKS = [
   {
     id: 'practice',
     label: 'Practice',
-    desc: 'Guided sets, schedules & timed mocks',
+    desc: 'Guided sets, schedules, and timed mocks',
     icon: ListChecks,
   },
   {
     id: 'tech',
     label: 'Full-Stack Hub',
-    desc: 'System design, theory Q&A & incidents',
+    desc: 'System design, theory Q&A, and incidents',
     icon: BookOpen,
   },
 ] as const;
@@ -111,7 +112,7 @@ export function LocalLearningHub() {
   }, [catalog.items, stats]);
 
   const courseRows = useMemo(() => {
-    return catalog.courses.slice(0, 4).map((course) => {
+    return catalog.courses.slice(0, 5).map((course) => {
       const items = course.topics
         .flatMap((topic) => topic.items)
         .filter((i) => i.kind === 'problem');
@@ -132,35 +133,37 @@ export function LocalLearningHub() {
 
   return (
     <section
-      className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-5 pb-4 sm:px-6"
+      className="learn-local"
       aria-labelledby="learning-dashboard-title"
       data-testid="local-learning-hub"
     >
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-edge pb-4">
+      <header className="learn-local__head">
         <div className="min-w-0">
-          <h1
-            id="learning-dashboard-title"
-            className="text-xl font-semibold tracking-tight text-ink"
-          >
-            My Learning
+          <h1 id="learning-dashboard-title" className="learn-local__title">
+            My learning
           </h1>
-          <p className="mt-1 text-sm text-ink2">
-            Progress saved on this device — {localSummary.solved} solved · {localSummary.attempted}{' '}
-            attempted
-            {localSummary.total > 0 ? ` across ${localSummary.total} problems` : ''}.
-          </p>
+          <ul className="learn-local__telemetry" aria-label="Local progress summary">
+            <li>
+              <b>{localSummary.solved}</b> solved
+            </li>
+            <li>
+              <b>{localSummary.attempted}</b> attempted
+            </li>
+            {localSummary.total > 0 && (
+              <li>
+                <b>{localSummary.total.toLocaleString()}</b> problems
+              </li>
+            )}
+            <li>Saved on this device</li>
+          </ul>
         </div>
 
-        <div
-          className="inline-flex items-center gap-0.5 rounded-md border border-edge bg-panel2 p-0.5"
-          role="group"
-          aria-label="Primary learning goal"
-        >
+        <div className="learn-local__goal" role="group" aria-label="Primary learning goal">
           <button
             type="button"
             aria-pressed={goal === 'student'}
             onClick={() => selectGoal('student')}
-            className="rounded px-3 py-1.5 text-xs font-medium text-ink2 transition-colors aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-xs"
+            className="learn-local__goal-btn"
           >
             CS fundamentals
           </button>
@@ -168,75 +171,76 @@ export function LocalLearningHub() {
             type="button"
             aria-pressed={goal === 'interview'}
             onClick={() => selectGoal('interview')}
-            className="rounded px-3 py-1.5 text-xs font-medium text-ink2 transition-colors aria-pressed:bg-panel aria-pressed:text-ink aria-pressed:shadow-xs"
+            className="learn-local__goal-btn"
           >
             Interview prep
           </button>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 lg:col-span-7">
+      <div className="learn-local__grid">
+        <div className="learn-local__main">
           {recommendedItem ? (
-            <div className="rounded-lg border border-edge bg-panel p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <section className="learn-local__hero" aria-label="Recommended next step">
+              <div className="learn-local__hero-body">
                 <div className="min-w-0">
-                  <h2 className="text-base font-semibold text-ink">
+                  <p className="learn-local__hero-kicker">
                     {goal === 'student' ? 'Next lesson & problem' : 'Next interview drill'}
-                  </h2>
-                  <p className="mt-1 text-sm text-ink2">{recommendedItem.title}</p>
+                  </p>
+                  <h2 className="learn-local__hero-title">{recommendedItem.title}</h2>
                   {recommendedItem.difficulty ? (
-                    <p className="mt-1 text-xs text-ink3">{recommendedItem.difficulty}</p>
+                    <span
+                      className="study-difficulty learn-local__diff"
+                      data-difficulty={recommendedItem.difficulty}
+                    >
+                      {recommendedItem.difficulty}
+                    </span>
                   ) : null}
                 </div>
                 <button
                   type="button"
                   onClick={() => nav.openProblem(recommendedItem.id)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+                  className="learn-local__cta"
                 >
                   <span>Start practicing</span>
                   <ArrowRight className="size-3.5" aria-hidden="true" />
                 </button>
               </div>
               {plansEnabled ? (
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-edge pt-3">
+                <div className="learn-local__hero-links">
                   <button
                     type="button"
                     onClick={() => nav.navigateToAppUrl('/learn/plans?practiceView=sessions')}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-3 py-1.5 text-xs font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
+                    className="learn-local__sublink"
                   >
-                    <AlarmClock className="size-3.5 text-accent" aria-hidden="true" />
+                    <AlarmClock className="size-3.5" aria-hidden="true" />
                     <span>Timed mock assessment</span>
                   </button>
                   {memoryEnabled ? (
                     <button
                       type="button"
                       onClick={() => nav.enterMemory()}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-3 py-1.5 text-xs font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
+                      className="learn-local__sublink"
                     >
-                      <Compass className="size-3.5 text-accent" aria-hidden="true" />
+                      <Compass className="size-3.5" aria-hidden="true" />
                       <span>Memory System</span>
                     </button>
                   ) : null}
                 </div>
               ) : null}
-            </div>
+            </section>
           ) : null}
 
           <PlacementDiagnosticPanel onOpenProblem={(id) => nav.openProblem(id)} />
 
-          <div className="rounded-lg border border-edge bg-panel p-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-ink">Explore paths</h2>
-              <button
-                type="button"
-                onClick={() => nav.enterCourseMap()}
-                className="text-xs font-medium text-accent hover:underline"
-              >
+          <section className="learn-local__section" aria-labelledby="local-paths-title">
+            <div className="learn-local__section-head">
+              <h2 id="local-paths-title">Explore paths</h2>
+              <button type="button" onClick={() => nav.enterCourseMap()} className="lw-inline-link">
                 All courses
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="learn-local__paths">
               {STUDENT_PATH_LINKS.filter((link) => {
                 if (link.id === 'tech') return techEnabled;
                 if (link.id === 'practice') return plansEnabled;
@@ -246,65 +250,57 @@ export function LocalLearningHub() {
                   key={id}
                   type="button"
                   onClick={() => openPath(id)}
-                  className="flex items-start gap-3 rounded-md border border-edge bg-bg p-3 text-left transition-colors hover:border-border-control-hover hover:bg-panel2"
+                  className="learn-local__path"
                 >
-                  <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span className="learn-local__path-icon" aria-hidden="true">
+                    <Icon className="size-4" />
+                  </span>
                   <span className="min-w-0">
-                    <span className="block text-xs font-semibold text-ink">{label}</span>
+                    <span className="block text-[0.875rem] font-semibold text-ink">{label}</span>
                     <span className="mt-0.5 block text-xs text-ink3">{desc}</span>
                   </span>
                 </button>
               ))}
             </div>
-          </div>
+          </section>
         </div>
 
-        <div className="flex flex-col gap-5 lg:col-span-5">
-          <div className="rounded-lg border border-edge bg-panel p-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-ink">Course progress</h2>
-              <span className="text-xs text-ink3">Local device</span>
-            </div>
-            {courseRows.length === 0 ? (
-              <p className="text-xs text-ink3">Courses are loading from the live catalog.</p>
-            ) : (
-              <ul className="divide-y divide-edge">
-                {courseRows.map((row) => (
-                  <li key={row.id} className="py-2.5 first:pt-0 last:pb-0">
-                    <button
-                      type="button"
-                      onClick={() => nav.enterCourseMap(row.id)}
-                      className="flex w-full flex-col gap-1.5 text-left"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate font-medium text-ink">{row.title}</span>
-                        <span className="shrink-0 font-mono tabular-nums text-ink3">
-                          {row.done}/{row.total}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel2">
-                        <div
-                          className="h-full rounded-full bg-accent transition-[width]"
-                          style={{ width: `${row.pct}%` }}
-                        />
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+        <aside className="learn-local__side" aria-label="Course progress">
+          <div className="learn-local__section-head">
+            <h2>Course progress</h2>
+            <span className="text-xs text-ink3">Local device</span>
           </div>
+          {courseRows.length === 0 ? (
+            <p className="learn-local__empty">Courses are loading from the live catalog.</p>
+          ) : (
+            <ul className="learn-local__courses">
+              {courseRows.map((row) => (
+                <li key={row.id}>
+                  <button
+                    type="button"
+                    onClick={() => nav.enterCourseMap(row.id)}
+                    className="learn-local__course-btn"
+                  >
+                    <div className="learn-local__course-top">
+                      <span className="truncate font-medium text-ink">{row.title}</span>
+                      <span className="shrink-0 font-mono text-xs tabular-nums text-ink3">
+                        {row.done}/{row.total}
+                      </span>
+                    </div>
+                    <div className="learn-local__meter" aria-hidden="true">
+                      <div style={{ width: `${row.pct}%` }} />
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
 
-          <div className="rounded-lg border border-edge bg-panel p-4">
-            <div className="flex items-start gap-2.5 text-xs text-ink2">
-              <Terminal className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
-              <p className="m-0 leading-relaxed">
-                Want a quick warm-up before jumping into code? Open the interactive binary search
-                sandbox and guided practice puzzles below.
-              </p>
-            </div>
-          </div>
-        </div>
+          <p className="learn-local__hint">
+            <Terminal className="mt-0.5 size-3.5 shrink-0 text-ink3" aria-hidden="true" />
+            <span>Want a quick warm-up first? Expand the binary search sandbox below.</span>
+          </p>
+        </aside>
       </div>
     </section>
   );

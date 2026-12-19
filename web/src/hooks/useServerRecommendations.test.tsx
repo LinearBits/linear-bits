@@ -36,7 +36,7 @@ vi.mock('@/store/auth/signedInHint', () => ({
   canSpeculateSignedInSession: (state: { loading: boolean; authUnavailable?: boolean }) =>
     state.loading === true && state.authUnavailable !== true && signedInHint.current,
 }));
-vi.mock('@/platform', () => ({ pullRecommendations }));
+vi.mock('@/platform/api/learningApi', () => ({ pullRecommendations }));
 
 import {
   resetServerRecommendationsCacheForTests,

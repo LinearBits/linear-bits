@@ -69,9 +69,9 @@ export function LandingShell({
           scrolled={scrolled}
         />
         <LandingBreadcrumb level={level} crumbs={crumbs} subNav={subNav} onNavigate={onNavigate} />
-        <div className="lb-landing__body">
+        <main id="main-content" tabIndex={-1} className="lb-landing__body outline-none">
           {typeof children === 'function' ? children(viewer) : children}
-        </div>
+        </main>
         <LandingFooter pillar={pillar} viewer={viewer} onNavigate={onNavigate} />
       </div>
     </div>

@@ -8,9 +8,9 @@ export const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
 /** Flow coordinates and zoom bounds a peer may broadcast to teammates. */
-export const WIRE_COORD_MAX = 1e7;
-export const WIRE_ZOOM_MIN = 0.01;
-export const WIRE_ZOOM_MAX = 20;
+const WIRE_COORD_MAX = 1e7;
+const WIRE_ZOOM_MIN = 0.01;
+const WIRE_ZOOM_MAX = 20;
 
 export const safeCoord = (value: unknown): value is number =>
   finite(value) && Math.abs(value) <= WIRE_COORD_MAX;

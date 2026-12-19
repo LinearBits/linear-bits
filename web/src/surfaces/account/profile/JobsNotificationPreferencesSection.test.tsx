@@ -102,4 +102,25 @@ describe('JobsNotificationPreferencesSection', () => {
     expect(screen.getByText('Sign in to manage these notifications.')).toBeTruthy();
     expect(platformFetchStatus).not.toHaveBeenCalled();
   });
+
+  it('renders a friendly label for ai_apply_needs_you', async () => {
+    platformFetchStatus.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        preferences: [
+          {
+            workspace: 'candidate',
+            event: 'ai_apply_needs_you',
+            channel: 'email',
+            cadence: 'immediate',
+            enabled: true,
+            timezone: 'America/Chicago',
+          },
+        ],
+      },
+    });
+    render(<JobsNotificationPreferencesSection />);
+    expect(await screen.findByLabelText('AI Apply needs your attention, Email')).toBeTruthy();
+    expect(screen.queryByText('ai_apply_needs_you')).toBeNull();
+  });
 });

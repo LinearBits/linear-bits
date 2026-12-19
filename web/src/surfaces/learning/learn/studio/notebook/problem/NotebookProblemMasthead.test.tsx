@@ -208,6 +208,7 @@ describe('NotebookProblemMasthead', () => {
     const marks = container.querySelectorAll('.nb-masthead__title-row .nb-masthead__title-marks');
     expect(marks[0]?.querySelector('.problem-book-masthead__tags')).toBeTruthy();
     expect(marks[0]?.querySelector('.problem-book-masthead__save')).toBeTruthy();
+    expect(marks[0]?.querySelector('.problem-book-masthead__list')).toBeTruthy();
     expect(marks[0]?.querySelector('.problem-book-masthead__similar')).toBeNull();
     const flow = container.querySelector('.nb-masthead__title-flow');
     expect(flow?.firstElementChild?.classList.contains('nb-masthead__title')).toBe(true);

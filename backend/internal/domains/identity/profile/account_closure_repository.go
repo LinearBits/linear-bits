@@ -134,7 +134,7 @@ const closureAuditInsertSQL = `
 insert into kernel.audit_logs
   (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
    action, resource, record_id, entity_id, summary, ip_address, user_agent)
-values (kernel.system_tenant_id(), 'pad_admin', $1, $1::text, null, null, 'self', 'self',
+values (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, null, null, 'self', 'self',
    'anonymize', 'profiles', $2, $2, $3, null, null)`
 
 // ExportProfileData assembles the portability payload.

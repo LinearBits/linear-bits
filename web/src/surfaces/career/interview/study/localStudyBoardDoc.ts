@@ -33,7 +33,7 @@ export function studyBoardHasContent(board: StudyBoardSnapshot): boolean {
   );
 }
 
-export const LOCAL_STUDY_BOARD_SAVE_EVENT = 'linear-pad:local-study-board-save';
+const LOCAL_STUDY_BOARD_SAVE_EVENT = 'linear-pad:local-study-board-save';
 
 function persistLocalDoc(doc: Y.Doc, key: string): void {
   if (typeof localStorage === 'undefined') return;

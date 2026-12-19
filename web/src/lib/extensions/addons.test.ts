@@ -23,7 +23,9 @@ const webPackage = JSON.parse(
   readFileSync(resolve(__dirname, '../../../package.json'), 'utf8'),
 ) as PackageMetadata;
 const declaredAddons = Object.keys(webPackage.dependencies ?? {}).flatMap((source) => {
-  const file = resolve(__dirname, '../../../../node_modules', source, 'package.json');
+  const localFile = resolve(__dirname, '../../../node_modules', source, 'package.json');
+  const rootFile = resolve(__dirname, '../../../../node_modules', source, 'package.json');
+  const file = existsSync(localFile) ? localFile : rootFile;
   if (!existsSync(file)) throw new Error(`Installed dependency is missing: ${source}`);
   const metadata = JSON.parse(readFileSync(file, 'utf8')) as PackageMetadata;
   return metadata.linearbits?.kind === 'addon' ? [{ source, metadata }] : [];

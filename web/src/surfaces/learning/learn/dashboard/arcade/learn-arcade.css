@@ -285,7 +285,7 @@ button.arcade-card {
   z-index: 1;
 }
 
-.arcade-stage--bisect {
+.arcade-stage--pincer {
   display: flex;
   align-items: flex-end;
   gap: 5px;
@@ -293,43 +293,41 @@ button.arcade-card {
   height: 3.75rem;
 }
 
-.arcade-stage--bisect i {
+.arcade-stage--pincer i {
   flex: 1;
   height: var(--h);
   border-radius: 3px 3px 1px 1px;
-  background: color-mix(in srgb, var(--text) 18%, transparent);
-  transition: background-color 200ms ease;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+  transition:
+    background-color 200ms ease,
+    transform 200ms ease;
 }
 
-.arcade-stage--bisect i[data-target='true'] {
+.arcade-stage--pincer i[data-pointer] {
   background: linear-gradient(to top, var(--g1), var(--g2));
-  box-shadow: 0 0 14px -4px var(--g1);
+  box-shadow: 0 0 12px -4px var(--g1);
 }
 
-.arcade-stage__window {
+.arcade-stage__span {
   position: absolute;
-  inset: -0.35rem -0.4rem;
-  border: 1.5px solid color-mix(in srgb, var(--g1) 75%, var(--text));
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--g1) 10%, transparent);
+  inset: auto 12% -0.4rem 12%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--g1), var(--g2));
+  opacity: 0.72;
 }
 
-.arcade-game:is(:hover, :focus-visible) .arcade-stage__window {
-  animation: arcade-bisect 2.6s steps(1, end) infinite;
+.arcade-game:is(:hover, :focus-visible) .arcade-stage__span {
+  animation: arcade-pincer 2.4s ease-in-out infinite;
 }
 
-@keyframes arcade-bisect {
-  0% {
-    inset: -0.35rem -0.4rem;
-  }
-  25% {
-    inset: -0.35rem -0.4rem -0.35rem 45%;
+@keyframes arcade-pincer {
+  0%,
+  100% {
+    inset: auto 12% -0.4rem 12%;
   }
   50% {
-    inset: -0.35rem -0.4rem -0.35rem 64%;
-  }
-  75% {
-    inset: -0.35rem 18% -0.35rem 64%;
+    inset: auto 32% -0.4rem 32%;
   }
 }
 
@@ -528,7 +526,7 @@ button.arcade-card {
 }
 
 @container game-stage (width < 12rem) {
-  .arcade-stage--bisect {
+  .arcade-stage--pincer {
     gap: 2px;
     width: 82%;
     height: 3.1rem;

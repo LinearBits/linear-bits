@@ -355,6 +355,18 @@ export async function createStudyList(
   return created;
 }
 
+function replaceListAtEpoch(id: string, next: StudyListRecord, epochBefore: number): void {
+  store.update((prev) => {
+    if (prev.requestEpoch !== epochBefore) return prev;
+    const lists = prev.lists.map((l) => (l.id === id ? next : l));
+    return {
+      ...prev,
+      lists,
+      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+    };
+  });
+}
+
 export async function updateStudyList(
   id: string,
   patch: UpdateStudyListInput,
@@ -370,43 +382,36 @@ export async function updateStudyList(
     updatedAt: new Date().toISOString(),
   });
   const epochBefore = store.get().requestEpoch;
-  store.update((prev) => {
-    const lists = prev.lists.map((l) => (l.id === id ? nextLocal : l));
-    return {
-      ...prev,
-      lists,
-      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
-    };
-  });
+  replaceListAtEpoch(id, nextLocal, epochBefore);
 
   if (isAccountMarksSyncActive() && !id.startsWith('local-list-')) {
     const targetOwner = resolveActiveOwnerKey();
-    const res = await updateStudyListApi(id, patch);
-    if (
-      res.ok &&
-      res.data?.list &&
-      store.get().requestEpoch === epochBefore &&
-      isOwnerStillActive(targetOwner)
-    ) {
-      const server = normalizeRecord(res.data.list);
-      store.update((prev) => {
-        if (prev.requestEpoch !== epochBefore) return prev;
-        const lists = prev.lists.map((l) => (l.id === id ? server : l));
-        return {
-          ...prev,
-          lists,
-          memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
-        };
-      });
-      return server;
+    let res: Awaited<ReturnType<typeof updateStudyListApi>>;
+    try {
+      res = await updateStudyListApi(id, patch);
+    } catch {
+      res = { ok: false, status: 0, error: 'Could not update study list.' };
     }
+    if (store.get().requestEpoch !== epochBefore || !isOwnerStillActive(targetOwner)) {
+      return null;
+    }
+    if (!res.ok || !res.data?.list) {
+      replaceListAtEpoch(id, existing, epochBefore);
+      return null;
+    }
+    const server = normalizeRecord(res.data.list);
+    replaceListAtEpoch(id, server, epochBefore);
+    return server;
   }
   return nextLocal;
 }
 
 export async function deleteStudyList(id: string): Promise<boolean> {
-  const exists = store.get().lists.some((l) => l.id === id);
-  if (!exists) return false;
+  const snapshot = store.get();
+  const existingIndex = snapshot.lists.findIndex((l) => l.id === id);
+  if (existingIndex === -1) return false;
+  const existing = snapshot.lists[existingIndex]!;
+  const epochBefore = snapshot.requestEpoch;
   store.update((prev) => {
     const lists = prev.lists.filter((l) => l.id !== id);
     return {
@@ -416,7 +421,29 @@ export async function deleteStudyList(id: string): Promise<boolean> {
     };
   });
   if (isAccountMarksSyncActive() && !id.startsWith('local-list-')) {
-    await deleteStudyListApi(id);
+    const targetOwner = resolveActiveOwnerKey();
+    let res: Awaited<ReturnType<typeof deleteStudyListApi>>;
+    try {
+      res = await deleteStudyListApi(id);
+    } catch {
+      res = { ok: false, status: 0, error: 'Could not delete study list.' };
+    }
+    if (store.get().requestEpoch !== epochBefore || !isOwnerStillActive(targetOwner)) {
+      return false;
+    }
+    if (!res.ok) {
+      store.update((prev) => {
+        if (prev.requestEpoch !== epochBefore || prev.lists.some((l) => l.id === id)) return prev;
+        const lists = [...prev.lists];
+        lists.splice(Math.min(existingIndex, lists.length), 0, existing);
+        return {
+          ...prev,
+          lists,
+          memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
+        };
+      });
+      return false;
+    }
   }
   return true;
 }
@@ -448,36 +475,26 @@ export async function toggleStudyListItem(
     updatedAt: new Date().toISOString(),
   };
   const epochBefore = store.get().requestEpoch;
-  store.update((prev) => {
-    const lists = prev.lists.map((l) => (l.id === listId ? optimistic : l));
-    return {
-      ...prev,
-      lists,
-      memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
-    };
-  });
+  replaceListAtEpoch(listId, optimistic, epochBefore);
 
   if (isAccountMarksSyncActive() && !listId.startsWith('local-list-')) {
     const targetOwner = resolveActiveOwnerKey();
-    const res = await mutateStudyListItemApi(listId, itemId, action);
-    if (
-      res.ok &&
-      res.data?.list &&
-      store.get().requestEpoch === epochBefore &&
-      isOwnerStillActive(targetOwner)
-    ) {
-      const server = normalizeRecord(res.data.list);
-      store.update((prev) => {
-        if (prev.requestEpoch !== epochBefore) return prev;
-        const lists = prev.lists.map((l) => (l.id === listId ? server : l));
-        return {
-          ...prev,
-          lists,
-          memberListsByItem: buildMemberListsByItem(lists, prev.memberListsByItem),
-        };
-      });
-      return server;
+    let res: Awaited<ReturnType<typeof mutateStudyListItemApi>>;
+    try {
+      res = await mutateStudyListItemApi(listId, itemId, action);
+    } catch {
+      res = { ok: false, status: 0, error: 'Could not update study list.' };
     }
+    if (store.get().requestEpoch !== epochBefore || !isOwnerStillActive(targetOwner)) {
+      return null;
+    }
+    if (!res.ok || !res.data?.list) {
+      replaceListAtEpoch(listId, existing, epochBefore);
+      return null;
+    }
+    const server = normalizeRecord(res.data.list);
+    replaceListAtEpoch(listId, server, epochBefore);
+    return server;
   }
   return optimistic;
 }

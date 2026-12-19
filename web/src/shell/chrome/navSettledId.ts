@@ -7,7 +7,7 @@ import type { useWorkspaceNavigation } from '@/store/workspace';
 
 export type LoadedExtensionNav = ReturnType<typeof useLoadedExtensionNavItems>[number];
 
-export type NavBuildNavigation = Pick<
+type NavBuildNavigation = Pick<
   ReturnType<typeof useWorkspaceNavigation>,
   | 'route'
   | 'hubPage'

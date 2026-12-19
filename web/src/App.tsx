@@ -8,6 +8,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { BannerStack, BannerStackProvider } from '@linearbits/design/ui/BannerStack';
+import { SkipToContent } from '@linearbits/design/ui/SkipToContent';
 import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
 import { ReplayStoreProvider } from '@/store/replay';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
@@ -126,9 +128,7 @@ const ShortcutsHelpHost = lazy(() =>
 const DojoDialogHost = lazy(() =>
   import('@/surfaces/learning/dojo/ui/DojoDialogHost').then((m) => ({ default: m.DojoDialogHost })),
 );
-const FeedbackHost = lazy(() =>
-  import('@/surfaces/platform/feedback/FeedbackHost').then((m) => ({ default: m.FeedbackHost })),
-);
+import { FeedbackFeatureHost } from './shell/FeedbackFeatureHost';
 const AiKeyNudgePopover = lazy(() =>
   import('@/surfaces/account/settings/AiKeyNudgePopover').then((m) => ({
     default: m.AiKeyNudgePopover,
@@ -411,6 +411,10 @@ export function AppFrame() {
     !isSidebarFreeSurface(route, canvasVariant);
   const jobsPublicPage = useJobsPublicPage(route);
   const erpPublicPage = useErpPublicPage(route);
+  // LandingShell routes render their own <header>, <nav>, <main id="main-content">, and <footer>.
+  const usesLandingShell =
+    (route === 'home' && !onLandingAlias) || route === 'company' || erpPublicPage || jobsPublicPage;
+  const MainRegion = usesLandingShell ? 'div' : 'main';
   const hiddenSidebarSurface = useHiddenSidebarSurface(route, problemFocused);
   const showUnifiedErpRail =
     entry != null &&
@@ -506,16 +510,13 @@ export function AppFrame() {
       {/* href stays as the no-JS fallback, but the click must not write
           `#main-content`: hash-routed surfaces (mobile deck, dojo) parse the
           hash and would lose the session the learner is in. */}
-      <a
+      <SkipToContent
         href="#main-content"
-        onClick={(event) => {
-          event.preventDefault();
+        onClick={(e) => {
+          e.preventDefault();
           document.getElementById('main-content')?.focus();
         }}
-        className="sr-only fixed left-4 top-4 z-[100] rounded-full bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-md focus:not-sr-only"
-      >
-        Skip to content
-      </a>
+      />
       {/* Keyed on the route so a chrome-level crash clears on the next
           navigation (back/forward still reaches the store) instead of leaving
           a blank app whose only exit is a reload. */}
@@ -617,10 +618,10 @@ export function AppFrame() {
           ) : null}
           {/* The route keeps the full-height flex column every page lays itself out against. */}
           <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-            <main
-              id="main-content"
-              tabIndex={-1}
-              aria-label={routeLabel}
+            <MainRegion
+              id={usesLandingShell ? undefined : 'main-content'}
+              tabIndex={usesLandingShell ? undefined : -1}
+              aria-label={usesLandingShell ? undefined : routeLabel}
               className={`flex min-h-0 min-w-0 flex-1 flex-col outline-none${replaySafe ? '' : ' ph-no-capture'}`}
               data-route={route}
               data-route-replay={replaySafe ? 'allowed' : 'blocked'}
@@ -642,7 +643,7 @@ export function AppFrame() {
                   </RouteCatalogBoundary>
                 </ErrorBoundary>
               </div>
-            </main>
+            </MainRegion>
           </div>
         </div>
         <ErrorBoundary label="auth-dialog" fallback={null}>
@@ -735,19 +736,6 @@ export function AppFrame() {
   );
 }
 
-function FeedbackFeatureHost() {
-  // `FeatureGate` rather than a hand-rolled check: it withholds the subtree
-  // until the config settles, so the launcher cannot paint on the default and
-  // then vanish, and the lazy chunk is never fetched for a dark surface.
-  return (
-    <FeatureGate flags={['feedback']}>
-      <Suspense fallback={null}>
-        <FeedbackHost />
-      </Suspense>
-    </FeatureGate>
-  );
-}
-
 export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
   const { route } = useWorkspaceNavigation();
   const { config, settled, configTrusted } = useSiteConfig();
@@ -761,12 +749,15 @@ export function RouteCatalogBoundary({ children }: { children: ReactNode }) {
   // signed-in hint from localStorage on each call.
   useEffect(() => {
     if (!routeAvailable) return;
-    if (route === 'learn') prefetchLearnBoot('learn');
-    else if (route === 'plans') prefetchLearnBoot('plans');
-    else if (route === 'learn-memory') prefetchLearnBoot('learn-memory');
-    else if (route === 'scratch') prefetchLearnBoot('scratch');
-    else if (route === 'workspace') prefetchLearnBoot('workspace');
-    else if (route === 'interview') prefetchInterviewRoute();
+    if (route === 'interview') prefetchInterviewRoute();
+    else if (
+      route === 'learn' ||
+      route === 'plans' ||
+      route === 'learn-memory' ||
+      route === 'scratch' ||
+      route === 'workspace'
+    )
+      prefetchLearnBoot(route);
   }, [route, routeAvailable]);
   // A disabled route must not hydrate data or warm chunks before RouteGuard
   // replaces it with the unavailable state.
@@ -795,29 +786,32 @@ export default function App() {
         <EmbeddedCheckoutProvider>
           <PersonalizationPrefsScope>
             <ToastProvider>
-              <div className="app-viewport">
-                {/* Inside the shell column, not fixed above it: as a flex row the banner
-                reserves its own height instead of covering the app header. */}
-                <AccountStateBanners />
-                <GuestMigrationRetryBanner />
-                <WorkspaceProviderBridge>
-                  <Suspense fallback={null}>
-                    <ProductAnalyticsBridge />
-                  </Suspense>
-                  <ReplayStoreProvider>
-                    <AppHeaderProvider>
-                      {/* One nav registry for the header, sidebar and account menu
-                        (see navRegistryContext), so a click in one lights the others. */}
-                      <NavRegistryHost>
-                        <RootCollabBridgeProvider toolkitPanelLoader={loadToolkitHub}>
-                          <AppFrame />
-                          <AppConfirmDialogHost />
-                        </RootCollabBridgeProvider>
-                      </NavRegistryHost>
-                    </AppHeaderProvider>
-                  </ReplayStoreProvider>
-                </WorkspaceProviderBridge>
-              </div>
+              <BannerStackProvider>
+                <div className="app-viewport">
+                  {/* Inside the shell column, not fixed above it: as a flex row the banner
+                  reserves its own height instead of covering the app header. */}
+                  <AccountStateBanners />
+                  <GuestMigrationRetryBanner />
+                  <WorkspaceProviderBridge>
+                    <Suspense fallback={null}>
+                      <ProductAnalyticsBridge />
+                    </Suspense>
+                    <ReplayStoreProvider>
+                      <AppHeaderProvider>
+                        {/* One nav registry for the header, sidebar and account menu
+                          (see navRegistryContext), so a click in one lights the others. */}
+                        <NavRegistryHost>
+                          <RootCollabBridgeProvider toolkitPanelLoader={loadToolkitHub}>
+                            <AppFrame />
+                            <AppConfirmDialogHost />
+                            <BannerStack />
+                          </RootCollabBridgeProvider>
+                        </NavRegistryHost>
+                      </AppHeaderProvider>
+                    </ReplayStoreProvider>
+                  </WorkspaceProviderBridge>
+                </div>
+              </BannerStackProvider>
             </ToastProvider>
           </PersonalizationPrefsScope>
         </EmbeddedCheckoutProvider>

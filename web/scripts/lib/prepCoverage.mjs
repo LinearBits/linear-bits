@@ -1,13 +1,60 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import ts from 'typescript';
+
+function evalLiteralNode(node) {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  if (ts.isNumericLiteral(node)) return Number(node.text);
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
+  if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
+  if (node.kind === ts.SyntaxKind.NullKeyword) return null;
+  if (
+    ts.isPrefixUnaryExpression(node) &&
+    node.operator === ts.SyntaxKind.MinusToken &&
+    ts.isNumericLiteral(node.operand)
+  ) {
+    return -Number(node.operand.text);
+  }
+  if (ts.isArrayLiteralExpression(node)) return node.elements.map(evalLiteralNode);
+  if (ts.isObjectLiteralExpression(node)) {
+    const out = {};
+    for (const prop of node.properties) {
+      if (!ts.isPropertyAssignment(prop)) {
+        throw new Error(`Unsupported property kind in prep manifest: ${prop.getText()}`);
+      }
+      const key = ts.isIdentifier(prop.name)
+        ? prop.name.text
+        : ts.isStringLiteral(prop.name) || ts.isNumericLiteral(prop.name)
+          ? prop.name.text
+          : (() => {
+              throw new Error(`Unsupported property name in prep manifest: ${prop.name.getText()}`);
+            })();
+      out[key] = evalLiteralNode(prop.initializer);
+    }
+    return out;
+  }
+  throw new Error(`Unsupported literal node in prep manifest: ${ts.SyntaxKind[node.kind]}`);
+}
+
+export function readPrepManifestEntries(manifestPath) {
+  const raw = readFileSync(manifestPath, 'utf8');
+  const sourceFile = ts.createSourceFile(manifestPath, raw, ts.ScriptTarget.Latest, true);
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+    for (const decl of stmt.declarationList.declarations) {
+      if (ts.isIdentifier(decl.name) && decl.name.text === 'PREP_DATA' && decl.initializer) {
+        const parsed = evalLiteralNode(decl.initializer);
+        if (!Array.isArray(parsed))
+          throw new Error(`Prep manifest is not an array: ${manifestPath}`);
+        return parsed;
+      }
+    }
+  }
+  throw new Error(`Could not parse ${manifestPath}`);
+}
 
 export function readPrepManifestIds(manifestPath) {
-  const raw = readFileSync(manifestPath, 'utf8');
-  const jsonMatch = raw.match(/export const PREP_DATA[^=]*=\s*(\[[\s\S]*\]);/);
-  if (!jsonMatch) throw new Error(`Could not parse ${manifestPath}`);
-
-  const parsed = JSON.parse(jsonMatch[1]);
-  if (!Array.isArray(parsed)) throw new Error(`Prep manifest is not an array: ${manifestPath}`);
+  const parsed = readPrepManifestEntries(manifestPath);
 
   const seen = new Set();
   const ids = [];

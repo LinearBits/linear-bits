@@ -45,6 +45,7 @@ function ProblemListPickerDialog({
   const [newTitle, setNewTitle] = useState('');
   const [newColor, setNewColor] = useState<StudyListColor>('blue');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [position, setPosition] = useState({ left: 12, top: 12 });
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -89,11 +90,28 @@ function ProblemListPickerDialog({
     const trimmed = newTitle.trim();
     if (!trimmed || busy) return;
     setBusy(true);
+    setError(null);
     try {
-      await createStudyList({ title: trimmed, color: newColor, itemIds: [canonical] });
+      const created = await createStudyList({
+        title: trimmed,
+        color: newColor,
+        itemIds: [canonical],
+      });
+      if (!created) {
+        setError('Could not create study list. Please try again.');
+        return;
+      }
       setNewTitle('');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleToggle = async (listId: string) => {
+    setError(null);
+    const updated = await toggleStudyListItem(listId, canonical, 'toggle');
+    if (!updated) {
+      setError('Could not update study list. Please try again.');
     }
   };
 
@@ -131,7 +149,7 @@ function ProblemListPickerDialog({
                   type="button"
                   role="menuitemcheckbox"
                   aria-checked={checked}
-                  onClick={() => void toggleStudyListItem(list.id, canonical, 'toggle')}
+                  onClick={() => void handleToggle(list.id)}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition',
                     checked
@@ -192,6 +210,11 @@ function ProblemListPickerDialog({
             Add
           </button>
         </div>
+        {error ? (
+          <p role="alert" className="m-0 text-xs text-bad">
+            {error}
+          </p>
+        ) : null}
         <div className="flex items-center gap-1.5" role="radiogroup" aria-label="List color">
           {STUDY_LIST_COLORS.map((swatch) => (
             <button

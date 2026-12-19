@@ -72,11 +72,11 @@ export function LearnDashboard() {
           <>
             <LocalLearningHub />
             <ArcadeSaveStrip needsSignIn={false} onPersonalize={requireAccount} />
-            <div className="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
-              <details className="group rounded-lg border border-edge bg-panel">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <div className="mx-auto w-full max-w-[82rem] px-0 pt-4 pb-16 sm:pb-14">
+              <details className="group rounded-xl border border-edge bg-panel">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                   <span className="inline-flex items-center gap-2">
-                    <Terminal className="size-3.5 text-accent" aria-hidden="true" />
+                    <Terminal className="size-3.5 text-ink3" aria-hidden="true" />
                     <span className="font-semibold text-ink">
                       Interactive Warm-Up Lab &amp; Binary Search Sandbox
                     </span>
@@ -86,7 +86,7 @@ export function LearnDashboard() {
                     aria-hidden="true"
                   />
                 </summary>
-                <div className="border-t border-edge">
+                <div className="border-t border-edge px-3 sm:px-5">
                   <LearnArcade guest={false} />
                 </div>
               </details>
@@ -112,16 +112,16 @@ export function LearnDashboard() {
             </Suspense>
           </div>
 
-          <div className="mx-auto w-full max-w-[88rem] px-4 pb-8 sm:px-6">
-            <details className="group rounded-lg border border-edge bg-panel">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 hover:text-ink [&::-webkit-details-marker]:hidden">
+          <div className="mx-auto w-full max-w-[82rem] px-0 pb-16 sm:pb-14">
+            <details className="group rounded-xl border border-edge bg-panel">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-xs font-medium text-ink2 transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
                 <span className="inline-flex items-center gap-2">
-                  <Terminal className="size-3.5 text-accent" aria-hidden="true" />
+                  <Terminal className="size-3.5 text-ink3" aria-hidden="true" />
                   <span className="font-semibold text-ink">
                     Interactive Warm-Up Lab &amp; Binary Search Sandbox
                   </span>
                   <span className="hidden text-ink3 sm:inline">
-                    — step live binary search &amp; pattern drills
+                    Step live binary search and pattern drills
                   </span>
                 </span>
                 <ChevronDown
@@ -129,7 +129,7 @@ export function LearnDashboard() {
                   aria-hidden="true"
                 />
               </summary>
-              <div className="border-t border-edge">
+              <div className="border-t border-edge px-3 sm:px-5">
                 <LearnArcade guest={false} />
               </div>
             </details>

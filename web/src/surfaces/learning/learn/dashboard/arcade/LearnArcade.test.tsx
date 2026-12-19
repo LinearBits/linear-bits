@@ -101,8 +101,8 @@ describe('LearnArcade', () => {
 
   it('opens a featured arcade game in the dojo dialog', () => {
     render(<LearnArcade guest={false} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Play Bisect/ }));
-    expect(openDojo).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'binary-search' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Play Pincer/ }));
+    expect(openDojo).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'two-pointers' }));
   });
 
   it('steps through a worked example and restores its explanation on reset', () => {

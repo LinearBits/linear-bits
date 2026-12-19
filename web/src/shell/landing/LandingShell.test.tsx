@@ -34,7 +34,7 @@ vi.mock('@/hooks/useJobsAccess', () => ({
 
 vi.mock('@/shell/auth/AuthButton', () => ({
   AuthButton: () => (
-    <button type="button" data-testid="auth-user-menu">
+    <button tabIndex={0} type="button" data-testid="auth-user-menu">
       Account
     </button>
   ),
@@ -105,6 +105,21 @@ describe('LandingShell session & 3-level behavior', () => {
     expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Pricing' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Manage billing' })).toBeTruthy();
+
+    // Landmarks stay top-level (banner and contentinfo sit outside <main id="main-content">).
+    const main = screen.getByRole('main');
+    const banner = screen.getByRole('banner');
+    const footer = screen.getByRole('contentinfo');
+    expect(main.id).toBe('main-content');
+    expect(main.contains(banner)).toBe(false);
+    expect(main.contains(footer)).toBe(false);
+    expect(within(footer).getByRole('heading', { name: 'Core Modules' })).toBeTruthy();
+    expect(within(footer).getByRole('link', { name: 'Point of Sale' }).getAttribute('href')).toBe(
+      '/erp/product/pos',
+    );
+    expect(within(footer).getByRole('link', { name: 'Retail stores' }).getAttribute('href')).toBe(
+      '/erp/solutions/retail',
+    );
   });
 
   it('suppresses guest CTA while session is loading so signed-in controls never flicker', () => {

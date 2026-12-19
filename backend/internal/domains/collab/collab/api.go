@@ -26,12 +26,13 @@ type Handler struct {
 	store         RoomStore
 	closer        RoomCloser
 	profileStatus func(ctx context.Context, profileID string) (active bool, isAnonymous bool, err error)
+	protectedDocs func(ctx context.Context) ([]string, error)
 	revokeURL     func() string
-	closeMu      sync.Mutex
-	closed       bool
-	closedCh     chan struct{}
-	revokeWG     sync.WaitGroup
-	revokeClient *http.Client
+	closeMu       sync.Mutex
+	closed        bool
+	closedCh      chan struct{}
+	revokeWG      sync.WaitGroup
+	revokeClient  *http.Client
 	// participants throttles RecordParticipant (see recordParticipant).
 	participants participantLog
 	// One writer per room for its lock, one relay re-check per document; see
@@ -48,6 +49,14 @@ type HandlerOption func(*Handler)
 func WithProfileStatusChecker(fn func(ctx context.Context, profileID string) (active bool, isAnonymous bool, err error)) HandlerOption {
 	return func(h *Handler) {
 		h.profileStatus = fn
+	}
+}
+
+// WithProtectedDocNames wires a lookup returning Yjs document names that must
+// be spared by the idle retention sweeper (for example upcoming confirmed bookings).
+func WithProtectedDocNames(fn func(ctx context.Context) ([]string, error)) HandlerOption {
+	return func(h *Handler) {
+		h.protectedDocs = fn
 	}
 }
 

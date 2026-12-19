@@ -46,6 +46,9 @@ export function CustomListsShelf() {
   const [title, setTitle] = useState('');
   const [color, setColor] = useState<StudyListColor>('blue');
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
@@ -56,8 +59,13 @@ export function CustomListsShelf() {
     const trimmed = title.trim();
     if (!trimmed || creating) return;
     setCreating(true);
+    setActionError(null);
     try {
-      await createStudyList({ title: trimmed, color, itemIds: [] });
+      const created = await createStudyList({ title: trimmed, color, itemIds: [] });
+      if (!created) {
+        setActionError('Could not create study list. Please try again.');
+        return;
+      }
       setTitle('');
     } finally {
       setCreating(false);
@@ -66,15 +74,40 @@ export function CustomListsShelf() {
 
   const handleImport = async (e: FormEvent) => {
     e.preventDefault();
+    if (importing) return;
     const parsed = parseStudyListJson(importText);
     if (!parsed) {
       setImportError('Paste valid LinearBits study list JSON (must include title & itemIds).');
       return;
     }
     setImportError(null);
-    await createStudyList(parsed);
-    setImportText('');
-    setImportOpen(false);
+    setActionError(null);
+    setImporting(true);
+    try {
+      const created = await createStudyList(parsed);
+      if (!created) {
+        setImportError('Could not import study list. Please try again.');
+        return;
+      }
+      setImportText('');
+      setImportOpen(false);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (deletingId) return;
+    setDeletingId(id);
+    setActionError(null);
+    try {
+      const deleted = await deleteStudyList(id);
+      if (!deleted) {
+        setActionError('Could not delete study list. Please try again.');
+      }
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const practiceList = (list: StudyListRecord) => {
@@ -187,23 +220,35 @@ export function CustomListsShelf() {
               aria-label="Import study list JSON"
               className="w-full rounded-md border border-edge bg-panel p-2 font-mono text-xs text-ink outline-none focus:border-accent"
             />
-            {importError ? <p className="m-0 text-xs text-bad">{importError}</p> : null}
+            {importError ? (
+              <p role="alert" className="m-0 text-xs text-bad">
+                {importError}
+              </p>
+            ) : null}
             <div className="flex justify-end gap-2">
               <button
                 type="button"
+                disabled={importing}
                 onClick={() => setImportOpen(false)}
-                className="rounded-md px-2.5 py-1 text-xs text-ink3 hover:text-ink"
+                className="rounded-md px-2.5 py-1 text-xs text-ink3 hover:text-ink disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-contrast"
+                disabled={importing}
+                className="rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-accent-contrast disabled:opacity-50"
               >
-                Import list
+                {importing ? 'Importing…' : 'Import list'}
               </button>
             </div>
           </form>
+        ) : null}
+
+        {actionError ? (
+          <p role="alert" className="m-0 text-xs text-bad">
+            {actionError}
+          </p>
         ) : null}
 
         {lists.length === 0 ? (
@@ -287,8 +332,9 @@ export function CustomListsShelf() {
                       <button
                         type="button"
                         aria-label={`Delete ${list.title}`}
-                        onClick={() => void deleteStudyList(list.id)}
-                        className="rounded-md border border-edge p-1 text-ink3 transition hover:border-bad/40 hover:text-bad"
+                        disabled={deletingId === list.id}
+                        onClick={() => void handleDelete(list.id)}
+                        className="rounded-md border border-edge p-1 text-ink3 transition hover:border-bad/40 hover:text-bad disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

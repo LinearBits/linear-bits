@@ -1,11 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   BookOpen,
   Building2,
   ChevronRight,
   Layers,
+  Link2,
   Network,
-  Binary,
+  SlidersHorizontal,
   Workflow,
   FolderTree,
   LayoutGrid,
@@ -65,20 +67,25 @@ interface LaunchCard {
   onOpen: () => void;
 }
 
-const topicIcons = new Map([
+const topicIcons = new Map<string, LucideIcon>([
   ['arrays', Layers],
-  ['binary-search', Binary],
   ['trees', FolderTree],
   ['graphs', Network],
   ['dynamic-programming', Workflow],
+  ['linked-lists', Link2],
+  ['two-pointers', ArrowLeftRight],
+  ['sliding-window', SlidersHorizontal],
 ]);
 
 function StudyTopics({ courses }: { courses: readonly Course[] }) {
   const nav = useWorkspaceNavigation();
   const order = Array.from(topicIcons.keys());
+  // Keep Binary Search anchored in the hero workbench when plenty of other topics exist.
+  const withoutHero = courses.filter((course) => course.id !== 'binary-search');
+  const pool = withoutHero.length >= 5 ? withoutHero : courses;
   const rank = (course: Course) =>
     topicIcons.has(course.id) ? order.indexOf(course.id) : order.length;
-  const topics = [...courses].sort((a, b) => rank(a) - rank(b)).slice(0, 5);
+  const topics = [...pool].sort((a, b) => rank(a) - rank(b)).slice(0, 5);
   return (
     <section className="study-topics" aria-labelledby="study-topics-title">
       <div className="learn-arcade__section-head">

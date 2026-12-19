@@ -67,7 +67,7 @@ func (c *closerSpy) RecordClosureAudit(_ context.Context, _, summary string) err
 // clears actor_email on this person's audit rows. Writing the address back in
 // would keep the one direct identifier the request had just removed.
 func TestClosureAuditKeepsNoErasedAddress(t *testing.T) {
-	if !strings.Contains(closureAuditInsertSQL, "$1, $1::text, null, null, 'self', 'self'") {
+	if !strings.Contains(closureAuditInsertSQL, "$1::uuid, $1::text, null, null, 'self', 'self'") {
 		t.Fatalf("closure audit row stores an actor_email: %s", closureAuditInsertSQL)
 	}
 	// Nor the IP and user agent the plan blanks on crash reports.

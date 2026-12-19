@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import {
@@ -198,7 +198,7 @@ describe('ScratchNavigator in the scratch workspace', () => {
     expect(mockAccess.requireAccount).not.toHaveBeenCalled();
   });
 
-  it('offers an explicit one-time recovery for old unassigned browser tabs', () => {
+  it('offers an explicit one-time recovery for old unassigned browser tabs', async () => {
     localStorage.setItem(
       STORAGE_KEYS.MULTI_SCRATCH_STORE,
       JSON.stringify([{ id: 'older-code', title: 'Previous code', content: 'return 42' }]),
@@ -210,7 +210,9 @@ describe('ScratchNavigator in the scratch workspace', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Recover 1 previous tab' }));
     expect(confirm).toHaveBeenCalledOnce();
-    expect(getMultiScratches().some((scratch) => scratch.id === 'older-code')).toBe(true);
+    await waitFor(() =>
+      expect(getMultiScratches().some((scratch) => scratch.id === 'older-code')).toBe(true),
+    );
     expect(screen.queryByRole('button', { name: /Recover 1 previous tab/ })).toBeNull();
     vi.unstubAllGlobals();
   });

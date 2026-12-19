@@ -210,7 +210,7 @@ func layeringCounts(file *ast.File) map[string]int {
 			}
 		case *ast.CallExpr:
 			name := calledName(node.Fun)
-			if sqlCallNames[name] {
+			if sqlCallNames[name] && !isURLQueryCall(node) {
 				if _, isSelector := node.Fun.(*ast.SelectorExpr); isSelector {
 					sqlUses++
 				}
@@ -259,6 +259,20 @@ func calledName(fun ast.Expr) string {
 		return calledName(fun.X)
 	}
 	return ""
+}
+
+// isURLQueryCall excludes zero-arg `r.URL.Query()` calls from handler-sql so
+// reading HTTP query parameters is not mistaken for a database Query call.
+func isURLQueryCall(call *ast.CallExpr) bool {
+	if call == nil || len(call.Args) != 0 {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Query" {
+		return false
+	}
+	recv, ok := sel.X.(*ast.SelectorExpr)
+	return ok && recv.Sel.Name == "URL"
 }
 
 func isUntypedMapLiteral(expr ast.Expr) bool {

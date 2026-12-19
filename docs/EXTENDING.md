@@ -1,6 +1,6 @@
-# Extending Linear Pad
+# Extending LinearBits
 
-Linear Pad is structured so thousands of external contributors can add problems,
+LinearBits is structured so thousands of external contributors can add problems,
 animations, variants, articles, Memory Rooms, canvas panels, feature flags,
 settings tabs, admin modules, database migrations, and backend API modules as
 **drop-in files** without editing shared central registries—preventing merge
@@ -122,7 +122,7 @@ call it instead of reading a contribution's flag directly.
 
 ### Core modules
 
-Linear Pad's own features form the base of the module graph. A module or pack
+LinearBits' own features form the base of the module graph. A module or pack
 builds on one by naming it in `requires`, and turns off whenever that core
 module's switch is off. Core module IDs are reserved, so no module can take one.
 
@@ -685,7 +685,7 @@ public
 [LinearBits/linear-runtime](https://github.com/LinearBits/linear-runtime)
 mirror. Verify runtime changes with `npm run build --workspace @linear-anim/runtime` and the runtime tests. The npm package remains independent of the other workspaces. Package publication is a separate maintainer operation.
 
-Course packs ship only by sibling pin: Linear Pad builds the
+Course packs ship only by sibling pin: LinearBits builds the
 `../linear-courses` commit named in `.github/workspace-revisions.json`, and
 `linear-courses` pins the `linear-bits` commit whose SDK its packs
 build against (`../linear-courses/scripts/source-revisions.json`, updated with
@@ -831,7 +831,7 @@ mkdir -p .local/packs
 (cd web && ../node_modules/.bin/vite-node scripts/generators/build-pack-catalog.mts ../.local/packs/catalog.json)
 ```
 
-Mount the JSON on the Pad API with `PAD_EXTENSION_CATALOG` set to its absolute
+Mount the JSON on the Go API with `PAD_EXTENSION_CATALOG` set to its absolute
 path and run the normal database migration and content-seed lifecycle. Build
 the UI with the same package entries. When uninstalling a pack, uninstall the
 npm dependency from `web` and regenerate the catalog. Applying an empty
@@ -871,8 +871,7 @@ npm --prefix web run build-pack-catalog
 ```
 
 The Learn image builds the workspace tree directly, and the API image copies
-the committed catalog and sets `PAD_EXTENSION_CATALOG` to it, applying it at
-applies it at startup when its digest changes. `check-pack-catalog`, part of
+the committed catalog and sets `PAD_EXTENSION_CATALOG` to it, applying it at startup when its digest changes. `check-pack-catalog`, part of
 `check:generated` and of the `make ship` preflight for both services, fails when
 the committed catalog no longer matches the installed packs. Pull requests run
 it with the other content checks against the pinned siblings (the
@@ -896,7 +895,7 @@ solely through `backend/packs/catalog.json`.
 
 Each course in `../linear-courses` builds its README syllabus, study exports
 (`./cheatsheet`, `./flashcards`, `./glossary`, and domain `./toolkit` authored
-with `@linearbits/sdk/course-toolkit`; Linear Pad's Course Workbench
+with `@linearbits/sdk/course-toolkit`; LinearBits' Course Workbench
 renders all four, with the Tech Encyclopedia deck, through `host.courseStudy`),
 CLI (`npm run cli` via `@linearbits/sdk/course-cli`), and interactive
 local study suite from the same source. Use `npm run docs:build` after changing the course and
@@ -928,7 +927,7 @@ packs own their problem briefs, reference cases, replays, Doodles and Similar
 lists. The interview courses own their reviewed relations, memory cards and
 course-specific diagram and replay declarations. Shared simulator and playback
 code, the canonical problem library and computed cross-course similarity are
-composed in Linear Pad. If a lesson links a practice problem in a `problemRef`
+composed in LinearBits. If a lesson links a practice problem in a `problemRef`
 block, that authored link also appears in the notebook Similar menu unless
 the course supplies a separate Similar list.
 
@@ -1000,7 +999,7 @@ checkpoint answers in `backend/db/seeds/content_seed.sql`.
 
 ## Stability
 
-`@linearbits/sdk` is the only contract between Linear Pad and its extensions. Everything else, including `@/` modules, stores, and the per-kind
+`@linearbits/sdk` is the only contract between LinearBits and its extensions. Everything else, including `@/` modules, stores, and the per-kind
 drop-in directories, is core and can change in any release.
 
 - `HOST_API_VERSION` names the pack contract (`@linearbits/sdk/plugin`). Packs declare `apiVersion`, and the

@@ -126,8 +126,8 @@ function ErpSpotlightCard() {
             Run checkout, stock, ledger, and payroll together
           </h3>
           <p className="text-sm leading-relaxed text-foreground-light text-pretty">
-            Offline-ready POS, multi-warehouse inventory, B2B sales orders, supplier purchasing,
-            double-entry finance, and HR engineered to deploy together or module by module.
+            Offline-ready POS, inventory, B2B sales, purchasing, double-entry finance, and HR —
+            deploy together or module by module.
           </p>
 
           {/* Animated modular operations pulse */}

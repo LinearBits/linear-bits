@@ -577,7 +577,7 @@ describe('useProblemCodeVariants extra-solutions gate', () => {
     expect(reopened.result.current.active).toBe(1);
   });
 
-  it('keeps solutionMeta stubs without fetching /solutions for signed-in learners until consent', async () => {
+  it('resolves /solutions automatically for signed-in learners when /problems returns solutionMeta only', async () => {
     auth.userId = 'signed-in-learner';
     auth.isAnonymous = false;
     contentState.problem = {
@@ -596,7 +596,7 @@ describe('useProblemCodeVariants extra-solutions gate', () => {
     const { result } = renderHook(() => useProblemCodeVariants('meta-only-signed-in'));
 
     await waitFor(() => expect(result.current.resolved).toBe(true));
-    expect(contentState.solutionPulls).toBe(0);
+    expect(contentState.solutionPulls).toBe(1);
     expect(result.current.variants).toEqual([
       expect.objectContaining({
         lang: 'go',

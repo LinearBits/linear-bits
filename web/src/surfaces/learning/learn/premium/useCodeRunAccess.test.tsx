@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunQuotaView } from './useRunQuota';
 
@@ -465,7 +465,12 @@ describe('CodeRunLockNotice', () => {
     expect(screen.getByText('Hosted code execution is included in Pro')).toBeTruthy();
   });
 
-  it('expands the non-invasive cloud time-travel debug preview and copies local CLI fallback', () => {
+  it('expands the non-invasive cloud time-travel debug preview and copies local CLI fallback', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
     quota.current = quotaView({ none: true, limit: 0, remaining: 0 });
     render(<CodeRunLockNotice source="test" />);
 
@@ -483,9 +488,12 @@ describe('CodeRunLockNotice', () => {
     expect(preview.textContent).toContain('All 42 hidden judge cases passed');
 
     fireEvent.click(screen.getByTestId('code-run-copy-local-cli'));
-    expect(screen.getByTestId('code-run-copy-local-cli').textContent).toContain(
-      'Copied local CLI hint',
+    await waitFor(() =>
+      expect(screen.getByTestId('code-run-copy-local-cli').textContent).toContain(
+        'Copied local CLI hint',
+      ),
     );
+    expect(writeText).toHaveBeenCalledOnce();
   });
 });
 

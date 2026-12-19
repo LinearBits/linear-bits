@@ -17,9 +17,37 @@ import (
 // caller's to use.
 var ErrSessionNotFound = errors.New("session not found")
 
-type Repository struct{ db *database.DB }
+type Repository struct {
+	db             *database.DB
+	deleteYjsDocTx func(ctx context.Context, tx pgx.Tx, name string) error
+	activeYjsDocs  func(ctx context.Context, cutoff time.Time) ([]string, error)
+}
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db} }
+// RepositoryOption configures cross-domain hooks on an interview Repository.
+type RepositoryOption func(*Repository)
+
+// WithYjsHooks wires collab-owned Yjs document delete and activity lookups so
+// interview keeps ownership boundaries clean while deleting atomically and
+// sparing sessions with recent CRDT edits.
+func WithYjsHooks(
+	deleteDocTx func(ctx context.Context, tx pgx.Tx, name string) error,
+	activeDocsSince func(ctx context.Context, cutoff time.Time) ([]string, error),
+) RepositoryOption {
+	return func(r *Repository) {
+		r.deleteYjsDocTx = deleteDocTx
+		r.activeYjsDocs = activeDocsSince
+	}
+}
+
+func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
+	r := &Repository{db: db}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(r)
+		}
+	}
+	return r
+}
 
 // withTx runs fn over the sqlc queries inside one transaction. A nil error
 // commits; anything else rolls back and is returned unchanged, so callers keep
@@ -454,22 +482,55 @@ func (r *Repository) DeleteInterviewSession(ctx context.Context, id, ownerID str
 	// Delete the session and its interview:<id> Yjs body atomically so deleted
 	// boards do not linger for 90 days.
 	var deleted int64
-	err = r.db.Pool().QueryRow(ctx, `
-with deleted as (
-  delete from public.interview_sessions
-  where id = $1::uuid
-    and owner_profile_id = $2::uuid
-    and not (status = 'active' and room_code is not null and btrim(room_code) <> '')
-  returning id
-), purged as (
-  delete from public.yjs_documents y
-  using deleted d
-  where y.name = 'interview:' || d.id::text
-  returning y.name
-)
-select (select count(*) from deleted)`, uid, ownerUUID).Scan(&deleted)
+	err = r.withTxConn(ctx, func(tx pgx.Tx) error {
+		n, txErr := r.db.Q.WithTx(tx).DeleteInterviewSession(ctx, postgres.DeleteInterviewSessionParams{
+			ID:             uid,
+			OwnerProfileID: ownerUUID,
+		})
+		if txErr != nil {
+			return txErr
+		}
+		deleted = n
+		if deleted > 0 && r.deleteYjsDocTx != nil {
+			if txErr := r.deleteYjsDocTx(ctx, tx, "interview:"+uid.String()); txErr != nil {
+				return txErr
+			}
+		}
+		return nil
+	})
 	if err != nil {
 		return false, err
 	}
 	return deleted > 0, nil
+}
+
+// ListActiveBookedDocNames returns Yjs document names bound to confirmed
+// upcoming appointments (`appointment_end >= now()`) so collab's retention
+// sweeper spares them without querying crm_ops.appointments directly.
+func (r *Repository) ListActiveBookedDocNames(ctx context.Context) ([]string, error) {
+	rows, err := r.db.Pool().Query(ctx, `
+select session.id::text, session.room_code
+from crm_ops.appointments appt
+join public.interview_sessions session on session.id = appt.interview_session_id
+where appt.status = 'confirmed'
+  and appt.appointment_end >= now()`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	names := make([]string, 0)
+	for rows.Next() {
+		var sessionID string
+		var roomCode pgtype.Text
+		if err := rows.Scan(&sessionID, &roomCode); err != nil {
+			return nil, err
+		}
+		if sessionID != "" {
+			names = append(names, "interview:"+sessionID)
+		}
+		if roomCode.Valid && roomCode.String != "" {
+			names = append(names, roomCode.String)
+		}
+	}
+	return names, rows.Err()
 }

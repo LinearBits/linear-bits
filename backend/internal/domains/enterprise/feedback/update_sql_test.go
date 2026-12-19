@@ -131,3 +131,14 @@ func TestAddReplyRefreshTicketSQLClearsResolutionColumnsOnReopen(t *testing.T) {
 		}
 	}
 }
+
+// crm_ops.tickets.duplicate_of is text; casting ids to uuid[] caused HTTP 500
+// (SQLSTATE 42883: operator does not exist: text = uuid) on GET /api/admin/feedback.
+func TestAttachDuplicateCountsSQLUsesTextArray(t *testing.T) {
+	if strings.Contains(attachDuplicateCountsSQL, "::uuid[]") {
+		t.Fatalf("attachDuplicateCountsSQL casts to uuid[] against text column:\n%s", attachDuplicateCountsSQL)
+	}
+	if !strings.Contains(attachDuplicateCountsSQL, "duplicate_of = any($1::text[])") {
+		t.Fatalf("attachDuplicateCountsSQL missing text[] cast:\n%s", attachDuplicateCountsSQL)
+	}
+}

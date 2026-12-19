@@ -10,7 +10,11 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { prepPracticeQuizSource, readPrepManifestIds } from '../lib/prepCoverage.mjs';
+import {
+  prepPracticeQuizSource,
+  readPrepManifestEntries,
+  readPrepManifestIds,
+} from '../lib/prepCoverage.mjs';
 import { buildProblemQuiz, serializeQuiz, validateQuiz } from '../lib/problemQuizBuilder.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -39,11 +43,8 @@ function parseArgs(argv) {
 const { dryRun, topic: topicFilter, force } = parseArgs(process.argv.slice(2));
 
 function parsePrepData() {
-  const raw = readFileSync(manifestPath, 'utf8');
-  const m = raw.match(/export const PREP_DATA[^=]*=\s*(\[[\s\S]*\]);/);
-  if (!m) throw new Error('Could not parse prepManifest.ts');
   const allowedIds = new Set(readPrepManifestIds(manifestPath));
-  return JSON.parse(m[1]).filter((entry) => allowedIds.has(entry.id));
+  return readPrepManifestEntries(manifestPath).filter((entry) => allowedIds.has(entry.id));
 }
 
 function ensureQuizImport(src) {

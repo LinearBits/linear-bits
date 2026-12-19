@@ -31,12 +31,12 @@ describe('missionStage', () => {
   });
 
   it('maps every internal module route to its corresponding mission stage', () => {
-    expect(missionStageForRoute('memory-rooms')).toMatchObject({
-      moduleLabel: 'Memory Rooms',
+    expect(missionStageForRoute('learn-memory')).toMatchObject({
+      moduleLabel: 'Memory System',
       stage: { id: 'picture', numeral: '01' },
     });
-    expect(missionStageForRoute('memory-language')).toMatchObject({
-      moduleLabel: 'BigO City',
+    expect(missionStageForRoute('course')).toMatchObject({
+      moduleLabel: 'Guided Courses',
       stage: { id: 'picture', numeral: '01' },
     });
     expect(missionStageForRoute('workspace')).toMatchObject({

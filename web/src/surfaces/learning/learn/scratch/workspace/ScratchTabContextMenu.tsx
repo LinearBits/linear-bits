@@ -222,6 +222,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
         onClick={() => {
           onClose(true);
@@ -237,6 +238,7 @@ export function ScratchTabContextMenu({
         <button
           type="button"
           role="menuitem"
+          tabIndex={0}
           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
           onClick={() => {
             pinScratch(scratch.id, !scratch.pinned);
@@ -260,6 +262,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
         onClick={() => {
           if (guest && !confirmGuestScratchScope()) return;
@@ -284,6 +287,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         disabled={isFirst}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {
@@ -300,6 +304,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         disabled={isLast}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {
@@ -321,6 +326,7 @@ export function ScratchTabContextMenu({
           key={pane}
           type="button"
           role="menuitem"
+          tabIndex={0}
           className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:text-ink transition-colors ${PANE_HOVER[pane - 1]}`}
           onClick={() => {
             const shown = openInPane(pane - 1, scratch.id);
@@ -345,6 +351,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
         onClick={handleCopyContent}
       >
@@ -355,6 +362,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
         onClick={handleExport}
       >
@@ -368,6 +376,7 @@ export function ScratchTabContextMenu({
           <button
             type="button"
             role="menuitem"
+            tabIndex={0}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
             onClick={() => {
               onClose(false);
@@ -390,6 +399,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         disabled={totalTabs <= 1 || scratch.id === DEFAULT_SCRATCH_NOTE_ID}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ink hover:bg-red-500/15 hover:text-red-300 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {
@@ -407,6 +417,7 @@ export function ScratchTabContextMenu({
       <button
         type="button"
         role="menuitem"
+        tabIndex={0}
         disabled={totalTabs <= 1}
         className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ink hover:bg-accent/15 disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {

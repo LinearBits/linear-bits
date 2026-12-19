@@ -100,6 +100,13 @@
         ["npm", "run", "build"],
         ["npm", "test"]
       ]
+    },
+    {
+      "id": "linear-mcp",
+      "role": "mcp",
+      "path": "../linear-mcp",
+      "description": "Official LinearBits MCP CLI (@linearbits/mcp): zero-dependency stdio-to-Streamable-HTTP OAuth 2.1 bridge, universal LLM client auto-installer, registry/plugin manifests, and .mcpb bundle (MIT).",
+      "verifyCommands": [["npm", "run", "check"]]
     }
   ]
 }

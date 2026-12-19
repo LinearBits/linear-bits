@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Meter } from '@linearbits/design/components';
 import { dojoTabHref } from '@/lib/navigation/dojoRoute';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
@@ -8,7 +8,7 @@ import type { FocusArea } from './learningInsights';
 
 const MAX_FOCUS_AREAS = 3;
 
-function BlindspotTestLink({ style, children }: { style: CSSProperties; children: ReactNode }) {
+function BlindspotTestLink({ children }: { children: ReactNode }) {
   const nav = useOptionalWorkspaceNavigation();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
@@ -17,7 +17,7 @@ function BlindspotTestLink({ style, children }: { style: CSSProperties; children
     nav.enterBlindspotTest();
   };
   return (
-    <a href={dojoTabHref('quiz')} style={style} onClick={onClick}>
+    <a href={dojoTabHref('quiz')} className="lw-inline-link" onClick={onClick}>
       {children}
     </a>
   );
@@ -46,20 +46,8 @@ export function DashboardWeakSpotsWidget({
         title="Weak spots"
         teach="Attempt a few quizzes to expose weak patterns."
       >
-        <div style={{ marginTop: '12px' }}>
-          <BlindspotTestLink
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              fontSize: '12px',
-              fontWeight: 600,
-              color: 'var(--accent-text)',
-              textDecoration: 'none',
-              gap: '4px',
-            }}
-          >
-            Take 2-min Blindspot Diagnostic →
-          </BlindspotTestLink>
+        <div className="lw-widget-foot lw-widget-foot--flush">
+          <BlindspotTestLink>Take 2-min Blindspot Diagnostic</BlindspotTestLink>
         </div>
       </LearnWidget>
     );
@@ -93,23 +81,8 @@ export function DashboardWeakSpotsWidget({
           </li>
         ) : null}
       </ul>
-      <div
-        style={{
-          marginTop: '10px',
-          paddingTop: '8px',
-          borderTop: '1px solid var(--border-muted)',
-        }}
-      >
-        <BlindspotTestLink
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: 'var(--accent-text)',
-            textDecoration: 'none',
-          }}
-        >
-          Check Algorithmic Blindspots →
-        </BlindspotTestLink>
+      <div className="lw-widget-foot">
+        <BlindspotTestLink>Check Algorithmic Blindspots</BlindspotTestLink>
       </div>
     </LearnWidget>
   );

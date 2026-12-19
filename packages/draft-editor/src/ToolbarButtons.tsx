@@ -54,7 +54,8 @@ export const LinkSpan: React.FC<{
 }> = ({ contentState, entityKey, children }) => {
   const { url } = contentState.getEntity(entityKey).getData();
   // Same rule as DraftRawView: a `javascript:` URL in a shared note must not run.
-  const href = typeof url === 'string' && /^(https?:|mailto:)/i.test(url.trim()) ? url : null;
+  const trimmed = typeof url === 'string' ? url.trim() : '';
+  const href = /^(https?:|mailto:)/i.test(trimmed) ? trimmed : null;
   if (!href) return <span className="dfx-link">{children}</span>;
   return (
     <a className="dfx-link" href={href} target="_blank" rel="noopener noreferrer" title={href}>
@@ -232,9 +233,17 @@ export function makeImageButton(addImage: AddImage): React.FC<DraftUIProps> {
       const file = e.target.files?.[0];
       e.target.value = ''; // allow re-selecting the same file
       if (!file) return;
-      // "All files" in the picker lets anything through; it would insert as a broken image.
+      // "All files" in the picker lets anything through; SVGs are refused by
+      // DraftRawView so reject them up front alongside non-images.
       if (!file.type.startsWith('image/')) {
         pushAppToast('That file is not an image.', 'bad');
+        return;
+      }
+      if (file.type.toLowerCase() === 'image/svg+xml') {
+        pushAppToast(
+          'SVG images are not supported. Choose a PNG, JPEG, WebP, GIF, or AVIF image.',
+          'bad',
+        );
         return;
       }
       if (file.size > MAX_INLINE_IMAGE_BYTES) {
@@ -268,7 +277,13 @@ export function makeImageButton(addImage: AddImage): React.FC<DraftUIProps> {
             <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v9.6l3.5-3.5 4 4L16 14l3 3V5H5Zm3.5 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z" />
           </svg>
         </button>
-        <input ref={inputRef} type="file" accept="image/*" hidden onChange={onFile} />
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+          hidden
+          onChange={onFile}
+        />
       </div>
     );
   };

@@ -12,6 +12,7 @@ import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { useNarration } from '@/hooks/useNarration';
 import { useSoundCues } from '@/hooks/useSoundCues';
 import { cn } from '@/lib/utils/cn';
+import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { ModeRouter } from '@/shell/workspace/ModeRouter';
 import { WorkspaceLoadingFallback } from '@/shell/workspace/RuntimeErrorFallback';
 import { setShortcutsHelpOpen, useShortcutsHelpOpen } from '@/shell/workspace/shortcutsHelpStore';
@@ -250,14 +251,18 @@ function WorkspaceBody() {
       <div aria-hidden className="app-hero-glow app-hero-glow--faint -z-10" />
       <div className="shell-workspace__main relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {!isInterviewCanvas && (
-          <Suspense fallback={null}>
-            <PlanRunner />
-          </Suspense>
+          <ErrorBoundary label="Plan runner" fallback={null}>
+            <Suspense fallback={null}>
+              <PlanRunner />
+            </Suspense>
+          </ErrorBoundary>
         )}
         {hasMockAssessment && (
-          <Suspense fallback={null}>
-            <MockAssessmentRunner />
-          </Suspense>
+          <ErrorBoundary label="Mock assessment runner" fallback={null}>
+            <Suspense fallback={null}>
+              <MockAssessmentRunner />
+            </Suspense>
+          </ErrorBoundary>
         )}
 
         {/* overflow-clip (not hidden): the stage is never a scroll surface, and
@@ -292,29 +297,37 @@ function WorkspaceBody() {
       </div>
 
       {isBuilding && !isInterviewCanvas && (
-        <Suspense fallback={null}>
-          <PlanTray />
-        </Suspense>
+        <ErrorBoundary label="Plan tray" fallback={null}>
+          <Suspense fallback={null}>
+            <PlanTray />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {present && canEnterPresent && (
-        <Suspense fallback={null}>
-          <PresentationModeHint />
-        </Suspense>
+        <ErrorBoundary label="Presentation mode hint" fallback={null}>
+          <Suspense fallback={null}>
+            <PresentationModeHint />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {mobileTransportOpen && (
-        <Suspense fallback={null}>
-          <MobileTransportSheet
-            open={mobileTransportOpen}
-            onClose={() => setMobileTransportOpen(false)}
-          />
-        </Suspense>
+        <ErrorBoundary label="Mobile transport controls" fallback={null}>
+          <Suspense fallback={null}>
+            <MobileTransportSheet
+              open={mobileTransportOpen}
+              onClose={() => setMobileTransportOpen(false)}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
-      <Suspense fallback={null}>
-        <PlanProblemAccessDialogHost />
-      </Suspense>
+      <ErrorBoundary label="Plan access dialog" fallback={null}>
+        <Suspense fallback={null}>
+          <PlanProblemAccessDialogHost />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bug, Check, Copy, Eye, Lock, Sparkles, Terminal } from 'lucide-react';
+import { Bug, CheckIcon, CopyIcon, Eye, LockIcon, Sparkles, Terminal } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import { cn } from '@/lib/utils/cn';
 import { copyText } from '@/platform/clipboard';
@@ -119,7 +119,7 @@ export function CodeRunLockNotice({
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Lock className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
+        <LockIcon className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
         <div className="min-w-0 flex-[1_1_16rem]">
           <p className="text-[length:var(--fs-sm)] font-semibold text-ink">{heading}</p>
           {compact ? null : <p className="text-[length:var(--fs-xs)] text-ink3">{body}</p>}
@@ -147,6 +147,7 @@ export function CodeRunLockNotice({
           {!compact ? (
             <button
               type="button"
+              tabIndex={0}
               data-testid="code-run-cloud-preview-toggle"
               aria-expanded={previewOpen}
               onClick={() => setPreviewOpen((prev) => !prev)}
@@ -159,6 +160,7 @@ export function CodeRunLockNotice({
           {!isPro || access.needsSignIn ? (
             <button
               type="button"
+              tabIndex={0}
               onClick={() => access.requestRun()}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
             >
@@ -193,6 +195,7 @@ export function CodeRunLockNotice({
               <button
                 key={frame.step}
                 type="button"
+                tabIndex={0}
                 aria-pressed={activeFrameIdx === idx}
                 onClick={() => setActiveFrameIdx(idx)}
                 className={cn(
@@ -230,18 +233,19 @@ export function CodeRunLockNotice({
             </span>
             <button
               type="button"
+              tabIndex={0}
               data-testid="code-run-copy-local-cli"
               onClick={handleCopyLocalCli}
               className="inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-2 py-1 font-medium text-ink2 hover:text-ink"
             >
               {copiedCli ? (
                 <>
-                  <Check className="h-3 w-3 text-good" aria-hidden />
+                  <CheckIcon className="h-3 w-3 text-good" aria-hidden />
                   Copied local CLI hint
                 </>
               ) : (
                 <>
-                  <Copy className="h-3 w-3" aria-hidden />
+                  <CopyIcon className="h-3 w-3" aria-hidden />
                   Copy local CLI hint
                 </>
               )}

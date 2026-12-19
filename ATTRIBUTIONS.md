@@ -82,6 +82,15 @@ Web fonts are self-hosted from [`web/public/fonts/`](web/public/fonts/) (latin s
 
 ---
 
+## Supabase Studio & UI patterns
+
+Copyright Supabase. The upstream [supabase/supabase](https://github.com/supabase/supabase) monorepo (`apps/studio`, `apps/ui-library`, `packages/ui`, and `packages/ui-patterns`) is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The following adapted UI primitives in [`packages/design/src/ui/`](packages/design/src/ui/) (re-exported via `@linearbits/sdk/ui`) retain Apache License 2.0 attribution for upstream material, documented in each file header:
+
+- `LiveButton`, `SkipToContent`, `NoPermission`, `NoSearchResults`, `AlertError`, `BannerStack`
+- `Dropzone`, `MultiSelect`, `TreeView`, `SteppedFlow`, `TraceWaterfall`, `AuditDiffViewer`
+
+---
+
 ## Contact
 
 For questions about attribution or licensing, open an issue in the repository or email licensing@linearbits.com.

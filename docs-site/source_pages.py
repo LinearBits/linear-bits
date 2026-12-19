@@ -1,5 +1,6 @@
 import os
 import posixpath
+import re
 import subprocess
 from collections import Counter
 from pathlib import Path, PurePosixPath
@@ -10,10 +11,41 @@ from markdown.treeprocessors import Treeprocessor
 from mkdocs.exceptions import PluginError
 from mkdocs.structure.files import File
 
+from diagrams import (
+    frontend_layers_svg,
+    hero_sampled_line_svg,
+    ml_workspace_svg,
+    platform_topology_svg,
+)
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_BY_PAGE = {"index.md": "docs-site/content/index.md", "project-overview.md": "README.md"}
 PAGE_BY_SOURCE = {source: uri for uri, source in SOURCE_BY_PAGE.items()}
+
+MOUNTED_ASSETS = {
+    "assets/brand/mark.svg": "docs/brand/linear-bits-mark.svg",
+    "assets/brand/lockup.svg": "docs/brand/linear-bits-lockup.svg",
+    "assets/fonts/outfit.woff2": "web/public/fonts/files/outfit-latin-normal-200-700.woff2",
+    "assets/fonts/dm-sans.woff2": "web/public/fonts/files/dm-sans-latin-normal-400.woff2",
+    "assets/fonts/space-mono-400.woff2": "web/public/fonts/files/space-mono-latin-normal-400.woff2",
+    "assets/fonts/space-mono-700.woff2": "web/public/fonts/files/space-mono-latin-normal-700.woff2",
+    "assets/fonts/ibm-plex-mono-400.woff2": "web/public/fonts/files/ibm-plex-mono-latin-normal-400.woff2",
+    "assets/fonts/ibm-plex-mono-500.woff2": "web/public/fonts/files/ibm-plex-mono-latin-normal-500.woff2",
+    "assets/fonts/ibm-plex-mono-600.woff2": "web/public/fonts/files/ibm-plex-mono-latin-normal-600.woff2",
+    "assets/showcase/platform-home.png": "docs/screenshots/platform-home.png",
+    "assets/showcase/problems.png": "docs/showcase/problems.png",
+    "assets/showcase/atlas.png": "docs/showcase/atlas.png",
+    "assets/showcase/learn-map.png": "docs/screenshots/learn-map.png",
+    "assets/showcase/narrow.png": "docs/showcase/narrow.png",
+    "assets/showcase/cover.svg": "docs/showcase/cover.svg",
+    "assets/showcase/board.svg": "docs/showcase/board.svg",
+    "assets/showcase/book.svg": "docs/showcase/book.svg",
+    "assets/showcase/code.svg": "docs/showcase/code.svg",
+    "assets/showcase/play.svg": "docs/showcase/play.svg",
+    "assets/showcase/steps.svg": "docs/showcase/steps.svg",
+    "assets/showcase/workflow.svg": "docs/showcase/workflow.svg",
+}
 
 
 def source_pages(navigation):
@@ -122,7 +154,64 @@ class RepositoryLinksExtension(Extension):
     def extendMarkdown(self, md):
         if self.page_uri is not None:
             processor = RepositoryLinks(md, self.page_uri, self.files, self.repository, self.ref)
-            md.treeprocessors.register(processor, "linear_pad_repository_links", 2)
+            md.treeprocessors.register(processor, "linearbits_repository_links", 2)
+
+
+def _replace_known_diagrams(html, page_uri):
+    if page_uri == "docs/ARCHITECTURE.md":
+        def swap_arch(match):
+            block = match.group(0)
+            if "linearbits-app (root Dockerfile" in block and "Hocuspocus /collab" in block:
+                return platform_topology_svg()
+            if "flowchart BT" in block and "domain/learn" in block:
+                return frontend_layers_svg()
+            return block
+
+        html = re.sub(
+            r'<div class="language-[a-z0-9_-]+ highlight"><pre>.*?</pre></div>',
+            swap_arch,
+            html,
+            flags=re.DOTALL,
+        )
+    elif page_uri == "ml/docs/architecture.md":
+        def swap_ml(match):
+            block = match.group(0)
+            if "flowchart LR" in block and "linearml-core" in block:
+                return ml_workspace_svg()
+            return block
+
+        html = re.sub(
+            r'<div class="language-[a-z0-9_-]+ highlight"><pre>.*?</pre></div>',
+            swap_ml,
+            html,
+            flags=re.DOTALL,
+        )
+    return html
+
+
+def _rewrite_project_overview_assets(html, page_dest_uri):
+    dest_dir = posixpath.dirname(page_dest_uri) or "."
+    asset_prefix = posixpath.relpath("assets/showcase", dest_dir)
+    html = re.sub(
+        r'(href|src|srcset)="docs/showcase/([^"]+)"',
+        lambda m: f'{m.group(1)}="{asset_prefix}/{m.group(2)}"',
+        html,
+    )
+    html = re.sub(
+        r'(href|src|srcset)="https://github\.com/LinearBits/linear-bits/(?:raw|blob)/[^/]+/docs/showcase/([^"]+)"',
+        lambda m: f'{m.group(1)}="{asset_prefix}/{m.group(2)}"',
+        html,
+    )
+    return html
+
+
+def _decorate_wide_tables(html):
+    return re.sub(
+        r"(<table>.*?</table>)",
+        r'<div class="lb-table-wrap">\1</div>',
+        html,
+        flags=re.DOTALL,
+    )
 
 
 def on_config(config):
@@ -141,6 +230,12 @@ def on_config(config):
     extension = RepositoryLinksExtension(config.repo_url.rstrip("/"), os.getenv("GITHUB_SHA", "HEAD"))
     config.markdown_extensions.append(extension)
     config.extra["repository_links"] = extension
+    config.extra["docs_audience"] = audience
+    config.extra["available_pages"] = sorted(source_pages(config.nav))
+    config.extra["lb_diagrams"] = {
+        "hero": hero_sampled_line_svg(),
+        "topology": platform_topology_svg(interactive=True),
+    }
     return config
 
 
@@ -156,13 +251,18 @@ def on_files(files, config):
             raise PluginError(f"Missing documentation source: {uri}")
         files.append(File.generated(config, uri, abs_src_path=str(source)))
 
-    logo = ROOT / "web/public/apple-touch-icon.png"
-    files.append(File.generated(config, "assets/linear-pad.png", abs_src_path=str(logo)))
+    for dest_uri, repo_rel in MOUNTED_ASSETS.items():
+        asset = (ROOT / repo_rel).resolve()
+        if not asset.is_relative_to(ROOT) or not asset.is_file():
+            raise PluginError(f"Missing documentation asset: {repo_rel}")
+        files.append(File.generated(config, dest_uri, abs_src_path=str(asset)))
+
     outputs = Counter(file.dest_uri for file in files.documentation_pages())
     duplicate_outputs = sorted(uri for uri, count in outputs.items() if count > 1)
     if duplicate_outputs:
         raise PluginError(f"Documentation pages share an output path: {', '.join(duplicate_outputs)}")
     config.extra["repository_links"].files = {file.src_uri for file in files}
+    config.extra["page_urls"] = {file.src_uri: file.url for file in files.documentation_pages()}
     return files
 
 
@@ -170,8 +270,28 @@ def on_page_markdown(markdown, page, config, files):
     config.extra["repository_links"].page_uri = page.file.src_uri
 
 
+def on_page_content(html, page, config, files):
+    html = _replace_known_diagrams(html, page.file.src_uri)
+    if page.file.src_uri == "project-overview.md":
+        html = _rewrite_project_overview_assets(html, page.file.dest_uri)
+    return html
+
+
+def on_page_context(context, page, config, nav):
+    context["docs_audience"] = config.extra["docs_audience"]
+    context["available_pages"] = set(config.extra["available_pages"])
+    context["page_urls"] = config.extra["page_urls"]
+    # Estimate reading time for inner documentation pages (skip homepage)
+    if page.file.src_uri != "index.md" and page.content:
+        words = len(re.findall(r"\b\w+\b", re.sub(r"<[^>]+>", " ", page.content)))
+        context["reading_minutes"] = max(1, round(words / 220))
+    return context
+
+
 def on_serve(server, config, builder):
     for uri in source_pages(config.nav):
         if uri != "index.md":
             server.watch(str(ROOT / SOURCE_BY_PAGE.get(uri, uri)))
+    server.watch(str(Path(__file__).resolve().parent / "diagrams.py"))
+    server.watch(str(Path(__file__).resolve().parent / "overrides"))
     return server

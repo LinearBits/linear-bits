@@ -150,7 +150,7 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
             items={PATTERN_TABS}
             value={patternId}
             onChange={selectPattern}
-            className="max-w-full flex-wrap sm:flex-nowrap"
+            className="lb-tabs--grid-mobile max-w-full sm:flex-nowrap"
           />
 
           <div
